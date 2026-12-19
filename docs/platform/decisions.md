@@ -358,6 +358,18 @@ The owner's rule is that colours do not change, so **all five stay as they were 
 
 Design: [../design/low-level/issue-50-contrast-test.md](../design/low-level/issue-50-contrast-test.md).
 
+## Buttons, links, badges and form fields (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E02-06 (#53).** Colours and fonts do not change.
+
+- **Buttons and fields are 44 pixels high,** and were 32 to 40 in the first version. A thumb then hits them.
+- **They are the browser's own form fields and dialog,** and not a library's. A phone shows the list its owner knows, and shoppers download less. A library (Radix) comes in only where the browser has nothing that fits, such as a menu.
+- **Only the button styles that new pages use are carried over.** Others can follow.
+- **A link inside a text is always underlined.** Teal alone is hard to notice. In the first version the line came only under the mouse pointer, which a phone does not have.
+- **"Delivered" is dark text beside a green dot.** White on our green is hard to read, and the first version did not use it for this either.
+
+Design: [../design/low-level/issue-53-base-components.md](../design/low-level/issue-53-base-components.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

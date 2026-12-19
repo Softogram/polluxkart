@@ -56,6 +56,7 @@ For each request flow the feature exposes:
 - [issue-49-theme-tokens.md](issue-49-theme-tokens.md) - E02-02, the first version's theme, unchanged (RUN, 2026-12-20)
 - [issue-51-logo.md](issue-51-logo.md) - E02-04, the logo and the icons (RUN, 2026-12-20)
 - [issue-50-contrast-test.md](issue-50-contrast-test.md) - E02-03, which text is easy to read on which background (RUN, 2026-12-20)
+- [issue-53-base-components.md](issue-53-base-components.md) - E02-06, buttons, links, badges and form fields (RUN, 2026-12-20)
 
 ## See also (do not follow recursively)
 
