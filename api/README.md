@@ -26,7 +26,7 @@ java -jar app/target/app-*.jar             # open the shop
 It answers on http://localhost:8080.
 `set -a` hands every setting in `.env` to the program as an environment variable (a named value a program receives when it starts).
 
-There are no endpoints yet, so every address answers 404.
+So far the only address is `/api/v1/health`. Every other one answers 404.
 
 ## Settings
 
@@ -82,6 +82,17 @@ log.atInfo()
 - Never log an email, a phone number, a name, an address, a password, a token, or the body of a request. Log our ids.
 - A flow that handles personal data has a test that ends with `Logs.assertNeverMention(output, "priya@example.com")`.
 - `ERROR` means a person must look at it. Something we refused on purpose is `INFO`.
+
+## Is it working?
+
+| Ask | It answers | Use it for |
+|---|---|---|
+| `http://localhost:8080/api/v1/health` | Can the store serve shoppers? Remembered for 5 seconds | Checks from outside. Anyone may call it |
+| `http://127.0.0.1:8081/actuator/health/readiness` | The same, asked afresh | A deploy, which waits for it before sending shoppers |
+| `http://127.0.0.1:8081/actuator/health/liveness` | Does the program itself still run? Never looks at the database | Deciding on a restart |
+
+`UP` comes with the number 200. Anything else comes with 503, and the reason is in the log.
+The two on port 8081 can be reached only from the same machine, or from inside the same container.
 
 ## What is where
 

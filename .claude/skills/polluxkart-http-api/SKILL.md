@@ -266,24 +266,11 @@ Order numbers and invoice numbers are sequential, so anyone can guess the next o
 ## Health endpoints
 
 - **Public, minimal:** `GET /api/v1/health` returns `{"status":"UP"}` or 503 with `{"status":"DOWN"}`, and nothing else: no versions, no component names, no details.
-- **Internal, detailed:** Actuator liveness and readiness run on a separate management port that Caddy never routes and Docker never publishes.
+- **Internal:** Actuator liveness and readiness are on port 8081, which only the machine itself can reach.
 - Liveness says the process works and does not check the database, so a database blip does not restart the app.
 - Readiness includes the database; `ops/deploy.sh` (planned) waits for it before sending traffic.
 - Only `health` is exposed; `env`, `configprops`, `heapdump` and similar endpoints leak secrets and stay off.
-
-```yaml
-management:
-  server:
-    port: 8081                              # internal only (planned)
-  endpoints.web.exposure.include: health
-  endpoint:
-    health:
-      probes.enabled: true
-      show-details: never
-      group:
-        readiness:
-          additional-path: "server:/api/v1/health"   # the public minimal path on the main port
-```
+- Built in #63. The settings are in `api/app/src/main/resources/application.yml`.
 
 ## Checklist before you open a pull request
 

@@ -5,8 +5,8 @@ description: Use when adding or changing logging, a request id, a health check, 
 
 # Logs, health checks and alerts in PolluxKart
 
-**Status: JSON logs and the request id are built (2026-12-19, #62).** The code is in `api/app`: `RequestIdFilter`, `LoggingConfiguration` and `ProblemResponses`.
-Health checks, jobs, Sentry, and every Terraform resource below are the plan, not built code.
+**Status: JSON logs and the request id (#62) and the health checks (#63) are built, 2026-12-19.** The code is in `api/app`: `RequestIdFilter`, `LoggingConfiguration`, `ProblemResponses`, `HealthConfiguration`, `StoreHealth` and `HealthController`.
+Jobs, Sentry, and every Terraform resource below are the plan, not built code.
 When the repository disagrees with this skill, the repository wins; fix this skill in the same pull request.
 
 Sources: `docs/platform/architecture.md` (deployment on EC2 with Docker and Caddy), `docs/platform/runbook.md` (what to do when an alarm fires), `docs/platform/decisions.md`, `docs/legacy/audit-2026-09.md` section 5.
@@ -114,31 +114,16 @@ fields @timestamp, level, event, message
 
 ## Health checks (decided 2026-09-13)
 
-Actuator runs on a separate management port that is never published to the host and never routed by Caddy.
-
-```yaml
-management:
-  server:
-    port: 8081
-  endpoints:
-    web:
-      exposure:
-        include: health          # never heapdump, env or configprops: they expose secrets and session tokens
-  endpoint:
-    health:
-      probes:
-        enabled: true
-      show-details: never
-      group:
-        readiness:
-          include: readinessState, db
-```
+Actuator runs on a separate management port, 8081, which listens on `127.0.0.1` only.
+So nothing outside the container can reach it, even if somebody publishes the port by mistake. Checks run inside the container.
+The settings are in `api/app/src/main/resources/application.yml`. Only `health` is exposed, and never `heapdump`, `env` or `configprops`, which show secrets and session tokens.
 
 - `/actuator/health/liveness` on port 8081 checks only that the process is alive, never the database, because restarting the app cannot fix a database outage.
 - `/actuator/health/readiness` on port 8081 includes the database check.
 - `ops/deploy.sh` waits for readiness inside the container before the smoke test, and rolls back if it never arrives.
 - The public `GET /api/v1/health` returns only `{"status":"UP"}` with 200, or `{"status":"DOWN"}` with 503, and no component names, versions or details.
-- It reuses the readiness result cached for a few seconds, so hammering it cannot load the database.
+- It reuses the readiness result for 5 seconds, so hammering it cannot load the database.
+- The database check is ours (`dbHealthIndicator`), because Spring Boot's has no time limit and hangs when the database goes silent. Any further check in `readiness` needs a time limit too, and belongs there only when the store cannot sell without it.
 - A Route 53 health check (AWS's outside-in probe) calls the public endpoint over HTTPS.
 
 ## Shipping logs to CloudWatch
