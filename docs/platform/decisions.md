@@ -273,6 +273,16 @@ Design: [../design/low-level/issue-64-http-filter-chain.md](../design/low-level/
 
 Design: [../design/low-level/issue-65-rate-limiting.md](../design/low-level/issue-65-rate-limiting.md).
 
+## The API's description (2026-12-19)
+
+**Status: Delegated choice, 2026-12-19, while building E03-12 (#66).**
+
+- **The running program has no page that shows the API, in any environment.** The tests write the description into a file, which any OpenAPI viewer can open. The plan was a web page (Swagger UI) on developers' machines. Something that is not there cannot be left open by mistake, as it was in the first version.
+- **A change that breaks the old website is reported and not refused.** Website and API change together in one pull request, and the website's code no longer builds when it uses something that is gone. What remains is somebody with a page open during a release, and a person judges that better than a tool.
+- **The file is public, with the addresses of the admin area.** The whole code is public, so hiding the file would hide nothing. Sign-in and the two-step check protect the admin area, and not secrecy.
+
+Design: [../design/low-level/issue-66-openapi.md](../design/low-level/issue-66-openapi.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

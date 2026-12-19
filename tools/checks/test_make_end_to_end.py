@@ -29,6 +29,7 @@ CHECK_ORDER = [
     "secrets",
     "workflow-pins",
     "checks-tests",
+    "api-changes",
     "actionlint",
 ]
 DOCS_CHECKS = CHECK_ORDER[:2]
@@ -365,6 +366,7 @@ class MakeEndToEndTest(unittest.TestCase):
             "actionlint": "#!/bin/sh\necho '1.7.12'\n",
             "shellcheck": "#!/bin/sh\necho 'version: 0.11.0'\n",
             "gitleaks": "#!/bin/sh\necho '8.30.1'\n",
+            "oasdiff": "#!/bin/sh\necho 'oasdiff version 1.46.0'\n",
         }
         real_make = shutil.which("make")
         for name, body in scripts.items():

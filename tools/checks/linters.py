@@ -29,4 +29,12 @@ LINTERS = (
         "archive": "tar.gz",
         "binary": "gitleaks",
     },
+    {
+        "name": "oasdiff",
+        "version": "1.46.0",
+        "url": "https://github.com/oasdiff/oasdiff/releases/download/v1.46.0/oasdiff_1.46.0_linux_amd64.tar.gz",
+        "sha256": "f426537c8798109d096d2b72e63b02bfcc1de03f3b732c215032b872f76b39c9",
+        "archive": "tar.gz",
+        "binary": "oasdiff",
+    },
 )

@@ -225,13 +225,15 @@ class ApiErrorsTest {
 
   @Test
   void aShopperWhoLeavesIsNotAFailureOfOurs(CapturedOutput output) throws Exception {
+    // The output so far is the program starting, and the test database with it.
+    int before = output.getAll().length();
     try (var socket = new Socket("127.0.0.1", port)) {
       ask(socket, "endless");
       assertThat(socket.getInputStream().read()).isPositive();
     }
 
     assertThat(Shop.STOPPED.tryAcquire(10, TimeUnit.SECONDS)).isTrue();
-    assertThat(output).doesNotContain("\"ERROR\"").doesNotContain("\"WARN\"");
+    assertThat(output.getAll().substring(before)).doesNotContain("\"ERROR\"", "\"WARN\"");
   }
 
   private static void ask(Socket socket, String path) throws IOException {

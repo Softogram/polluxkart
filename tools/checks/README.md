@@ -13,6 +13,8 @@ The Makefile is the front door. Python under `tools/checks/` does the work.
 
 Python 3.10 or newer is required. Older versions print an error and exit 1 before any check runs. If Python is not installed at all, `make` itself prints `python3: command not found`; install Python 3.10 or newer first.
 
+`oasdiff` compares two descriptions of the API and is required for the `api-changes` check, which reports a breaking change and never refuses one.
+
 `actionlint` and ShellCheck are required for `make ci` (the `actionlint` check, and the end-to-end tests inside `checks-tests`). On GitHub's Linux machines, `tools/checks/install_linters.py` installs the pinned versions. Locally, install them with Homebrew or your package manager. `make doctor` fails if they are missing or older than the pin.
 
 Pinned versions live in `tools/checks/linters.py`.

@@ -241,13 +241,17 @@ Order numbers and invoice numbers are sequential, so anyone can guess the next o
 
 ## OpenAPI: generated, committed, checked
 
-- springdoc generates the spec from controllers and records; it is committed at `api/openapi/openapi.json`.
-- A drift test (planned) regenerates the spec in a test and fails with "run `make gen-api`" if it differs from the committed file.
-- `make gen-api` (planned) rewrites the spec and the frontend types (`openapi-typescript`), which the typed client in `web/src/lib/api/` uses through `openapi-fetch`.
-- CI also fails if the generated types are stale, and `oasdiff` reports breaking changes against `development`.
-- Every operation has a stable `operationId`, a tag naming its service, and its error responses documented as `application/problem+json`.
-- Record components are required in the spec unless marked `@Nullable` (JSpecify, the null-safety annotations Spring 7 uses), enforced by a planned springdoc customizer.
-- Swagger UI and `/v3/api-docs` are off unless a setting turns them on, which only `.env.example` and the tests do; the committed file is the published spec.
+Built in #66. How to write the file again is in `api/README.md`, "The API's description".
+
+- `api/openapi/openapi.json` describes every address. `ApiDescriptionTest` fails when it is behind the code. Never edit it by hand.
+- springdoc reads the controllers, in the tests only. The running program has no `/v3/api-docs` and no Swagger UI, in any environment. Do not add them.
+- **Name each controller method once in the whole API,** such as `readOrder` and not `get`. The name becomes the `operationId`, and the build refuses a second one.
+- A record inside a controller is named after it: `OrderController.View` becomes `OrderView`.
+- **A field is always there unless it is marked `@Nullable`** (`org.jspecify.annotations.Nullable`). Mark every field that can be null, or the website trusts it.
+- State the status with `@ResponseStatus(HttpStatus.CREATED)`, because springdoc cannot see the status of a `ResponseEntity`.
+- Errors need nothing: every address gets them, with the codes of every `ErrorCode` enum.
+- `make ci` reports a change that breaks a website built against the old API. It never refuses one. Say in the pull request why it is safe.
+- `make gen-api` (planned, E05-04) will write this file and the frontend types (`openapi-typescript`) in one step.
 
 ## Health endpoints
 

@@ -26,6 +26,8 @@ def _linter_version(name):
     raise KeyError(name)
 
 
+PINNED = tuple(item["name"] for item in LINTERS)
+
 TOOLS = (
     {
         "name": "python3",
@@ -90,6 +92,14 @@ TOOLS = (
         "minimum": _linter_version("gitleaks"),
         "purpose": "The secrets check and the pre-commit secret scan",
         "install_hint": "brew install gitleaks",
+    },
+    {
+        "name": "oasdiff",
+        "version_command": ["oasdiff", "--version"],
+        "needed_now": True,
+        "minimum": _linter_version("oasdiff"),
+        "purpose": "The api-changes check",
+        "install_hint": "brew install oasdiff",
     },
     {
         "name": "java",
@@ -233,7 +243,7 @@ def format_report(findings):
         extra = ""
         if item["status"] == "ok" and item["name"] in ("python3", "make"):
             extra = "    need %s or newer" % {"python3": "3.10", "make": "3.81"}[item["name"]]
-        elif item["status"] == "ok" and item["name"] in ("actionlint", "shellcheck", "gitleaks"):
+        elif item["status"] == "ok" and item["name"] in PINNED:
             extra = "    need %s or newer" % _linter_version(item["name"])
         elif item["status"] == "missing":
             extra = "    install: %s" % item["hint"]
@@ -242,7 +252,7 @@ def format_report(findings):
         elif item["status"] == "points elsewhere":
             extra = "    found %s; want .githooks" % item["version"]
         elif item["status"] == "too old":
-            extra = "    need %s or newer" % _linter_version(item["name"]) if item["name"] in ("actionlint", "shellcheck", "gitleaks") else "    too old"
+            extra = "    need %s or newer" % _linter_version(item["name"]) if item["name"] in PINNED else "    too old"
         lines.append("  %-12s %-12s %-10s%s" % (item["status"], item["name"], item["version"], extra))
         if item["status"] != "ok":
             problems.append(item["name"])

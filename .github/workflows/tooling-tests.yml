@@ -31,7 +31,7 @@ jobs:
           # cover. The repository is small.
           fetch-depth: 0
 
-      - name: Install the pinned actionlint, ShellCheck and gitleaks
+      - name: Install the pinned actionlint, ShellCheck, gitleaks and oasdiff
         run: python3 tools/checks/install_linters.py
 
       - name: Check this machine has the tools

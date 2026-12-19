@@ -148,11 +148,11 @@ Then assert four things:
 
 - The committed `api/openapi/openapi.json` equals the spec generated from the running code.
 - The generated TypeScript types in `web/src/lib/api/` match that spec.
-- `oasdiff`, a tool that compares two API specs, flags breaking changes.
+- `oasdiff`, a tool that compares two API specs, reports breaking changes in `make ci` (`tools/checks/api_changes.py`). It does not refuse them.
 - **Every method on every service `api` interface round-trips through serialization.**
   `ServiceContractsTest` finds the methods by itself, builds the samples from the types, and compares what comes back, so a new call cannot slip past.
   A record whose own rules refuse the automatic sample fails the build until you write one in `ContractSamples`.
-- Generated files are never edited by hand: change the code, then run `make gen-api`.
+- Generated files are never edited by hand: change the code, then write them again (`api/README.md`, "The API's description").
 
 ## Frontend tests (Vitest, Testing Library, MSW)
 

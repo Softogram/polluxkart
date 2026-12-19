@@ -29,7 +29,10 @@ final class TestDatabase {
           .withEnv(
               Map.of(
                   "POLLUXKART_DATABASE_APP_PASSWORD", APP_PASSWORD,
-                  "POLLUXKART_DATABASE_MIGRATOR_PASSWORD", MIGRATOR_PASSWORD));
+                  "POLLUXKART_DATABASE_MIGRATOR_PASSWORD", MIGRATOR_PASSWORD))
+          // Spring keeps up to 32 started programs for later tests, and each holds 10 connections. No
+          // fsync, which is Testcontainers' own choice: this data need not survive a power cut.
+          .withCommand("postgres", "-c", "max_connections=400", "-c", "fsync=off");
 
   /** The database that tests share, with every migration applied. */
   private static final String SHARED;
