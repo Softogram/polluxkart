@@ -5,8 +5,8 @@ description: Use whenever you write code that throws, catches, logs or translate
 
 # Error handling in PolluxKart
 
-**Status: DRAFT (2026-09-13).**
-Written before any application code exists, so every path below (`api/`, `web/`) is the approved plan, not built code.
+**Status: the backend half is built (2026-12-19, #61).**
+The code is in `api/app`: `ApiExceptionHandler`, `ProblemResponses`, `CommonErrorCode`, `FieldProblems` and `FallbackErrorController`. Paths under `web/`, and anything marked planned, do not exist yet.
 When the repository disagrees with this skill, the repository wins; fix this skill in the same pull request.
 
 Sources: `docs/platform/architecture.md` (service boundaries), `docs/platform/decisions.md` (the error format decision), `docs/legacy/audit-2026-09.md` sections 1.1, 1.6 and 3.4.
@@ -73,9 +73,8 @@ public interface ErrorCode {
 
 public class ServiceException extends RuntimeException {
     private final ErrorCode errorCode;
-    private final List<FieldProblem> fieldProblems;  // record FieldProblem(String field, String code)
-    private final Record details;                     // optional wire-safe record from the owning service's api package
     // the message passed to super(...) is for logs only and never reaches a client
+    // planned: a wire-safe details record, added by the first ticket whose error carries data (price_changed)
 }
 
 public enum OrderErrorCode implements ErrorCode {
@@ -88,11 +87,11 @@ public enum OrderErrorCode implements ErrorCode {
 ```
 
 - A service may add small factories such as `OrderErrors.priceChanged(quote)`, so throw sites stay one line.
-- A code is snake_case and unique across all services, checked by a test that scans every `ErrorCode` enum.
+- A code is snake_case and unique across all services, checked by `ErrorCodesTest`, which scans every `ErrorCode` enum.
 - A code is never renamed and never reused for a new meaning; a retired code stays in its enum, marked `@Deprecated`.
 - Every code appears in the committed OpenAPI spec, so the generated TypeScript client knows the list and `oasdiff` flags a removed code as a breaking change.
 - Add a new code only when the client would do something different with it.
-  Otherwise use `CommonErrorCode`: `validation_failed`, `malformed_body`, `not_found`, `unauthenticated`, `forbidden`, `csrf_invalid`, `rate_limited`, `payload_too_large`, `unsupported_media_type`, `method_not_allowed`, `concurrent_update`, `service_unavailable`, `internal_error`.
+  Otherwise use `CommonErrorCode`: `validation_failed`, `malformed_body`, `not_found`, `unauthenticated`, `forbidden`, `csrf_invalid`, `rate_limited`, `payload_too_large`, `unsupported_media_type`, `not_acceptable`, `method_not_allowed`, `concurrent_update`, `service_unavailable`, `internal_error`.
 
 **Some failures must not have their own code, because the code itself would reveal who has an account.**
 Login returns `invalid_credentials` whether the email is unknown or the password is wrong.
@@ -114,8 +113,9 @@ Asking for another user's order, invoice or address by id returns `not_found`, e
 | `UNAVAILABLE` | 503 | `UNAVAILABLE` | database or vendor unreachable, so the same request may work later |
 | `INTERNAL` | 500 | `INTERNAL` | a bug, meaning anything we did not expect |
 
+- Four common codes keep the HTTP status made for them: `method_not_allowed` 405, `not_acceptable` 406, `payload_too_large` 413 and `unsupported_media_type` 415.
 - If the caller can change something and succeed, it is a 4xx; if no caller action could fix it, it is a 5xx.
-- Every 5xx is logged at ERROR with its stack trace, exactly once, by the central handler.
+- Every 5xx is logged at ERROR with its stack trace, exactly once, by the central handler. A refusal by a service is logged at INFO, as one line.
 - Never return 200 with an error inside the body, and never let a known business case reach `internal_error`.
 
 **Why the gRPC column exists (decided 2026-09-13).**
@@ -125,54 +125,18 @@ The client-side adapter rebuilds the same `ServiceException`, so no caller chang
 
 ## One central handler
 
-`ProblemResponses` (planned in `api/app/`) is the only code that builds an error body, and the controller advice routes every controller error through it.
+`ProblemResponses` is the only code that builds an error body, and `ApiExceptionHandler` routes every controller error through it.
+The body is our own record `Problem`, not Spring's `ProblemDetail`, so it cannot grow a `detail` or `instance` field by accident.
 
-```java
-@RestControllerAdvice
-class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+**Some paths sit outside the controllers, so that handler never sees their errors.**
+Each must use `ProblemResponses`, or clients get a second error format.
 
-    @ExceptionHandler(ServiceException.class)
-    ResponseEntity<Object> service(ServiceException e) {
-        return problems.of(e.errorCode(), e.fieldProblems(), e.details());  // expected: no stack trace, no ERROR log
-    }
+- `FallbackErrorController` answers when some code only set an error status. It replaces Spring Boot's `/error` page.
+- Spring Security's `AuthenticationEntryPoint` (planned) writes 401 `unauthenticated`.
+- Spring Security's `AccessDeniedHandler` (planned) writes 403 `forbidden`, or `csrf_invalid` for a CSRF token failure.
+- The rate-limit filter (planned) writes 429 `rate_limited` with `Retry-After`.
 
-    @ExceptionHandler(AccessDeniedException.class)  // thrown by @PreAuthorize inside a controller
-    ResponseEntity<Object> denied(AccessDeniedException e) {
-        return problems.of(CommonErrorCode.FORBIDDEN);  // without this it would fall into the 500 branch below
-    }
-
-    @ExceptionHandler(Exception.class)
-    ResponseEntity<Object> unexpected(Exception e) {
-        log.error("unhandled exception", e);            // the one place a 500 is logged
-        return problems.of(CommonErrorCode.INTERNAL_ERROR);
-    }
-
-    @Override  // Spring's own errors (405, 415, unreadable JSON, @Valid failures) arrive here
-    protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
-            HttpStatusCode status, WebRequest request) {
-        return problems.fromFramework(ex, status, headers);  // our code and shape; Spring's detail text is dropped
-    }
-}
-```
-
-`problems.of` builds a `ProblemDetail`, sets `type`, `title`, `code`, `requestId` from the MDC (the logging context, see `polluxkart-observability`), `errors` and the details record's fields, and returns it as `application/problem+json`.
-
-**Four paths sit outside the controllers, so the advice never sees their errors.**
-Each must call the same `ProblemResponses`, or clients get a second error format.
-
-- Spring Security's `AuthenticationEntryPoint` writes 401 `unauthenticated`.
-- Spring Security's `AccessDeniedHandler` writes 403 `forbidden`, or `csrf_invalid` for a CSRF token failure.
-- The rate-limit filter writes 429 `rate_limited` with `Retry-After`.
-- Spring Boot's fallback `/error` page, which catches anything thrown in a filter, is replaced to return `internal_error`, and these settings stay explicit:
-
-```yaml
-server:
-  error:
-    include-stacktrace: never
-    include-message: never
-    include-binding-errors: never
-    include-exception: false
-```
+When Spring Security arrives, `ApiExceptionHandler` also needs a branch for `AccessDeniedException`, which `@PreAuthorize` throws inside a controller and which would otherwise become a 500.
 
 ### Validation errors map to fields
 
@@ -230,7 +194,8 @@ try {
 ```
 
 - Match on the constraint name (naming rules in `polluxkart-postgres-jpa`), never on the database's message text.
-- An optimistic lock failure becomes `concurrent_update`, and the client reloads and retries.
+- An optimistic lock failure becomes `concurrent_update`, and the client reloads and retries. The central handler does this, because the failure often appears only when the transaction commits.
+- A database that cannot be reached becomes `service_unavailable`, also in the central handler.
 - A vendor timeout or 5xx becomes a code in the `UNAVAILABLE` category; the vendor's own error text goes to the log, never to the client.
 
 ## Errors across service boundaries

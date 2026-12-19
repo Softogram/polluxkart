@@ -200,7 +200,7 @@ public record CreateAddressRequest(
 ## Errors: Problem Details from one place
 
 - One `@RestControllerAdvice`, extending `ResponseEntityExceptionHandler`, maps every controller exception, including Spring's own (malformed JSON, missing header, wrong method).
-- Filters and Spring Security's handlers run before that advice can see anything, so they write errors through the same mapping component (planned `ProblemResponses`), keeping one table of codes.
+- Filters and Spring Security's handlers run before that advice can see anything, so they write errors through the same mapping component (`ProblemResponses`), keeping one table of codes.
 - Content type is `application/problem+json`.
 - Fields: `type`, `title`, `status`, plus `code` (stable snake_case), `requestId` and, for field problems, `errors[]` with the JSON path the client sent.
 - No `detail` field: free text is exactly where internal messages leak, so the frontend writes its own wording per `code`.

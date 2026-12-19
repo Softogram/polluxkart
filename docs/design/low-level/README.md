@@ -46,6 +46,7 @@ Only a ticket labelled `stage: implementation-ready` by the owner may be impleme
 - [issue-58-contract-round-trip-harness.md](issue-58-contract-round-trip-harness.md) - E03-04, the proof that contracts can cross a network (BUILT, 2026-12-19)
 - [issue-59-validated-configuration.md](issue-59-validated-configuration.md) - E03-05, settings that stop the program when they are wrong (BUILT, 2026-12-19)
 - [issue-60-flyway-and-roles.md](issue-60-flyway-and-roles.md) - E03-06, database changes per service and the two database roles (BUILT, 2026-12-19)
+- [issue-61-problem-details.md](issue-61-problem-details.md) - E03-07, one shape for every error (BUILT, 2026-12-19)
 
 ## See also (do not follow recursively)
 
