@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""What make up, make down and make db-reset do.
+
+They are docker compose with a name and ports for this working copy, so that
+two copies of the repository never share a database.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import sys
+import zlib
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def settings(root: Path, environ) -> dict:
+    """The environment for docker compose. What a person has set themselves wins."""
+    ours = {
+        "COMPOSE_PROJECT_NAME": "polluxkart",
+        "POLLUXKART_PORT": "8000",
+        "POLLUXKART_DB_PORT": "5433",
+    }
+    # In a git worktree, .git is a file. Its name gives the same ports every time.
+    if (root / ".git").is_file():
+        name = re.sub(r"[^a-z0-9_-]", "-", root.name.lower())
+        number = zlib.crc32(name.encode()) % 1000
+        ours = {
+            "COMPOSE_PROJECT_NAME": "polluxkart-" + name,
+            "POLLUXKART_PORT": str(18000 + number),
+            "POLLUXKART_DB_PORT": str(28000 + number),
+        }
+    return {**ours, **environ}
+
+
+def main(argv, root=HERE.parents[1], environ=os.environ, run=subprocess.run) -> int:
+    environment = settings(root, environ)
+
+    def compose(*arguments: str) -> int:
+        command = ["docker", "compose", "--file", str(HERE / "compose.yml"), *arguments]
+        return run(command, env=environment).returncode
+
+    def up() -> int:
+        if compose("up", "--build", "--wait") != 0:
+            sys.stderr.write(
+                "\nThe shop did not start, and Docker's last line says which part or port it was."
+                "\nTo read what a part wrote, here the API:"
+                "\n  docker compose -p %s -f infra/compose/compose.yml logs api\n"
+                % environment["COMPOSE_PROJECT_NAME"]
+            )
+            return 1
+        print("\nThe shop:     http://localhost:%s" % environment["POLLUXKART_PORT"])
+        print("The database: localhost:%s" % environment["POLLUXKART_DB_PORT"])
+        return 0
+
+    def down() -> int:
+        return compose("down")
+
+    def db_reset() -> int:
+        # Docker can be told to work on a server. Nothing there is made-up data.
+        asked = ["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"]
+        host = run(asked, env=environment, capture_output=True, text=True).stdout.strip()
+        if not host.startswith(("unix://", "npipe://")):
+            sys.stderr.write("Docker works on another computer (%s), so nothing was deleted.\n" % host)
+            return 1
+        return compose("down", "--volumes") or up()
+
+    return {"up": up, "down": down, "db-reset": db_reset}[argv[0]]()
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

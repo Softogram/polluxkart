@@ -8,5 +8,5 @@ it('has the types that belong to the current API', async () => {
 
   const current = COMMENT_HEADER + astToString(await openapiTS(description))
 
-  expect(committed, 'run pnpm gen-api and commit the file').toBe(current)
+  expect(committed, 'run make gen-api and commit the file').toBe(current)
 })

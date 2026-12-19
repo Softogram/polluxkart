@@ -179,7 +179,7 @@ Its answers have the types of the real API: a missing or invented field fails `p
 - **axe, an automated accessibility checker, runs on every page visited with zero violations of impact serious or critical.**
 - Required journeys: cash on delivery checkout, stubbed Razorpay payment, keyboard-only checkout, guest cart merge on login, admin ships an order, invoice download, password reset read from Mailpit, Google sign-in through the mock.
 - Each test creates its own user and data through the app, and nothing depends on data another test left behind.
-- Each worktree uses its own `COMPOSE_PROJECT_NAME`, `POLLUXKART_PORT` and `POLLUXKART_DB_PORT`, so two agents' stacks never share containers or databases.
+- `make up` gives each worktree its own name and ports, so two agents' stacks never share containers or databases. Read the address that it prints.
 
 ### Lighthouse CI budgets (mobile)
 
@@ -230,13 +230,13 @@ make doctor      # are the tools here that the checks need?
 make ci          # every check a pull request must pass
 make ci-docs     # docs checks only (the docs workflow)
 make ci-tooling  # tooling checks only (the tooling-tests workflow)
+make up          # the whole shop in containers; make down stops it
 make ci-web      # the website: ESLint, Prettier, types, tests on the built website, sizes, vulnerabilities
 ```
 
 Later, with epic E05:
 
 ```
-make up          # local compose stack
 make ci-api      # ./mvnw -B verify, Modulith verify, spec drift, osv-scanner
 make ci-e2e      # Playwright, axe, Lighthouse CI on the compose stack
 ```

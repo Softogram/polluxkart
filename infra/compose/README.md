@@ -13,16 +13,18 @@ You need Docker running, with at least 4 GB of memory, and nothing else.
 From the repository root:
 
 ```
-docker compose -f infra/compose/compose.yml up --build --wait
+make up          # start, and print the address
+make down        # stop, and keep the data
+make db-reset    # delete the data, and start again with empty tables
 ```
 
-Open http://localhost:8000. The first start takes about five minutes, later ones about 20 seconds.
-Run the same command again after a change, and it builds what changed.
+The address is http://localhost:8000. The first start takes about five minutes, later ones about 20 seconds.
+Run `make up` again after a change, and it builds what changed.
+
+To read what a part writes, here the API:
 
 ```
-docker compose -f infra/compose/compose.yml logs -f api        # what the API writes
-docker compose -f infra/compose/compose.yml down               # stop, and keep the data
-docker compose -f infra/compose/compose.yml down --volumes     # stop, and delete the data
+docker compose -p polluxkart -f infra/compose/compose.yml logs -f api
 ```
 
 ## Work on the website or the API
@@ -30,7 +32,7 @@ docker compose -f infra/compose/compose.yml down --volumes     # stop, and delet
 Building an image for each small change is slow. So run the part that you work on yourself, and let the containers do the rest.
 You still open http://localhost:8000, and sign-in cookies behave as they do on a server.
 
-| You work on | Start the containers with this in front | Then start your part |
+| You work on | Put this in front of `make up` | Then start your part |
 |---|---|---|
 | The website | `POLLUXKART_WEB_AT=host.docker.internal:3000` | `pnpm dev`, see [web/README.md](../../web/README.md) |
 | The API | `POLLUXKART_API_AT=host.docker.internal:8080` | As in [api/README.md](../../api/README.md), "Run it" |
@@ -40,18 +42,18 @@ You still open http://localhost:8000, and sign-in cookies behave as they do on a
 ## Look into the database
 
 ```
-docker compose -f infra/compose/compose.yml exec db psql -U postgres polluxkart
+docker compose -p polluxkart -f infra/compose/compose.yml exec db psql -U postgres polluxkart
 ```
 
 Or connect a program of yours to `localhost:5433`. The passwords are in [compose.yml](compose.yml), and protect nothing but made-up data.
 
 ## Two at once
 
-Each working copy of the repository needs its own name and ports, or they share one database:
+In a git worktree (a second working copy of the same repository), `make up` uses a name and ports of its own, made from the folder's name.
+They stay the same each time, and `make up` prints them. So two copies never share a database.
+In that folder, use the printed address wherever this page says `localhost:8000`, and `-p polluxkart-<folder>` in the commands above.
 
-```
-export COMPOSE_PROJECT_NAME=polluxkart-two POLLUXKART_PORT=8010 POLLUXKART_DB_PORT=5434
-```
+To choose yourself, set `COMPOSE_PROJECT_NAME`, `POLLUXKART_PORT` and `POLLUXKART_DB_PORT`.
 
 ## Test it
 
@@ -67,7 +69,8 @@ This starts a second shop with a name and ports of its own, asks it as a browser
 |---|---|
 | [compose.yml](compose.yml) | Which containers there are, their settings, and the order in which they start |
 | [Caddyfile](Caddyfile) | The door: `/api/` goes to the API, `/internal` to nobody, and everything else to the website |
-| [test_stack.py](test_stack.py) | The test |
+| [commands.py](commands.py) | What `make up`, `make down` and `make db-reset` do |
+| [test_stack.py](test_stack.py), [test_commands.py](test_commands.py) | The tests |
 | [../../api/Dockerfile](../../api/Dockerfile), [../../web/Dockerfile](../../web/Dockerfile) | How the two images are built. The servers will use the same ones |
 
 A new setting of the API or the website must also be added to `compose.yml`. Without it, the container does not start and says what is missing.
