@@ -46,7 +46,11 @@ class ServiceBoundariesTest {
               List.of("PrintsALine", "PrintsAStackTrace")),
           entry(
               BoundaryRule.NO_OTHER_WEBSITE_IS_LET_IN,
-              List.of("LetsAnotherWebsiteIn", "LetsEveryWebsiteIn")));
+              List.of("LetsAnotherWebsiteIn", "LetsEveryWebsiteIn")),
+          entry(BoundaryRule.REPEATED_WORK_IS_A_JOB, List.of("RunsByItself")),
+          entry(
+              BoundaryRule.THE_TIME_COMES_FROM_THE_CLOCK,
+              List.of("AsksTheComputer", "AsksTheComputerForMillis")));
 
   @Test
   void theRealServicesUseOnlyWhatTheyMay() {

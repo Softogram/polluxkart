@@ -178,7 +178,7 @@ Right: keep the cause, add context, and let the central handler log it once.
 - "Handling" means recovering, for example the email outbox job catches a vendor timeout, logs one WARN, schedules a retry and does not rethrow.
 - Never swallow an error with an empty `catch` or by returning `null`.
 - Catch the specific exception you can handle, never a broad `Exception` in business code.
-- Spring already logs an exception escaping a `@Scheduled` method, so jobs use the wrapper in `polluxkart-observability` instead of logging and rethrowing.
+- A job throws, and `JobRunner` logs it once (`polluxkart-observability`).
 
 ## Translating lower-level errors
 

@@ -34,7 +34,8 @@ class SharedKernelStaysSmallTest {
               "com.polluxkart.shared.ServiceException",
               "com.polluxkart.shared.Secret",
               "com.polluxkart.shared.Limit",
-              "com.polluxkart.shared.RateLimiter");
+              "com.polluxkart.shared.RateLimiter",
+              "com.polluxkart.shared.Job");
     }
   }
 }

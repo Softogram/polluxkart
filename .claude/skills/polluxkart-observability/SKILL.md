@@ -204,17 +204,23 @@ sentry:
 
 ## Scheduled jobs
 
-Every job runs through one small wrapper, so success and failure look the same for every job.
+Built in #67. A service provides a bean of the type `Job` from `shared-kernel`, and the program does the rest, so success and failure look the same for every job.
 
 ```java
-@Scheduled(fixedDelayString = "PT1M")
-@SchedulerLock(name = "reservation-expiry", lockAtMostFor = "PT5M")  // ShedLock: one server at a time
-void expireReservations() {
-    jobs.run("reservation-expiry", () -> reservations.releaseExpired(clock.instant()));
+@Component
+class ExpireReservations implements Job {
+    public String name() { return "reservation_expiry"; }
+    public Duration every() { return Duration.ofMinutes(1); }
+    public Duration atMost() { return Duration.ofMinutes(5); }   // after this, another server may start one
+    public int run() { return reservations.releaseExpired(clock.instant()); }
 }
 ```
 
-- `jobs.run` measures the duration, logs `event=job_succeeded` with `job`, `durationMs` and the returned count at `INFO`, or `event=job_failed` with the exception at `ERROR`, and does not rethrow.
+- Never use `@Scheduled`. It runs on every server at once and leaves no line, and the build refuses it.
+- `JobRunner` takes a lock in `platform.shedlock` (ShedLock), and writes `event=job_succeeded` with `count` and `durationMs` at `INFO`, or `event=job_failed` with the exception at `ERROR`. Do not catch and log in the job.
+- Every line written during a run carries the field `job`.
+- A failed run is not repeated at once. The next one finds what is still to do, so a job never relies on the run before it.
+- Doing a thing twice must do no harm: a run can be cut off, and can overlap with a new one after `atMost`.
 - The heartbeat alarm catches the failure errors cannot: a job that silently stopped running.
 - A job that finds a problem it cannot fix logs a named `WARN` event with a count, such as `payments_stuck` from the reconciliation job.
 - Jobs at launch include reservation expiry, payment reconciliation and the email outbox; each gets a heartbeat alarm when it is added.
@@ -245,7 +251,7 @@ An alarm that fires often and needs no action gets fixed or removed, because an 
 - [ ] The level matches the table: no `ERROR` for expected 4xx, and nothing logged twice.
 - [ ] Work moved to another thread keeps `requestId`, or logs a business id instead.
 - [ ] Liveness still does not touch the database, and nothing new is exposed on Actuator or the public health endpoint.
-- [ ] A new scheduled job uses ShedLock and `jobs.run`, and has a heartbeat metric filter and alarm in Terraform.
+- [ ] A new scheduled job is a `Job` bean, and has a heartbeat metric filter and alarm in Terraform.
 - [ ] A new alarm has a runbook section in `docs/platform/runbook.md`, and its metric filter matches an `event` or `level` field.
 - [ ] New Sentry or logging settings keep PII sending off and fail boot when required values are missing.
 - [ ] No em dash anywhere in the change.

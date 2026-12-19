@@ -19,6 +19,12 @@ spring:
     virtual:
       # A waiting request costs almost nothing, so plain request-per-thread code can serve many at once.
       enabled: true
+  task:
+    scheduling:
+      shutdown:
+        # A job cut off in the middle stays locked until its time is up, so a stop lets it finish.
+        await-termination: true
+        await-termination-period: 20s
 
 server:
   # Our proxy passes on who is calling and that they came by HTTPS.

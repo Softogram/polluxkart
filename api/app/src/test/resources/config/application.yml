@@ -15,6 +15,9 @@ polluxkart:
     public-url: https://shop.test
   limits:
     requests-per-minute: 600
+  jobs:
+    # A job that runs by itself would change rows under a test. A test starts one when it wants it.
+    scheduled: false
   database:
     # TestDatabase fills in the address, and its roles have these passwords.
     app-password: made-up-app-password

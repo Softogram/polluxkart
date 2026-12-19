@@ -126,6 +126,17 @@ log.atInfo()
 - A flow that handles personal data has a test that ends with `Logs.assertNeverMention(output, "priya@example.com")`.
 - `ERROR` means a person must look at it. Something we refused on purpose is `INFO`.
 
+## Jobs
+
+A job is something the program does again and again by itself, such as giving back stock that nobody paid for.
+
+1. Write a `@Component` that implements `Job` from `shared-kernel`: a name, how often, how long at most, and what to do.
+2. Make sure that doing it twice does no harm, and that a run finds what the last one left undone. A run can be cut off at any point.
+3. In its test, call `run()` yourself. Jobs do not run by themselves in tests.
+4. Add an alarm for it in the same pull request, once the alarms exist (E18-03): no `job_succeeded` in three times its interval.
+
+The program starts it, makes sure that only one server runs it, and writes one line for each run. To follow one job, look for its name in the field `job`.
+
 ## Is it working?
 
 | Ask | It answers | Use it for |
@@ -141,7 +152,7 @@ The two on port 8081 can be reached only from the same machine, or from inside t
 
 | Folder | What it holds |
 |---|---|
-| `shared-kernel/` | The few types that mean the same thing everywhere: money, three ids, the error types, `Secret`, and how to limit something |
+| `shared-kernel/` | The few types that mean the same thing everywhere: money, three ids, the error types, `Secret`, and how to limit something or repeat it |
 | `app/` | The program that wires the services together. It has no business rules |
 | every other folder | One service. Its own README links to its rules |
 

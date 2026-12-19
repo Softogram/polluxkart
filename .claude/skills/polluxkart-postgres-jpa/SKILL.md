@@ -275,7 +275,7 @@ public PaymentAttempt start(StartPayment cmd) {
 | A counter must never cross a limit (stock) | Conditional `UPDATE`, then check the affected row count |
 | Several rows must change together consistently (coupon and its redemptions, invoice sequence) | `SELECT ... FOR UPDATE`, locks taken in sorted id order |
 | Two admins may edit the same record (product, store settings) | Optimistic `@Version`, answered with 409 on conflict |
-| Several workers drain one queue (email outbox, expiry jobs) | `FOR UPDATE SKIP LOCKED`, plus ShedLock on the schedule |
+| Several workers drain one queue (email outbox, expiry jobs) | `FOR UPDATE SKIP LOCKED`, inside a `Job`, which only one server runs at a time |
 
 **Conditional UPDATE.**
 The check and the change happen in one statement, so two buyers can never both take the last unit.
@@ -326,7 +326,7 @@ Loading the entity fresh and saving it uses the fresh version, which silently ov
 **SKIP LOCKED for job queues.**
 A worker claims a batch with `SELECT ... WHERE status = 'PENDING' AND next_attempt_at <= now() ORDER BY next_attempt_at LIMIT 20 FOR UPDATE SKIP LOCKED`, marks the rows as claimed with a lease time, and commits.
 It then does the slow work (sending the email) outside the transaction, and records the result in a new short transaction.
-ShedLock (a table-based lock for `@Scheduled` jobs) keeps a second instance from running the same schedule at once.
+A `Job` (`polluxkart-observability`) already runs on one server at a time, through a lock in a table.
 
 ## Testing against the real database
 
