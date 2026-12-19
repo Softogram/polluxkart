@@ -115,7 +115,7 @@ GitHub Actions is configured today; Maven, pnpm and Docker entries arrive with t
 - **A Dependabot pull request is merged once every required check is green** (owner decision, 2026-09-23, superseding the 2026-09-14 rule that only the owner merged).
 An agent may do that merge; a major version bump still goes to the owner.
 GitHub's auto-merge is not switched on, so nothing merges itself.
-- `osv-scanner` for known vulnerabilities in CI.
+- Known vulnerabilities stop `make ci` when they are high or critical: `pnpm audit` for the website's libraries since E04-08 (#76), and `osv-scanner` for the backend's with epic E05.
 - CodeQL, GitHub's code scanner, runs in advanced setup: `.github/workflows/codeql.yml` and `.github/codeql/codeql-config.yml`, reviewed like any other change.
 It runs at release, weekly and by hand, not on every pull request, so it cannot block a merge (owner decision, revised 2026-09-16). Findings go to the Security tab.
 - `legacy/` is not scanned. It is the first version, kept as reference and never deployed, and its alerts are dismissed with a dated reason.

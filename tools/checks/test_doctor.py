@@ -13,7 +13,7 @@ import doctor
 from linters import LINTERS
 
 
-NEEDED = ("python3", "make", "git", "gh", "actionlint", "shellcheck", "gitleaks", "oasdiff")
+NEEDED = ("python3", "make", "git", "gh", "actionlint", "shellcheck", "gitleaks", "oasdiff", "pnpm")
 
 
 def _basename(argv0: str) -> str:
@@ -70,6 +70,7 @@ def _ok_versions():
         "shellcheck": "version: 0.11.0",
         "gitleaks": "8.30.1",
         "oasdiff": "oasdiff version 1.46.0",
+        "pnpm": "12.30.1",
     }
 
 
@@ -235,6 +236,23 @@ class DoctorUnitTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("not enabled", out)
         self.assertIn("All tools needed today are ready", out)
+
+    def test_pnpm_is_needed_here_but_not_on_github(self) -> None:
+        which = FakeWhich([name for name in NEEDED if name != "pnpm"])
+        code, out, _err = _run_main(which, RecordingRun(_ok_versions()), environ={})
+        self.assertEqual(code, 1)
+        self.assertIn("brew install pnpm", out)
+        code, out, _err = _run_main(
+            which, RecordingRun(_ok_versions()), environ={"GITHUB_ACTIONS": "true"}
+        )
+        self.assertEqual(code, 0, out)
+
+    def test_pnpm_9_is_too_old(self) -> None:
+        versions = _ok_versions()
+        versions["pnpm"] = "9.15.0"
+        code, out, _err = _run_main(FakeWhich(NEEDED), RecordingRun(versions), environ={})
+        self.assertEqual(code, 1)
+        self.assertIn("too old", out)
 
 
 if __name__ == "__main__":

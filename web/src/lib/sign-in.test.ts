@@ -6,7 +6,9 @@ describe('the way through the sign-in page', () => {
     const address = new URL(signInAddress('/search?q=phone&brand=a b#top'), 'https://shop.test')
 
     expect(address.pathname).toBe('/login')
-    expect(pageAfterSignIn(address.searchParams.get('next'))).toBe('/search?q=phone&brand=a%20b#top')
+    expect(pageAfterSignIn(address.searchParams.get('next'))).toBe(
+      '/search?q=phone&brand=a%20b#top',
+    )
   })
 
   // Otherwise a link to our real sign-in page could end on a copy of our shop.

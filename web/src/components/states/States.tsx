@@ -1,13 +1,14 @@
-import { CircleAlert, SearchX, type LucideIcon } from 'lucide-react'
+import { SearchX, type LucideIcon } from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { buttonStyle } from '@/components/ui/Button'
-import { RetryButton } from './RetryButton'
+import { Message } from './Message'
 
 /*
  * What a list or a page shows when it has no content to show. They are four different things:
  * "nothing is here yet" and "your filters matched nothing" lead people to different places.
+ * The fourth is in Failed.tsx: every page brings it along, and these three would make it larger.
  */
 
 /** Content is on its way. Fill it with boxes as large as the content, so that nothing jumps. */
@@ -66,43 +67,5 @@ export function NoMatches({ filters, withoutFilters }: NoMatchesProps) {
         Clear filters
       </Link>
     </Message>
-  )
-}
-
-interface FailedProps {
-  /** The request id. Support finds the log lines with it. */
-  reference: string | null
-  /** Without it, the server builds the page again. */
-  onRetry?: () => unknown
-  /** The sentence that says what happened. */
-  children: ReactNode
-}
-
-/** Something went wrong. Never show made-up content instead. */
-export function Failed({ reference, onRetry, children }: FailedProps) {
-  return (
-    <div role="alert">
-      <Message icon={CircleAlert} title="That did not work">
-        <p className="text-muted-foreground">{children}</p>
-        <RetryButton onRetry={onRetry} />
-        {reference && (
-          <p className="text-xs text-muted-foreground">
-            Reference: <span className="font-mono break-all select-all">{reference}</span>
-          </p>
-        )}
-      </Message>
-    </div>
-  )
-}
-
-function Message(props: { icon: LucideIcon; title: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col items-center gap-4 px-4 py-16 text-center">
-      <div className="flex size-20 items-center justify-center rounded-full bg-muted">
-        <props.icon aria-hidden className="size-10 text-muted-foreground" />
-      </div>
-      <h2 className="text-2xl font-bold">{props.title}</h2>
-      {props.children}
-    </div>
   )
 }

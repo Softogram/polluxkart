@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 import { ApiError } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import { signInAddress } from '@/lib/sign-in'
-import { Failed } from './States'
+import { Failed } from './Failed'
 
 /**
  * For a page of one visitor whose data did not come: try { ... } catch (error) { return

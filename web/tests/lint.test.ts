@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest'
 
 const eslint = new ESLint()
 
+/** What our own rules say, and not those that come with ESLint's plugins. */
 async function problemsIn(code: string, filePath = 'src/app/(store)/page.tsx') {
   const [result] = await eslint.lintText(code, { filePath })
-  return result!.messages.map((problem) => problem.message)
+  return result!.messages
+    .filter(({ ruleId }) => ruleId?.startsWith('no-restricted-') ?? true)
+    .map((problem) => problem.message)
 }
 
 describe('a page', () => {
@@ -43,12 +46,12 @@ describe('a page', () => {
     expect(await problemsIn(`<p className="${classes}" />`)).toEqual([])
   })
 
-  it.each(["import { standInApi } from '@/test/api'", "import { standInApi } from '../../test/api'"])(
-    'is refused when it uses the made-up data of tests: %s',
-    async (code) => {
-      expect(await problemsIn(code)).toEqual([expect.stringContaining('never reaches a shopper')])
-    },
-  )
+  it.each([
+    "import { standInApi } from '@/test/api'",
+    "import { standInApi } from '../../test/api'",
+  ])('is refused when it uses the made-up data of tests: %s', async (code) => {
+    expect(await problemsIn(code)).toEqual([expect.stringContaining('never reaches a shopper')])
+  })
 
   it('may use a client', async () => {
     expect(await problemsIn("serverApi.GET('/api/v1/health')")).toEqual([])
@@ -69,7 +72,7 @@ describe('a test', () => {
     "it.runIf(false)('a', () => {})",
     "it.skip.each([1])('a', () => {})",
   ])('is refused when it does not run: %s', async (code) => {
-    expect(await problemsIn(code, 'src/lib/a.test.ts')).toEqual([
+    expect(await problemsIn(code, 'src/lib/sign-in.test.ts')).toEqual([
       expect.stringContaining('looks like one that passed'),
     ])
   })
@@ -77,6 +80,33 @@ describe('a test', () => {
   it('may stand in for the API, and run for several values', async () => {
     const code = "import { standInApi } from '@/test/api'\nit.each([1])('a', () => standInApi())"
 
-    expect(await problemsIn(code, 'src/lib/a.test.ts')).toEqual([])
+    expect(await problemsIn(code, 'src/lib/sign-in.test.ts')).toEqual([])
+  })
+})
+
+describe('code that goes wrong without anybody noticing', () => {
+  it.each([
+    ['no-explicit-any', 'export const a = (b: any) => String(b)'],
+    ['ban-ts-comment', '// @ts-ignore\nexport const a: string = 1'],
+    ['no-floating-promises', 'export function a() {\n  Promise.resolve()\n}'],
+    ['no-unused-vars', 'const a = 1\nexport {}'],
+    [
+      'rules-of-hooks',
+      "import { useState } from 'react'\nexport function A({ b }: { b: boolean }) {\n  if (b) useState(1)\n  return null\n}",
+    ],
+    [
+      'exhaustive-deps',
+      "import { useEffect } from 'react'\nexport function A({ b }: { b: string }) {\n  useEffect(() => console.info(b), [])\n  return null\n}",
+    ],
+    ['click-events-have-key-events', 'export const A = () => <div onClick={() => {}}>Buy</div>'],
+    ['alt-text', 'export const A = () => <img src="/a.png" />'],
+    ['label-has-associated-control', 'export const A = () => <label>Pincode</label>'],
+    ['no-img-element', 'export const A = () => <img src="/a.png" alt="A phone" />'],
+  ])('is refused: %s', async (rule, code) => {
+    const [result] = await eslint.lintText(code, { filePath: 'src/app/(store)/page.tsx' })
+
+    expect(result!.messages.map(({ ruleId }) => ruleId)).toContainEqual(
+      expect.stringContaining(rule),
+    )
   })
 })

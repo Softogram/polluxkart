@@ -22,7 +22,11 @@ describe('Button', () => {
   it('works with the keyboard, and sends no form unless told to', async () => {
     const onClick = vi.fn()
     const onSubmit = vi.fn()
-    render(<form onSubmit={onSubmit}><Button onClick={onClick}>Add to cart</Button></form>)
+    render(
+      <form onSubmit={onSubmit}>
+        <Button onClick={onClick}>Add to cart</Button>
+      </form>,
+    )
 
     await userEvent.tab()
     await userEvent.keyboard('{Enter} ')
@@ -33,7 +37,11 @@ describe('Button', () => {
 
   it('cannot be pressed twice while the first press is being worked on', async () => {
     const onClick = vi.fn()
-    render(<Button pending onClick={onClick}>Place order</Button>)
+    render(
+      <Button pending onClick={onClick}>
+        Place order
+      </Button>,
+    )
     const button = screen.getByRole('button', { name: 'Place order' })
 
     await userEvent.click(button)
@@ -61,9 +69,24 @@ describe('Badge', () => {
 
 describe('Field', () => {
   it.each([
-    ['textbox', <Field key="i" label="Pincode">{(field) => <Input {...field} />}</Field>],
-    ['textbox', <Field key="t" label="Pincode">{(field) => <Textarea {...field} />}</Field>],
-    ['combobox', <Field key="s" label="Pincode">{(field) => <Select {...field} />}</Field>],
+    [
+      'textbox',
+      <Field key="i" label="Pincode">
+        {(field) => <Input {...field} />}
+      </Field>,
+    ],
+    [
+      'textbox',
+      <Field key="t" label="Pincode">
+        {(field) => <Textarea {...field} />}
+      </Field>,
+    ],
+    [
+      'combobox',
+      <Field key="s" label="Pincode">
+        {(field) => <Select {...field} />}
+      </Field>,
+    ],
   ])('names its %s', (role, field) => {
     render(field)
 
@@ -85,7 +108,11 @@ describe('Field', () => {
   })
 
   it('keeps two fields with the same label apart', async () => {
-    const two = [1, 2].map((key) => <Field key={key} label="Name">{(field) => <Input {...field} />}</Field>)
+    const two = [1, 2].map((key) => (
+      <Field key={key} label="Name">
+        {(field) => <Input {...field} />}
+      </Field>
+    ))
     render(two)
 
     await userEvent.click(screen.getAllByText('Name')[1]!)
@@ -96,7 +123,12 @@ describe('Field', () => {
 
 describe('Checkbox and Radio', () => {
   it('start empty, and the whole line can be pressed', async () => {
-    render(<><Checkbox label="Send me offers" /><Radio name="pay" label="Cash on Delivery" /></>)
+    render(
+      <>
+        <Checkbox label="Send me offers" />
+        <Radio name="pay" label="Cash on Delivery" />
+      </>,
+    )
     const boxes = [screen.getByRole('checkbox'), screen.getByRole('radio')] as HTMLInputElement[]
     expect(boxes.map((box) => box.checked)).toEqual([false, false])
 

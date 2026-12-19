@@ -20,12 +20,27 @@ pnpm dev          # http://localhost:3000, and changes show at once
 | `pnpm dev` | Runs the website while you work |
 | `pnpm test` | Builds the website, starts it and asks for its pages |
 | `pnpm typecheck` | Checks the types, without building |
-| `pnpm lint` | Checks the rules in `eslint.config.mjs`, also that no test is skipped |
+| `pnpm lint` | Checks the rules in `eslint.config.mjs`, also that no test is skipped, and the form of the code |
+| `pnpm format` | Brings the code into that form (spaces, quotes, line breaks) |
 | `pnpm gen-api` | Writes the API's types again, after a change in `api/` |
 | `pnpm build`, then `pnpm start` | Builds and runs it the way the server does |
 
 The first install takes a few minutes, because it also downloads Node.js.
 Use pnpm here and not npm, which does not fetch the right Node.js.
+`make ci-web` in the folder above runs all checks, as `make ci` does before a pull request.
+
+### When a check stops you
+
+- **"brings at most 180 KB of scripts":** the page named sends too much JavaScript to a shopper's phone. Often a component with `'use client'` imports something large, or could run on the server.
+- **`web-vulnerabilities`:** a library has a known security hole. Update it with `pnpm update <name>`.
+  If there is no fix yet, and the hole cannot be reached in our website, add its number to `pnpm-workspace.yaml`, with the date and the reason above it:
+
+```yaml
+audit:
+  ignore:
+    # 2026-12-20: only matters for X, which we do not use. Look again with the next version.
+    - GHSA-xxxx-xxxx-xxxx
+```
 
 Every setting is in `.env.example`. The website does not start when one is missing or wrong, and says which.
 

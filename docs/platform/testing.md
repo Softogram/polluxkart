@@ -44,14 +44,15 @@ The bar a pull request has to clear, and the kinds of test that prove it.
 
 - Home, category and product pages: Performance at least 90, SEO 100.
 - Largest Contentful Paint at most 2.5 seconds, Cumulative Layout Shift at most 0.1, Total Blocking Time at most 200 ms.
-- Storefront first-load JavaScript at most 150 KB compressed.
+- Storefront first-load JavaScript at most 180 KB compressed, checked by `make ci-web` since E04-08. React and Next.js alone take about 130 KB of it.
 - API: p95 (the time 95% of requests finish within) under 500 ms for browse and checkout in the nightly load test.
 
 ## What `make ci` runs (today)
 
 - `docslint-tests` and `docslint` (`make ci-docs`, the `docs` workflow at release).
 - `approval-gate-tests`, `agent-hook-tests`, `board-tests`, `checks-tests` and `actionlint` (`make ci-tooling`, the `tooling-tests` workflow at release).
-- Later: `ci-api`, `ci-web` and `ci-e2e` once `api/` and `web/` exist; gitleaks in ticket #37.
+- `web-install`, `web-lint`, `web-types`, `web-tests` and `web-vulnerabilities` (`make ci-web`, the `web` workflow at release).
+- Later: `ci-api` and `ci-e2e` (epic E05).
 
 Docker must be running for integration and end-to-end tests, when those exist.
 
@@ -61,6 +62,7 @@ Docker must be running for integration and end-to-end tests, when those exist.
 `make ci` runs every check a pull request must pass.
 The `docs` workflow runs `make ci-docs`.
 The `tooling-tests` workflow installs the pinned actionlint and ShellCheck, runs `make doctor`, then `make ci-tooling`.
+The `web` workflow installs pnpm, then runs `make ci-web`.
 Those workflows run on a push to `main` and on hand dispatch, not on every pull request.
 
 ## See also (do not follow recursively)

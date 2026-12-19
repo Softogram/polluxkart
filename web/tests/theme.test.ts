@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
 import { createRequire } from 'node:module'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { compile } from 'tailwindcss'
@@ -54,12 +55,13 @@ describe('the classes of the theme', () => {
   })
 
   // The two "accordion" animations come with the first component that folds (#53).
-  it.each(
-    Object.entries(firstTheme.animation).filter(([name]) => !name.startsWith('accordion')),
-  )('animate-%s moves the same way', (name, value) => {
-    expect(styleOf(`animate-${name}`)).toBe(`animation: ${value};`)
-    expect(movementIn(css, name)).toEqual(firstTheme.keyframes[name])
-  })
+  it.each(Object.entries(firstTheme.animation).filter(([name]) => !name.startsWith('accordion')))(
+    'animate-%s moves the same way',
+    (name, value) => {
+      expect(styleOf(`animate-${name}`)).toBe(`animation: ${value};`)
+      expect(movementIn(css, name)).toEqual(firstTheme.keyframes[name])
+    },
+  )
 
   it.each(['gradient-primary', 'gradient-accent', 'gradient-hero', 'gradient-card'])(
     '%s is the same gradient',
@@ -75,16 +77,12 @@ describe('the classes of the theme', () => {
 })
 
 describe('everything outside the theme', () => {
-  it.each([
-    'bg-white',
-    'text-black',
-    'text-gray-500',
-    'bg-teal-500',
-    'shadow-2xl',
-    'rounded-3xl',
-  ])('%s does nothing', (className) => {
-    expect(styleOf(className)).toBeUndefined()
-  })
+  it.each(['bg-white', 'text-black', 'text-gray-500', 'bg-teal-500', 'shadow-2xl', 'rounded-3xl'])(
+    '%s does nothing',
+    (className) => {
+      expect(styleOf(className)).toBeUndefined()
+    },
+  )
 })
 
 interface FirstTheme {
@@ -96,11 +94,11 @@ interface FirstTheme {
 }
 
 function firstTailwindConfig(): FirstTheme {
-  const module = { exports: {} as { theme: { extend: FirstTheme } } }
+  const file = { exports: {} as { theme: { extend: FirstTheme } } }
   const text = readFileSync(new URL('tailwind.config.js', FIRST), 'utf8')
   // It asks for a plugin that is not installed here and has no values of ours.
-  new Function('module', 'require', text)(module, () => ({}))
-  return module.exports.theme.extend
+  runInNewContext(text, { module: file, require: () => ({}) })
+  return file.exports.theme.extend
 }
 
 /** { primary: { DEFAULT: 'a', glow: 'b' } } becomes [['primary', 'a'], ['primary-glow', 'b']]. */
@@ -108,23 +106,27 @@ function flat(colors: FirstTheme['colors']): [string, string][] {
   return Object.entries(colors).flatMap(([name, value]): [string, string][] =>
     typeof value === 'string'
       ? [[name, value]]
-      : Object.entries(value).map(([part, v]) => [part === 'DEFAULT' ? name : `${name}-${part}`, v]),
+      : Object.entries(value).map(([part, v]) => [
+          part === 'DEFAULT' ? name : `${name}-${part}`,
+          v,
+        ]),
   )
 }
 
 function variablesIn(text: string, selector: string): Record<string, string> {
   const block = new RegExp(`^\\s*\\${selector} \\{(.*?)\\}`, 'ms').exec(text)?.[1] ?? ''
   return Object.fromEntries(
-    [...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value]),
+    [...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name!, value!]),
   )
 }
 
 /** "@keyframes x { from { opacity: 0; } }" becomes { from: { opacity: '0' } }. */
 function movementIn(text: string, name: string) {
-  const body = new RegExp(`@keyframes ${name} \\{((?:[^{}]*\\{[^{}]*\\})*)\\s*\\}`).exec(text)?.[1] ?? ''
+  const body =
+    new RegExp(`@keyframes ${name} \\{((?:[^{}]*\\{[^{}]*\\})*)\\s*\\}`).exec(text)?.[1] ?? ''
   return Object.fromEntries(
     [...body.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, step, styles]) => [
-      step!.trim(),
+      step!.trim().replace(/\s+/g, ' '),
       Object.fromEntries(
         [...styles!.matchAll(/([\w-]+):\s*([^;]+);/g)].map(([, property, value]) => [
           property!.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()),

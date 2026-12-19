@@ -435,6 +435,17 @@ Design: [../design/low-level/issue-74-seo-base.md](../design/low-level/issue-74-
 
 Design: [../design/low-level/issue-75-website-tests.md](../design/low-level/issue-75-website-tests.md).
 
+## What the website's checks refuse (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E04-08 (#76).**
+
+- **A page for shoppers brings at most 180 KB of scripts, compressed.** The plan proposed 150 KB. An empty page already measures 145 KB, because React and Next.js alone take about 130 KB, so 150 KB would have stopped the first real feature. The first version sent 775 KB. Raising the number needs a dated decision of the owner.
+- **Admin has no limit.** Only the family uses it.
+- **A known security hole that is high or critical stops every pull request,** also one that did not bring it. It counts only for libraries that reach the server or a shopper. A written exception with a date and a reason is possible.
+- **Prettier decides how the code is laid out,** so that nobody has to talk about it.
+
+Design: [../design/low-level/issue-76-frontend-checks-and-bundle-budget.md](../design/low-level/issue-76-frontend-checks-and-bundle-budget.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

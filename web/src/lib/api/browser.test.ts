@@ -29,17 +29,14 @@ beforeEach(() => {
   })
 })
 
-const csrfInvalid = () =>
-  Response.json({ code: 'csrf_invalid', requestId: 'r' }, { status: 403 })
+const csrfInvalid = () => Response.json({ code: 'csrf_invalid', requestId: 'r' }, { status: 403 })
 
 it('asks the shop it was loaded from, and needs no token to read', async () => {
   const { browserApi } = await import('./browser')
 
   await browserApi.GET('/api/v1/health')
 
-  expect(sent).toEqual([
-    { method: 'GET', url: `${SHOP}/api/v1/health`, token: null, body: '' },
-  ])
+  expect(sent).toEqual([{ method: 'GET', url: `${SHOP}/api/v1/health`, token: null, body: '' }])
 })
 
 it('repeats the token of the cookie on a change', async () => {

@@ -182,7 +182,7 @@ Its answers have the types of the real API: a missing or invented field fails `p
 
 ### Lighthouse CI budgets (mobile)
 
-Performance at least 90, SEO 100, LCP (Largest Contentful Paint: when the biggest element appears) at most 2.5 s, CLS (Cumulative Layout Shift: how much the page jumps while loading) at most 0.1, storefront first-load JavaScript at most 150 KB gzip.
+Performance at least 90, SEO 100, LCP (Largest Contentful Paint: when the biggest element appears) at most 2.5 s, CLS (Cumulative Layout Shift: how much the page jumps while loading) at most 0.1, storefront first-load JavaScript at most 180 KB gzip.
 A missed budget is a failing test.
 Raising a budget is an owner decision, dated in `docs/platform/decisions.md`.
 
@@ -225,18 +225,18 @@ The other traps:
 ## Running the checks
 
 ```
-make doctor      # tools needed today: python3, make, git, gh, actionlint, ShellCheck
+make doctor      # are the tools here that the checks need?
 make ci          # every check a pull request must pass
 make ci-docs     # docs checks only (the docs workflow)
 make ci-tooling  # tooling checks only (the tooling-tests workflow)
+make ci-web      # the website: ESLint, Prettier, types, tests on the built website, sizes, vulnerabilities
 ```
 
-Later, once `api/` and `web/` exist:
+Later, with epic E05:
 
 ```
 make up          # local compose stack
 make ci-api      # ./mvnw -B verify, Modulith verify, spec drift, osv-scanner
-make ci-web      # eslint, tsc, prettier, generated types, Vitest, next build, JS size budget
 make ci-e2e      # Playwright, axe, Lighthouse CI on the compose stack
 ```
 

@@ -1,8 +1,9 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
-import { readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { gzipSync } from 'node:zlib'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 
 const NEXT = 'node_modules/next/dist/bin/next'
@@ -73,7 +74,6 @@ describe('the addresses of the website', () => {
       expect(html).toMatch(/<meta name="robots" content="noindex"/)
     },
   )
-
 })
 
 describe('a page for everyone', () => {
@@ -137,7 +137,9 @@ describe('what search engines and link previews see', () => {
 
   it('names one address for a page, whatever an advert added to it', async () => {
     expect((await seenAt('/')).address).toBe('https://polluxkart.com')
-    expect((await seenAt('/about?utm_source=whatsapp')).address).toBe('https://polluxkart.com/about')
+    expect((await seenAt('/about?utm_source=whatsapp')).address).toBe(
+      'https://polluxkart.com/about',
+    )
   })
 
   it('shows a picture that WhatsApp accepts', async () => {
@@ -149,12 +151,17 @@ describe('what search engines and link previews see', () => {
     expect((await answer.arrayBuffer()).byteLength).toBeLessThan(100_000)
   })
 
-  it.each(['/login', '/account', '/account/orders', '/cart', '/checkout', '/search', '/admin/orders'])(
-    '%s stays out of search engines',
-    async (path) => {
-      expect((await seenAt(path)).rule).toBe('noindex')
-    },
-  )
+  it.each([
+    '/login',
+    '/account',
+    '/account/orders',
+    '/cart',
+    '/checkout',
+    '/search',
+    '/admin/orders',
+  ])('%s stays out of search engines', async (path) => {
+    expect((await seenAt(path)).rule).toBe('noindex')
+  })
 
   it('lists the others for search engines', async () => {
     for (const path of ['/', '/about', '/c/phones', '/p/galaxy-a56', '/brands/samsung']) {
@@ -234,6 +241,46 @@ describe('what the browser may do', () => {
   })
 })
 
+describe('the size of the website', () => {
+  // Most shoppers use a phone, and the first version sent them 775 KB in one piece.
+  // React and Next.js alone take about 130 KB. The rest is for everything that we add.
+  // Raising this number needs a dated decision of the owner.
+  const LIMIT = 180
+
+  // Every page except admin. An address with a changing part, such as /p/[slug], needs an example.
+  const examples: Record<string, string> = {}
+  const pages = globSync('**/page.tsx', { cwd: 'src/app', exclude: ['admin/**'] })
+    .map(
+      (file) =>
+        `/${file
+          .split('/')
+          .slice(0, -1)
+          .filter((part) => !part.startsWith('('))
+          .join('/')}`,
+    )
+    .map((address) => examples[address] ?? address)
+
+  it.each(pages)(`%s brings at most ${LIMIT} KB of scripts`, async (path) => {
+    const page = await fetch(shop + path)
+    expect(page.status).toBe(200)
+    const html = await page.text()
+    // "nomodule" scripts are for browsers from before 2018. All others never load them.
+    const tags = [...html.matchAll(/<script[^>]* src="([^"]+)"[^>]*>/g)]
+    const addresses = tags.filter(([tag]) => !/nomodule/i.test(tag)).map(([, address]) => address!)
+    expect(addresses.length).toBeGreaterThan(0)
+
+    const sizes = await Promise.all(
+      [...new Set(addresses)].map(async (address) => {
+        const script = await (await fetch(new URL(address, shop))).arrayBuffer()
+        return gzipSync(new Uint8Array(script)).byteLength
+      }),
+    )
+
+    const kilobytes = sizes.reduce((sum, size) => sum + size, 0) / 1024
+    expect(kilobytes).toBeLessThanOrEqual(LIMIT)
+  })
+})
+
 describe('the look of the website', () => {
   it('brings its own fonts, so no visitor is sent to Google', async () => {
     const html = await (await fetch(shop)).text()
@@ -247,7 +294,7 @@ describe('the look of the website', () => {
     expect(html + css).not.toMatch(/fonts\.(googleapis|gstatic)\.com/)
   })
 
-  it('has the first version\'s icon, and one that iPhones can show', async () => {
+  it("has the first version's icon, and one that iPhones can show", async () => {
     const html = await (await fetch(shop)).text()
     const addressOfIcon = (rel: string) => new RegExp(`rel="${rel}" href="([^"]+)"`).exec(html)![1]!
     const first = readFileSync('../legacy/frontend/public/favicon.svg', 'utf8')

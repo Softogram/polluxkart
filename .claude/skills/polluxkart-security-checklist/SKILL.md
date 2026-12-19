@@ -224,9 +224,9 @@ A key the pre-commit hook blocked before any commit existed only needs removing 
 
 ## Dependencies
 
-- `osv-scanner`, a vulnerability scanner, checks the Maven dependencies and `web/pnpm-lock.yaml` in `make ci`.
+- `pnpm audit` checks the website's libraries for known vulnerabilities in `make ci` (#76). Those that only build or test it are left to Dependabot.
+- `osv-scanner` will check the backend's libraries (E05). Until then, look at Dependabot's alerts.
 - Dependabot opens weekly update pull requests, and CodeQL, GitHub's code scanner, runs in Actions.
-- `pnpm audit --prod` is a quick local second opinion for the frontend.
 - A high or critical finding is fixed before merge, and any ignore entry carries a dated reason.
 
 ## Personal data and the DPDP Act
@@ -258,7 +258,7 @@ A key the pre-commit hook blocked before any commit existed only needs removing 
 | Prices | Server computes every amount | Tampered total returns 409 `price_changed` |
 | Responses | Explicit record allowlists, no entities | Exact JSON key set test; ArchUnit rule |
 | Secrets | SSM and local `.env` only, gitleaks everywhere | `make ci` gitleaks step; boot fails without required values |
-| Dependencies | No known high or critical vulnerability | osv-scanner in `make ci`, Dependabot, CodeQL |
+| Dependencies | No known high or critical vulnerability | `pnpm audit` in `make ci`, osv-scanner for the backend (E05), Dependabot, CodeQL |
 | Personal data | No PII in logs, DPDP rights handled | Log capture test on register and reset flows |
 
 ## Checklist before you open a pull request
@@ -270,5 +270,5 @@ A key the pre-commit hook blocked before any commit existed only needs removing 
 - [ ] No request amount is trusted, and no response is built from an entity.
 - [ ] New secrets are in `.env.example` as placeholders, have SSM entries planned, are validated at boot, and are held as `Secret`.
 - [ ] No log line added by this change contains an email, phone, address, name, token or signature.
-- [ ] osv-scanner and gitleaks are clean, with no new unexplained ignore entries.
+- [ ] The vulnerability checks and gitleaks are clean, with no new unexplained ignore entries.
 - [ ] No em dash anywhere in the change.

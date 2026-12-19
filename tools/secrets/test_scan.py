@@ -391,7 +391,7 @@ class CiScanTest(unittest.TestCase):
         name, group, command, needs = entry[0]
         self.assertEqual(group, "tooling")
         self.assertEqual(set(needs), {"git", "gitleaks"})
-        argv = checks._python_command(entry[0], sys.executable)
+        argv = checks._full_command(entry[0], sys.executable)
         with _Sandbox() as box:
             box.set_origin_development()
             value = fake_secret()

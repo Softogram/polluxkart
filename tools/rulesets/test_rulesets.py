@@ -177,17 +177,20 @@ class ValidateTest(unittest.TestCase):
         problems = rulesets.validate(files_copy(), workflows)
         self.assertTrue(any("synchronize" in item for item in problems))
 
-    def test_docslint_must_not_be_required(self) -> None:
-        files = files_copy()
-        for item in files["rulesets"]:
-            for rule in item.get("rules") or []:
-                if rule.get("type") != "required_status_checks":
-                    continue
-                for check in rule["parameters"]["required_status_checks"]:
-                    if check["context"] == "approval-gate":
-                        check["context"] = "docslint"
-        problems = rulesets.validate(files, WORKFLOWS)
-        self.assertTrue(any("docslint" in item for item in problems))
+    def test_release_checks_must_not_be_required(self) -> None:
+        # They never run on a pull request, so it would wait for them for ever.
+        for name in ("docslint", "tooling-tests", "web"):
+            with self.subTest(name):
+                files = files_copy()
+                for item in files["rulesets"]:
+                    for rule in item.get("rules") or []:
+                        if rule.get("type") != "required_status_checks":
+                            continue
+                        for check in rule["parameters"]["required_status_checks"]:
+                            if check["context"] == "approval-gate":
+                                check["context"] = name
+                problems = rulesets.validate(files, WORKFLOWS)
+                self.assertTrue(any("must not require %s " % name in item for item in problems))
 
     def test_development_bypass_forbidden(self) -> None:
         # V2.5

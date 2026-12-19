@@ -61,6 +61,7 @@ Only a ticket labelled `stage: implementation-ready` by the owner may be impleme
 - [issue-73-content-security-policy.md](issue-73-content-security-policy.md) - E04-05, what a browser may do on our pages (BUILT, 2026-12-20)
 - [issue-74-seo-base.md](issue-74-seo-base.md) - E04-06, what search engines and link previews show (BUILT, 2026-12-20)
 - [issue-75-website-tests.md](issue-75-website-tests.md) - E04-07, how the website is tested (BUILT, 2026-12-20)
+- [issue-76-frontend-checks-and-bundle-budget.md](issue-76-frontend-checks-and-bundle-budget.md) - E04-08, what the website's checks refuse (BUILT, 2026-12-20)
 - [issue-49-theme-tokens.md](issue-49-theme-tokens.md) - E02-02, the first version's theme, unchanged (BUILT, 2026-12-20)
 - [issue-51-logo.md](issue-51-logo.md) - E02-04, the logo and the icons (BUILT, 2026-12-20)
 - [issue-50-contrast-test.md](issue-50-contrast-test.md) - E02-03, which text is easy to read on which background (BUILT, 2026-12-20)

@@ -11,7 +11,13 @@ const KINDS = {
 }
 
 /** The text says what the colour means, because not everyone can tell the colours apart. */
-export function Badge({ kind = 'primary', children }: { kind?: keyof typeof KINDS; children: ReactNode }) {
+export function Badge({
+  kind = 'primary',
+  children,
+}: {
+  kind?: keyof typeof KINDS
+  children: ReactNode
+}) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-semibold ${KINDS[kind]}`}

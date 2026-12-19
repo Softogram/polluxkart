@@ -31,9 +31,15 @@ CHECK_ORDER = [
     "checks-tests",
     "api-changes",
     "actionlint",
+    "web-install",
+    "web-lint",
+    "web-types",
+    "web-tests",
+    "web-vulnerabilities",
 ]
 DOCS_CHECKS = CHECK_ORDER[:2]
-TOOLING_CHECKS = CHECK_ORDER[2:]
+TOOLING_CHECKS = CHECK_ORDER[2:13]
+WEB_CHECKS = CHECK_ORDER[13:]
 
 
 def _host_env() -> dict:
@@ -76,8 +82,21 @@ def _copy_repo(dest: Path) -> None:
     )
 
 
+def _fake_pnpm(folder: Path, script: str) -> None:
+    folder.mkdir(exist_ok=True)
+    pnpm = folder / "pnpm"
+    pnpm.write_text("#!/bin/sh\n" + script)
+    pnpm.chmod(pnpm.stat().st_mode | stat.S_IXUSR)
+
+
 def _run_make(dest: Path, *args: str, env=None, timeout=180):
     merged = _host_env()
+    # The real website checks need a minute, and these tests run make ci many
+    # times. What matters here is that pnpm is asked, and that its answer counts.
+    fake = dest.parent / "fake-pnpm"
+    if not fake.exists():
+        _fake_pnpm(fake, "exit 0\n")
+    merged["PATH"] = str(fake) + os.pathsep + merged["PATH"]
     if env:
         merged.update(env)
         for key in list(merged):
@@ -273,6 +292,31 @@ class MakeEndToEndTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, combined)
             self.assertEqual(_summary_names(combined), TOOLING_CHECKS)
 
+    def test_e2_4_ci_web(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "repo"
+            dest.mkdir()
+            _copy_repo(dest)
+            _fake_pnpm(
+                Path(tmp) / "fake-pnpm",
+                'echo "asked in $(basename "$PWD"): $*"\ncase "$*" in *typecheck*) exit 3;; esac\n',
+            )
+            result = _run_make(dest, "ci-web")
+            combined = result.stdout + result.stderr
+            self.assertNotEqual(result.returncode, 0, combined)
+            self.assertEqual(_summary_names(combined), WEB_CHECKS)
+            self.assertEqual(_failed_names(combined), ["web-types"])
+            self.assertEqual(
+                [line for line in combined.splitlines() if line.startswith("asked ")],
+                [
+                    "asked in web: install --frozen-lockfile --prefer-offline",
+                    "asked in web: lint",
+                    "asked in web: typecheck",
+                    "asked in web: test",
+                    "asked in web: audit --prod --audit-level high",
+                ],
+            )
+
     def test_e2_3_ci_docs_ignores_broken_workflow(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "repo"
@@ -367,6 +411,7 @@ class MakeEndToEndTest(unittest.TestCase):
             "shellcheck": "#!/bin/sh\necho 'version: 0.11.0'\n",
             "gitleaks": "#!/bin/sh\necho '8.30.1'\n",
             "oasdiff": "#!/bin/sh\necho 'oasdiff version 1.46.0'\n",
+            "pnpm": "#!/bin/sh\necho '12.30.1'\n",
         }
         real_make = shutil.which("make")
         for name, body in scripts.items():
