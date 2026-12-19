@@ -6,7 +6,8 @@ import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 
 const NEXT = 'node_modules/next/dist/bin/next'
-const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1' }
+const SECRET = 'a-secret-that-only-this-test-knows'
+const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1', REVALIDATE_SECRET: SECRET }
 
 let api: Server
 let received: IncomingHttpHeaders[] = []
@@ -68,10 +69,31 @@ describe('the addresses of the website', () => {
     },
   )
 
-  it('keeps a place for refreshing cached pages, which does nothing yet', async () => {
-    const answer = await fetch(`${shop}/internal/revalidate`, { method: 'POST' })
+})
 
-    expect(answer.status).toBe(501)
+describe('a page for everyone', () => {
+  const reportChange = (secret: string) =>
+    fetch(`${shop}/internal/revalidate`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${secret}` },
+      body: '{"tags":["home"]}',
+    })
+
+  it('asks the API once for all visitors, and again after a change', async () => {
+    await reportChange(SECRET)
+    received = []
+
+    for (const visitor of ['a=1', 'a=2']) await fetch(shop, { headers: { Cookie: visitor } })
+    expect(received).toHaveLength(1)
+    expect(received[0]).not.toHaveProperty('cookie')
+
+    expect((await reportChange('wrong')).status).toBe(401)
+    await fetch(shop)
+    expect(received).toHaveLength(1)
+
+    expect((await reportChange(SECRET)).status).toBe(204)
+    await fetch(shop)
+    expect(received).toHaveLength(2)
   })
 })
 
@@ -135,12 +157,25 @@ describe('a page that asks the API', () => {
     expect(html).toContain('PolluxKart is not available for a moment.')
     expect(html).toMatch(/Reference: .*[0-9a-f-]{36}/)
     expect(html).not.toContain('API says')
+
+    // What everyone sees is kept, until a change is reported: never an old price.
     expect((await fetch(shop)).status).toBe(200)
+    await fetch(`${shop}/internal/revalidate`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${SECRET}` },
+      body: '{"tags":["home"]}',
+    })
+    expect((await fetch(shop)).status).toBe(500)
   })
 })
 
-it.each(['', 'api:8080'])('does not start when the address of the API is "%s"', async (address) => {
-  const program = startWebsite(address)
+it.each([
+  { API_INTERNAL_URL: '' },
+  { API_INTERNAL_URL: 'api:8080' },
+  { REVALIDATE_SECRET: '' },
+  { REVALIDATE_SECRET: 'short' },
+])('does not start with %j', async (wrong) => {
+  const program = startWebsite('http://127.0.0.1:1', wrong)
   onTestFinished(() => void program.kill())
   let printed = ''
   program.stderr!.on('data', (part) => (printed += part))
@@ -148,12 +183,12 @@ it.each(['', 'api:8080'])('does not start when the address of the API is "%s"', 
   const [exitCode] = (await once(program, 'close')) as [number]
 
   expect(exitCode).toBe(1)
-  expect(printed).toContain('API_INTERNAL_URL is missing')
+  expect(printed).toContain(`${Object.keys(wrong)[0]} is missing`)
 })
 
-function startWebsite(apiAddress: string): ChildProcess {
+function startWebsite(apiAddress: string, settings = {}): ChildProcess {
   return spawn(process.execPath, [NEXT, 'start', '-H', '127.0.0.1', '-p', '0'], {
-    env: { ...env, API_INTERNAL_URL: apiAddress },
+    env: { ...env, API_INTERNAL_URL: apiAddress, ...settings },
   })
 }
 

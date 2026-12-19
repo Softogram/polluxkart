@@ -228,7 +228,7 @@ If only one tab or filter is empty, say which.
 - **Compare up to 4:** a labelled compare checkbox on each card, a compare tray, and a clear message when a fifth is added.
   The compare table highlights rows that differ, and scrolls sideways on mobile with the spec name column fixed.
 - **Delivery estimate by pincode:** a labelled 6-digit input (`inputMode="numeric"`) that shows the delivery date range and whether Cash on Delivery is available there.
-  It is a client island, so the cached product page never reads a cookie.
+  It is a client island, so the product page never reads a cookie.
 - **COD badge** appears only where Cash on Delivery is actually available.
   Before a pincode is entered, it reads "Cash on Delivery available in serviceable areas".
 - **Trust row:** GST invoice, brand warranty (the real duration from the product), returns (the real window from store settings) and secure payment.

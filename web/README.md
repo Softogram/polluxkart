@@ -43,6 +43,12 @@ A page never calls `fetch`, and never shows made-up data when a call fails. It u
 const health = await unwrap(serverApi.GET('/api/v1/health'))
 ```
 
+What `catalogApi` reads is kept for all visitors. So each call names what the answer shows, and the API reports a change under the same name:
+
+```ts
+const phones = await unwrap(catalogApi('category:phones').GET(...))
+```
+
 `unwrap` gives the data, or throws an `ApiError` with a `code`, the `status`, the `requestId` and the `fieldErrors` of a form.
 Two codes do not come from the API: `unreachable` (no answer came) and `unreadable_answer` (something else answered, such as a proxy).
 
@@ -59,7 +65,7 @@ Each folder under `src/app/` is an address. A folder in brackets only groups pag
 | `(account)/` | `/account` and everything below it | `/account` |
 | `(legal)/` | `/about`, `/contact`, `/terms`, `/privacy` and the others | `/about` |
 | `admin/` | `/admin` and everything below it | `/admin` |
-| `internal/` | For our own API only, never for browsers | Answers "not implemented" |
+| `internal/` | For our own API only, never for browsers | `/internal/revalidate` |
 
 An address without a page answers "not found", so do not add a page before its ticket.
 A link to an address that does not exist fails the type check.

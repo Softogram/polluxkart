@@ -53,19 +53,6 @@ it('keeps no answer for the next visitor', async () => {
   expect(sent[0]?.cache).toBe('no-store')
 })
 
-it('reads the catalog without knowing who asks', async () => {
-  const { catalogApi } = await import('./catalog')
-
-  await catalogApi.GET('/api/v1/health')
-  await catalogApi.GET('/api/v1/health', { headers: { Cookie: '__Host-session=secret' } })
-
-  expect(sent).toHaveLength(2)
-  for (const request of sent) {
-    expect(request.url).toBe('http://api:8080/api/v1/health')
-    expect(Object.fromEntries(request.headers)).toEqual({})
-  }
-})
-
 it.each(['./server', './catalog'])('%s refuses to be part of a browser', async (file) => {
   vi.doMock('server-only', () => {
     throw new Error('this is a browser')

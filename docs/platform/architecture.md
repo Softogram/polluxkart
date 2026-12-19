@@ -48,7 +48,7 @@ flowchart LR
 
 Two programs run behind one address:
 
-- **web** (Next.js) renders every page. Catalog pages are built on the server and cached, so they are fast and show up well in search and WhatsApp previews. Cart, checkout, account and admin are rendered per request.
+- **web** (Next.js) renders every page. Pages are built on the server, so they show up well in search and WhatsApp previews. What the API said about the catalog is kept, so catalog pages are fast. For cart, checkout and account the API is asked every time.
 - **api** (Spring Boot) holds all backend services and is the only thing that touches the database, money, stock or vendors.
 
 Because Caddy serves both under `polluxkart.com`, the browser sees one origin.
@@ -89,8 +89,8 @@ An **app** module wires every service into the single deployable and holds nothi
 
 1. The browser asks for `polluxkart.com/p/<slug>`.
 2. Caddy forwards it to web.
-3. web returns the cached HTML if it has it; otherwise it calls catalog, inventory (availability) and review (rating summary) through the API on the internal network, renders, and caches the page.
-4. When an admin edits the product, catalog publishes `ProductChanged`, and the API asks web to drop the cached page by tag.
+3. web builds the page from the answers it has kept. What it has not, it asks of catalog, inventory (availability) and review (rating summary) through the API on the internal network, and keeps it.
+4. When an admin edits the product, catalog publishes `ProductChanged`, and the API tells web to forget what it kept about that product.
 
 ### Placing an order
 
