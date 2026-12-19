@@ -26,7 +26,7 @@ Design: [../low-level/issue-70-typed-api-client.md](../low-level/issue-70-typed-
 | C4.3 | The token is refused | One more try with the new token and the same content, never two |
 | C4.4 | A change is refused for another reason | Not repeated |
 | C5.1 | `/account` asks the API | Shows the answer. The API got the visitor's cookie and a request id |
-| C5.2 | The API goes away | `/account` answers 500, and the front page still works |
+| C5.2 | The API goes away | `/account` shows nothing made up (since #71 it says so in plain words), and the front page still works |
 | C5.3 | `API_INTERNAL_URL` is missing or no address | The website ends at once and says so |
 
 ## Tried by hand, 2026-12-20
