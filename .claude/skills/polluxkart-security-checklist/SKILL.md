@@ -49,7 +49,7 @@ When you add or change a guard, search every controller, export, download and Ne
 - The `__Host-` prefix makes the browser refuse the cookie unless it is secure, has no domain and has path `/`, so a subdomain cannot overwrite it.
 - `user_sessions` stores only the SHA-256 hash; a fast hash is safe here because the token is random, unlike a password.
 - A new token is issued at login, and logout deletes the row. Planned: a new one after TOTP verification too (#97).
-- Planned: password change and password reset end every session of that user (#94, #95).
+- A new password by email ends every session of that user (#94). Planned: changing it while signed in ends all the others (#95).
 
 ```java
 // Wrong (the first version): the role was frozen into a token at login and trusted for 24 hours
@@ -106,10 +106,10 @@ Order order = orders.findByIdAndCustomerId(orderId, caller.userId()).orElseThrow
 
 - Passwords are hashed with Argon2id (delegated choice, 2026-12-20) by `Passwords` in identity, never with SHA-256. Use it for every check, because it also limits how many run at once.
 - Login returns the same `invalid_credentials` for an unknown email and a wrong password, and still runs a hash check for an unknown email so the response time gives nothing away.
-- Password reset uses a single-use token stored as a hash, valid 30 minutes, which revokes every session when used (decided 2026-09-13).
-- Reset and registration give identical responses whether or not the email exists.
+- Password reset (#94) uses a single-use token stored as a hash, valid 30 minutes, which revokes every session when used. It signs nobody in, so it cannot skip an admin's second step.
+- Reset and registration give identical responses whether or not the email exists, and take as long. Where only one case has work to do, publish an event in both and let a listener do it after the answer, as `ForgottenPasswords` does.
 - There is no account before its address is confirmed, and that takes the link from the email **and** the password from the form (#91). Never let a link alone create an account or sign somebody in: it may be a stranger's registration.
-- Every token in a link is hashed, single-use and expiring (`LinkToken`), and stands after the `#` of the address.
+- Every token in a link is hashed, single-use and expiring (`Token`), and stands after the `#` of the address.
 - Google sign-in uses Spring Security's `oauth2Login` with PKCE, `state` and `nonce`, never a hand-written token check.
 - A Google identity is keyed by its stable `sub` claim in `user_identities`, never by email alone after the first link.
 

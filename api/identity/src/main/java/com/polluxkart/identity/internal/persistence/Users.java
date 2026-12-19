@@ -65,6 +65,14 @@ public class Users {
     return database.sql(ACCOUNT + "id = :id").param("id", id.value()).query(Users::account).single();
   }
 
+  public void changePassword(UserId id, String passwordHash) {
+    database
+        .sql("UPDATE identity.users SET password_hash = :passwordHash WHERE id = :id")
+        .param("passwordHash", passwordHash)
+        .param("id", id.value())
+        .update();
+  }
+
   private static Account account(ResultSet row, int number) throws SQLException {
     return new Account(
         new UserId(row.getObject("id", UUID.class)),

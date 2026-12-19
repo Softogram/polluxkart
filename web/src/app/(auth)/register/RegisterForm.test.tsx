@@ -44,7 +44,7 @@ it('sends the email again, and says when that was too often', async () => {
   await fillIn(PRIYA)
 
   await userEvent.click(await screen.findByRole('button', { name: 'Send it again' }))
-  expect(await screen.findByText('We sent you another email.')).toBeDefined()
+  expect(await screen.findByText('We sent it again.')).toBeDefined()
   expect(api.sent).toEqual([PRIYA, PRIYA])
 
   api.refuses('post', REGISTER, 'rate_limited', 429)

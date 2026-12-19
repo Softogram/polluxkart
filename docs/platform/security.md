@@ -68,8 +68,9 @@ The reasons are in [decisions.md](decisions.md), "How often is too often".
 | Every request | internet connection | 600 a minute | #65 |
 | Sign-in | email | 10 in 15 minutes | #92 |
 | Sign-in | internet connection | 100 in 15 minutes | #92 |
-| Asking for a password reset | email | 3 an hour | E07-04 |
-| Asking for a password reset | internet connection | 20 an hour | E07-04 |
+| Asking for a password reset | email | 3 an hour | #94 |
+| Asking for a password reset | internet connection | 20 an hour | #94 |
+| Choosing a new password with a link | internet connection | 100 in 15 minutes | #94 |
 | Registering, or asking for that email again | email | 3 an hour | #91 |
 | Registering, or asking for that email again | internet connection | 20 an hour | #91 |
 | Entering the password after opening the link | link | 10 in 15 minutes | #91 |

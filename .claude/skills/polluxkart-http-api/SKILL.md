@@ -103,7 +103,7 @@ The admin rule comes first and everything not listed as public requires a signed
 - Every request hashes the cookie, loads the active session and reloads the user; a disabled user or a changed role takes effect on the very next request.
 - `SessionCookies.signIn` and `signOut` are the only code that sets or clears the cookie. `signIn` always makes a new token and ends the session that the browser had. Also use it on privilege change (TOTP step passed, password changed).
 - A session ends after 30 days without a visit and after 180 days in any case. The numbers are in `Sessions`.
-- `Sessions.endOtherDevices` ends every session of a user but the one that asks (#93). Planned: password reset ends all of them (#94).
+- `Sessions.endOtherDevices` ends every session of a user but the one that asks (#93). `Sessions.endAll` ends all of them, for a new password by email (#94).
 - Not a JWT in `localStorage` (decided 2026-09-13): any script on the page can read `localStorage`, and a JWT cannot be revoked before it expires.
 
 ## CSRF on top of SameSite=Lax (decided 2026-09-13)

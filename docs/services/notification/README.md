@@ -28,6 +28,8 @@ Schema: `notification`.
 |---|---|
 | `ConfirmAddressEmail` | Asks a new shopper to show that an address is theirs |
 | `AlreadyRegisteredEmail` | Tells somebody that their address was entered to register, and has an account already |
+| `ResetPasswordEmail` | Leads somebody who forgot their password to a new one |
+| `PasswordChangedEmail` | Tells somebody that their password was changed, in case it was not they who did it |
 
 A record names a page of the shop, such as `/verify-email#...`, and notification puts the address of the shop in front.
 

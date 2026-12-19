@@ -11,7 +11,10 @@
       Somebody entered this email address to create an account at PolluxKart.
       It has one already, so nothing was changed.
     </p>
-    <p>If it was you, <a th:href="${format.link('/login')}">sign in</a>.</p>
+    <p>
+      If it was you, <a th:href="${format.link('/login')}">sign in</a>.
+      Did you forget your password? <a th:href="${format.link('/forgot-password')}">Choose a new one</a>.
+    </p>
     <p>
       If it was not you, ignore this email.
       Whoever it was learned nothing about you, not even that you have an account.

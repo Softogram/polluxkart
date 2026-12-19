@@ -36,6 +36,9 @@ export function LoginForm() {
         </Button>
       </form>
       <p className="text-sm">
+        <TextLink href="/forgot-password">Forgot your password?</TextLink>
+      </p>
+      <p className="text-sm">
         Are you new here? <TextLink href="/register">Create your account</TextLink>
       </p>
     </>

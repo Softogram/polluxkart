@@ -551,6 +551,18 @@ Design: [../design/low-level/issue-92-sign-in-sessions.md](../design/low-level/i
 
 Design: [../design/low-level/issue-93-sessions-list-sign-out-all.md](../design/low-level/issue-93-sessions-list-sign-out-all.md).
 
+## How somebody gets a new password (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E07-04 (#94).**
+
+- **The link works once, for 30 minutes.** That is long enough to find the email, and short for a link that is as good as a password.
+- **It signs out every device, and signs in nobody.** Somebody else may have known the old password. For an admin, the password is only the first of two steps.
+- **The owner of the account gets an email that the password was changed,** in case it was not they who did it.
+- **An address without an account gets no email.** The page says "if this address has an account". Writing to strangers would cost us the trust of mail services, and they never asked for it.
+- **Somebody who signs in with Google only can get a password this way.** The link shows that the address is theirs, as it does for everybody else.
+
+Design: [../design/low-level/issue-94-password-reset.md](../design/low-level/issue-94-password-reset.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

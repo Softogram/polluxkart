@@ -18,4 +18,8 @@ public interface NotificationApi {
   void send(String key, EmailAddress to, ConfirmAddressEmail email);
 
   void send(String key, EmailAddress to, AlreadyRegisteredEmail email);
+
+  void send(String key, EmailAddress to, ResetPasswordEmail email);
+
+  void send(String key, EmailAddress to, PasswordChangedEmail email);
 }

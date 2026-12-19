@@ -113,6 +113,13 @@ public class UserSessions {
         == 1;
   }
 
+  public void deleteAllOf(UserId user) {
+    database
+        .sql("DELETE FROM identity.user_sessions WHERE user_id = :user")
+        .param("user", user.value())
+        .update();
+  }
+
   public int deleteOthers(UserId user, byte[] tokenHashToKeep) {
     return database
         .sql("DELETE FROM identity.user_sessions WHERE user_id = :user AND token_hash <> :keep")

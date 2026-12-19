@@ -64,7 +64,7 @@ The rules that make that swap real are in [../design/high-level/service-boundari
 
 | Service | Owns | Schema | Publishes events |
 |---|---|---|---|
-| **identity** | Accounts, email verification, password reset, Google sign-in, sessions, addresses, admin two-step codes, consent records, data requests | `identity` | `UserRegistered`, `UserDisabled`, `AccountDeleted` |
+| **identity** | Accounts, email verification, password reset, Google sign-in, sessions, addresses, admin two-step codes, consent records, data requests | `identity` | `UserRegistered`, `PasswordChanged`, `UserDisabled`, `AccountDeleted` |
 | **catalog** | Categories and their specification fields, brands, products, SKUs (variants), specifications, search | `catalog` | `ProductPublished`, `ProductChanged`, `PriceChanged` |
 | **media** | Image uploads to S3, file type checks, image records | `media` | `MediaFinalized` |
 | **inventory** | Stock on hand and reserved per SKU, reservations with expiry, stock movements, pincode serviceability | `inventory` | `StockLow`, `ReservationExpired` |

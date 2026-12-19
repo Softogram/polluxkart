@@ -1,7 +1,7 @@
 # web: the shop, the account pages and admin
 
 One Next.js app. Next.js is a framework on top of React that builds pages on the server, so shoppers, search engines and link previews get finished pages.
-So far it holds the pages for a new account (#91), for signing in and out (#92) and for the list of devices (#93), and one empty page for every other group of addresses.
+So far it holds the pages for a new account (#91), for signing in and out (#92), for the list of devices (#93) and for a new password (#94), and one empty page for every other group of addresses.
 
 ## Run it
 
@@ -97,7 +97,7 @@ Each folder under `src/app/` is an address. A folder in brackets only groups pag
 | Folder | Addresses | Built so far |
 |---|---|---|
 | `(store)/` | `/`, `/c/<category>`, `/p/<product>`, `/brands/<brand>`, `/search`, `/compare`, `/cart`, `/checkout`, `/orders/<number>/confirmation` | `/` |
-| `(auth)/` | `/login`, `/register` and the pages for email links | `/login`, `/register`, `/verify-email` |
+| `(auth)/` | `/login`, `/register` and the pages for email links | `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` |
 | `(account)/` | `/account` and everything below it | `/account`, `/account/security` |
 | `(legal)/` | `/about`, `/contact`, `/terms`, `/privacy` and the others | `/about` |
 | `admin/` | `/admin` and everything below it | `/admin` |

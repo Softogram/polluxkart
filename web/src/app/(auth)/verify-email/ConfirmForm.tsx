@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { Button, buttonStyle } from '@/components/ui/Button'
 import { Field, FormAlert } from '@/components/ui/Field'
 import { NewTitle } from '@/components/ui/NewTitle'
@@ -10,6 +10,7 @@ import { TextLink } from '@/components/ui/TextLink'
 import { useForm } from '@/components/ui/useForm'
 import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
+import { useSecretOfTheLink } from '@/lib/secret-of-the-link'
 
 export function ConfirmForm() {
   const token = useSecretOfTheLink()
@@ -70,21 +71,4 @@ export function ConfirmForm() {
       </p>
     </>
   )
-}
-
-/**
- * The part of the address after the #. A browser never sends that part anywhere, so the secret is in no
- * log of a server and reaches no other website. It is null while the page is built on the server.
- */
-function useSecretOfTheLink(): string | null {
-  return useSyncExternalStore(
-    onNewLink,
-    () => window.location.hash.slice(1),
-    () => null,
-  )
-}
-
-function onNewLink(react: () => void) {
-  window.addEventListener('hashchange', react)
-  return () => window.removeEventListener('hashchange', react)
 }

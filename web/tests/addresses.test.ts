@@ -69,6 +69,8 @@ describe('the addresses of the website', () => {
     ['/login', 'Sign in'],
     ['/register', 'Create your account'],
     ['/verify-email', 'Confirm your email address'],
+    ['/forgot-password', 'Forgot your password?'],
+    ['/reset-password', 'Choose a new password'],
     ['/account', 'My account'],
     ['/account/security', 'Security'],
     ['/about', 'About PolluxKart'],
@@ -144,6 +146,8 @@ describe('what search engines and link previews see', () => {
         '/login',
         '/register',
         '/verify-email',
+        '/forgot-password',
+        '/reset-password',
         '/account',
         '/account/security',
         '/admin',
@@ -156,6 +160,8 @@ describe('what search engines and link previews see', () => {
       'Sign in | PolluxKart',
       'Create your account | PolluxKart',
       'Confirm your email address | PolluxKart',
+      'Forgot your password? | PolluxKart',
+      'Choose a new password | PolluxKart',
       'My account | PolluxKart',
       'Security | PolluxKart',
       'Admin | PolluxKart',
@@ -188,6 +194,8 @@ describe('what search engines and link previews see', () => {
     '/login',
     '/register',
     '/verify-email',
+    '/forgot-password',
+    '/reset-password',
     '/account',
     '/account/orders',
     '/cart',
@@ -258,7 +266,7 @@ describe('what the browser may do', () => {
 
   // Somebody on a slow connection can press the button before our script runs. The browser then sends the
   // form by itself, and without "post" it writes every field into the address.
-  it.each(['/register', '/verify-email'])(
+  it.each(['/register', '/verify-email', '/reset-password'])(
     '%s never writes a password into the address',
     async (path) => {
       const html = await (await fetch(shop + path)).text()
