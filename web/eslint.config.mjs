@@ -29,7 +29,8 @@ export default defineConfig([
   },
   {
     files: ['src/**'],
-    ignores: ['src/lib/api/**', '**/*.test.{ts,tsx}'],
+    // The logo is the one drawing with colours of its own.
+    ignores: ['src/lib/api/**', 'src/components/brand/Logo.tsx', '**/*.test.{ts,tsx}'],
     rules: {
       'no-restricted-globals': ['error', { name: 'fetch', message }],
       'no-restricted-properties': [

@@ -1,5 +1,6 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
+import { readFileSync } from 'node:fs'
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
@@ -74,6 +75,16 @@ describe('the look of the website', () => {
     expect(css).toMatch(/@font-face\s*\{[^}]*Space Grotesk/)
     expect(css).toMatch(/body\s*\{[^}]*font-family:\s*var\(--font-inter\)/)
     expect(html + css).not.toMatch(/fonts\.(googleapis|gstatic)\.com/)
+  })
+
+  it('has the first version\'s icon, and one that iPhones can show', async () => {
+    const html = await (await fetch(shop)).text()
+    const addressOfIcon = (rel: string) => new RegExp(`rel="${rel}" href="([^"]+)"`).exec(html)![1]!
+    const first = readFileSync('../legacy/frontend/public/favicon.svg', 'utf8')
+
+    expect(await (await fetch(shop + addressOfIcon('icon'))).text()).toBe(first)
+    const forPhones = await fetch(shop + addressOfIcon('apple-touch-icon'))
+    expect(forPhones.headers.get('content-type')).toBe('image/png')
   })
 
   it('has light colours only', async () => {

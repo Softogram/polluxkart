@@ -335,6 +335,16 @@ Design: [../design/low-level/issue-70-typed-api-client.md](../design/low-level/i
 
 Design: [../design/low-level/issue-49-theme-tokens.md](../design/low-level/issue-49-theme-tokens.md).
 
+## The logo and the icons (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E02-04 (#51).** The logo is part of the fixed theme (owner decision, 2026-09-13), so it stays exactly as it is.
+
+- **The icon in the browser tab is the first version's file,** with its soft glow, and not a new drawing without it.
+- **iPhones get a picture file of the same icon.** They never showed the first version's, because they cannot read that kind of file.
+- **Screen readers say "PolluxKart home"** for a logo that leads to the home page.
+
+Design: [../design/low-level/issue-51-logo.md](../design/low-level/issue-51-logo.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

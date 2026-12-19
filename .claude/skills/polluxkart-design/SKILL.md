@@ -6,7 +6,7 @@ description: Use before writing or changing any visual markup, Tailwind class, c
 # PolluxKart: design system and UI writing
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the theme in `web/src/styles/globals.css` and the fonts (#49).
+Built so far (2026-12-20): the theme in `web/src/styles/globals.css` and the fonts (#49), and the logo and icons (#51).
 
 ## Rule one: the theme is fixed (decided 2026-09-13)
 
@@ -128,19 +128,14 @@ Do not quietly repoint those hovers to `secondary` or `muted`, because that woul
 
 ## The logo
 
-Port `Logo` and `LogoIcon` to `web/src/components/brand/Logo.tsx` with every path, colour stop and size unchanged.
+It is `Logo` in `web/src/components/brand/Logo.tsx`, built in #51. Never change a path, a colour stop or a size.
 
-- `Logo` icon sizes are small 28px, default 36px, large 48px and xlarge 64px.
+- Icon sizes are small 28px, default 36px, large 48px and xlarge 64px.
   The wordmark is Space Grotesk bold, with "Pollux" in `text-foreground` and "Kart" in `text-primary`.
-- The two components use slightly different stops on purpose, and both are kept.
-  `Logo` uses `hsl(174, 72%, 40%)` to `32%` and lime `hsl(90, 60%, 55%)` to `45%`.
-  `LogoIcon` uses `#14B8A6` to `#0D9488` and `#A3E635` to `#84CC16`.
-  Unifying them would change the brand.
-- **Fix the duplicate gradient ids.**
-  Each SVG defines fixed ids such as `bgGradLogo`, so when the logo renders twice on one page (header and footer) both copies share one id.
-  A hidden first copy can then break the second copy's fill.
-  Build each id from React `useId()`, stripping any character that is not a letter, digit, hyphen or underscore before using it in `url(#...)`.
-- The favicon and app icons are generated once from `LogoIcon` as static files.
+- `showText={false}` shows the icon alone. Screen readers then say "PolluxKart".
+- Inside a link, give the link a name that says where it leads, such as `aria-label="PolluxKart home"`.
+- Each copy names its gradients with `useId()`, so two logos on one page do not share them.
+- The browser tab shows `web/src/app/icon.svg`, the first version's file, unchanged. iPhones show `apple-icon.png`, made from the first version's `logo192.svg`.
 - A logo is exempt from contrast rules, so "Kart" in teal is fine inside the logo and nowhere else.
 
 ## Contrast is measured, not eyeballed
