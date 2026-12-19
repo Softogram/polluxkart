@@ -63,6 +63,26 @@ describe('the addresses of the website', () => {
   })
 })
 
+describe('the look of the website', () => {
+  it('brings its own fonts, so no visitor is sent to Google', async () => {
+    const html = await (await fetch(shop)).text()
+    const addresses = [...html.matchAll(/href="([^"]+\.css[^"]*)"/g)].map(([, path]) => shop + path)
+    const styles = await Promise.all(addresses.map(async (a) => (await fetch(a)).text()))
+    const css = styles.join('')
+
+    expect(css).toMatch(/@font-face\s*\{[^}]*Inter/)
+    expect(css).toMatch(/@font-face\s*\{[^}]*Space Grotesk/)
+    expect(css).toMatch(/body\s*\{[^}]*font-family:\s*var\(--font-inter\)/)
+    expect(html + css).not.toMatch(/fonts\.(googleapis|gstatic)\.com/)
+  })
+
+  it('has light colours only', async () => {
+    const html = await (await fetch(shop)).text()
+
+    expect(/<html[^>]*class="([^"]*)"/.exec(html)?.[1]?.split(' ')).not.toContain('dark')
+  })
+})
+
 describe('a page that asks the API', () => {
   it('asks on behalf of the visitor who opened it', async () => {
     received = []
