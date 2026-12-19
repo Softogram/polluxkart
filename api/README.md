@@ -33,7 +33,17 @@ To change that, change the table there with a dated decision, then the module's 
 - Only the parent `pom.xml` chooses library versions.
 - A new type in `shared-kernel` needs a dated entry in [decisions.md](../docs/platform/decisions.md).
 
-Not checked yet: code that reaches into another service's `internal` package still compiles.
-Ticket #57 (E03-03) adds that check.
+- A service may use only another service's `api` package, never its `internal` one.
+- Inside a service, each kind of class has its place. The rules are in `app/src/test/java/com/polluxkart/BoundaryRule.java`.
+- A service may not call another one while it has a database transaction open. `ServiceCallGuard` refuses the call, in tests and in the running shop.
+
+### When one of these fails
+
+| The message says | What to do |
+|---|---|
+| `Module 'cart' depends on non-exposed type ... within module 'catalog'` | Use a type from catalog's `api` package. If it is not there, catalog has to offer it |
+| `Module 'cart' depends on named interface(s) 'order :: api' ... Allowed targets: ...` | cart may not use order at all. Changing that needs a dated decision |
+| `... was called inside an open transaction` | Finish your own database work first, then call the other service. An event listener sets `propagation = Propagation.NOT_SUPPORTED` |
+| `Rule '...' was violated` | The sentence after "because" gives the reason, and the lines below it name the class |
 
 What each service does is described in [docs/services/](../docs/services/README.md).

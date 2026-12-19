@@ -7,8 +7,8 @@ description: Use before writing or reviewing any backend Java code in PolluxKart
 
 Source of truth this skill summarizes: `docs/platform/decisions.md`, `docs/platform/architecture.md` and `docs/design/high-level/service-boundaries.md`.
 If this skill and those documents disagree, the documents win - update this skill to match, do not guess.
-No backend code exists yet, so every path under `api/` below is planned.
-Once code exists, the code wins over every document - then fix the document and this skill.
+Only the empty structure exists so far (#56, #57), so most paths under `api/` below are still planned.
+Where code exists, it wins over every document - then fix the document and this skill.
 
 ## Words used here
 
@@ -165,7 +165,7 @@ Write every cross-service call as if it already went over a network.
   The receiving service stores the key under a UNIQUE constraint in its own schema, in the same transaction as the change, and returns the first result on a repeat.
 - **Never call another service while your transaction is open.**
   In-process, Spring would silently join the callee to your transaction, so your rollback would undo work the callee reported as done; over gRPC that can never happen.
-  A planned aspect in `app` wraps every `*Api` implementation and throws if a transaction is already active, so this mistake fails the first test that exercises it.
+  `ServiceCallGuard` in `app` runs before every `*Api` call and throws if a transaction is already active, in tests and in the running shop.
 - **Pass context explicitly.**
   The acting user id goes in the command record; a callee never reads `SecurityContextHolder` or a thread-local set by the caller, because a remote callee would find it empty.
 - **Expect partial failure.**
@@ -193,7 +193,8 @@ A side effect is work that should follow a change but that the caller does not w
 - Publish with `ApplicationEventPublisher.publishEvent(...)` inside the transaction that made the change.
 - Spring Modulith's event publication registry writes the event to the `event_publication` table in that same transaction, so a committed change always has its event recorded, and a rolled-back change never does.
 - Listen with `@ApplicationModuleListener`, which runs after the commit, on another thread, in its own new transaction.
-- The registry marks the event complete only when the listener succeeds; unfinished events are resubmitted on restart and by a scheduled retry (`IncompleteEventPublications`).
+- **A listener that calls another service sets `propagation = Propagation.NOT_SUPPORTED`**, so it has no transaction open, because `ServiceCallGuard` refuses the call otherwise. The event is still marked complete only on success and still retried on failure (checked against PostgreSQL, 2026-12-19).
+- The registry marks the event complete only when the listener succeeds; unfinished events are resubmitted on restart and by a scheduled retry (`FailedEventPublications`; the older `IncompleteEventPublications` is deprecated for removal in Spring Modulith 2.2).
 - Delivery is at-least-once, meaning a listener can see the same event twice, so every listener is idempotent.
 - Event records live in the publisher's `api` package and follow the wire-safe rules; they carry ids plus the facts listeners need, never entities.
 - Use a call, not an event, when the caller needs the answer now (reserving stock is a call).
@@ -210,7 +211,7 @@ public Order confirm(ConfirmOrder command) {
 }
 
 // order.internal: order reacts to its own event, because notification may not depend on order (Rule 7)
-@ApplicationModuleListener
+@ApplicationModuleListener(propagation = Propagation.NOT_SUPPORTED)                // it calls other services
 void on(OrderConfirmed event) {
     var contact = identity.contact(event.userId());                              // order may call identity
     notification.enqueue(new EnqueueEmail("order-confirmed:" + event.orderId(),   // dedupe key absorbs duplicates
@@ -277,8 +278,9 @@ A rule that only lives in this file will be broken, so each one has a check that
 
 1. **Maven** refuses cycles between service modules.
 2. **Spring Modulith** verifies module boundaries in a test in `app`: no cycles between modules, and no access to anything not exposed as a named interface.
-3. **ArchUnit** adds the finer rules Modulith does not cover.
-4. **A contract round-trip test** proves every contract survives serialization.
+3. **ArchUnit** adds the finer rules Modulith does not cover. They are in `BoundaryRule` in `app`'s tests, each with a fixture that breaks it.
+4. **`ServiceDependenciesTest`** keeps the Rule 7 table, the Maven files and every `package-info.java` the same.
+5. **A contract round-trip test** (planned, E03-04) proves every contract survives serialization.
 
 ```java
 @Test
@@ -298,7 +300,7 @@ static final ArchRule controllersNeverTouchPersistence = noClasses()
         .should().dependOnClassesThat().resideInAPackage("..internal.persistence..");
 ```
 
-Other ArchUnit rules (planned): `@Entity` classes live only in `internal.persistence`; `@RestController` classes live only in `internal.web`; `shared` depends on no service; no `@Transactional` on controllers.
+The other ArchUnit rules: a contract never uses its own `internal` package; `@Entity` classes live only in `internal.persistence`; controllers live only in `internal.web`, neither return nor accept an entity, and are never `@Transactional`; `shared` depends on no service.
 The contract test (planned) walks every `*Api` interface, builds a sample of every type it can reach with no field left at its default value, turns it into JSON and back, and asserts the result equals the original.
 It also fails if any reachable type is outside the allowed list above.
 

@@ -39,6 +39,7 @@ For each request flow the feature exposes:
 - [issue-45-business-details.md](issue-45-business-details.md) - E01-06, business details for the site, invoices and legal pages (DRAFT, 2026-09-17)
 - [issue-55-backend-versions-spike.md](issue-55-backend-versions-spike.md) - E03-01, confirming the database and versions and spiking library compatibility with Spring Boot 4.2 (DRAFT, 2026-09-27, revised 2026-12-19)
 - [issue-56-maven-module-skeleton.md](issue-56-maven-module-skeleton.md) - E03-02, the Maven multi-module skeleton with shared kernel and app modules (RUN, 2026-12-19)
+- [issue-57-service-boundary-checks.md](issue-57-service-boundary-checks.md) - E03-03, the checks that keep services independent (RUN, 2026-12-19)
 
 ## See also (do not follow recursively)
 
