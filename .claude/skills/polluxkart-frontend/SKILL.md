@@ -167,27 +167,32 @@ Update the URL with `router.replace` for filter changes, so each checkbox click 
 The API returns Problem Details with a stable `code`, a `requestId` and, for validation failures, an `errors[]` list of field problems.
 `ApiError` in `web/src/lib/api/errors.ts` carries `code`, `status`, `requestId` and `fieldErrors`.
 
-- `explain(error)` returns a plain sentence and, where there is one, an action.
-  Showing a raw code, a status number or the API's `detail` text to a shopper is a bug in `errors.ts`.
+- `explain(error)` in `explain.ts` returns a plain sentence.
+  Showing a raw code, a status number or the API's `detail` text to a shopper is a bug.
 - Branch on `code`, using the names the spec declares.
   For example, `price_changed` shows the fresh quote, `out_of_stock` marks the cart line, and a signed-out code sends the shopper to log in.
 - The code `unreachable` means that no answer came, and it gets its own sentence: "We could not reach PolluxKart. Check your connection and try again."
 - An unknown code, and `unreadable_answer` (something other than the API answered), gets a generic sentence plus the request id, so support can find the log line.
-- A test asserts that every error code the OpenAPI spec declares has an entry in `explain`.
+- A new error code without a sentence in `explain.ts` fails the type check.
 
 **Expected failures are rendered, not thrown.**
 In production, Next.js replaces the message of an error thrown in a server component with a generic one plus a `digest`, so the `code` and `requestId` never reach `error.tsx`.
-Catch `ApiError` in the page and render the error state with the request id.
+Catch the error in the page of one visitor and return `<PageFailed error={error} page="/account" />`.
+It shows the sentence and the request id, sends a signed-out visitor to sign in and back, and passes on what is not an error of the API.
+A page that is kept for everyone (a product, a category) lets the error through instead, so that Next.js goes on showing the last good copy.
 `error.tsx` and `global-error.tsx` are the last resort for unexpected crashes, and they show the `digest`.
 A missing product (`product_not_found`) calls `notFound()`, which renders `not-found.tsx` with a real 404 status.
+**Never put a `loading.tsx` above such a page.** The answer would start with status 200 before anybody knows that the product is missing. Wrap only the slow part in `<Suspense>`, after the product was found.
+
+The address to return to after signing in comes from the link, so anybody can write it. Read it only with `pageAfterSignIn` from `web/src/lib/sign-in.ts`, which refuses other websites.
 
 ## Forms
 
 - react-hook-form holds the form state, and a zod schema validates in the browser for fast feedback.
   The API is still the authority and validates everything again.
 - The zod output type must be assignable to the generated request body type, checked at compile time, so a renamed API field breaks the build instead of the form.
-- On a validation failure, map each `errors[]` entry onto its field with `setError`, using the API's dotted paths (`address.pincode`) as field names.
-  An entry with no matching field shows in a form-level alert and is never dropped.
+- When the API refuses a form, `mistakesIn(error, fieldNames)` sorts the mistakes onto the fields, using the API's dotted paths (`address.pincode`) as names.
+  Hand `fields` to react-hook-form with `setError`, and show `form` in a `FormAlert`. Nothing is dropped.
 - Every input sits in a `Field`, which gives it a visible label and connects the hint and the error: `<Field label="Pincode" error={...}>{(field) => <Input {...field} />}</Field>`. Placeholders are not labels.
 - The submit button is `<Button type="submit" pending={...}>`. It takes no second press and shows progress.
 - `ConfirmDialog` asks before something that cannot be undone or that moves money. Name the order and the amount.
@@ -200,7 +205,7 @@ A missing product (`product_not_found`) calls `notFound()`, which renders `not-f
 Import them from `web/src/components/states/`, and never hand-roll them.
 
 - **`Loading`** around `Skeleton` boxes with the final layout's dimensions, so nothing jumps.
-  Route-level ones live in `loading.tsx`.
+  Route-level ones live in `loading.tsx`, but not above a page that can be missing (see above).
 - **`Empty`:** nothing exists yet, for example a new category with no products.
   The title says exactly what is empty, and `next` leads on.
 - **`NoMatches`:** the filters matched nothing.
@@ -279,7 +284,7 @@ That means server components unless interaction needs the browser, fonts through
 - **Mocks are written from the interface,** not from what one test needs.
 - Every storefront and admin list screen has a render test for each list state: loading, empty, no matches and error.
 - Every page that lists catalog data has a request-count test.
-- A test checks that every declared error code has an `explain` entry.
+- A test checks every sentence of `explain`: no code, no number, no technical word.
 - Async server components are awkward to render in Vitest, so test their data loaders with MSW and cover the rendered page in Playwright.
 - Playwright runs with `retries: 0` on the compose stack, so a flaky test gets fixed, not retried.
 

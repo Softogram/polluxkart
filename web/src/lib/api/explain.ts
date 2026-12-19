@@ -1,0 +1,78 @@
+import { ApiError, type ErrorCode, type FieldError } from './errors'
+
+const GENERAL = 'Something went wrong on our side. Please try again in a moment.'
+const NOT_AVAILABLE = 'PolluxKart is not available for a moment. Please try again soon.'
+
+/**
+ * What a shopper reads. A new code of the API has no sentence here and fails the type check.
+ * The general one is for mistakes in our own code, which a shopper can do nothing about.
+ */
+const SENTENCES: Record<ErrorCode, string> = {
+  concurrent_update:
+    'Somebody changed this at the same time. Please load the page again and repeat your change.',
+  csrf_invalid: 'This page was open for too long. Please load it again and repeat your last step.',
+  forbidden: 'Your account is not allowed to do this.',
+  internal_error: GENERAL,
+  malformed_body: GENERAL,
+  method_not_allowed: GENERAL,
+  not_acceptable: GENERAL,
+  not_found: 'We could not find what you were looking for.',
+  payload_too_large: 'This is too large to send. Please shorten it, or choose a smaller file.',
+  rate_limited: 'That was a lot in a short time. Please wait a minute and try again.',
+  service_unavailable: NOT_AVAILABLE,
+  unauthenticated: 'Please sign in to go on.',
+  unreachable: 'We could not reach PolluxKart. Check your connection and try again.',
+  unreadable_answer: GENERAL,
+  unsupported_media_type: GENERAL,
+  validation_failed: 'Please check what you entered.',
+}
+
+const FIELD_SENTENCES: Record<FieldError['code'], string> = {
+  required: 'Please fill this in.',
+  invalid_length: 'This is too short or too long.',
+  invalid_format: 'This does not look right. Please check it.',
+  out_of_range: 'This is too small or too large.',
+  invalid: 'Please check this.',
+}
+
+/** One sentence for any error. Show the request id next to it, so that support finds the log. */
+export function explain(error: unknown): string {
+  if (!(error instanceof ApiError)) return GENERAL
+  // Here it is our own server that gets no answer, and the shopper's connection is fine.
+  if (error.code === 'unreachable' && typeof window === 'undefined') return NOT_AVAILABLE
+  return sentenceFor(SENTENCES, error.code) ?? GENERAL
+}
+
+interface Mistakes<Field extends string> {
+  /** For the "error" of each Field. */
+  fields: Partial<Record<Field, string>>
+  /** For the FormAlert above the form. */
+  form: string | null
+}
+
+/**
+ * Sorts the mistakes that the API found in a form onto its fields. The names are those of the API,
+ * such as "address.pincode". What belongs to no field is for the alert, and is never dropped.
+ */
+export function mistakesIn<Field extends string>(
+  error: unknown,
+  names: readonly Field[],
+): Mistakes<Field> {
+  const found = error instanceof ApiError ? error.fieldErrors : []
+  if (found.length === 0) return { fields: {}, form: explain(error) }
+
+  const fields: Mistakes<Field>['fields'] = {}
+  let other = false
+  for (const { field, code } of found) {
+    const name = names.find((known) => known === field)
+    if (name) fields[name] ??= sentenceFor(FIELD_SENTENCES, code) ?? FIELD_SENTENCES.invalid
+    else other = true
+  }
+  const form = 'Something else in this form was not accepted. Please check it and try again.'
+  return { fields, form: other ? form : null }
+}
+
+/** The API may be newer than this page and send a code that is not in the list. */
+function sentenceFor(sentences: Record<string, string>, code: string): string | undefined {
+  return Object.hasOwn(sentences, code) ? sentences[code] : undefined
+}
