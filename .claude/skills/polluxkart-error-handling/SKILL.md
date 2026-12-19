@@ -264,13 +264,18 @@ Right: a validated settings record, so the application refuses to start without 
 ```java
 @Validated
 @ConfigurationProperties("polluxkart.payment.razorpay")
-public record RazorpayProperties(@NotNull URI baseUrl, @NotBlank String keyId,
-                                 @NotBlank String keySecret, @NotBlank String webhookSecret) {}
+record RazorpaySettings(@NotNull URI baseUrl, @NotBlank String keyId,
+                        @NotNull Secret keySecret, @NotNull Secret webhookSecret) {}
 ```
 
-- The `local` and `test` profiles point at the Razorpay stub with stub values, so no environment is ever "not configured".
+- `SiteSettings` and `DatabaseSettings` in `app` are the working examples.
+- **The program has no defaults and no profiles** (a profile is a named set of settings). Every environment sets the same environment variables, so none can be laxer than another. `.env.example` has values for a developer's own machine, and tests have theirs in `app/src/test/resources/config/application.yml`.
+- `Secret` in `shared-kernel` holds every password and key. It prints as `[secret]`, refuses to be blank, and gives its value only through `reveal()`.
+- `@Validated` is never left out: without it the checks are silently skipped, so `BoundaryRule` fails the build.
+- `SettingsFailureAnalyzer` writes the startup message. It names the environment variable and never prints a value, which Spring Boot's own message does.
+- A new setting goes into `.env.example` too, or `SettingsTest` fails.
 - Never add a flag that turns a security check off, and never default a secret to an empty string.
-- A test using Spring's `ApplicationContextRunner` proves the context fails to start when a required value is missing.
+- `SettingsTest` starts the real program without each setting in turn and expects it to refuse.
 
 ## The frontend reads codes
 

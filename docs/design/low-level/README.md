@@ -44,6 +44,7 @@ Only a ticket labelled `stage: implementation-ready` by the owner may be impleme
 - [issue-56-maven-module-skeleton.md](issue-56-maven-module-skeleton.md) - E03-02, the Maven multi-module skeleton with shared kernel and app modules (BUILT, 2026-12-19)
 - [issue-57-service-boundary-checks.md](issue-57-service-boundary-checks.md) - E03-03, the checks that keep services independent (BUILT, 2026-12-19)
 - [issue-58-contract-round-trip-harness.md](issue-58-contract-round-trip-harness.md) - E03-04, the proof that contracts can cross a network (BUILT, 2026-12-19)
+- [issue-59-validated-configuration.md](issue-59-validated-configuration.md) - E03-05, settings that stop the program when they are wrong (BUILT, 2026-12-19)
 
 ## See also (do not follow recursively)
 

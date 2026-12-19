@@ -31,7 +31,8 @@ class SharedKernelStaysSmallTest {
               "com.polluxkart.shared.OrderId",
               "com.polluxkart.shared.ErrorCode",
               "com.polluxkart.shared.ErrorCategory",
-              "com.polluxkart.shared.ServiceException");
+              "com.polluxkart.shared.ServiceException",
+              "com.polluxkart.shared.Secret");
     }
   }
 }

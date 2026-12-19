@@ -111,7 +111,7 @@ fields @timestamp, level, event, message
 **Never log:** emails, phone numbers, names, addresses, IP addresses outside security events, passwords, session or reset tokens, cookies, `Authorization` headers, TOTP codes or secrets, Razorpay signatures, presigned URLs (they contain a signature), request or response bodies, or vendor webhook payloads.
 **Log instead:** our ids (`userId`, `orderId`, `orderNumber`, `paymentId`), counts, amounts in paise, status values and durations.
 
-- Settings records that hold secrets override `toString()`, so logging the object is safe.
+- Settings records hold secrets as `Secret`, which prints as `[secret]`, so logging the object is safe.
 - Caddy's access log hides query strings on `/reset-password` and `/verify-email`, whose links carry tokens.
 - A log capture test runs the register, login and password reset flows and fails if the test email address appears in any output.
 - CloudWatch log groups have an explicit retention period set in Terraform, never "keep forever", because logs are personal data under the DPDP Act (India's data protection law).
@@ -228,7 +228,7 @@ sentry:
     minimum-event-level: error   # only ERROR logs become Sentry events, so each failure is reported once
 ```
 
-- The DSN (the Sentry project address) comes from SSM, and in the `prod` profile a validated settings record fails boot without it, because Sentry silently disables itself when the DSN is missing.
+- The DSN (the Sentry project address) comes from SSM, and a validated settings record decides explicitly whether Sentry is on, and fails boot when it is on without a DSN, because Sentry silently disables itself when the DSN is missing.
 - Expected 4xx errors never reach Sentry.
 - The Next.js app uses Sentry with `sendDefaultPii: false` and session replay turned off, because replay records screens full of addresses.
 - A `beforeSend` hook removes query strings, cookies and request bodies from every event.
@@ -278,5 +278,5 @@ An alarm that fires often and needs no action gets fixed or removed, because an 
 - [ ] Liveness still does not touch the database, and nothing new is exposed on Actuator or the public health endpoint.
 - [ ] A new scheduled job uses ShedLock and `jobs.run`, and has a heartbeat metric filter and alarm in Terraform.
 - [ ] A new alarm has a runbook section in `docs/platform/runbook.md`, and its metric filter matches an `event` or `level` field.
-- [ ] New Sentry or logging settings keep PII sending off and fail boot in `prod` when required values are missing.
+- [ ] New Sentry or logging settings keep PII sending off and fail boot when required values are missing.
 - [ ] No em dash anywhere in the change.

@@ -41,7 +41,7 @@ The owner rejected that word (2026-09-13) because it describes where the code ru
 
 ```
 api/                         (planned) Maven parent: versions, plugins, module list
-├── shared-kernel/           com.polluxkart.shared - Money, typed ids, ErrorCode, ServiceException. Nothing else.
+├── shared-kernel/           com.polluxkart.shared - Money, typed ids, ErrorCode, ServiceException, Secret. Nothing else.
 ├── identity/   catalog/   media/      inventory/   cart/
 ├── order/      payment/   invoice/    shipping/    promotion/
 ├── review/     notification/          audit/

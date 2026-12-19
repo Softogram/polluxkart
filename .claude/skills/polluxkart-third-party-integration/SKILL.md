@@ -92,7 +92,7 @@ RestClient razorpayRestClient(RestClient.Builder builder, RazorpayProperties pro
 ```
 
 - `RazorpayProperties` is a `@Validated` `@ConfigurationProperties` record, so a missing key, secret, URL or timeout stops the app at boot.
-- The record overrides `toString()` to mask secrets, because a record prints every field by default.
+- The record holds secrets as `Secret`, which prints as a mask, because a record prints every field by default.
 - AWS SDK clients set `apiCallTimeout` and `apiCallAttemptTimeout` through `ClientOverrideConfiguration`, and use `endpointOverride` to point at the S3 mock locally.
 - Starting values (tuned from real latency later): connect 2 seconds, read 10 seconds for Razorpay, 5 seconds for SES and S3.
 
@@ -190,7 +190,7 @@ Required tests: verify-then-webhook and webhook-then-verify end in identical row
 
 1. Name the one service that owns the vendor, and write down why in `docs/platform/decisions.md` with the date.
 2. Define the interface in that service in our own words and types, with no vendor types in any signature.
-3. Write the adapter in `internal/<vendor>/`, with a validated settings record, explicit timeouts and a masked `toString()`.
+3. Write the adapter in `internal/<vendor>/`, with a validated settings record, explicit timeouts and secrets held as `Secret`.
 4. Fill in the retry table for every call the adapter makes.
 5. Confirm that no call runs inside a transaction, and use the outbox for side effects.
 6. If the vendor sends webhooks, follow Rule 6 and add the replay and ordering tests.
@@ -204,7 +204,7 @@ Required tests: verify-then-webhook and webhook-then-verify end in identical row
 ## Checklist before you open a pull request
 
 - [ ] The vendor is called only through its owning service's interface, and no vendor type crosses it.
-- [ ] Every client has connect and read timeouts from a validated settings record, and secrets are masked in `toString()`.
+- [ ] Every client has connect and read timeouts from a validated settings record, and secrets are held as `Secret`.
 - [ ] Only idempotent calls are retried, at most twice, with backoff and jitter, and the retry table is updated.
 - [ ] No vendor call runs inside a database transaction or a transactional event listener.
 - [ ] Webhooks verify the raw-byte HMAC in constant time, store the raw body, dedupe by provider event id, and converge with the verify path.

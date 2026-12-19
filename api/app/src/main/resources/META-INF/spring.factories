@@ -1,0 +1,2 @@
+# Spring Boot finds the class through this file, because it runs when the program could not start.
+org.springframework.boot.diagnostics.FailureAnalyzer=com.polluxkart.SettingsFailureAnalyzer

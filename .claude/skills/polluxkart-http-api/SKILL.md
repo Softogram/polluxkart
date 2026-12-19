@@ -256,12 +256,12 @@ Order numbers and invoice numbers are sequential, so anyone can guess the next o
 ## OpenAPI: generated, committed, checked
 
 - springdoc generates the spec from controllers and records; it is committed at `api/openapi/openapi.json`.
-- A drift test (planned) regenerates the spec in the test profile and fails with "run `make gen-api`" if it differs from the committed file.
+- A drift test (planned) regenerates the spec in a test and fails with "run `make gen-api`" if it differs from the committed file.
 - `make gen-api` (planned) rewrites the spec and the frontend types (`openapi-typescript`), which the typed client in `web/src/lib/api/` uses through `openapi-fetch`.
 - CI also fails if the generated types are stale, and `oasdiff` reports breaking changes against `development`.
 - Every operation has a stable `operationId`, a tag naming its service, and its error responses documented as `application/problem+json`.
 - Record components are required in the spec unless marked `@Nullable` (JSpecify, the null-safety annotations Spring 7 uses), enforced by a planned springdoc customizer.
-- Swagger UI and `/v3/api-docs` are enabled only in the `local` and `test` profiles; the committed file is the published spec.
+- Swagger UI and `/v3/api-docs` are off unless a setting turns them on, which only `.env.example` and the tests do; the committed file is the published spec.
 
 ## Health endpoints
 

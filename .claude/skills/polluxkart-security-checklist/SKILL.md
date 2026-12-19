@@ -219,7 +219,7 @@ public record AdminUserView(UUID id, String email, Role role, UserStatus status,
 - A false alarm is allowed only by an entry in `.gitleaks.toml` with a description starting `YYYY-MM-DD:` and a reason. Inline `gitleaks:allow` comments are refused.
 - **Any secret that ever reaches a commit is public, and is rotated the same day**, whether or not the commit was pushed; follow the rotation steps in `docs/platform/runbook.md`.
 A key the pre-commit hook blocked before any commit existed only needs removing (owner decision, 2026-09-14).
-- A settings record holding a secret overrides `toString()`, because a Java record prints every field by default and one debug log would expose it.
+- A settings record holds a secret as `Secret`, never as a `String`, because a Java record prints every field by default and one debug log would expose it.
 
 ## Dependencies
 
@@ -267,7 +267,7 @@ A key the pre-commit hook blocked before any commit existed only needs removing 
 - [ ] New admin routes live under `/api/v1/admin/` and appear in the sweep output.
 - [ ] New owned resources are fetched with the owner in the query and have an IDOR test.
 - [ ] No request amount is trusted, and no response is built from an entity.
-- [ ] New secrets are in `.env.example` as placeholders, have SSM entries planned, are validated at boot, and are masked in `toString()`.
+- [ ] New secrets are in `.env.example` as placeholders, have SSM entries planned, are validated at boot, and are held as `Secret`.
 - [ ] No log line added by this change contains an email, phone, address, name, token or signature.
 - [ ] osv-scanner and gitleaks are clean, with no new unexplained ignore entries.
 - [ ] No em dash anywhere in the change.

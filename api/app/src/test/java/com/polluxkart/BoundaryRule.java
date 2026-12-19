@@ -14,8 +14,10 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
 import jakarta.persistence.Entity;
 import java.util.function.Function;
 import java.util.stream.Stream;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 /**
  * The rules about what may go where inside a service. Spring Modulith already checks which service may
@@ -95,6 +97,16 @@ enum BoundaryRule {
               .should(haveNoEntityInTheirSignature())
               .because("a shopper must never read, or overwrite, a database column by accident")),
 
+  SETTINGS_ARE_CHECKED_AT_STARTUP(
+      root ->
+          classes()
+              .that()
+              .areAnnotatedWith(ConfigurationProperties.class)
+              .should(beCheckedAtStartup())
+              .because(
+                  "without @Validated the checks are silently skipped, and only names that start with"
+                      + " polluxkart are kept out of the startup message")),
+
   CONTROLLERS_OPEN_NO_TRANSACTION(
       root ->
           classes()
@@ -128,6 +140,20 @@ enum BoundaryRule {
                     events.add(
                         SimpleConditionEvent.violated(
                             method, method.getFullName() + " exposes " + entity.getName())));
+      }
+    };
+  }
+
+  private static ArchCondition<JavaClass> beCheckedAtStartup() {
+    return new ArchCondition<>("be @Validated and named polluxkart.something") {
+      @Override
+      public void check(JavaClass settings, ConditionEvents events) {
+        String group = settings.getAnnotationOfType(ConfigurationProperties.class).value();
+        if (!settings.isAnnotatedWith(Validated.class) || !group.startsWith("polluxkart.")) {
+          events.add(
+              SimpleConditionEvent.violated(
+                  settings, settings.getName() + " holds settings that are not checked"));
+        }
       }
     };
   }

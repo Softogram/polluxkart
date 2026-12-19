@@ -190,6 +190,19 @@ Design: [../design/low-level/issue-57-service-boundary-checks.md](../design/low-
 
 Design: [../design/low-level/issue-58-contract-round-trip-harness.md](../design/low-level/issue-58-contract-round-trip-harness.md).
 
+## Settings that stop the program when they are wrong (2026-12-19)
+
+**Status: Delegated choice, 2026-12-19, while building E03-05 (#59).**
+
+- **There are no profiles (named sets of settings).** Every environment gives the program the same list of environment variables, and only the values differ. Staging therefore enforces exactly what production does, and no switch can make a server laxer. The other options were one profile per environment, or one shared by staging and production.
+- **No setting has a default.** A missing one stops the program, and the message names it without printing any value.
+- **`Secret` joins `shared-kernel`,** which now holds eight types. Several services will hold keys for outside companies, and a type that prints as a mask cannot be forgotten the way a rule can.
+- **The public address must use https,** except on a developer's own machine (`http://localhost`).
+
+Where servers keep their secrets is not settled here. The program reads environment variables, whichever store fills them.
+
+Design: [../design/low-level/issue-59-validated-configuration.md](../design/low-level/issue-59-validated-configuration.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)
