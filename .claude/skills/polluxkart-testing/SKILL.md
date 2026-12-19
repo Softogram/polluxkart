@@ -88,6 +88,7 @@ They are ordinary `*Test.java` classes and run in `./mvnw -B verify` with the re
 - **Controller tests send a real HTTP request** through the full filter chain (session cookie, CSRF token, rate limit). `Browser` in the tests of `api/app` does that: it keeps the session cookie and sends the CSRF token.
   They assert the exact status and the exact Problem Details `code`, the stable error code in our standard JSON error body, and never the message text.
 - A test of one service lives in a package with that service's name, so it can build the service's private parts itself, with a `MovableClock` and a stand-in for a vendor. `EmailOutboxTest` shows how.
+- A test of identity extends `IdentityIntegrationTest`. All of them share one start of the program, with a clock, an inbox, and helpers to sign in.
 - **Query counts are exact:** count the SQL statements a listing runs, so a loop running one query per product (the "N+1" problem) fails the build.
 
 ### Migrations from empty

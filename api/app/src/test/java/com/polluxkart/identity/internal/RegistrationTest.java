@@ -3,94 +3,33 @@ package com.polluxkart.identity.internal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import com.polluxkart.Browser;
 import com.polluxkart.Browser.Answer;
-import com.polluxkart.IntegrationTest;
 import com.polluxkart.Logs;
-import com.polluxkart.MovableClock;
-import com.polluxkart.identity.api.UserRegistered;
 import com.polluxkart.notification.api.AlreadyRegisteredEmail;
 import com.polluxkart.notification.api.ConfirmAddressEmail;
-import com.polluxkart.notification.api.NotificationApi;
-import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.Secret;
-import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.function.Supplier;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.ApplicationListener;
-import org.springframework.context.PayloadApplicationEvent;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 /** How somebody gets an account, from the request of the browser to the rows in the database. */
-@IntegrationTest
-@Import({RegistrationTest.Shop.class, CountedPasswords.class})
-@ExtendWith(OutputCaptureExtension.class)
-class RegistrationTest {
+class RegistrationTest extends IdentityIntegrationTest {
 
-  private static final String PRIYA = "priya.sharma@example.com";
-  private static final String PASSWORD = "monsoon over Pune";
-  private static final String OTHER_PASSWORD = "a stranger was here";
-
-  private static final MovableClock CLOCK = new MovableClock();
-  private static final List<Sent> INBOX = new CopyOnWriteArrayList<>();
-  private static final List<UserRegistered> EVENTS = new CopyOnWriteArrayList<>();
-
-  /** An email that the shop asked for. The secret is null when there is no link to confirm in it. */
-  private record Sent(String key, String to, Record email) {
-    String secret() {
-      return email instanceof ConfirmAddressEmail confirm ? confirm.page().split("#")[1] : null;
-    }
-  }
-
-  @LocalServerPort private int port;
-  @Autowired private JdbcTemplate database;
   @Autowired private RegistrationCleanup cleanup;
-
-  @BeforeEach
-  void startWithNobody() {
-    database.update("DELETE FROM identity.users");
-    database.update("DELETE FROM identity.registrations");
-    database.update("DELETE FROM notification.email_outbox");
-    INBOX.clear();
-    EVENTS.clear();
-    // What an earlier test used up of a limit is forgotten by then.
-    CLOCK.advance(Duration.ofDays(2));
-  }
-
-  @AfterEach
-  void nothingPersonalIsInTheLogs(CapturedOutput output) {
-    Logs.assertNeverMention(output, PRIYA, PASSWORD, OTHER_PASSWORD);
-    INBOX.stream()
-        .map(Sent::secret)
-        .filter(secret -> secret != null)
-        .forEach(secret -> Logs.assertNeverMention(output, secret));
-  }
 
   @Test
   void theLinkAndThePasswordTogetherMakeAnAccount(CapturedOutput output) {
@@ -113,7 +52,7 @@ class RegistrationTest {
   @Test
   void whoConfirmsIsSignedInToo() {
     register(PRIYA, PASSWORD);
-    var browser = new Browser(port);
+    var browser = browser();
 
     browser.post("/api/v1/auth/verify-email", Map.of("token", onlySecret(), "password", PASSWORD));
 
@@ -139,9 +78,9 @@ class RegistrationTest {
     haveAnAccount(PRIYA);
     Map<String, Object> before = database.queryForMap("SELECT * FROM identity.users");
 
-    CountedPasswords.SLOW_WORK.set(0);
+    SLOW_WORK.set(0);
     Answer known = register(PRIYA, OTHER_PASSWORD);
-    assertThat(CountedPasswords.SLOW_WORK).as("without the slow part, the quick answer would tell").hasValue(1);
+    assertThat(SLOW_WORK).as("without the slow part, the quick answer would tell").hasValue(1);
     Answer unknown = register("rahul@example.com", OTHER_PASSWORD);
 
     assertThat(known).isEqualTo(unknown);
@@ -408,7 +347,7 @@ class RegistrationTest {
   }
 
   private Answer post(String address, Map<String, String> form, String connection) {
-    return new Browser(port, connection).post("/api/v1/auth/" + address, form);
+    return browserFrom(connection).post("/api/v1/auth/" + address, form);
   }
 
   private static List<Answer> atOnce(
@@ -432,39 +371,5 @@ class RegistrationTest {
       }
     }
     return answers;
-  }
-
-  @TestConfiguration(proxyBeanMethods = false)
-  static class Shop {
-
-    @Bean
-    @Primary
-    Clock testClock() {
-      return CLOCK;
-    }
-
-    /** Passes every email on, and lets the test read it as the shopper would. */
-    @Bean
-    @Primary
-    NotificationApi inbox(@Qualifier("notifications") NotificationApi real) {
-      return new NotificationApi() {
-        @Override
-        public void send(String key, EmailAddress to, ConfirmAddressEmail email) {
-          real.send(key, to, email);
-          INBOX.add(new Sent(key, to.value(), email));
-        }
-
-        @Override
-        public void send(String key, EmailAddress to, AlreadyRegisteredEmail email) {
-          real.send(key, to, email);
-          INBOX.add(new Sent(key, to.value(), email));
-        }
-      };
-    }
-
-    @Bean
-    ApplicationListener<PayloadApplicationEvent<UserRegistered>> registered() {
-      return event -> EVENTS.add(event.getPayload());
-    }
   }
 }

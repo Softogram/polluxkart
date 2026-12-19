@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { PageFailed } from '@/components/states/PageFailed'
+import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { SignOutButton } from './SignOutButton'
@@ -22,6 +23,9 @@ export default async function AccountPage() {
       <h1 className="text-2xl font-bold">My account</h1>
       <p>
         You are signed in as <strong className="break-words">{account.email}</strong>.
+      </p>
+      <p>
+        <TextLink href="/account/security">See where you are signed in</TextLink>
       </p>
       <SignOutButton />
     </main>

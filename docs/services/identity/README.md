@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: registration (#91) and signing in and out (#92) are BUILT (2026-12-20). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
+**Status: registration (#91) and signing in and out (#92) and the list of devices (#93) are BUILT (2026-12-20). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
 
 ## Owns
 
@@ -32,9 +32,9 @@ Planned: get a user's contact details and default address as a snapshot; record 
 
 ## Endpoints
 
-Built: `POST /api/v1/auth/register`, `/verify-email`, `/login` and `/logout`, open to everybody. All but the last have their own limits. `GET /api/v1/me` for whoever is signed in.
+Built: `POST /api/v1/auth/register`, `/verify-email`, `/login` and `/logout`, open to everybody. All but the last have their own limits. For whoever is signed in: `GET /api/v1/me`, `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{id}` and `POST /api/v1/auth/logout-others`.
 
-Planned: `POST /api/v1/auth/logout-all`, `/password-reset/request`, `/password-reset/confirm`, `GET /api/v1/auth/google/start` and callback; `PATCH /api/v1/me`, `/me/addresses`, `/me/sessions`, `/me/security/totp`, `/me/data-export`, `/me/delete`; admin users list under `/api/v1/admin/users`.
+Planned: `POST /api/v1/auth/password-reset/request`, `/password-reset/confirm`, `GET /api/v1/auth/google/start` and callback; `PATCH /api/v1/me`, `/me/addresses`, `/me/security/totp`, `/me/data-export`, `/me/delete`; admin users list under `/api/v1/admin/users`.
 
 ## Events
 

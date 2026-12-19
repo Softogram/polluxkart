@@ -25,12 +25,18 @@ class SessionCookies {
   /** Always with a new secret. One that somebody else may have put into this browser is worth nothing. */
   void signIn(UserId user, HttpServletRequest request, HttpServletResponse response) {
     endOf(request);
-    set(response, sessions.start(user).value(), Sessions.AT_MOST);
+    String browser = BrowserName.in(request.getHeader(HttpHeaders.USER_AGENT));
+    set(response, sessions.start(user, browser).value(), Sessions.AT_MOST);
   }
 
   void signOut(HttpServletRequest request, HttpServletResponse response) {
     endOf(request);
     set(response, "", Duration.ZERO);
+  }
+
+  /** Of somebody who is signed in, so it is always there. */
+  SessionToken current(HttpServletRequest request) {
+    return new SessionToken(WebUtils.getCookie(request, SessionToken.COOKIE).getValue());
   }
 
   private void endOf(HttpServletRequest request) {

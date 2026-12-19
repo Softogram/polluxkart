@@ -14,6 +14,42 @@
         "required" : [ "email", "role" ],
         "type" : "object"
       },
+      "Device" : {
+        "properties" : {
+          "browser" : {
+            "type" : [ "string", "null" ]
+          },
+          "current" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastUsedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "signedInAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "current", "id", "lastUsedAt", "signedInAt" ],
+        "type" : "object"
+      },
+      "DeviceListView" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Device"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
       "HealthAnswer" : {
         "properties" : {
           "status" : {
@@ -26,7 +62,7 @@
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "concurrent_update", "csrf_invalid", "forbidden", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "not_acceptable", "not_found", "password_too_common", "payload_too_large", "rate_limited", "service_unavailable", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_password" ],
+            "enum" : [ "concurrent_update", "csrf_invalid", "forbidden", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "not_acceptable", "not_found", "password_too_common", "payload_too_large", "rate_limited", "service_unavailable", "session_not_found", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -157,6 +193,27 @@
     "/api/v1/auth/logout" : {
       "post" : {
         "operationId" : "logout",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
+      }
+    },
+    "/api/v1/auth/logout-others" : {
+      "post" : {
+        "operationId" : "signOutOtherDevices",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -309,6 +366,64 @@
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
+      }
+    },
+    "/api/v1/me/sessions" : {
+      "get" : {
+        "operationId" : "readDevices",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeviceListView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
+      }
+    },
+    "/api/v1/me/sessions/{id}" : {
+      "delete" : {
+        "operationId" : "signOutDevice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           },
           "default" : {
             "content" : {

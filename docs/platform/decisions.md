@@ -535,9 +535,21 @@ Design: [../design/low-level/issue-91-registration-email-verification.md](../des
 - **After signing in, back to the page that asked for it,** and only to pages of ours.
 - **Confirming a new address signs the shopper in too.** They have entered their password just then.
 - **Every failed sign-in gets the same sentence,** also for an address that was never confirmed. So nobody can find out who shops here. The sentence tells everybody to open the link in our email if the account is new.
-- **We keep neither the browser nor the internet address of a session.** E07-03 decides whether the list of devices needs them.
+- **We keep neither the browser nor the internet address of a session.** E07-03 then added the name of the browser.
 
 Design: [../design/low-level/issue-92-sign-in-sessions.md](../design/low-level/issue-92-sign-in-sessions.md).
+
+## What we show and keep about a device (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E07-03 (#93).**
+
+- **The list of devices shows the browser and the system** ("Chrome on Android"), when it signed in and when it was last used.
+- **We keep no internet address and no place.** The plan was to keep them. They are personal data, and they help nobody to recognise a phone, because a mobile network changes the address every day.
+- **The name of the browser is deleted with the session.**
+- **"Sign out everywhere else" keeps this device signed in.** Most people do it because of another device, and would only have to sign in again.
+- **No email about it.** They have done it themselves just then.
+
+Design: [../design/low-level/issue-93-sessions-list-sign-out-all.md](../design/low-level/issue-93-sessions-list-sign-out-all.md).
 
 ---
 

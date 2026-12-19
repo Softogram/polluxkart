@@ -103,7 +103,7 @@ The admin rule comes first and everything not listed as public requires a signed
 - Every request hashes the cookie, loads the active session and reloads the user; a disabled user or a changed role takes effect on the very next request.
 - `SessionCookies.signIn` and `signOut` are the only code that sets or clears the cookie. `signIn` always makes a new token and ends the session that the browser had. Also use it on privilege change (TOTP step passed, password changed).
 - A session ends after 30 days without a visit and after 180 days in any case. The numbers are in `Sessions`.
-- Planned: "log out everywhere" (#93) and password reset (#94) end every session of that user.
+- `Sessions.endOtherDevices` ends every session of a user but the one that asks (#93). Planned: password reset ends all of them (#94).
 - Not a JWT in `localStorage` (decided 2026-09-13): any script on the page can read `localStorage`, and a JWT cannot be revoked before it expires.
 
 ## CSRF on top of SameSite=Lax (decided 2026-09-13)
@@ -141,7 +141,7 @@ OrderEntity get(@PathVariable UUID id) { return orderRepository.findById(id).orE
 
 // RIGHT
 @PostMapping("/api/v1/orders")
-ResponseEntity<OrderResponse> place(@AuthenticationPrincipal CurrentUser user,
+ResponseEntity<OrderResponse> place(@AuthenticationPrincipal UserId user,
                                     @RequestHeader("Idempotency-Key") UUID idempotencyKey,
                                     @Valid @RequestBody PlaceOrderRequest body) {
     var command = new PlaceOrder(user.id(), idempotencyKey.toString(), body.cartId(), body.addressId(),
@@ -155,8 +155,8 @@ ResponseEntity<OrderResponse> place(@AuthenticationPrincipal CurrentUser user,
 }
 
 @GetMapping("/api/v1/orders/{orderNumber}")
-OrderResponse get(@AuthenticationPrincipal CurrentUser user, @PathVariable String orderNumber) {
-    return OrderResponse.from(orders.getForCustomer(user.id(), orderNumber));   // 404 when missing or not theirs
+OrderResponse get(@AuthenticationPrincipal UserId user, @PathVariable String orderNumber) {
+    return OrderResponse.from(orders.getForCustomer(user, orderNumber));   // 404 when missing or not theirs
 }
 ```
 

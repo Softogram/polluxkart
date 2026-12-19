@@ -25,6 +25,7 @@ const SENTENCES: Record<ErrorCode, string> = {
   payload_too_large: 'This is too large to send. Please shorten it, or choose a smaller file.',
   rate_limited: 'That was a lot in a short time. Please wait a minute and try again.',
   service_unavailable: NOT_AVAILABLE,
+  session_not_found: 'This device is signed out already.',
   unauthenticated: 'Please sign in to go on.',
   unreachable: 'We could not reach PolluxKart. Check your connection and try again.',
   unreadable_answer: GENERAL,
