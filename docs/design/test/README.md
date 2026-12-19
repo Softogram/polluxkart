@@ -40,6 +40,7 @@ For each request flow the feature exposes:
 - [issue-55-backend-versions-spike.md](issue-55-backend-versions-spike.md) - E03-01, confirming the database and versions and spiking library compatibility with Spring Boot 4.2 (DRAFT, 2026-09-27, revised 2026-12-19)
 - [issue-56-maven-module-skeleton.md](issue-56-maven-module-skeleton.md) - E03-02, the Maven multi-module skeleton with shared kernel and app modules (RUN, 2026-12-19)
 - [issue-57-service-boundary-checks.md](issue-57-service-boundary-checks.md) - E03-03, the checks that keep services independent (RUN, 2026-12-19)
+- [issue-58-contract-round-trip-harness.md](issue-58-contract-round-trip-harness.md) - E03-04, the proof that contracts can cross a network (RUN, 2026-12-19)
 
 ## See also (do not follow recursively)
 

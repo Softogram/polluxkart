@@ -181,6 +181,15 @@ Design: [../design/low-level/issue-56-maven-module-skeleton.md](../design/low-le
 
 Design: [../design/low-level/issue-57-service-boundary-checks.md](../design/low-level/issue-57-service-boundary-checks.md).
 
+## Checking that contracts can cross a network (2026-12-19)
+
+**Status: Delegated choice, 2026-12-19, while building E03-04 (#58).**
+
+- **No gRPC code is written until a service really moves to its own server.** Until then, a trip through JSON and back proves that a contract would survive one.
+- **A contract that cannot make that trip fails the build.** Samples are built automatically, so most new methods need no extra work. A record whose own rules refuse the automatic value needs one written by hand.
+
+Design: [../design/low-level/issue-58-contract-round-trip-harness.md](../design/low-level/issue-58-contract-round-trip-harness.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

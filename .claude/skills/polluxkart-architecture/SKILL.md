@@ -111,16 +111,17 @@ A contract must survive being turned into bytes and back, because one day it wil
 
 Allowed in `api` records, parameters and return types:
 
-- `String`, `boolean`, `int`, `long`, enums, `java.time.Instant` and `java.time.LocalDate`.
-- `List` of allowed types, and nested records built from allowed types.
+- `String`, `boolean`, `int`, `long`, enums, `java.time.Instant`, `java.time.LocalDate` and `java.util.UUID`.
+- `List` of allowed types, `Map` from `String` to an allowed type, and nested records built from allowed types.
 - The shared-kernel value records: `Money` (a `long` count of paise, one hundredth of a rupee) and typed ids such as `SkuId`.
 
 Forbidden:
 
 - JPA entities, Hibernate lazy proxies, Spring Data `Page`, `Pageable` or `Sort`.
 - Any type from `jakarta.persistence`, `jakarta.servlet`, `org.hibernate` or `org.springframework`.
-- `Optional` as a record component, `Map<String, Object>`, `Object`, streams, lambdas and callbacks.
-- `float`, `double` or `BigDecimal` for money.
+- `Optional`, `Map<String, Object>`, `Object`, arrays, generic records, streams, lambdas and callbacks.
+- `float`, `double` or `BigDecimal`, for anything. An average rating is sent as a whole number of tenths.
+- Anything in an `api` package that is not an interface whose name ends in `Api`, a record or an enum.
 
 Expected business outcomes the caller must branch on come back as data (an outcome enum plus fields).
 Failures cross the boundary as a `ServiceException` carrying a typed `ErrorCode`, never as a framework exception.
@@ -280,7 +281,7 @@ A rule that only lives in this file will be broken, so each one has a check that
 2. **Spring Modulith** verifies module boundaries in a test in `app`: no cycles between modules, and no access to anything not exposed as a named interface.
 3. **ArchUnit** adds the finer rules Modulith does not cover. They are in `BoundaryRule` in `app`'s tests, each with a fixture that breaks it.
 4. **`ServiceDependenciesTest`** keeps the Rule 7 table, the Maven files and every `package-info.java` the same.
-5. **A contract round-trip test** (planned, E03-04) proves every contract survives serialization.
+5. **`ServiceContractsTest`** sends a sample of every argument, result, event and error code through JSON and back. Samples are built from the types; only a record whose own rules refuse the automatic value needs one in `ContractSamples`.
 
 ```java
 @Test

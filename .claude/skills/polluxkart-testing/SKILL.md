@@ -149,8 +149,8 @@ Then assert four things:
 - The generated TypeScript types in `web/src/lib/api/` match that spec.
 - `oasdiff`, a tool that compares two API specs, flags breaking changes.
 - **Every method on every service `api` interface round-trips through serialization.**
-  Find the methods by reflection, serialize sample arguments and results, read them back, and assert equality.
-  A method without a sample fails the test, so a new call cannot slip past.
+  `ServiceContractsTest` finds the methods by itself, builds the samples from the types, and compares what comes back, so a new call cannot slip past.
+  A record whose own rules refuse the automatic sample fails the build until you write one in `ContractSamples`.
 - Generated files are never edited by hand: change the code, then run `make gen-api`.
 
 ## Frontend tests (Vitest, Testing Library, MSW)
@@ -265,7 +265,7 @@ A plan with only happy paths is not finished.
 - [ ] New admin routes are covered by the sweep, and new owned resources have an IDOR test.
 - [ ] Every new write has a reachability test that reads the table back.
 - [ ] Cross-service steps have a "this step succeeds, the next fails" test.
-- [ ] OpenAPI spec and TypeScript types are regenerated, not hand-edited, and new `api` methods have round-trip samples.
+- [ ] OpenAPI spec and TypeScript types are regenerated, not hand-edited, and records with their own rules have a sample in `ContractSamples`.
 - [ ] Frontend fixtures are typed from the generated schema, app code has no mock data, and all four list states are tested.
 - [ ] E2E runs at mobile and desktop sizes with `retries: 0` and zero serious or critical axe violations.
 - [ ] Unrelated lint errors, failures or flakes you saw are fixed or filed.
