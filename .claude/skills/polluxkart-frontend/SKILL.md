@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), and the basic components in `web/src/components/ui/` (#53). Everything else under `web/` is planned.
+Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), and the four states in `web/src/components/states/` (#52). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -199,12 +199,14 @@ A missing product (`product_not_found`) calls `notFound()`, which renders `not-f
 
 Import them from `web/src/components/states/`, and never hand-roll them.
 
-- **Loading:** a skeleton with the final layout's dimensions, so nothing jumps, carrying `aria-busy`.
+- **`Loading`** around `Skeleton` boxes with the final layout's dimensions, so nothing jumps.
   Route-level ones live in `loading.tsx`.
-- **Empty:** nothing exists yet, for example a new category with no products.
-- **No matches:** the filters matched nothing.
-  Say which filters, and offer "Clear filters" that keeps the category.
-- **Error:** the `explain` sentence, a retry action and the request id.
+- **`Empty`:** nothing exists yet, for example a new category with no products.
+  The title says exactly what is empty, and `next` leads on.
+- **`NoMatches`:** the filters matched nothing.
+  It names the filters, and "Clear filters" leads to the same page without them. Keep the category in that address.
+- **`Failed`:** the sentence that says what happened, "Try again", and the request id as "Reference".
+  Without `onRetry`, the server builds the page again, so a server component can use it too.
 
 "Nothing exists yet" and "your filters matched nothing" send people to different places, so they are never the same component.
 

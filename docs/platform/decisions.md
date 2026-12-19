@@ -370,6 +370,16 @@ Design: [../design/low-level/issue-50-contrast-test.md](../design/low-level/issu
 
 Design: [../design/low-level/issue-53-base-components.md](../design/low-level/issue-53-base-components.md).
 
+## When there is nothing to show (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E02-05 (#52).**
+
+- **Shoppers see a reference with every error,** called "Reference". They can read it out on the phone, and support finds the exact moment in the logs. It says nothing about the shopper or the shop.
+- **The page tries again only when somebody presses "Try again".** Thousands of pages that retry by themselves would keep a struggling shop down.
+- **The general words are approved once, here.** A page that needs other words proposes them in its own ticket. The owner can change any sentence at any time.
+
+Design: [../design/low-level/issue-52-list-states.md](../design/low-level/issue-52-list-states.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)
