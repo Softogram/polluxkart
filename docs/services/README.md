@@ -5,7 +5,7 @@ One folder per backend service, each holding what that service owns, promises an
 
 Parent: [docs/](../README.md)
 
-**Status: the thirteen services and their names are owner decisions (2026-12-19). Each has an empty module under `api/`. Its details below are PROPOSED (2026-09-13) and confirmed in its tickets.**
+**Status: the thirteen services and their names are owner decisions (2026-12-19). Each has a module under `api/`, and notification is the first with something in it. The details below are PROPOSED (2026-09-13) and confirmed in its tickets.**
 Every service follows [../design/high-level/service-boundaries.md](../design/high-level/service-boundaries.md): its own Maven module, its own interface, its own database schema, no access to any other service's internals.
 
 ## Read next

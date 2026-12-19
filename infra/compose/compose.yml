@@ -21,6 +21,13 @@ services:
       timeout: 5s
       retries: 30
 
+  # A fake inbox. It takes every email, sends none of them on, and shows them on a page.
+  mail:
+    image: axllent/mailpit:v1
+    ports:
+      - "127.0.0.1:${POLLUXKART_MAIL_PORT:-8025}:8025"
+      - "127.0.0.1:${POLLUXKART_SMTP_PORT:-1025}:1025"
+
   # Creates and changes the tables, then stops. Only it knows the password for that.
   migrate:
     build: ../../api
@@ -38,6 +45,9 @@ services:
       POLLUXKART_LIMITS_REQUESTS_PER_MINUTE: ${POLLUXKART_LIMITS_REQUESTS_PER_MINUTE:-600}
       POLLUXKART_DATABASE_URL: *database
       POLLUXKART_DATABASE_APP_PASSWORD: *app-password
+      POLLUXKART_NOTIFICATION_TRANSPORT: smtp://mail:1025
+      POLLUXKART_NOTIFICATION_SENDER: shop@polluxkart.test
+      POLLUXKART_NOTIFICATION_CONTENT_KEY: only-for-your-own-machine-0123456789
     depends_on:
       migrate: { condition: service_completed_successfully }
 

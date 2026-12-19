@@ -490,6 +490,22 @@ Design: [../design/low-level/issue-81-ci-api-and-web.md](../design/low-level/iss
 
 Design: [../design/low-level/issue-82-playwright-axe-lighthouse-harness.md](../design/low-level/issue-82-playwright-axe-lighthouse-harness.md).
 
+## How the shop sends emails (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E08-01 (#101).**
+
+- **An email that fails is tried 30 times in 24 hours,** after 1, 2, 4 and so on up to 60 minutes. Then it is given up. A person can have it sent after all within 30 days.
+- **In rare cases an email arrives twice.** When Amazon does not answer, nobody knows whether it took the email. Sending again is better than losing an order email.
+- **The address and the text are encrypted while an email waits, and erased once it is sent.** A link to reset a password is as good as the password, so nobody who reads the database may find one. What stays for 30 days is the kind of email, what it was about and when, without a name or an address.
+- **Two things are to alert the owner:** an email that was given up, and any email that has waited for more than 15 minutes. The alarms themselves come with E18-03 (#177).
+- **Amazon's mail service (SES) in staging and production, by the server's own rights.** There is no key that could be stolen. On our own computers a fake inbox, Mailpit, shows every email, and nothing leaves the computer.
+- **Each kind of email has its own method in `NotificationApi`,** so no service can forget a value or write a text of its own. The first one asks a shopper to confirm their address. Its wording is a draft until E08-03 (#103).
+- **That first email does not greet by name.** Anybody can type a stranger's address into the form, and what they type as a name would reach the stranger as a message from us.
+- **`EmailAddress` joins the few types that every service shares,** because it prints as a mask and so cannot reach a log by accident.
+- **The other stand-ins of E05-03 (#79) come with the feature that needs them:** the one for pictures with #108, and the one for Google sign-in with #96.
+
+Design: [../design/low-level/issue-101-email-outbox.md](../design/low-level/issue-101-email-outbox.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

@@ -1,5 +1,6 @@
 package com.polluxkart;
 
+import com.polluxkart.shared.EmailAddress;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
@@ -40,7 +41,7 @@ final class ContractSamples {
   private int count;
 
   static ContractSamples forTheRealServices() {
-    return new ContractSamples();
+    return new ContractSamples().with(new EmailAddress("priya@example.com"));
   }
 
   /** Several samples of one record are for a record whose fields are never all filled at once. */

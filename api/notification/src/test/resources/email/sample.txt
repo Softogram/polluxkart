@@ -1,0 +1,6 @@
+Subject: Your order, [(${email.name})]
+
+You ordered:
+[# th:each="product : ${email.products}"]
+- [(${product})]
+[/]

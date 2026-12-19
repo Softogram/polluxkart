@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S1, extended by later slices.**
+**Status: sending is BUILT (#101, 2026-12-20). Bounces (#102) and the final templates (#103) are PROPOSED (2026-09-13).**
 
 ## Owns
 
@@ -12,15 +12,26 @@ Schema: `notification`.
 ## Promises
 
 - Other services never send email directly; they call `NotificationApi` after their own change commits, and notification writes an outbox row with a unique dedupe key, so a repeated call sends one email.
-- A scheduled job sends pending emails with retries and backoff, guarded by a lock so it never runs twice at once.
+- A job sends what waits every 5 seconds. An email that fails is tried 30 times in 24 hours and then given up.
+- In rare cases an email arrives twice, and that is better than never.
+- The address and the text are encrypted while an email waits, and erased once it is sent.
 - Bounces and complaints reported by SES (through a signature-verified notification) add the address to a suppression list, and suppressed addresses are never emailed again.
 - Templates escape every value, so a name or address cannot inject HTML.
-- Locally, email goes to a fake inbox; in production, through SES using the server's role, with no stored keys.
+- On our own computers, email goes to a fake inbox (Mailpit). On the servers it goes through SES with the server's own rights, and there are no stored keys.
 - Email bodies and recipients never appear in logs.
 
-## Interface (planned)
+## Interface
 
-`NotificationApi`: enqueue an email from a template, recipient and data, with a dedupe key.
+`NotificationApi` has one `send` method for each kind of email. It takes a dedupe key, the address and a record with the values:
+
+| Record | What it is for |
+|---|---|
+| `ConfirmAddressEmail` | Asks a new shopper to show that an address is theirs |
+
+The key has the form `service.what_it_is/id`, such as `order.confirmation_email/0198f0a2`. It is logged, so it never holds an address or a name.
+
+To add an email: a record and a method in `api`, one line in `Notifications`, and two files in `src/main/resources/email/`.
+How it works inside: [the design of #101](../../design/low-level/issue-101-email-outbox.md).
 
 ## Endpoints (planned)
 

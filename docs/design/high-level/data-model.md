@@ -2,7 +2,7 @@
 
 Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PROPOSED (2026-09-13).** Written from the plan the owner approved on 2026-09-13. Owner decisions are marked in [decisions.md](../../platform/decisions.md); everything else here is confirmed or changed in its GitHub ticket before anything is built on it. Tables are created ticket by ticket as Flyway migrations. Only the empty `platform` schema exists so far (#60).
+**Status: PROPOSED (2026-09-13).** Written from the plan the owner approved on 2026-09-13. Owner decisions are marked in [decisions.md](../../platform/decisions.md); everything else here is confirmed or changed in its GitHub ticket before anything is built on it. Tables are created ticket by ticket as Flyway migrations. So far `platform` (#60) and `notification` (#101) exist.
 
 ## Conventions for every table (decided 2026-09-13)
 
@@ -177,7 +177,7 @@ The next number is taken by locking the financial year's row in `invoice_sequenc
 
 | Table | Key columns and constraints |
 |---|---|
-| `email_outbox` | `dedupe_key UNIQUE`, `template`, `recipient`, `payload`, `status CHECK IN ('PENDING','SENT','FAILED','SUPPRESSED')`, `attempts`, `next_attempt_at`, `provider_message_id` |
+| `email_outbox` | `dedupe_key UNIQUE`, `template`, `content bytea` (address and text, encrypted, and `NULL` once sent), `status CHECK IN ('PENDING','SENT','FAILED')` and `SUPPRESSED` with #102, `attempts`, `next_attempt_at`, `provider_message_id`, `created_at` |
 | `email_suppressions` | `email citext PRIMARY KEY`, `reason CHECK IN ('BOUNCE','COMPLAINT')`, `created_at` |
 
 ## audit

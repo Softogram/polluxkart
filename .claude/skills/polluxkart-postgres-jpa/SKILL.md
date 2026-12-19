@@ -326,6 +326,7 @@ Loading the entity fresh and saving it uses the fresh version, which silently ov
 **SKIP LOCKED for job queues.**
 A worker claims a batch with `SELECT ... WHERE status = 'PENDING' AND next_attempt_at <= now() ORDER BY next_attempt_at LIMIT 20 FOR UPDATE SKIP LOCKED`, marks the rows as claimed with a lease time, and commits.
 It then does the slow work (sending the email) outside the transaction, and records the result in a new short transaction.
+`Outbox.claim()` in `api/notification/` does it in one statement: taking the row also sets the time of its next try, so a server that dies leaves nothing to clean up.
 A `Job` (`polluxkart-observability`) already runs on one server at a time, through a lock in a table.
 
 ## Testing against the real database

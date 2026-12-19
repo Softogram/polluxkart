@@ -3,6 +3,7 @@
 Parent: [docs/](../../docs/README.md)
 
 One command starts everything that a server runs: the database, the API, the website, and Caddy in front of them.
+Instead of a real mail service there is a fake inbox, Mailpit, which shows every email and sends none of them on.
 Each part runs in a container, a packaged program that brings along what it needs. Docker Compose starts them together.
 
 It works on macOS and Linux, and on Windows inside WSL (the Linux that Windows brings along).
@@ -18,7 +19,7 @@ make down        # stop, and keep the data
 make db-reset    # delete the data, and start again with empty tables
 ```
 
-The address is http://localhost:8000. The first start takes about five minutes, later ones about 20 seconds.
+The address is http://localhost:8000, and the emails that the shop sends are at http://localhost:8025. The first start takes about five minutes, later ones about 20 seconds.
 Run `make up` again after a change, and it builds what changed.
 
 To read what a part writes, here the API:
@@ -56,9 +57,9 @@ Or connect a program of yours to `localhost:5433`. The passwords are in [compose
 
 In a git worktree (a second working copy of the same repository), `make up` uses a name and ports of its own, made from the folder's name.
 They stay the same each time, and `make up` prints them. So two copies never share a database.
-In that folder, use the printed address wherever this page says `localhost:8000`, and `-p polluxkart-<folder>` in the commands above.
+In that folder, use the printed addresses wherever this page says `localhost`, and `-p polluxkart-<folder>` in the commands above.
 
-To choose yourself, set `COMPOSE_PROJECT_NAME`, `POLLUXKART_PORT` and `POLLUXKART_DB_PORT`.
+To choose yourself, set `COMPOSE_PROJECT_NAME`, `POLLUXKART_PORT`, `POLLUXKART_DB_PORT`, `POLLUXKART_MAIL_PORT` and `POLLUXKART_SMTP_PORT`.
 
 ## Test it
 

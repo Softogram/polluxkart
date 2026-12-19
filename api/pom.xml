@@ -49,6 +49,7 @@
     <shedlock.version>7.12.0</shedlock.version>
     <bucket4j.version>8.23.0</bucket4j.version>
     <openhtmltopdf.version>1.2.9</openhtmltopdf.version>
+    <aws-sdk.version>2.61.3</aws-sdk.version>
     <archunit.version>1.5.1</archunit.version>
   </properties>
 
@@ -58,6 +59,13 @@
         <groupId>org.springframework.modulith</groupId>
         <artifactId>spring-modulith-bom</artifactId>
         <version>${spring-modulith.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>bom</artifactId>
+        <version>${aws-sdk.version}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>

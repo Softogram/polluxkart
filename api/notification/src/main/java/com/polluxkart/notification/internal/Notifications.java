@@ -1,0 +1,61 @@
+package com.polluxkart.notification.internal;
+
+import com.polluxkart.notification.api.ConfirmAddressEmail;
+import com.polluxkart.notification.api.NotificationApi;
+import com.polluxkart.shared.EmailAddress;
+import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Writes an email down for {@link SendEmails}. The text is finished here and not when it is sent, so a
+ * mistake in a template reaches the caller, and an email that waits survives a release with other templates.
+ */
+@Component
+class Notifications implements NotificationApi {
+
+  private static final Logger LOG = LoggerFactory.getLogger(Notifications.class);
+
+  /** Without an at sign, so that nobody can put an address into it. */
+  private static final Pattern KEY = Pattern.compile("[a-z]+\\.[a-z0-9_]+/[A-Za-z0-9-]+");
+
+  private final EmailTemplates templates;
+  private final Outbox outbox;
+  private final ContentKey contentKey;
+  private final JsonMapper json = new JsonMapper();
+
+  Notifications(EmailTemplates templates, Outbox outbox, NotificationSettings settings) {
+    this.templates = templates;
+    this.outbox = outbox;
+    this.contentKey = settings.contentKey();
+  }
+
+  @Override
+  public void send(String key, EmailAddress to, ConfirmAddressEmail email) {
+    write(key, to, "confirm-address", email);
+  }
+
+  private void write(String key, EmailAddress to, String template, Record email) {
+    if (!KEY.matcher(key).matches()) {
+      throw new IllegalArgumentException(
+          "the key of an email has the form service.what_it_is/id-of-what-it-is-about");
+    }
+    String content = json.writeValueAsString(templates.fill(template, to, email));
+    outbox
+        .add(key, template, contentKey.encrypt(content, key))
+        .ifPresentOrElse(
+            id ->
+                LOG.atInfo()
+                    .addKeyValue("event", "email_queued")
+                    .addKeyValue("emailId", id)
+                    .addKeyValue("emailKey", key)
+                    .log("email queued"),
+            () ->
+                LOG.atInfo()
+                    .addKeyValue("event", "email_repeated")
+                    .addKeyValue("emailKey", key)
+                    .log("email was queued before"));
+  }
+}

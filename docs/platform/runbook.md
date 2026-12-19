@@ -130,9 +130,34 @@ Each entry will say how to notice it, how to confirm it, and what to do.
 | A deploy made things worse | `make rollback`, Phase 3 |
 | Database problem or data loss | Restore drill, Phase 6 |
 | Payments stuck or webhook signature failures | Payment reconciliation, slice S6 |
+| Emails are late or given up | [Below](#emails-are-late-or-given-up) |
 | Emails bouncing | SES bounce handling, slice S1 |
 | Suspected security incident or data breach | Incident and breach runbook, Phase 6 |
 | Daily shop operations for the owner's family | Packing, shipping, cash on delivery, refunds, Phase 6 |
+
+### Emails are late or given up
+
+**Notice it:** a log line with `event=outbox_backlog` (an email has waited for more than 15 minutes) or `event=email_given_up` (one was not sent after 30 tries in 24 hours).
+Each failed try before that is a line with `event=email_failed`. Its field `reason` says what stopped it:
+
+| `reason` | What it means | What to do |
+|---|---|---|
+| `429 TooManyRequestsException`, `500 ...`, `503 ...` | Amazon's mail service is busy or has a fault | Nothing. The emails go out when it works again |
+| `SdkClientException`, `ApiCallTimeoutException` | Amazon could not be reached, or the server has no role | Check the server's connection, and that it has its role |
+| `400 SendingPausedException`, `400 AccountSuspendedException` | Amazon stopped our account, mostly because too many emails bounced | Read the message in the SES console, and answer it |
+| `400 MailFromDomainNotVerifiedException`, `400 MessageRejected` | Amazon does not accept our sender address, or the account is still limited to test addresses | Check the domain and the account's limits in the SES console |
+| `403 AccessDeniedException` | The server's role does not have the right to send | Give it that right |
+| `400 BadRequestException` | This one address cannot exist | Nothing. It is given up at once |
+| `written with another key` | `POLLUXKART_NOTIFICATION_CONTENT_KEY` was changed while emails were waiting | Set the old key again until no email waits, then change it |
+
+**Send the given-up emails after all,** once the cause is gone. They go out within the hour:
+
+```sql
+UPDATE notification.email_outbox SET status = 'PENDING', attempts = 0 WHERE status = 'FAILED';
+```
+
+After 30 days they are deleted, and this finds nothing any more.
+A link in an old email may have expired. The page that it opens then offers a new one.
 
 ## See also (do not follow recursively)
 

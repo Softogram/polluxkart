@@ -41,7 +41,7 @@ The owner rejected that word (2026-09-13) because it describes where the code ru
 
 ```
 api/                         (planned) Maven parent: versions, plugins, module list
-├── shared-kernel/           com.polluxkart.shared - Money, typed ids, ErrorCode, ServiceException, Secret. Nothing else.
+├── shared-kernel/           com.polluxkart.shared - Money, typed ids, EmailAddress, ErrorCode, ServiceException, Secret, Job, Limit. Nothing else.
 ├── identity/   catalog/   media/      inventory/   cart/
 ├── order/      payment/   invoice/    shipping/    promotion/
 ├── review/     notification/          audit/
@@ -113,7 +113,7 @@ Allowed in `api` records, parameters and return types:
 
 - `String`, `boolean`, `int`, `long`, enums, `java.time.Instant`, `java.time.LocalDate` and `java.util.UUID`.
 - `List` of allowed types, `Map` from `String` to an allowed type, and nested records built from allowed types.
-- The shared-kernel value records: `Money` (a `long` count of paise, one hundredth of a rupee) and typed ids such as `SkuId`.
+- The shared-kernel value records: `Money` (a `long` count of paise, one hundredth of a rupee), typed ids such as `SkuId`, and `EmailAddress`, which prints as a mask.
 
 Forbidden:
 
@@ -218,8 +218,8 @@ public Order confirm(ConfirmOrder command) {
 @ApplicationModuleListener(id = "order.confirmation_email", propagation = Propagation.NOT_SUPPORTED) // it calls other services
 void on(OrderConfirmed event) {
     var contact = identity.contact(event.userId());                              // order may call identity
-    notification.enqueue(new EnqueueEmail("order-confirmed:" + event.orderId(),   // dedupe key absorbs duplicates
-            EmailTemplate.ORDER_CONFIRMED, contact.email(), List.of(new TemplateValue("orderNumber", event.number()))));
+    notification.send("order.confirmation_email/" + event.orderId().value(),     // dedupe key absorbs duplicates
+            contact.email(), new OrderConfirmedEmail(event.number()));           // one record and one method per email
 }
 ```
 

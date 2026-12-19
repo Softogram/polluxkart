@@ -1,0 +1,108 @@
+package com.polluxkart.notification.internal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.polluxkart.notification.api.ConfirmAddressEmail;
+import com.polluxkart.shared.EmailAddress;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+
+class EmailTemplatesTest {
+
+  private static final Path FILES = Path.of("src/main/resources/email");
+  private static final EmailAddress PRIYA = new EmailAddress("priya@example.com");
+  private static final Instant UNTIL = Instant.parse("2026-12-21T18:45:00Z");
+
+  private final EmailTemplates templates = new EmailTemplates();
+
+  @Test
+  void theEmailThatConfirmsAnAddress() {
+    var email =
+        templates.fill(
+            "confirm-address",
+            PRIYA,
+            new ConfirmAddressEmail("https://shop.test/verify-email?token=a1&x=2", UNTIL));
+
+    assertThat(email.to()).isEqualTo(PRIYA);
+    assertThat(email.subject()).isEqualTo("Confirm your email address for PolluxKart");
+    // 18:45 in London is a quarter past midnight in India, on the next day.
+    assertThat(email.text())
+        .isEqualTo(
+            """
+            Please confirm that this email address is yours. Open this page:
+
+            https://shop.test/verify-email?token=a1&x=2
+
+            The link works until 22 December 2026, 12:15 AM, Indian time.
+
+            If you did not create an account at PolluxKart, ignore this email. Nothing happens without the link.
+            """);
+    assertThat(email.html())
+        .contains("<a href=\"https://shop.test/verify-email?token=a1&amp;x=2\">")
+        .contains("<span>22 December 2026, 12:15 AM</span>")
+        .doesNotContain("th:");
+  }
+
+  /** The files of this test are under src/test, and their values come from a shopper who means harm. */
+  record Order(String name, List<String> products) {}
+
+  @Test
+  void aValueIsNeverMoreThanText() {
+    var email =
+        templates.fill(
+            "sample",
+            PRIYA,
+            new Order(
+                "<script>alert(1)</script> \"Priya\"\r\nBcc: everybody@example.com",
+                List.of("<img src=x onerror=alert(1)>", "${7 * 7} [[${7 * 7}]] T(java.lang.Runtime)")));
+
+    assertThat(email.html())
+        .contains("&lt;script&gt;alert(1)&lt;/script&gt;")
+        .contains("title=\"&lt;script&gt;alert(1)&lt;/script&gt; &quot;Priya&quot;")
+        .contains("<li>&lt;img src=x onerror=alert(1)&gt;</li>")
+        .contains("<li>${7 * 7} [[${7 * 7}]] T(java.lang.Runtime)</li>")
+        .doesNotContain("<script", "<img", "49");
+    assertThat(email.subject())
+        .as("what follows the line break is not a new line in the head of the email")
+        .isEqualTo("Your order, <script>alert(1)</script> \"Priya\"");
+    assertThat(email.text()).contains("- <img src=x onerror=alert(1)>\n").doesNotContain("49");
+  }
+
+  @Test
+  void aTemplateWithoutASubjectIsRefused() {
+    assertThatThrownBy(() -> templates.fill("no-subject", PRIYA, new Order("Priya", List.of())))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("no-subject.txt does not start with a subject");
+  }
+
+  @ParameterizedTest
+  @MethodSource("names")
+  void everyTemplateFollowsTheRules(String name) throws IOException {
+    String html = Files.readString(FILES.resolve(name + ".html"));
+    String text = Files.readString(FILES.resolve(name + ".txt"));
+
+    assertThat(text).startsWith("Subject: ");
+    assertThat(html)
+        .contains("<html lang=\"en\"", "<title>", "<h1>")
+        // Each of these puts a value into the page as it is, so a shopper's name could be a script.
+        .doesNotContain("th:utext", "[(", "th:on");
+    assertThat(html + text).as("a long dash").doesNotContain("\u2014");
+  }
+
+  static List<String> names() throws IOException {
+    try (var files = Files.list(FILES)) {
+      return files
+          .map(file -> file.getFileName().toString().replaceFirst("\\.[a-z]+$", ""))
+          .distinct()
+          .sorted()
+          .toList();
+    }
+  }
+}

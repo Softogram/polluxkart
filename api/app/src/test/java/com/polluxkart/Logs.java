@@ -14,7 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
  * Reads back what the program logged. Every flow that handles personal data has a test that ends with
  * {@link #assertNeverMention}.
  */
-final class Logs {
+public final class Logs {
 
   private static final JsonMapper JSON = new JsonMapper();
 
@@ -41,7 +41,7 @@ final class Logs {
     return with(output, "job", job);
   }
 
-  static List<JsonNode> withEvent(CapturedOutput output, String event) {
+  public static List<JsonNode> withEvent(CapturedOutput output, String event) {
     return with(output, "event", event);
   }
 
@@ -57,7 +57,7 @@ final class Logs {
   }
 
   /** Also finds a value in other capitals, or encoded the way a web address or JSON encodes it. */
-  static void assertNeverMention(CharSequence output, String... personal) {
+  public static void assertNeverMention(CharSequence output, String... personal) {
     String text = output.toString().toLowerCase(Locale.ROOT);
     for (String value : personal) {
       String inJson = JSON.writeValueAsString(value);
