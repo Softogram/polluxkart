@@ -1,0 +1,67 @@
+# The whole shop on one computer. How to use it: README.md in this folder.
+# The passwords here protect nothing but made-up data on your own machine.
+name: polluxkart
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_PASSWORD: local-admin
+      POLLUXKART_DATABASE_APP_PASSWORD: &app-password only-for-your-own-machine
+      POLLUXKART_DATABASE_MIGRATOR_PASSWORD: &migrator-password also-only-for-your-own-machine
+    ports: ["127.0.0.1:${POLLUXKART_DB_PORT:-5433}:5432"]
+    volumes:
+      - db:/var/lib/postgresql
+      # Runs once, when the database is new.
+      - ../../ops/database/create-roles.sql:/docker-entrypoint-initdb.d/create-roles.sql:ro
+    healthcheck:
+      # Over the network, because while it sets itself up it answers only inside the container.
+      test: pg_isready --host 127.0.0.1 --username pk_app --dbname polluxkart
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Creates and changes the tables, then stops. Only it knows the password for that.
+  migrate:
+    build: ../../api
+    command: migrate
+    environment:
+      POLLUXKART_DATABASE_URL: &database jdbc:postgresql://db:5432/polluxkart
+      POLLUXKART_DATABASE_MIGRATOR_PASSWORD: *migrator-password
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    build: ../../api
+    environment:
+      POLLUXKART_SITE_PUBLIC_URL: &site http://localhost:${POLLUXKART_PORT:-8000}
+      POLLUXKART_LIMITS_REQUESTS_PER_MINUTE: ${POLLUXKART_LIMITS_REQUESTS_PER_MINUTE:-600}
+      POLLUXKART_DATABASE_URL: *database
+      POLLUXKART_DATABASE_APP_PASSWORD: *app-password
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  web:
+    build: ../../web
+    environment:
+      API_INTERNAL_URL: http://${POLLUXKART_API_AT:-api:8080}
+      REVALIDATE_SECRET: only-for-your-own-machine-0123456789
+      SITE_PUBLIC_URL: *site
+    extra_hosts: &your-machine ["host.docker.internal:host-gateway"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  caddy:
+    image: caddy:2
+    environment:
+      API_AT: ${POLLUXKART_API_AT:-api:8080}
+      WEB_AT: ${POLLUXKART_WEB_AT:-web:3000}
+    ports: ["127.0.0.1:${POLLUXKART_PORT:-8000}:80"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    extra_hosts: *your-machine
+    depends_on:
+      web: { condition: service_healthy }
+
+volumes:
+  db:

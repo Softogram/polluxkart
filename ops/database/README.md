@@ -12,16 +12,7 @@ A role is a database user with its own password and rights.
 
 ## On your own machine
 
-With Docker running, from the repository root:
-
-```
-cp .env.example .env
-docker run -d --name polluxkart-db -p 127.0.0.1:5432:5432 --env-file .env -e POSTGRES_PASSWORD=local-admin \
-  -v "$PWD/ops/database/create-roles.sql:/docker-entrypoint-initdb.d/create-roles.sql:ro" postgres:18
-```
-
-The container runs the script by itself the first time it starts.
-Then follow "Run it" in [api/README.md](../../api/README.md).
+There is nothing to do. The database in [infra/compose](../../infra/compose/README.md) runs the script by itself the first time it starts.
 
 ## On a server
 

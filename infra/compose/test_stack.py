@@ -1,0 +1,142 @@
+"""Starts the whole shop in containers of its own and asks it the way a browser does.
+
+Run it from the repository root, with Docker running:
+
+    python3 -m unittest discover -s infra/compose
+
+The first run takes a few minutes, because it builds the two images.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import socket
+import subprocess
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+COMPOSE_FILE = Path(__file__).with_name("compose.yml")
+LIMIT = 40
+
+
+def free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+class StackTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        port = free_port()
+        cls.shop = "http://localhost:%d" % port
+        cls.environment = {
+            **os.environ,
+            # Its own name and ports, so it never touches a stack that somebody works with.
+            "COMPOSE_PROJECT_NAME": "polluxkart-test-%d" % os.getpid(),
+            "POLLUXKART_PORT": str(port),
+            "POLLUXKART_DB_PORT": str(free_port()),
+            "POLLUXKART_LIMITS_REQUESTS_PER_MINUTE": str(LIMIT),
+        }
+        cls.addClassCleanup(cls.compose, "down", "--volumes", "--rmi", "local")
+        started = cls.compose("up", "--build", "--wait", "--wait-timeout", "180", "--quiet-pull")
+        if started.returncode != 0:
+            logs = cls.compose("logs", "--tail", "40").stdout
+            raise AssertionError("the shop did not start\n%s\n%s" % (started.stderr[-3000:], logs))
+
+    @classmethod
+    def compose(cls, *arguments: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            ["docker", "compose", "--file", str(COMPOSE_FILE), *arguments],
+            env=cls.environment,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+        )
+
+    def ask(self, path: str, method: str = "GET", headers=None, body=None):
+        request = urllib.request.Request(
+            self.shop + path, method=method, headers=headers or {}, data=body
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=30) as answer:
+                return answer.status, answer.read().decode()
+        except urllib.error.HTTPError as refused:
+            with refused:
+                return refused.code, refused.read().decode()
+
+    def inside(self, service: str, *command: str) -> subprocess.CompletedProcess:
+        return self.compose("exec", "--no-TTY", service, *command)
+
+    def test_a_page_shows_what_the_api_said(self) -> None:
+        status, page = self.ask("/")
+        self.assertEqual(status, 200)
+        self.assertIn("The shop&#x27;s API said: <!-- -->UP", page)
+
+    def test_the_api_answers_at_the_same_address(self) -> None:
+        status, answer = self.ask("/api/v1/health")
+        self.assertEqual((status, json.loads(answer)), (200, {"status": "UP"}))
+
+    def test_addresses_for_our_own_servers_are_closed(self) -> None:
+        secret = self.inside("web", "printenv", "REVALIDATE_SECRET").stdout.strip()
+        self.assertGreaterEqual(len(secret), 32)
+        headers = {"Authorization": "Bearer " + secret, "Content-Type": "application/json"}
+        for path in (
+            "/internal/revalidate",
+            "/internal",
+            "/INTERNAL/revalidate",
+            "//internal/revalidate",
+            "/%69nternal/revalidate",
+            "/about/../internal/revalidate",
+            "/about/%2e%2e/internal/revalidate",
+        ):
+            with self.subTest(path):
+                status, _ = self.ask(path, "POST", headers, b'{"tags":["home"]}')
+                self.assertEqual(status, 404)
+
+        # The same request from inside works, so the refusals above came from the door and not the secret.
+        request = (
+            "fetch('http://web:3000/internal/revalidate', {method: 'POST', body: '{\"tags\":[\"home\"]}',"
+            " headers: {Authorization: 'Bearer ' + process.env.REVALIDATE_SECRET}})"
+            ".then((answer) => console.log(answer.status))"
+        )
+        self.assertEqual(self.inside("web", "node", "-e", request).stdout.strip(), "204")
+
+    def test_the_detailed_health_checks_stay_inside_the_api(self) -> None:
+        request = (
+            "fetch(new URL('/actuator/health', 'http://api:8081'))"
+            ".then(() => console.log('open'), (error) => console.log(error.cause.code))"
+        )
+        self.assertEqual(self.inside("web", "node", "-e", request).stdout.strip(), "ECONNREFUSED")
+
+    def test_the_running_api_cannot_change_tables(self) -> None:
+        names = self.inside("api", "printenv").stdout
+        self.assertIn("POLLUXKART_DATABASE_APP_PASSWORD", names)
+        self.assertNotIn("MIGRATOR", names)
+
+    def test_our_programs_are_not_the_administrator_of_their_container(self) -> None:
+        for service in ("api", "web"):
+            with self.subTest(service):
+                self.assertNotIn(self.inside(service, "id", "-u").stdout.strip(), ("", "0"))
+
+    def test_a_visitor_cannot_claim_another_address(self) -> None:
+        # Somebody who could would lock others out, and never be locked out. The API counts per address,
+        # but never its own machine, and that is what this computer looks like to it.
+        claim = {"X-Forwarded-For": "203.0.113.9"}
+        answers = {self.ask("/api/v1/health", headers=claim)[0] for _ in range(LIMIT + 1)}
+        self.assertEqual(answers, {200})
+
+        # Past the door the claim is believed, and so it is refused in the end.
+        request = (
+            "for (let i = 0; i <= %d; i++) { const answer = await fetch('http://api:8080/api/v1/health',"
+            " {headers: {'X-Forwarded-For': '203.0.113.9'}}); if (i === %d) console.log(answer.status) }"
+        ) % (LIMIT, LIMIT)
+        last = self.inside("web", "node", "--input-type=module", "-e", request).stdout.strip()
+        self.assertEqual(last, "429")
+
+
+if __name__ == "__main__":
+    unittest.main()

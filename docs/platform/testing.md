@@ -54,7 +54,7 @@ The bar a pull request has to clear, and the kinds of test that prove it.
 - `web-install`, `web-lint`, `web-types`, `web-tests` and `web-vulnerabilities` (`make ci-web`, the `web` workflow at release).
 - Later: `ci-api` and `ci-e2e` (epic E05).
 
-Docker must be running for integration and end-to-end tests, when those exist.
+Docker must be running for the API's tests, and for the test of the whole shop in [infra/compose](../../infra/compose/README.md), which E05-04 (#80) adds to `make ci`.
 
 ## Today (2026-09-17)
 

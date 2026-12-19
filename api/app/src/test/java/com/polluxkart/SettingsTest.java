@@ -117,7 +117,7 @@ class SettingsTest {
     "POLLUXKART_SITE_PUBLIC_URL,       https://pollux kart.com",
     "POLLUXKART_DATABASE_URL,          postgres://pk_app:hunter2@db.example/polluxkart",
     "POLLUXKART_DATABASE_URL,          jdbc:postgresql://db.example/polluxkart?password=hunter2",
-    "POLLUXKART_LIMITS_REQUESTS_PER_MINUTE, -7"
+    "POLLUXKART_LIMITS_REQUESTS_PER_MINUTE, -987654321"
   })
   void doesNotStartWithAWrongValueAndNeverPrintsIt(
       String name, String value, CapturedOutput output) {

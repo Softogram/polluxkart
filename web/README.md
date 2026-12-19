@@ -9,11 +9,16 @@ You need [pnpm](https://pnpm.io/installation), which installs the libraries.
 You do not need Node.js in a certain version: pnpm fetches the right one for this folder only.
 
 ```bash
+POLLUXKART_WEB_AT=host.docker.internal:3000 docker compose -f infra/compose/compose.yml up --build --wait
 cd web
 pnpm install
 cp .env.example .env
-pnpm dev          # http://localhost:3000, and changes show at once
+pnpm dev
 ```
+
+Open http://localhost:8000, and changes show at once.
+The first command starts the API and a door in front of both, as [infra/compose](../infra/compose/README.md) explains.
+Port 3000 also answers, but there the browser finds no API.
 
 | Command | What it does |
 |---|---|

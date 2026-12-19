@@ -1,11 +1,12 @@
 # Dependency updates. Rules: docs/platform/security.md, "Dependencies and scanning".
 # Only the owner merges Dependabot pull requests (owner decision, 2026-09-14).
 #
-# GitHub Actions, Maven (api/) and pnpm (web/) have dependencies today.
-# Dependabot reports a configuration error for an ecosystem whose folder
-# holds no dependency files, so Docker entries are added by the tickets that
-# create those files. The template is in tools/checks/README.md, and a
-# test refuses an entry that leaves out its group or its major-version
+# GitHub Actions, Maven (api/) and pnpm (web/) have dependencies here.
+# The Docker images are named by their main version only, such as
+# postgres:18, so each build takes the newest repaired one by itself.
+# Dependabot would have nothing to propose but main versions, which a
+# person plans. The template for a new entry is in tools/checks/README.md,
+# and a test refuses one that leaves out its group or its major-version
 # ignore rule.
 version: 2
 updates:

@@ -50,7 +50,7 @@ Do not add WebFlux, `Mono` or `Flux` to the API.
 
 Caddy serves `polluxkart.com` for both the pages and `/api/*`, so the browser sees one website.
 There is no CORS configuration and no `@CrossOrigin` anywhere; adding one is a bug, because it is the only way another site could read our responses. The build refuses it (`BoundaryRule.NO_OTHER_WEBSITE_IS_LET_IN`).
-The local stack (planned `infra/compose/compose.yml`) also goes through Caddy, so there is no development-only CORS either.
+The local stack (`infra/compose/compose.yml`) also goes through Caddy, so there is no development-only CORS either.
 The Next.js server calls `http://api:8080` directly inside the Docker network and forwards the customer's cookie. It only reads; every change comes from the browser (#70).
 
 ## The filter order is a contract
