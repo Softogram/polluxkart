@@ -3,3 +3,5 @@ next-env.d.ts
 pnpm-lock.yaml
 src/lib/api/schema.d.ts
 *.md
+playwright-report/
+test-results/
