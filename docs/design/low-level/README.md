@@ -58,6 +58,7 @@ Only a ticket labelled `stage: implementation-ready` by the owner may be impleme
 - [issue-70-typed-api-client.md](issue-70-typed-api-client.md) - E04-02, how the website asks the API (BUILT, 2026-12-20)
 - [issue-71-api-error-mapping-and-screens.md](issue-71-api-error-mapping-and-screens.md) - E04-03, what a shopper reads when something fails (BUILT, 2026-12-20)
 - [issue-72-catalog-page-caching.md](issue-72-catalog-page-caching.md) - E04-04, fast catalog pages that never show an old price (BUILT, 2026-12-20)
+- [issue-73-content-security-policy.md](issue-73-content-security-policy.md) - E04-05, what a browser may do on our pages (BUILT, 2026-12-20)
 - [issue-49-theme-tokens.md](issue-49-theme-tokens.md) - E02-02, the first version's theme, unchanged (BUILT, 2026-12-20)
 - [issue-51-logo.md](issue-51-logo.md) - E02-04, the logo and the icons (BUILT, 2026-12-20)
 - [issue-50-contrast-test.md](issue-50-contrast-test.md) - E02-03, which text is easy to read on which background (BUILT, 2026-12-20)

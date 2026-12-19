@@ -39,8 +39,23 @@ Built in #64 (2026-12-19), and checked by `RequestRulesTest`.
 | `Cache-Control` | `no-store`, unless the endpoint sets its own | Personal answers staying in a browser or cache |
 | `Strict-Transport-Security` | 30 days, this address only, and only over HTTPS | A visit without encryption after the first one |
 
-The website's pages get their own policy in E04-05.
+The website's pages carry the same, with a policy of their own, see below.
 A request may be at most 128 KB. Pictures never pass through the API.
+
+## What a browser may do on our pages
+
+Built in #73 (2026-12-20), and checked by `web/tests/addresses.test.ts`.
+The policy is in `web/src/proxy.ts`, and covers every page.
+
+| Rule | Value | What it prevents |
+|---|---|---|
+| Scripts | Files of ours, and scripts in the page that carry a number which is new for every answer | A script that somebody smuggled into a page, for example through a product text |
+| Everything else that is loaded or called | Our own address only | Sending data to somebody else |
+| Looks | Files of ours, and looks written on a single element | A smuggled style sheet that hides or fakes things |
+| Forms | Send to our own address only | A form that sends a password elsewhere |
+| Showing our pages inside another website | Never | Tricking people into clicking something they cannot see |
+
+Razorpay's addresses join on the checkout page only (E13-01).
 
 ## How often is too often
 

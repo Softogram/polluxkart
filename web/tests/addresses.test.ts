@@ -97,6 +97,58 @@ describe('a page for everyone', () => {
   })
 })
 
+describe('what the browser may do', () => {
+  const directivesOf = (answer: Response) =>
+    Object.fromEntries(
+      answer.headers
+        .get('Content-Security-Policy')!
+        .split('; ')
+        .map((directive) => /^(\S+) (.*)$/.exec(directive)!.slice(1) as [string, string]),
+    )
+
+  it.each(['/', '/login', '/account', '/about', '/admin', '/nothing-here'])(
+    '%s runs only scripts that we wrote, and talks only to us',
+    async (path) => {
+      const answer = await fetch(shop + path)
+
+      const { 'script-src': scripts, ...others } = directivesOf(answer)
+      const nonce = /^'self' 'nonce-([A-Za-z0-9+/]{22}==)'$/.exec(scripts!)?.[1]
+      expect(nonce).toBeDefined()
+      expect(others).toEqual({
+        'default-src': "'self'",
+        'style-src-attr': "'unsafe-inline'",
+        'object-src': "'none'",
+        'base-uri': "'none'",
+        'form-action': "'self'",
+        'frame-ancestors': "'none'",
+      })
+
+      const inline = [...(await answer.text()).matchAll(/<script(?![^>]* src=)([^>]*)>/g)]
+      expect(inline.length).toBeGreaterThan(0)
+      for (const [, attributes] of inline) expect(attributes).toContain(`nonce="${nonce}"`)
+    },
+  )
+
+  it('marks our scripts with another number each time, whatever a visitor sends', async () => {
+    const headers = { 'Content-Security-Policy': "script-src 'nonce-mine'" }
+    const policies = [await fetch(shop), await fetch(shop, { headers })].map(
+      (answer) => directivesOf(answer)['script-src'],
+    )
+
+    expect(new Set(policies).size).toBe(2)
+    expect(policies.join()).not.toContain('mine')
+  })
+
+  it.each(['/', '/icon.svg', '/nothing-here'])('%s carries the other rules too', async (path) => {
+    const { headers } = await fetch(shop + path)
+
+    expect(headers.get('X-Content-Type-Options')).toBe('nosniff')
+    expect(headers.get('Referrer-Policy')).toBe('strict-origin-when-cross-origin')
+    expect(headers.get('Strict-Transport-Security')).toBe('max-age=2592000')
+    expect(headers.has('X-Powered-By')).toBe(false)
+  })
+})
+
 describe('the look of the website', () => {
   it('brings its own fonts, so no visitor is sent to Google', async () => {
     const html = await (await fetch(shop)).text()
@@ -165,7 +217,9 @@ describe('a page that asks the API', () => {
       headers: { Authorization: `Bearer ${SECRET}` },
       body: '{"tags":["home"]}',
     })
-    expect((await fetch(shop)).status).toBe(500)
+    const broken = await fetch(shop)
+    expect(broken.status).toBe(500)
+    expect(broken.headers.get('Content-Security-Policy')).toContain("'nonce-")
   })
 })
 
