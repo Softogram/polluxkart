@@ -11,6 +11,7 @@ You do not need Node.js in a certain version: pnpm fetches the right one for thi
 ```bash
 cd web
 pnpm install
+cp .env.example .env
 pnpm dev          # http://localhost:3000, and changes show at once
 ```
 
@@ -19,10 +20,33 @@ pnpm dev          # http://localhost:3000, and changes show at once
 | `pnpm dev` | Runs the website while you work |
 | `pnpm test` | Builds the website, starts it and asks for its pages |
 | `pnpm typecheck` | Checks the types, without building |
+| `pnpm lint` | Checks the rules in `eslint.config.mjs` |
+| `pnpm gen-api` | Writes the API's types again, after a change in `api/` |
 | `pnpm build`, then `pnpm start` | Builds and runs it the way the server does |
 
 The first install takes a few minutes, because it also downloads Node.js.
 Use pnpm here and not npm, which does not fetch the right Node.js.
+
+Every setting is in `.env.example`. The website does not start when one is missing or wrong, and says which.
+
+## Asking the API
+
+A page never calls `fetch`, and never shows made-up data when a call fails. It uses one of three clients in `src/lib/api/`:
+
+| Client | Where | Knows who is asking |
+|---|---|---|
+| `catalogApi` | Server, for pages that everyone sees | No, so one visitor's data can never be shown to another |
+| `serverApi` | Server, for pages of one visitor, such as the account | Yes, it passes on the visitor's cookies and address |
+| `browserApi` | Client components, and everything that changes something | Yes, the browser adds the cookie |
+
+```ts
+const health = await unwrap(serverApi.GET('/api/v1/health'))
+```
+
+`unwrap` gives the data, or throws an `ApiError` with a `code`, the `status`, the `requestId` and the `fieldErrors` of a form.
+Two codes do not come from the API: `unreachable` (no answer came) and `unreadable_answer` (something else answered, such as a proxy).
+
+The addresses and fields come from the API's own description. After it changed, run `pnpm gen-api` and commit `schema.d.ts`. A test fails when it is behind.
 
 ## Where a page belongs
 

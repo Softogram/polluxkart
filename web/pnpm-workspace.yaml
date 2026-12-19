@@ -1,0 +1,4 @@
+# Settings of pnpm itself. There is only one package here.
+overrides:
+  # It asks for TypeScript 5. With 6 it writes the same types, and a test compares them on every run.
+  openapi-typescript>typescript:peer: ~6.0.3
