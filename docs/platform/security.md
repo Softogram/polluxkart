@@ -9,7 +9,7 @@ Every rule here answers a real failure found in the first version, listed in [..
 
 | Area | Rule | Answers legacy finding |
 |---|---|---|
-| Sessions | Random token in an httpOnly, Secure, SameSite=Lax cookie named with the `__Host-` prefix; only its SHA-256 hash is stored; the user and role are reloaded on every request | Token in localStorage; role trusted from the token for 24 hours |
+| Sessions | Random token in an httpOnly, Secure, SameSite=Lax cookie named with the `__Host-` prefix; only its SHA-256 hash is stored; the user and role are reloaded on every request; 30 days without a visit, 180 days at most (built in #92) | Token in localStorage; role trusted from the token for 24 hours |
 | Admin access | Every admin endpoint lives under `/api/v1/admin/**` and the security configuration requires the admin role for the whole path; admins must use TOTP; admin sessions time out after 30 minutes idle and 12 hours total | Admin actions open to any signed-in user |
 | The second door | If one path to some data is guarded, every other path to the same data needs the same guard, and a test proves it | Product edits guarded in admin routes but open in public routes |
 | Ownership | Every read or change by id checks the resource belongs to the caller; a test tries another user's order, invoice and address | Possible IDOR on payments |
@@ -66,8 +66,8 @@ The reasons are in [decisions.md](decisions.md), "How often is too often".
 | What | Counted per | Limit | Attached by |
 |---|---|---|---|
 | Every request | internet connection | 600 a minute | #65 |
-| Sign-in | email | 10 in 15 minutes | E07-02 |
-| Sign-in | internet connection | 100 in 15 minutes | E07-02 |
+| Sign-in | email | 10 in 15 minutes | #92 |
+| Sign-in | internet connection | 100 in 15 minutes | #92 |
 | Asking for a password reset | email | 3 an hour | E07-04 |
 | Asking for a password reset | internet connection | 20 an hour | E07-04 |
 | Registering, or asking for that email again | email | 3 an hour | #91 |

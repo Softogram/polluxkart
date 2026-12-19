@@ -1,6 +1,19 @@
 {
   "components" : {
     "schemas" : {
+      "AccountView" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "role" : {
+            "enum" : [ "CUSTOMER", "ADMIN" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "role" ],
+        "type" : "object"
+      },
       "HealthAnswer" : {
         "properties" : {
           "status" : {
@@ -13,7 +26,7 @@
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "concurrent_update", "csrf_invalid", "forbidden", "internal_error", "link_expired", "malformed_body", "method_not_allowed", "not_acceptable", "not_found", "password_too_common", "payload_too_large", "rate_limited", "service_unavailable", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_password" ],
+            "enum" : [ "concurrent_update", "csrf_invalid", "forbidden", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "not_acceptable", "not_found", "password_too_common", "payload_too_large", "rate_limited", "service_unavailable", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -84,6 +97,23 @@
         },
         "required" : [ "email", "password" ],
         "type" : "object"
+      },
+      "SessionCredentials" : {
+        "properties" : {
+          "email" : {
+            "maxLength" : 254,
+            "minLength" : 0,
+            "pattern" : "[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9-]{1,63}(\\.[A-Za-z0-9-]{1,63})+",
+            "type" : "string"
+          },
+          "password" : {
+            "maxLength" : 128,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "password" ],
+        "type" : "object"
       }
     }
   },
@@ -93,6 +123,58 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/auth/login" : {
+      "post" : {
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SessionCredentials"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
+      }
+    },
+    "/api/v1/auth/logout" : {
+      "post" : {
+        "operationId" : "logout",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
+      }
+    },
     "/api/v1/auth/register" : {
       "post" : {
         "operationId" : "register",
@@ -212,6 +294,34 @@
           }
         },
         "tags" : [ "app" ]
+      }
+    },
+    "/api/v1/me" : {
+      "get" : {
+        "operationId" : "readAccount",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
       }
     }
   }

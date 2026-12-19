@@ -1,7 +1,10 @@
 package com.polluxkart.identity.internal.persistence;
 
+import com.polluxkart.identity.api.Role;
 import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.UserId;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.Optional;
@@ -17,6 +20,12 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class Users {
+
+  public record Account(
+      UserId id, EmailAddress email, String passwordHash, Role role, boolean active) {}
+
+  private static final String ACCOUNT =
+      "SELECT id, email, password_hash, role, status FROM identity.users WHERE ";
 
   private final JdbcClient database;
   private final Clock clock;
@@ -44,12 +53,24 @@ public class Users {
         .map(UserId::new);
   }
 
-  public Optional<UserId> find(EmailAddress email) {
+  public Optional<Account> findAccount(EmailAddress email) {
     return database
-        .sql("SELECT id FROM identity.users WHERE email = cast(:email AS citext)")
+        .sql(ACCOUNT + "email = cast(:email AS citext)")
         .param("email", email.value())
-        .query(UUID.class)
-        .optional()
-        .map(UserId::new);
+        .query(Users::account)
+        .optional();
+  }
+
+  public Account account(UserId id) {
+    return database.sql(ACCOUNT + "id = :id").param("id", id.value()).query(Users::account).single();
+  }
+
+  private static Account account(ResultSet row, int number) throws SQLException {
+    return new Account(
+        new UserId(row.getObject("id", UUID.class)),
+        new EmailAddress(row.getString("email")),
+        row.getString("password_hash"),
+        Role.valueOf(row.getString("role")),
+        row.getString("status").equals("ACTIVE"));
   }
 }

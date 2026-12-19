@@ -1,0 +1,95 @@
+package com.polluxkart;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpRequest.BodyPublishers;
+import java.net.http.HttpResponse;
+import java.net.http.HttpResponse.BodyHandlers;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Calls the API as a visitor's browser does. It keeps the cookie that says who is signed in, and shows
+ * with every change that it comes from our own pages.
+ */
+public final class Browser {
+
+  private static final JsonMapper JSON = new JsonMapper();
+  private static final HttpClient CLIENT = HttpClient.newHttpClient();
+  private static final String SESSION = "__Host-pk_session=";
+
+  /** The code and the waiting time are null when there is none. */
+  public record Answer(int status, String code, String body, String retryAfter) {}
+
+  private final int port;
+  private final String connection;
+  private String session = "";
+  private List<String> cookiesOfLastAnswer = List.of();
+
+  public Browser(int port) {
+    this(port, null);
+  }
+
+  /** From an internet connection with this address, and so with limits. */
+  public Browser(int port, String connection) {
+    this.port = port;
+    this.connection = connection;
+  }
+
+  public Answer get(String path) {
+    return send(request(path).GET());
+  }
+
+  public Answer post(String path, Map<String, ?> body) {
+    return send(
+        request(path)
+            .header("X-XSRF-TOKEN", "same-in-both")
+            .header("Content-Type", "application/json")
+            .POST(BodyPublishers.ofString(JSON.writeValueAsString(body))));
+  }
+
+  /** What the cookie holds now, or nothing. */
+  public String session() {
+    return session;
+  }
+
+  public Browser with(String otherSession) {
+    this.session = otherSession;
+    return this;
+  }
+
+  public List<String> cookiesOfLastAnswer() {
+    return cookiesOfLastAnswer;
+  }
+
+  private HttpRequest.Builder request(String path) {
+    var request =
+        HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+            .timeout(Duration.ofSeconds(20))
+            .header("Cookie", "__Host-XSRF-TOKEN=same-in-both; " + SESSION + session);
+    return connection == null ? request : request.header("X-Forwarded-For", connection);
+  }
+
+  private Answer send(HttpRequest.Builder request) {
+    HttpResponse<String> answer;
+    try {
+      answer = CLIENT.send(request.build(), BodyHandlers.ofString());
+    } catch (Exception e) {
+      throw new AssertionError("no answer", e);
+    }
+    cookiesOfLastAnswer = answer.headers().allValues("Set-Cookie");
+    cookiesOfLastAnswer.stream()
+        .filter(cookie -> cookie.startsWith(SESSION))
+        .forEach(cookie -> session = cookie.substring(SESSION.length(), cookie.indexOf(';')));
+    String code =
+        answer.statusCode() < 400 ? null : JSON.readTree(answer.body()).path("code").asString();
+    return new Answer(
+        answer.statusCode(),
+        code,
+        answer.body(),
+        answer.headers().firstValue("Retry-After").orElse(null));
+  }
+}

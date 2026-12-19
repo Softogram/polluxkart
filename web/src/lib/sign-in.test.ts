@@ -19,6 +19,8 @@ describe('the way through the sign-in page', () => {
     '\\\\evil.test',
     '/\t/evil.test',
     ' //evil.test',
+    '/.//evil.test',
+    '/shop/..//evil.test',
     'javascript:alert(1)',
     'https:evil.test',
     'account',

@@ -34,7 +34,9 @@ beforeAll(async () => {
       response.end(JSON.stringify(problem))
       return
     }
-    response.setHeader('Content-Type', 'application/json').end('{"status":"UP"}')
+    const account = { email: 'priya@example.com', role: 'CUSTOMER' }
+    const answer = request.url === '/api/v1/me' ? account : { status: 'UP' }
+    response.setHeader('Content-Type', 'application/json').end(JSON.stringify(answer))
   })
   await once(api.listen(0, '127.0.0.1'), 'listening')
   website = startWebsite(`http://127.0.0.1:${(api.address() as AddressInfo).port}`)
@@ -343,7 +345,7 @@ describe('a page that asks the API', () => {
 
     const html = await (await fetch(`${shop}/account`, { headers: { Cookie: 'a=1' } })).text()
 
-    expect(html).toContain('UP')
+    expect(html).toContain('priya@example.com')
     expect(received).toEqual([
       expect.objectContaining({ cookie: 'a=1', 'x-request-id': expect.any(String) as string }),
     ])
@@ -366,7 +368,7 @@ describe('a page that asks the API', () => {
 
     expect(html).toContain('PolluxKart is not available for a moment.')
     expect(html).toMatch(/Reference: .*[0-9a-f-]{36}/)
-    expect(html).not.toContain('API says')
+    expect(html).not.toContain('signed in as')
 
     // What everyone sees is kept, until a change is reported: never an old price.
     expect((await fetch(shop)).status).toBe(200)

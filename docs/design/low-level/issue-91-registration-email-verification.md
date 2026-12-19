@@ -88,7 +88,7 @@ Our cookies may travel only over HTTPS. Chrome makes an exception for `localhost
 
 ## What later tickets must do
 
-- **#92 (sign-in):** `role` and `status` for accounts, and sign the shopper in right after step 3. Somebody who has not confirmed gets the same answer as an unknown address.
+- **#92 (sign-in):** done. Step 3 also signs the shopper in.
 - **#94 (password reset):** its link has the secret after the `#` too, and the email about an existing account gets a link to it.
 - **#96 (Google):** an account without a password.
 - **#103 (templates):** the final wording of both emails.

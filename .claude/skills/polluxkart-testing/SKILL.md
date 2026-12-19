@@ -85,7 +85,7 @@ They are ordinary `*Test.java` classes and run in `./mvnw -B verify` with the re
 - **A test that asserts absence, or an exact count across a whole table, owns its database** (`TestDatabase.createEmpty()`).
   On a shared database the answer depends on which tests ran first.
   A count filtered to rows the test itself created is fine on the shared one.
-- **Controller tests send a real HTTP request** through the full filter chain (session cookie, CSRF token, rate limit).
+- **Controller tests send a real HTTP request** through the full filter chain (session cookie, CSRF token, rate limit). `Browser` in the tests of `api/app` does that: it keeps the session cookie and sends the CSRF token.
   They assert the exact status and the exact Problem Details `code`, the stable error code in our standard JSON error body, and never the message text.
 - A test of one service lives in a package with that service's name, so it can build the service's private parts itself, with a `MovableClock` and a stand-in for a vendor. `EmailOutboxTest` shows how.
 - **Query counts are exact:** count the SQL statements a listing runs, so a loop running one query per product (the "N+1" problem) fails the build.
@@ -243,6 +243,7 @@ make ci-web      # the website: ESLint, Prettier, types, tests on the built webs
 
 While you write a browser test, run it against your own shop: `POLLUXKART_SHOP=<the address for Safari that make up prints> POLLUXKART_MAIL=<the address of its emails> pnpm e2e` in `web/`, after `pnpm browsers` once.
 The tests need the address with HTTPS, because Safari keeps our cookies only there. `web/e2e/inbox.ts` reads the emails; give each test an address from `newAddress()`.
+A test about something else than accounts calls `becomeShopper(page)` from `web/e2e/shopper.ts`, which registers and signs in without the pages.
 Install browsers only that way. Playwright's own command also deletes the browsers of other projects on the computer.
 
 The `.githooks/pre-push` hook runs `make ci` when the branch has an open pull request.

@@ -25,9 +25,9 @@ export function ConfirmForm() {
     return (
       <>
         <NewTitle>Your account is ready</NewTitle>
-        <p>From now on you can sign in with your email address and your password.</p>
-        <Link href="/login" className={buttonStyle()}>
-          Sign in
+        <p>You are signed in. Next time, use your email address and your password.</p>
+        <Link href="/" className={buttonStyle()}>
+          Go to the shop
         </Link>
       </>
     )

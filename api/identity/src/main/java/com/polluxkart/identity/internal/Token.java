@@ -8,17 +8,18 @@ import java.security.SecureRandom;
 import java.util.Base64;
 
 /**
- * The secret part of a link in an email: 32 random bytes. We keep only its hash, so nobody who reads the
- * database can build the link. A fast hash is enough, because such a number cannot be guessed.
+ * A secret that we hand out, in a link or in the cookie of a session: 32 random bytes. We keep only its
+ * hash, so nobody who reads the database can use it. A fast hash is enough, because such a number cannot
+ * be guessed.
  */
-public record LinkToken(Secret secret) {
+public record Token(Secret secret) {
 
   private static final SecureRandom RANDOM = new SecureRandom();
 
-  static LinkToken create() {
+  static Token create() {
     byte[] bytes = new byte[32];
     RANDOM.nextBytes(bytes);
-    return new LinkToken(new Secret(Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)));
+    return new Token(new Secret(Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)));
   }
 
   byte[] hash() {

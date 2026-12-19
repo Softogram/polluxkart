@@ -3,6 +3,8 @@ package com.polluxkart.identity.internal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
+import com.polluxkart.Browser;
+import com.polluxkart.Browser.Answer;
 import com.polluxkart.IntegrationTest;
 import com.polluxkart.Logs;
 import com.polluxkart.MovableClock;
@@ -22,7 +24,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,14 +45,11 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient;
-import tools.jackson.databind.json.JsonMapper;
 
 /** How somebody gets an account, from the request of the browser to the rows in the database. */
 @IntegrationTest
-@Import(RegistrationTest.Shop.class)
+@Import({RegistrationTest.Shop.class, CountedPasswords.class})
 @ExtendWith(OutputCaptureExtension.class)
 class RegistrationTest {
 
@@ -62,7 +60,6 @@ class RegistrationTest {
   private static final MovableClock CLOCK = new MovableClock();
   private static final List<Sent> INBOX = new CopyOnWriteArrayList<>();
   private static final List<UserRegistered> EVENTS = new CopyOnWriteArrayList<>();
-  private static final AtomicInteger HASHED = new AtomicInteger();
 
   /** An email that the shop asked for. The secret is null when there is no link to confirm in it. */
   private record Sent(String key, String to, Record email) {
@@ -70,8 +67,6 @@ class RegistrationTest {
       return email instanceof ConfirmAddressEmail confirm ? confirm.page().split("#")[1] : null;
     }
   }
-
-  private record Answer(int status, String code, String body, String retryAfter) {}
 
   @LocalServerPort private int port;
   @Autowired private JdbcTemplate database;
@@ -114,6 +109,17 @@ class RegistrationTest {
         .satisfies(line -> assertThat(line.path("userId").asString()).isEqualTo(id.toString()));
   }
 
+  /** They have just entered their password, and need not do it once more. */
+  @Test
+  void whoConfirmsIsSignedInToo() {
+    register(PRIYA, PASSWORD);
+    var browser = new Browser(port);
+
+    browser.post("/api/v1/auth/verify-email", Map.of("token", onlySecret(), "password", PASSWORD));
+
+    assertThat(browser.get("/api/v1/me").body()).contains(PRIYA);
+  }
+
   @Test
   void theDatabaseHoldsNeitherThePasswordNorTheLink() {
     register(PRIYA, PASSWORD);
@@ -133,9 +139,9 @@ class RegistrationTest {
     haveAnAccount(PRIYA);
     Map<String, Object> before = database.queryForMap("SELECT * FROM identity.users");
 
-    HASHED.set(0);
+    CountedPasswords.SLOW_WORK.set(0);
     Answer known = register(PRIYA, OTHER_PASSWORD);
-    assertThat(HASHED).as("without the slow part, the quick answer would tell").hasValue(1);
+    assertThat(CountedPasswords.SLOW_WORK).as("without the slow part, the quick answer would tell").hasValue(1);
     Answer unknown = register("rahul@example.com", OTHER_PASSWORD);
 
     assertThat(known).isEqualTo(unknown);
@@ -402,24 +408,7 @@ class RegistrationTest {
   }
 
   private Answer post(String address, Map<String, String> form, String connection) {
-    var request =
-        RestTestClient.bindToServer()
-            .baseUrl("http://127.0.0.1:" + port)
-            .build()
-            .post()
-            .uri("/api/v1/auth/" + address)
-            .header("Cookie", "__Host-XSRF-TOKEN=same-in-both")
-            .header("X-XSRF-TOKEN", "same-in-both")
-            .contentType(MediaType.APPLICATION_JSON);
-    if (connection != null) {
-      request = request.header("X-Forwarded-For", connection);
-    }
-    EntityExchangeResult<String> answer =
-        request.body(form).exchange().expectBody(String.class).returnResult();
-    String body = answer.getResponseBody() == null ? "" : answer.getResponseBody();
-    String code = body.isEmpty() ? null : new JsonMapper().readTree(body).path("code").asString();
-    return new Answer(
-        answer.getStatus().value(), code, body, answer.getResponseHeaders().getFirst("Retry-After"));
+    return new Browser(port, connection).post("/api/v1/auth/" + address, form);
   }
 
   private static List<Answer> atOnce(
@@ -452,25 +441,6 @@ class RegistrationTest {
     @Primary
     Clock testClock() {
       return CLOCK;
-    }
-
-    /** The real thing, and it counts. */
-    @Bean
-    @Primary
-    Passwords countedPasswords() {
-      return new Passwords(
-          new PasswordEncoder() {
-            @Override
-            public String encode(CharSequence password) {
-              HASHED.incrementAndGet();
-              return Passwords.ARGON2ID.encode(password);
-            }
-
-            @Override
-            public boolean matches(CharSequence password, String hash) {
-              return Passwords.ARGON2ID.matches(password, hash);
-            }
-          });
     }
 
     /** Passes every email on, and lets the test read it as the shopper would. */

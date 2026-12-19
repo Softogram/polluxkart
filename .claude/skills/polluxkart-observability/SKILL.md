@@ -74,7 +74,7 @@ It puts the id in the MDC, in the `X-Request-Id` response header, and in the err
 - An incoming id is accepted only if it matches the safe pattern, so nobody can inject fake log lines through the header.
 - The Next.js server sends its own `X-Request-Id` when it calls the API, so one id covers the page render and the API work behind it.
 - The same id goes into every Problem Details error body as `requestId` (see `polluxkart-error-handling`), and error screens show it as a reference.
-- After login, the session filter adds `userId` (a random UUID, not PII on its own) to the MDC.
+- `SessionFilter` adds who is asking as `caller`, a random id and not a personal detail. The field `userId` of an event says whom the event is about, which may be somebody else when an admin acts.
 - MDC does not follow work to another thread, so a `TaskDecorator` in `LoggingConfiguration` copies it across. That covers `@Async` methods and event listeners. A thread you start yourself is not covered, so do not start one.
 - A listener that is tried again later has no request, so it logs the order, payment or invoice id instead. A failed try is `event=listener_failed` at `WARN`, and giving up is `event=event_given_up` at `ERROR`; both carry the `listener`.
 

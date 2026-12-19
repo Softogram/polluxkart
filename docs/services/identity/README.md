@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: registration is BUILT (#91, 2026-12-20). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
+**Status: registration (#91) and signing in and out (#92) are BUILT (2026-12-20). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
 
 ## Owns
 
@@ -14,25 +14,27 @@ Schema: `identity`.
 - An account begins when its owner opens the link in our email and enters the password from the form. So every account has a confirmed address. Why both are needed: [the design of #91](../../design/low-level/issue-91-registration-email-verification.md).
 - What somebody entered is deleted after 24 hours if they never open the link.
 - Passwords are stored with Argon2id. The most common ones are refused.
-- Sign-in creates a session: a random token in an httpOnly, Secure, SameSite=Lax cookie with the `__Host-` prefix. Only its SHA-256 hash is stored.
+- Sign-in, and confirming a new address, create a session: a random token in an httpOnly, Secure, SameSite=Lax cookie with the `__Host-` prefix. Only its SHA-256 hash is stored.
 - Every request reloads the user and role, so a disabled account or removed admin role is refused on the next request.
-- Sessions expire after inactivity and after an absolute limit; admins time out after 30 minutes idle and 12 hours total.
+- A session ends after 30 days without a visit, and after 180 days in any case. Planned for admins (#97): 30 minutes and 12 hours.
 - Password reset uses a single-use link emailed to the verified address, stored hashed, valid 30 minutes, and signs out every session when used.
-- Responses to sign-up, sign-in and reset look identical whether or not an email exists.
+- Responses to sign-up, sign-in and reset look identical whether or not an email exists, and take as long.
 - Signing in with Google onto an existing account is safe, because its address was confirmed. Nobody can wait in it with a password of their own.
 - Every admin must enrol an authenticator app and enter its code at sign-in.
 - The first admin is created only by a one-off command on the server, recorded in audit.
 - Phone sign-in is reserved in the data model for after DLT registration.
 
-## Interface (planned)
+## Interface
 
-`IdentityApi`: resolve a session to a user and role; get a user's contact details and default address as a snapshot; record consent.
+`IdentityApi.whoIs(session)`: the user and role behind a session, or nobody.
+
+Planned: get a user's contact details and default address as a snapshot; record consent.
 
 ## Endpoints
 
-Built: `POST /api/v1/auth/register` and `/verify-email`. Both are open to everybody and have their own limits.
+Built: `POST /api/v1/auth/register`, `/verify-email`, `/login` and `/logout`, open to everybody. All but the last have their own limits. `GET /api/v1/me` for whoever is signed in.
 
-Planned: `POST /api/v1/auth/login`, `/logout`, `/logout-all`, `/password-reset/request`, `/password-reset/confirm`, `GET /api/v1/auth/google/start` and callback; `GET/PATCH /api/v1/me`, `/me/addresses`, `/me/sessions`, `/me/security/totp`, `/me/data-export`, `/me/delete`; admin users list under `/api/v1/admin/users`.
+Planned: `POST /api/v1/auth/logout-all`, `/password-reset/request`, `/password-reset/confirm`, `GET /api/v1/auth/google/start` and callback; `PATCH /api/v1/me`, `/me/addresses`, `/me/sessions`, `/me/security/totp`, `/me/data-export`, `/me/delete`; admin users list under `/api/v1/admin/users`.
 
 ## Events
 
