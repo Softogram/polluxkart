@@ -16,4 +16,6 @@ import com.polluxkart.shared.EmailAddress;
 public interface NotificationApi {
 
   void send(String key, EmailAddress to, ConfirmAddressEmail email);
+
+  void send(String key, EmailAddress to, AlreadyRegisteredEmail email);
 }

@@ -10,4 +10,10 @@ public interface RateLimiter {
    * @param who whose attempts are counted together, such as an email or a user id. It is never logged
    */
   void count(Limit limit, String who);
+
+  /**
+   * Counts one attempt of the internet connection that sent the current request. It works only while a
+   * request is being answered.
+   */
+  void countConnection(Limit limit);
 }

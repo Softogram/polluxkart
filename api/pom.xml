@@ -50,6 +50,7 @@
     <bucket4j.version>8.23.0</bucket4j.version>
     <openhtmltopdf.version>1.2.9</openhtmltopdf.version>
     <aws-sdk.version>2.61.3</aws-sdk.version>
+    <bouncycastle.version>1.87</bouncycastle.version>
     <archunit.version>1.5.1</archunit.version>
   </properties>
 
@@ -68,6 +69,11 @@
         <version>${aws-sdk.version}</version>
         <type>pom</type>
         <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.bouncycastle</groupId>
+        <artifactId>bcprov-jdk18on</artifactId>
+        <version>${bouncycastle.version}</version>
       </dependency>
       <dependency>
         <groupId>org.springdoc</groupId>

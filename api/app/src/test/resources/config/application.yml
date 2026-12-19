@@ -1,4 +1,11 @@
 # Settings added to application.yml in every test.
+
+# When the tests are over, all started programs and their database stop at the same moment. Each program
+# would wait seconds for a database that is gone. Ending them with the process does no harm here.
+spring:
+  main:
+    register-shutdown-hook: false
+
 server:
   # A test server listens on this address only. On all addresses, it can be given a port that another
   # program already uses on 127.0.0.1, and the test's requests then reach that program instead.

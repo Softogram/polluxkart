@@ -84,6 +84,7 @@ The admin rule comes first and everything not listed as public requires a signed
 
 - `RateLimitFilter` limits every internet connection as a whole. Nothing needs to be done for a new endpoint.
 - **An endpoint with its own, tighter limit** counts in its application service: declare a `Limit` (name, number, period) as a constant, inject `RateLimiter` from `shared-kernel`, and call `limiter.count(LIMIT, who)` before the work. Over the limit it throws, and the client gets 429 with `Retry-After`. Do not catch it.
+  `limiter.countConnection(LIMIT)` counts the internet connection that asks. An address that anybody can use needs both, as in `NewAccounts`.
 - `who` is an email, a user id or an address. It is never logged.
 - The numbers are in `docs/platform/security.md`, "How often is too often".
 - Every limited route has a test proving the request after the limit gets 429, because a limiter that is never called looks identical in review.

@@ -2,7 +2,7 @@
 
 Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PROPOSED (2026-09-13).** Written from the plan the owner approved on 2026-09-13. Owner decisions are marked in [decisions.md](../../platform/decisions.md); everything else here is confirmed or changed in its GitHub ticket before anything is built on it. Tables are created ticket by ticket as Flyway migrations. So far `platform` (#60) and `notification` (#101) exist.
+**Status: PROPOSED (2026-09-13).** Written from the plan the owner approved on 2026-09-13. Owner decisions are marked in [decisions.md](../../platform/decisions.md); everything else here is confirmed or changed in its GitHub ticket before anything is built on it. Tables are created ticket by ticket as Flyway migrations. So far `platform` (#60), `notification` (#101) and the first two tables of `identity` (#91) exist.
 
 ## Conventions for every table (decided 2026-09-13)
 
@@ -22,9 +22,9 @@ Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 
 | Table | Key columns and constraints |
 |---|---|
-| `users` | `email citext UNIQUE NOT NULL`, `email_verified_at`, `password_hash` (nullable for Google-only accounts), `full_name`, `phone`, `phone_verified_at` (kept for phone OTP later), `role CHECK IN ('CUSTOMER','ADMIN')`, `status CHECK IN ('ACTIVE','DISABLED','DELETED')`, `totp_secret_encrypted`, `version` |
+| `users` | **Built (#91):** `email citext UNIQUE NOT NULL`, always a confirmed address, `password_hash`, `created_at`. Planned: `password_hash` nullable for Google-only accounts, `full_name`, `phone`, `phone_verified_at` (kept for phone OTP later), `role CHECK IN ('CUSTOMER','ADMIN')`, `status CHECK IN ('ACTIVE','DISABLED','DELETED')`, `totp_secret_encrypted`, `version` |
 | `user_identities` | `user_id`, `provider CHECK IN ('GOOGLE','PHONE')`, `provider_subject`, `UNIQUE (provider, provider_subject)` |
-| `email_verification_tokens` | `user_id`, `token_hash UNIQUE`, `expires_at`, `consumed_at` |
+| `registrations` | **Built (#91).** Who filled in the form and has not used the link yet: `email citext`, `password_hash`, `token_hash UNIQUE`, `expires_at`. Deleted once used or over |
 | `password_reset_tokens` | `user_id`, `token_hash UNIQUE`, `expires_at`, `consumed_at` |
 | `user_sessions` | `user_id`, `token_hash UNIQUE`, `idle_expires_at`, `absolute_expires_at`, `revoked_at`, `ip`, `user_agent` |
 | `addresses` | `user_id`, name, phone, lines, city, `state_code` (GST state code), `pincode CHECK (pincode ~ '^[1-9][0-9]{5}$')`, `is_default` |

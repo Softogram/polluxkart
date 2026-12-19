@@ -46,9 +46,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 class EmailOutboxTest {
 
   private static final EmailAddress PRIYA = new EmailAddress("priya.sharma@example.com");
-  private static final String LINK = "https://shop.test/verify-email?token=zq81-secret";
+  private static final String PAGE = "/verify-email#zq81-secret";
   private static final ConfirmAddressEmail EMAIL =
-      new ConfirmAddressEmail(LINK, Instant.parse("2026-12-20T10:00:00Z"));
+      new ConfirmAddressEmail(PAGE, Instant.parse("2026-12-20T10:00:00Z"));
 
   @Autowired private NotificationApi notificationOfTheShop;
   @Autowired private NotificationSettings settings;
@@ -72,7 +72,7 @@ class EmailOutboxTest {
 
   @AfterEach
   void nothingPersonalIsInTheLogs(CapturedOutput output) {
-    Logs.assertNeverMention(output, PRIYA.value(), LINK, "zq81-secret");
+    Logs.assertNeverMention(output, PRIYA.value(), PAGE, "zq81-secret");
   }
 
   @Test
@@ -84,7 +84,7 @@ class EmailOutboxTest {
 
     assertThat(inbox).hasSize(1);
     assertThat(inbox.getFirst().to()).isEqualTo(PRIYA);
-    assertThat(inbox.getFirst().text()).contains(LINK);
+    assertThat(inbox.getFirst().text()).contains(PAGE);
     assertThat(onlyRow())
         .containsEntry("status", "SENT")
         .containsEntry("template", "confirm-address")

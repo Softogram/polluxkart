@@ -64,6 +64,7 @@ For each request flow the feature exposes:
 - [issue-81-ci-api-and-web.md](issue-81-ci-api-and-web.md) - E05-05, the backend and the whole shop in `make ci` (RUN, 2026-12-20)
 - [issue-82-playwright-axe-lighthouse-harness.md](issue-82-playwright-axe-lighthouse-harness.md) - E05-06, the shop in real browsers (RUN, 2026-12-20)
 - [issue-101-email-outbox.md](issue-101-email-outbox.md) - E08-01, how the shop sends emails (RUN, 2026-12-20)
+- [issue-91-registration-email-verification.md](issue-91-registration-email-verification.md) - E07-01, how somebody gets an account (RUN, 2026-12-20)
 - [issue-49-theme-tokens.md](issue-49-theme-tokens.md) - E02-02, the first version's theme, unchanged (RUN, 2026-12-20)
 - [issue-51-logo.md](issue-51-logo.md) - E02-04, the logo and the icons (RUN, 2026-12-20)
 - [issue-50-contrast-test.md](issue-50-contrast-test.md) - E02-03, which text is easy to read on which background (RUN, 2026-12-20)

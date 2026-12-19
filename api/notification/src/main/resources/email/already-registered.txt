@@ -1,0 +1,9 @@
+Subject: You already have a PolluxKart account
+
+Somebody entered this email address to create an account at PolluxKart. It has one already, so nothing was changed.
+
+If it was you, sign in here:
+
+[(${format.link('/login')})]
+
+If it was not you, ignore this email. Whoever it was learned nothing about you, not even that you have an account.

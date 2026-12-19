@@ -92,7 +92,7 @@ fields @timestamp, level, event, message
 **Log instead:** our ids (`userId`, `orderId`, `orderNumber`, `paymentId`), counts, amounts in paise, status values and durations.
 
 - Settings records hold secrets as `Secret`, which prints as `[secret]`, so logging the object is safe.
-- Caddy's access log hides query strings on `/reset-password` and `/verify-email`, whose links carry tokens.
+- The links in our emails carry their secret after a `#` (`/verify-email#...`), which browsers never send, so no access log can hold it. Never put one into the path or the query string.
 - **Every flow that handles personal data has a test that ends with `Logs.assertNeverMention(output, email, ...)`.** It also finds the value in other capitals, or encoded as in a web address.
 - A database error must not repeat a row's values, so every PostgreSQL connection sets `logServerErrorDetail=false`. Without it, a duplicate email is printed in the stack trace.
 - The message of a `ServiceException` is logged. Put our ids in it, never a person's details.

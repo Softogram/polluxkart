@@ -12,6 +12,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 
 /**
  * Counts in this program's own memory. Right only while the API runs once: with a second copy, each would
@@ -35,6 +37,17 @@ class InMemoryRateLimiter implements RateLimiter {
     Duration wait = waitFor(limit, who);
     if (wait.isPositive()) {
       throw new TooManyAttempts(limit, wait);
+    }
+  }
+
+  @Override
+  public void countConnection(Limit limit) {
+    Object connection =
+        RequestContextHolder.currentRequestAttributes()
+            .getAttribute(RateLimitFilter.CONNECTION, RequestAttributes.SCOPE_REQUEST);
+    // The filter names none for our own servers, which are never limited.
+    if (connection != null) {
+      count(limit, (String) connection);
     }
   }
 

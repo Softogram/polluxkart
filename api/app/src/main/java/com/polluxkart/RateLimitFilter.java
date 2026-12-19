@@ -27,6 +27,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE + 40)
 class RateLimitFilter extends OncePerRequestFilter {
 
+  /** The name under which a request carries its connection, for limits that only a service knows. */
+  static final String CONNECTION = RateLimitFilter.class.getName() + ".connection";
+
   /** A flood must not go on in our log, where it would also hide everything else. */
   private static final Limit LOG_LINES = new Limit("refusals_logged", 1, Duration.ofMinutes(1));
 
@@ -60,6 +63,7 @@ class RateLimitFilter extends OncePerRequestFilter {
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
     String connection = connectionOf(request.getRemoteAddr());
+    request.setAttribute(CONNECTION, connection);
     Duration wait = limiter.waitFor(requests, connection);
     if (!wait.isPositive()) {
       chain.doFilter(request, response);

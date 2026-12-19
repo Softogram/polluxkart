@@ -30,7 +30,7 @@ java -jar app/target/app-*.jar             # open the shop
 It answers on http://localhost:8080.
 `set -a` hands every setting in `.env` to the program as an environment variable (a named value a program receives when it starts).
 
-So far the only open addresses are `/api/v1/health` and `/api/v1/csrf`. Every other one answers 401, "sign in first".
+So far the only open addresses are `/api/v1/health`, `/api/v1/csrf`, and `/api/v1/auth/register` and `/verify-email` for new accounts. Every other one answers 401, "sign in first".
 
 ## Settings
 
@@ -79,6 +79,7 @@ To limit one thing more tightly, a service counts it:
 private static final Limit SIGN_IN = new Limit("sign_in_per_email", 10, Duration.ofMinutes(15));
 
 limiter.count(SIGN_IN, email);   // throws when it was too often, and the client is told how long to wait
+limiter.countConnection(ANYBODY); // the same for the internet connection that asks
 ```
 
 ## Errors
@@ -179,7 +180,7 @@ WHERE id = 'the eventId';
 ## Emails
 
 A service never sends an email itself. It calls `NotificationApi`, as in the example above, and a job sends it within seconds.
-To see the emails on your own computer, run `make up` and open the second address that it prints.
+To see the emails on your own computer, run `make up` and open the address that it prints after "Its emails".
 How to add one is in [docs/services/notification/](../docs/services/notification/README.md), and what to do when they do not arrive is in the [runbook](../docs/platform/runbook.md).
 
 ## Is it working?

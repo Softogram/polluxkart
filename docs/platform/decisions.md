@@ -506,6 +506,24 @@ Design: [../design/low-level/issue-82-playwright-axe-lighthouse-harness.md](../d
 
 Design: [../design/low-level/issue-101-email-outbox.md](../design/low-level/issue-101-email-outbox.md).
 
+## How somebody gets an account (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E07-01 (#91).**
+
+- **There is no account before the email address is confirmed.** So every account has a confirmed address, and the condition "confirmed address" for cash on delivery is always met. It costs a new shopper one step more before the first order. Looking around and filling a cart need no account.
+- **The link in the email and the password together make the account.** With the link alone, a stranger could enter somebody else's address with a password of their own, and later read that person's orders.
+- **The link works for 24 hours and once.** After that we delete what was entered, the address included.
+- **A password has 8 to 128 characters.** About 38,000 that people use most are refused, and so is the email address itself. There is no rule about capitals or digits, because such rules lead to `Password1!`.
+- **The form asks for the email address and a password only.** The name comes with the first delivery address.
+- **No checkbox for terms.** The form says what we use the address for. Links to the terms and the privacy policy join it when those pages exist (E17).
+- **Somebody who registers an address that has an account** sees the same page as everybody. Only the email tells its owner, so nobody can find out who shops here.
+- **Limits:** three emails an hour to one address, 20 an hour from one internet connection, and 10 passwords in 15 minutes for one link.
+- **Passwords are stored with Argon2id,** and not with bcrypt. bcrypt ignores everything after 72 bytes, which is only 24 letters in Hindi.
+- **Forms use a small helper of our own** and not react-hook-form and zod, which the plan had named. The browser checks the simple rules by itself, and shoppers download less. A large form in admin may still bring the two in.
+- **The local shop has a second address with HTTPS,** because Safari keeps our cookies only there.
+
+Design: [../design/low-level/issue-91-registration-email-verification.md](../design/low-level/issue-91-registration-email-verification.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

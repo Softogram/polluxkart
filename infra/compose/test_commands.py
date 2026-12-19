@@ -43,6 +43,7 @@ class SettingsTest(unittest.TestCase):
                 {
                     "COMPOSE_PROJECT_NAME": "polluxkart",
                     "POLLUXKART_PORT": "8000",
+                    "POLLUXKART_HTTPS_PORT": "8443",
                     "POLLUXKART_DB_PORT": "5433",
                     "POLLUXKART_MAIL_PORT": "8025",
                     "POLLUXKART_SMTP_PORT": "1025",
@@ -64,8 +65,8 @@ class SettingsTest(unittest.TestCase):
                 ["polluxkart-implements-91-registration", "polluxkart-plan_92--sign-in-"],
             )
             ports = [each[key] for each in found for key in each if key.endswith("_PORT")]
-            self.assertEqual(len(set(ports)), 8)
-            self.assertFalse({"8000", "5433", "8025", "1025"} & set(ports))
+            self.assertEqual(len(set(ports)), 10)
+            self.assertFalse({"8000", "8443", "5433", "8025", "1025"} & set(ports))
 
     def test_what_a_person_sets_wins(self) -> None:
         mine = {"COMPOSE_PROJECT_NAME": "mine", "POLLUXKART_PORT": "9000", "PATH": "/bin"}
@@ -73,6 +74,7 @@ class SettingsTest(unittest.TestCase):
             commands.settings(Path("/code/polluxkart"), mine),
             {
                 **mine,
+                "POLLUXKART_HTTPS_PORT": "8443",
                 "POLLUXKART_DB_PORT": "5433",
                 "POLLUXKART_MAIL_PORT": "8025",
                 "POLLUXKART_SMTP_PORT": "1025",
@@ -88,6 +90,7 @@ class CommandsTest(unittest.TestCase):
         self.assertEqual([call for call, _ in docker.calls], ["up --build --wait"])
         self.assertEqual(docker.calls[0][1]["COMPOSE_PROJECT_NAME"], "polluxkart")
         self.assertIn("http://localhost:8000", said)
+        self.assertIn("https://localhost:8443", said)
         self.assertIn("http://localhost:8025", said)
         self.assertIn("localhost:5433", said)
 

@@ -11,6 +11,7 @@ interface Details {
   status: number
   requestId: string | null
   fieldErrors?: FieldError[]
+  waitSeconds?: number | null
   cause?: unknown
 }
 
@@ -22,14 +23,18 @@ export class ApiError extends Error {
   /** What a shopper tells us, so that we find the log lines of this request. */
   readonly requestId: string | null
   readonly fieldErrors: FieldError[]
+  /** How long to wait before the next try, when it was too often. */
+  readonly waitSeconds: number | null
 
-  constructor({ code, status, requestId, fieldErrors = [], cause }: Details) {
+  constructor(details: Details) {
+    const { code, status, requestId, fieldErrors = [], waitSeconds = null, cause } = details
     super(`${code} (status ${status}, request ${requestId ?? 'unknown'})`, { cause })
     this.name = 'ApiError'
     this.code = code
     this.status = status
     this.requestId = requestId
     this.fieldErrors = fieldErrors
+    this.waitSeconds = waitSeconds
   }
 }
 
@@ -41,7 +46,12 @@ export async function unwrap<T>(
   if (response.ok) return data as T
 
   if (isProblem(error)) {
-    throw new ApiError({ ...error, status: response.status, fieldErrors: error.errors ?? [] })
+    throw new ApiError({
+      ...error,
+      status: response.status,
+      fieldErrors: error.errors ?? [],
+      waitSeconds: Number(response.headers.get('Retry-After')) || null,
+    })
   }
   throw new ApiError({
     code: 'unreadable_answer',

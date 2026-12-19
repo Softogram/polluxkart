@@ -3,6 +3,7 @@ package com.polluxkart.notification.internal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.polluxkart.notification.api.AlreadyRegisteredEmail;
 import com.polluxkart.notification.api.ConfirmAddressEmail;
 import com.polluxkart.shared.EmailAddress;
 import java.io.IOException;
@@ -20,7 +21,8 @@ class EmailTemplatesTest {
   private static final EmailAddress PRIYA = new EmailAddress("priya@example.com");
   private static final Instant UNTIL = Instant.parse("2026-12-21T18:45:00Z");
 
-  private final EmailTemplates templates = new EmailTemplates();
+  private final EmailTemplates templates =
+      new EmailTemplates(new SiteSettings("https://shop.test"));
 
   @Test
   void theEmailThatConfirmsAnAddress() {
@@ -28,7 +30,7 @@ class EmailTemplatesTest {
         templates.fill(
             "confirm-address",
             PRIYA,
-            new ConfirmAddressEmail("https://shop.test/verify-email?token=a1&x=2", UNTIL));
+            new ConfirmAddressEmail("/verify-email#a1&x=2", UNTIL));
 
     assertThat(email.to()).isEqualTo(PRIYA);
     assertThat(email.subject()).isEqualTo("Confirm your email address for PolluxKart");
@@ -36,18 +38,28 @@ class EmailTemplatesTest {
     assertThat(email.text())
         .isEqualTo(
             """
-            Please confirm that this email address is yours. Open this page:
+            You are nearly done. Open this page and enter the password that you chose:
 
-            https://shop.test/verify-email?token=a1&x=2
+            https://shop.test/verify-email#a1&x=2
 
             The link works until 22 December 2026, 12:15 AM, Indian time.
 
-            If you did not create an account at PolluxKart, ignore this email. Nothing happens without the link.
+            If you did not create an account at PolluxKart, ignore this email. No account is made without you.
             """);
     assertThat(email.html())
-        .contains("<a href=\"https://shop.test/verify-email?token=a1&amp;x=2\">")
+        .contains("<a href=\"https://shop.test/verify-email#a1&amp;x=2\">")
         .contains("<span>22 December 2026, 12:15 AM</span>")
         .doesNotContain("th:");
+  }
+
+  @Test
+  void theEmailToSomebodyWhoHasAnAccountAlready() {
+    var email = templates.fill("already-registered", PRIYA, new AlreadyRegisteredEmail());
+
+    assertThat(email.subject()).isEqualTo("You already have a PolluxKart account");
+    assertThat(email.text())
+        .contains("so nothing was changed", "\nhttps://shop.test/login\n", "If it was not you");
+    assertThat(email.html()).contains("<a href=\"https://shop.test/login\">").doesNotContain("th:");
   }
 
   /** The files of this test are under src/test, and their values come from a shopper who means harm. */

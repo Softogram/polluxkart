@@ -4,6 +4,8 @@ for (const [address, heading] of [
   ['/', 'PolluxKart'],
   ['/about', 'About PolluxKart'],
   ['/login', 'Sign in'],
+  ['/register', 'Create your account'],
+  ['/verify-email', 'Confirm your email address'],
   ['/account', 'My account'],
   ['/admin', 'Admin'],
 ] as const) {

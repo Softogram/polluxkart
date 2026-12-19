@@ -46,6 +46,17 @@ describe('explain', () => {
   })
 })
 
+it.each([
+  [1, 'a minute'],
+  [60, 'a minute'],
+  [61, '2 minutes'],
+  [1200, '20 minutes'],
+])('says how long to wait: %i seconds are %s', (waitSeconds, wait) => {
+  const error = new ApiError({ code: 'rate_limited', status: 429, requestId: 'r', waitSeconds })
+
+  expect(explain(error)).toBe(`That was a lot in a short time. Please wait ${wait} and try again.`)
+})
+
 describe('mistakesIn', () => {
   const FORM = ['name', 'address.pincode'] as const
 
@@ -80,6 +91,16 @@ describe('mistakesIn', () => {
     expect(mistakesIn(failedWith('validation_failed'), FORM).form).toBe(
       explain(failedWith('validation_failed')),
     )
+  })
+
+  it('puts an error that is about one field there, if the form has it', () => {
+    const error = failedWith('password_too_common')
+
+    expect(mistakesIn(error, ['email', 'password'])).toEqual({
+      fields: { password: explain(error) },
+      form: null,
+    })
+    expect(mistakesIn(error, FORM)).toEqual({ fields: {}, form: explain(error) })
   })
 
   it('explains every other error above the form', () => {

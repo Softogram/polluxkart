@@ -23,6 +23,7 @@ The E03-01 spike (#55) confirmed the backend library versions on 2026-12-19. The
 | Rate limiting | Bucket4j core, behind our own filter | 8.23.0 | In-memory limits for one instance. |
 | Scheduled jobs | Spring's scheduler with ShedLock, behind our own `Job` | 7.12.0 | A database lock keeps a job from running twice if a second instance is ever added. |
 | PDF invoices | Thymeleaf templates with OpenHTMLtoPDF | from Boot, 1.2.9 | HTML templates an accountant can review, rendered to PDF on the server. |
+| Passwords | Spring Security's Argon2id, computed by BouncyCastle | from Boot, 1.87 | Slow on purpose, and it counts every letter of a long password. |
 | Emails | Thymeleaf templates, Amazon's library for SES | from Boot, 2.61.3 | The same template tool as the invoices. Of Amazon's library only the part for SES, with its smallest HTTP client. |
 | Tests | JUnit 5, Testcontainers, AssertJ | from Boot | Integration tests run against a real PostgreSQL in a container. |
 
@@ -69,7 +70,7 @@ Both are written up in [the E03-01 design](../design/low-level/issue-55-backend-
 | Runtime | Node.js 26 LTS, fetched by pnpm | The newest long-term version, with security fixes about a year longer than 24. |
 | Styling | Tailwind CSS v4 | Carries the existing theme tokens unchanged. |
 | Components | Our own, on the browser's own form fields and dialog. shadcn/ui on Radix only where the browser has nothing that fits | Phones show the lists their owners know, and shoppers download less. |
-| Data and forms | openapi-fetch, TanStack Query and Table (admin), react-hook-form, zod | A typed client generated from the API, and forms that show server errors on the right field. |
+| Data and forms | openapi-fetch, and for forms the browser's own checks with a small helper of ours (#91). TanStack Query and Table (admin) | A typed client generated from the API, and forms that show server errors on the right field. Shoppers download no library for it. |
 | Tests | Vitest, Testing Library, Playwright, axe, Lighthouse | Unit, component, end-to-end, accessibility and performance checks. |
 
 ## Infrastructure and vendors

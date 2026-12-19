@@ -69,10 +69,12 @@ class ApiDescriptionRulesTest {
 
     assertThat(api.path("paths").path("/api/v1/csrf").path("get").path("responses").propertyNames())
         .containsExactlyInAnyOrder("204", "default");
+    assertThat(textsIn(order.path("tags"))).containsExactly("app");
+    JsonNode register = api.path("paths").path("/api/v1/auth/register").path("post");
+    assertThat(textsIn(register.path("tags"))).as("the service").containsExactly("identity");
     for (JsonNode path : api.path("paths")) {
       for (JsonNode operation : path) {
         assertThat(operation.path("operationId").asString()).isNotBlank();
-        assertThat(textsIn(operation.path("tags"))).containsExactly("app");
         assertThat(answer(operation, "default", "application/problem+json")).endsWith("/Problem");
       }
     }

@@ -38,6 +38,13 @@ describe('unwrap', () => {
     })
   })
 
+  it('keeps how long to wait', async () => {
+    const problem = { ...PROBLEM, code: 'rate_limited' }
+
+    expect((await errorOf(failed(429, problem, { 'Retry-After': '1200' }))).waitSeconds).toBe(1200)
+    expect((await errorOf(failed(429, problem))).waitSeconds).toBeNull()
+  })
+
   // A proxy's error page, an empty answer, or the health check, which has a form of its own.
   it.each(['<html>Bad gateway</html>', '', undefined, { status: 'DOWN' }, { code: 7 }])(
     'does not trip over an error in another form: %j',

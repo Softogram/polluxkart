@@ -7,12 +7,12 @@
   </head>
   <body>
     <h1>Confirm your email address</h1>
-    <p>Please confirm that this email address is yours.</p>
-    <p><a th:href="${email.link}">Confirm my email address</a></p>
+    <p>You are nearly done. Open this page and enter the password that you chose:</p>
+    <p><a th:href="${format.link(email.page)}">Confirm my email address</a></p>
     <p>
       The link works until <span th:text="${format.moment(email.validUntil)}">21 December 2026, 3:30 PM</span>,
       Indian time.
     </p>
-    <p>If you did not create an account at PolluxKart, ignore this email. Nothing happens without the link.</p>
+    <p>If you did not create an account at PolluxKart, ignore this email. No account is made without you.</p>
   </body>
 </html>

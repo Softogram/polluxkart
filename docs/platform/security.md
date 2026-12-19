@@ -2,7 +2,7 @@
 
 Parent: [platform/](README.md) | Index: [docs/](../README.md)
 
-**Status: PROPOSED (2026-09-13).** Written from the plan the owner approved on 2026-09-13. Owner decisions are marked in [decisions.md](decisions.md); everything else here is confirmed or changed in its GitHub ticket before anything is built on it. No code exists yet.
+**Status: PROPOSED (2026-09-13).** Written from the plan the owner approved on 2026-09-13. Owner decisions are marked in [decisions.md](decisions.md); everything else here is confirmed or changed in its GitHub ticket before anything is built on it. What is built says so, with its ticket.
 Every rule here answers a real failure found in the first version, listed in [../legacy/audit-2026-09.md](../legacy/audit-2026-09.md).
 
 ## The rules, in one table
@@ -14,7 +14,8 @@ Every rule here answers a real failure found in the first version, listed in [..
 | The second door | If one path to some data is guarded, every other path to the same data needs the same guard, and a test proves it | Product edits guarded in admin routes but open in public routes |
 | Ownership | Every read or change by id checks the resource belongs to the caller; a test tries another user's order, invoice and address | Possible IDOR on payments |
 | Password reset | Single-use token emailed to the verified address, stored hashed, valid 30 minutes; using it revokes every session; responses are identical whether the email exists | Anyone could reset anyone's password |
-| Account linking | Signing in with Google onto an account whose email was never verified removes that account's password and sessions | Prevents a pre-registered attacker keeping access |
+| New accounts | An account begins only with the link in our email and the password from the form. So nobody can register somebody else's address and wait, and signing in with Google onto an existing account is safe | Prevents a pre-registered attacker keeping access |
+| Passwords | Stored with Argon2id; 8 to 128 characters; the most common ones are refused | Any 6 characters were accepted, checked only on the website at sign-up |
 | Setup and debug | No setup, debug or data-wiping endpoints; the first admin is created by a one-off command on the server, recorded in the audit log | Public OTP debug endpoint; default admin setup key; seed wipe endpoint |
 | Rate limits | Sign-in by IP and email; reset and verification by email and IP; order creation by user; a global per-IP limit; 429 responses | No rate limiting |
 | CSRF | Cookie-based CSRF token checked on every state-changing request, webhooks exempt because they are signature-verified | Not applicable before; required with cookies |
@@ -69,8 +70,10 @@ The reasons are in [decisions.md](decisions.md), "How often is too often".
 | Sign-in | internet connection | 100 in 15 minutes | E07-02 |
 | Asking for a password reset | email | 3 an hour | E07-04 |
 | Asking for a password reset | internet connection | 20 an hour | E07-04 |
-| Asking for the verification email again | email | 3 an hour | E07-01 |
-| Asking for the verification email again | internet connection | 20 an hour | E07-01 |
+| Registering, or asking for that email again | email | 3 an hour | #91 |
+| Registering, or asking for that email again | internet connection | 20 an hour | #91 |
+| Entering the password after opening the link | link | 10 in 15 minutes | #91 |
+| Entering the password after opening the link | internet connection | 100 in 15 minutes | #91 |
 | Authenticator app code | user | 5 in 15 minutes | E07-07 |
 | Placing an order | user | 10 an hour | E12-04 |
 
@@ -95,6 +98,11 @@ Owner-only approval of a bypass needs GitHub's paid Secret Protection add-on, wh
 - Any secret that ever reaches a commit (pushed or not), a pushed branch, a document, a chat, a ticket or a log is treated as public and rotated the same day (owner decision, 2026-09-14).
 A key the pre-commit hook blocked before any commit existed does not need rotating, only removing.
 - The repository is public: account ids, live resource ids and credential status belong in the private operations reference described in [runbook.md](runbook.md), never in this tree.
+
+## Links with a secret
+
+The secret in a link of ours stands after a `#`, such as `/verify-email#...` (#91). A browser never sends that part to a server.
+So it is in no access log, and no other website learns it. The page reads it and sends it in the body of a request. The database holds only its SHA-256 hash.
 
 ## Personal data
 

@@ -110,18 +110,19 @@ Order order = orders.findByIdAndCustomerId(orderId, caller.userId()).orElseThrow
 
 ## Passwords, reset and Google sign-in
 
-- Passwords are hashed with a slow password hash (Argon2id or bcrypt, chosen and dated in `docs/platform/decisions.md` when identity is built) through Spring Security's `DelegatingPasswordEncoder`, never SHA-256.
+- Passwords are hashed with Argon2id (delegated choice, 2026-12-20) by `Passwords` in identity, never with SHA-256. Use it for every check, because it also limits how many run at once.
 - Login returns the same `invalid_credentials` for an unknown email and a wrong password, and still runs a hash check for an unknown email so the response time gives nothing away.
 - Password reset uses a single-use token stored as a hash, valid 30 minutes, which revokes every session when used (decided 2026-09-13).
 - Reset and registration give identical responses whether or not the email exists.
-- Email verification tokens are hashed, single-use and expiring too.
+- There is no account before its address is confirmed, and that takes the link from the email **and** the password from the form (#91). Never let a link alone create an account or sign somebody in: it may be a stranger's registration.
+- Every token in a link is hashed, single-use and expiring (`LinkToken`), and stands after the `#` of the address.
 - Google sign-in uses Spring Security's `oauth2Login` with PKCE, `state` and `nonce`, never a hand-written token check.
 - A Google identity is keyed by its stable `sub` claim in `user_identities`, never by email alone after the first link.
 
 **Account linking rule (decided 2026-09-13).**
 Google must report `email_verified=true`, or sign-in is refused.
 If a local account already has that email, the Google identity is linked to it.
-If that local account never verified its email, its password is wiped and its sessions revoked, because someone may have registered the shopper's email first to plant a password.
+That is safe, because every account has a confirmed address. If that ever changes, its password must be wiped and its sessions revoked first, because someone may have registered the shopper's email to plant a password.
 After sign-in, a `returnTo` target must be a relative path on our own site, so a link cannot bounce the shopper to an attacker's site.
 
 ## Rate limits (decided 2026-09-13)
@@ -133,7 +134,8 @@ The numbers are in `docs/platform/security.md`, "How often is too often"; every 
 |---|---|---|
 | Login | IP and email | password guessing |
 | Password reset request | IP and email | email flooding, account probing |
-| Verification email resend | IP and email | email flooding and SES reputation damage |
+| Registration, also sent again | IP and email | email flooding and SES reputation damage |
+| Confirming an address | link and IP | guessing the password, and using up our memory |
 | TOTP check | user | guessing six-digit codes |
 | Order creation | user | stock hoarding, COD abuse |
 | Everything | IP | scraping and floods |
@@ -249,8 +251,8 @@ A key the pre-commit hook blocked before any commit existed only needs removing 
 | Admin | TOTP required, first admin by CLI, audit row per write | Sweep with TOTP unverified returns 403 |
 | No debug routes | No setup, seed, wipe or debug endpoint | Every new route shows up in the committed OpenAPI spec diff, reviewed in the pull request |
 | Password reset | Single-use hashed token, 30 minutes, revokes sessions, identical responses | E2E reset via Mailpit, old session dead |
-| Google sign-in | PKCE, `email_verified`, keyed by `sub`, linking wipes unverified password | Integration test against the mock OAuth server |
-| Rate limits | Login, reset, resend, TOTP, orders, global per IP | Test the N+1th attempt returns 429 with `Retry-After` |
+| Google sign-in | PKCE, `email_verified`, keyed by `sub`, linked only to confirmed accounts | Integration test against the mock OAuth server |
+| Rate limits | Login, reset, registration, TOTP, orders, global per IP | Test the N+1th attempt returns 429 with `Retry-After` |
 | CSRF | Token required on unsafe methods, webhook the only exemption | Test a POST without the token returns 403 `csrf_invalid` |
 | CSP and headers | One policy for every page, Razorpay only on checkout | `web/tests/addresses.test.ts` checks the headers. Playwright (E05-06) and fails on any CSP violation in the browser console |
 | Uploads | Presigned POST, magic bytes, raster only, media domain | HTML renamed `.png` and an SVG are rejected |

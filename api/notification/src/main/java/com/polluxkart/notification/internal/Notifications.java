@@ -1,5 +1,6 @@
 package com.polluxkart.notification.internal;
 
+import com.polluxkart.notification.api.AlreadyRegisteredEmail;
 import com.polluxkart.notification.api.ConfirmAddressEmail;
 import com.polluxkart.notification.api.NotificationApi;
 import com.polluxkart.shared.EmailAddress;
@@ -35,6 +36,11 @@ class Notifications implements NotificationApi {
   @Override
   public void send(String key, EmailAddress to, ConfirmAddressEmail email) {
     write(key, to, "confirm-address", email);
+  }
+
+  @Override
+  public void send(String key, EmailAddress to, AlreadyRegisteredEmail email) {
+    write(key, to, "already-registered", email);
   }
 
   private void write(String key, EmailAddress to, String template, Record email) {

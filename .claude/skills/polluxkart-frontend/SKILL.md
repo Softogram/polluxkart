@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), and what search engines see (#74). Everything else under `web/` is planned.
+Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), and forms with the two pages for a new account (#91). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -39,7 +39,7 @@ If anything here disagrees with them, they win - update this skill, do not guess
 - Basic components of our own in `web/src/components/ui/`, on the browser's own elements: `<select>`, `<input type="checkbox">`, `<dialog>` (#53).
   Use shadcn/ui on Radix only where the browser has nothing that fits, such as a menu, and copy in only what a screen uses.
   An unused component is dead code somebody later copies as a pattern.
-- Forms use react-hook-form with zod schemas.
+- Forms use our own `useForm` and the browser's own checks (#91). react-hook-form and zod are not installed. Bring them in only for a form that cannot do without, such as a product with many variants in admin.
 - Admin only: TanStack Query for server data in the browser, and TanStack Table for tables.
 - Tests use Vitest, Testing Library and our own stand-in for the API, plus Playwright with axe for end-to-end.
 
@@ -195,11 +195,15 @@ The address to return to after signing in comes from the link, so anybody can wr
 
 ## Forms
 
-- react-hook-form holds the form state, and a zod schema validates in the browser for fast feedback.
-  The API is still the authority and validates everything again.
-- The zod output type must be assignable to the generated request body type, checked at compile time, so a renamed API field breaks the build instead of the form.
-- When the API refuses a form, `mistakesIn(error, fieldNames)` sorts the mistakes onto the fields, using the API's dotted paths (`address.pincode`) as names.
-  Hand `fields` to react-hook-form with `setError`, and show `form` in a `FormAlert`. Nothing is dropped.
+- `useForm(names, send)` from `web/src/components/ui/useForm.ts` checks a form, sends it, and puts every mistake at its field. `RegisterForm.tsx` is the example to follow.
+  The rules stand in the HTML of the fields (`required`, `type="email"`, `minLength`, `pattern`), and the API validates everything again.
+- The names of the fields are those of the API, also dotted paths (`address.pincode`). `send` hands the values to `browserApi` as they are, so a renamed API field breaks the build instead of the form.
+- Show `mistakes.fields.<name>` at the field and `mistakes.form` in a `FormAlert` above the form. Nothing is dropped.
+- An error code that is about one field, such as `password_too_common`, goes into `FIELD_OF` in `explain.ts`.
+- A password field is a `PasswordInput`, which can show what was typed. Never ask for a password twice.
+- A length that the API also checks has a test that compares the two, as `RegisterForm.test.tsx` does.
+- What takes the place of a form after sending starts with a `NewTitle`, which takes the focus, so a screen reader reads it out.
+- A secret in a link stands after the `#`, as in `/verify-email#...`, so it never reaches a log or another website.
 - Every input sits in a `Field`, which gives it a visible label and connects the hint and the error: `<Field label="Pincode" error={...}>{(field) => <Input {...field} />}</Field>`. Placeholders are not labels.
 - The submit button is `<Button type="submit" pending={...}>`. It takes no second press and shows progress.
 - `ConfirmDialog` asks before something that cannot be undone or that moves money. Name the order and the amount.
