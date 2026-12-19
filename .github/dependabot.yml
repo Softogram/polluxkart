@@ -1,10 +1,10 @@
 # Dependency updates. Rules: docs/platform/security.md, "Dependencies and scanning".
 # Only the owner merges Dependabot pull requests (owner decision, 2026-09-14).
 #
-# GitHub Actions and Maven (api/) have dependencies today. Dependabot
-# reports a configuration error for an ecosystem whose folder holds no
-# dependency files, so pnpm and Docker entries are added by the tickets that
-# create those folders. The template is in tools/checks/README.md, and a
+# GitHub Actions, Maven (api/) and pnpm (web/) have dependencies today.
+# Dependabot reports a configuration error for an ecosystem whose folder
+# holds no dependency files, so Docker entries are added by the tickets that
+# create those files. The template is in tools/checks/README.md, and a
 # test refuses an entry that leaves out its group or its major-version
 # ignore rule.
 version: 2
@@ -32,6 +32,24 @@ updates:
       timezone: Asia/Kolkata
     groups:
       maven:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # Dependabot calls pnpm "npm". It does not see the Node.js version in
+  # web/package.json, which a person raises.
+  - package-ecosystem: npm
+    directory: /web
+    target-branch: development
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Kolkata
+    groups:
+      npm:
         patterns: ["*"]
         update-types: [minor, patch]
     ignore:

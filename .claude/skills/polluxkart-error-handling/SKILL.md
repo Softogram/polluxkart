@@ -6,7 +6,7 @@ description: Use whenever you write code that throws, catches, logs or translate
 # Error handling in PolluxKart
 
 **Status: the backend half is built (2026-12-19, #61).**
-The code is in `api/app`: `ApiExceptionHandler`, `ProblemResponses`, `CommonErrorCode`, `FieldProblems` and `FallbackErrorController`. Paths under `web/`, and anything marked planned, do not exist yet.
+The code is in `api/app`: `ApiExceptionHandler`, `ProblemResponses`, `CommonErrorCode`, `FieldProblems` and `FallbackErrorController`. The files named under `web/`, and anything marked planned, do not exist yet.
 When the repository disagrees with this skill, the repository wins; fix this skill in the same pull request.
 
 Sources: `docs/platform/architecture.md` (service boundaries), `docs/platform/decisions.md` (the error format decision), `docs/legacy/audit-2026-09.md` sections 1.1, 1.6 and 3.4.

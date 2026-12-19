@@ -1,0 +1,44 @@
+# web: the shop, the account pages and admin
+
+One Next.js app. Next.js is a framework on top of React that builds pages on the server, so shoppers, search engines and link previews get finished pages.
+So far it holds one empty page for each group of addresses (ticket #69).
+
+## Run it
+
+You need [pnpm](https://pnpm.io/installation), which installs the libraries.
+You do not need Node.js in a certain version: pnpm fetches the right one for this folder only.
+
+```bash
+cd web
+pnpm install
+pnpm dev          # http://localhost:3000, and changes show at once
+```
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | Runs the website while you work |
+| `pnpm test` | Builds the website, starts it and asks for its pages |
+| `pnpm typecheck` | Checks the types, without building |
+| `pnpm build`, then `pnpm start` | Builds and runs it the way the server does |
+
+The first install takes a few minutes, because it also downloads Node.js.
+Use pnpm here and not npm, which does not fetch the right Node.js.
+
+## Where a page belongs
+
+Each folder under `src/app/` is an address. A folder in brackets only groups pages, and is not part of the address.
+
+| Folder | Addresses | Built so far |
+|---|---|---|
+| `(store)/` | `/`, `/c/<category>`, `/p/<product>`, `/brands/<brand>`, `/search`, `/compare`, `/cart`, `/checkout`, `/orders/<number>/confirmation` | `/` |
+| `(auth)/` | `/login`, `/register` and the pages for email links | `/login` |
+| `(account)/` | `/account` and everything below it | `/account` |
+| `(legal)/` | `/about`, `/contact`, `/terms`, `/privacy` and the others | `/about` |
+| `admin/` | `/admin` and everything below it | `/admin` |
+| `internal/` | For our own API only, never for browsers | Answers "not implemented" |
+
+An address without a page answers "not found", so do not add a page before its ticket.
+A link to an address that does not exist fails the type check.
+
+How to write pages is in `.claude/skills/polluxkart-frontend/SKILL.md`.
+The documentation of the installed Next.js version is in `node_modules/next/dist/docs/`.

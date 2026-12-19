@@ -7,7 +7,7 @@ description: Use when adding or changing a REST endpoint, controller, request or
 
 Source of truth this skill summarizes: `docs/platform/architecture.md` (API section), `docs/platform/security.md` and `docs/platform/decisions.md`.
 If this skill and those documents disagree, the documents win - update this skill to match, do not guess.
-Built so far, in `api/app` (2026-12-19): filters 1 to 4 and 6 below, the access rules, the error format and the health checks. Sessions (E07) and everything under `web/` are planned.
+Built so far, in `api/app` (2026-12-19): filters 1 to 4 and 6 below, the access rules, the error format and the health checks. Sessions (E07) and the files named under `web/` are planned.
 Where controllers sit inside a service is in `polluxkart-architecture`; the error code catalogue is in `polluxkart-error-handling`; the security review list is in `polluxkart-security-checklist`.
 
 ## Words used here

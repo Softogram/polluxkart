@@ -5,8 +5,8 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 
 # PolluxKart: frontend architecture
 
-Draft written 2026-09-13, before any code exists.
-Every path under `web/` and `api/` is planned, not built yet.
+Draft written 2026-09-13.
+Built so far (#69, 2026-12-20): the app in `web/` with one empty page per route group. Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -33,7 +33,8 @@ If anything here disagrees with them, they win - update this skill, do not guess
 
 - Next.js, latest stable at scaffold time, App Router only, with no `pages/` directory.
 - TypeScript with `strict: true`, no `any`, and no `@ts-ignore` to make a screen compile.
-- pnpm with the lockfile committed, on Node 24.
+- pnpm with the lockfile committed, on Node 26. pnpm fetches that Node itself (`devEngines` in `package.json`), so run everything through `pnpm`, never `npm` or a bare `node`.
+- TypeScript stays on 6 until `typescript-eslint` supports 7.
 - Tailwind CSS v4 with the fixed tokens from polluxkart-design.
 - shadcn/ui, copying in only the components a screen actually uses.
   An unused component is dead code somebody later copies as a pattern.
@@ -42,7 +43,7 @@ If anything here disagrees with them, they win - update this skill, do not guess
 - Tests use Vitest, Testing Library and MSW, plus Playwright with axe for end-to-end.
 
 Next.js caching APIs changed between versions 14, 15 and 16.
-Before relying on a name used below (`'use cache'`, `cacheTag`, `revalidateTag`, `proxy.ts`, the image `preload` prop), check it against the installed version's docs, and fix this skill if it moved.
+Before relying on a name used below (`'use cache'`, `cacheTag`, `revalidateTag`, `proxy.ts`, the image `preload` prop), check it against the installed version's docs in `web/node_modules/next/dist/docs/`, and fix this skill if it moved.
 
 ## Layout
 

@@ -36,8 +36,10 @@ The planned stack (owner decisions and proposals are marked in [`docs/platform/d
 | `ops/maintenance/` | The maintenance page shown at polluxkart.com during the rebuild. |
 | `ops/database/` | The script that sets up a database server, with a guide. |
 | `tools/docslint/` | The checker that keeps the docs tree navigable, run locally before every pull request. |
+| `api/` | The backend. See [`api/README.md`](api/README.md). |
+| `web/` | The website. See [`web/README.md`](web/README.md). |
 
-More folders (`api/`, `web/`, `infra/`, `e2e/`) arrive as the rebuild progresses.
+More folders (`infra/`, `e2e/`) arrive as the rebuild progresses.
 
 ## How work happens
 

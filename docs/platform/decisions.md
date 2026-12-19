@@ -303,6 +303,18 @@ Design: [../design/low-level/issue-67-scheduled-jobs.md](../design/low-level/iss
 
 Design: [../design/low-level/issue-68-durable-events.md](../design/low-level/issue-68-durable-events.md).
 
+## The website's addresses, language and versions (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E04-01 (#69).**
+
+- **Short addresses:** `/c/<category>`, `/p/<product>`, `/brands/<brand>`, `/search`, `/compare`, `/cart`, `/checkout`, `/account`, and admin at `/admin` on the same domain. They stay short when shared on WhatsApp. Also possible: `/category/<name>` and `/product/<name>`. **This can be changed freely until the shop opens.** After that, search engines and shared links use the old ones.
+- **English only at launch,** for shoppers and admin. A second language would double every sentence, email and legal page. It can be added later, but then every page is touched again, so the owner should say soon if Hindi is wanted.
+- **Links to the first version's pages stop working.** They carry numbers of products that the new shop does not have, so there is nothing to lead them to. The "not found" page helps the visitor on (E04-03).
+- **Node.js 26**, and not 24 as first proposed. It became the long-term version in October 2026, and gets security fixes about a year longer. This follows the owner's rule for Java.
+- **TypeScript 6**, and not 7, until the lint rules support 7.
+
+Design: [../design/low-level/issue-69-nextjs-scaffold.md](../design/low-level/issue-69-nextjs-scaffold.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

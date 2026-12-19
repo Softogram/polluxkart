@@ -51,6 +51,7 @@ For each request flow the feature exposes:
 - [issue-66-openapi.md](issue-66-openapi.md) - E03-12, the API's description (RUN, 2026-12-19)
 - [issue-67-scheduled-jobs.md](issue-67-scheduled-jobs.md) - E03-13, work the program does by itself (RUN, 2026-12-19)
 - [issue-68-durable-events.md](issue-68-durable-events.md) - E03-14, events that a restart cannot lose (RUN, 2026-12-19)
+- [issue-69-nextjs-scaffold.md](issue-69-nextjs-scaffold.md) - E04-01, the website's structure (RUN, 2026-12-20)
 
 ## See also (do not follow recursively)
 
