@@ -163,7 +163,7 @@ class DoctorUnitTest(unittest.TestCase):
         code, out, _err = _run_main(which, RecordingRun(versions))
         self.assertEqual(code, 0)
         self.assertIn("21", out)
-        self.assertIn("#55", out)
+        self.assertIn("Java 25", out)
 
     def test_d3_10_timeout(self) -> None:
         which = FakeWhich(NEEDED)

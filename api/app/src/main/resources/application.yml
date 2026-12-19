@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: polluxkart-api
+  threads:
+    virtual:
+      # A waiting request costs almost nothing, so plain request-per-thread code can serve many at once.
+      enabled: true

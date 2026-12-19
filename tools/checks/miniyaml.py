@@ -174,7 +174,8 @@ def _parse_list(rows, start, indent):
         if match:
             # "- key: value" starts a mapping whose later keys sit under the dash.
             inner_rows = [(indent + 2, body, number)]
-            while index < len(rows) and rows[index][0] > indent and not rows[index][1].startswith("- "):
+            # A deeper "- " line is a list inside this entry, not the next entry.
+            while index < len(rows) and rows[index][0] > indent:
                 inner_rows.append(rows[index])
                 index += 1
             value, _ = _parse_map(inner_rows, 0, inner_rows[0][0])

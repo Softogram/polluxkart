@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.polluxkart</groupId>
+    <artifactId>polluxkart-api</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>order</artifactId>
+  <name>order</name>
+  <description>The checkout quote, orders and their states.</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.polluxkart</groupId>
+      <artifactId>shared-kernel</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.polluxkart</groupId>
+      <artifactId>identity</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.polluxkart</groupId>
+      <artifactId>catalog</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.polluxkart</groupId>
+      <artifactId>inventory</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.polluxkart</groupId>
+      <artifactId>cart</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.polluxkart</groupId>
+      <artifactId>promotion</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.polluxkart</groupId>
+      <artifactId>payment</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.polluxkart</groupId>
+      <artifactId>shipping</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.polluxkart</groupId>
+      <artifactId>invoice</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.polluxkart</groupId>
+      <artifactId>notification</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.polluxkart</groupId>
+      <artifactId>audit</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.modulith</groupId>
+      <artifactId>spring-modulith-api</artifactId>
+    </dependency>
+  </dependencies>
+</project>

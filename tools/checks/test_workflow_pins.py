@@ -178,10 +178,39 @@ class DependabotTest(unittest.TestCase):
                 problems.append("%s must still propose major updates" % where)
         return problems
 
+    def test_a_list_inside_a_list_entry_is_read(self):
+        text = (
+            "updates:\n"
+            "  - name: first\n"
+            "    ignore:\n"
+            "      - dependency: a\n"
+            "        types: [x]\n"
+            "      - dependency: b\n"
+            "    after: kept\n"
+            "  - name: second\n"
+        )
+        self.assertEqual(
+            miniyaml.load(text),
+            {
+                "updates": [
+                    {
+                        "name": "first",
+                        "ignore": [{"dependency": "a", "types": ["x"]}, {"dependency": "b"}],
+                        "after": "kept",
+                    },
+                    {"name": "second"},
+                ]
+            },
+        )
+
     def test_d2_1_the_real_file_passes(self):
         self.assertEqual(self._problems(self.config), [])
         entries = self.config["updates"]
-        self.assertEqual(len(entries), 1)
+        self.assertEqual(
+            [(entry["package-ecosystem"], entry["directory"]) for entry in entries],
+            [("github-actions", "/"), ("maven", "/api")],
+        )
+        self.assertEqual(entries[1]["schedule"], entries[0]["schedule"])
         entry = entries[0]
         self.assertEqual(entry["package-ecosystem"], "github-actions")
         self.assertEqual(entry["directory"], "/")
@@ -235,7 +264,7 @@ class DependabotTest(unittest.TestCase):
         self.assertTrue(any("must still propose major updates" in item for item in problems))
 
     def test_d2_7_an_entry_for_a_missing_folder_fails(self):
-        problems = self._problems(self._with(self._maven(directory="/api")))
+        problems = self._problems(self._with(self._maven(directory="/no-such-folder")))
         self.assertTrue(any("does not exist" in item for item in problems))
 
     def test_d2_8_stopping_or_auto_merging_updates_fails(self):
@@ -264,7 +293,7 @@ class CodeqlTest(unittest.TestCase):
         self.assertEqual(
             self.job["permissions"], {"contents": "read", "security-events": "write"}
         )
-        self.assertEqual(self.job["strategy"]["matrix"]["language"], ["actions", "python"])
+        self.assertEqual(self.job["strategy"]["matrix"]["language"], ["actions", "python", "java-kotlin"])
 
     def test_q3_2_a_path_filter_on_the_triggers_is_refused(self):
         """A path filter would silently skip runs that the owner expects."""
@@ -286,7 +315,9 @@ class CodeqlTest(unittest.TestCase):
         self.assertIn("legacy/**", config["paths-ignore"])
 
     def test_q3_4_a_language_without_its_folder_is_refused(self):
-        problems = self._language_problems(["actions", "python", "java-kotlin"])
+        problems = self._language_problems(
+            ["actions", "python", "java-kotlin"], folders={"java-kotlin": "no-such-folder"}
+        )
         self.assertEqual(len(problems), 1)
         self.assertIn("java-kotlin", problems[0])
 
