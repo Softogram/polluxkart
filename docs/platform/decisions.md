@@ -412,6 +412,19 @@ Design: [../design/low-level/issue-72-catalog-page-caching.md](../design/low-lev
 
 Design: [../design/low-level/issue-73-content-security-policy.md](../design/low-level/issue-73-content-security-policy.md).
 
+## What search engines and link previews show (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E04-06 (#74).**
+
+- **Titles read "About us | PolluxKart".** The front page is "PolluxKart | Electronics online in India".
+- **The front page's description:** "PolluxKart is an electronics shop run by a family business in India. Every order comes with a GST invoice."
+- **The main address is `polluxkart.com`.** `www.polluxkart.com` will lead there. It is shorter, and every document uses it already.
+- **A shared link without a product photo shows our logo** and "Electronics online in India", on white.
+- **Only the real shop is listed.** Every copy, such as staging, asks search engines to stay out.
+- **Account, cart, checkout, search and admin pages are not listed.**
+
+Design: [../design/low-level/issue-74-seo-base.md](../design/low-level/issue-74-seo-base.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

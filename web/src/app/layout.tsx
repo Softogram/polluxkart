@@ -3,7 +3,22 @@ import { connection } from 'next/server'
 import { fonts } from '@/styles/fonts'
 import '@/styles/globals.css'
 
-export const metadata: Metadata = { title: 'PolluxKart' }
+/** For search engines and link previews. Each page adds its own title and description. */
+export async function generateMetadata(): Promise<Metadata> {
+  await connection()
+  return {
+    metadataBase: new URL(process.env.SITE_PUBLIC_URL!),
+    title: {
+      default: 'PolluxKart | Electronics online in India',
+      template: '%s | PolluxKart',
+    },
+    description:
+      'PolluxKart is an electronics shop run by a family business in India. Every order comes with a GST invoice.',
+    // "This page without anything that was added to its address", so copies count as one page.
+    alternates: { canonical: './' },
+    openGraph: { siteName: 'PolluxKart', locale: 'en_IN', type: 'website' },
+  }
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Build every page when somebody asks for it. What the API said about the catalog is kept, see
