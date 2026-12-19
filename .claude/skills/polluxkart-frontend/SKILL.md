@@ -118,8 +118,8 @@ The number of API calls a page makes must stay the same whether the shop has 3 c
 - Compare reads up to 4 products in one batch call, and the cart reads all its lines in one call.
 - `sitemap.ts` pages through products sequentially, never firing every page at once.
 
-The API has per-IP rate limits, and server-side calls all come from the web container.
-A burst of server calls can therefore throttle every shopper at once.
+The API limits each visitor's address (600 requests a minute), so a page that asks too much can lock its own shopper out.
+Calls that the web container makes for itself are not limited, so there a burst hits the database directly.
 
 **Test the request count, not just the rendering.**
 Run the page's data loader against MSW fixtures with 2 categories and with 20, count the requests, and assert the counts are equal.

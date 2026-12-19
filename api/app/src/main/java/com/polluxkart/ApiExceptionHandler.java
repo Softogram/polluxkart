@@ -36,6 +36,11 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     return answer(e.errorCode(), e, new HttpHeaders());
   }
 
+  @ExceptionHandler
+  ResponseEntity<Object> tooOften(TooManyAttempts e) {
+    return answer(e.errorCode(), e, e.headers());
+  }
+
   /** Two people changed the same row, and this one came second. */
   @ExceptionHandler
   ResponseEntity<Object> changedMeanwhile(ConcurrencyFailureException e) {

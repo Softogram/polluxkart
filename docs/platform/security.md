@@ -42,6 +42,26 @@ Built in #64 (2026-12-19), and checked by `RequestRulesTest`.
 The website's pages get their own policy in E04-05.
 A request may be at most 128 KB. Pictures never pass through the API.
 
+## How often is too often
+
+Built in #65 (2026-12-19). Each ticket in the last column attaches its own limits.
+The reasons are in [decisions.md](decisions.md), "How often is too often".
+
+| What | Counted per | Limit | Attached by |
+|---|---|---|---|
+| Every request | internet connection | 600 a minute | #65 |
+| Sign-in | email | 10 in 15 minutes | E07-02 |
+| Sign-in | internet connection | 100 in 15 minutes | E07-02 |
+| Asking for a password reset | email | 3 an hour | E07-04 |
+| Asking for a password reset | internet connection | 20 an hour | E07-04 |
+| Asking for the verification email again | email | 3 an hour | E07-01 |
+| Asking for the verification email again | internet connection | 20 an hour | E07-01 |
+| Authenticator app code | user | 5 in 15 minutes | E07-07 |
+| Placing an order | user | 10 an hour | E12-04 |
+
+An internet connection is one IPv4 address, or the first half of an IPv6 address, which is what one household gets.
+A refusal is 429 `rate_limited`, and its `Retry-After` header says how many seconds to wait.
+
 ## Secrets
 
 - Secrets never enter git, in three layers.

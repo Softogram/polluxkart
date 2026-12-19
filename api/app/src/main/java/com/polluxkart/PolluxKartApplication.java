@@ -15,7 +15,7 @@ import org.springframework.context.annotation.Bean;
 /** Starts every service together as one program. It wires them and holds no business rules. */
 // Left in, this one invents a user and writes the password into the log.
 @SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
-@EnableConfigurationProperties(SiteSettings.class)
+@EnableConfigurationProperties({SiteSettings.class, LimitSettings.class})
 public class PolluxKartApplication {
 
   /** Code asks this for the time, so that a test can move it. */

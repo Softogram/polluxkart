@@ -56,12 +56,17 @@ class ProblemResponses {
     response.getOutputStream().write(body);
   }
 
+  /** For the many refusals of one flood, which is in the log already. */
+  static void leaveNoLine(HttpServletRequest request) {
+    request.setAttribute(LOGGED, true);
+  }
+
   private static void log(HttpServletRequest request, ErrorCode error, Throwable cause) {
     if (request.getAttribute(LOGGED) != null) {
       // The web server adds its error page to some answers, such as when the caller broke off.
       return;
     }
-    request.setAttribute(LOGGED, true);
+    leaveNoLine(request);
     boolean ours = statusOf(error).is5xxServerError();
     var line =
         (ours ? LOG.atError().setCause(cause) : LOG.atInfo())

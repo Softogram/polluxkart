@@ -13,6 +13,8 @@ management:
 polluxkart:
   site:
     public-url: https://shop.test
+  limits:
+    requests-per-minute: 600
   database:
     # TestDatabase fills in the address, and its roles have these passwords.
     app-password: made-up-app-password

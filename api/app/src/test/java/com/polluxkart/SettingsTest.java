@@ -51,6 +51,7 @@ class SettingsTest {
     settings.put("POLLUXKART_SITE_PUBLIC_URL", "https://shop.test");
     settings.put("POLLUXKART_DATABASE_URL", TestDatabase.shared());
     settings.put("POLLUXKART_DATABASE_APP_PASSWORD", TestDatabase.APP_PASSWORD);
+    settings.put("POLLUXKART_LIMITS_REQUESTS_PER_MINUTE", "600");
   }
 
   @Test
@@ -115,7 +116,8 @@ class SettingsTest {
     "POLLUXKART_SITE_PUBLIC_URL,       https://polluxkart.com/",
     "POLLUXKART_SITE_PUBLIC_URL,       https://pollux kart.com",
     "POLLUXKART_DATABASE_URL,          postgres://pk_app:hunter2@db.example/polluxkart",
-    "POLLUXKART_DATABASE_URL,          jdbc:postgresql://db.example/polluxkart?password=hunter2"
+    "POLLUXKART_DATABASE_URL,          jdbc:postgresql://db.example/polluxkart?password=hunter2",
+    "POLLUXKART_LIMITS_REQUESTS_PER_MINUTE, -7"
   })
   void doesNotStartWithAWrongValueAndNeverPrintsIt(
       String name, String value, CapturedOutput output) {
@@ -182,7 +184,8 @@ class SettingsTest {
     return Stream.of(
         "POLLUXKART_SITE_PUBLIC_URL",
         "POLLUXKART_DATABASE_URL",
-        "POLLUXKART_DATABASE_APP_PASSWORD");
+        "POLLUXKART_DATABASE_APP_PASSWORD",
+        "POLLUXKART_LIMITS_REQUESTS_PER_MINUTE");
   }
 
   private ConfigurableApplicationContext start() {
@@ -206,6 +209,7 @@ class SettingsTest {
 
   @EnableConfigurationProperties({
     SiteSettings.class,
+    LimitSettings.class,
     DatabaseSettings.class,
     MigratorSettings.class
   })

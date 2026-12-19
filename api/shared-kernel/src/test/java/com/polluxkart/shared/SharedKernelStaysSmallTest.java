@@ -32,7 +32,9 @@ class SharedKernelStaysSmallTest {
               "com.polluxkart.shared.ErrorCode",
               "com.polluxkart.shared.ErrorCategory",
               "com.polluxkart.shared.ServiceException",
-              "com.polluxkart.shared.Secret");
+              "com.polluxkart.shared.Secret",
+              "com.polluxkart.shared.Limit",
+              "com.polluxkart.shared.RateLimiter");
     }
   }
 }

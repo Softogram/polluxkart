@@ -96,6 +96,7 @@ fields @timestamp, level, event, message
 - **Every flow that handles personal data has a test that ends with `Logs.assertNeverMention(output, email, ...)`.** It also finds the value in other capitals, or encoded as in a web address.
 - A database error must not repeat a row's values, so every PostgreSQL connection sets `logServerErrorDetail=false`. Without it, a duplicate email is printed in the stack trace.
 - The message of a `ServiceException` is logged. Put our ids in it, never a person's details.
+- Going over the limit for a whole connection is a security event: one line a minute, with the address in `client`.
 - Log the route, such as `/orders/{id}`, and never the address itself, which can hold an email or a token.
 - CloudWatch log groups have an explicit retention period set in Terraform, never "keep forever", because logs are personal data under the DPDP Act (India's data protection law).
 
