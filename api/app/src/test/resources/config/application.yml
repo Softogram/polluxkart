@@ -1,0 +1,5 @@
+# Settings added to application.yml in every test.
+server:
+  # A test server listens on this address only. On all addresses, it can be given a port that another
+  # program already uses on 127.0.0.1, and the test's requests then reach that program instead.
+  address: 127.0.0.1

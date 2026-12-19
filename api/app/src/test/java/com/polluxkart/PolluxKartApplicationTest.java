@@ -27,7 +27,7 @@ class PolluxKartApplicationTest {
   void startsAndServesRequestsOnVirtualThreads() throws Exception {
     try (var client = HttpClient.newHttpClient()) {
       var request =
-          HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/test/virtual")).build();
+          HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/test/virtual")).build();
       var response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
       assertThat(response.statusCode()).isEqualTo(200);
