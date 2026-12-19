@@ -61,3 +61,6 @@ crash.log
 legacy/backend/uploads/
 legacy/backend/polluxkart/
 legacy/frontend/build/
+
+# Throwaway experiments that answer one question and are then deleted.
+spike/
