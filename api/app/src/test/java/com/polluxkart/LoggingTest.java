@@ -42,6 +42,7 @@ class LoggingTest {
               assertThat(line.path("level").asString()).isNotBlank();
               assertThat(line.path("message").asString()).isNotBlank();
               assertThat(line.path("@timestamp").asString()).isNotBlank();
+              assertThat(line.path("message").asString()).doesNotContain("password");
             });
   }
 

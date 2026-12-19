@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -47,6 +48,12 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   })
   ResponseEntity<Object> databaseDown(Exception e) {
     return answer(CommonErrorCode.SERVICE_UNAVAILABLE, e, new HttpHeaders());
+  }
+
+  /** Who is calling decides between "sign in first" and "not allowed", and Spring Security knows who. */
+  @ExceptionHandler
+  void leftToSpringSecurity(AccessDeniedException e) {
+    throw e;
   }
 
   @ExceptionHandler

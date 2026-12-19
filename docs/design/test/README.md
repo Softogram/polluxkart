@@ -46,6 +46,7 @@ For each request flow the feature exposes:
 - [issue-61-problem-details.md](issue-61-problem-details.md) - E03-07, one shape for every error (RUN, 2026-12-19)
 - [issue-62-request-id-and-json-logs.md](issue-62-request-id-and-json-logs.md) - E03-08, the request id and JSON logs (RUN, 2026-12-19)
 - [issue-63-health-endpoints.md](issue-63-health-endpoints.md) - E03-09, the health checks (RUN, 2026-12-19)
+- [issue-64-http-filter-chain.md](issue-64-http-filter-chain.md) - E03-10, what every request must pass (RUN, 2026-12-19)
 
 ## See also (do not follow recursively)
 

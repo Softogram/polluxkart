@@ -1,0 +1,126 @@
+package com.polluxkart;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ReadListener;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletInputStream;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+/**
+ * Refuses a request that is too large before anything else looks at it. Pictures never come this way, so
+ * the largest honest request is a long product description.
+ */
+@Component
+@Order(Ordered.HIGHEST_PRECEDENCE + 30)
+class BodyLimitFilter extends OncePerRequestFilter {
+
+  static final int MAX_BYTES = 128 * 1024;
+
+  private final ProblemResponses problems;
+
+  BodyLimitFilter(ProblemResponses problems) {
+    this.problems = problems;
+  }
+
+  @Override
+  protected void doFilterInternal(
+      HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+      throws ServletException, IOException {
+    long announced = request.getContentLengthLong();
+    if (announced > MAX_BYTES) {
+      problems.write(request, response, CommonErrorCode.PAYLOAD_TOO_LARGE, null);
+    } else if (announced >= 0) {
+      // The web server reads no further than what was announced.
+      chain.doFilter(request, response);
+    } else {
+      withoutLength(request, response, chain);
+    }
+  }
+
+  /** A request may leave out how long it is, and then only reading it tells. */
+  private void withoutLength(
+      HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+      throws ServletException, IOException {
+    byte[] body;
+    try {
+      body = request.getInputStream().readNBytes(MAX_BYTES + 1);
+    } catch (IOException e) {
+      // The caller broke off, which is no failure of ours.
+      problems.write(request, response, CommonErrorCode.MALFORMED_BODY, e);
+      return;
+    }
+    if (body.length > MAX_BYTES) {
+      problems.write(request, response, CommonErrorCode.PAYLOAD_TOO_LARGE, null);
+    } else {
+      chain.doFilter(body.length == 0 ? request : new AlreadyRead(request, body), response);
+    }
+  }
+
+  /** Gives the body that was read here to whoever asks for it next. */
+  private static final class AlreadyRead extends HttpServletRequestWrapper {
+    private final ServletInputStream body;
+
+    AlreadyRead(HttpServletRequest request, byte[] body) {
+      super(request);
+      this.body = new InMemory(new ByteArrayInputStream(body));
+    }
+
+    @Override
+    public ServletInputStream getInputStream() {
+      return body;
+    }
+
+    @Override
+    public BufferedReader getReader() {
+      String charset = getCharacterEncoding();
+      return new BufferedReader(
+          new InputStreamReader(
+              body, charset == null ? StandardCharsets.UTF_8 : Charset.forName(charset)));
+    }
+  }
+
+  private static final class InMemory extends ServletInputStream {
+    private final ByteArrayInputStream bytes;
+
+    InMemory(ByteArrayInputStream bytes) {
+      this.bytes = bytes;
+    }
+
+    @Override
+    public int read() {
+      return bytes.read();
+    }
+
+    @Override
+    public int read(byte[] target, int offset, int length) {
+      return bytes.read(target, offset, length);
+    }
+
+    @Override
+    public boolean isFinished() {
+      return bytes.available() == 0;
+    }
+
+    @Override
+    public boolean isReady() {
+      return true;
+    }
+
+    @Override
+    public void setReadListener(ReadListener listener) {
+      throw new UnsupportedOperationException("the API reads requests on the thread that serves them");
+    }
+  }
+}

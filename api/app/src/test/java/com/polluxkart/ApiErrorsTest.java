@@ -68,8 +68,9 @@ class ApiErrorsTest {
 
   @ParameterizedTest
   @CsvSource({
-    "/api/v1/nowhere,                 404, not_found",
-    "/error,                          404, not_found",
+    "/api/v1/test/nowhere,            404, not_found",
+    "/api/v1/nowhere,                 401, unauthenticated",
+    "/error,                          401, unauthenticated",
     "/api/v1/test/order/not-a-uuid,   400, validation_failed",
     "/api/v1/test/price-changed,      409, price_changed",
     "/api/v1/test/changed-meanwhile,  409, concurrent_update",

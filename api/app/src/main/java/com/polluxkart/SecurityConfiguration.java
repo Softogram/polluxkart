@@ -1,0 +1,115 @@
+package com.polluxkart;
+
+import com.polluxkart.shared.ErrorCode;
+import jakarta.servlet.DispatcherType;
+import java.time.Duration;
+import java.util.List;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.header.HeaderWriterFilter;
+import org.springframework.security.web.header.writers.CacheControlHeadersWriter;
+import org.springframework.security.web.header.writers.ContentSecurityPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.HstsHeaderWriter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.security.web.header.writers.XContentTypeOptionsHeaderWriter;
+
+/** Who may call what. An address that is not named here is closed to strangers. */
+@Configuration(proxyBeanMethods = false)
+@ConditionalOnWebApplication
+class SecurityConfiguration {
+
+  @Bean
+  SecurityFilterChain shop(HttpSecurity http, ProblemResponses problems) throws Exception {
+    return http.authorizeHttpRequests(
+            requests ->
+                requests
+                    // The error page of a request that was already judged.
+                    .dispatcherTypeMatchers(DispatcherType.ERROR)
+                    .permitAll()
+                    // Closed to everyone until administrators can sign in.
+                    .requestMatchers("/api/v1/admin/**")
+                    .denyAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/health", "/api/v1/csrf")
+                    .permitAll()
+                    // Their signature proves who sent them.
+                    .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/**")
+                    .permitAll()
+                    // Only on the internal port, which no stranger can reach.
+                    .requestMatchers(HttpMethod.GET, "/actuator/health/**")
+                    .permitAll()
+                    .anyRequest()
+                    .authenticated())
+        .csrf(
+            csrf ->
+                csrf.csrfTokenRepository(tokenCookie())
+                    // Not the ready-made csrf.spa(), which sends the cookie with every answer. An
+                    // answer that is kept for others must not carry one visitor's token.
+                    .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                    .ignoringRequestMatchers("/api/v1/webhooks/**"))
+        .exceptionHandling(
+            refusals ->
+                refusals
+                    .authenticationEntryPoint(
+                        (request, response, e) ->
+                            problems.write(request, response, CommonErrorCode.UNAUTHENTICATED, e))
+                    .accessDeniedHandler(
+                        (request, response, e) -> {
+                          ErrorCode code =
+                              e instanceof CsrfException
+                                  ? CommonErrorCode.CSRF_INVALID
+                                  : CommonErrorCode.FORBIDDEN;
+                          problems.write(request, response, code, e);
+                        }))
+        // Our sessions are our own, so the server never starts one of its own kind.
+        .sessionManagement(
+            sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .logout(AbstractHttpConfigurer::disable)
+        // Sent by the filter below, which also covers what is refused before this point.
+        .headers(AbstractHttpConfigurer::disable)
+        .build();
+  }
+
+  /**
+   * Our pages read this cookie and repeat it in a header, which another website cannot do. The browser
+   * accepts a name that starts with {@code __Host-} only from this exact host, so a page on a subdomain
+   * cannot plant a value of its own.
+   */
+  private static CookieCsrfTokenRepository tokenCookie() {
+    var tokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
+    tokens.setCookieName("__Host-XSRF-TOKEN");
+    tokens.setCookieCustomizer(cookie -> cookie.secure(true).sameSite("Lax").path("/"));
+    return tokens;
+  }
+
+  /** In front of everything that can refuse a request, so that every answer has these. */
+  @Bean
+  FilterRegistrationBean<HeaderWriterFilter> securityHeaders() {
+    var https = new HstsHeaderWriter(Duration.ofDays(30).toSeconds(), false);
+    var filter =
+        new FilterRegistrationBean<>(
+            new HeaderWriterFilter(
+                List.of(
+                    new XContentTypeOptionsHeaderWriter(),
+                    new ReferrerPolicyHeaderWriter(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN),
+                    // An answer of the API is data. Opened as a page, it may load and do nothing.
+                    new ContentSecurityPolicyHeaderWriter(
+                        "default-src 'none'; frame-ancestors 'none'"),
+                    // Unless the endpoint itself says how long its answer may be kept.
+                    new CacheControlHeadersWriter(),
+                    https)));
+    filter.setOrder(Ordered.HIGHEST_PRECEDENCE + 20);
+    return filter;
+  }
+}

@@ -26,7 +26,7 @@ java -jar app/target/app-*.jar             # open the shop
 It answers on http://localhost:8080.
 `set -a` hands every setting in `.env` to the program as an environment variable (a named value a program receives when it starts).
 
-So far the only address is `/api/v1/health`. Every other one answers 404.
+So far the only open addresses are `/api/v1/health` and `/api/v1/csrf`. Every other one answers 401, "sign in first".
 
 ## Settings
 
@@ -48,6 +48,23 @@ The tables are created by numbered SQL files called migrations, which [Flyway](h
 - A service's first migration also adds its schema to `Migrations.SCHEMAS` in `app`. Copy the grants from `app/src/test/resources/migrationfixtures/good/sample/`.
 - A migration that has been merged is never edited or undone. A mistake is corrected by a new one.
 - The version before yours must still work after your migration, because a failed release goes back to it. Remove a column only in a release after the one that stopped using it.
+
+## Who may call what
+
+Every address is closed to strangers unless it is named in `SecurityConfiguration`.
+To open one, add it there and to `PUBLIC` in `RequestRulesTest`. Leave out the second and the build fails, so nothing opens by accident.
+
+Every change (`POST`, `PUT`, `PATCH`, `DELETE`) must prove that it comes from our own pages:
+
+```
+curl -c jar -i http://localhost:8080/api/v1/csrf          # sets the cookie __Host-XSRF-TOKEN
+curl -X POST -H "Cookie: __Host-XSRF-TOKEN=<value>" -H "X-XSRF-TOKEN: <value>" http://localhost:8080/api/v1/...
+```
+
+Another website can make a shopper's browser send our cookie, but it can neither read it nor add the header.
+Only `/api/v1/webhooks/**` is exempt, because a signature proves who sent those.
+
+A request may be at most 128 KB.
 
 ## Errors
 

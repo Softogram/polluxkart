@@ -246,6 +246,17 @@ Design: [../design/low-level/issue-62-request-id-and-json-logs.md](../design/low
 
 Design: [../design/low-level/issue-63-health-endpoints.md](../design/low-level/issue-63-health-endpoints.md).
 
+## What the API accepts, and from whom (2026-12-19)
+
+**Status: Delegated choice, 2026-12-19, while building E03-10 (#64).**
+
+- **A request may be at most 128 KB.** The largest honest one is a long product description. 40,000 characters of Hindi text need about 120 KB, and pictures go another way.
+- **Browsers are told to use only HTTPS for 30 days,** counted again from each visit (the header is called HSTS). It covers this one address, not `staging` or `media`, and the domain is not put on the browsers' built-in list. Those steps are hard to undo, so they are left to the owner. A year is usual once HTTPS has worked for a while after launch.
+- **Every address is closed unless it is named as open,** also outside `/api`. The plan covered only `/api`.
+- **The cookie that protects changes is called `__Host-XSRF-TOKEN`.** The plan had no prefix, and any subdomain could then have planted a value of its own.
+
+Design: [../design/low-level/issue-64-http-filter-chain.md](../design/low-level/issue-64-http-filter-chain.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

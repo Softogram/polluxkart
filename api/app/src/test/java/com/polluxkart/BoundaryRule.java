@@ -125,7 +125,19 @@ enum BoundaryRule {
               .that()
               .resideInAPackage(root + "..")
               .should(GeneralCodingRules.ACCESS_STANDARD_STREAMS)
-              .because("a printed line is not JSON, and carries no request id"));
+              .because("a printed line is not JSON, and carries no request id")),
+
+  NO_OTHER_WEBSITE_IS_LET_IN(
+      root ->
+          noClasses()
+              .that()
+              .resideInAPackage(root + "..")
+              .should()
+              .dependOnClassesThat()
+              .haveNameMatching("org\\.springframework\\..*\\.(CrossOrigin|Cors[A-Za-z]*)")
+              .because(
+                  "pages and API share one address, so a CORS setting could only let strangers read"
+                      + " our answers"));
 
   private final Function<String, ArchRule> rule;
 
