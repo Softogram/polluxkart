@@ -80,6 +80,7 @@ That test is what proves the gRPC swap will work.
 
 - A service publishes events such as `OrderPlaced` or `InvoiceIssued` in the same transaction as the change.
 - Spring Modulith's event publication registry stores each event in the database until every listener has handled it, so a restart cannot lose an email or an audit record.
+- A listener that keeps failing is tried eight times in about two hours, and then a person is told. The event is kept until they act.
 - Listeners are idempotent, because an event can be delivered more than once.
 - A listener may only live in a service that is allowed to depend on the publisher (Rule 7). Where that direction is not allowed, the publisher reacts to its own event and calls the other service's interface instead.
 - Later, the same events can be forwarded to a message broker such as Amazon SQS or Kafka when a service moves out.

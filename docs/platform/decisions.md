@@ -293,6 +293,16 @@ Design: [../design/low-level/issue-66-openapi.md](../design/low-level/issue-66-o
 
 Design: [../design/low-level/issue-67-scheduled-jobs.md](../design/low-level/issue-67-scheduled-jobs.md).
 
+## What happens to an event between services (2026-12-19)
+
+**Status: Delegated choice, 2026-12-19, while building E03-14 (#68).**
+
+- **No message broker at launch** (a separate program that carries messages between others). Events wait in our own database until a service really moves to its own server.
+- **A finished event is kept for 30 days,** as long as the logs, because one explains the other. Also possible: deleting it at once, or keeping it for ever.
+- **A listener that fails is tried eight times in about two hours,** with a pause that doubles from one minute. Then the program gives up and writes an ERROR line, so that a person hears of it on the same day. Trying for ever would hide the problem. The event is never deleted until somebody has dealt with it.
+
+Design: [../design/low-level/issue-68-durable-events.md](../design/low-level/issue-68-durable-events.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

@@ -188,7 +188,7 @@ The next number is taken by locking the financial year's row in `invoice_sequenc
 
 ## Framework tables
 
-`shedlock` (scheduled job locks) and Spring Modulith's `event_publication` (events awaiting delivery) live in a `platform` schema owned by the `app` module.
+`shedlock` (scheduled job locks) and Spring Modulith's `event_publication` (events awaiting delivery, and finished ones for 30 days) live in a `platform` schema owned by the `app` module.
 
 ## See also (do not follow recursively)
 

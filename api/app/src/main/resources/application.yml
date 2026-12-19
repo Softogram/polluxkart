@@ -25,6 +25,18 @@ spring:
         # A job cut off in the middle stays locked until its time is up, so a stop lets it finish.
         await-termination: true
         await-termination-period: 20s
+    execution:
+      shutdown:
+        # A listener cut off in the middle is tried again only minutes later, so a stop lets it finish too.
+        await-termination: true
+        await-termination-period: 20s
+  modulith:
+    events:
+      jdbc:
+        schema: platform
+        schema-initialization:
+          # Our own migration creates the table.
+          enabled: false
 
 server:
   # Our proxy passes on who is calling and that they came by HTTPS.
@@ -39,6 +51,9 @@ logging:
     format:
       # One JSON object per line, so a tool can search by field. Leave it empty to read the log yourself.
       console: logstash
+  level:
+    # It reports every minute that there was nothing to do. EventRetry says what matters.
+    org.springframework.modulith.events: warn
 
 management:
   server:

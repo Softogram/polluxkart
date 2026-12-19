@@ -41,6 +41,10 @@ final class Logs {
     return with(output, "job", job);
   }
 
+  static List<JsonNode> withEvent(CapturedOutput output, String event) {
+    return with(output, "event", event);
+  }
+
   private static List<JsonNode> with(CapturedOutput output, String field, String value) {
     return output
         .getAll()

@@ -137,6 +137,46 @@ A job is something the program does again and again by itself, such as giving ba
 
 The program starts it, makes sure that only one server runs it, and writes one line for each run. To follow one job, look for its name in the field `job`.
 
+## Events
+
+An event says that something happened, so that other work can follow: an email after an order, an audit record after a change in admin.
+
+**Call or event?** Call the other service when you need its answer now, such as "is there stock?". Publish an event when the change is done either way, and nobody waits for what follows.
+
+1. Write the event as a record in the `api` package of the service where it happened. Put ids and facts in it, and no personal data.
+2. Publish it inside the transaction that makes the change. If the change is undone, so is the event.
+3. Write a listener. It runs after the change is saved, on another thread:
+
+```java
+@ApplicationModuleListener(
+    id = "order.confirmation_email",
+    propagation = Propagation.NOT_SUPPORTED)
+void on(OrderConfirmed event) {
+  notification.enqueue(confirmationFor(event));
+}
+```
+
+The service's `pom.xml` needs `spring-modulith-events-api` for this.
+The `propagation` is for a listener that calls another service, as this one does. One that only changes its own tables leaves it out.
+
+**A listener can run twice for one event,** for example when the server dies just after the work was done. Twice must have one effect:
+
+- In your own tables, use a unique column and `ON CONFLICT DO NOTHING`.
+- For another service, pass a key made from the event, such as `"order-confirmed:" + event.orderId()`.
+
+**Names last.** Stored events still carry the old ones after a release. So never change a listener's `id`, or the name or package of an event, and never remove a field. A new field may be null.
+
+### When a listener fails
+
+It is tried again after 1 minute, then 2, 4 and so on, eight times in about two hours. Each failure is a warning in the log, `listener_failed`.
+Then the program gives up and writes an error, `event_given_up`, with the `eventId`. Repair the cause first, and then let the event try again:
+
+```sql
+UPDATE platform.event_publication
+SET status = 'FAILED', completion_attempts = 1, completion_date = NULL
+WHERE id = 'the eventId';
+```
+
 ## Is it working?
 
 | Ask | It answers | Use it for |

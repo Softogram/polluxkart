@@ -76,7 +76,7 @@ It puts the id in the MDC, in the `X-Request-Id` response header, and in the err
 - The same id goes into every Problem Details error body as `requestId` (see `polluxkart-error-handling`), and error screens show it as a reference.
 - After login, the session filter adds `userId` (a random UUID, not PII on its own) to the MDC.
 - MDC does not follow work to another thread, so a `TaskDecorator` in `LoggingConfiguration` copies it across. That covers `@Async` methods and event listeners. A thread you start yourself is not covered, so do not start one.
-- Event listeners replayed later by Spring Modulith have no request, so they log the order, payment or invoice id instead.
+- A listener that is tried again later has no request, so it logs the order, payment or invoice id instead. A failed try is `event=listener_failed` at `WARN`, and giving up is `event=event_given_up` at `ERROR`; both carry the `listener`.
 
 To follow one request in CloudWatch Logs Insights (the query page for CloudWatch Logs):
 

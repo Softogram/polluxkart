@@ -50,7 +50,13 @@ class ServiceBoundariesTest {
           entry(BoundaryRule.REPEATED_WORK_IS_A_JOB, List.of("RunsByItself")),
           entry(
               BoundaryRule.THE_TIME_COMES_FROM_THE_CLOCK,
-              List.of("AsksTheComputer", "AsksTheComputerForMillis")));
+              List.of("AsksTheComputer", "AsksTheComputerForMillis")),
+          entry(
+              BoundaryRule.WORK_THAT_FOLLOWS_IS_NEVER_LOST,
+              List.of("ListensInsideTheChange", "ForgetsOnARestart", "ListensByAnotherRoad")),
+          entry(
+              BoundaryRule.LISTENERS_HAVE_A_LASTING_ID,
+              List.of("ListensWithoutAnId", "ListensWithATakenId.second")));
 
   @Test
   void theRealServicesUseOnlyWhatTheyMay() {
