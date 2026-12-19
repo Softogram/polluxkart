@@ -9,6 +9,7 @@ See [glossary.md](glossary.md) for any term you do not recognize.
 
 - **Every entry has a date and a status.** The status is one of:
   - **Owner decision:** the owner chose this. The entry says when and how (for example, answering a question with options).
+  - **Delegated choice:** made by an agent on the owner's 2026-12-19 instruction to settle smaller questions without asking. It may be built on, and the owner can change it.
   - **Proposed:** written into the plan or the docs, but not yet explicitly chosen by the owner. It is confirmed, changed or rejected in its GitHub ticket before anything is built on it.
   - **Superseded:** replaced by a later entry, kept for the record.
 - **The latest dated entry on a topic is the one that holds.** When a decision changes, a new dated entry is added and the old one is marked superseded, never deleted.
@@ -35,6 +36,21 @@ The process that uses this log is in [development-process.md](development-proces
   - **Creation:** every epic and ticket created at once, all starting in planning.
 
 Details: [development-process.md](development-process.md).
+
+**Revised 2026-12-19:** waiting for the owner before building. See "Work goes ahead without waiting for approval" below.
+
+## Work goes ahead without waiting for approval (2026-12-19)
+
+**Status: Owner decision, 2026-12-19, stated by the owner in a Claude Code session:** "please dn't wait for me for any approval, work completely by yourself, if there is somewhere i needed very importantly then only ask".
+
+- An agent asked to complete the planned tickets builds them without stopping for approval first.
+- The owner is asked only about something very important. Smaller product and design questions are settled with the recommended option.
+- **A choice settled this way is marked "Delegated choice", never "Owner decision"**, so it stays clear which answers the owner gave. The owner can change any of them with a later dated entry.
+
+What the owner's message did not mention, and so stays as it was:
+
+- The `stage: implementation-ready` label is still applied only by the owner, by hand.
+- The approval gate still runs. An implementation pull request can be opened without the label, but GitHub does not let it merge until the owner has applied it.
 
 ---
 
@@ -79,6 +95,7 @@ Nothing is carried over from the old database, so there was no migration constra
 ## Which "latest": Java 25 LTS, Spring Boot 4.1.x, PostgreSQL 18 (2026-09-13)
 
 **Status: Owner decision, confirmed 2026-09-27** while planning E03-01 (#55). Was Proposed from 2026-09-13.
+**The Spring Boot line is superseded 2026-12-19** by "Spring Boot 4.2.x". Java 25 LTS and PostgreSQL 18 stand.
 
 The versions were checked again on 2026-09-27 before the owner confirmed them, because "the latest" had moved since 2026-09-13:
 
@@ -88,6 +105,17 @@ The versions were checked again on 2026-09-27 before the owner confirmed them, b
 
 Version sources and upgrade policy: [stack.md](stack.md).
 Design: [../design/low-level/issue-55-backend-versions-spike.md](../design/low-level/issue-55-backend-versions-spike.md).
+
+## Spring Boot 4.2.x (2026-12-19)
+
+**Status: Owner decision, 2026-12-19,** answering a question while starting E03-01 (#55).
+
+- **The backend starts on Spring Boot 4.2.x.** Also offered: staying on 4.1.x and upgrading later.
+
+The September entry said to move to 4.2 once its first patch release was out.
+4.2.1 is out, and no backend code existed yet, so starting on 4.2 avoids an upgrade straight after the first code is written.
+Java 25 LTS and PostgreSQL 18 do not change.
+PostgreSQL 19 was released on 19 November 2026, but the owner's rule for it also asks for AWS RDS support and a passing restore drill on staging, and there is no staging yet.
 
 ---
 
@@ -121,10 +149,27 @@ The rules proposed to make this real are in [../design/high-level/service-bounda
 
 ## Service dependencies point one way (2026-09-13)
 
-**Status: Proposed** (by Claude, while drafting the backend skills).
+**Status: Owner decision, confirmed 2026-12-19** while starting E03-02 (#56). Was Proposed from 2026-09-13 (by Claude, while drafting the backend skills).
+Also offered: discussing the table service by service first.
 A fixed table of which service may depend on which: notification and audit depend on no other service, order orchestrates, payment never calls order.
 It avoids module loops that Maven refuses to build and that would stop services moving to their own servers.
 Rule 7 in [../design/high-level/service-boundaries.md](../design/high-level/service-boundaries.md).
+
+## The backend modules (2026-12-19)
+
+**Status: Owner decision, 2026-12-19, answering questions while starting E03-02 (#56).**
+
+- **Thirteen services, with these names:** identity, catalog, media, inventory, cart, order, payment, invoice, shipping, promotion, review, notification, audit. Also offered: eleven, with media inside catalog and promotion inside order.
+- **All of them are created now as empty modules.** Also offered: creating only the first few and adding the rest with their first feature.
+
+**Delegated choices, 2026-12-19, for the same ticket:**
+
+- **Adding a type to `shared-kernel` needs a dated entry in this file**, because all thirteen services depend on it.
+- **`shared-kernel` starts with exactly these types:** `Money`, the ids `UserId`, `SkuId` and `OrderId`, `ErrorCode`, `ErrorCategory` and `ServiceException`.
+An id goes in `shared-kernel` only when a service needs it but is not allowed to depend on the id's owner. Every other id lives in its owner's `api` package.
+- **`Money` is never negative.** A refund or a discount is a positive amount with its own name, which matches the data model.
+
+Design: [../design/low-level/issue-56-maven-module-skeleton.md](../design/low-level/issue-56-maven-module-skeleton.md).
 
 ---
 
@@ -474,6 +519,8 @@ Claude prepares the steps and verifies with read-only checks. No secret value, k
 Design: [../design/low-level/issue-44-retire-first-version-credentials.md](../design/low-level/issue-44-retire-first-version-credentials.md).
 
 ## Backend libraries on Spring Boot 4.1 (2026-09-27)
+
+**Revised 2026-12-19:** the same answers now apply to Spring Boot 4.2. See "Spring Boot 4.2.x".
 
 **Status: Owner decision, 2026-09-27, answering the remaining questions while planning E03-01 (#55).**
 

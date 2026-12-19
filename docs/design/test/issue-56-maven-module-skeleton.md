@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: DRAFT (2026-09-29)**
+**Status: DRAFT (2026-09-29, revised 2026-12-19)**
 Ticket: #56 (E03-02).
 Design: [../low-level/issue-56-maven-module-skeleton.md](../low-level/issue-56-maven-module-skeleton.md)
 
@@ -59,9 +59,9 @@ D2.3 and D2.4 are the honest part of this plan: two of the four boundary breaks 
 |---|---|---|---|
 | S4.1 | `Money` holds a `long` count of paise | Arithmetic stays exact | |
 | S4.2 | `Money` refuses a fractional value | Rejected at construction, not rounded silently. Rounding is how money quietly goes missing | A whole number of paise is accepted |
-| S4.3 | `Money` refuses a negative amount where the design says it must, and allows it where a refund needs it | Whichever the design fixes, stated once and tested both ways | |
+| S4.3 | `Money` refuses a negative amount, including a subtraction that would go below zero | Rejected with a message naming the amount | Zero is accepted, and subtracting an equal amount gives zero |
 | S4.4 | A typed id cannot be passed where another typed id is expected | It does not compile. Proven by a commented-out line in the test with a note, since a compile failure cannot be asserted at runtime | |
-| S4.5 | The public types in shared-kernel | Exactly the four the design lists: `Money`, typed ids, `ErrorCode`, `ServiceException`. A test lists the public types and fails on any extra | Adding a fifth public type fails the test |
+| S4.5 | The public types in shared-kernel | Exactly the seven the design lists: `Money`, `UserId`, `SkuId`, `OrderId`, `ErrorCode`, `ErrorCategory`, `ServiceException`. A test lists the public types and fails on any extra | Adding an eighth public type fails the test |
 
 S4.5 is what makes question 4 real. Without it, "shared-kernel stays tiny" is an intention rather than a rule.
 

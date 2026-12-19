@@ -1,8 +1,8 @@
-# Test plan: E03-01 Confirm the database and versions, and spike library compatibility with Spring Boot 4.1
+# Test plan: E03-01 Confirm the database and versions, and spike library compatibility with Spring Boot 4.2
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: DRAFT (2026-09-27)**
+**Status: DRAFT (2026-09-27, revised 2026-12-19 to test Spring Boot 4.2)**
 Ticket: #55 (E03-01).
 Design: [../low-level/issue-55-backend-versions-spike.md](../low-level/issue-55-backend-versions-spike.md)
 
@@ -19,7 +19,7 @@ Terms such as spike, BOM, unmanaged library, Jackson 3, Testcontainers and UUIDv
 
 ## How these run
 
-- All of them run inside the throwaway Maven project at `spike/boot41-compat/`, which is git-ignored and never merged.
+- All of them run inside the throwaway Maven project at `spike/boot42-compat/`, which is git-ignored and never merged.
 - They run against **PostgreSQL 18 in Testcontainers**, not a substitute, so Docker must be running.
 - They run on the Java and Spring Boot versions the owner confirms in question 2 and question 3. If those answers change, the whole checklist is re-run; results from an unconfirmed version are not recorded.
 - The result of each row is recorded as pass or fail with the version tested and the date, in `docs/platform/stack.md`.
@@ -92,7 +92,7 @@ L2.1, L2.3, L2.5, L2.6 and L2.7 belong to their own later tickets (E03-12, E03-0
 ## What is deliberately not covered, and why
 
 - **Performance of any library.** Not a day-one question, and a spike is the wrong instrument.
-- **Whether the libraries are the right choices.** That was settled in stack.md. This ticket asks only whether they work on Boot 4.1.
+- **Whether the libraries are the right choices.** That was settled in stack.md. This ticket asks only whether they work on Boot 4.2.
 - **Anything in `api/`.** No product code exists yet, by design.
 - **Windows or Linux developer machines.** The spike runs on the one machine that exists. A note goes in stack.md if that ever stops being true.
-- **The upgrade path from Boot 4.1 to 4.2.** There is no 4.2 to test against.
+- **The upgrade path from Boot 4.1 to 4.2.** Nothing was built on 4.1, so there is nothing to upgrade.

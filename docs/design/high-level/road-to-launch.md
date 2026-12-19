@@ -63,7 +63,7 @@ Progress is recorded in the "Status" column of each phase, dated.
 
 ## Phase 2: walking skeleton
 
-1. **Backend foundation (`api/`).** A one-day spike confirms library versions on Spring Boot 4.1. Then: Maven modules per service with `api` and `internal` packages, shared-kernel and app modules, validated configuration, Flyway with one schema per service and two database roles, Problem Details errors, session cookie security, CSRF, rate limits, JSON logs with request ids, health and readiness, the committed OpenAPI document with a drift test, Testcontainers, boundary and contract tests.
+1. **Backend foundation (`api/`).** A one-day spike confirms library versions on Spring Boot 4.2. Then: Maven modules per service with `api` and `internal` packages, shared-kernel and app modules, validated configuration, Flyway with one schema per service and two database roles, Problem Details errors, session cookie security, CSRF, rate limits, JSON logs with request ids, health and readiness, the committed OpenAPI document with a drift test, Testcontainers, boundary and contract tests.
 2. **Frontend foundation (`web/`).** Next.js App Router with strict TypeScript, pnpm, Tailwind v4 carrying the existing tokens, the generated API client, route groups for store, auth, account, legal and admin, loading and error screens, sitemap and robots, content security policy.
 3. **Local stack and CI.** Docker Compose with Caddy, api, web, PostgreSQL, a fake inbox, an S3 mock, a Razorpay stub and a mock Google sign-in; `make up`, `make ci` and friends; GitHub Actions, CodeQL and Dependabot.
 
@@ -124,7 +124,7 @@ Phone OTP after DLT registration, a Shiprocket adapter, a dedicated search engin
 - **Razorpay's website review** needs products, rupee prices and the policy pages on the registered domain.
 - **Google sign-in branding verification** takes days to weeks.
 - **DLT registration** takes weeks, which is why phone OTP comes after launch.
-- **Library support for Spring Boot 4.1** is confirmed in the Phase 2 spike.
+- **Library support for Spring Boot 4.2** is confirmed in the Phase 2 spike.
 - **Docker must be running** for integration tests and `make ci`.
 - **One server per environment is a single point of failure,** accepted and mitigated by automatic recovery and a rebuild in under 30 minutes.
 

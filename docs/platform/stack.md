@@ -2,10 +2,10 @@
 
 Parent: [platform/](README.md) | Index: [docs/](../README.md)
 
-**Status: PROPOSED (2026-09-13), with the backend platform versions confirmed on 2026-09-27.** Written from the plan the owner approved on 2026-09-13. Owner decisions are marked in [decisions.md](decisions.md); everything else here is confirmed or changed in its GitHub ticket before anything is built on it.
+**Status: PROPOSED (2026-09-13), with the backend platform versions confirmed on 2026-09-27 and Spring Boot moved to 4.2 on 2026-12-19.** Written from the plan the owner approved on 2026-09-13. Owner decisions are marked in [decisions.md](decisions.md); everything else here is confirmed or changed in its GitHub ticket before anything is built on it.
 Versions were checked against official release information on 2026-09-13 and again on 2026-09-27.
 The owner decided on Spring Boot, Next.js with TypeScript, AWS Mumbai and the latest versions.
-**PostgreSQL as the database, Java 25 LTS, Spring Boot 4.1.x and PostgreSQL 18 are owner decisions as of 2026-09-27** (decisions.md, "Database: PostgreSQL" and "Which \"latest\"").
+**PostgreSQL as the database, Java 25 LTS and PostgreSQL 18 are owner decisions as of 2026-09-27, and Spring Boot 4.2.x as of 2026-12-19** (decisions.md, "Database: PostgreSQL", "Which \"latest\"" and "Spring Boot 4.2.x").
 The individual library versions below are still proposals until the E03-01 spike (#55) confirms them.
 
 ## Backend
@@ -13,7 +13,7 @@ The individual library versions below are still proposals until the E03-01 spike
 | Piece | Choice | Version | Why |
 |---|---|---|---|
 | Language | Java | **25 LTS** | The newest long-term support (LTS) release. Java 26 (March 2026) and 27 (due 15 September 2026) are short-term releases that stop getting security fixes after six months. The next LTS is Java 29, expected September 2027. |
-| Framework | Spring Boot | **4.1.x** (4.1.1 released 21 August 2026) | The current supported line, with Spring Framework 7 and Spring Security 7. Transactions, security and data access are mature and well documented. Move to 4.2 when it is released. |
+| Framework | Spring Boot | **4.2.x** (4.2.1 was current on 2026-12-19) | The current supported line, with Spring Framework 7.1 and Spring Security 7.2. Transactions, security and data access are mature and well documented. |
 | Build | Maven | 3.9.x with the Maven wrapper | Boring and readable, and it refuses circular dependencies between modules, which enforces service independence. |
 | Web layer | Spring Web MVC | from Boot | Plain request-per-thread code is easier to read and debug than reactive code, and Java's virtual threads handle concurrency. |
 | Data access | Spring Data JPA with Hibernate | from Boot | Standard, with `ddl-auto=validate` so the database schema is owned by migrations, not by Hibernate. |
@@ -25,7 +25,7 @@ The individual library versions below are still proposals until the E03-01 spike
 | PDF invoices | Thymeleaf templates with OpenHTMLtoPDF | confirmed in the Phase 2 spike | HTML templates an accountant can review, rendered to PDF on the server. |
 | Tests | JUnit 5, Testcontainers, AssertJ | from Boot | Integration tests run against a real PostgreSQL in a container. |
 
-**Phase 2 starts with a one-day spike** to confirm the exact versions of springdoc, Spring Modulith, ShedLock, Bucket4j, OpenHTMLtoPDF and Testcontainers that work with Spring Boot 4.1 and Jackson 3.
+**Phase 2 starts with a one-day spike** to confirm the exact versions of springdoc, Spring Modulith, ShedLock, Bucket4j, OpenHTMLtoPDF and Testcontainers that work with Spring Boot 4.2 and Jackson 3.
 The confirmed versions get recorded here and in [decisions.md](decisions.md).
 A desk check on 2026-09-27 found eight of the nine ready and one not: the third-party Bucket4j Spring Boot starter has no Spring Boot 4.1 release, so **rate limiting uses Bucket4j's core library behind a filter this project writes** (owner decision, 2026-09-27).
 That check also found three Maven coordinates that have moved house and would otherwise pull a jar last released in 2021 or 2024.
@@ -35,7 +35,7 @@ Both are written up in [the E03-01 design](../design/low-level/issue-55-backend-
 
 | Piece | Choice | Version | Why |
 |---|---|---|---|
-| Database | PostgreSQL | **18** | The newest stable major version, supported on AWS RDS. PostgreSQL 19 is in beta as of 2026-09-13; move to it once it is released and available on RDS. PostgreSQL 18 also generates UUIDv7 ids natively. |
+| Database | PostgreSQL | **18** | The newest stable major version, supported on AWS RDS. PostgreSQL 19 was released on 2026-11-19; move to it once RDS supports it and a restore drill passes on staging. PostgreSQL 18 also generates UUIDv7 ids natively. |
 | Hosting | AWS RDS | PostgreSQL 18 | Managed backups, point-in-time restore and patching. |
 | Extensions | `citext`, `pg_trgm` | bundled | Case-insensitive emails; fuzzy product search. |
 

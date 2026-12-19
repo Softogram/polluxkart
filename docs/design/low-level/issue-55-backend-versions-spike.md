@@ -1,11 +1,30 @@
-# E03-01 Confirm the database and versions, and spike library compatibility with Spring Boot 4.1
+# E03-01 Confirm the database and versions, and spike library compatibility with Spring Boot 4.2
 
 Parent: [low-level/](README.md) | Index: [docs/](../../README.md)
 
-**Status: DRAFT (2026-09-27)**
+**Status: DRAFT (2026-09-27, revised 2026-12-19)**
 Ticket: #55 (E03-01), part of epic #13.
 Test plan: [../test/issue-55-backend-versions-spike.md](../test/issue-55-backend-versions-spike.md)
 Depends on: nothing. This is the first backend ticket, and the other eleven tickets in E03 rest on its answers.
+
+## Revised 2026-12-19: the spike targets Spring Boot 4.2
+
+The owner chose Spring Boot 4.2.x on 2026-12-19 ([decisions.md](../../platform/decisions.md), "Spring Boot 4.2.x"), because 4.2.1 is out and nothing had been built on 4.1.
+**Where the rest of this document says 4.1, read 4.2.** The September text is kept as the record of how the choice was reached.
+
+The desk check was repeated on 2026-12-19 from the published build files:
+
+| Library | Version to test | What its build file says |
+|---|---|---|
+| Spring Boot | 4.2.1 | Manages Spring Framework 7.1.1, Jackson 3.1.9, Flyway 12.11.0, Testcontainers 2.0.5, JUnit 6.1.3 and Thymeleaf 3.1.7 |
+| Spring Modulith | 2.2.0 | Built against Boot 4.2.0. This replaces the September advice to stay on 2.1.x |
+| springdoc-openapi | 3.3.0 | Built against Boot 4.2.0 |
+| ShedLock | 7.12.0 | Built against Boot 4.2.0 |
+| ArchUnit | 1.5.1 | No Spring dependency |
+| Bucket4j core (`bucket4j_jdk17-core`) | 8.23.0 | No Spring dependency |
+| OpenHTMLtoPDF (`io.github.openhtmltopdf`) | 1.2.9 | No Spring dependency |
+
+The spike project is `spike/boot42-compat/`, git-ignored and never merged.
 
 ## Words used below
 
@@ -108,7 +127,7 @@ Nothing in part 2 starts before these are answered, because the spike has to be 
 
 ### Part 2: the spike
 
-A throwaway Maven project at `spike/boot41-compat/`, **git-ignored and never merged**, built on the confirmed versions.
+A throwaway Maven project at `spike/boot42-compat/`, **git-ignored and never merged**, built on the confirmed versions.
 It is deleted when the ticket closes; what survives is the version table and this document's results section.
 `spike/` is added to `.gitignore` by the implementation pull request, because a planning pull request may change Markdown files only.
 
@@ -172,6 +191,8 @@ The four options, with what each costs:
 - **Performance.** Whether a library is fast enough is not a day-one question.
 
 ## Open questions for the owner
+
+**All six were answered on 2026-09-27, and question 3 again on 2026-12-19** ([decisions.md](../../platform/decisions.md)). They are kept as the record of what was asked.
 
 These are the ticket's questions, restated with what is true on 2026-09-27 so the choice is informed.
 

@@ -2,7 +2,7 @@
 
 Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 
-**Status: the shape is an owner decision (2026-09-13): independent services in one codebase, run together at launch, replaceable by gRPC later. The rules below are PROPOSED and confirmed in their tickets.**
+**Status: the shape is an owner decision (2026-09-13): independent services in one codebase, run together at launch, replaceable by gRPC later. The thirteen services and Rule 7 are owner decisions (2026-12-19). The other rules below are PROPOSED and confirmed in their tickets.**
 
 ## What was already decided before this document
 
@@ -90,7 +90,7 @@ That test is what proves the gRPC swap will work.
 - The frontend talks to the backend only over REST; gRPC is only for service-to-service calls after extraction.
 - When a service moves to its own server, Caddy routes that service's paths to it.
 
-## Rule 7: dependencies point one way (decided 2026-09-13)
+## Rule 7: dependencies point one way (proposed 2026-09-13, confirmed by the owner 2026-12-19)
 
 Maven refuses a loop between modules, so the direction of every dependency is decided up front.
 "Depends on" means the service may call that service's interface or listen to its events.
