@@ -27,5 +27,24 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Start the shop and ask it as a browser would
+      - name: Install the pnpm that web/package.json names, which brings Node.js
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+
+      - name: Install what the browsers need from Linux
+        working-directory: web
+        run: pnpm install --frozen-lockfile && pnpm exec playwright install-deps chromium webkit
+
+      - name: Start the shop and use it in real browsers
         run: make ci-e2e
+
+      # Anybody can download these. The shop of this test has made-up data only.
+      - name: Keep the steps of every test that failed
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failed-browser-tests
+          path: web/test-results/
+          if-no-files-found: ignore
+          retention-days: 14

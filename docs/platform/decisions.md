@@ -478,6 +478,18 @@ Design: [../design/low-level/issue-80-make-targets.md](../design/low-level/issue
 When the hosted checks run is decided already: at a release, and by hand (owner decision, 2026-09-16).
 Design: [../design/low-level/issue-81-ci-api-and-web.md](../design/low-level/issue-81-ci-api-and-web.md).
 
+## The shop in real browsers (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E05-06 (#82).**
+
+- **Three visitors:** an Android phone (360 pixels wide) and a laptop (1366 pixels) in the engine of Chrome and Edge, and an iPhone in the engine of Safari. Not Firefox, because every browser makes each test run longer.
+- **Accessibility:** everything that the checker axe finds fails, and not only what it calls serious. This includes the rules of WCAG 2 AA, the usual standard. Only the faint colours that #48 asks the owner about are let through.
+- **Speed, measured as a phone on a slow connection:** a score of at least 90, the full 100 for search engines, the main content within 2.5 seconds, 200 milliseconds without reaction and a jump of 0.1 at most. Raising one needs the owner's dated decision.
+- **The tests live in `web/e2e/`** and not in a folder of their own, so they share the website's types, rules and libraries.
+- **The steps of a failed test** are kept for 14 days on GitHub. Anybody can see them there, and they show made-up data only.
+
+Design: [../design/low-level/issue-82-playwright-axe-lighthouse-harness.md](../design/low-level/issue-82-playwright-axe-lighthouse-harness.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

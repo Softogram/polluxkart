@@ -19,6 +19,7 @@ import urllib.request
 from pathlib import Path
 
 COMPOSE_FILE = Path(__file__).with_name("compose.yml")
+WEBSITE = Path(__file__).resolve().parents[2] / "web"
 LIMIT = 40
 
 
@@ -121,6 +122,15 @@ class StackTest(unittest.TestCase):
         for service in ("api", "web"):
             with self.subTest(service):
                 self.assertNotIn(self.inside(service, "id", "-u").stdout.strip(), ("", "0"))
+
+    def test_shoppers_can_use_it_in_a_real_browser(self) -> None:
+        environment = {**self.environment, "POLLUXKART_SHOP": self.shop}
+        for command in ("install --frozen-lockfile --prefer-offline", "browsers", "e2e"):
+            # pnpm takes its own version from the folder that it is started in.
+            done = subprocess.run(
+                ["pnpm", *command.split()], cwd=WEBSITE, env=environment, stdin=subprocess.DEVNULL
+            )
+            self.assertEqual(done.returncode, 0, "pnpm %s failed, see above" % command)
 
     def test_a_visitor_cannot_claim_another_address(self) -> None:
         # Somebody who could would lock others out, and never be locked out. The API counts per address,

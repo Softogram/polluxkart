@@ -62,7 +62,7 @@ The verified test run is `make ci` passing locally, pasted in that pull request.
 | Queries, constraints, controllers, authorization, concurrency, webhooks | `api/app/src/test/java/com/polluxkart/<service>/...` | `@IntegrationTest`: the whole program and Testcontainers PostgreSQL 18 | yes |
 | Whole-app guards: migrations from empty, admin sweep, module boundaries, API round trip, spec drift | `api/app/src/test/java/...` | Spring Boot test, Spring Modulith, ArchUnit | yes |
 | Components, hooks, API error mapping | `web/src/**/*.test.ts(x)`, next to the code | Vitest, Testing Library, `standInApi()` | no |
-| Shopper and admin journeys, accessibility, performance budgets | `e2e/` | Playwright, axe, Lighthouse CI | yes |
+| Shopper and admin journeys, accessibility, performance budgets | `web/e2e/` | Playwright, axe, Lighthouse | yes |
 
 Tests that need the database live in `app`, because only `app` can start the whole program the way a server does.
 They are ordinary `*Test.java` classes and run in `./mvnw -B verify` with the rest. Mark the class `@IntegrationTest`.
@@ -172,18 +172,22 @@ Its answers have the types of the real API: a missing or invented field fails `p
 
 - They run against the stack in `infra/compose/`: Caddy, api, web and PostgreSQL today. Mailpit (a fake inbox), an S3 mock, a Razorpay stub and a mock Google sign-in server join it with their features.
 - `infra/compose/test_stack.py` tests the stack itself: closed addresses, passwords, and what a visitor may claim. A new rule of the front door gets its test there.
-- Every journey runs at a mobile size and a desktop size.
+- Every test runs as an Android phone and a laptop in Chromium, and as an iPhone in WebKit, the engine of Safari. `web/playwright.config.ts` says so, and no test has to.
+- **Import `test` from `web/e2e/shop.ts`, never from Playwright.** It looks at the page when the test ends: axe, targets below 44 pixels, a page that is too wide, and every error in the browser, also what the Content Security Policy stopped.
+  It sees the last page only. A test that goes through several calls `look()` on each of them.
+- An error that belongs to the test, such as the 404 of a missing page, is named with `test.use({ expectedErrors: [...] })`.
+- A page that shoppers find through a search engine joins the list in `web/e2e/speed.spec.ts`.
 - **`retries: 0`, because a flaky test is a bug in the test or the app.**
   Find the cause and fix it; never add retries, `waitForTimeout` or a longer timeout to hide it.
 - Use assertions that wait for a condition (`await expect(locator).toBeVisible()`), never fixed sleeps.
-- **axe, an automated accessibility checker, runs on every page visited with zero violations of impact serious or critical.**
+- **axe, an automated accessibility checker, must find nothing at all,** whatever it calls the impact. Only the colour pairs of #48 are let through, from the list in `web/tests/colours.ts`.
 - Required journeys: cash on delivery checkout, stubbed Razorpay payment, keyboard-only checkout, guest cart merge on login, admin ships an order, invoice download, password reset read from Mailpit, Google sign-in through the mock.
 - Each test creates its own user and data through the app, and nothing depends on data another test left behind.
 - `make up` gives each worktree its own name and ports, so two agents' stacks never share containers or databases. Read the address that it prints.
 
-### Lighthouse CI budgets (mobile)
+### Lighthouse budgets (mobile)
 
-Performance at least 90, SEO 100, LCP (Largest Contentful Paint: when the biggest element appears) at most 2.5 s, CLS (Cumulative Layout Shift: how much the page jumps while loading) at most 0.1, storefront first-load JavaScript at most 180 KB gzip.
+Performance at least 90, SEO 100, LCP (Largest Contentful Paint: when the biggest element appears) at most 2.5 s, CLS (Cumulative Layout Shift: how much the page jumps while loading) at most 0.1, TBT (Total Blocking Time: how long the page does not react) at most 200 ms, storefront first-load JavaScript at most 180 KB gzip.
 A missed budget is a failing test.
 Raising a budget is an owner decision, dated in `docs/platform/decisions.md`.
 
@@ -232,11 +236,12 @@ make ci-docs     # docs checks only (the docs workflow)
 make ci-tooling  # tooling checks only (the tooling-tests workflow)
 make up          # the whole shop in containers; make down stops it
 make ci-api      # the backend: ./mvnw -B verify, and known holes in its libraries
-make ci-e2e      # the whole shop in containers, asked as a browser would
+make ci-e2e      # the whole shop in containers, used in real browsers
 make ci-web      # the website: ESLint, Prettier, types, tests on the built website, sizes, vulnerabilities
 ```
 
-Playwright, axe and Lighthouse CI join `make ci-e2e` with E05-06 (#82).
+While you write a browser test, run it against your own shop: `POLLUXKART_SHOP=<the address that make up prints> pnpm e2e` in `web/`, after `pnpm browsers` once.
+Install browsers only that way. Playwright's own command also deletes the browsers of other projects on the computer.
 
 The `.githooks/pre-push` hook runs `make ci` when the branch has an open pull request.
 It refuses a dirty folder so the checks match what is pushed, and it refuses a direct push to `development` or `main`.
@@ -266,6 +271,6 @@ A plan with only happy paths is not finished.
 - [ ] Cross-service steps have a "this step succeeds, the next fails" test.
 - [ ] OpenAPI spec and TypeScript types are regenerated, not hand-edited, and records with their own rules have a sample in `ContractSamples`.
 - [ ] Frontend fixtures are typed from the generated schema, app code has no mock data, and all four list states are tested.
-- [ ] E2E runs at mobile and desktop sizes with `retries: 0` and zero serious or critical axe violations.
+- [ ] A browser test covers each new page, imports `test` from `web/e2e/shop.ts`, and calls `look()` on every page on its way.
 - [ ] Unrelated lint errors, failures or flakes you saw are fixed or filed.
 - [ ] The test plan in `docs/design/test/` exists and is linked from that folder's README.

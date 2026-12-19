@@ -57,6 +57,25 @@ describe('NoMatches', () => {
   })
 })
 
+describe('the heading', () => {
+  const failed = (isPage?: boolean) =>
+    render(
+      <Failed reference={null} isPage={isPage}>
+        We could not load your orders.
+      </Failed>,
+    )
+
+  it('is the one of the page when there is nothing else on it', () => {
+    failed(true)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('That did not work')
+  })
+
+  it('stands below the one of the page otherwise', () => {
+    failed()
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('That did not work')
+  })
+})
+
 describe('Failed', () => {
   it('says what happened, with a reference for support', () => {
     render(<Failed reference="request-1">We could not load your orders.</Failed>)

@@ -1,0 +1,28 @@
+import { defineConfig, devices } from '@playwright/test'
+
+/** The whole shop in real browsers. `make ci-e2e` starts it, or use your own shop of `make up`. */
+export default defineConfig({
+  testDir: 'e2e',
+  forbidOnly: true,
+  // A test that passes only sometimes is a mistake in the test or in the shop. Repair it.
+  retries: 0,
+  // One browser at a time: it keeps a laptop cool, and the measurements of speed honest.
+  workers: 1,
+  reporter: 'list',
+  use: {
+    baseURL: process.env.POLLUXKART_SHOP ?? 'http://localhost:8000',
+    // Every step of a test that failed, with pictures. The output says how to open it.
+    trace: 'retain-on-failure',
+  },
+  projects: [
+    { name: 'phone', use: devices['Galaxy S24'], testIgnore: 'speed.spec.ts' },
+    { name: 'iphone', use: devices['iPhone 15'], testIgnore: 'speed.spec.ts' },
+    {
+      name: 'laptop',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } },
+      testIgnore: 'speed.spec.ts',
+    },
+    // Lighthouse brings its own phone.
+    { name: 'speed', testMatch: 'speed.spec.ts' },
+  ],
+})

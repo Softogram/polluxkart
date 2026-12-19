@@ -84,6 +84,17 @@ describe('a test', () => {
   })
 })
 
+describe('a test in a browser', () => {
+  it.each([
+    ["test.skip('a', () => {})", 'looks like one that passed'],
+    ["test.fixme('a', () => {})", 'looks like one that passed'],
+    ["test.describe.only('a', () => {})", 'looks like one that passed'],
+    ['await page.waitForTimeout(500)', 'Wait for what you need'],
+  ])('is refused: %s', async (code, why) => {
+    expect(await problemsIn(code, 'e2e/pages.spec.ts')).toEqual([expect.stringContaining(why)])
+  })
+})
+
 describe('code that goes wrong without anybody noticing', () => {
   it.each([
     ['no-explicit-any', 'export const a = (b: any) => String(b)'],

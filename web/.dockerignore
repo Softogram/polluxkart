@@ -4,3 +4,6 @@ node_modules/
 next-env.d.ts
 .env*
 *.md
+e2e/
+playwright.config.ts
+test-results/

@@ -27,10 +27,10 @@ The bar a pull request has to clear, and the kinds of test that prove it.
 | Failure injection | A crash between reserving stock and saving an order leaks nothing; late payment capture after expiry is handled | Injected faults | `api/order`, `api/payment` |
 | Webhook | Replaying one event 10 times gives one transition and one email; out-of-order events converge; amount mismatch is flagged | Razorpay documented signature examples | `api/payment` |
 | Frontend component | Money formatting, URL filter state, error-code mapping, the four list states | Vitest, Testing Library, and a stand-in for the API with the types of its description | `web/src/**/*.test.tsx` |
-| End-to-end | The golden paths on the full stack at phone and desktop sizes | Playwright on Docker Compose with vendor stubs | `e2e/` |
-| Accessibility | Zero serious or critical violations on every page; keyboard-only checkout | axe in Playwright | `e2e/` |
-| Performance | Budgets below | Lighthouse CI, first-load JavaScript size check | `web/`, `e2e/` |
-| Staging nightly | Real Razorpay test mode, SES simulator, security baseline scan, load test | Playwright, OWASP ZAP, k6 | `e2e/nightly/` |
+| End-to-end | The golden paths on the full stack at phone and desktop sizes | Playwright on Docker Compose with vendor stubs | `web/e2e/` |
+| Accessibility | Nothing that axe finds on any page a test opens; targets of 44 by 44 pixels; keyboard-only checkout | axe in Playwright | `web/e2e/` |
+| Performance | Budgets below | Lighthouse, first-load JavaScript size check | `web/`, `web/e2e/` |
+| Staging nightly | Real Razorpay test mode, SES simulator, security baseline scan, load test | Playwright, OWASP ZAP, k6 | Decided with E18-08 |
 
 ## Golden paths covered end to end
 
@@ -40,7 +40,7 @@ The bar a pull request has to clear, and the kinds of test that prove it.
 - Register, verify by the emailed link, reset password, old session stops working.
 - Sign in with Google through a mock provider.
 
-## Performance budgets (mobile, Lighthouse CI)
+## Performance budgets (mobile, Lighthouse)
 
 - Home, category and product pages: Performance at least 90, SEO 100.
 - Largest Contentful Paint at most 2.5 seconds, Cumulative Layout Shift at most 0.1, Total Blocking Time at most 200 ms.
@@ -53,7 +53,7 @@ The bar a pull request has to clear, and the kinds of test that prove it.
 - `approval-gate-tests`, `agent-hook-tests`, `board-tests`, `checks-tests` and `actionlint` (`make ci-tooling`, the `tooling-tests` workflow at release).
 - `web-install`, `web-lint`, `web-types`, `web-tests` and `web-vulnerabilities` (`make ci-web`, the `web` workflow at release).
 - `api-tests` and `api-vulnerabilities` (`make ci-api`, the `api` workflow at release).
-- `shop-tests` (`make ci-e2e`, the `e2e` workflow at release), which starts the whole shop as in [infra/compose](../../infra/compose/README.md).
+- `shop-tests` (`make ci-e2e`, the `e2e` workflow at release), which starts the whole shop as in [infra/compose](../../infra/compose/README.md), and uses it in real browsers: an Android phone, an iPhone and a laptop.
 
 Docker must be running for the last three.
 
@@ -65,7 +65,7 @@ The `docs` workflow runs `make ci-docs`.
 The `tooling-tests` workflow installs the pinned actionlint and ShellCheck, runs `make doctor`, then `make ci-tooling`.
 The `web` workflow installs pnpm, then runs `make ci-web`.
 The `api` workflow installs Java and the pinned osv-scanner, then runs `make ci-api`.
-The `e2e` workflow runs `make ci-e2e`.
+The `e2e` workflow runs `make ci-e2e`, and keeps the steps of a failed browser test for 14 days.
 Those workflows run on a push to `main` and on hand dispatch, not on every pull request.
 
 ## See also (do not follow recursively)

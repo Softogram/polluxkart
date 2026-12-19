@@ -40,7 +40,7 @@ The planned stack (owner decisions and proposals are marked in [`docs/platform/d
 | `web/` | The website. See [`web/README.md`](web/README.md). |
 | `infra/compose/` | The whole shop on your own computer, with one command. See [`infra/compose/README.md`](infra/compose/README.md). |
 
-More folders (`infra/terraform/`, `e2e/`) arrive as the rebuild progresses.
+More folders, such as `infra/terraform/`, arrive as the rebuild progresses.
 
 ## How work happens
 

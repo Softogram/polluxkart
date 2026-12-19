@@ -272,10 +272,11 @@ Import them from `web/src/components/states/`, and never hand-roll them.
 - Add to cart is always visible, including on touch screens, never hover-only.
   The legacy listing hid it until mouse hover, so phone users could not add from listings.
 - Tap targets are at least 44 by 44 CSS pixels.
+- Every page has one `<main>` and one `<h1>`. A state that fills the whole page, such as `Failed` in `error.tsx`, gets `isPage`.
 - The whole checkout works with a keyboard alone, and a Playwright test proves it.
-- axe reports zero serious or critical violations on every E2E page, and `pnpm lint` refuses a clickable `<div>`, a field without a label and a picture without a text.
+- axe finds nothing on any page that a browser test opens, and `pnpm lint` refuses a clickable `<div>`, a field without a label and a picture without a text.
 
-## Performance budgets (Lighthouse CI, mobile)
+## Performance budgets (Lighthouse, mobile)
 
 - Performance at least 90, and SEO 100.
 - LCP at most 2.5 s, and CLS at most 0.1.

@@ -13,7 +13,7 @@ interface Props {
 export default function ErrorPage({ error, retry }: Props) {
   return (
     <main>
-      <Failed reference={referenceOf(error)} onRetry={retry}>
+      <Failed reference={referenceOf(error)} onRetry={retry} isPage>
         {explain(error)}
       </Failed>
     </main>
