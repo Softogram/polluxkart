@@ -179,7 +179,7 @@ class ValidateTest(unittest.TestCase):
 
     def test_release_checks_must_not_be_required(self) -> None:
         # They never run on a pull request, so it would wait for them for ever.
-        for name in ("docslint", "tooling-tests", "web"):
+        for name in ("docslint", "tooling-tests", "web", "api", "e2e"):
             with self.subTest(name):
                 files = files_copy()
                 for item in files["rulesets"]:

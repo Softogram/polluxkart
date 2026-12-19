@@ -1,0 +1,41 @@
+name: api
+
+# The backend's checks, run through make ci-api.
+#
+# Owner decision, 2026-09-16: never per PR into development. Runs on a push
+# to main (a release) and when someone starts the workflow by hand.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Java, and keep Maven's downloads for the next run
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Install the pinned osv-scanner
+        run: python3 tools/checks/install_linters.py
+
+      - name: Run the backend checks
+        run: make ci-api

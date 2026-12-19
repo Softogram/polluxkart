@@ -37,4 +37,13 @@ LINTERS = (
         "archive": "tar.gz",
         "binary": "oasdiff",
     },
+    {
+        "name": "osv-scanner",
+        "version": "2.8.0",
+        "url": "https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64",
+        "sha256": "8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494",
+        # The program itself, without an archive around it.
+        "archive": None,
+        "binary": "osv-scanner",
+    },
 )

@@ -36,10 +36,14 @@ CHECK_ORDER = [
     "web-types",
     "web-tests",
     "web-vulnerabilities",
+    "api-tests",
+    "api-vulnerabilities",
+    "shop-tests",
 ]
 DOCS_CHECKS = CHECK_ORDER[:2]
 TOOLING_CHECKS = CHECK_ORDER[2:13]
-WEB_CHECKS = CHECK_ORDER[13:]
+WEB_CHECKS = CHECK_ORDER[13:18]
+API_CHECKS = CHECK_ORDER[18:20]
 
 
 def _host_env() -> dict:
@@ -67,6 +71,19 @@ def _copy_repo(dest: Path) -> None:
         target = dest / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, target)
+    # Building the backend and starting the shop takes minutes, and the tests of
+    # the hooks and the secret scan many seconds. These tests run make ci many
+    # times, so in the copies a stand-in says that everything went well.
+    (dest / "api" / "mvnw").write_text(
+        '#!/bin/sh\necho "asked in $(basename "$PWD"): mvnw $*"\n'
+        "mkdir -p app/target/classes/META-INF/sbom\n"
+        "echo '{}' > app/target/classes/META-INF/sbom/application.cdx.json\n"
+    )
+    slow = ("infra/compose/test_stack.py", "tools/githooks/test_*.py", "tools/secrets/test_*.py")
+    for path in (found for pattern in slow for found in dest.glob(pattern)):
+        path.write_text(
+            "import unittest\nclass StandIn(unittest.TestCase):\n    def test(self): pass\n"
+        )
     subprocess.check_call(["git", "init", "-q"], cwd=str(dest), env=host)
     subprocess.check_call(["git", "add", "-A"], cwd=str(dest), env=host)
     # The secret scan needs a starting point for the commits it must cover.
@@ -82,20 +99,20 @@ def _copy_repo(dest: Path) -> None:
     )
 
 
-def _fake_pnpm(folder: Path, script: str) -> None:
+def _fake_program(folder: Path, name: str, script: str) -> None:
     folder.mkdir(exist_ok=True)
-    pnpm = folder / "pnpm"
-    pnpm.write_text("#!/bin/sh\n" + script)
-    pnpm.chmod(pnpm.stat().st_mode | stat.S_IXUSR)
+    program = folder / name
+    program.write_text("#!/bin/sh\n" + script)
+    program.chmod(program.stat().st_mode | stat.S_IXUSR)
 
 
 def _run_make(dest: Path, *args: str, env=None, timeout=180):
     merged = _host_env()
-    # The real website checks need a minute, and these tests run make ci many
-    # times. What matters here is that pnpm is asked, and that its answer counts.
-    fake = dest.parent / "fake-pnpm"
-    if not fake.exists():
-        _fake_pnpm(fake, "exit 0\n")
+    # What matters here is that the programs are asked, and that their answer counts.
+    fake = dest.parent / "fake"
+    for name in ("pnpm", "java", "docker", "osv-scanner"):
+        if not (fake / name).exists():
+            _fake_program(fake, name, "exit 0\n")
     merged["PATH"] = str(fake) + os.pathsep + merged["PATH"]
     if env:
         merged.update(env)
@@ -297,8 +314,9 @@ class MakeEndToEndTest(unittest.TestCase):
             dest = Path(tmp) / "repo"
             dest.mkdir()
             _copy_repo(dest)
-            _fake_pnpm(
-                Path(tmp) / "fake-pnpm",
+            _fake_program(
+                Path(tmp) / "fake",
+                "pnpm",
                 'echo "asked in $(basename "$PWD"): $*"\ncase "$*" in *typecheck*) exit 3;; esac\n',
             )
             result = _run_make(dest, "ci-web")
@@ -316,6 +334,29 @@ class MakeEndToEndTest(unittest.TestCase):
                     "asked in web: audit --prod --audit-level high",
                 ],
             )
+
+    def test_e2_5_ci_api(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "repo"
+            dest.mkdir()
+            _copy_repo(dest)
+            _fake_program(Path(tmp) / "fake", "osv-scanner", "exit 127\n")
+            result = _run_make(dest, "ci-api")
+            combined = result.stdout + result.stderr
+            self.assertNotEqual(result.returncode, 0, combined)
+            self.assertIn("asked in api: mvnw -B verify", combined)
+            self.assertEqual(_summary_names(combined), API_CHECKS)
+            self.assertEqual(_failed_names(combined), ["api-vulnerabilities"])
+
+    def test_e2_6_ci_e2e(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "repo"
+            dest.mkdir()
+            _copy_repo(dest)
+            result = _run_make(dest, "ci-e2e")
+            combined = result.stdout + result.stderr
+            self.assertEqual(result.returncode, 0, combined)
+            self.assertEqual(_summary_names(combined), ["shop-tests"])
 
     def test_e2_3_ci_docs_ignores_broken_workflow(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -342,7 +383,7 @@ class MakeEndToEndTest(unittest.TestCase):
             _copy_repo(dest)
             bindir = Path(tmp) / "bin"
             bindir.mkdir()
-            self._write_fake_tools(bindir, include_later=False)
+            self._write_fake_tools(bindir)
             path = str(bindir)
             result = _run_make(dest, "doctor", env={"PATH": path})
             combined = result.stdout + result.stderr
@@ -358,7 +399,7 @@ class MakeEndToEndTest(unittest.TestCase):
             _copy_repo(dest)
             bindir = Path(tmp) / "bin"
             bindir.mkdir()
-            self._write_fake_tools(bindir, include_later=False, skip=("actionlint",))
+            self._write_fake_tools(bindir, skip=("actionlint",))
             path = str(bindir)
             result = _run_make(dest, "doctor", env={"PATH": path})
             combined = result.stdout + result.stderr
@@ -399,7 +440,7 @@ class MakeEndToEndTest(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0, combined)
             self.assertEqual(_failed_names(combined), [expected])
 
-    def _write_fake_tools(self, bindir: Path, include_later: bool, skip=()) -> None:
+    def _write_fake_tools(self, bindir: Path, skip=()) -> None:
         scripts = {
             "python3": "#!/bin/sh\nexec %s \"$@\"\n" % sys.executable,
             "make": None,
@@ -412,6 +453,9 @@ class MakeEndToEndTest(unittest.TestCase):
             "gitleaks": "#!/bin/sh\necho '8.30.1'\n",
             "oasdiff": "#!/bin/sh\necho 'oasdiff version 1.46.0'\n",
             "pnpm": "#!/bin/sh\necho '12.30.1'\n",
+            "osv-scanner": "#!/bin/sh\necho 'osv-scanner version: 2.8.0'\n",
+            "java": "#!/bin/sh\necho 'openjdk version 25.0.1'\n",
+            "docker": "#!/bin/sh\necho 'Docker version 29.0.2'\n",
         }
         real_make = shutil.which("make")
         for name, body in scripts.items():
@@ -426,9 +470,6 @@ class MakeEndToEndTest(unittest.TestCase):
                 continue
             target.write_text(body)
             target.chmod(target.stat().st_mode | stat.S_IEXEC)
-        if include_later:
-            (bindir / "java").write_text("#!/bin/sh\necho openjdk version 25.0.1\n")
-            (bindir / "java").chmod((bindir / "java").stat().st_mode | stat.S_IEXEC)
 
 
 if __name__ == "__main__":

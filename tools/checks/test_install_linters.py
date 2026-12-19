@@ -31,8 +31,11 @@ class InstallLintersTest(unittest.TestCase):
                 inner.mkdir(exist_ok=True)
                 binary = inner / Path(member).name
                 binary.write_text("#!/bin/sh\necho ok\n")
-                with tarfile.open(archive_path, mode) as archive:
-                    archive.add(str(binary), arcname=member)
+                if item["archive"] is None:
+                    archive_path.write_bytes(binary.read_bytes())
+                else:
+                    with tarfile.open(archive_path, mode) as archive:
+                        archive.add(str(binary), arcname=member)
                 data = archive_path.read_bytes()
                 blobs[item["url"]] = data
                 item_copy = dict(item)
@@ -117,7 +120,7 @@ class InstallLintersTest(unittest.TestCase):
             self.assertTrue(item["version"])
             self.assertTrue(item["url"].startswith("https://github.com/"))
             self.assertRegex(item["sha256"], r"^[0-9a-f]{64}$")
-            self.assertIn(item["archive"], ("tar.gz", "tar.xz"))
+            self.assertIn(item["archive"], ("tar.gz", "tar.xz", None))
             self.assertTrue(item["binary"])
 
     def test_i4_3_linux_arm64_exits_1(self) -> None:

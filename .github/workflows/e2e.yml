@@ -1,0 +1,31 @@
+name: e2e
+
+# The whole shop in containers, run through make ci-e2e.
+#
+# Owner decision, 2026-09-16: never per PR into development. Runs on a push
+# to main (a release) and when someone starts the workflow by hand.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Start the shop and ask it as a browser would
+        run: make ci-e2e

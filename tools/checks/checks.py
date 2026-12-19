@@ -37,11 +37,15 @@ CHECKS = (
     ("web-tests", "web", ["pnpm", "test"], ("pnpm",)),
     # Only what reaches the server or a shopper. Dependabot takes care of the tools.
     ("web-vulnerabilities", "web", ["pnpm", "audit", "--prod", "--audit-level", "high"], ("pnpm",)),
+    ("api-tests", "api", ["./mvnw", "-B", "verify"], ("java", "docker")),
+    # Reads the list of libraries that the build above writes.
+    ("api-vulnerabilities", "api", ["../tools/checks/api_vulnerabilities.py"], ("osv-scanner",)),
+    ("shop-tests", "e2e", ["-m", "unittest", "discover", "-s", "infra/compose"], ("docker",)),
 )
 
 # Where a group runs, if not in the repository's root. pnpm takes its own
 # version from the folder that it is started in, and from no other.
-FOLDERS = {"web": "web"}
+FOLDERS = {"web": "web", "api": "api"}
 
 
 class UnknownGroup(Exception):

@@ -231,15 +231,12 @@ make ci          # every check a pull request must pass
 make ci-docs     # docs checks only (the docs workflow)
 make ci-tooling  # tooling checks only (the tooling-tests workflow)
 make up          # the whole shop in containers; make down stops it
+make ci-api      # the backend: ./mvnw -B verify, and known holes in its libraries
+make ci-e2e      # the whole shop in containers, asked as a browser would
 make ci-web      # the website: ESLint, Prettier, types, tests on the built website, sizes, vulnerabilities
 ```
 
-Later, with epic E05:
-
-```
-make ci-api      # ./mvnw -B verify, Modulith verify, spec drift, osv-scanner
-make ci-e2e      # Playwright, axe, Lighthouse CI on the compose stack
-```
+Playwright, axe and Lighthouse CI join `make ci-e2e` with E05-06 (#82).
 
 The `.githooks/pre-push` hook runs `make ci` when the branch has an open pull request.
 It refuses a dirty folder so the checks match what is pushed, and it refuses a direct push to `development` or `main`.
