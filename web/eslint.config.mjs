@@ -30,7 +30,7 @@ export default defineConfig([
   {
     files: ['src/**'],
     // The logo is the one drawing with colours of its own.
-    ignores: ['src/lib/api/**', 'src/components/brand/Logo.tsx', '**/*.test.{ts,tsx}'],
+    ignores: ['src/lib/api/**', 'src/components/brand/Logo.tsx', 'src/test/**', '**/*.test.{ts,tsx}'],
     rules: {
       'no-restricted-globals': ['error', { name: 'fetch', message }],
       'no-restricted-properties': [
@@ -38,7 +38,15 @@ export default defineConfig([
         { object: 'window', property: 'fetch', message },
         { object: 'globalThis', property: 'fetch', message },
       ],
-      'no-restricted-imports': ['error', { name: 'openapi-fetch', message }],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [{ name: 'openapi-fetch', message }],
+          patterns: [
+            { group: ['@/test/*', '**/test/*'], message: 'Made-up data never reaches a shopper.' },
+          ],
+        },
+      ],
       // An address built by hand has no type, so a change in the API would go unnoticed.
       // The clients take addresses too, as the first argument of GET, POST and so on.
       'no-restricted-syntax': [
@@ -50,6 +58,19 @@ export default defineConfig([
         },
         { selector: 'TemplateElement[value.raw=/api.v1/]', message },
         ...outsideTheTheme,
+      ],
+    },
+  },
+  {
+    files: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'MemberExpression[object.name=/^(it|test|describe)$/][property.name=/^(only|skip|skipIf|runIf|todo)$/]',
+          message: 'A test that does not run looks like one that passed.',
+        },
       ],
     },
   },
