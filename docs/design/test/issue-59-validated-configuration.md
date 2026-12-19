@@ -8,17 +8,18 @@ Design: [../low-level/issue-59-validated-configuration.md](../low-level/issue-59
 
 ## How these run
 
-- `./mvnw -B verify` in `api/`. No database and no Docker.
-- `SettingsTest` starts the real program with the values in `.env.example`, handed over as environment variables, as on a server. Each test then spoils one.
+- `./mvnw -B verify` in `api/`. Since E03-06 (#60) the program needs a database to start, so Docker must be running.
+- `SettingsTest` starts the real program with its settings handed over as environment variables, as on a server. Each test then spoils one.
 
 ## Flow 1: starting
 
 | Id | Case | Expected |
 |---|---|---|
-| S1.1 | The values in `.env.example` | Starts, and each setting has its value |
-| S1.2 | Each of the four settings missing, one at a time | Does not start, and names that setting |
-| S1.3 | Each of the four set to spaces | Same |
-| S1.4 | All three database settings missing | Names all three, and points to `.env.example` |
+| S1.1 | The values in `.env.example` | All accepted |
+| S1.2 | Each of the shop's three settings missing, one at a time | Does not start, and names that setting |
+| S1.3 | Each of the three set to spaces | Same |
+| S1.4 | Both database settings missing | Names both, and points to `.env.example` |
+| S1.7 | The migrate command without its password | Does not start, and names it |
 | S1.5 | An address without `https://`, with `http://`, with a slash at the end, with a space in it | Does not start, and names the setting |
 | S1.6 | A database address in the wrong form, and one with a password in it | Same |
 

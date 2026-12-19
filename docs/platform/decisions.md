@@ -203,6 +203,17 @@ Where servers keep their secrets is not settled here. The program reads environm
 
 Design: [../design/low-level/issue-59-validated-configuration.md](../design/low-level/issue-59-validated-configuration.md).
 
+## Database changes and the two database roles (2026-12-19)
+
+**Status: Delegated choice, 2026-12-19, while building E03-06 (#60).**
+
+- **The rules in "Data rules live in the database" are followed as written:** one schema per service, money as whole paise, time with its time zone, UUIDv7 ids, and a database constraint for every rule that must always hold.
+- **Four kinds of records cannot be rewritten by the running shop:** the audit log, stock movements, order status history, and received payment messages. A payment message may still be marked as processed or failed, and what was received stays as it came. The documents had named only the first two.
+- **Database changes only go forward.** A mistake is corrected by a new change. If a release fails, the previous version runs against the already changed database, so every change must work with both.
+- **The running shop never gets the password of the role that can change tables.** Only the migrate command does, so someone who breaks into the shop cannot drop or alter tables.
+
+Design: [../design/low-level/issue-60-flyway-and-roles.md](../design/low-level/issue-60-flyway-and-roles.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

@@ -35,10 +35,11 @@ The program must refuse to start instead.
 | `SiteSettings` | `POLLUXKART_SITE_PUBLIC_URL` | Starts with `https://` and has nothing after the name. `http://localhost` is allowed too |
 | `DatabaseSettings` | `POLLUXKART_DATABASE_URL` | Starts with `jdbc:postgresql://` and holds no password |
 | | `POLLUXKART_DATABASE_APP_PASSWORD` | Present and not blank |
-| | `POLLUXKART_DATABASE_MIGRATOR_PASSWORD` | Present and not blank |
+| `MigratorSettings` | `POLLUXKART_DATABASE_MIGRATOR_PASSWORD`, and the address above | Present and not blank |
 
 The two passwords belong to the two database roles that E03-06 creates.
-Any service can add a record of its own, and it is found without being registered.
+The running shop needs only the first. Only the migrate command reads the second, since E03-06 (#60).
+Any service can add a record of its own, named by the configuration class that uses it.
 
 ### No defaults and no profiles
 
@@ -76,6 +77,7 @@ A start script could forget to.
 |---|---|
 | A variable is set but empty or only spaces | Treated as wrong, not as missing |
 | Several settings of one record are missing | All are named at once |
+| The shop starts without the migrator's password | It starts. It has no use for that password |
 | Settings of two records are missing | One record is reported per start, because Spring stops at the first |
 | A settings record without `@Validated` | Its rules would be silently skipped, so a build rule refuses it |
 | A setting is added but not listed in `.env.example` | A test fails, and also when the file lists one that no longer exists |

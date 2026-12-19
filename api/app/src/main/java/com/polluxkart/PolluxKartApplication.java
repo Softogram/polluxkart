@@ -1,18 +1,35 @@
 package com.polluxkart;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.TimeZone;
 import org.springframework.boot.SpringApplication;
+import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
 /** Starts every service together as one program. It wires them and holds no business rules. */
 @SpringBootApplication
-@ConfigurationPropertiesScan
+@EnableConfigurationProperties(SiteSettings.class)
 public class PolluxKartApplication {
 
+  /** With no command it opens the shop. With {@code migrate} it updates the database and stops. */
   public static void main(String[] args) {
     // Set here and not in a start script, so no way of starting the program can forget it.
     TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
-    SpringApplication.run(PolluxKartApplication.class, args);
+
+    List<String> command = Arrays.stream(args).filter(arg -> !arg.startsWith("--")).toList();
+    if (command.isEmpty()) {
+      SpringApplication.run(PolluxKartApplication.class, args);
+    } else if (command.equals(List.of("migrate"))) {
+      new SpringApplicationBuilder(MigrateCommand.class)
+          .web(WebApplicationType.NONE)
+          .run(args)
+          .close();
+    } else {
+      throw new IllegalArgumentException(
+          "unknown command " + command + ", the only one is migrate");
+    }
   }
 }

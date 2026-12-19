@@ -5,7 +5,7 @@ Each service is its own Maven module (a separately built part of a Java project)
 
 ## Run it
 
-You need Java 25.
+You need Java 25, and Docker running for the tests that use a real database.
 The Maven wrapper (`mvnw`) downloads the right Maven by itself.
 
 ```
@@ -13,11 +13,14 @@ The Maven wrapper (`mvnw`) downloads the right Maven by itself.
 ```
 
 To start the program, copy the example settings once, from the repository root: `cp .env.example .env`.
+You also need a PostgreSQL 18 with the two roles in it, see [ops/database](../ops/database/README.md).
 Then, in `api/`:
 
 ```
-./mvnw -B -q -DskipTests install     # needed once before the next command
-(set -a; . ../.env; ./mvnw -pl app spring-boot:run)
+./mvnw -B -q -DskipTests package
+set -a; . ../.env; set +a
+java -jar app/target/app-*.jar migrate     # create or update the tables, then stop
+java -jar app/target/app-*.jar             # open the shop
 ```
 
 It answers on http://localhost:8080.
@@ -32,10 +35,19 @@ None has a default. The program does not start when one is missing or wrong, and
 
 To add one:
 
-1. Add it to a settings record, such as `SiteSettings`, with a rule for what is valid. A password or key has the type `Secret`.
+1. Add it to a settings record, such as `SiteSettings`, with a rule for what is valid. A password or key has the type `Secret`. A new record is named in `@EnableConfigurationProperties` on the configuration class that uses it.
 2. Add it to `.env.example` with a comment, and to `app/src/test/resources/config/application.yml`.
 
 The build fails if you forget either file, or leave `@Validated` off the record.
+
+## Database changes
+
+The tables are created by numbered SQL files called migrations, which [Flyway](https://github.com/flyway/flyway) applies in order, once each.
+
+- A service's files are in its own folder, `src/main/resources/db/migration/<schema>/`, named `V<UTC date and time>__<what_it_does>.sql`.
+- A service's first migration also adds its schema to `Migrations.SCHEMAS` in `app`. Copy the grants from `app/src/test/resources/migrationfixtures/good/sample/`.
+- A migration that has been merged is never edited or undone. A mistake is corrected by a new one.
+- The version before yours must still work after your migration, because a failed release goes back to it. Remove a column only in a release after the one that stopped using it.
 
 ## What is where
 

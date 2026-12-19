@@ -7,7 +7,7 @@ description: Use whenever writing or reviewing a Flyway migration, a JPA entity,
 
 Source of truth this skill summarizes: `docs/design/high-level/data-model.md`, `docs/platform/stack.md` and `docs/platform/decisions.md`.
 If this skill and those documents disagree, the documents win - update this skill to match, do not guess.
-No backend code exists yet, so every path under `api/` below is planned.
+The foundation exists (#60): `Migrations`, `MigrateCommand` and `DatabaseConfiguration` in `api/app`. No service has tables yet, so the paths inside services below are planned.
 Service boundaries (who owns which schema) are in `polluxkart-architecture`; read that first.
 
 ## Words used here
@@ -36,10 +36,9 @@ spring:
         jdbc.time_zone: UTC
         default_batch_fetch_size: 50
         query.fail_on_pagination_over_collection_fetch: true
-  flyway:
-    enabled: false                      # Boot's single Flyway would mix every service's migrations; app wires one per schema
 ```
 
+- **Spring Boot's own Flyway support is not on the classpath**, because its single Flyway would mix every service's migrations. `Migrations` in `app` runs one per schema.
 - **Flyway owns the schema.**
   Hibernate only validates it at startup, and the app fails to boot if an entity maps a column the database lacks.
 - **`open-in-view=false`** stops Spring from keeping the database session open while JSON is rendered.
@@ -55,8 +54,10 @@ spring:
 - Start each file with a comment saying what it does and why.
 - Schema-qualify every name (`inventory.stock_reservations`), so a file cannot write to the wrong schema.
 - Each schema has its own Flyway history table inside that schema, so a service can later move to its own database with its history intact.
-- Migrations run as `pk_migrator` in a one-shot step before the new version starts (planned in `ops/deploy.sh`); the running app connects as `pk_app` and never runs DDL (statements that create or change tables).
-- In tests, migrations run from an empty database on every test run, through the same per-schema wiring (planned in `app`).
+- **A service's first migration also adds its schema to `Migrations.SCHEMAS`.** A test fails if a folder is missing from that list or sits in the wrong module.
+- Migrations run as `pk_migrator` with `java -jar app.jar migrate`, before the new version starts. The running app connects as `pk_app`, never runs DDL (statements that create or change tables), and is never given the migrator's password.
+- In tests, migrations run from an empty database on every test run, through the same `Migrations` class.
+- `citext` and `pg_trgm` are installed once, in `public`, by the `platform` migration. Elsewhere, PostgreSQL would not find the `citext` comparison and would quietly regard case.
 
 **Forward-only.**
 Never edit or delete a migration that has been merged; write a new one.
@@ -78,14 +79,15 @@ Hibernate's `validate` ignores extra columns, but fails on a mapped column that 
 
 - `pk_migrator` owns every schema and table, and is used only by the migration step and test setup.
 - `pk_app` is what the running app uses: `USAGE` on schemas and `SELECT, INSERT, UPDATE, DELETE` on tables, nothing else.
-- Append-only tables (`audit.audit_log`, `inventory.stock_movements`, and any table `data-model.md` marks append-only) give `pk_app` only `SELECT, INSERT`.
-- The roles are created once per database outside service migrations (see `docs/platform/stack.md`); each service's first migration grants `pk_app` what that schema needs.
+- Append-only tables (`audit.audit_log`, `inventory.stock_movements`, `orders.order_status_history`, and any table `data-model.md` marks append-only) give `pk_app` only `SELECT, INSERT`.
+- `payment.payment_events` is append-only except for two columns: after the `REVOKE`, `GRANT UPDATE (processed_at, error)`.
+- The roles are created once per database outside service migrations by `ops/database/create-roles.sql`; each service's first migration grants `pk_app` what that schema needs.
 
 ```sql
 -- V20260913100000__create_audit_log.sql: grants for the app role and the append-only audit log.
 -- Flyway creates the audit schema itself, owned by pk_migrator.
 GRANT USAGE ON SCHEMA audit TO pk_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE pk_migrator IN SCHEMA audit GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO pk_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA audit GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO pk_app;
 
 CREATE TABLE audit.audit_log (
     id          uuid        PRIMARY KEY DEFAULT uuidv7(),
@@ -98,7 +100,7 @@ CREATE TABLE audit.audit_log (
 REVOKE UPDATE, DELETE ON audit.audit_log FROM pk_app;   -- history cannot be rewritten by the app
 ```
 
-A test (planned) connects as `pk_app` and asserts that `UPDATE` and `DELETE` on every append-only table fail with "permission denied".
+`MigrationsTest` proves this pattern on a made-up schema. Each ticket that adds an append-only table asserts, as `pk_app`, that `UPDATE` and `DELETE` on it fail with "permission denied".
 
 ## Three shapes per aggregate
 

@@ -14,8 +14,9 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
-import java.util.Set;
 import java.util.TimeZone;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,15 +26,17 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.env.SystemEnvironmentPropertySource;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Starts the real program with the settings in {@code .env.example}, given the way a server gives them:
- * as environment variables. Each test then spoils one of them.
+ * Starts the real program with its settings given the way a server gives them: as environment variables.
+ * Each test then spoils one of them.
  */
 @ExtendWith(OutputCaptureExtension.class)
 class SettingsTest {
@@ -42,25 +45,41 @@ class SettingsTest {
 
   private final Map<String, Object> settings = new HashMap<>();
 
+  /** What the running shop gets. The password that can change tables is deliberately not part of it. */
   @BeforeEach
-  void readTheExample() throws IOException {
-    settings.putAll(example());
+  void giveTheShopWhatItNeeds() {
+    settings.put("POLLUXKART_SITE_PUBLIC_URL", "https://shop.test");
+    settings.put("POLLUXKART_DATABASE_URL", TestDatabase.shared());
+    settings.put("POLLUXKART_DATABASE_APP_PASSWORD", TestDatabase.APP_PASSWORD);
   }
 
   @Test
-  void startsWithTheExampleSettings() {
+  void startsAndWorksAsTheRoleThatCannotChangeTables() {
     try (var shop = start()) {
-      var database = shop.getBean(DatabaseSettings.class);
-
-      assertThat(shop.getBean(SiteSettings.class).publicUrl())
-          .isEqualTo(settings.get("POLLUXKART_SITE_PUBLIC_URL"));
-      assertThat(database.url()).isEqualTo(settings.get("POLLUXKART_DATABASE_URL"));
-      assertThat(database.appPassword().reveal())
-          .isEqualTo(settings.get("POLLUXKART_DATABASE_APP_PASSWORD"));
-      assertThat(database.migratorPassword().reveal())
-          .isEqualTo(settings.get("POLLUXKART_DATABASE_MIGRATOR_PASSWORD"));
-      assertThat(database.toString()).doesNotContain(database.appPassword().reveal());
+      assertThat(shop.getBean(SiteSettings.class).publicUrl()).isEqualTo("https://shop.test");
+      assertThat(
+              shop.getBean(JdbcTemplate.class).queryForObject("SELECT current_user", String.class))
+          .isEqualTo("pk_app");
     }
+  }
+
+  @Test
+  void everyExampleValueIsAccepted() throws IOException {
+    settings.putAll(example());
+
+    try (var context = start(EverySetting.class)) {
+      assertThat(context.getBean(DatabaseSettings.class).appPassword().reveal())
+          .isEqualTo(settings.get("POLLUXKART_DATABASE_APP_PASSWORD"));
+      assertThat(context.getBean(MigratorSettings.class).migratorPassword().reveal())
+          .isEqualTo(settings.get("POLLUXKART_DATABASE_MIGRATOR_PASSWORD"));
+    }
+  }
+
+  @Test
+  void theMigrateCommandNeedsItsOwnPassword(CapturedOutput output) {
+    assertThatThrownBy(() -> start(MigrateCommand.class)).isInstanceOf(Exception.class);
+
+    assertThat(output).contains("POLLUXKART_DATABASE_MIGRATOR_PASSWORD is missing");
   }
 
   @ParameterizedTest
@@ -85,7 +104,7 @@ class SettingsTest {
 
     assertRefusedNaming("POLLUXKART_DATABASE_URL", output);
     assertThat(output)
-        .contains("POLLUXKART_DATABASE_APP_PASSWORD", "POLLUXKART_DATABASE_MIGRATOR_PASSWORD")
+        .contains("POLLUXKART_DATABASE_APP_PASSWORD")
         .contains(".env.example");
   }
 
@@ -108,12 +127,11 @@ class SettingsTest {
 
   @Test
   void neverPrintsASecret(CapturedOutput output) {
-    settings.put("POLLUXKART_DATABASE_APP_PASSWORD", "hunter2");
     start().close();
-    settings.remove("POLLUXKART_DATABASE_URL");
-    assertRefusedNaming("POLLUXKART_DATABASE_URL", output);
+    settings.put("POLLUXKART_DATABASE_APP_PASSWORD", "hunter2");
+    assertThatThrownBy(this::start).isInstanceOf(Exception.class);
 
-    assertThat(output).doesNotContain("hunter2");
+    assertThat(output).contains("pk_app").doesNotContain("hunter2", TestDatabase.APP_PASSWORD);
   }
 
   @Test
@@ -133,7 +151,7 @@ class SettingsTest {
                                         + "."
                                         + setting.getName()))
                 .map(SettingsFailureAnalyzer::variableName)
-                .toList();
+                .collect(Collectors.toSet());
 
     assertThat(example().keySet()).containsExactlyInAnyOrderElementsOf(inTheProgram);
   }
@@ -143,7 +161,11 @@ class SettingsTest {
     TimeZone before = TimeZone.getDefault();
     try {
       TimeZone.setDefault(TimeZone.getTimeZone("Asia/Kolkata"));
-      PolluxKartApplication.main(new String[] {"--spring.main.web-application-type=none"});
+      PolluxKartApplication.main(
+          new String[] {
+            "--spring.main.web-application-type=none",
+            "--polluxkart.database.url=" + TestDatabase.shared()
+          });
 
       assertThat(TimeZone.getDefault().getID()).isEqualTo("UTC");
     } finally {
@@ -156,11 +178,18 @@ class SettingsTest {
     assertThat(output).contains(name);
   }
 
-  private static Set<String> names() throws IOException {
-    return example().keySet();
+  private static Stream<String> names() {
+    return Stream.of(
+        "POLLUXKART_SITE_PUBLIC_URL",
+        "POLLUXKART_DATABASE_URL",
+        "POLLUXKART_DATABASE_APP_PASSWORD");
   }
 
   private ConfigurableApplicationContext start() {
+    return start(PolluxKartApplication.class);
+  }
+
+  private ConfigurableApplicationContext start(Class<?> program) {
     var environment = new StandardEnvironment();
     environment
         .getPropertySources()
@@ -168,12 +197,19 @@ class SettingsTest {
             StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME,
             new SystemEnvironmentPropertySource(
                 StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, settings));
-    return new SpringApplicationBuilder(PolluxKartApplication.class)
+    return new SpringApplicationBuilder(program)
         .environment(environment)
         .web(WebApplicationType.NONE)
         // Only the program's own file, without the values the other tests use.
         .run("--spring.config.location=classpath:/application.yml");
   }
+
+  @EnableConfigurationProperties({
+    SiteSettings.class,
+    DatabaseSettings.class,
+    MigratorSettings.class
+  })
+  static class EverySetting {}
 
   private static Map<String, String> example() throws IOException {
     var lines = new Properties();

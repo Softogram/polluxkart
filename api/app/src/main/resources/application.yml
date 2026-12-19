@@ -1,6 +1,17 @@
 spring:
   application:
     name: polluxkart-api
+  jpa:
+    # Nothing is read from the database while a response is being written, so a forgotten query fails a test.
+    open-in-view: false
+    hibernate:
+      # Hibernate compares its classes with the tables at startup, and never changes a table.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc.time_zone: UTC
+        default_batch_fetch_size: 50
+        query.fail_on_pagination_over_collection_fetch: true
   threads:
     virtual:
       # A waiting request costs almost nothing, so plain request-per-thread code can serve many at once.

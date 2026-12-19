@@ -6,19 +6,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.polluxkart.sample.api.SampleApi;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.AbstractPlatformTransactionManager;
-import org.springframework.transaction.support.DefaultTransactionStatus;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-@SpringBootTest(classes = PolluxKartApplication.class)
+@IntegrationTest
 @Import(ServiceCallGuardTest.Setup.class)
 class ServiceCallGuardTest {
 
@@ -62,58 +58,10 @@ class ServiceCallGuardTest {
     }
   }
 
-  @EnableTransactionManagement
   static class Setup {
     @Bean
     SampleApi sampleApi() {
       return new TransactionalSample();
-    }
-
-    @Bean
-    PlatformTransactionManager transactionManager() {
-      return new TransactionsWithoutADatabase();
-    }
-  }
-
-  /** Opens and closes transactions as Spring expects, with nothing behind them. */
-  static class TransactionsWithoutADatabase extends AbstractPlatformTransactionManager {
-    private static final ThreadLocal<Boolean> OPEN = ThreadLocal.withInitial(() -> false);
-
-    @Override
-    protected Object doGetTransaction() {
-      return new Object();
-    }
-
-    @Override
-    protected boolean isExistingTransaction(Object transaction) {
-      return OPEN.get();
-    }
-
-    @Override
-    protected void doBegin(Object transaction, TransactionDefinition definition) {
-      OPEN.set(true);
-    }
-
-    @Override
-    protected Object doSuspend(Object transaction) {
-      OPEN.set(false);
-      return true;
-    }
-
-    @Override
-    protected void doResume(Object transaction, Object suspended) {
-      OPEN.set(true);
-    }
-
-    @Override
-    protected void doCommit(DefaultTransactionStatus status) {}
-
-    @Override
-    protected void doRollback(DefaultTransactionStatus status) {}
-
-    @Override
-    protected void doCleanupAfterCompletion(Object transaction) {
-      OPEN.set(false);
     }
   }
 }
