@@ -1,6 +1,7 @@
 package com.polluxkart;
 
 import java.util.List;
+import java.util.Map;
 import org.flywaydb.core.Flyway;
 
 /**
@@ -31,6 +32,8 @@ final class Migrations {
       applied +=
           Flyway.configure()
               .dataSource(url, "pk_migrator", migratorPassword)
+              // An error names the rule that a row breaks, and not the values in that row.
+              .jdbcProperties(Map.of("logServerErrorDetail", "false"))
               .schemas(schema)
               .locations("classpath:" + folder + "/" + schema)
               // Flyway skips a missing folder or a misspelled file name unless it is told not to.

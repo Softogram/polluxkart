@@ -11,6 +11,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import com.tngtech.archunit.library.GeneralCodingRules;
 import jakarta.persistence.Entity;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -117,7 +118,15 @@ enum BoundaryRule {
               .that()
               .areMetaAnnotatedWith(Controller.class)
               .should(openNoTransaction())
-              .because("a transaction belongs to the service method that makes the change"));
+              .because("a transaction belongs to the service method that makes the change")),
+
+  NOTHING_PRINTS_PAST_THE_LOGGER(
+      root ->
+          noClasses()
+              .that()
+              .resideInAPackage(root + "..")
+              .should(GeneralCodingRules.ACCESS_STANDARD_STREAMS)
+              .because("a printed line is not JSON, and carries no request id"));
 
   private final Function<String, ArchRule> rule;
 

@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -97,6 +99,23 @@ class MigrationsTest {
     assertThatThrownBy(
             () -> migrations.run(TestDatabase.createEmpty(), TestDatabase.MIGRATOR_PASSWORD))
         .isInstanceOf(FlywayException.class);
+  }
+
+  /** PostgreSQL would name the shopper whose rows are in the way, and this ends up in a log. */
+  @Test
+  void aMigrationThatFailsNamesTheRuleAndNotTheRow() {
+    var migrations = new Migrations("migrationfixtures/bad", List.of("duplicates"));
+
+    assertThatThrownBy(
+            () -> migrations.run(TestDatabase.createEmpty(), TestDatabase.MIGRATOR_PASSWORD))
+        .isInstanceOf(FlywayException.class)
+        .satisfies(
+            e -> {
+              var text = new StringWriter();
+              e.printStackTrace(new PrintWriter(text));
+              assertThat(text.toString()).contains("one_account_each");
+              Logs.assertNeverMention(text.toString(), "priya@example.com");
+            });
   }
 
   @Test

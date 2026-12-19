@@ -1,6 +1,9 @@
 spring:
   application:
     name: polluxkart-api
+  main:
+    # The logo at startup is not a log line.
+    banner-mode: "off"
   jpa:
     # Nothing is read from the database while a response is being written, so a forgotten query fails a test.
     open-in-view: false
@@ -16,3 +19,9 @@ spring:
     virtual:
       # A waiting request costs almost nothing, so plain request-per-thread code can serve many at once.
       enabled: true
+
+logging:
+  structured:
+    format:
+      # One JSON object per line, so a tool can search by field. Leave it empty to read the log yourself.
+      console: logstash

@@ -2,12 +2,9 @@ package com.polluxkart;
 
 import com.polluxkart.shared.ErrorCode;
 import com.polluxkart.shared.ServiceException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -15,17 +12,17 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
- * Turns whatever a controller throws into one kind of answer. It is also the one place that logs a
- * failure of ours, so no other code logs an exception that it throws on.
+ * Turns whatever a controller throws into one kind of answer, which also logs it. No other code logs an
+ * exception that it throws on.
  */
 @RestControllerAdvice
 class ApiExceptionHandler extends ResponseEntityExceptionHandler {
-
-  private static final Logger LOG = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
   private final ProblemResponses problems;
 
@@ -69,15 +66,15 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   }
 
   private ResponseEntity<Object> answer(ErrorCode code, Exception e, HttpHeaders headers) {
-    HttpStatus status = ProblemResponses.statusOf(code);
-    if (status.is5xxServerError()) {
-      LOG.error("failed with {}", code.code(), e);
-    } else if (e instanceof ServiceException) {
-      LOG.info("refused with {}: {}", code.code(), e.getMessage());
+    var now = (ServletRequestAttributes) RequestContextHolder.currentRequestAttributes();
+    Problem problem = problems.answer(now.getRequest(), code, FieldProblems.in(e), e);
+    if (now.getResponse().isCommitted()) {
+      // Part of the real answer is already on its way, and nothing can be put after it.
+      return null;
     }
-    return ResponseEntity.status(status)
+    return ResponseEntity.status(problem.status())
         .headers(headers)
         .contentType(MediaType.APPLICATION_PROBLEM_JSON)
-        .body(problems.of(code, FieldProblems.in(e)));
+        .body(problem);
   }
 }

@@ -13,11 +13,15 @@ class DatabaseConfiguration {
 
   @Bean
   DataSource dataSource(DatabaseSettings settings) {
-    return DataSourceBuilder.create()
-        .type(HikariDataSource.class)
-        .url(settings.url())
-        .username("pk_app")
-        .password(settings.appPassword().reveal())
-        .build();
+    var connections =
+        DataSourceBuilder.create()
+            .type(HikariDataSource.class)
+            .url(settings.url())
+            .username("pk_app")
+            .password(settings.appPassword().reveal())
+            .build();
+    // Otherwise an error repeats the row's values, such as an email that is already registered.
+    connections.addDataSourceProperty("logServerErrorDetail", "false");
+    return connections;
   }
 }

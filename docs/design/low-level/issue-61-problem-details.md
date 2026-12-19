@@ -63,7 +63,7 @@ Spring answers that with 406, and none of the listed codes fits it.
 
 A failure of ours (a status of 500 or more) is logged once, at ERROR, with its cause.
 A refusal by a service is one line at INFO.
-A mistake in a request, such as a wrong address, is not logged here.
+A mistake in a request, such as a wrong address, got its line at INFO in E03-08 (#62).
 
 ## Edge cases and failure behaviour
 
