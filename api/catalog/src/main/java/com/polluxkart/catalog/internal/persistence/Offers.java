@@ -157,7 +157,8 @@ public class Offers {
                      (array_agg(mrp_paise ORDER BY price_paise, position))[1] AS mrp_paise
                 FROM offer WHERE missed = '{}' GROUP BY product
             ), page AS (
-              SELECT card.*, product.slug, product.name, product.brand_id, product.country_of_origin,
+              SELECT card.*, product.slug, product.name, product.brand_id, product.category_id,
+                     product.country_of_origin,
                      row_number() OVER (ORDER BY <first>product.published_at DESC, product.id DESC) AS place
                 FROM card
                 JOIN catalog.products product ON product.id = card.product
@@ -165,9 +166,11 @@ public class Offers {
                        ON match.product = card.product
                ORDER BY place LIMIT :size OFFSET :skipped
             )
-            SELECT page.*, brand.name AS brand, picture.picture_id, picture.alt
+            SELECT page.*, brand.name AS brand, category.slug AS category, category.name AS category_name,
+                   picture.picture_id, picture.alt
               FROM page
               JOIN catalog.brands brand ON brand.id = page.brand_id
+              JOIN catalog.categories category ON category.id = page.category_id
               CROSS JOIN LATERAL (
                 SELECT picture_id, alt FROM catalog.product_pictures picture
                  WHERE product_id = page.product
@@ -187,6 +190,8 @@ public class Offers {
                     row.getString("slug"),
                     row.getString("name"),
                     row.getString("brand"),
+                    new ProductCard.Category(
+                        row.getString("category"), row.getString("category_name")),
                     row.getString("country_of_origin"),
                     new Price(
                         new Money(row.getLong("price_paise")), new Money(row.getLong("mrp_paise"))),

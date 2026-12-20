@@ -34,6 +34,7 @@ const card = (name: string): Card => ({
   slug: name.toLowerCase().replaceAll(' ', '-'),
   name,
   brand: 'boAt',
+  category: { slug: 'earbuds', name: 'Earbuds' },
   countryOfOrigin: 'IN',
   picture: {
     files: [{ address: 'https://media.example/a-320.jpg', width: 320, height: 240 }],

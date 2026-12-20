@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { CompareBar } from '@/components/product/CompareBar'
 import { categoriesIfAny } from '@/lib/shown-categories'
 import { ShopFooter } from './ShopFooter'
 import { ShopHeader } from './ShopHeader'
@@ -18,6 +19,7 @@ export async function ShopFrame({ children }: { children: ReactNode }) {
       <div id="content" className="grow">
         {children}
       </div>
+      <CompareBar />
       <ShopFooter categories={categories} />
     </div>
   )

@@ -9,6 +9,7 @@ export const PHONE: Card = {
   slug: 'samsung-galaxy-a56',
   name: 'Galaxy A56',
   brand: 'Samsung',
+  category: { slug: 'phones', name: 'Phones' },
   countryOfOrigin: 'IN',
   picture: {
     files: [{ address: 'https://media.polluxkart.com/a-320.jpg', width: 320, height: 240 }],

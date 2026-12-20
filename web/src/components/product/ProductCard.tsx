@@ -4,6 +4,7 @@ import type { components } from '@/lib/api/schema'
 import { countryName } from '@/lib/country'
 import { formatPaise } from '@/lib/format'
 import { pageOfProduct } from '@/lib/product-page'
+import { CompareBox } from './CompareBox'
 import { ProductPicture } from './ProductPicture'
 
 type Card = components['schemas']['ProductListCard']
@@ -53,7 +54,7 @@ interface CardProps extends Pick<GridProps, 'choices' | 'heading' | 'first'> {
 
 /** One product in a list. Every number comes from the API. */
 export function ProductCard({ product, choices, heading: Name = 'h2', first }: CardProps) {
-  const { slug, name, brand, picture, countryOfOrigin } = product
+  const { slug, name, brand, category, picture, countryOfOrigin } = product
   return (
     <article className="relative flex h-full flex-col gap-3 rounded-lg border border-border bg-card p-3 hover-lift sm:p-4">
       <ProductPicture
@@ -78,11 +79,21 @@ export function ProductCard({ product, choices, heading: Name = 'h2', first }: C
         <Price product={product} />
         <p className="text-xs text-muted-foreground">Origin: {countryName(countryOfOrigin)}</p>
       </div>
+      {/* Above the link, which fills the whole card. */}
+      <div className="relative mt-auto self-start">
+        <CompareBox slug={slug} name={name} category={category} />
+      </div>
     </article>
   )
 }
 
-function Price({ product }: { product: Card }) {
+interface PriceProps {
+  product: Card
+  /** On a coloured ground the usual grey is too faint, and the badge would not be seen. */
+  isOnColour?: boolean
+}
+
+export function Price({ product, isOnColour = false }: PriceProps) {
   const { pricePaise, severalPrices, mrpPaise, discountPercent } = product
   return (
     <div className="flex flex-wrap items-center gap-x-2">
@@ -91,11 +102,15 @@ function Price({ product }: { product: Card }) {
         {formatPaise(pricePaise)}
       </p>
       {mrpPaise > pricePaise && (
-        <p className="text-xs text-muted-foreground">
+        <p
+          className={`text-xs ${isOnColour ? 'text-secondary-foreground' : 'text-muted-foreground'}`}
+        >
           MRP <s>{formatPaise(mrpPaise)}</s>
         </p>
       )}
-      {discountPercent > 0 && <Badge kind="secondary">{discountPercent}% off</Badge>}
+      {discountPercent > 0 && (
+        <Badge kind={isOnColour ? 'outline' : 'secondary'}>{discountPercent}% off</Badge>
+      )}
     </div>
   )
 }

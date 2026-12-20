@@ -58,6 +58,8 @@ const SENTENCES: Record<ErrorCode, string> = {
     'A picture or a choice on this page does not exist any more. Please load the page again and choose once more.',
   product_was_shown:
     'Shoppers have seen this product, and an order may name it, so it stays. You can take it off sale.',
+  products_not_comparable:
+    'Only products of one category can be compared. Others have no specifications in common.',
   rate_limited: 'That was a lot in a short time. Please wait a minute and try again.',
   service_unavailable: NOT_AVAILABLE,
   session_not_found: 'This device is signed out already.',

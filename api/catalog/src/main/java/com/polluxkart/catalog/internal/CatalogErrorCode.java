@@ -4,7 +4,7 @@ import com.polluxkart.shared.ErrorCategory;
 import com.polluxkart.shared.ErrorCode;
 import java.util.Locale;
 
-/** Only admins meet these, except for a category or a brand that does not exist. */
+/** Only admins meet these, except for what does not exist and for products that do not go together. */
 public enum CatalogErrorCode implements ErrorCode {
   CATEGORY_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no such category, or no longer"),
   CATEGORY_EXISTS(ErrorCategory.ALREADY_EXISTS, "There is a category with this web address"),
@@ -34,6 +34,8 @@ public enum CatalogErrorCode implements ErrorCode {
   PRODUCT_INCOMPLETE(
       ErrorCategory.FAILED_PRECONDITION, "Something is missing that shoppers must see"),
   PRODUCT_NOT_PUBLISHED(ErrorCategory.FAILED_PRECONDITION, "Shoppers have never seen this product"),
+  PRODUCTS_NOT_COMPARABLE(
+      ErrorCategory.FAILED_PRECONDITION, "These products do not stand in the same category"),
   PRODUCT_WAS_SHOWN(
       ErrorCategory.FAILED_PRECONDITION, "Shoppers have seen this product, so it stays"),
   SKU_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no such version, or no longer"),

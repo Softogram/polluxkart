@@ -110,7 +110,7 @@ A test measures every text and background pair the site uses, and lists these fi
 
 - Grouped specifications table (display, performance, camera, battery) driven by each category's specification fields.
 - Filters by brand, price range and filterable specifications; a panel at the side on phones; all filter state in the URL.
-- Compare up to four products from one category, with differences highlighted.
+- Compare up to four products from one category, with differences highlighted (built in #115).
 - Variant chips (storage, colour) that update the URL and the images.
 - MRP struck through beside the selling price, with the discount percentage.
 - Delivery estimate for a pincode, and a cash on delivery badge when available.

@@ -33,6 +33,38 @@ public class Specs {
         .list();
   }
 
+  /** What is known about one of several products. */
+  public record Known(UUID product, SpecValue value) {}
+
+  /**
+   * With one query, however many there are. What makes versions, such as the storage, is there once for each
+   * choice that somebody can buy.
+   */
+  public List<Known> ofEach(List<UUID> products) {
+    return database
+        .sql(
+            """
+            SELECT product_id, field_id, text, number, yes_no
+              FROM catalog.product_specs WHERE product_id = ANY (cast(:products AS uuid[]))
+            UNION ALL
+            SELECT DISTINCT sku.product_id, option.field_id, option.value, cast(NULL AS numeric),
+                   cast(NULL AS boolean)
+              FROM catalog.skus sku JOIN catalog.sku_options option ON option.sku_id = sku.id
+             WHERE sku.product_id = ANY (cast(:products AS uuid[])) AND sku.is_active
+            """)
+        .param("products", products.toArray(UUID[]::new))
+        .query(
+            (row, number) ->
+                new Known(
+                    row.getObject("product_id", UUID.class),
+                    new SpecValue(
+                        row.getObject("field_id", UUID.class),
+                        row.getString("text"),
+                        row.getBigDecimal("number"),
+                        row.getObject("yes_no", Boolean.class))))
+        .list();
+  }
+
   /** In place of all that were known before. */
   public void replace(UUID product, List<SpecValue> values) {
     database

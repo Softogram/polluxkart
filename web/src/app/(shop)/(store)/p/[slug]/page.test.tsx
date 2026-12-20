@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readAgain } from '@/lib/chosen-to-compare'
 import { standInApi } from '@/test/api'
 import { GALAXY } from '@/test/product'
 import ProductPage, { generateMetadata } from './page'
@@ -57,6 +59,21 @@ describe('the page of a product', () => {
     expect(screen.getByText('₹34,999').tagName).toBe('S')
     expect(alts()).toEqual(['In black', 'The box'])
     expect(api.calls).toEqual(['GET /api/v1/products/samsung-galaxy-a56'])
+  })
+
+  // Only products of one category can be compared, and it is not the one around it.
+  it('can be chosen to be compared with others of its own category', async () => {
+    shopWith()
+    await open()
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Compare Galaxy A56' }))
+
+    expect(JSON.parse(sessionStorage.getItem('compare')!)).toMatchObject({
+      category: GALAXY.categories.at(-1),
+      products: [GALAXY.slug],
+    })
+    sessionStorage.clear()
+    readAgain()
   })
 
   it('opens with the version of its address', async () => {

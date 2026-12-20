@@ -201,6 +201,22 @@ it('says how many products there will be, asks once for several ticks, and chang
   expect(await inForm().findByRole('button', { name: 'Show one result', ...hidden })).toBeTruthy()
 })
 
+it('lets somebody choose a card to compare, without opening it', async () => {
+  show('')
+  const card = within(screen.getByRole('article'))
+  const box = card.getByRole('checkbox', { name: 'Compare Galaxy A56' })
+
+  // The link fills the whole card, and a box inside of it would open the product.
+  expect(box.closest('a')).toBeNull()
+  await userEvent.click(box)
+
+  expect(JSON.parse(sessionStorage.getItem('compare')!)).toMatchObject({
+    category: PHONE.category,
+    products: [PHONE.slug],
+  })
+  await userEvent.click(box)
+})
+
 describe('counting', () => {
   /** Longer than the form ever waits before it asks. */
   const aWhile = () => act(() => vi.advanceTimersByTimeAsync(5_000))

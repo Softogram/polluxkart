@@ -901,6 +901,22 @@ Design: [../design/low-level/issue-113-product-page.md](../design/low-level/issu
 
 Design: [../design/low-level/issue-116-product-structured-data.md](../design/low-level/issue-116-product-structured-data.md).
 
+## Comparing products (2026-12-21)
+
+**Status: Delegated choice, 2026-12-21, while building E09-11 (#115).**
+
+- **At most four products, all from one category.** More do not fit on a laptop, and a phone and a cable have no specification in common.
+- **Whole products are compared, and not their versions.** The price is that of the cheapest one, as on the cards, and a row such as "Storage" says everything that somebody can buy. Also possible: 128 GB against 256 GB of one phone, which its own page already shows. The design of 2026-09-13 had versions in the address.
+- **What is ticked is remembered as long as the tab is open,** and in the address of the comparison. Also possible: for weeks, when somebody has forgotten it.
+- **Our server never hears what somebody ticks,** until they open the comparison.
+- **A bar at the bottom of the screen shows how many are chosen, also on a phone.** It is one line high there.
+- **A fifth product, or one of another category, changes nothing,** and a sentence says why. Also possible: the oldest one makes room, which somebody would notice too late.
+- **A row that differs says so in a word and has another ground.** What nobody told us is no difference.
+- **There is no button "Only differences".** It can come when a category has many specifications.
+- **Only specifications that an admin marked for comparing are shown.**
+
+Design: [../design/low-level/issue-115-compare-products.md](../design/low-level/issue-115-compare-products.md).
+
 ## When an email bounces or is called spam (2026-12-20)
 
 **Status: Delegated choice, 2026-12-20, while building E08-02 (#102).**

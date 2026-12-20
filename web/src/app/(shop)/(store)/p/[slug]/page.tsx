@@ -1,6 +1,7 @@
 import { ChevronRight, ReceiptText, ShieldCheck } from 'lucide-react'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
+import { CompareBox } from '@/components/product/CompareBox'
 import { Description } from '@/components/product/Description'
 import { Facts } from '@/components/product/Facts'
 import { Gallery } from '@/components/product/Gallery'
@@ -78,6 +79,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
             </div>
             <Price version={version} />
             <VersionChoices product={product} version={version} />
+            <CompareBox slug={product.slug} name={name} category={product.categories.at(-1)!} />
             <Promises product={product} />
           </div>
         </div>

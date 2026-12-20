@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { choose } from '@/lib/chosen-to-compare'
 import type { ShownCategory } from '@/lib/shown-categories'
 import { standInApi } from '@/test/api'
 import { WhatWeSell } from './CategoryButtons'
@@ -45,6 +46,18 @@ it('leads from the menu to every category, and to those inside it', async () => 
   ])
   const audio = within(menu).getByText('Audio').closest('li')!
   expect(within(audio).getByText('Earbuds')).toBeTruthy()
+})
+
+it('shows between the page and the footer what is chosen to compare', async () => {
+  shopWith(SHELF)
+  await open()
+  act(() => choose({ slug: 'earbuds', name: 'Earbuds' }, ['a', 'b']))
+
+  const bar = screen.getByRole('region', { name: 'Compare' })
+
+  expect(bar.previousElementSibling!.textContent).toBe('A page')
+  expect(bar.nextElementSibling).toBe(screen.getByRole('contentinfo'))
+  act(() => choose(null, []))
 })
 
 it('leads from the footer only to pages that exist', async () => {

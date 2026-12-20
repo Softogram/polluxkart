@@ -35,6 +35,12 @@ public class Illustrate {
     products.illustrate(admin, id, version, pictures);
   }
 
+  /** The files of the pictures on these cards, by the id of the picture. */
+  public Map<UUID, List<Picture.File>> filesOf(List<ProductCard> cards) {
+    return media.picturesWith(cards.stream().map(ProductCard::picture).toList()).stream()
+        .collect(Collectors.toMap(Picture::id, Picture::files));
+  }
+
   /** By the id of the picture. */
   public Map<UUID, Picture> picturesOf(List<ProductPicture> pictures) {
     return media.picturesWith(pictures.stream().map(ProductPicture::picture).toList()).stream()

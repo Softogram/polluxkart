@@ -92,6 +92,20 @@ public class Products {
         .optional();
   }
 
+  /** Those of them that are on sale, in the order in which somebody asks for them. */
+  public List<Product> findShown(List<String> slugs) {
+    return database
+        .sql(
+            """
+            SELECT * FROM catalog.products
+             WHERE slug = ANY (cast(:slugs AS text[])) AND status = 'PUBLISHED'
+             ORDER BY array_position(cast(:slugs AS text[]), slug)
+            """)
+        .param("slugs", slugs.toArray(String[]::new))
+        .query(Products::product)
+        .list();
+  }
+
   /**
    * The row stays as it is until the end of the transaction. Whoever changes a product or anything that
    * belongs to it takes this first, so two changes always happen one after the other.

@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), the front page (#111), the pages of categories (#112) and brands (#114) with their filters, the page of a product (#113), and what search engines and WhatsApp read of it (#116). Everything else under `web/` is planned.
+Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), the front page (#111), the pages of categories (#112) and brands (#114) with their filters, the page of a product (#113), what search engines and WhatsApp read of it (#116), and the comparison (#115). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -143,7 +143,7 @@ Never make a page static or keep a finished one.
 | `/`, `/c/[slug]`, `/p/[slug]`, `/brands/[slug]` | Kept, via `catalog.ts` | Never | Yes |
 | `/c/[slug]` and `/brands/[slug]` with a filter, an order or a page | Asked every time, via `server.ts`: there is no end to such addresses (#112) | Passed on, changes nothing | Only with `page` alone |
 | `/search` | Asked every time, via `server.ts`: what people type has no end, and the API must limit each visitor (#110) | Passed on, changes nothing | `noindex, follow` |
-| `/compare` | Kept, via `catalog.ts` | Never | `noindex, follow` |
+| `/compare` | Asked every time, via `server.ts`: there is no end to such addresses (#115) | Passed on, changes nothing | `noindex` |
 | `(legal)` pages | None | Never | Yes |
 | `/cart`, `/checkout`, `/orders/.../confirmation`, `/account/*`, `(auth)` | Asked every time, via `server.ts` | Yes | `noindex` |
 | `/admin/*` | Asked every time, via `server.ts` | Yes | `noindex` plus `X-Robots-Tag` |
@@ -169,7 +169,7 @@ Never make a page static or keep a finished one.
 
 ## State that someone would want to keep lives in the URL
 
-Category filters, sort order, page number, search query, compare list and selected variant live in URL search params, not `useState`.
+Category filters, sort order, page number, search query, the products of a comparison and the selected variant live in URL search params, not `useState`.
 That makes a filtered listing shareable on WhatsApp, and it survives a reload or the back button.
 Use `useState` only for things nobody would bookmark, such as an open drawer or a half-typed pincode.
 Update the URL with `router.replace` for filter changes, so each checkbox click does not add a history entry.
@@ -228,6 +228,8 @@ The address to return to after signing in comes from the link, so anybody can wr
 **A link to a product** always comes from `pageOfProduct(slug, choices)` in `web/src/lib/product-page.ts` (#113). The choices are those of the filters, such as `colour:Blue`, so a list hands on what somebody looks for.
 
 - `versionFor(product, asked)` says which version an address means. Use it wherever a price of that address is shown, so that all say the same.
+- A page that shows a product also lets somebody choose it: `<CompareBox slug name category />` (#115), as `ProductCard` does. It stands beside a link, never inside it. A new kind of page with products joins `WITH_PRODUCTS` in `CompareBar.tsx`, or the bar is not there.
+- What is ticked lives in `web/src/lib/chosen-to-compare.ts`, and `/compare` follows its address. Write that address with `comparisonOf`.
 - `shownProduct(slug)` reads a product once for a page and its title, and answers "not found" itself.
 - A stand-in product for tests is `GALAXY` in `web/src/test/product.ts`. In a browser test, `sell()` takes several `versions` and `pictures`.
 

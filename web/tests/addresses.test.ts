@@ -45,6 +45,7 @@ const LIST = {
       slug: 'samsung-galaxy-a56',
       name: 'Galaxy A56',
       brand: 'Samsung',
+      category: { slug: 'phones', name: 'Phones' },
       countryOfOrigin: 'IN',
       picture: {
         files: [{ address: 'https://media.polluxkart.com/a-320.jpg', width: 320, height: 240 }],
@@ -100,11 +101,19 @@ const GALAXY = {
   specifications: [{ group: 'General', label: '5G', kind: 'YES_NO', unit: null, value: 'true' }],
 }
 
+const COMPARISON = {
+  products: ['Galaxy A56', 'Galaxy A17'].map((name) => ({ ...LIST.items[0], name, slug: name })),
+  specifications: [
+    { group: 'General', label: '5G', kind: 'YES_NO', unit: null, values: [['true'], []] },
+  ],
+}
+
 const ANSWERS: Record<string, object> = {
   '/api/v1/categories': { items: [{ slug: 'phones', name: 'Phones', inside: [] }] },
   '/api/v1/products?size=12': LIST,
   '/api/v1/products/samsung-galaxy-a56': GALAXY,
   '/api/v1/search?q=galaxy&page=1': { correctedTo: null, list: LIST },
+  '/api/v1/compare?product=a56&product=a17': COMPARISON,
   '/api/v1/brands': { items: [{ slug: 'samsung', name: 'Samsung' }] },
   '/api/v1/brands/samsung/products?page=1': LIST,
   '/api/v1/categories/phones/products?page=1': LIST,
@@ -254,6 +263,8 @@ describe('the addresses of the website', () => {
     ['/about', 'About PolluxKart'],
     ['/search', 'Search'],
     ['/search?q=galaxy', 'Results for “galaxy”'],
+    ['/compare', 'Nothing to compare yet'],
+    ['/compare?product=a56&product=a17', 'Compare products'],
     ['/c/phones', 'Phones'],
     ['/c/phones?brand=samsung', 'Phones'],
     ['/brands/samsung', 'Samsung'],
@@ -381,15 +392,18 @@ describe('a page for everyone', () => {
   })
 
   // There is no end to them, and they would push out what everybody needs.
-  it('keeps no answer about filters, and tells the API who asks', async () => {
-    received = []
+  it.each(['/c/phones?brand=samsung', '/compare?product=a56&product=a17'])(
+    'keeps no answer for %s, and tells the API who asks',
+    async (path) => {
+      received = []
 
-    for (const visitor of ['a=1', 'a=2'])
-      await fetch(`${shop}/c/phones?brand=samsung`, { headers: { Cookie: visitor } })
+      for (const visitor of ['a=1', 'a=2'])
+        await fetch(shop + path, { headers: { Cookie: visitor } })
 
-    const asked = received.filter(({ call }) => call.includes('brand=samsung'))
-    expect(asked.map(({ headers }) => headers.cookie)).toEqual(['a=1', 'a=2'])
-  })
+      const asked = received.filter(({ call }) => call.includes(path.split('?')[1]!))
+      expect(asked.map(({ headers }) => headers.cookie)).toEqual(['a=1', 'a=2'])
+    },
+  )
 })
 
 describe('what search engines and link previews see', () => {
@@ -414,6 +428,7 @@ describe('what search engines and link previews see', () => {
         '/',
         '/about',
         '/search',
+        '/compare',
         '/c/phones',
         '/brands/samsung',
         '/p/samsung-galaxy-a56',
@@ -452,6 +467,7 @@ describe('what search engines and link previews see', () => {
       'PolluxKart | Electronics online in India',
       'About us | PolluxKart',
       'Search | PolluxKart',
+      'Compare products | PolluxKart',
       'Phones | PolluxKart',
       'Samsung | PolluxKart',
       'Samsung Galaxy A56 | PolluxKart',
@@ -557,6 +573,7 @@ describe('what search engines and link previews see', () => {
     '/cart',
     '/checkout',
     '/search',
+    '/compare',
     '/admin/orders',
   ])('%s stays out of search engines', async (path) => {
     expect((await seenAt(path)).rule).toBe('noindex')
@@ -677,11 +694,12 @@ describe('what the browser may do', () => {
   })
 })
 
-// An address with a changing part, such as /p/[slug], needs an example.
+// An address with a changing part, such as /p/[slug], needs an example. So does a page that is nearly empty without one.
 const EXAMPLES: Record<string, string> = {
   '/account/addresses/[id]': '/account/addresses/1',
   '/brands/[slug]': '/brands/samsung',
   '/c/[slug]': '/c/phones',
+  '/compare': '/compare?product=a56&product=a17',
   '/p/[slug]': '/p/samsung-galaxy-a56',
 }
 
