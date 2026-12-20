@@ -49,7 +49,7 @@ api/inventory/
 ## Rule 2: contracts are wire-safe
 
 A service interface may use only:
-- Java records whose fields are strings, integer numbers, booleans, enums, lists, maps with string keys, other such records, and the shared-kernel value types.
+- Java records whose fields are strings, integer numbers, booleans, enums, moments in time, dates, UUIDs (random unique ids), lists, maps with string keys, other such records, and the shared-kernel value types.
 - Typed results or error codes that map one-to-one to gRPC status codes later.
 
 It may never use:

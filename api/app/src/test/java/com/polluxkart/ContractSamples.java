@@ -1,0 +1,127 @@
+package com.polluxkart;
+
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.RecordComponent;
+import java.lang.reflect.Type;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Values to send through a contract. They are built from the types alone, with every field filled and no
+ * two values alike, so a lost field or a changed order is noticed.
+ *
+ * <p>A record whose own rules refuse such a value needs a sample written by hand. Add it to {@link
+ * #forTheRealServices()}.
+ */
+final class ContractSamples {
+
+  /** The record's own rules refused the value built for it. */
+  static final class Refused extends RuntimeException {
+    private static final long serialVersionUID = 1L;
+
+    Refused(Class<?> type, Throwable reason) {
+      super("%s needs a sample in ContractSamples: %s".formatted(type.getSimpleName(), reason), reason);
+    }
+  }
+
+  private final Map<Class<?>, List<Object>> written = new HashMap<>();
+  private final Deque<Class<?>> beingBuilt = new ArrayDeque<>();
+  private int count;
+
+  static ContractSamples forTheRealServices() {
+    return new ContractSamples();
+  }
+
+  /** Several samples of one record are for a record whose fields are never all filled at once. */
+  ContractSamples with(Record... samplesOfOneRecord) {
+    written.put(samplesOfOneRecord[0].getClass(), List.of((Object[]) samplesOfOneRecord));
+    return this;
+  }
+
+  /** Every sample of a type. {@link ContractCheck} has already refused the types not handled here. */
+  List<Object> of(Type type) {
+    if (type instanceof ParameterizedType generic) {
+      Type[] of = generic.getActualTypeArguments();
+      return List.of(generic.getRawType() == List.class ? listOf(of[0]) : mapOf(of[1]));
+    }
+    var simple = (Class<?>) type;
+    if (written.containsKey(simple)) {
+      return written.get(simple);
+    }
+    if (simple.isEnum()) {
+      return List.of(simple.getEnumConstants());
+    }
+    if (simple.isRecord()) {
+      // A record may contain itself. One level down is enough to prove that it crosses.
+      return Collections.frequency(beingBuilt, simple) == 2 ? List.of() : List.of(build(simple));
+    }
+    return List.of(simpleValue(simple, ++count));
+  }
+
+  private static Object simpleValue(Class<?> type, int number) {
+    if (type == String.class) {
+      return "text-" + number;
+    } else if (type == boolean.class || type == Boolean.class) {
+      return true;
+    } else if (type == int.class || type == Integer.class) {
+      return number;
+    } else if (type == long.class || type == Long.class) {
+      return (long) number;
+    } else if (type == Instant.class) {
+      return Instant.parse("2026-01-01T00:00:00.123456789Z").plusSeconds(number);
+    } else if (type == LocalDate.class) {
+      return LocalDate.of(2026, 1, 1).plusDays(number);
+    } else if (type == UUID.class) {
+      return new UUID(number, number);
+    }
+    throw new IllegalArgumentException("no sample for " + type);
+  }
+
+  private List<Object> listOf(Type element) {
+    var values = new ArrayList<>(of(element));
+    values.addAll(of(element));
+    return values;
+  }
+
+  private Map<String, Object> mapOf(Type element) {
+    var values = new LinkedHashMap<String, Object>();
+    for (Object value : listOf(element)) {
+      values.put("key-" + ++count, value);
+    }
+    return values;
+  }
+
+  private Object build(Class<?> type) {
+    RecordComponent[] components = type.getRecordComponents();
+    beingBuilt.push(type);
+    try {
+      Object[] values =
+          Arrays.stream(components)
+              .map(component -> of(component.getGenericType()))
+              .map(samples -> samples.isEmpty() ? null : samples.getFirst())
+              .toArray();
+      var constructor =
+          type.getDeclaredConstructor(
+              Arrays.stream(components).map(RecordComponent::getType).toArray(Class[]::new));
+      constructor.setAccessible(true);
+      return constructor.newInstance(values);
+    } catch (InvocationTargetException e) {
+      throw new Refused(type, e.getCause());
+    } catch (ReflectiveOperationException e) {
+      throw new IllegalStateException("cannot build " + type, e);
+    } finally {
+      beingBuilt.pop();
+    }
+  }
+}
