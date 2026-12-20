@@ -7,10 +7,23 @@
 PYTHON ?= python3
 
 .DEFAULT_GOAL := help
-.PHONY: help ci ci-docs ci-tooling ci-web doctor board-check rulesets-check rulesets-apply rulesets-apply-dry-run
+.PHONY: help up down db-reset gen-api ci ci-docs ci-tooling ci-web doctor board-check rulesets-check rulesets-apply rulesets-apply-dry-run
 
 help: ## list every target
 	@$(PYTHON) tools/checks/make_help.py Makefile
+
+up: ## start the whole shop in containers and print its address
+	@$(PYTHON) infra/compose/commands.py up
+
+down: ## stop the shop and keep its data
+	@$(PYTHON) infra/compose/commands.py down
+
+db-reset: ## delete the local database, create it again and start the shop
+	@$(PYTHON) infra/compose/commands.py db-reset
+
+gen-api: ## write the API's description and the website's types again, after a change in api/
+	cd api && ./mvnw -B -q test -pl app -am -Dtest=ApiDescriptionTest -Dsurefire.failIfNoSpecifiedTests=false -Dapi.description=write
+	cd web && pnpm install --frozen-lockfile --prefer-offline && pnpm gen-api
 
 doctor: ## check this machine has the tools the checks need
 	@$(PYTHON) tools/checks/doctor.py

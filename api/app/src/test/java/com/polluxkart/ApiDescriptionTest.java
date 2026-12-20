@@ -29,7 +29,7 @@ class ApiDescriptionTest {
     }
 
     assertThat(FILE)
-        .as("The API has changed. Write the file again, see \"The API's description\" in api/README.md")
+        .as("The API has changed. Run make gen-api and commit both files")
         .exists()
         .content()
         .isEqualTo(now);

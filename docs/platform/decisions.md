@@ -458,6 +458,15 @@ Design: [../design/low-level/issue-76-frontend-checks-and-bundle-budget.md](../d
 This builds on "Frontend and API on one origin behind Caddy" (Proposed, 2026-09-13).
 Design: [../design/low-level/issue-77-docker-compose-local-stack.md](../design/low-level/issue-77-docker-compose-local-stack.md).
 
+## Short commands for the local shop (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E05-04 (#80).**
+
+- **`make db-reset` works on this computer only.** When Docker is set to work on another computer, it refuses, and nothing switches that off.
+- **Windows uses the same commands inside WSL.** There are no separate scripts for it.
+
+Design: [../design/low-level/issue-80-make-targets.md](../design/low-level/issue-80-make-targets.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

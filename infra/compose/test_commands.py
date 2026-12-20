@@ -1,0 +1,116 @@
+"""Tests of make up, make down and make db-reset. They start no container."""
+
+from __future__ import annotations
+
+import io
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from types import SimpleNamespace
+
+import commands
+
+
+class FakeDocker:
+    """Remembers each call, and answers where Docker runs."""
+
+    def __init__(self, host="unix:///var/run/docker.sock", fails=()):
+        self.host = host
+        self.fails = fails
+        self.calls = []
+
+    def __call__(self, argv, env=None, capture_output=False, text=False):
+        if argv[1] == "context":
+            return SimpleNamespace(returncode=0, stdout=self.host + "\n")
+        self.calls.append((" ".join(argv[4:]), env))
+        return SimpleNamespace(returncode=1 if argv[4] in self.fails else 0)
+
+
+def run(name, docker, root=Path("/code/polluxkart"), environ=None):
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = commands.main([name], root=root, environ=environ or {}, run=docker)
+    return code, out.getvalue() + err.getvalue()
+
+
+class SettingsTest(unittest.TestCase):
+    def test_the_usual_copy_has_the_addresses_of_the_documentation(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / ".git").mkdir()
+            self.assertEqual(
+                commands.settings(Path(folder), {}),
+                {
+                    "COMPOSE_PROJECT_NAME": "polluxkart",
+                    "POLLUXKART_PORT": "8000",
+                    "POLLUXKART_DB_PORT": "5433",
+                },
+            )
+
+    def test_each_worktree_has_its_own_name_and_ports_and_keeps_them(self) -> None:
+        with tempfile.TemporaryDirectory() as parent:
+            found = []
+            for name in ("implements-91-registration", "Plan_92 (sign in)"):
+                folder = Path(parent) / name
+                folder.mkdir()
+                # In a worktree, .git is a file and not a folder.
+                (folder / ".git").write_text("gitdir: elsewhere\n")
+                found.append(commands.settings(folder, {}))
+                self.assertEqual(commands.settings(folder, {}), found[-1])
+            self.assertEqual(
+                [each["COMPOSE_PROJECT_NAME"] for each in found],
+                ["polluxkart-implements-91-registration", "polluxkart-plan_92--sign-in-"],
+            )
+            ports = [each[key] for each in found for key in ("POLLUXKART_PORT", "POLLUXKART_DB_PORT")]
+            self.assertEqual(len(set(ports)), 4)
+            self.assertNotIn("8000", ports)
+
+    def test_what_a_person_sets_wins(self) -> None:
+        mine = {"COMPOSE_PROJECT_NAME": "mine", "POLLUXKART_PORT": "9000", "PATH": "/bin"}
+        self.assertEqual(
+            commands.settings(Path("/code/polluxkart"), mine),
+            {**mine, "POLLUXKART_DB_PORT": "5433"},
+        )
+
+
+class CommandsTest(unittest.TestCase):
+    def test_up_builds_waits_and_says_where_the_shop_is(self) -> None:
+        docker = FakeDocker()
+        code, said = run("up", docker)
+        self.assertEqual(code, 0)
+        self.assertEqual([call for call, _ in docker.calls], ["up --build --wait"])
+        self.assertEqual(docker.calls[0][1]["COMPOSE_PROJECT_NAME"], "polluxkart")
+        self.assertIn("http://localhost:8000", said)
+        self.assertIn("localhost:5433", said)
+
+    def test_up_that_fails_says_where_to_look_and_names_no_address(self) -> None:
+        docker = FakeDocker(fails=("up",))
+        code, said = run("up", docker)
+        self.assertEqual(code, 1)
+        self.assertIn("docker compose -p polluxkart -f infra/compose/compose.yml logs api", said)
+        self.assertNotIn("http://localhost", said)
+
+    def test_down_keeps_the_data(self) -> None:
+        docker = FakeDocker()
+        self.assertEqual(run("down", docker)[0], 0)
+        self.assertEqual([call for call, _ in docker.calls], ["down"])
+
+    def test_db_reset_deletes_the_data_and_starts_again(self) -> None:
+        docker = FakeDocker()
+        self.assertEqual(run("db-reset", docker)[0], 0)
+        self.assertEqual(
+            [call for call, _ in docker.calls], ["down --volumes", "up --build --wait"]
+        )
+
+    def test_db_reset_touches_nothing_on_another_computer(self) -> None:
+        for host in ("ssh://deploy@shop.example", "tcp://10.0.0.5:2376", ""):
+            with self.subTest(host):
+                docker = FakeDocker(host=host)
+                code, said = run("db-reset", docker)
+                self.assertEqual(code, 1)
+                self.assertEqual(docker.calls, [])
+                self.assertIn("another computer", said)
+
+
+if __name__ == "__main__":
+    unittest.main()

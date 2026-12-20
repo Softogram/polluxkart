@@ -251,7 +251,7 @@ Built in #66. How to write the file again is in `api/README.md`, "The API's desc
 - State the status with `@ResponseStatus(HttpStatus.CREATED)`, because springdoc cannot see the status of a `ResponseEntity`.
 - Errors need nothing: every address gets them, with the codes of every `ErrorCode` enum.
 - `make ci` reports a change that breaks a website built against the old API. It never refuses one. Say in the pull request why it is safe.
-- After it changed, run `pnpm gen-api` in `web/`, which writes the website's types. `make gen-api` (planned, E05-04) will do both in one step.
+- After a change, `make gen-api` writes the description and the website's types in one step.
 
 ## Health endpoints
 

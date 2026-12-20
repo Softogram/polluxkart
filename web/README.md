@@ -9,7 +9,7 @@ You need [pnpm](https://pnpm.io/installation), which installs the libraries.
 You do not need Node.js in a certain version: pnpm fetches the right one for this folder only.
 
 ```bash
-POLLUXKART_WEB_AT=host.docker.internal:3000 docker compose -f infra/compose/compose.yml up --build --wait
+POLLUXKART_WEB_AT=host.docker.internal:3000 make up
 cd web
 pnpm install
 cp .env.example .env
@@ -27,7 +27,7 @@ Port 3000 also answers, but there the browser finds no API.
 | `pnpm typecheck` | Checks the types, without building |
 | `pnpm lint` | Checks the rules in `eslint.config.mjs`, also that no test is skipped, and the form of the code |
 | `pnpm format` | Brings the code into that form (spaces, quotes, line breaks) |
-| `pnpm gen-api` | Writes the API's types again, after a change in `api/` |
+| `make gen-api`, in the folder above | Writes the API's types again, after a change in `api/` |
 | `pnpm build`, then `pnpm start` | Builds and runs it the way the server does |
 
 The first install takes a few minutes, because it also downloads Node.js.
@@ -72,7 +72,7 @@ const phones = await unwrap(catalogApi('category:phones').GET(...))
 `unwrap` gives the data, or throws an `ApiError` with a `code`, the `status`, the `requestId` and the `fieldErrors` of a form.
 Two codes do not come from the API: `unreachable` (no answer came) and `unreadable_answer` (something else answered, such as a proxy).
 
-The addresses and fields come from the API's own description. After it changed, run `pnpm gen-api` and commit `schema.d.ts`. A test fails when it is behind.
+The addresses and fields come from the API's own description. After a change in `api/`, run `make gen-api` and commit `schema.d.ts`. A test fails when it is behind.
 
 ## Where a page belongs
 

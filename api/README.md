@@ -14,7 +14,7 @@ The Maven wrapper (`mvnw`) downloads the right Maven by itself.
 
 To see the whole shop, start it in containers as in [infra/compose](../infra/compose/README.md).
 
-To work on the API, start those containers with `POLLUXKART_API_AT=host.docker.internal:8080`, and then the program by hand.
+To work on the API, run `POLLUXKART_API_AT=host.docker.internal:8080 make up`, and then the program by hand.
 Copy the example settings once, from the repository root: `cp .env.example .env`.
 Then, in `api/`:
 
@@ -94,12 +94,7 @@ Every error has the same shape, called Problem Details, with a `code` that never
 ## The API's description
 
 [openapi/openapi.json](openapi/openapi.json) describes every address, what it takes and what it answers. The website's code is generated from it.
-A test fails when it is behind the code. Write it again with:
-
-```
-./mvnw -B test -pl app -am -Dtest=ApiDescriptionTest -Dsurefire.failIfNoSpecifiedTests=false -Dapi.description=write
-```
-
+A test fails when it is behind the code. `make gen-api` writes it and the website's code again.
 Then look at what changed with `git diff openapi/`, because that is what the website will see.
 
 - A field that can be null needs `@Nullable`. Without it, the website trusts that the field is there.

@@ -64,6 +64,9 @@ An agent may merge one once every required check is green (owner decision, 2026-
 Run once per machine, and after installing a tool.
 - `make ci`: every check a pull request must pass.
 Run before every pull request.
+- `make up`: start the whole shop in containers and print its address.
+`make down` stops it, and `make db-reset` gives it an empty database.
+- `make gen-api`: write the API's description and the website's types again, after a change in `api/`.
 - `cd api && ./mvnw -B verify`: build the backend and run its tests.
 `make ci` does not run this yet (E05), so run it before a pull request that changes `api/`.
 - `make ci-web`: build the website and check it.
