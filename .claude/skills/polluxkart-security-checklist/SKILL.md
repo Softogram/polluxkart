@@ -127,15 +127,15 @@ After sign-in, a `returnTo` target must be a relative path on our own site, so a
 ## Rate limits (decided 2026-09-13)
 
 Bucket4j, a Java rate-limiting library, counts requests in memory on our single instance.
-Values live in `docs/platform/security.md`; every refusal is 429 `rate_limited` with `Retry-After`.
+The numbers are in `docs/platform/security.md`, "How often is too often"; every refusal is 429 `rate_limited` with `Retry-After`.
 
 | Endpoint | Counted per | Stops |
 |---|---|---|
 | Login | IP and email | password guessing |
 | Password reset request | IP and email | email flooding, account probing |
-| Verification email resend | user | email flooding and SES reputation damage |
+| Verification email resend | IP and email | email flooding and SES reputation damage |
 | TOTP check | user | guessing six-digit codes |
-| Order creation | user and IP | stock hoarding, COD abuse |
+| Order creation | user | stock hoarding, COD abuse |
 | Everything | IP | scraping and floods |
 
 - The client IP comes from `X-Forwarded-For`, which Caddy (our HTTPS web server) overwrites, and Spring trusts it only from Docker's networks and the machine itself, via `server.tomcat.remoteip.internal-proxies`.

@@ -135,7 +135,7 @@ Each must use `ProblemResponses`, or clients get a second error format.
 - `UnexpectedErrorFilter` answers when a filter fails, and the failure is logged with its request id.
 - `SecurityConfiguration` writes 401 `unauthenticated`, 403 `forbidden`, and 403 `csrf_invalid` for a wrong token.
 - `BodyLimitFilter` writes 413 `payload_too_large`.
-- The rate-limit filter (planned) writes 429 `rate_limited` with `Retry-After`.
+- `RateLimitFilter` writes 429 `rate_limited` with `Retry-After`. A service refuses the same way through `RateLimiter`.
 
 `ApiExceptionHandler` hands an `AccessDeniedException` on to Spring Security, which knows whether to say "sign in first" or "not allowed".
 

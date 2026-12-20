@@ -257,6 +257,22 @@ Design: [../design/low-level/issue-63-health-endpoints.md](../design/low-level/i
 
 Design: [../design/low-level/issue-64-http-filter-chain.md](../design/low-level/issue-64-http-filter-chain.md).
 
+## How often is too often (2026-12-19)
+
+**Status: Delegated choice, 2026-12-19, while building E03-11 (#65).** The numbers are in [security.md](security.md), "How often is too often".
+
+- **600 requests a minute from one connection.** Mobile networks in India put many phones behind one address, so this stops floods and not shoppers.
+- **Sign-in: 10 tries in 15 minutes for one email, 100 from one connection.** Ten is more than anyone needs who forgot a password, and far too few to guess one.
+- **Emails that a stranger can make us send: 3 an hour to one address, 20 an hour from one connection.** It protects the person's inbox, and our good name as a sender.
+- **Authenticator app codes: 5 in 15 minutes.** A code has a million possibilities.
+- **Orders: 10 an hour for one account.** Counted per account only. The documents disagreed, and a second count per address would hit an office or a mobile network.
+- **An account is never locked.** Attempts come back with time. The price: someone who keeps trying one email can keep its owner from signing in with a password for as long as they go on. Google sign-in and the reset link still work then.
+- **Whoever is refused is told how long to wait.**
+- **The address of a connection that goes over the 600 is written in the log,** once a minute at most, because it is a security event. Without it, nobody could block an attacker.
+- **`Limit` and `RateLimiter` join `shared-kernel`,** which now holds ten types. Several services limit something, and none of them should know how the counting works.
+
+Design: [../design/low-level/issue-65-rate-limiting.md](../design/low-level/issue-65-rate-limiting.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

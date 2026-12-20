@@ -7,7 +7,7 @@ description: Use when adding or changing a REST endpoint, controller, request or
 
 Source of truth this skill summarizes: `docs/platform/architecture.md` (API section), `docs/platform/security.md` and `docs/platform/decisions.md`.
 If this skill and those documents disagree, the documents win - update this skill to match, do not guess.
-Built so far, in `api/app` (2026-12-19): filters 1, 2, 3 and 6 below, the access rules, the error format and the health checks. The rate limit (#65), sessions (E07) and everything under `web/` are planned.
+Built so far, in `api/app` (2026-12-19): filters 1 to 4 and 6 below, the access rules, the error format and the health checks. Sessions (E07) and everything under `web/` are planned.
 Where controllers sit inside a service is in `polluxkart-architecture`; the error code catalogue is in `polluxkart-error-handling`; the security review list is in `polluxkart-security-checklist`.
 
 ## Words used here
@@ -80,15 +80,15 @@ The rules cover every address, not only `/api`, so a controller mapped to the wr
 
 The admin rule comes first and everything not listed as public requires a signed-in user, so a new endpoint is private by default.
 
-## Rate limits (decided 2026-09-13)
+## Rate limits (decided 2026-09-13, built in #65)
 
-- Bucket4j, held in memory, which is correct for the single API instance at launch.
-- A global per-IP limit, plus tighter limits on login, password reset, verification email resend and order creation.
-- Limits keyed by IP run in the filter; the order-creation limit is keyed by user, so it runs after authentication (planned as a handler interceptor).
-- Buckets live in a size-bounded, expiring cache, so a flood of new IPs cannot exhaust memory.
-- Over the limit returns 429 as Problem Details, with a `Retry-After` header.
-- Every limited route has a test proving the request after the limit gets 429, because a limiter that is configured but never attached looks identical in review.
-- A second API instance needs a shared bucket store first; that is recorded as a trigger, not built now.
+- `RateLimitFilter` limits every internet connection as a whole. Nothing needs to be done for a new endpoint.
+- **An endpoint with its own, tighter limit** counts in its application service: declare a `Limit` (name, number, period) as a constant, inject `RateLimiter` from `shared-kernel`, and call `limiter.count(LIMIT, who)` before the work. Over the limit it throws, and the client gets 429 with `Retry-After`. Do not catch it.
+- `who` is an email, a user id or an address. It is never logged.
+- The numbers are in `docs/platform/security.md`, "How often is too often".
+- Every limited route has a test proving the request after the limit gets 429, because a limiter that is never called looks identical in review.
+- Counting happens in memory, which is correct for the single API instance at launch. A second instance needs a shared store first; that is recorded as a trigger, not built now.
+- The website's server must pass on the visitor's address in `X-Forwarded-For` when it asks on behalf of one visitor. When it asks for itself, it is not limited.
 
 ## Sessions: opaque cookie, hash stored (decided 2026-09-13)
 

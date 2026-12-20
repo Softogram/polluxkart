@@ -66,6 +66,17 @@ Only `/api/v1/webhooks/**` is exempt, because a signature proves who sent those.
 
 A request may be at most 128 KB.
 
+One internet connection may send `POLLUXKART_LIMITS_REQUESTS_PER_MINUTE` requests a minute. After that it gets 429, and `Retry-After` says how many seconds to wait.
+Your own machine is never limited, so `curl` works as often as you like. To see a refusal, pretend to be a visitor with `-H "X-Forwarded-For: 203.0.113.1"`.
+
+To limit one thing more tightly, a service counts it:
+
+```java
+private static final Limit SIGN_IN = new Limit("sign_in_per_email", 10, Duration.ofMinutes(15));
+
+limiter.count(SIGN_IN, email);   // throws when it was too often, and the client is told how long to wait
+```
+
 ## Errors
 
 Every error has the same shape, called Problem Details, with a `code` that never changes:
@@ -115,7 +126,7 @@ The two on port 8081 can be reached only from the same machine, or from inside t
 
 | Folder | What it holds |
 |---|---|
-| `shared-kernel/` | The few types that mean the same thing everywhere: money, three ids, the error types and `Secret` |
+| `shared-kernel/` | The few types that mean the same thing everywhere: money, three ids, the error types, `Secret`, and how to limit something |
 | `app/` | The program that wires the services together. It has no business rules |
 | every other folder | One service. Its own README links to its rules |
 
