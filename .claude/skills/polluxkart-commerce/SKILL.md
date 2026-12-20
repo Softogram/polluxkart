@@ -213,7 +213,7 @@ Required tests: 50 threads buying the last 5 units create exactly 5 orders; a cr
 - One transition table in the `order` service and one `transition` method, and nothing else writes the order status.
 - The write is conditional: `UPDATE ... SET status = :to, version = version + 1 WHERE id = :id AND status = :from`.
   Zero rows, or a pair missing from the table, returns 409 with a stable code.
-- Every transition writes `order_status_history` (from, to, actor, reason, time) and its event in the same transaction; order's own listener then calls `AuditApi`, because audit is a separate service.
+- Every transition writes `order_status_history` (from, to, actor, reason, time) its event and an `AuditEntry` in the same transaction.
 - Emails and refund requests go out through durable events after commit, with idempotent handlers.
 - A test walks every from-to pair: legal pairs succeed, and every other pair returns 409.
 - Not in the launch table yet: partial cancellation or return, and reshipping after RTO.

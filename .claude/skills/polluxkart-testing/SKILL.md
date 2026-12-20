@@ -94,7 +94,7 @@ They are ordinary `*Test.java` classes and run in `./mvnw -B verify` with the re
 ### Migrations from empty
 
 Create a brand-new database, run every Flyway migration in order, and start the app with Hibernate set to `validate`.
-Assert that `pk_app` cannot `UPDATE` or `DELETE` rows in `audit_log`.
+`AuditLogTest` asserts that `pk_app` cannot change, delete or empty `audit_log`.
 Anything production needs after a deploy must be created by a migration, not by a test fixture.
 
 ### Admin authorization sweep

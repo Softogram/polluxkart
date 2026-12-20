@@ -1,5 +1,6 @@
 package com.polluxkart.identity.internal;
 
+import com.polluxkart.audit.api.AuditedAction;
 import com.polluxkart.identity.api.PasswordChanged;
 import com.polluxkart.identity.api.PasswordResetAsked;
 import com.polluxkart.identity.internal.persistence.ResetLinks;
@@ -50,6 +51,7 @@ public class PasswordChanges {
   private final Sessions sessions;
   private final Passwords passwords;
   private final RateLimiter limiter;
+  private final AuditTrail audit;
   private final ApplicationEventPublisher events;
   private final TransactionTemplate transaction;
   private final Clock clock;
@@ -60,6 +62,7 @@ public class PasswordChanges {
       Sessions sessions,
       Passwords passwords,
       RateLimiter limiter,
+      AuditTrail audit,
       ApplicationEventPublisher events,
       PlatformTransactionManager transactions,
       Clock clock) {
@@ -68,6 +71,7 @@ public class PasswordChanges {
     this.sessions = sessions;
     this.passwords = passwords;
     this.limiter = limiter;
+    this.audit = audit;
     this.events = events;
     this.transaction = new TransactionTemplate(transactions);
     this.clock = clock;
@@ -97,6 +101,7 @@ public class PasswordChanges {
           if (!links.use(link.hash())) {
             throw linkIsOver();
           }
+          audit.strangerDid(AuditedAction.USER_PASSWORD_RESET, user);
           endWhatTheOldOneOpened(user);
         });
     LOG.atInfo()
@@ -120,6 +125,7 @@ public class PasswordChanges {
           if (!users.changePassword(user, account.passwordHash(), passwordHash)) {
             throw notTheCurrentOne(user);
           }
+          audit.ownerDid(AuditedAction.USER_PASSWORD_CHANGED, user);
           endWhatTheOldOneOpened(user);
         });
     LOG.atInfo()

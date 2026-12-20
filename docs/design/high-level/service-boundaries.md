@@ -116,7 +116,7 @@ Maven refuses a loop between modules, so the direction of every dependency is de
 
 What this means in practice:
 
-- **notification and audit are called, never listeners of other services.** A service that needs an email or an audit record reacts to its own committed event and calls `NotificationApi` or `AuditApi` with an idempotency key. If notification listened to order's events while identity called notification and order called identity, the modules would form a loop.
+- **notification and audit never listen to the events of other services.** A service that needs an email reacts to its own committed event and calls `NotificationApi` with an idempotency key. One that needs an audit record publishes an `AuditEntry`, an event that belongs to audit (#104). If notification listened to order's events while identity called notification and order called identity, the modules would form a loop.
 - **order orchestrates.** It calls inventory to reserve, commit and release stock; payment to create, verify and refund payments; cart to clear ordered lines; shipping to record shipments; invoice to issue invoices and credit notes.
 - **payment never calls order.** It publishes `PaymentCaptured`, `PaymentFailed` and `RefundProcessed`, and order listens. The amount to charge is passed into payment by order.
 - **Browser endpoints for paying an order belong to order**, which checks ownership and status, then calls payment. Razorpay's webhook belongs to payment.

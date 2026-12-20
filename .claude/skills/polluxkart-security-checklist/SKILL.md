@@ -100,7 +100,7 @@ Order order = orders.findByIdAndCustomerId(orderId, caller.userId()).orElseThrow
 - No debug, setup, seed or data-wipe endpoint exists in any environment, staging included.
 - The first admin is created by a one-off CLI command run on the server through SSM Session Manager, never over HTTP (decided 2026-09-13).
 - That command creates the user with no password and sends a reset email, so no password lands in shell history, and it writes an audit log row.
-- Every admin write records who, what and when in `audit_log`, which the app's database role cannot update or delete.
+- Every admin write publishes an `AuditEntry` in its transaction (#104): who, what, when, and values from the closed list `AuditedField`. The app's database role cannot update or delete entries.
 
 ## Passwords, reset and Google sign-in
 

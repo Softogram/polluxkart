@@ -588,6 +588,18 @@ Design: [../design/low-level/issue-95-password-change.md](../design/low-level/is
 
 Design: [../design/low-level/issue-96-google-sign-in.md](../design/low-level/issue-96-google-sign-in.md).
 
+## What the audit log keeps (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E08-04 (#104).**
+
+- **Ids only.** No name, email address, phone number or internet address. So an entry can stay when a shopper deletes their account, and leads to nobody then.
+- **It is kept as long as the invoices.** Nothing deletes it, because nothing is old enough for years.
+- **Too many wrong passwords for one address are written down** when the limit stops them, after 10 in 15 minutes, and at most once an hour.
+- **A service writes an entry with one line, as an event in the transaction that makes the change.** The plan had been that each service listens to its own events and calls `audit`. Which service may depend on which stays as the owner confirmed it.
+- **Every later feature adds its own actions.** The page for reading the log comes with E16-06.
+
+Design: [../design/low-level/issue-104-audit-log.md](../design/low-level/issue-104-audit-log.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

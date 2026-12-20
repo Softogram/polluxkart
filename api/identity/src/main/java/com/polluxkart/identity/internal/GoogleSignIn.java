@@ -1,5 +1,6 @@
 package com.polluxkart.identity.internal;
 
+import com.polluxkart.audit.api.AuditedAction;
 import com.polluxkart.identity.api.Role;
 import com.polluxkart.identity.api.UserRegistered;
 import com.polluxkart.identity.internal.google.Google;
@@ -37,6 +38,7 @@ public class GoogleSignIn {
   private final Users users;
   private final Registrations registrations;
   private final RateLimiter limiter;
+  private final AuditTrail audit;
   private final ApplicationEventPublisher events;
   private final TransactionTemplate transaction;
 
@@ -45,12 +47,14 @@ public class GoogleSignIn {
       Users users,
       Registrations registrations,
       RateLimiter limiter,
+      AuditTrail audit,
       ApplicationEventPublisher events,
       PlatformTransactionManager transactions) {
     this.google = google;
     this.users = users;
     this.registrations = registrations;
     this.limiter = limiter;
+    this.audit = audit;
     this.events = events;
     this.transaction = new TransactionTemplate(transactions);
   }
@@ -93,6 +97,7 @@ public class GoogleSignIn {
           IdentityErrorCode.GOOGLE_NOT_LINKED, "the address has an account, and is not Google's");
     }
     Account account = users.linkToGoogle(profile.email(), profile.subject());
+    audit.ownerDid(AuditedAction.USER_LINKED_TO_GOOGLE, account.id());
     LOG.atInfo()
         .addKeyValue("event", "google_linked")
         .addKeyValue("userId", account.id().value())

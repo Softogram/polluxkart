@@ -70,6 +70,7 @@ For each request flow the feature exposes:
 - [issue-94-password-reset.md](issue-94-password-reset.md) - E07-04, a new password by email (RUN, 2026-12-20)
 - [issue-95-password-change.md](issue-95-password-change.md) - E07-05, changing the password (RUN, 2026-12-20)
 - [issue-96-google-sign-in.md](issue-96-google-sign-in.md) - E07-06, signing in with Google (RUN, 2026-12-20)
+- [issue-104-audit-log.md](issue-104-audit-log.md) - E08-04, the audit log (RUN, 2026-12-20)
 - [issue-49-theme-tokens.md](issue-49-theme-tokens.md) - E02-02, the first version's theme, unchanged (RUN, 2026-12-20)
 - [issue-51-logo.md](issue-51-logo.md) - E02-04, the logo and the icons (RUN, 2026-12-20)
 - [issue-50-contrast-test.md](issue-50-contrast-test.md) - E02-03, which text is easy to read on which background (RUN, 2026-12-20)

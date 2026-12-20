@@ -43,6 +43,10 @@ Planned: `PATCH /api/v1/me`, `/me/addresses`, `/me/security/totp`, `/me/data-exp
 
 Publishes `UserRegistered` when an account begins, with a confirmed address, and `PasswordChanged`. `PasswordResetAsked` is for identity itself, so that the email is written after the answer. Planned: `UserDisabled`, `AccountDeleted`.
 
+## Audit log
+
+A changed or reset password, an account linked to Google, devices signed out, and a sign-in that was blocked because of too many tries.
+
 ## Refuses
 
 - An account for an address that nobody has confirmed, neither with our link nor at Google.

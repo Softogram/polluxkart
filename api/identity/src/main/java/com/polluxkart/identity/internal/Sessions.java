@@ -1,5 +1,6 @@
 package com.polluxkart.identity.internal;
 
+import com.polluxkart.audit.api.AuditedAction;
 import com.polluxkart.identity.api.IdentityApi;
 import com.polluxkart.identity.api.SessionToken;
 import com.polluxkart.identity.api.SignedInUser;
@@ -16,6 +17,8 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Who is signed in, and for how long. */
 @Service
@@ -32,10 +35,15 @@ public class Sessions implements IdentityApi {
   private static final Logger LOG = LoggerFactory.getLogger(Sessions.class);
 
   private final UserSessions kept;
+  private final AuditTrail audit;
+  private final TransactionTemplate transaction;
   private final Clock clock;
 
-  Sessions(UserSessions kept, Clock clock) {
+  Sessions(
+      UserSessions kept, AuditTrail audit, PlatformTransactionManager transactions, Clock clock) {
     this.kept = kept;
+    this.audit = audit;
+    this.transaction = new TransactionTemplate(transactions);
     this.clock = clock;
   }
 
@@ -76,14 +84,26 @@ public class Sessions implements IdentityApi {
   }
 
   public void endDevice(UserId user, UUID id) {
-    if (!kept.delete(user, id)) {
-      throw new ServiceException(IdentityErrorCode.SESSION_NOT_FOUND, "session " + id);
-    }
+    transaction.executeWithoutResult(
+        status -> {
+          if (!kept.delete(user, id)) {
+            throw new ServiceException(IdentityErrorCode.SESSION_NOT_FOUND, "session " + id);
+          }
+          audit.ownerDid(AuditedAction.USER_DEVICES_SIGNED_OUT, user);
+        });
     LOG.atInfo().addKeyValue("event", "device_signed_out").log("one device signed out");
   }
 
   public void endOtherDevices(UserId user, SessionToken current) {
-    int ended = kept.deleteOthers(user, hash(current));
+    int ended =
+        transaction.execute(
+            status -> {
+              int others = kept.deleteOthers(user, hash(current));
+              if (others > 0) {
+                audit.ownerDid(AuditedAction.USER_DEVICES_SIGNED_OUT, user);
+              }
+              return others;
+            });
     LOG.atInfo()
         .addKeyValue("event", "other_devices_signed_out")
         .addKeyValue("ended", ended)

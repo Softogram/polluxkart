@@ -12,6 +12,12 @@ public interface RateLimiter {
   void count(Limit limit, String who);
 
   /**
+   * The same for something that the shop does by itself, and leaves out when it was often enough. Returns
+   * whether to go ahead.
+   */
+  boolean allows(Limit limit, String who);
+
+  /**
    * Counts one attempt of the internet connection that sent the current request. It works only while a
    * request is being answered.
    */

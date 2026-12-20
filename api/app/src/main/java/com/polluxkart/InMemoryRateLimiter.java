@@ -41,6 +41,11 @@ class InMemoryRateLimiter implements RateLimiter {
   }
 
   @Override
+  public boolean allows(Limit limit, String who) {
+    return waitFor(limit, who).isZero();
+  }
+
+  @Override
   public void countConnection(Limit limit) {
     Object connection =
         RequestContextHolder.currentRequestAttributes()

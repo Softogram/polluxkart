@@ -84,23 +84,15 @@ Hibernate's `validate` ignores extra columns, but fails on a mapped column that 
 - The roles are created once per database outside service migrations by `ops/database/create-roles.sql`; each service's first migration grants `pk_app` what that schema needs.
 
 ```sql
--- V20260913100000__create_audit_log.sql: grants for the app role and the append-only audit log.
--- Flyway creates the audit schema itself, owned by pk_migrator.
+-- Flyway creates the audit schema itself, owned by pk_migrator. No right to change or delete, for any table here.
 GRANT USAGE ON SCHEMA audit TO pk_app;
-ALTER DEFAULT PRIVILEGES IN SCHEMA audit GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO pk_app;
-
-CREATE TABLE audit.audit_log (
-    id          uuid        PRIMARY KEY DEFAULT uuidv7(),
-    actor_id    uuid,
-    action      text        NOT NULL,
-    target_type text        NOT NULL,
-    target_id   uuid        NOT NULL,
-    occurred_at timestamptz NOT NULL DEFAULT now()
-);
-REVOKE UPDATE, DELETE ON audit.audit_log FROM pk_app;   -- history cannot be rewritten by the app
+ALTER DEFAULT PRIVILEGES IN SCHEMA audit GRANT SELECT, INSERT ON TABLES TO pk_app;
 ```
 
-`MigrationsTest` proves this pattern on a made-up schema. Each ticket that adds an append-only table asserts, as `pk_app`, that `UPDATE` and `DELETE` on it fail with "permission denied".
+The real one is `V20261220234000__create_audit_log.sql` (#104). In a schema that also has other tables, grant all four rights by default and take two away: `REVOKE UPDATE, DELETE ON inventory.stock_movements FROM pk_app;`.
+
+`MigrationsTest` proves the second pattern on a made-up schema. Each ticket that adds an append-only table asserts, as `pk_app`, that `UPDATE` and `DELETE` on it fail with "permission denied", as `AuditLogTest` does.
+**Such a test cannot clean up after itself.** Give each one a new id, or read only what is newer than its start.
 
 ## Three shapes per aggregate
 
