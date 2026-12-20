@@ -235,6 +235,17 @@ Design: [../design/low-level/issue-61-problem-details.md](../design/low-level/is
 
 Design: [../design/low-level/issue-62-request-id-and-json-logs.md](../design/low-level/issue-62-request-id-and-json-logs.md).
 
+## The store's health checks (2026-12-19)
+
+**Status: Delegated choice, 2026-12-19, while building E03-09 (#63).**
+
+- **Anyone on the internet may ask whether the store is up.** An uptime checker outside AWS needs that, and a visitor can see it anyway.
+- **The public answer is only "up" or "down".** It never says which part failed or which version runs, because that helps nobody but an attacker. The reason is in our logs.
+- **The internal checks can be reached only from the same machine.** The plan was to rely on the port never being published. Now a mistake there does no harm either.
+- **A shopper waits at most 3 seconds for a free database connection,** and is then told to try again. The library's own limit is 30 seconds, and few people would wait that long.
+
+Design: [../design/low-level/issue-63-health-endpoints.md](../design/low-level/issue-63-health-endpoints.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

@@ -4,6 +4,11 @@ server:
   # program already uses on 127.0.0.1, and the test's requests then reach that program instead.
   address: 127.0.0.1
 
+# A free port for the internal checks, so two test programs never want the same one.
+management:
+  server:
+    port: 0
+
 # Made-up values, because the program has no defaults and refuses to start without these.
 polluxkart:
   site:

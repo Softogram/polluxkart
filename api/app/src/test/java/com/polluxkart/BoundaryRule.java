@@ -16,7 +16,6 @@ import jakarta.persistence.Entity;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.boot.webmvc.error.ErrorController;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -78,8 +77,8 @@ enum BoundaryRule {
               .that()
               .areMetaAnnotatedWith(Controller.class)
               .and()
-              // The fallback error page answers for the whole program, so it belongs to no service.
-              .areNotAssignableTo(ErrorController.class)
+              // The program itself answers for no service: the health check and the last error page.
+              .resideOutsideOfPackage(root)
               .should()
               .resideInAPackage(root + ".*.internal.web..")),
 

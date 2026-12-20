@@ -25,3 +25,28 @@ logging:
     format:
       # One JSON object per line, so a tool can search by field. Leave it empty to read the log yourself.
       console: logstash
+
+management:
+  server:
+    # The detailed checks have their own port, which only the machine itself can reach.
+    address: 127.0.0.1
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        # Never more: heapdump, env and configprops show passwords and session tokens.
+        include: health
+      discovery:
+        enabled: false
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+      probes:
+        enabled: true
+      group:
+        liveness:
+          # Never the database: restarting this program cannot repair it.
+          include: livenessState
+        readiness:
+          include: readinessState, db

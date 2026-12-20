@@ -1,5 +1,6 @@
 package com.polluxkart;
 
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.List;
 import java.util.TimeZone;
@@ -8,11 +9,18 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
 
 /** Starts every service together as one program. It wires them and holds no business rules. */
 @SpringBootApplication
 @EnableConfigurationProperties(SiteSettings.class)
 public class PolluxKartApplication {
+
+  /** Code asks this for the time, so that a test can move it. */
+  @Bean
+  Clock clock() {
+    return Clock.systemUTC();
+  }
 
   /** With no command it opens the shop. With {@code migrate} it updates the database and stops. */
   public static void main(String[] args) {

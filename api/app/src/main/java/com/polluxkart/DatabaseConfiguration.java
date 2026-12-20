@@ -20,6 +20,9 @@ class DatabaseConfiguration {
             .username("pk_app")
             .password(settings.appPassword().reveal())
             .build();
+    // A shopper waits this long, in milliseconds, for a free connection and is then told to try again.
+    connections.setConnectionTimeout(3_000);
+    connections.setValidationTimeout(1_000);
     // Otherwise an error repeats the row's values, such as an email that is already registered.
     connections.addDataSourceProperty("logServerErrorDetail", "false");
     return connections;
