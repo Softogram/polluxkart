@@ -13,6 +13,7 @@ const env = {
   NEXT_TELEMETRY_DISABLED: '1',
   REVALIDATE_SECRET: SECRET,
   SITE_PUBLIC_URL: 'https://polluxkart.com',
+  MEDIA_ADDRESS: 'https://media.polluxkart.com',
 }
 
 const PHONES = {
@@ -83,6 +84,15 @@ const ANSWERS: Record<string, object> = {
         weightGrams: null,
         active: true,
         options: {},
+      },
+    ],
+    pictures: [
+      {
+        picture: '1',
+        files: [{ address: 'https://media.polluxkart.com/a-320.jpg', width: 320, height: 240 }],
+        alt: 'Galaxy A56 from the front',
+        field: null,
+        value: null,
       },
     ],
   },
@@ -172,6 +182,7 @@ describe('the addresses of the website', () => {
     ['/admin/products/new', 'Add a product'],
     ['/admin/products/1', 'Galaxy A56'],
     ['/admin/products/1/edit', 'Change Galaxy A56'],
+    ['/admin/products/1/pictures', 'Pictures of Galaxy A56'],
     ['/admin/products/1/specifications', 'Specifications of Galaxy A56'],
     ['/admin/products/1/versions/new', 'Add a version of Galaxy A56'],
     ['/admin/products/1/versions/1', 'Change A56 of Galaxy A56'],
@@ -273,6 +284,7 @@ describe('what search engines and link previews see', () => {
         '/admin/products/new',
         '/admin/products/1',
         '/admin/products/1/edit',
+        '/admin/products/1/pictures',
         '/admin/products/1/specifications',
         '/admin/products/1/versions/new',
         '/admin/products/1/versions/1',
@@ -306,6 +318,7 @@ describe('what search engines and link previews see', () => {
       'Add a product | PolluxKart',
       'A product | PolluxKart',
       'Change a product | PolluxKart',
+      'Pictures of a product | PolluxKart',
       'Specifications of a product | PolluxKart',
       'Add a version | PolluxKart',
       'Change a version | PolluxKart',
@@ -405,6 +418,7 @@ describe('what the browser may do', () => {
       expect(others).toEqual({
         'default-src': "'self'",
         'style-src-attr': "'unsafe-inline'",
+        'img-src': "'self' https://media.polluxkart.com",
         'object-src': "'none'",
         'base-uri': "'none'",
         'form-action': "'self'",
@@ -434,6 +448,15 @@ describe('what the browser may do', () => {
       expect(await answer.text()).not.toContain('monsoon')
     },
   )
+
+  it('shows pictures of the shop itself only, where those of products are a part of it', async () => {
+    const onYourMachine = startWebsite('http://127.0.0.1:1', { MEDIA_ADDRESS: '/pictures' })
+    onTestFinished(() => void onYourMachine.kill())
+
+    const answer = await fetch(`${await addressOf(onYourMachine)}/about`)
+
+    expect(directivesOf(answer)['img-src']).toBe("'self'")
+  })
 
   it('marks our scripts with another number each time, whatever a visitor sends', async () => {
     const headers = { 'Content-Security-Policy': "script-src 'nonce-mine'" }
@@ -589,6 +612,9 @@ it.each([
   { SITE_PUBLIC_URL: '' },
   { SITE_PUBLIC_URL: 'http://polluxkart.com' },
   { SITE_PUBLIC_URL: 'https://polluxkart.com/' },
+  { MEDIA_ADDRESS: '' },
+  { MEDIA_ADDRESS: 'http://media.polluxkart.com' },
+  { MEDIA_ADDRESS: "https://media.polluxkart.com 'unsafe-inline'" },
 ])('does not start with %j', async (wrong) => {
   const program = startWebsite('http://127.0.0.1:1', wrong)
   onTestFinished(() => void program.kill())

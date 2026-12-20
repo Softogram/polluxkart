@@ -18,6 +18,14 @@
 			header_up X-Forwarded-Port {port}
 		}
 	}
+	# On a server, Amazon does this at an address of its own. What is at an address never changes.
+	handle /pictures/* {
+		root /srv
+		@known file
+		header @known Cache-Control "public, max-age=31536000, immutable"
+		header X-Content-Type-Options nosniff
+		file_server
+	}
 	handle {
 		reverse_proxy {$WEB_AT}
 	}

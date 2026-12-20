@@ -12,7 +12,7 @@ Every service follows [../design/high-level/service-boundaries.md](../design/hig
 
 - [identity/](identity/README.md) - accounts, email verification, password reset, Google sign-in, sessions, addresses, admin two-step codes, consent and data requests
 - [catalog/](catalog/README.md) - categories, specification fields, brands, products, SKUs, specifications, search
-- [media/](media/README.md) - image uploads, file type checks, image records
+- [media/](media/README.md) - pictures that admins upload, their check, and their files
 - [inventory/](inventory/README.md) - stock per SKU, reservations, stock movements, pincode serviceability
 - [cart/](cart/README.md) - guest and signed-in carts, cart merge, wishlist
 - [order/](order/README.md) - the checkout quote, the tax engine, orders and the order state machine

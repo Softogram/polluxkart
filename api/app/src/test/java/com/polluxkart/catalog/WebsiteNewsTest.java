@@ -4,6 +4,7 @@ import static com.polluxkart.catalog.Shelf.BRANDS;
 import static com.polluxkart.catalog.Shelf.CATEGORIES;
 import static com.polluxkart.catalog.Shelf.done;
 import static com.polluxkart.catalog.Shelf.form;
+import static com.polluxkart.catalog.Shelf.shown;
 import static com.polluxkart.catalog.Shelf.sku;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -100,6 +101,7 @@ class WebsiteNewsTest {
     String id = shelf.product(form("Galaxy A56", phones, samsung));
     done(browser.post(shelf.change(id, "/skus"), sku("A56", 200_00, Map.of())));
     done(browser.put(shelf.change(id, "/specifications"), Map.of("items", List.of())));
+    done(shelf.illustrate(id, shown(shelf.picture(), "Galaxy A56 from the front")));
 
     done(browser.post(shelf.change(id, "/publish"), Map.of()));
 
@@ -112,6 +114,8 @@ class WebsiteNewsTest {
 
     String sku = shelf.read(id).required("skus").get(0).required("id").asString();
     done(browser.put(shelf.change(id, "/skus/" + sku), sku("A56", 100_00, Map.of())));
+    assertThat(nextTags()).contains("product:samsung-galaxy-a56");
+    done(shelf.illustrate(id, shown(shelf.picture(), "Galaxy A56 from the back")));
     assertThat(nextTags()).contains("product:samsung-galaxy-a56");
     done(browser.post(shelf.change(id, "/archive"), Map.of()));
     assertThat(nextTags()).contains("product:samsung-galaxy-a56");

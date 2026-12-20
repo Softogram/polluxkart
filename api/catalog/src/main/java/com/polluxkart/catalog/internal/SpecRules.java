@@ -52,17 +52,50 @@ final class SpecRules {
     boolean fit =
         options.keySet().equals(needed)
             && options.entrySet().stream()
-                .allMatch(
-                    option ->
-                        fields
-                            .get(option.getKey())
-                            .content()
-                            .choices()
-                            .contains(option.getValue()));
+                .allMatch(option -> isOption(option.getKey(), option.getValue()));
     if (!fit) {
       throw new ServiceException(
           CatalogErrorCode.SKU_OPTIONS_WRONG, "needs one choice each for " + needed);
     }
+  }
+
+  /** A picture shows all versions, or those with a choice that a version can have. */
+  void check(ProductPicture picture) {
+    boolean showsAll = picture.field() == null && picture.value() == null;
+    if (!showsAll && !isOption(picture.field(), picture.value())) {
+      throw new ServiceException(
+          CatalogErrorCode.PRODUCT_PICTURES_WRONG, "no version can have such a " + picture.field());
+    }
+  }
+
+  private boolean isOption(@Nullable UUID id, @Nullable String value) {
+    SpecField field = fields.get(id);
+    return field != null
+        && field.content().variant()
+        && value != null
+        && field.content().choices().contains(value);
+  }
+
+  /**
+   * In their order, such as "0193... Pocket 5 from the back (Colour: Blue)", for the audit log. Each with its
+   * id, because two can have the same text. Null when there are none.
+   */
+  @Nullable String picturesInWords(List<ProductPicture> pictures) {
+    return pictures.isEmpty()
+        ? null
+        : pictures.stream()
+            .map(
+                picture ->
+                    picture.picture()
+                        + " "
+                        + picture.alt()
+                        + (picture.field() == null
+                            ? ""
+                            : " (%s: %s)"
+                                .formatted(
+                                    fields.get(picture.field()).content().label(),
+                                    picture.value())))
+            .collect(Collectors.joining("; "));
   }
 
   /** What makes versions is known for each version, and not for the product as a whole. */

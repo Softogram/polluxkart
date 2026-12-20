@@ -6,6 +6,7 @@ import com.polluxkart.audit.api.AuditedField;
 import com.polluxkart.catalog.internal.Product.Status;
 import com.polluxkart.catalog.internal.persistence.Brands;
 import com.polluxkart.catalog.internal.persistence.Categories;
+import com.polluxkart.catalog.internal.persistence.ProductPictures;
 import com.polluxkart.catalog.internal.persistence.Products;
 import com.polluxkart.catalog.internal.persistence.Skus;
 import com.polluxkart.catalog.internal.persistence.SpecFields;
@@ -37,11 +38,13 @@ public class ProductAdmin {
     COUNTRY_OF_ORIGIN,
     MAKER,
     /** One with a price, which is sold. */
-    VERSION
+    VERSION,
+    PICTURE
   }
 
   /** A product with all that belongs to it. */
-  public record Whole(Product product, List<SpecValue> specs, List<Sku> skus) {
+  public record Whole(
+      Product product, List<SpecValue> specs, List<Sku> skus, List<ProductPicture> pictures) {
 
     public List<Missing> missing() {
       var missing = new ArrayList<Missing>();
@@ -60,6 +63,9 @@ public class ProductAdmin {
       }
       if (skus.stream().noneMatch(sku -> sku.content().active())) {
         missing.add(Missing.VERSION);
+      }
+      if (pictures.isEmpty()) {
+        missing.add(Missing.PICTURE);
       }
       return missing;
     }
@@ -102,6 +108,7 @@ public class ProductAdmin {
   private final Products products;
   private final Skus skus;
   private final Specs specs;
+  private final ProductPictures pictures;
   private final Categories categories;
   private final SpecFields fields;
   private final Brands brands;
@@ -112,6 +119,7 @@ public class ProductAdmin {
       Products products,
       Skus skus,
       Specs specs,
+      ProductPictures pictures,
       Categories categories,
       SpecFields fields,
       Brands brands,
@@ -120,6 +128,7 @@ public class ProductAdmin {
     this.products = products;
     this.skus = skus;
     this.specs = specs;
+    this.pictures = pictures;
     this.categories = categories;
     this.fields = fields;
     this.brands = brands;
@@ -169,7 +178,7 @@ public class ProductAdmin {
           }
           if (before.isOnSale()) {
             // The database has this rule too, but it cannot say what is missing.
-            new Whole(before.product().with(content), before.specs(), before.skus())
+            new Whole(before.product().with(content), before.specs(), before.skus(), before.pictures())
                 .mustBeComplete();
           }
           if (!products.change(id, content)) {
@@ -200,6 +209,30 @@ public class ProductAdmin {
                 AuditedAction.PRODUCT_CHANGED,
                 id,
                 List.of(new Change(AuditedField.SPEC_VALUES, old, now)));
+          }
+        });
+  }
+
+  /** In place of all pictures that it had before. The media service must know all of them. */
+  @Transactional
+  void illustrate(UserId admin, UUID id, long version, List<ProductPicture> list) {
+    change(
+        id,
+        version,
+        before -> {
+          SpecRules rules = rulesFor(before.product());
+          list.forEach(rules::check);
+          pictures.replace(id, list);
+          if (!list.equals(before.pictures())) {
+            log.write(
+                admin,
+                AuditedAction.PRODUCT_CHANGED,
+                id,
+                List.of(
+                    new Change(
+                        AuditedField.PICTURES,
+                        rules.picturesInWords(before.pictures()),
+                        rules.picturesInWords(list))));
           }
         });
   }
@@ -322,7 +355,8 @@ public class ProductAdmin {
   }
 
   private Whole whole(Product product) {
-    return new Whole(product, specs.of(product.id()), skus.of(product.id()));
+    UUID id = product.id();
+    return new Whole(product, specs.of(id), skus.of(id), pictures.of(id));
   }
 
   /** Both must exist. Returns the brand, whose name is part of the web address. */
@@ -366,6 +400,7 @@ public class ProductAdmin {
 
   private static boolean knowsSomething(Whole product) {
     return !product.specs().isEmpty()
+        || product.pictures().stream().anyMatch(picture -> picture.field() != null)
         || product.skus().stream().anyMatch(sku -> !sku.content().options().isEmpty());
   }
 

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { becomeAdmin } from './authenticator'
+import { painted } from './painter'
 import { expect, test } from './shop'
 import { post } from './shopper'
 
@@ -69,6 +70,17 @@ test('an admin enters a product and puts it on sale', async ({ page, look }) => 
   await look()
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('definition').filter({ hasText: 'Yes' })).toBeVisible()
+
+  await expect(page.getByRole('button', { name: 'Put it on sale' })).toBeDisabled()
+  await page.getByRole('link', { name: 'Change the pictures' }).click()
+  const photo = await painted(page, 'image/jpeg', 800, 800)
+  await page
+    .getByLabel('Add pictures')
+    .setInputFiles({ name: 'front.jpg', mimeType: 'image/jpeg', buffer: photo })
+  await page.getByLabel('What is to be seen on it').fill('Pocket 5 from the front, in blue')
+  await page.getByLabel('Versions on it').selectOption('Colour: Blue')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('img', { name: 'Pocket 5 from the front, in blue' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Put it on sale' }).click()
   await expect(page.getByText('On sale', { exact: true })).toBeVisible()

@@ -65,7 +65,7 @@ Progress is recorded in the "Status" column of each phase, dated.
 
 1. **Backend foundation (`api/`).** A one-day spike confirms library versions on Spring Boot 4.2. Then: Maven modules per service with `api` and `internal` packages, shared-kernel and app modules, validated configuration, Flyway with one schema per service and two database roles, Problem Details errors, session cookie security, CSRF, rate limits, JSON logs with request ids, health and readiness, the committed OpenAPI document with a drift test, Testcontainers, boundary and contract tests.
 2. **Frontend foundation (`web/`).** Next.js App Router with strict TypeScript, pnpm, Tailwind v4 carrying the existing tokens, the generated API client, route groups for store, auth, account, legal and admin, loading and error screens, sitemap and robots, content security policy.
-3. **Local stack and CI.** Docker Compose with Caddy, api, web, PostgreSQL, a fake inbox, an S3 mock, a Razorpay stub and a mock Google sign-in; `make up`, `make ci` and friends; GitHub Actions, CodeQL and Dependabot.
+3. **Local stack and CI.** Docker Compose with Caddy, api, web, PostgreSQL, a fake inbox, a folder in place of S3, a Razorpay stub and a mock Google sign-in; `make up`, `make ci` and friends; GitHub Actions, CodeQL and Dependabot.
 
 **Exit:** from a clean clone, `make up` shows a Next.js page rendering data fetched from Spring Boot through the generated client, and `make ci` passes.
 

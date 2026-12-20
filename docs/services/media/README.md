@@ -2,38 +2,50 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S2.**
+**Status: BUILT (2026-12-20), for the pictures of products (#108).**
 
 ## Owns
 
-Image uploads to S3, file checks, and image records with size and dimensions.
+The pictures that admins upload: the check, the files in three sizes, and the record of each one.
 Schema: `media`.
 
 ## Promises
 
-- Uploads go straight from the admin's browser to S3 through a presigned request (a short-lived upload permission) with a size limit and an allowed content type.
-- After upload, a finalize step reads the file's first bytes to confirm it really is JPEG, PNG, WebP or AVIF. SVG is never accepted, because it can carry scripts.
-- Stored keys are derived from the file's SHA-256 hash, so a file can never overwrite another and duplicates are stored once.
-- Images are served only from the media domain through CloudFront, never from the API or the store's own address.
+- A picture is painted anew, and only our own painting is stored. Nothing else of the file that came reaches a shopper.
+- What cannot be painted is refused. So is a picture that would fill the memory or keep the server busy, before it is painted.
+- The names of the files begin with the SHA-256 hash of what was sent, a fingerprint. So no file can ever replace another, and the same picture is stored once.
+- A picture never changes and is never deleted. The running shop has no right in the database to do either.
+- A picture exists only when its files are stored.
+- On a server, pictures are served only from the media domain through CloudFront (Amazon's network that hands out files), never from the API.
 - Only admins can upload.
 
-## Interface (planned)
+## Interface
 
-`MediaApi`: create an upload permission; finalize an upload; get ready image records by ids (batch) with URLs, width and height.
+`MediaApi.picturesWith(ids)`: the pictures with these ids, each with the address, width and height of its files. An unknown id is left out.
 
-## Endpoints (planned)
+## Endpoints
 
-`POST /api/v1/admin/media/uploads`, `POST /api/v1/admin/media/uploads/{id}/finalize`.
+`POST /api/v1/admin/media/pictures`: a JPEG as it is, up to 4 MB. The admin's browser makes one of every JPEG, PNG, WebP or AVIF (`web/src/lib/jpeg.ts`).
 
 ## Events
 
-Publishes `MediaFinalized` and `MediaRejected`.
+None. The audit log hears of each new picture.
+
+## Where the files are
+
+`PictureStore` has two forms, chosen by the setting `POLLUXKART_MEDIA_STORE`: Amazon S3 on a server, and a folder on your own machine.
 
 ## Refuses
 
-- Files over the size limit, files whose bytes do not match an allowed image type, and SVG.
+- Everything that is no whole JPEG, so also SVG and web pages, whatever they are called.
+- A picture with less than 640 or more than 2000 pixels on its longer side.
 - Uploads from anyone who is not an admin.
+
+## Planned
+
+Nothing more. Other pictures, such as those of brands or categories, would go the same way.
 
 ## See also (do not follow recursively)
 
-- [../../platform/security.md](../../platform/security.md) - why uploads are handled this way
+- [../../design/low-level/issue-108-product-image-upload.md](../../design/low-level/issue-108-product-image-upload.md) - why it works this way
+- [../../platform/security.md](../../platform/security.md) - all rules against attacks

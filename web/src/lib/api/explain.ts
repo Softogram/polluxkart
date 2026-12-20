@@ -42,6 +42,10 @@ const SENTENCES: Record<ErrorCode, string> = {
   not_found: 'We could not find what you were looking for.',
   password_too_common: 'This password is easy to guess. Please choose another one.',
   payload_too_large: 'This is too large to send. Please shorten it, or choose a smaller file.',
+  picture_store_unavailable: 'The picture could not be saved. Please try again in a moment.',
+  picture_unreadable:
+    'This is no picture that we can read. Please save it again with another program, or choose another one.',
+  picture_wrong_size: 'This picture is too small or too large. Please choose another one.',
   price_above_mrp: 'Nobody may sell above the MRP. Please check both amounts.',
   product_category_fixed:
     'Its specifications belong to the category that it is in. Please remove them first, and then choose another category.',
@@ -50,6 +54,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   product_incomplete: 'Something that shoppers must see would be missing. Please fill it in first.',
   product_not_found: 'This product does not exist any more.',
   product_not_published: 'Shoppers have never seen this product, so you can delete it.',
+  product_pictures_wrong:
+    'A picture or a choice on this page does not exist any more. Please load the page again and choose once more.',
   product_was_shown:
     'Shoppers have seen this product, and an order may name it, so it stays. You can take it off sale.',
   rate_limited: 'That was a lot in a short time. Please wait a minute and try again.',

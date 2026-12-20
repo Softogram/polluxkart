@@ -316,7 +316,7 @@ Design: [../design/low-level/issue-63-health-endpoints.md](../design/low-level/i
 
 **Status: Delegated choice, 2026-12-19, while building E03-10 (#64).**
 
-- **A request may be at most 128 KB.** The largest honest one is a long product description. 40,000 characters of Hindi text need about 120 KB, and pictures go another way.
+- **A request may be at most 128 KB.** The largest honest one is a long product description. 40,000 characters of Hindi text need about 120 KB, and pictures have a limit of their own (#108).
 - **Browsers are told to use only HTTPS for 30 days,** counted again from each visit (the header is called HSTS). It covers this one address, not `staging` or `media`, and the domain is not put on the browsers' built-in list. Those steps are hard to undo, so they are left to the owner. A year is usual once HTTPS has worked for a while after launch.
 - **Every address is closed unless it is named as open,** also outside `/api`. The plan covered only `/api`.
 - **The cookie that protects changes is called `__Host-XSRF-TOKEN`.** The plan had no prefix, and any subdomain could then have planted a value of its own.
@@ -767,6 +767,21 @@ Design: [../design/low-level/issue-106-brands.md](../design/low-level/issue-106-
 - **No import from a spreadsheet at launch.**
 
 Design: [../design/low-level/issue-107-products-skus-admin.md](../design/low-level/issue-107-products-skus-admin.md).
+
+## Pictures of products (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E09-04 (#108).**
+
+- **A picture goes through our API, and not straight to Amazon's storage as first proposed.** The admin's browser makes it small before it sends it, so the API can take it easily, and nothing unchecked is ever stored. Also possible: a permission for the browser to write to Amazon's storage, a waiting area there, and a check afterwards.
+- **JPEG, PNG, WebP and AVIF are taken,** and stored as JPEG. Never SVG, because it can hold a program.
+- **We store our own painting of every picture,** in 320, 640 and 1280 pixels. So neither a hidden program nor the place where a photo was taken reaches a shopper.
+- **The longer side needs at least 640 pixels.** Any shape is fine, and each picture is shown whole and on white. The API takes files of up to 4 MB, and a photo of any size can be chosen.
+- **A product has up to twelve pictures,** and needs one before it goes on sale. The first one stands in lists.
+- **Each picture needs a text** for people who cannot see it. It begins as the name of the product.
+- **A picture can belong to one choice,** such as the colour "Blue", and not to one single version. So a blue picture fits the blue versions with 128 GB and with 256 GB.
+- **Files are never deleted,** because an old email or page may still show them. A thousand pictures need less than 1 GB.
+
+Design: [../design/low-level/issue-108-product-image-upload.md](../design/low-level/issue-108-product-image-upload.md).
 
 ## When an email bounces or is called spam (2026-12-20)
 

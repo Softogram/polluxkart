@@ -28,6 +28,7 @@ public enum AuditedField {
   WARRANTY_MONTHS,
   COUNTRY_OF_ORIGIN,
   MAKER,
+  PICTURES,
   SPEC_VALUES,
   SKU_CODE,
   MRP_PAISE,

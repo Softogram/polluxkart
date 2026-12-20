@@ -3,6 +3,7 @@ package com.polluxkart;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
+import java.net.http.HttpRequest.BodyPublisher;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
@@ -71,6 +72,15 @@ public final class Browser {
             .header("X-XSRF-TOKEN", "same-in-both")
             .header("Content-Type", "application/json")
             .PUT(BodyPublishers.ofString(JSON.writeValueAsString(body))));
+  }
+
+  /** Sends a file. The browser says how long it is, if the body knows it. */
+  public Answer upload(String path, String type, BodyPublisher file) {
+    return send(
+        request(path)
+            .header("X-XSRF-TOKEN", "same-in-both")
+            .header("Content-Type", type)
+            .POST(file));
   }
 
   /** With any method, and with a body that says nothing. */

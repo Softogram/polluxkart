@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.polluxkart.catalog.internal.WebsiteSettings;
 import com.polluxkart.identity.internal.IdentitySettings;
 import com.polluxkart.identity.internal.google.GoogleSettings;
+import com.polluxkart.media.internal.MediaSettings;
 import com.polluxkart.notification.internal.NotificationSettings;
 import com.polluxkart.notification.internal.SiteSettings;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -63,6 +64,8 @@ class SettingsTest {
     settings.put("POLLUXKART_NOTIFICATION_SENDER", "shop@polluxkart.test");
     settings.put("POLLUXKART_NOTIFICATION_CONTENT_KEY", "made-up-key-of-more-than-32-characters");
     settings.put("POLLUXKART_IDENTITY_AUTHENTICATOR_KEY", "another-made-up-key-of-32-characters");
+    settings.put("POLLUXKART_MEDIA_STORE", "s3://ap-south-1/pictures-of-the-shop");
+    settings.put("POLLUXKART_MEDIA_ADDRESS", "https://media.shop.test");
     settings.put("POLLUXKART_WEBSITE_ADDRESS", "http://web:3000");
     settings.put("POLLUXKART_WEBSITE_SECRET", "made-up-secret-of-the-website-32");
   }
@@ -143,6 +146,13 @@ class SettingsTest {
     "POLLUXKART_NOTIFICATION_SENDER,       PolluxKart <shop@polluxkart.test>",
     "POLLUXKART_NOTIFICATION_CONTENT_KEY,  hunter2-is-only-31-letters-long",
     "POLLUXKART_IDENTITY_AUTHENTICATOR_KEY, hunter2-is-only-31-letters-long",
+    "POLLUXKART_MEDIA_STORE,               pictures-of-the-shop",
+    "POLLUXKART_MEDIA_STORE,               s3://pictures-of-the-shop",
+    "POLLUXKART_MEDIA_STORE,               s3://Mumbai/pictures-of-the-shop",
+    "POLLUXKART_MEDIA_STORE,               https://pictures.example",
+    "POLLUXKART_MEDIA_ADDRESS,             media.shop.example",
+    "POLLUXKART_MEDIA_ADDRESS,             http://media.shop.example",
+    "POLLUXKART_MEDIA_ADDRESS,             https://media.shop.example/",
     "POLLUXKART_WEBSITE_ADDRESS,           website:3000",
     "POLLUXKART_WEBSITE_ADDRESS,           http://web:3000/internal"
   })
@@ -217,7 +227,9 @@ class SettingsTest {
         "POLLUXKART_GOOGLE_CLIENT_SECRET",
         "POLLUXKART_NOTIFICATION_TRANSPORT",
         "POLLUXKART_NOTIFICATION_SENDER",
-        "POLLUXKART_NOTIFICATION_CONTENT_KEY");
+        "POLLUXKART_NOTIFICATION_CONTENT_KEY",
+        "POLLUXKART_MEDIA_STORE",
+        "POLLUXKART_MEDIA_ADDRESS");
   }
 
   private ConfigurableApplicationContext start() {
@@ -247,6 +259,7 @@ class SettingsTest {
     NotificationSettings.class,
     GoogleSettings.class,
     IdentitySettings.class,
+    MediaSettings.class,
     WebsiteSettings.class
   })
   static class EverySetting {}

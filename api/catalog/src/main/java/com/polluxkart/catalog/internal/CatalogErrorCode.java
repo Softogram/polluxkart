@@ -29,6 +29,8 @@ public enum CatalogErrorCode implements ErrorCode {
       ErrorCategory.ALREADY_EXISTS, "There is a product with this name or web address"),
   PRODUCT_CATEGORY_FIXED(
       ErrorCategory.FAILED_PRECONDITION, "The product has specifications of its category"),
+  PRODUCT_PICTURES_WRONG(
+      ErrorCategory.INVALID_ARGUMENT, "A picture is unknown, twice in the list or of no version"),
   PRODUCT_INCOMPLETE(
       ErrorCategory.FAILED_PRECONDITION, "Something is missing that shoppers must see"),
   PRODUCT_NOT_PUBLISHED(ErrorCategory.FAILED_PRECONDITION, "Shoppers have never seen this product"),

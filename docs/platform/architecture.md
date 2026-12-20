@@ -66,7 +66,7 @@ The rules that make that swap real are in [../design/high-level/service-boundari
 |---|---|---|---|
 | **identity** | Accounts, email verification, password reset, Google sign-in, sessions, addresses, admin two-step codes, consent records, data requests | `identity` | `UserRegistered`, `PasswordChanged`, `UserDisabled`, `AccountDeleted` |
 | **catalog** | Categories and their specification fields, brands, products, SKUs (variants), specifications, search | `catalog` | `ProductPublished`, `ProductChanged`, `PriceChanged` |
-| **media** | Image uploads to S3, file type checks, image records | `media` | `MediaFinalized` |
+| **media** | Pictures that admins upload: the check, the files in three sizes, and where they are | `media` | none |
 | **inventory** | Stock on hand and reserved per SKU, reservations with expiry, stock movements, pincode serviceability | `inventory` | `StockLow`, `ReservationExpired` |
 | **cart** | Guest and signed-in carts, wishlist, cart merge on sign-in | `cart` | none |
 | **order** | Checkout quote, the tax engine, orders and order items, the order state machine, idempotency keys | `orders` | `OrderPlaced`, `OrderConfirmed`, `OrderCancelled`, `OrderShipped`, `OrderDelivered` |

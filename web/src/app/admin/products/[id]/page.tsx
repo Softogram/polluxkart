@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Description } from '@/components/product/Description'
+import { ProductPicture } from '@/components/product/ProductPicture'
 import { PageFailed } from '@/components/states/PageFailed'
 import { Badge } from '@/components/ui/Badge'
 import { buttonStyle } from '@/components/ui/Button'
@@ -50,6 +51,13 @@ export default async function ProductPage({ params }: PageProps<'/admin/products
         </Link>
       </Part>
 
+      <Part title="Pictures">
+        <Pictures product={product} />
+        <p className="text-sm">
+          <TextLink href={`/admin/products/${id}/pictures`}>Change the pictures</TextLink>
+        </p>
+      </Part>
+
       <Part title="The product">
         <Facts
           facts={[
@@ -87,7 +95,7 @@ export default async function ProductPage({ params }: PageProps<'/admin/products
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-4 rounded-lg border border-border p-4">
+    <section aria-label={title} className="space-y-4 rounded-lg border border-border p-4">
       <h2 className="text-lg font-semibold">{title}</h2>
       {children}
     </section>
@@ -134,6 +142,22 @@ function Versions({ product, choices }: { product: Product; choices: SpecField[]
 function aboutSku({ code, pricePaise, mrpPaise, active }: Sku): string {
   const price = `${formatPaise(pricePaise)}, MRP ${formatPaise(mrpPaise)}`
   return [code, price, !active && 'not sold'].filter(Boolean).join(' · ')
+}
+
+function Pictures({ product: { pictures } }: { product: Product }) {
+  if (pictures.length === 0) {
+    return <p className="text-sm text-muted-foreground">None yet. The first one stands in lists.</p>
+  }
+  return (
+    <ul className="flex flex-wrap gap-4">
+      {pictures.map(({ picture, files, alt, value }) => (
+        <li key={picture} className="w-32 space-y-1 text-sm break-words">
+          <ProductPicture files={files} alt={alt} sizes="8rem" />
+          {value && <p className="text-muted-foreground">Only {value}</p>}
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 function Specifications({ product, facts }: { product: Product; facts: SpecField[] }) {

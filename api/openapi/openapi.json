@@ -560,10 +560,43 @@
         "required" : [ "password", "token" ],
         "type" : "object"
       },
+      "PictureAdminView" : {
+        "properties" : {
+          "files" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PictureFile"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "files", "id" ],
+        "type" : "object"
+      },
+      "PictureFile" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "height" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "width" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "address", "height", "width" ],
+        "type" : "object"
+      },
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "address_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "concurrent_update", "csrf_invalid", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "password_too_common", "payload_too_large", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_published", "product_was_shown", "rate_limited", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "too_many_addresses", "totp_required", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
+            "enum" : [ "address_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "concurrent_update", "csrf_invalid", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_published", "product_pictures_wrong", "product_was_shown", "rate_limited", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "too_many_addresses", "totp_required", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -691,6 +724,70 @@
           }
         },
         "required" : [ "items", "page", "size", "totalItems", "totalPages" ],
+        "type" : "object"
+      },
+      "ProductAdminPictureItem" : {
+        "properties" : {
+          "alt" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "field" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "picture" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "value" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "alt", "picture" ],
+        "type" : "object"
+      },
+      "ProductAdminPictureView" : {
+        "properties" : {
+          "alt" : {
+            "type" : "string"
+          },
+          "field" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "files" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PictureFile"
+            },
+            "type" : "array"
+          },
+          "picture" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "value" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "alt", "files", "picture" ],
+        "type" : "object"
+      },
+      "ProductAdminPicturesForm" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProductAdminPictureItem"
+            },
+            "maxItems" : 12,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "items" ],
         "type" : "object"
       },
       "ProductAdminSkuForm" : {
@@ -852,7 +949,7 @@
           },
           "missing" : {
             "items" : {
-              "enum" : [ "HSN_CODE", "GST_RATE", "COUNTRY_OF_ORIGIN", "MAKER", "VERSION" ],
+              "enum" : [ "HSN_CODE", "GST_RATE", "COUNTRY_OF_ORIGIN", "MAKER", "VERSION", "PICTURE" ],
               "type" : "string"
             },
             "type" : "array"
@@ -862,6 +959,12 @@
           },
           "name" : {
             "type" : "string"
+          },
+          "pictures" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProductAdminPictureView"
+            },
+            "type" : "array"
           },
           "skus" : {
             "items" : {
@@ -894,7 +997,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "brand", "category", "id", "missing", "name", "skus", "slug", "specifications", "status", "version", "wasShown" ],
+        "required" : [ "brand", "category", "id", "missing", "name", "pictures", "skus", "slug", "specifications", "status", "version", "wasShown" ],
         "type" : "object"
       },
       "ProductSummary" : {
@@ -1753,6 +1856,54 @@
         "tags" : [ "catalog" ]
       }
     },
+    "/api/v1/admin/catalog/products/{id}/pictures" : {
+      "put" : {
+        "operationId" : "illustrateProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProductAdminPicturesForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "catalog" ]
+      }
+    },
     "/api/v1/admin/catalog/products/{id}/publish" : {
       "post" : {
         "operationId" : "publishProduct",
@@ -1985,6 +2136,45 @@
           }
         },
         "tags" : [ "catalog" ]
+      }
+    },
+    "/api/v1/admin/media/pictures" : {
+      "post" : {
+        "operationId" : "uploadPicture",
+        "requestBody" : {
+          "content" : {
+            "image/jpeg" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PictureAdminView"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "media" ]
       }
     },
     "/api/v1/auth/code" : {

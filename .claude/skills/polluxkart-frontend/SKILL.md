@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), and the first admin pages, for categories (#105), brands (#106) and products (#107). Everything else under `web/` is planned.
+Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), and the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -264,16 +264,18 @@ For a page that uses TanStack Query one day:
 
 ## Images
 
-- Always use `next/image`, loading only from the media domain (`media.polluxkart.com`, plus the staging media host) listed in `images.remotePatterns`.
-- Every image has `width` and `height` (or `fill` inside a sized parent) and a real `sizes` attribute.
-- The one LCP image per page (the main product photo, or the hero) gets `preload`, which was named `priority` before Next.js 16.
-  Nothing else does.
-- Alt text comes from the API, where it is required on product images.
+- **A picture of a product is always `ProductPicture`** (`web/src/components/product/`, #108). It is an `<img>` and not `next/image`: three sizes are ready in our storage, so the website's server has nothing to compute.
+- Give it a real `sizes`, or the browser loads a file that is too large. It stands in a square, whole and on white.
+- The one LCP picture of a page (the largest thing that a shopper sees first, such as the main photo) gets `first`. Nothing else does.
+- Alt text comes from the API, where it is required. It is empty only when the text beside the picture says the same.
+- A browser shows pictures from our own address and from `MEDIA_ADDRESS` only (`web/src/proxy.ts`).
+- Anything else, such as a drawing for the front page, uses `next/image` from our own files, with `width`, `height` and `sizes`.
+- `web/src/lib/jpeg.ts` makes a JPEG of any picture that somebody chose. Use it for every upload.
 
 ## Content Security Policy (#73)
 
 - **One strict policy for every page,** written in `web/src/proxy.ts`. Every answer gets a new nonce, and Next.js puts it on its own scripts.
-  It allows our own files only: no other website's script, picture, frame or form target.
+  It allows our own files and the pictures of products only: no other website's script, picture, frame or form target.
 - It is enforced everywhere, also on staging. There is no report-only switch, because no setting makes a server laxer (#59).
 - **Another company's address joins only on the page that needs it.** Razorpay's script and frame come to `/checkout` with E13-01, from Razorpay's current documentation.
 - Never write `'unsafe-inline'` or `'unsafe-eval'` for scripts. A script of ours inside a page (JSON-LD needs none) gets the nonce.

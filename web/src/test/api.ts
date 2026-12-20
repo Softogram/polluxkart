@@ -40,7 +40,8 @@ export function standInApi() {
       throw new TypeError(`the test has no answer for ${call}`)
     }
     const body = await request.text()
-    if (body) sent.push(JSON.parse(body))
+    const isJson = request.headers.get('Content-Type')?.startsWith('application/json')
+    if (body) sent.push(isJson ? JSON.parse(body) : body)
     return found.answer()
   })
   onTestFinished(() => {
@@ -60,7 +61,7 @@ export function standInApi() {
   return {
     /** Every call so far, such as "GET /api/v1/health". */
     calls: calls as readonly string[],
-    /** The bodies of those that had one. */
+    /** The bodies of those that had one, and a text for what is no JSON. */
     sent: sent as readonly unknown[],
 
     answers<M extends Method, Path extends PathWith<M>>(

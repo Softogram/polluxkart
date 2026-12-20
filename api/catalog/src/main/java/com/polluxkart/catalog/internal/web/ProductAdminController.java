@@ -1,13 +1,16 @@
 package com.polluxkart.catalog.internal.web;
 
+import com.polluxkart.catalog.internal.Illustrate;
 import com.polluxkart.catalog.internal.Product;
 import com.polluxkart.catalog.internal.ProductAdmin;
 import com.polluxkart.catalog.internal.ProductAdmin.Missing;
 import com.polluxkart.catalog.internal.ProductAdmin.Whole;
+import com.polluxkart.catalog.internal.ProductPicture;
 import com.polluxkart.catalog.internal.ProductSearch;
 import com.polluxkart.catalog.internal.ProductSummary;
 import com.polluxkart.catalog.internal.Sku;
 import com.polluxkart.catalog.internal.SpecValue;
+import com.polluxkart.media.api.Picture;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.Tidy;
 import com.polluxkart.shared.UserId;
@@ -46,9 +49,11 @@ import org.springframework.web.bind.annotation.RestController;
 class ProductAdminController {
 
   private final ProductAdmin products;
+  private final Illustrate illustrate;
 
-  ProductAdminController(ProductAdmin products) {
+  ProductAdminController(ProductAdmin products, Illustrate illustrate) {
     this.products = products;
+    this.illustrate = illustrate;
   }
 
   @GetMapping
@@ -67,7 +72,8 @@ class ProductAdminController {
 
   @GetMapping("/{id}")
   View readProductAsAdmin(@PathVariable UUID id) {
-    return View.of(products.read(id));
+    Whole whole = products.read(id);
+    return View.of(whole, illustrate.filesOf(whole.pictures()));
   }
 
   @PostMapping
@@ -95,6 +101,17 @@ class ProductAdminController {
       @Valid @RequestBody SpecForm form) {
     products.describe(
         admin, id, version, form.items().stream().map(SpecItem::value).toList());
+  }
+
+  @PutMapping("/{id}/pictures")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void illustrateProduct(
+      @AuthenticationPrincipal UserId admin,
+      @PathVariable UUID id,
+      @RequestParam long version,
+      @Valid @RequestBody PicturesForm form) {
+    illustrate.product(
+        admin, id, version, form.items().stream().map(PictureItem::content).toList());
   }
 
   @PostMapping("/{id}/skus")
@@ -177,9 +194,10 @@ class ProductAdminController {
       @Nullable String countryOfOrigin,
       @Nullable String maker,
       List<SpecView> specifications,
-      List<SkuView> skus) {
+      List<SkuView> skus,
+      List<PictureView> pictures) {
 
-    private static View of(Whole whole) {
+    private static View of(Whole whole, Map<UUID, List<Picture.File>> files) {
       Product product = whole.product();
       var content = product.content();
       return new View(
@@ -200,7 +218,10 @@ class ProductAdminController {
           content.countryOfOrigin(),
           content.maker(),
           whole.specs().stream().map(SpecView::of).toList(),
-          whole.skus().stream().map(SkuView::of).toList());
+          whole.skus().stream().map(SkuView::of).toList(),
+          whole.pictures().stream()
+              .map(picture -> PictureView.of(picture, files.get(picture.picture())))
+              .toList());
     }
   }
 
@@ -234,6 +255,24 @@ class ProductAdminController {
           content.weightGrams(),
           content.active(),
           content.options());
+    }
+  }
+
+  /**
+   * @param files the same picture in several sizes, the smallest first
+   * @param field when it shows only some versions, what they have in common, such as the colour
+   * @param value the choice of those versions, such as "Blue"
+   */
+  record PictureView(
+      UUID picture,
+      List<Picture.File> files,
+      String alt,
+      @Nullable UUID field,
+      @Nullable String value) {
+
+    private static PictureView of(ProductPicture picture, List<Picture.File> files) {
+      return new PictureView(
+          picture.picture(), files, picture.alt(), picture.field(), picture.value());
     }
   }
 
@@ -289,6 +328,25 @@ class ProductAdminController {
 
     private SpecValue value() {
       return new SpecValue(field, text, number, yesNo);
+    }
+  }
+
+  /** @param items all pictures in their order. The first one stands in lists */
+  record PicturesForm(@NotNull @Size(max = 12) List<@NotNull @Valid PictureItem> items) {}
+
+  /** @param value must be there exactly when {@code field} is */
+  record PictureItem(
+      @NotNull UUID picture,
+      @NotNull @Size(max = 200) String alt,
+      @Nullable UUID field,
+      @Nullable @Size(max = 60) String value) {
+
+    PictureItem {
+      alt = Tidy.text(alt);
+    }
+
+    private ProductPicture content() {
+      return new ProductPicture(picture, alt, field, value);
     }
   }
 

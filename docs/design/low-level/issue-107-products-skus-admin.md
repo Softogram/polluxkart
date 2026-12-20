@@ -116,7 +116,7 @@ Delegated choices (2026-12-20), in [decisions.md](../../platform/decisions.md), 
 
 ## What later tickets must do
 
-- **E09-04 (#108, pictures):** a product needs one before it can be on sale. Add it to `Missing` and to the rule in the database.
+- **E09-04 (#108, pictures):** done. A product needs one before it can be on sale. Like the version with a price, this is a rule of the code only, because a rule of the database sees one row of one table.
 - **E09-05 and E09-08 (#109, #112):** the lists need a filter by country of origin, and a way to sort by it. This is a law for imported goods, see [compliance.md](../../product/compliance.md), section 3. `country_of_origin` has only country codes for this.
 - **E09-05 and E09-09 (#109, #113):** the lists and the page of a product, with `Description` and `countryName`. The API computes the discount beside the MRP and rounds it down.
 - **E09-09 (#113):** the page shows all that the table in compliance.md names. Settle how many pieces are in a box, such as four batteries.

@@ -19,14 +19,19 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Refuses a request that is too large before anything else looks at it. Pictures never come this way, so
- * the largest honest request is a long product description.
+ * Refuses a request that is too large before anything else looks at it. Except for a picture, the largest
+ * honest request is a long product description.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 30)
 class BodyLimitFilter extends OncePerRequestFilter {
 
   static final int MAX_BYTES = 128 * 1024;
+
+  /** An admin's browser makes a picture smaller before it sends it, so it stays far below this. */
+  static final int MAX_PICTURE_BYTES = 4 * 1024 * 1024;
+
+  static final String PICTURES = "/api/v1/admin/media/pictures";
 
   private final ProblemResponses problems;
 
@@ -39,7 +44,7 @@ class BodyLimitFilter extends OncePerRequestFilter {
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
     long announced = request.getContentLengthLong();
-    if (announced > MAX_BYTES) {
+    if (announced > (PICTURES.equals(request.getServletPath()) ? MAX_PICTURE_BYTES : MAX_BYTES)) {
       problems.write(request, response, CommonErrorCode.PAYLOAD_TOO_LARGE, null);
     } else if (announced >= 0) {
       // The web server reads no further than what was announced.
@@ -49,7 +54,10 @@ class BodyLimitFilter extends OncePerRequestFilter {
     }
   }
 
-  /** A request may leave out how long it is, and then only reading it tells. */
+  /**
+   * A request may leave out how long it is, and then only reading it tells. Nobody knows here yet who
+   * sends it, so even a picture may then be no larger than any other request.
+   */
   private void withoutLength(
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {

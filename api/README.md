@@ -72,7 +72,7 @@ curl -X POST -H "Cookie: __Host-XSRF-TOKEN=<value>" -H "X-XSRF-TOKEN: <value>" h
 Another website can make a shopper's browser send our cookie, but it can neither read it nor add the header.
 Only `/api/v1/webhooks/**` is exempt, because a signature proves who sent those.
 
-A request may be at most 128 KB.
+A request may be at most 128 KB. Only a picture that an admin uploads may have 4 MB, see `BodyLimitFilter`.
 
 One internet connection may send `POLLUXKART_LIMITS_REQUESTS_PER_MINUTE` requests a minute. After that it gets 429, and `Retry-After` says how many seconds to wait.
 Your own machine is never limited, so `curl` works as often as you like. To see a refusal, pretend to be a visitor with `-H "X-Forwarded-For: 203.0.113.1"`.

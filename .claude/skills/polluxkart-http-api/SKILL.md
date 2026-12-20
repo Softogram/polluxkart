@@ -67,7 +67,7 @@ The Next.js server calls `http://api:8080` directly inside the Docker network an
 - Filters 1 to 4 are plain servlet filters, registered with an order that runs before Spring Security's filter chain.
 - Filters 5 and 6 live inside the security chain, with the session filter added before `CsrfFilter`.
 - The exact header set and size cap are in `docs/platform/security.md`.
-- Uploads never pass through the API: images go straight to S3 through a presigned POST, so the body cap stays small.
+- Pictures pass through the API at one address, `/api/v1/admin/media/pictures`, with a cap of 4 MB (#108). Every other body stays at 128 KB.
 - The client IP comes from Tomcat's trusted-proxy handling (`server.forward-headers-strategy: native`), which believes `X-Forwarded-For` only from the machine itself and from Docker's networks (172.16.0.0 to 172.31.255.255). So the compose file must give its network an address in that range, and Caddy must replace the header and not pass on what a visitor sent.
   Server-rendered pages would otherwise all share the `web` container's IP and one rate-limit bucket.
 

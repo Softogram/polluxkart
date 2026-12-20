@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.polluxkart.Browser;
 import com.polluxkart.Browser.Answer;
+import com.polluxkart.Photo;
+import java.net.http.HttpRequest.BodyPublishers;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -18,6 +20,7 @@ final class Shelf {
   static final String PRODUCTS = "/api/v1/admin/catalog/products";
   static final String CATEGORIES = "/api/v1/admin/catalog/categories";
   static final String BRANDS = "/api/v1/admin/catalog/brands";
+  static final String PICTURES = "/api/v1/admin/media/pictures";
 
   private static final JsonMapper JSON = new JsonMapper();
 
@@ -75,11 +78,29 @@ final class Shelf {
     return add(PRODUCTS, form);
   }
 
-  /** On sale, with one version. */
+  /** Uploads one that nobody has seen before, and returns its id. */
+  String picture() {
+    byte[] photo = Photo.jpeg(640, 480);
+    return idIn(admin.upload(PICTURES, "image/jpeg", BodyPublishers.ofByteArray(photo)));
+  }
+
+  /** One line of the list of pictures that a product gets. */
+  static Map<String, Object> shown(String picture, String alt) {
+    return new HashMap<>(Map.of("picture", picture, "alt", alt));
+  }
+
+  /** All pictures of a product, in place of those that it had. */
+  @SafeVarargs
+  final Answer illustrate(String product, Map<String, Object>... pictures) {
+    return admin.put(change(product, "/pictures"), Map.of("items", List.of(pictures)));
+  }
+
+  /** On sale, with one version and one picture. */
   String publishedProduct(String name, String category, String brand) {
     String id = product(form(name, category, brand));
     String code = name.toUpperCase(Locale.ROOT).replace(' ', '-');
     done(admin.post(change(id, "/skus"), sku(code, 29_999_00, Map.of())));
+    done(illustrate(id, shown(picture(), name + " from the front")));
     done(admin.post(change(id, "/publish"), Map.of()));
     return id;
   }
@@ -105,7 +126,10 @@ final class Shelf {
   }
 
   private String add(String address, Map<String, Object> form) {
-    Answer answer = admin.post(address, form);
+    return idIn(admin.post(address, form));
+  }
+
+  private static String idIn(Answer answer) {
     assertThat(answer.status()).as(answer.body()).isEqualTo(201);
     return JSON.readTree(answer.body()).required("id").asString();
   }

@@ -22,8 +22,8 @@ Sources: `docs/platform/security.md` (the full policy and limit values), `docs/p
 - **HMAC:** a code computed from a message and a shared secret, proving the message came from someone who knows the secret.
 - **TOTP (Time-based One-Time Password):** the six-digit code an authenticator app shows, which changes every 30 seconds.
 - **OAuth and PKCE:** OAuth is the standard behind "Sign in with Google"; PKCE (Proof Key for Code Exchange) stops a stolen sign-in code from being used by anyone else.
-- **Magic bytes:** the first few bytes of a file, which reveal its real type whatever its name or claimed type says.
-- **Presigned POST:** a short-lived, limited permission we sign so a browser can upload one file straight to S3 (Amazon's file storage).
+- **S3:** Amazon's storage for files.
+- **Painting a picture anew:** reading its dots and writing a new file with them. Whatever else was in the old file is gone.
 - **SSM Parameter Store:** the AWS service holding production secrets, readable only by our server's AWS role.
 - **DTO (Data Transfer Object):** a class that exists only to shape what the API sends or receives.
 - **PII (Personally Identifiable Information):** data that identifies a person, such as name, email, phone or address.
@@ -144,19 +144,20 @@ The numbers are in `docs/platform/security.md`, "How often is too often"; every 
 - **CSRF:** Spring Security's cookie token (`__Host-XSRF-TOKEN`) plus request header on every POST, PUT, PATCH and DELETE, on top of `SameSite=Lax`; details in `polluxkart-http-api`.
 - The Next.js server forwards the CSRF header when it calls the API for the shopper, and the only exempt routes are the webhooks, `/api/v1/webhooks/**`.
 - **CSP (#73):** one policy for every page, in `web/src/proxy.ts`, with a nonce: a random value per response that marks which inline scripts are ours.
-- It has `default-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'` and `frame-ancestors 'none'`. The address of product pictures joins with the ticket that shows them, if they do not come through `/_next/image`.
+- It has `default-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'` and `frame-ancestors 'none'`. `img-src` adds the address of the product pictures (`MEDIA_ADDRESS`, #108).
 - Razorpay's Checkout.js script and frame hosts are allowed on `/checkout` only, and only first-party scripts load anywhere else.
 - Other headers of the website are in `web/next.config.ts`: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` (`no-referrer` on pages whose URL carries a token), and `Cache-Control: no-store` on authenticated API responses.
 - The Next.js internal revalidate route is reachable only on the Docker network and still checks its shared secret with a constant-time compare.
 
-## Uploads (decided 2026-09-13)
+## Uploads (built in #108)
 
-1. An admin asks the API for a presigned POST limited to one pending key, a maximum size and an `image/` content type, valid for minutes.
-2. The browser uploads straight to a private `pending/` prefix that nobody can read publicly, and a lifecycle rule deletes leftovers.
-3. The admin confirms, and the media service reads the first bytes from S3 and checks magic bytes: JPEG `FF D8 FF`, PNG `89 50 4E 47`, WebP `RIFF....WEBP`, AVIF `ftypavif` or `ftypavis`.
-4. Anything else is rejected and deleted, including SVG, which can carry scripts, and HTML renamed to `.png`.
-5. A valid file is copied to a key named by its SHA-256 hash, with `Content-Type` set by the server from the detected type.
-6. Images are served only from `media.polluxkart.com`, never from the API or storefront domain, so a bad file can never run as our page.
+1. The admin's browser makes a JPEG of at most 1600 pixels out of a JPEG, PNG, WebP or AVIF, and sends it to our API. Nothing goes straight to S3, so nothing unchecked is ever stored.
+2. `BodyLimitFilter` lets 4 MB through at this one address, and only with a `Content-Length`. Without one it stays at 128 KB, because nobody knows yet who sends it.
+3. **`PictureFiles` is the check, and the only one.** It counts the passes of the JPEG and reads its size before it paints, so a small file can fill neither the memory nor the processor. Then it paints the picture anew.
+4. **We store our own painting and never the file that came.** So a hidden script, a place or a second file behind the picture is gone, without a list of what to look for.
+5. Files are named by the SHA-256 hash of what was sent, and served as `image/jpeg` with `nosniff`.
+6. Pictures are served only from `media.polluxkart.com`, never from the API, so a bad file can never run as our page.
+7. A picture of any other kind, such as one of a brand, goes through the same class. A kind of file that we cannot paint anew, such as a PDF, needs a design of its own.
 
 ## Payments: webhooks and prices
 
@@ -251,7 +252,7 @@ A key the pre-commit hook blocked before any commit existed only needs removing 
 | Rate limits | Login, reset, registration, TOTP, orders, global per IP | Test the N+1th attempt returns 429 with `Retry-After` |
 | CSRF | Token required on unsafe methods, webhook the only exemption | Test a POST without the token returns 403 `csrf_invalid` |
 | CSP and headers | One policy for every page, Razorpay only on checkout | `web/tests/addresses.test.ts` checks the headers. Playwright (E05-06) and fails on any CSP violation in the browser console |
-| Uploads | Presigned POST, magic bytes, raster only, media domain | HTML renamed `.png` and an SVG are rejected |
+| Uploads | Painted anew by `PictureFiles`, limits before painting, media domain | `PictureFilesTest` and `PicturesTest`: HTML renamed `.png`, an SVG, hidden data, an enormous size, thousands of passes |
 | Webhooks | HMAC over raw bytes, constant time, deduped by event id | Razorpay's documented examples pass; 10 replays give 1 transition |
 | Prices | Server computes every amount | Tampered total returns 409 `price_changed` |
 | Responses | Explicit record allowlists, no entities | Exact JSON key set test; ArchUnit rule |

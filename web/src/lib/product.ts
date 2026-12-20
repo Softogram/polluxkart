@@ -19,6 +19,7 @@ export const NEEDS: Record<Product['missing'][number], string> = {
   COUNTRY_OF_ORIGIN: 'the country where it was made',
   MAKER: 'the manufacturer or importer',
   VERSION: 'a version with a price',
+  PICTURE: 'a picture',
 }
 
 /** What makes this version different from the others, such as "Black, 128 GB". */
