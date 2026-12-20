@@ -51,9 +51,13 @@ Open the failed run. If the token step failed, the App is missing, uninstalled, 
 
 The files in `.github/rulesets/` are the source of truth.
 Apply them from a clone with an admin GitHub login.
-Do not apply `main` or `main-owner-merge` until `main` already contains the approval gate.
+The rules of `development` have been on since September 2026, and those of `main` since 2026-12-20.
+Neither branch requires a check, because checks run on the laptop only, and `make ci` fails if a file asks for one.
 
-First apply after the ruleset files merge into `development`:
+Nothing on GitHub refuses a pull request into `main` that does not come from `development`.
+Run `make pr-check PR=<number>` before a release. Only the owner can merge it.
+
+Writing the files to GitHub:
 
 ```
 make rulesets-apply RULESETS=development
@@ -61,26 +65,17 @@ make rulesets-check
 ```
 
 That also writes the four repository merge settings (squash on, merge commits on, rebase off, "Update branch" on).
-`main` rulesets are still missing then, which is expected.
-
-After the first release pull request from `development` into `main` has merged:
-
-```
-make rulesets-apply RULESETS="main main-owner-merge"
-make rulesets-check
-```
 
 Later rule changes: open a pull request, merge it, then apply the named rulesets that changed.
-`make rulesets-apply` with no `RULESETS` applies all three; do not use that until `main` is ready.
+`make rulesets-apply` with no `RULESETS` applies all three.
 `make rulesets-apply-dry-run` prints the planned writes and changes nothing.
 
 A red `rulesets-drift` workflow means GitHub no longer matches the files, except hidden bypass lists, which that job cannot see.
+It runs at a release and by hand, not on a timetable (owner decision, 2026-12-20), so run `make rulesets-check` after every change.
 Either someone edited a ruleset in the website, or a merged change has not been applied yet.
 Run `make rulesets-check` with an admin login to compare bypass lists too, then apply if the files are right.
 
-In a genuine emergency the owner can switch a ruleset's enforcement off in GitHub settings, merge, and switch it on again. The next drift run will show the gap if it is left off.
-
-GitHub pauses scheduled workflows on a public repository after 60 days without activity in it.
+In a genuine emergency the owner can switch a ruleset's enforcement off in GitHub settings, merge, and switch it on again. `make rulesets-check` shows the gap if it is left off.
 
 ## Handling secrets
 
@@ -105,10 +100,10 @@ Full details: [tools/secrets/README.md](../../tools/secrets/README.md).
 
 Dependabot opens one grouped pull request per ecosystem every Monday morning, and a separate one as soon as a vulnerability is published for a dependency in use.
 
-- **Only the owner merges a Dependabot pull request.** Check `make ci` passed, read what changed, then merge.
+- **Nothing has checked a Dependabot pull request,** because no check runs on GitHub. Run `make ci` on its branch, read what changed, then merge. An agent may do it; a major version bump goes to the owner (owner decisions, 2026-09-23 and 2026-12-20).
 - **A grouped pull request that breaks a check** is closed, or split by commenting `@dependabot ignore <dependency>` so the rest can go in. Do not merge it red.
 - **A security update needing a new major version** still arrives, because a known hole outweighs an upgrade surprise. It gets the same checks.
-- **A CodeQL alert** appears in the Security tab from the weekly or release run, not from a pull request. Fix it, or dismiss it with a reason starting with today's date.
+- **A CodeQL alert** appears in the Security tab after a release or a run started by hand, not from a pull request. Fix it, or dismiss it with a reason starting with today's date.
 - **An alert under `legacy/`** is dismissed with reason "not used" (Dependabot) or "won't fix" (CodeQL) and the comment "YYYY-MM-DD: legacy/ is the first version, kept as reference and never deployed". `legacy/` is not scanned by CodeQL, so only older alerts and Dependabot alerts appear.
 
 Applying the settings, with an admin login, after the files merge:

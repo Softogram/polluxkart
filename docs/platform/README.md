@@ -9,7 +9,7 @@ Parent: [docs/](../README.md)
 
 - [architecture.md](architecture.md) - **the big one.** The services, what each owns, how a page and an order flow through them, the API surface, and how it deploys. Start here for anything structural
 - [stack.md](stack.md) - which technology and which version, and why each was chosen
-- [development-process.md](development-process.md) - **read before starting any work.** Epics, tickets, the six stages, and the rule that nothing is implemented without the owner's approval
+- [development-process.md](development-process.md) - **read before starting any work.** Epics, tickets, stages, and the rule that finished work is merged once `make ci` has passed on the laptop
 - [decisions.md](decisions.md) - the running log of decisions, dated, each marked owner decision or proposed
 - [glossary.md](glossary.md) - every term this project uses, defined in plain words
 - [security.md](security.md) - how accounts, money, uploads, secrets and personal data are protected

@@ -28,7 +28,7 @@ Every entry in `docs/platform/decisions.md` carries a status:
 
 Never write a proposal as if it were decided, and never fill a missing decision with your own choice: add it as an open question for the owner.
 The latest dated entry on a topic holds.
-Document status lines follow the same rule: `**Status: PROPOSED (date)**` until the owner approves, then `**Status: APPROVED by the owner (date)**`.
+Document status lines follow the same rule: `**Status: PROPOSED (date)**` while something is only planned, then `**Status: BUILT (date)**`. `APPROVED by the owner` needs the owner's own words.
 The full process is in `polluxkart-workflow` and `docs/platform/development-process.md`.
 
 ## Date every decision

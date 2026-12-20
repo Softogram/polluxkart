@@ -132,12 +132,12 @@ Database errors are cut short for the same reason, because PostgreSQL explains a
 It covers GitHub Actions, Maven and pnpm. Docker images need no entry, because their names hold only the main version and each build takes the newest repaired one.
 - Major version updates are skipped for Maven, pnpm and Docker and go through a planned ticket instead. GitHub Actions majors are still proposed.
 - Dependabot security updates are on, so a published vulnerability gets its own pull request straight away. The major-version rule does not hold those back.
-- **A Dependabot pull request is merged once every required check is green** (owner decision, 2026-09-23, superseding the 2026-09-14 rule that only the owner merged).
+- **A Dependabot pull request is merged once `make ci` has passed on its branch, on the laptop** (owner decisions, 2026-09-23 and 2026-12-20). No check runs for it on GitHub.
 An agent may do that merge; a major version bump still goes to the owner.
 GitHub's auto-merge is not switched on, so nothing merges itself.
 - Known vulnerabilities stop `make ci` when they are high or critical: `pnpm audit` for the website's libraries (#76), and `osv-scanner` for the backend's (#81).
 - CodeQL, GitHub's code scanner, runs in advanced setup: `.github/workflows/codeql.yml` and `.github/codeql/codeql-config.yml`, reviewed like any other change.
-It runs at release, weekly and by hand, not on every pull request, so it cannot block a merge (owner decision, revised 2026-09-16). Findings go to the Security tab.
+It runs at release and by hand, not on pull requests or on a timetable, so it cannot block a merge (owner decisions, 2026-09-16 and 2026-12-20). Findings go to the Security tab.
 - `legacy/` is not scanned. It is the first version, kept as reference and never deployed, and its alerts are dismissed with a dated reason.
 - GitHub Actions pinned to full commit SHAs with read-only default permissions, checked by the `workflow-pins` check in `make ci`.
 - An OWASP ZAP baseline scan runs nightly against staging.

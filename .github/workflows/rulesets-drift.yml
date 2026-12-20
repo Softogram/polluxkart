@@ -6,12 +6,12 @@ name: rulesets-drift
 # This job uses the workflow token, so bypass lists stay hidden.
 # It never claims to compare hidden bypass actors; that needs an admin
 # login and make rulesets-check.
-# GitHub pauses scheduled workflows on a public repository after 60 days
-# without activity.
+# Owner decision, 2026-12-20: no timetable. It runs at release (a push to
+# main) and by hand.
 
 on:
-  schedule:
-    - cron: "15 20 * * *"
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

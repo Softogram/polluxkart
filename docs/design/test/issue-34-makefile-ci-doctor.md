@@ -3,6 +3,7 @@
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
 **Status: DRAFT (2026-09-14)**
+**Changed 2026-12-20 (#305):** the check `approval-gate-tests` is now `pull-request-tests`, and the approval gate and the label guard are deleted.
 Ticket: #34 (E00-04).
 Design: [../low-level/issue-34-makefile-ci-doctor.md](../low-level/issue-34-makefile-ci-doctor.md)
 

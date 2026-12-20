@@ -13,7 +13,7 @@ See [glossary.md](glossary.md) for any term you do not recognize.
   - **Proposed:** written into the plan or the docs, but not yet explicitly chosen by the owner. It is confirmed, changed or rejected in its GitHub ticket before anything is built on it.
   - **Superseded:** replaced by a later entry, kept for the record.
 - **The latest dated entry on a topic is the one that holds.** When a decision changes, a new dated entry is added and the old one is marked superseded, never deleted.
-- **Nothing is assumed.** If a ticket needs a choice that is not recorded here as an owner decision, it becomes an open question for the owner in that ticket. Nobody, person or agent, picks a product or design answer on the owner's behalf.
+- **Nothing is assumed silently.** If a ticket needs a choice that is not recorded here, a very important one is asked, and a smaller one is settled with the recommended option and recorded here as a delegated choice (owner decisions, 2026-12-19 and 2026-12-20).
 - **Revised 2026-09-13 (later the same day):** earlier entries in this file were written as flat "Decision" statements. They are now marked "Owner decision" or "Proposed" so it is clear which ones the owner actually chose.
 
 The process that uses this log is in [development-process.md](development-process.md).
@@ -39,6 +39,9 @@ Details: [development-process.md](development-process.md).
 
 **Revised 2026-12-19:** waiting for the owner before building. See "Work goes ahead without waiting for approval" below.
 
+**Revised 2026-12-20:** the enforcement. No label is needed to merge, and the automated gate and the bot that guarded the label are gone. See "Finished work is merged without a label" below.
+What stays: tickets and epics, the five parts of a ticket, tests in the same pull request, and the log of decisions.
+
 ## Work goes ahead without waiting for approval (2026-12-19)
 
 **Status: Owner decision, 2026-12-19, stated by the owner in a Claude Code session:** "please dn't wait for me for any approval, work completely by yourself, if there is somewhere i needed very importantly then only ask".
@@ -50,7 +53,54 @@ Details: [development-process.md](development-process.md).
 What the owner's message did not mention, and so stays as it was:
 
 - The `stage: implementation-ready` label is still applied only by the owner, by hand.
-- The approval gate still runs. An implementation pull request can be opened without the label, but GitHub does not let it merge until the owner has applied it.
+- The approval gate still runs. An implementation pull request can be opened without the label, but GitHub does not let it merge until the owner has applied it. **Superseded 2026-12-20** by the next entry.
+
+## Finished work is merged without a label (2026-12-20)
+
+**Status: Owner decision, 2026-12-20, stated by the owner in a Claude Code session:** "lets not rely on labels once it is done, merge and move forward is it possible right?", and, after the plan and its risks were explained, "yes merge all of them and continue on next task with rules for sessions".
+
+- **Finished work is merged into `development` once `make ci` has passed on the laptop.** That is the only gate. No label is needed, and nobody waits for the owner.
+- **Work goes in small sessions.** Each holds one ticket or a small group, merges it, hands over, and the next one starts fresh.
+
+What stays:
+
+- Changes reach `development` only through a pull request, merged with squash. No force push, and no deletion of the branch. GitHub enforces these.
+- Every ticket has its design and its test plan, and its tests arrive in the same pull request.
+- The owner is asked when something is very important: money, the law, the owner's accounts, something that cannot be undone, or a choice that changes what the shop is.
+- **Releases into `main` stay with the owner alone.**
+- Agents still never apply the label `stage: implementation-ready`, and the agent guard still refuses it. The label means nothing for merging any more.
+
+This supersedes the enforcement part of "Nothing is implemented without the owner's approval" (2026-09-13) and the point about the approval gate in "Work goes ahead without waiting for approval" (2026-12-19).
+It also takes the required check, and with it the enforced "up to date" rule, off `development` in "Branch rules for `development` and `main`" (2026-09-14).
+GitHub no longer refuses a branch that is behind, so whoever merges first brings `development` into the branch and runs `make ci` on the result.
+
+Design: [../design/low-level/issue-305-merge-rules.md](../design/low-level/issue-305-merge-rules.md).
+
+## Checks run on the laptop only (2026-12-20)
+
+**Status: Owner decision, 2026-12-20, stated by the owner in a Claude Code session:** "please dont run CI on GHA, run in local only like we do for spicecraft". GHA is GitHub Actions, GitHub's machines that run checks.
+
+- **No check starts by itself on GitHub for a pull request or on a timetable.** It starts there only at a release, which is a push to `main`, or when a person starts it by hand.
+- **CodeQL no longer runs every Monday,** and the comparison of the branch rules no longer runs every night. Both run at release and by hand.
+- **The approval gate and the label guard are deleted.** The gate's rules about tickets and tests moved to `make pr-check PR=<number>`, which runs on the laptop before a merge.
+- **`board-sync` stays as it is.** It checks nothing, it moves the cards on the project board.
+
+This goes one step further than "Local `make ci` is the pull-request gate" (2026-09-16), which kept the gate, the label guard and the weekly CodeQL run.
+It supersedes the Dependabot workflow of "A Dependabot pull request runs `make ci` before merge" (2026-09-29): whoever merges such a pull request runs `make ci` on its branch by hand first.
+
+Design: [../design/low-level/issue-305-merge-rules.md](../design/low-level/issue-305-merge-rules.md).
+
+## `main` is protected on GitHub (2026-12-20)
+
+**Status: Owner decision, 2026-12-20, stated by the owner in a Claude Code session:** "yes switch on the protection for main", answering "Shall I switch on the protection for `main` that is already written in the repository, so that only a pull request from `development`, merged by you, can change it?"
+
+- GitHub now refuses a direct push to `main`, a force push and its deletion. It takes only a pull request with a merge commit, and only the owner can merge it. These are the rules of 2026-09-14, switched on the same day.
+- **`main` requires no check on GitHub,** like `development`, because the required one, `approval-gate`, is deleted. So "up to date" is not enforced there either.
+
+**A limit, stated plainly:** GitHub itself does not refuse a pull request into `main` that comes from another branch than `development`.
+Only that check did. `make pr-check` refuses it on the laptop, and the owner, who alone can merge there, is the guard.
+
+Design: [../design/low-level/issue-305-merge-rules.md](../design/low-level/issue-305-merge-rules.md).
 
 ---
 
@@ -772,6 +822,8 @@ Design: [../design/low-level/issue-36-branch-rulesets.md](../design/low-level/is
 
 **Revised 2026-09-16:** the required GitHub check on pull requests is only `approval-gate`. See "Local `make ci` is the pull-request gate".
 
+**Revised 2026-12-20:** neither branch requires a check on GitHub any more. See "Finished work is merged without a label", "Checks run on the laptop only" and "`main` is protected on GitHub".
+
 ## `make ci` and `make doctor` (2026-09-14)
 
 **Status: Owner decision, 2026-09-14, answering five questions while planning E00-04 (#34).**
@@ -800,7 +852,7 @@ Design: [../design/low-level/issue-39-claude-md-commands.md](../design/low-level
 - **The sync uses a GitHub App** installed on the organisation, not a personal access token. Also offered: a fine-grained personal token that expires and must be renewed.
 - **It works one way: stage labels move cards**, and a card moved by hand goes back at the next sync. Also offered: both ways, which would let a board drag try to set the approval label.
 - **A ticket closed as completed gets `stage: done` automatically**, and its card follows; closing as "not planned" changes nothing. Also offered: nothing automatic, the implementer sets it by hand.
-- **After the guard removes an approval label someone else applied, the ticket goes back to its last valid stage label.** Also offered: back to planning, or stay put and fail visibly.
+- **After the guard removes an approval label someone else applied, the ticket goes back to its last valid stage label.** Also offered: back to planning, or stay put and fail visibly. The guard was deleted on 2026-12-20, see "Checks run on the laptop only".
 This changes one line of the proposed process: `stage: done` is no longer set by hand after merge.
 Design: [../design/low-level/issue-33-board-label-sync.md](../design/low-level/issue-33-board-label-sync.md).
 
@@ -828,6 +880,8 @@ Design: [../design/low-level/issue-38-dependabot-codeql.md](../design/low-level/
 
 **Revised 2026-09-23:** the merge clause only. See "Who merges a Dependabot pull request".
 
+**Revised 2026-12-20:** CodeQL has no weekly run any more, only at release and by hand. See "Checks run on the laptop only".
+
 ## Who merges a Dependabot pull request (2026-09-23)
 
 **Status: Owner decision, 2026-09-23, revising the merge clause of "Dependabot and CodeQL" (2026-09-14).**
@@ -847,6 +901,8 @@ Nothing ran `make ci` on a Dependabot pull request, because Dependabot pushes fr
 So "green" on such a pull request meant only that `approval-gate` had passed.
 Until the Dependabot-only CI workflow exists, whoever merges runs `make ci` on the branch by hand first.
 See "A Dependabot pull request runs `make ci` before merge" (2026-09-29).
+
+**Revised 2026-12-20:** no check is required on GitHub any more, so "green" means that `make ci` passed on the laptop, on that branch. See "Checks run on the laptop only".
 
 **What this is not.**
 GitHub's auto-merge is not switched on.
@@ -948,11 +1004,15 @@ Design: [../design/low-level/issue-42-aws-security-review.md](../design/low-leve
 
 This revises "`make ci` and `make doctor`" (2026-09-14), "Branch rules for `development` and `main`" (2026-09-14), and "Dependabot and CodeQL" (2026-09-14).
 
+**Revised 2026-12-20:** the approval gate, the label guard and the weekly CodeQL run are gone too. See "Checks run on the laptop only".
+
 Design updates: [../design/low-level/issue-34-makefile-ci-doctor.md](../design/low-level/issue-34-makefile-ci-doctor.md), [../design/low-level/issue-35-git-hooks.md](../design/low-level/issue-35-git-hooks.md), [../design/low-level/issue-36-branch-rulesets.md](../design/low-level/issue-36-branch-rulesets.md), [../design/low-level/issue-37-secret-scanning.md](../design/low-level/issue-37-secret-scanning.md), [../design/low-level/issue-38-dependabot-codeql.md](../design/low-level/issue-38-dependabot-codeql.md).
 
 ## A Dependabot pull request runs `make ci` before merge (2026-09-29)
 
-**Status: Owner decision, 2026-09-29, answering the first open question on #237.** It narrows "Local `make ci` is the pull-request gate" (2026-09-16) for Dependabot pull requests only.
+**Status: Superseded 2026-12-20** by "Checks run on the laptop only", before the workflow was built. Whoever merges a Dependabot pull request runs `make ci` on its branch by hand. The reasons below still explain why that matters.
+
+Was an owner decision of 2026-09-29, answering the first open question on #237. It narrowed "Local `make ci` is the pull-request gate" (2026-09-16) for Dependabot pull requests only.
 
 - **A workflow runs `make ci` on `pull_request`, but only when the author is Dependabot.** Also offered: leave it as it is and have whoever merges run `make ci` on the branch by hand, or run the checks on every pull request into `development`.
 

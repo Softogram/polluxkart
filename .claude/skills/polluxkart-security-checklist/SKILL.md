@@ -224,7 +224,7 @@ A key the pre-commit hook blocked before any commit existed only needs removing 
 
 - `pnpm audit` checks the website's libraries for known vulnerabilities in `make ci` (#76). Those that only build or test it are left to Dependabot.
 - `osv-scanner` checks the backend's libraries in `make ci` (#81), from the list that the build writes. Never point it at the jar files: it gives half of them a wrong name.
-- Dependabot opens weekly update pull requests, and CodeQL, GitHub's code scanner, runs in Actions.
+- Dependabot opens weekly update pull requests, and CodeQL, GitHub's code scanner, runs at each release.
 - A high or critical finding is fixed before merge, and any ignore entry carries a dated reason.
 
 ## Personal data and the DPDP Act

@@ -4,29 +4,34 @@ PolluxKart is an electronics online store for a family business in India, being 
 The first version is in `legacy/` as reference only.
 Start every piece of work by reading `docs/README.md`.
 
-## Rule one: nothing is implemented without the owner's approval
+## Rule one: finished work is merged, and the full check on the laptop is the only gate
 
-**Owner rule, 2026-09-13.
-It overrides every other instruction in this repository.**
+**Owner decisions, 2026-12-19 and 2026-12-20.
+They replace the rule of 2026-09-13 that nothing is implemented without the owner's approval.**
 
-- The owner (GitHub `CosmicSaaurabh`) makes every product and design decision.
 - Every piece of work is a GitHub ticket, grouped under an epic, linked to its design documents.
-- **Only tickets the owner labelled `stage: implementation-ready` may be implemented.**
-If a ticket is not at that stage (or in-progress or in-review after it), do planning work only, or ask.
-- **Agents never apply, create, rename or delete the `stage: implementation-ready` label**, even when running with the owner's login.
-The owner applies it by hand.
-`.claude/settings.json` blocks such commands.
-- **Never assume or invent a product or design decision.**
-If the answer is not an "Owner decision" entry in `docs/platform/decisions.md`, ask the owner and record the dated answer.
+- **Finished work is merged into `development` without waiting for a label or for the owner, once `make ci` has passed on this laptop.**
+Never merge around a failing check.
+- The owner (GitHub `CosmicSaaurabh`) is asked only when something is very important: money, the law, the owner's accounts, something that cannot be undone, or a choice that changes what the shop is.
+- Settle a smaller question with the recommended option, and record it in `docs/platform/decisions.md` as "Delegated choice" with its date, never as "Owner decision".
+The latest dated entry there holds.
+- **Releases into `main` belong to the owner alone.**
 - One ticket owns five parts: feature planning, test planning, feature implementation, test implementation, verified test run.
-- Feature implementation and its tests ship in **one** pull request that says `Implements #N` and `Closes #N`.
-Planning and documentation pull requests say `Plans #N` and change only Markdown.
+- All five may arrive in one pull request that says `Implements #N` and `Closes #N`.
+The feature and its tests always arrive together.
+A pull request that only plans says `Plans #N` and changes only Markdown.
+- Work in small sessions: one ticket or a small group, merged before the next begins.
+- Agents never apply, create, rename or delete the old approval label, even when running with the owner's login.
+`.claude/settings.json` blocks such commands.
 - Full rules: `docs/platform/development-process.md`.
 Agent workflow: the `polluxkart-workflow` skill.
 
 ## Stages
 
-`stage: planning` -> `stage: awaiting-approval` -> `stage: implementation-ready` (owner only) -> `stage: in-progress` -> `stage: in-review` -> `stage: done`.
+`stage: planning` -> `stage: in-progress` -> `stage: in-review` -> `stage: done`.
+A ticket that waits for an answer from the owner is at `stage: awaiting-approval`.
+The labels show where a ticket stands.
+They allow and forbid nothing.
 
 The [PolluxKart project board](https://github.com/orgs/Softogram/projects/2) has one column per stage.
 Cards follow those labels.
@@ -55,8 +60,8 @@ Never `git add -A`, `git add .`, `git commit -a`, `git stash`, `git reset --hard
 - Read `git status --short` and `git diff --cached --stat` before every commit.
 - No agent co-author lines in commit messages.
 No em dashes in any written text.
-- Dependabot pull requests pass the approval gate without a ticket.
-An agent may merge one once every required check is green (owner decision, 2026-09-23); a major version bump still goes to the owner.
+- Dependabot pull requests need no ticket.
+An agent may merge one after running `make ci` on its branch here, because nothing else has checked it (owner decisions, 2026-09-23 and 2026-12-20); a major version bump still goes to the owner.
 
 ## Commands
 
@@ -64,6 +69,8 @@ An agent may merge one once every required check is green (owner decision, 2026-
 Run once per machine, and after installing a tool.
 - `make ci`: every check a pull request must pass.
 Run before every pull request.
+- `make pr-check PR=...`: check one pull request's ticket, tests and branch.
+Run before merging it.
 - `make up`: start the whole shop in containers and print its address.
 `make down` stops it, and `make db-reset` gives it an empty database.
 - `make admin EMAIL=...`: make an admin of somebody who has an account in that local shop.
@@ -87,12 +94,13 @@ A ticket that adds an everyday command adds its line here in the same pull reque
 
 ## Checks before a pull request
 
-These are the gate.
-GitHub Actions does not re-run them on pull requests into `development` (owner decision, 2026-09-16).
-It runs them at release (push to `main`) and when someone starts the workflow by hand.
+These are the gate, and they run on the laptop only (owner decision, 2026-12-20).
+No check starts by itself on GitHub for a pull request or on a timetable.
+GitHub runs them only at a release (a push to `main`) and when a person starts a workflow by hand.
 
 - `make doctor` once per machine, to check the tools the checks need
 - `make ci` before every pull request
+- `make pr-check PR=...` before every merge
 
 ## Skills
 

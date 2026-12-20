@@ -1,12 +1,11 @@
 <!--
-Nothing is implemented without the owner's approval (owner rule, 2026-09-13).
-Rules: docs/platform/development-process.md. The approval-gate check enforces them.
+Finished work is merged once `make ci` has passed on the laptop (owner decision, 2026-12-20).
+Rules: docs/platform/development-process.md. `make pr-check PR=<number>` checks them.
 
 Keep exactly ONE of the two ticket lines below, on its own line:
 - Plans #N       for a planning pull request: Markdown documents only, and no closing keywords.
-- Implements #N  for an implementation pull request: the ticket must be labelled
-                 `stage: implementation-ready` by the owner, and the feature and its tests
-                 ship together. Add "Closes #N" for the same ticket.
+- Implements #N  for an implementation pull request: the feature and its tests ship
+                 together. Add "Closes #N" for the same ticket.
 -->
 
 Plans #N
@@ -19,16 +18,16 @@ Closes #N
 
 ## Why
 
-<!-- The problem this solves, and the owner decisions it follows (link docs/platform/decisions.md entries). -->
+<!-- The problem this solves, and the decisions it follows (link docs/platform/decisions.md entries). -->
 
 ## Verified test run (implementation pull requests)
 
-<!-- Paste the end of `make ci` output (or today's four commands in CLAUDE.md until `make ci` exists). GitHub Actions does not re-run these on the pull request. -->
+<!-- Paste the end of the `make ci` output. Nothing on GitHub runs these checks for a pull request. -->
 
 ## Checklist
 
-- [ ] The linked ticket's stage is correct (`stage: awaiting-approval` for a finished plan, `stage: in-review` for an implementation).
-- [ ] No product or design decision was assumed; every answer used is an owner decision in `docs/platform/decisions.md`.
+- [ ] The linked ticket is at `stage: in-review`, or at `stage: awaiting-approval` for a plan with a question to the owner.
+- [ ] Every choice is an owner decision or a dated delegated choice in `docs/platform/decisions.md`.
 - [ ] Implementation only: the feature and its tests are both in this pull request.
 - [ ] `make ci` passed locally.
 - [ ] Staged explicit paths only; no stash, reset, rebase or force push; no agent co-author lines.

@@ -44,7 +44,7 @@ More folders, such as `infra/terraform/`, arrive as the rebuild progresses.
 
 ## How work happens
 
-Every piece of work is a GitHub ticket, and **nothing is implemented without the owner's approval**.
+Every piece of work is a GitHub ticket, and is **merged once every check has passed on the developer's own machine**.
 Read [`docs/platform/development-process.md`](docs/platform/development-process.md) before contributing.
 
 ## Read next

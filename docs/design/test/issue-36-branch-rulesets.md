@@ -3,6 +3,7 @@
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
 **Status: DRAFT (2026-09-14)**
+**Changed 2026-12-20 (#305):** `development` requires no check, the approval gate is deleted, and the comparison with GitHub runs at release and by hand instead of daily. See [issue-305-merge-rules.md](issue-305-merge-rules.md).
 Ticket: #36 (E00-06).
 Design: [../low-level/issue-36-branch-rulesets.md](../low-level/issue-36-branch-rulesets.md)
 

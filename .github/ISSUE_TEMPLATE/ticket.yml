@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Every ticket starts in `stage: planning`. **Nothing is implemented until the owner applies `stage: implementation-ready`.**
-        Do not assume any product or design decision: list it as an open question instead.
+        Every ticket starts in `stage: planning`. No label is needed to build or merge it.
+        Ask the owner about anything very important. A smaller question is settled with the recommended option and recorded as a "Delegated choice".
         Rules: [development process](https://github.com/Softogram/polluxkart/blob/development/docs/platform/development-process.md).
   - type: textarea
     id: summary
@@ -30,7 +30,7 @@ body:
       description: Links to the documents this ticket depends on, and the design and test plan files it will add.
       value: |
         - Read first:
-        - Written in this ticket's planning pull request: `docs/design/low-level/issue-<N>-<slug>.md` and `docs/design/test/issue-<N>-<slug>.md`
+        - Written by this ticket: `docs/design/low-level/issue-<N>-<slug>.md` and `docs/design/test/issue-<N>-<slug>.md`
     validations:
       required: true
   - type: textarea
@@ -49,8 +49,8 @@ body:
   - type: textarea
     id: questions
     attributes:
-      label: Open questions for the owner
-      description: One checkbox per question, with every technical term explained.
+      label: Open questions
+      description: One checkbox per question, with every technical term explained. Say which ones the owner must answer.
       value: "- [ ] "
   - type: textarea
     id: scope
@@ -62,7 +62,7 @@ body:
   - type: textarea
     id: acceptance
     attributes:
-      label: Acceptance criteria (proposed, confirmed at approval)
+      label: Acceptance criteria
       value: "- [ ] "
   - type: textarea
     id: depends
@@ -74,11 +74,10 @@ body:
     attributes:
       label: Ticket checklist
       value: |
-        - [ ] Feature planning: design document merged with the owner's approval (planning pull request: )
-        - [ ] Test planning: test plan merged (planning pull request: )
-        - [ ] Every product and design decision answered by the owner and recorded with its date in docs/platform/decisions.md
-        - [ ] Owner approval: `stage: implementation-ready` applied by the owner
+        - [ ] Feature planning: design document
+        - [ ] Test planning: test plan
+        - [ ] Every product and design choice recorded with its date in docs/platform/decisions.md
         - [ ] Feature implementation and test implementation in one pull request (`Implements #N`)
-        - [ ] Verified test run: `make ci` output and the CI run linked in that pull request
+        - [ ] Verified test run: the end of the `make ci` output in that pull request
     validations:
       required: true

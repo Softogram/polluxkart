@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Apply and check GitHub branch rulesets from files in .github/rulesets/.
 
-Accounts and apps are stored by name. Numbers are looked up at apply time
+Accounts are stored by name. Numbers are looked up at apply time
 so they never land in this public repository.
 """
 
@@ -10,17 +10,13 @@ from __future__ import annotations
 import copy
 import json
 import os
-import re
 import subprocess
 import sys
 from pathlib import Path
 
 FOLDER = Path(__file__).resolve().parents[2] / ".github" / "rulesets"
-WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 REPO = os.environ.get("GITHUB_REPOSITORY") or "Softogram/polluxkart"
-FORBIDDEN_CHECKS = {"docslint", "tooling-tests", "web", "api", "e2e"}
 OWNER_LOGIN = "CosmicSaaurabh"
-REQUIRED_CHECK_APP = "github-actions"
 DECISION_DATE = "2026-09-14"
 ADMIN_NEEDED = "an admin login is needed"
 BYPASS_NOT_VISIBLE = (
@@ -28,6 +24,7 @@ BYPASS_NOT_VISIBLE = (
 )
 MATCHES = "GitHub matches the rule files"
 NUMERIC_ID_KEYS = {"actor_id", "integration_id"}
+
 
 # Secret scanning settings live in repository.json as plain true/false, but
 # GitHub reads and writes them nested under security_and_analysis (#37).
@@ -140,62 +137,13 @@ def load_files(folder=FOLDER) -> dict:
     return {"rulesets": rulesets, "repository": repository}
 
 
-def _on_block(text: str) -> str:
-    lines = []
-    capturing = False
-    for line in text.splitlines():
-        if line.startswith("on:"):
-            capturing = True
-            lines.append(line)
-            continue
-        if capturing:
-            if line and not line[0].isspace():
-                break
-            lines.append(line)
-    return "\n".join(lines)
-
-
-def _workflow_jobs(workflows) -> dict:
-    """job name -> {on_pull_request, path_filter, has_synchronize}."""
-    if isinstance(workflows, dict):
-        items = list(workflows.items())
-    else:
-        items = [(path.name, path.read_text()) for path in sorted(Path(workflows).glob("*.yml"))]
-    parsed = {}
-    for name, text in items:
-        on_block = _on_block(text)
-        on_pr = "pull_request" in on_block or "pull_request_target" in on_block
-        has_path_filter = bool(re.search(r"(?m)^\s+paths:", on_block))
-        types_match = re.search(r"(?m)^\s+types:\s*\[([^\]]*)\]", on_block)
-        if types_match:
-            has_synchronize = "synchronize" in types_match.group(1)
-        else:
-            has_synchronize = True
-        in_jobs = False
-        for line in text.splitlines():
-            if line.startswith("jobs:"):
-                in_jobs = True
-                continue
-            if in_jobs and line[:2] == "  " and line[2:3] != " " and line.rstrip().endswith(":"):
-                job = line.strip().rstrip(":")
-                parsed[job] = {
-                    "file": name,
-                    "on_pull_request": on_pr,
-                    "path_filter": has_path_filter,
-                    "has_synchronize": has_synchronize,
-                }
-            elif in_jobs and line and not line.startswith(" "):
-                in_jobs = False
-    return parsed
-
-
 def _numeric_id_problems(value, file_name: str) -> list[str]:
     problems = []
     if isinstance(value, dict):
         for key, child in value.items():
             if key in NUMERIC_ID_KEYS:
                 problems.append(
-                    "%s has %s; accounts and apps are written by name in this public repository"
+                    "%s has %s; accounts are written by name in this public repository"
                     % (file_name, key)
                 )
             if key != "_file":
@@ -206,7 +154,7 @@ def _numeric_id_problems(value, file_name: str) -> list[str]:
     return problems
 
 
-def validate(files, workflows=WORKFLOWS) -> list[str]:
+def validate(files) -> list[str]:
     problems = []
     rulesets = files.get("rulesets") or []
     seen = {}
@@ -218,7 +166,6 @@ def validate(files, workflows=WORKFLOWS) -> list[str]:
         else:
             seen[name] = file_name
         problems.extend(_numeric_id_problems(item, file_name))
-    jobs = _workflow_jobs(workflows)
     for item in rulesets:
         name = item.get("name")
         if not item.get("target") == "branch":
@@ -243,7 +190,11 @@ def validate(files, workflows=WORKFLOWS) -> list[str]:
             if bypass:
                 problems.append("%s must not have a bypass" % name)
         pr_rule = next((rule for rule in rules if rule.get("type") == "pull_request"), None)
-        checks_rule = next((rule for rule in rules if rule.get("type") == "required_status_checks"), None)
+        if "required_status_checks" in types:
+            problems.append(
+                "%s must not require a check: they run on the laptop only, so GitHub would wait for ever "
+                "(owner decision, 2026-12-20)" % name
+            )
         if name == "development":
             methods = (pr_rule or {}).get("parameters", {}).get("allowed_merge_methods")
             if methods != ["squash"]:
@@ -254,10 +205,6 @@ def validate(files, workflows=WORKFLOWS) -> list[str]:
             if reviews != 0:
                 problems.append(
                     "development must not require approvals (owner decision, %s)" % DECISION_DATE
-                )
-            if not (checks_rule or {}).get("parameters", {}).get("strict_required_status_checks_policy"):
-                problems.append(
-                    "development must require an up-to-date branch (owner decision, %s)" % DECISION_DATE
                 )
         if name == "main":
             methods = (pr_rule or {}).get("parameters", {}).get("allowed_merge_methods")
@@ -270,45 +217,6 @@ def validate(files, workflows=WORKFLOWS) -> list[str]:
                 problems.append(
                     "main must not require approvals (owner decision, %s)" % DECISION_DATE
                 )
-            if not (checks_rule or {}).get("parameters", {}).get("strict_required_status_checks_policy"):
-                problems.append(
-                    "main must require an up-to-date branch (owner decision, %s)" % DECISION_DATE
-                )
-        if checks_rule:
-            for check in (checks_rule.get("parameters") or {}).get("required_status_checks") or []:
-                context = check.get("context")
-                branch = name
-                if context in FORBIDDEN_CHECKS:
-                    problems.append(
-                        "%s must not require %s (that workflow does not run on pull requests)"
-                        % (name, context)
-                    )
-                if check.get("app") != REQUIRED_CHECK_APP:
-                    problems.append(
-                        "%s required check %s must come from the %s app"
-                        % (name, context, REQUIRED_CHECK_APP)
-                    )
-                job = jobs.get(context)
-                if job is None:
-                    problems.append(
-                        "%s required check %s is not a workflow job on branch %s"
-                        % (name, context, branch)
-                    )
-                else:
-                    if not job.get("on_pull_request"):
-                        problems.append(
-                            "%s required check %s does not run on pull requests" % (name, context)
-                        )
-                    if job.get("path_filter"):
-                        problems.append(
-                            "%s required check %s has a path filter and could be skipped"
-                            % (name, context)
-                        )
-                    if not job.get("has_synchronize"):
-                        problems.append(
-                            "%s required check %s would not re-run on new commits (lost synchronize)"
-                            % (name, context)
-                        )
     repo = files.get("repository") or {}
     if repo.get("allow_rebase_merge") is not False:
         problems.append("repository must turn rebase merging off")
@@ -335,24 +243,11 @@ def _payload(item: dict, resolved: dict) -> dict:
         bypass.append(converted)
     body["bypass_actors"] = bypass
     body.pop("bypass", None)
-    for rule in body.get("rules") or []:
-        if rule.get("type") != "required_status_checks":
-            continue
-        parameters = rule.setdefault("parameters", {})
-        checks = []
-        for check in parameters.get("required_status_checks") or []:
-            converted = {"context": check["context"]}
-            app = check.get("app")
-            if app:
-                converted["integration_id"] = resolved["apps"][app]
-            checks.append(converted)
-        parameters["required_status_checks"] = checks
     return body
 
 
 def resolve_names(files, gh) -> dict:
     users = {}
-    apps = {}
     for item in files.get("rulesets") or []:
         for entry in item.get("bypass") or []:
             login = entry.get("user")
@@ -361,17 +256,7 @@ def resolve_names(files, gh) -> dict:
                 if not data or "id" not in data:
                     raise GhError("unknown login %s" % login)
                 users[login] = data["id"]
-        for rule in item.get("rules") or []:
-            if rule.get("type") != "required_status_checks":
-                continue
-            for check in (rule.get("parameters") or {}).get("required_status_checks") or []:
-                app = check.get("app")
-                if app and app not in apps:
-                    data = gh.api("GET", "/apps/%s" % app)
-                    if not data or "id" not in data:
-                        raise GhError("unknown app %s" % app)
-                    apps[app] = data["id"]
-    return {"users": users, "apps": apps}
+    return {"users": users}
 
 
 def live_state(gh, owner_repo=REPO) -> dict:
@@ -411,17 +296,6 @@ def _visible(container, key) -> bool:
 
 def _reverse(mapping: dict) -> dict:
     return {value: key for key, value in mapping.items()}
-
-
-def _app_label(check: dict, resolved: dict) -> str | None:
-    if "app" in check and check.get("app") is not None:
-        return check.get("app")
-    if not _visible(check, "integration_id"):
-        return None
-    name = _reverse((resolved or {}).get("apps") or {}).get(check.get("integration_id"))
-    if name:
-        return name
-    return "integration_id:%s" % check.get("integration_id")
 
 
 def _user_label(actor: dict, resolved: dict) -> str | None:
@@ -575,88 +449,12 @@ def _ruleset_differences(name: str, want: dict, have: dict, resolved: dict) -> t
                     )
                 )
 
-    want_checks_rule = _rule_by_type(want_rules, "required_status_checks")
-    have_checks_rule = _rule_by_type(have_rules, "required_status_checks")
-    if want_checks_rule and have_checks_rule:
-        want_params = want_checks_rule.get("parameters") or {}
-        have_params = have_checks_rule.get("parameters") or {}
-        for key, value in want_params.items():
-            if key == "required_status_checks":
-                continue
-            if key not in have_params or have_params.get(key) is None:
-                differences.append(
-                    Difference(
-                        "ruleset %s rule required_status_checks %s is not visible with this login"
-                        % (name, key),
-                        blocking=False,
-                    )
-                )
-            elif have_params.get(key) != value:
-                differences.append(
-                    Difference(
-                        "ruleset %s rule required_status_checks %s is %s, expected %s"
-                        % (name, key, have_params.get(key), value)
-                    )
-                )
-        if "required_status_checks" not in have_params or have_params.get("required_status_checks") is None:
-            differences.append(
-                Difference(
-                    "ruleset %s rule required_status_checks checks are not visible with this login" % name,
-                    blocking=False,
-                )
-            )
-        else:
-            want_checks = []
-            hidden_app = False
-            for check in want_params.get("required_status_checks") or []:
-                want_checks.append((check.get("context"), check.get("app")))
-            have_checks = []
-            for check in have_params.get("required_status_checks") or []:
-                app = _app_label(check, resolved)
-                if app is None:
-                    hidden_app = True
-                have_checks.append((check.get("context"), app))
-            want_contexts = [context for context, _app in want_checks]
-            have_contexts = [context for context, _app in have_checks]
-            for context, app in want_checks:
-                if context not in have_contexts:
-                    differences.append(
-                        Difference(
-                            "ruleset %s rule required_status_checks is missing check %s"
-                            % (name, context)
-                        )
-                    )
-                elif app is not None:
-                    have_app = dict(have_checks).get(context)
-                    if have_app is None:
-                        hidden_app = True
-                    elif have_app != app:
-                        differences.append(
-                            Difference(
-                                "ruleset %s rule required_status_checks check %s app is %s, expected %s"
-                                % (name, context, have_app, app)
-                            )
-                        )
-            for context, _app in have_checks:
-                if context not in want_contexts:
-                    differences.append(
-                        Difference(
-                            "ruleset %s rule required_status_checks has extra check %s" % (name, context)
-                        )
-                    )
-            if hidden_app:
-                differences.append(
-                    Difference(
-                        "ruleset %s required check apps are not visible with this login" % name,
-                        blocking=False,
-                    )
-                )
-
     want_update = _rule_by_type(want_rules, "update")
     have_update = _rule_by_type(have_rules, "update")
     if want_update and have_update:
         want_params = want_update.get("parameters") or {}
-        have_params = have_update.get("parameters") or {}
+        # GitHub leaves this one out of its answer while it has its default, false.
+        have_params = {"update_allows_fetch_and_merge": False, **(have_update.get("parameters") or {})}
         for key, value in want_params.items():
             if key not in have_params or have_params.get(key) is None:
                 differences.append(
@@ -681,17 +479,7 @@ def _canonical_ruleset(body: dict) -> dict:
     for rule in copy.deepcopy(body.get("rules") or []):
         entry = {"type": rule.get("type")}
         if "parameters" in rule:
-            params = rule["parameters"]
-            checks = params.get("required_status_checks")
-            if isinstance(checks, list):
-                params["required_status_checks"] = sorted(
-                    checks,
-                    key=lambda check: (
-                        check.get("context") or "",
-                        check.get("integration_id") or 0,
-                    ),
-                )
-            entry["parameters"] = params
+            entry["parameters"] = rule["parameters"]
         rules.append(entry)
     rules.sort(key=lambda rule: json.dumps(rule, sort_keys=True))
     actors = sorted(
@@ -739,7 +527,7 @@ def _repository_unchanged(want: dict, have: dict) -> bool:
 
 def diff(expected, live, resolved=None) -> list[Difference]:
     differences: list[Difference] = []
-    resolved = resolved or {"users": {}, "apps": {}}
+    resolved = resolved or {"users": {}}
     want = {item["name"]: item for item in expected.get("rulesets") or []}
     have = {item.get("name"): item for item in live.get("rulesets") or []}
     bypass_hidden = False
@@ -828,7 +616,7 @@ def apply(files, gh, dry_run=False, owner_repo=REPO, names=None) -> list[str]:
     return notes
 
 
-def main(argv=None, gh=None, folder=FOLDER, workflows=WORKFLOWS, stream=None) -> int:
+def main(argv=None, gh=None, folder=FOLDER, stream=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     stream = sys.stderr if stream is None else stream
     dry_run = "--dry-run" in argv
@@ -840,11 +628,13 @@ def main(argv=None, gh=None, folder=FOLDER, workflows=WORKFLOWS, stream=None) ->
     except RulesetFileError as error:
         stream.write("%s\n" % error)
         return 1
-    if command == "validate":
-        problems = validate(files, workflows)
+    if command in ("validate", "apply"):
+        # A file that breaks a rule never reaches GitHub.
+        problems = validate(files)
         for problem in problems:
             stream.write(problem + "\n")
-        return 1 if problems else 0
+        if problems or command == "validate":
+            return 1 if problems else 0
     client = gh if gh is not None else RealGh()
     try:
         if command == "check":

@@ -5,15 +5,13 @@ name: codeql
 # can skip legacy/.
 #
 # Owner decision, 2026-09-16: CodeQL does not run on every pull request, so
-# it cannot block a merge. It runs at release (a push to main), weekly so
-# new CodeQL rules reach code nobody has touched, and by hand. Findings go
-# to the Security tab for the owner.
+# it cannot block a merge. Owner decision, 2026-12-20: no timetable either.
+# It runs at release (a push to main) and by hand. Findings go to the
+# Security tab for the owner.
 
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: "30 3 * * 1"
   workflow_dispatch:
 
 permissions:

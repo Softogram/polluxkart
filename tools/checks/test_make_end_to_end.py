@@ -20,7 +20,7 @@ SELF = Path(__file__).name
 CHECK_ORDER = [
     "docslint-tests",
     "docslint",
-    "approval-gate-tests",
+    "pull-request-tests",
     "agent-hook-tests",
     "board-tests",
     "githooks-tests",
@@ -182,8 +182,8 @@ class MakeEndToEndTest(unittest.TestCase):
     def test_e1_3_failing_docslint_test(self) -> None:
         self._assert_only_one_failure("tools/docslint/test_deliberate_fail.py", "docslint-tests")
 
-    def test_e1_4_failing_approval_gate_test(self) -> None:
-        self._assert_only_one_failure("tools/approval_gate/test_deliberate_fail.py", "approval-gate-tests")
+    def test_e1_4_failing_pull_request_test(self) -> None:
+        self._assert_only_one_failure("tools/pull_requests/test_deliberate_fail.py", "pull-request-tests")
 
     def test_e1_5_failing_hook_test(self) -> None:
         self._assert_only_one_failure(".claude/hooks/test_deliberate_fail.py", "agent-hook-tests")
@@ -201,7 +201,7 @@ class MakeEndToEndTest(unittest.TestCase):
             _copy_repo(dest)
             (dest / ".github" / "workflows" / "broken.yml").write_text(
                 "name: broken\n"
-                "on: push\n"
+                "on: workflow_dispatch\n"
                 "jobs:\n"
                 "  x:\n"
                 "    runs-on: ubuntu-24.04\n"
@@ -221,7 +221,7 @@ class MakeEndToEndTest(unittest.TestCase):
             _copy_repo(dest)
             (dest / ".github" / "workflows" / "shell.yml").write_text(
                 "name: shell\n"
-                "on: push\n"
+                "on: workflow_dispatch\n"
                 "jobs:\n"
                 "  x:\n"
                 "    runs-on: ubuntu-24.04\n"
@@ -243,7 +243,7 @@ class MakeEndToEndTest(unittest.TestCase):
             readme.write_text(readme.read_text() + "\n[missing](this-file-does-not-exist.md)\n")
             (dest / ".github" / "workflows" / "broken.yml").write_text(
                 "name: broken\n"
-                "on: push\n"
+                "on: workflow_dispatch\n"
                 "jobs:\n"
                 "  x:\n"
                 "    runs-on: ubuntu-24.04\n"
@@ -286,7 +286,7 @@ class MakeEndToEndTest(unittest.TestCase):
             self.assertIn("actionlint", failed)
             self.assertIn("checks-tests", failed)
             self.assertIn("not installed; run make doctor", combined)
-            for name in ("docslint-tests", "docslint", "approval-gate-tests", "agent-hook-tests", "board-tests", "githooks-tests", "rulesets-tests"):
+            for name in ("docslint-tests", "docslint", "pull-request-tests", "agent-hook-tests", "board-tests", "githooks-tests", "rulesets-tests"):
                 self.assertIn(name, _summary_names(combined))
 
     def test_e2_1_ci_docs(self) -> None:
@@ -365,7 +365,7 @@ class MakeEndToEndTest(unittest.TestCase):
             _copy_repo(dest)
             (dest / ".github" / "workflows" / "broken.yml").write_text(
                 "name: broken\n"
-                "on: push\n"
+                "on: workflow_dispatch\n"
                 "jobs:\n"
                 "  x:\n"
                 "    runs-on: ubuntu-24.04\n"
