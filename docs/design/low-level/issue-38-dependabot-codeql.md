@@ -3,6 +3,7 @@
 Parent: [low-level/](README.md) | Index: [docs/](../../README.md)
 
 **Status: DRAFT (2026-09-14)**
+**Changed 2026-12-20 (#305):** CodeQL has no weekly run any more, and Dependabot pull requests are checked on the laptop. See [issue-305-merge-rules.md](issue-305-merge-rules.md).
 Ticket: #38 (E00-08), part of epic #10.
 Test plan: [../test/issue-38-dependabot-codeql.md](../test/issue-38-dependabot-codeql.md)
 Depends on: #34 (`make ci`) and #36 (the ruleset and settings files, and the script that applies them).

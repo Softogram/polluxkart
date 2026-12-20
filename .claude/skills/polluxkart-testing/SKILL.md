@@ -29,8 +29,8 @@ Money, tax and order rules the tests check: the `polluxkart-commerce` skill.
 ## Tests belong to the ticket (owner rule, 2026-09-13)
 
 A ticket owns its test plan, its test implementation and a verified test run (`polluxkart-workflow`).
-The test plan is approved by the owner with the design; the tests ship in the same implementation pull request as the feature, and the approval gate fails a pull request that changes backend or frontend code without tests.
-The verified test run is `make ci` passing locally, pasted in that pull request. GitHub Actions does not re-run the checks on every pull request.
+The tests ship in the same implementation pull request as the feature, and `make pr-check` fails a pull request that changes backend or frontend code without tests.
+The verified test run is `make ci` passing locally, pasted in that pull request. GitHub runs no check for a pull request (owner decision, 2026-12-20).
 
 ## The six rules
 

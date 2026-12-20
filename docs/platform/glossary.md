@@ -310,7 +310,7 @@ Merging a pull request with its commits kept, joined by a commit that records bo
 A pull request from `development` into `main`. Merging it is a release.
 
 **Required check**
-A check that must pass before GitHub lets a pull request merge, matched by its exact name.
+A check that must pass before GitHub lets a pull request merge, matched by its exact name. Neither `development` nor `main` has one since 2026-12-20, because checks run on the laptop.
 
 **Ruleset**
 A named set of branch rules that GitHub itself enforces, such as "changes arrive only through pull requests".

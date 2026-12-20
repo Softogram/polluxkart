@@ -3,6 +3,7 @@
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
 **Status: DRAFT (2026-09-14)**
+**Changed 2026-12-20 (#305):** the approval gate is deleted, so the pre-push warning no longer names it.
 Ticket: #35 (E00-05).
 Design: [../low-level/issue-35-git-hooks.md](../low-level/issue-35-git-hooks.md)
 

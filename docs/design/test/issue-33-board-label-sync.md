@@ -3,6 +3,7 @@
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
 **Status: DRAFT (2026-09-14)**
+**Changed 2026-12-20 (#305):** the label guard is deleted, and no label is needed to merge. The sync itself has not changed.
 Ticket: #33 (E00-03).
 Design: [../low-level/issue-33-board-label-sync.md](../low-level/issue-33-board-label-sync.md)
 

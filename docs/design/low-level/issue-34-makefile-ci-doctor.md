@@ -3,6 +3,7 @@
 Parent: [low-level/](README.md) | Index: [docs/](../../README.md)
 
 **Status: DRAFT (2026-09-14)**
+**Changed 2026-12-20 (#305):** the check `approval-gate-tests` is now `pull-request-tests`, and the approval gate and the label guard are deleted.
 Ticket: #34 (E00-04), part of epic #10.
 Test plan: [../test/issue-34-makefile-ci-doctor.md](../test/issue-34-makefile-ci-doctor.md)
 
@@ -36,7 +37,7 @@ Test plan: [../test/issue-34-makefile-ci-doctor.md](../test/issue-34-makefile-ci
 
 ## Proposed in the docs and used here, confirmed when the owner approves this design
 
-- Repository tooling uses only the Python 3.10 standard library, no packages to install ([tools/approval_gate/README.md](../../../tools/approval_gate/README.md)).
+- Repository tooling uses only the Python 3.10 standard library, no packages to install ([tools/pull_requests/README.md](../../../tools/pull_requests/README.md), named `tools/approval_gate/` until 2026-12-20).
 - `make ci` later grows `ci-api`, `ci-web` and `ci-e2e` ([testing.md](../../platform/testing.md)). This design only makes room for them.
 - The later tool versions `make doctor` shows as information: Java 25 LTS (still an open question in #55), Node.js 24 LTS, pnpm, and Docker ([stack.md](../../platform/stack.md)).
 

@@ -6,7 +6,7 @@ Two rows of that plan are not implemented as written, because a later owner
 decision replaced them. The plan was written on 2026-09-14, when CodeQL was
 to run on every pull request and block a merge on a high finding. On
 2026-09-16 the owner decided the local `make ci` is the pull-request gate,
-so CodeQL runs at release, weekly and by hand, and cannot block a merge
+so CodeQL runs at release and by hand, and cannot block a merge
 (decisions.md, "Dependabot and CodeQL", revised 2026-09-16). Q3.1 and Q3.2
 are therefore written against the triggers the design actually specifies,
 and Q3.6 and Q3.7, which require a code scanning merge rule, are replaced
@@ -282,13 +282,12 @@ class CodeqlTest(unittest.TestCase):
         self.workflow = miniyaml.load_file(str(CODEQL))
         self.job = self.workflow["jobs"]["analyze"]
 
-    def test_q3_1_the_real_workflow_runs_at_release_weekly_and_by_hand(self):
+    def test_q3_1_the_real_workflow_runs_at_release_and_by_hand(self):
         triggers = self.workflow["on"]
         self.assertEqual(triggers["push"]["branches"], ["main"])
         self.assertIn("workflow_dispatch", triggers)
-        self.assertTrue(triggers["schedule"][0]["cron"])
-        # Owner decision, 2026-09-16: CodeQL does not run on pull requests.
-        self.assertNotIn("pull_request", triggers)
+        # Owner decisions: not on pull requests (2026-09-16), no timetable (2026-12-20).
+        self.assertEqual(set(triggers), {"push", "workflow_dispatch"})
         self.assertEqual(self.workflow["permissions"], {"contents": "read"})
         self.assertEqual(
             self.job["permissions"], {"contents": "read", "security-events": "write"}

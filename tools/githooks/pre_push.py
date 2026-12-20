@@ -144,7 +144,7 @@ def main(argv=None, stdin=None, env=None, run=subprocess.run, which=shutil.which
         pr_by_branch[item.branch] = result
         if isinstance(result, Unknown):
             _warn(
-                "Could not check for an open pull request (%s). Pushing without running make ci; run the local checks yourself. The approval-gate still runs on the pull request."
+                "Could not check for an open pull request (%s). Pushing without running make ci; run the local checks yourself. Nothing on GitHub runs them for you."
                 % result.reason,
                 stream,
             )

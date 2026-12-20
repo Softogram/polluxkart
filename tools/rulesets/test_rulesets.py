@@ -13,18 +13,20 @@ import rulesets
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = ROOT / ".github" / "rulesets"
-WORKFLOWS = ROOT / ".github" / "workflows"
 USER_ID = 1001
-APP_ID = 999001
-RESOLVED = {"users": {"CosmicSaaurabh": USER_ID}, "apps": {"github-actions": APP_ID}}
+RESOLVED = {"users": {"CosmicSaaurabh": USER_ID}}
+A_CHECK = {
+    "type": "required_status_checks",
+    "parameters": {"required_status_checks": [{"context": "approval-gate"}]},
+}
 
 
 def files_copy():
     return copy.deepcopy(rulesets.load_files(FOLDER))
 
 
-def workflow_texts() -> dict:
-    return {path.name: path.read_text() for path in WORKFLOWS.glob("*.yml")}
+def ruleset(files, name) -> dict:
+    return next(item for item in files["rulesets"] if item["name"] == name)
 
 
 def matching_repo(files=None) -> dict:
@@ -83,7 +85,6 @@ class FakeGh:
         list_error=None,
         write_error=None,
         missing_users=None,
-        missing_apps=None,
     ) -> None:
         self.calls = []
         self.rulesets = [] if rulesets is None else list(rulesets)
@@ -94,9 +95,7 @@ class FakeGh:
         self.list_error = list_error
         self.write_error = write_error
         self.missing_users = set(missing_users or [])
-        self.missing_apps = set(missing_apps or [])
         self.users = {"CosmicSaaurabh": USER_ID}
-        self.apps = {"github-actions": APP_ID}
 
     def api(self, method, path, body=None):
         self.calls.append((method, path, body))
@@ -110,13 +109,6 @@ class FakeGh:
                 return {}
             if login in self.users:
                 return {"id": self.users[login]}
-            return {}
-        if path.startswith("/apps/"):
-            slug = path.rsplit("/", 1)[-1]
-            if slug in self.missing_apps:
-                return {}
-            if slug in self.apps:
-                return {"id": self.apps[slug]}
             return {}
         if path.endswith("/rulesets"):
             if self.list_error:
@@ -136,9 +128,9 @@ class FakeGh:
         return [call for call in self.calls if call[0] in ("POST", "PUT", "PATCH", "DELETE")]
 
 
-def run_main(args, fake, folder=FOLDER, workflows=WORKFLOWS):
+def run_main(args, fake, folder=FOLDER):
     stream = io.StringIO()
-    code = rulesets.main(args, gh=fake, folder=folder, workflows=workflows, stream=stream)
+    code = rulesets.main(args, gh=fake, folder=folder, stream=stream)
     return code, stream.getvalue()
 
 
@@ -146,51 +138,16 @@ class ValidateTest(unittest.TestCase):
     def test_real_files_pass(self) -> None:
         # V2.1
         files = rulesets.load_files(FOLDER)
-        self.assertEqual(rulesets.validate(files, WORKFLOWS), [])
+        self.assertEqual(rulesets.validate(files), [])
 
-    def test_renamed_job_fails(self) -> None:
-        # V2.2
-        workflows = workflow_texts()
-        workflows["approval-gate.yml"] = workflows["approval-gate.yml"].replace(
-            "  approval-gate:", "  gate:", 1
-        )
-        problems = rulesets.validate(files_copy(), workflows)
-        self.assertTrue(any("approval-gate" in item and "development" in item for item in problems))
-
-    def test_path_filter_fails(self) -> None:
-        # V2.3
-        workflows = workflow_texts()
-        workflows["approval-gate.yml"] = workflows["approval-gate.yml"].replace(
-            "    types: [opened, edited, reopened, synchronize, ready_for_review]\n",
-            "    types: [opened, edited, reopened, synchronize, ready_for_review]\n    paths: ['docs/**']\n",
-        )
-        problems = rulesets.validate(files_copy(), workflows)
-        self.assertTrue(any("path filter" in item for item in problems))
-
-    def test_lost_synchronize_fails(self) -> None:
-        # V2.4
-        workflows = workflow_texts()
-        workflows["approval-gate.yml"] = workflows["approval-gate.yml"].replace(
-            "types: [opened, edited, reopened, synchronize, ready_for_review]",
-            "types: [opened, edited, reopened, ready_for_review]",
-        )
-        problems = rulesets.validate(files_copy(), workflows)
-        self.assertTrue(any("synchronize" in item for item in problems))
-
-    def test_release_checks_must_not_be_required(self) -> None:
-        # They never run on a pull request, so it would wait for them for ever.
-        for name in ("docslint", "tooling-tests", "web", "api", "e2e"):
-            with self.subTest(name):
-                files = files_copy()
-                for item in files["rulesets"]:
-                    for rule in item.get("rules") or []:
-                        if rule.get("type") != "required_status_checks":
-                            continue
-                        for check in rule["parameters"]["required_status_checks"]:
-                            if check["context"] == "approval-gate":
-                                check["context"] = name
-                problems = rulesets.validate(files, WORKFLOWS)
-                self.assertTrue(any("must not require %s " % name in item for item in problems))
+    def test_no_ruleset_may_require_a_check(self) -> None:
+        # Nothing runs on GitHub for a pull request, so it would wait for ever.
+        for name in ("development", "main"):
+            files = files_copy()
+            ruleset(files, name)["rules"].append(copy.deepcopy(A_CHECK))
+            problems = rulesets.validate(files)
+            self.assertEqual(len(problems), 1, problems)
+            self.assertIn("%s must not require a check" % name, problems[0])
 
     def test_development_bypass_forbidden(self) -> None:
         # V2.5
@@ -198,7 +155,7 @@ class ValidateTest(unittest.TestCase):
         for item in files["rulesets"]:
             if item["name"] == "development":
                 item["bypass"] = [{"user": "CosmicSaaurabh", "mode": "pull_request"}]
-        problems = rulesets.validate(files, WORKFLOWS)
+        problems = rulesets.validate(files)
         self.assertTrue(any("development must not have a bypass" in item for item in problems))
 
     def test_owner_bypass_must_be_pull_request(self) -> None:
@@ -207,7 +164,7 @@ class ValidateTest(unittest.TestCase):
         for item in files["rulesets"]:
             if item["name"] == "main-owner-merge":
                 item["bypass"][0]["mode"] = "always"
-        problems = rulesets.validate(files, WORKFLOWS)
+        problems = rulesets.validate(files)
         self.assertTrue(any("pull_request" in item for item in problems))
 
     def test_second_rule_on_owner_merge_fails(self) -> None:
@@ -216,7 +173,7 @@ class ValidateTest(unittest.TestCase):
         for item in files["rulesets"]:
             if item["name"] == "main-owner-merge":
                 item["rules"].append({"type": "deletion"})
-        problems = rulesets.validate(files, WORKFLOWS)
+        problems = rulesets.validate(files)
         self.assertTrue(any("only restrict updates" in item for item in problems))
 
     def test_development_must_squash(self) -> None:
@@ -227,7 +184,7 @@ class ValidateTest(unittest.TestCase):
                 for rule in item["rules"]:
                     if rule.get("type") == "pull_request":
                         rule["parameters"]["allowed_merge_methods"] = ["squash", "merge"]
-        problems = rulesets.validate(files, WORKFLOWS)
+        problems = rulesets.validate(files)
         self.assertTrue(any("squash" in item and "2026-09-14" in item for item in problems))
 
     def test_main_must_not_squash(self) -> None:
@@ -238,19 +195,8 @@ class ValidateTest(unittest.TestCase):
                 for rule in item["rules"]:
                     if rule.get("type") == "pull_request":
                         rule["parameters"]["allowed_merge_methods"] = ["squash"]
-        problems = rulesets.validate(files, WORKFLOWS)
+        problems = rulesets.validate(files)
         self.assertTrue(any("main must allow only merge" in item and "2026-09-14" in item for item in problems))
-
-    def test_strict_false_fails(self) -> None:
-        # V2.10
-        files = files_copy()
-        for item in files["rulesets"]:
-            if item["name"] == "development":
-                for rule in item["rules"]:
-                    if rule.get("type") == "required_status_checks":
-                        rule["parameters"]["strict_required_status_checks_policy"] = False
-        problems = rulesets.validate(files, WORKFLOWS)
-        self.assertTrue(any("up-to-date" in item and "2026-09-14" in item for item in problems))
 
     def test_required_review_count_fails(self) -> None:
         # V2.11
@@ -260,7 +206,7 @@ class ValidateTest(unittest.TestCase):
                 for rule in item["rules"]:
                     if rule.get("type") == "pull_request":
                         rule["parameters"]["required_approving_review_count"] = 1
-        problems = rulesets.validate(files, WORKFLOWS)
+        problems = rulesets.validate(files)
         self.assertTrue(any("approvals" in item and "2026-09-14" in item for item in problems))
 
     def test_numeric_actor_id_in_files_fails(self) -> None:
@@ -269,26 +215,15 @@ class ValidateTest(unittest.TestCase):
         for item in files["rulesets"]:
             if item["name"] == "main-owner-merge":
                 item["bypass"][0]["actor_id"] = 1
-        problems = rulesets.validate(files, WORKFLOWS)
+        problems = rulesets.validate(files)
         self.assertTrue(any("actor_id" in item for item in problems))
-
-    def test_numeric_integration_id_in_files_fails(self) -> None:
-        # V2.12
-        files = files_copy()
-        for item in files["rulesets"]:
-            if item["name"] == "development":
-                for rule in item["rules"]:
-                    if rule.get("type") == "required_status_checks":
-                        rule["parameters"]["required_status_checks"][0]["integration_id"] = APP_ID
-        problems = rulesets.validate(files, WORKFLOWS)
-        self.assertTrue(any("integration_id" in item for item in problems))
 
     def test_duplicate_names_and_invalid_json(self) -> None:
         # V2.13
         files = files_copy()
         files["rulesets"].append(copy.deepcopy(files["rulesets"][0]))
         files["rulesets"][-1]["_file"] = "copy.json"
-        problems = rulesets.validate(files, WORKFLOWS)
+        problems = rulesets.validate(files)
         self.assertTrue(any("duplicate" in item and "development" in item for item in problems))
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
@@ -297,7 +232,7 @@ class ValidateTest(unittest.TestCase):
                 rulesets.load_files(folder)
             self.assertIn("broken.json", str(ctx.exception))
             stream = io.StringIO()
-            code = rulesets.main(["validate"], folder=folder, workflows=WORKFLOWS, stream=stream)
+            code = rulesets.main(["validate"], folder=folder, stream=stream)
             self.assertEqual(code, 1)
             self.assertIn("broken.json", stream.getvalue())
 
@@ -310,22 +245,38 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertIn("GitHub matches the rule files", output)
 
-    def test_missing_required_check(self) -> None:
+    def test_a_check_on_github_is_a_difference(self) -> None:
         # K3.2
-        def drop_check(live):
-            for item in live:
-                if item["name"] != "development":
-                    continue
-                for rule in item["rules"]:
-                    if rule.get("type") == "required_status_checks":
-                        rule["parameters"]["required_status_checks"] = []
+        for name in ("development", "main"):
+            def add_check(live):
+                next(item for item in live if item["name"] == name)["rules"].append(copy.deepcopy(A_CHECK))
 
-        fake = FakeGh(rulesets=live_rulesets(tweak=drop_check), repository=matching_repo())
+            fake = FakeGh(rulesets=live_rulesets(tweak=add_check), repository=matching_repo())
+            code, output = run_main(["check"], fake)
+            self.assertEqual(code, 1, output)
+            self.assertIn("ruleset %s has extra rule required_status_checks" % name, output)
+
+    def test_a_rule_missing_on_github_is_a_difference(self) -> None:
+        def drop_rule(live):
+            main = next(item for item in live if item["name"] == "main")
+            main["rules"] = [rule for rule in main["rules"] if rule["type"] != "pull_request"]
+
+        fake = FakeGh(rulesets=live_rulesets(tweak=drop_rule), repository=matching_repo())
         code, output = run_main(["check"], fake)
         self.assertEqual(code, 1, output)
-        self.assertIn("development", output)
-        self.assertIn("required_status_checks", output)
-        self.assertIn("approval-gate", output)
+        self.assertIn("ruleset main is missing rule pull_request", output)
+
+    def test_github_leaves_out_a_default(self) -> None:
+        for parameters, expected in (({}, 0), ({"update_allows_fetch_and_merge": True}, 1)):
+            def answer(live):
+                next(item for item in live if item["name"] == "main-owner-merge")["rules"] = [
+                    {"type": "update", **({"parameters": parameters} if parameters else {})}
+                ]
+
+            fake = FakeGh(rulesets=live_rulesets(tweak=answer), repository=matching_repo())
+            code, output = run_main(["check"], fake)
+            self.assertEqual(code, expected, output)
+            self.assertIn("update_allows_fetch_and_merge is True" if expected else rulesets.MATCHES, output)
 
     def test_main_missing(self) -> None:
         # K3.3
@@ -471,14 +422,6 @@ class ApplyTest(unittest.TestCase):
             self.assertNotIn('"app"', blob)
             if body["name"] == "main-owner-merge":
                 self.assertEqual(body["bypass_actors"][0]["actor_id"], USER_ID)
-            if body["name"] in {"development", "main"}:
-                checks = [
-                    check
-                    for rule in body["rules"]
-                    if rule.get("type") == "required_status_checks"
-                    for check in rule["parameters"]["required_status_checks"]
-                ]
-                self.assertEqual(checks[0]["integration_id"], APP_ID)
         self.assertEqual(set(patches[0][2]), set(matching_repo()))
 
     def test_updates_only_development_when_it_differs(self) -> None:
@@ -549,12 +492,23 @@ class ApplyTest(unittest.TestCase):
     def test_payload_does_not_mutate_loaded_files(self) -> None:
         files = rulesets.load_files(FOLDER)
         original = copy.deepcopy(files)
-        rulesets._payload(files["rulesets"][0], RESOLVED)
+        rulesets._payload(ruleset(files, "main"), RESOLVED)
         self.assertEqual(files, original)
-        self.assertEqual(
-            files["rulesets"][0]["rules"][-1]["parameters"]["required_status_checks"][0]["app"],
-            "github-actions",
-        )
+
+    def test_a_file_that_breaks_a_rule_is_never_written(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for path in FOLDER.glob("*.json"):
+                data = json.loads(path.read_text())
+                if path.name == "main.json":
+                    data["rules"].append(A_CHECK)
+                (folder / path.name).write_text(json.dumps(data))
+            for names in ([], ["main"], ["development"]):
+                fake = FakeGh(rulesets=[], repository={"allow_rebase_merge": True})
+                code, output = run_main(["apply", *names], fake, folder=folder)
+                self.assertEqual(code, 1, output)
+                self.assertIn("main must not require a check", output)
+                self.assertEqual(fake.calls, [])
 
     def test_named_apply_only_creates_development(self) -> None:
         fake = FakeGh(rulesets=[], repository={"allow_rebase_merge": True})
@@ -569,7 +523,7 @@ class ApplyTest(unittest.TestCase):
 class MainValidateTest(unittest.TestCase):
     def test_validate_command(self) -> None:
         stream = io.StringIO()
-        code = rulesets.main(["validate"], folder=FOLDER, workflows=WORKFLOWS, stream=stream)
+        code = rulesets.main(["validate"], folder=FOLDER, stream=stream)
         self.assertEqual(code, 0, stream.getvalue())
 
 

@@ -3,6 +3,7 @@
 Parent: [low-level/](README.md) | Index: [docs/](../../README.md)
 
 **Status: DRAFT (2026-09-14)**
+**Changed 2026-12-20 (#305):** the approval gate is deleted, so the pre-push warning no longer names it.
 Ticket: #35 (E00-05), part of epic #10.
 Test plan: [../test/issue-35-git-hooks.md](../test/issue-35-git-hooks.md)
 Depends on: #34 (`make ci` and `make doctor`), which these hooks run and extend.

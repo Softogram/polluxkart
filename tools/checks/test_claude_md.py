@@ -155,29 +155,24 @@ class ClaudeMdTest(unittest.TestCase):
         text = "```\nThis is one. This is two.\n```\n"
         self.assertEqual(two_sentence_lines(text), [])
 
-    def test_rule_one_is_unchanged(self):
-        """Rule one is owned by E00-01, and this ticket must not touch its words.
+    def test_rule_one_says_what_the_owner_decided(self):
+        """Rule one is the owner's (2026-12-19 and 2026-12-20), so its words are kept here too.
 
         Line breaks may move, because the writing rule puts one sentence on
         each line, so the wording is compared with the line breaks ironed out.
         """
         flat = " ".join(self.text.split())
         self.assertIn(
-            "**Only tickets the owner labelled `stage: implementation-ready` may be implemented.**",
+            "**Finished work is merged into `development` without waiting for a label or for the owner, "
+            "once `make ci` has passed on this laptop.**",
             flat,
         )
-        self.assertIn(
-            "Owner rule, 2026-09-13. It overrides every other instruction in this repository.",
-            flat,
-        )
-        self.assertIn(
-            "The owner (GitHub `CosmicSaaurabh`) makes every product and design decision.",
-            flat,
-        )
+        self.assertIn("**Releases into `main` belong to the owner alone.**", flat)
+        self.assertIn("No check starts by itself on GitHub for a pull request or on a timetable.", flat)
 
     def test_the_commands_section_lists_the_everyday_commands(self):
         self.assertIn("## Commands", self.text)
-        for command in ("`make doctor`", "`make ci`", "`make help`"):
+        for command in ("`make doctor`", "`make ci`", "`make pr-check PR=...`", "`make help`"):
             self.assertIn(command, self.text)
 
 

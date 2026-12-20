@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         An epic groups tickets. Attach each ticket as a GitHub sub-issue.
-        Nothing in an epic is implemented until the owner approves each ticket.
+        Each ticket is built, checked and merged on its own.
         Rules: [development process](https://github.com/Softogram/polluxkart/blob/development/docs/platform/development-process.md).
   - type: textarea
     id: goal

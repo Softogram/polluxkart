@@ -1,9 +1,10 @@
-# The owner is asked to review any change to the rules that protect the
-# approval process and to the decision log (owner rule, 2026-09-13).
+# The owner is asked to review any change to the rules of how work is done
+# and to the decision log (owner rule, 2026-09-13). It is an invitation: the
+# merge does not wait for it (owner decision, 2026-12-20).
 # See docs/platform/development-process.md.
 
 /.github/                                @CosmicSaaurabh
-/tools/approval_gate/                    @CosmicSaaurabh
+/tools/pull_requests/                    @CosmicSaaurabh
 /.claude/                                @CosmicSaaurabh
 /CLAUDE.md                               @CosmicSaaurabh
 /docs/platform/decisions.md              @CosmicSaaurabh

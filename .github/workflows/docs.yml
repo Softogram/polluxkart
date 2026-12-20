@@ -6,8 +6,7 @@ name: docs
 # Owner decision, 2026-09-16, matching the Softogram-wide rule on Ryup and
 # SpiceCraft: every pull request into development is gated by local checks.
 # GitHub Actions CI runs on a push to main (a release) and when someone
-# starts the workflow by hand. The approval-gate workflow is separate: that
-# is the owner-approval rule, not CI.
+# starts the workflow by hand.
 # The rules are described in docs/README.md and enforced by
 # tools/docslint/docslint.py.
 

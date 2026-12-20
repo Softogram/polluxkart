@@ -20,7 +20,7 @@ MIN_PYTHON = (3, 10)
 CHECKS = (
     ("docslint-tests", "docs", ["-m", "unittest", "discover", "-s", "tools/docslint"], ()),
     ("docslint", "docs", ["tools/docslint/docslint.py"], ()),
-    ("approval-gate-tests", "tooling", ["-m", "unittest", "discover", "-s", "tools/approval_gate"], ()),
+    ("pull-request-tests", "tooling", ["-m", "unittest", "discover", "-s", "tools/pull_requests"], ()),
     ("agent-hook-tests", "tooling", ["-m", "unittest", "discover", "-s", ".claude/hooks"], ()),
     ("board-tests", "tooling", ["-m", "unittest", "discover", "-s", "tools/board"], ()),
     ("githooks-tests", "tooling", ["-m", "unittest", "discover", "-s", "tools/githooks"], ("git", "make")),
