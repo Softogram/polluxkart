@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: sending (#101) and bounces (#102) are BUILT (2026-12-20). The final templates (#103) are PROPOSED (2026-09-13).**
+**Status: BUILT (2026-12-20): sending (#101), bounces (#102) and the look of the emails (#103).**
 
 ## Owns
 
@@ -38,8 +38,10 @@ The key has the form `service.what_it_is/id`, such as `order.confirmation_email/
 
 `SuppressionsApi` has one method, `lift`. It allows emails to an address again, and the command `allow-email` calls it ([runbook.md](../../platform/runbook.md)).
 
-To add an email: a record and a method in `api`, one line in `Notifications`, and two files in `src/main/resources/email/`.
-How it works inside: [sending](../../design/low-level/issue-101-email-outbox.md) and [bounces](../../design/low-level/issue-102-email-bounces-complaints.md).
+To add an email: a record and a method in `api`, one line in `Notifications`, two files in `src/main/resources/email/`, and an example in `EmailTemplatesTest`.
+The HTML file holds only the sentences and one button. `parts/layout.html` does the rest, and the test refuses colours that are not the theme's and whatever an email would load.
+The test also writes every email into `target/emails/`, to look at in a browser.
+How it works inside: [sending](../../design/low-level/issue-101-email-outbox.md), [bounces](../../design/low-level/issue-102-email-bounces-complaints.md) and [the look](../../design/low-level/issue-103-email-templates.md).
 
 ## Endpoints
 

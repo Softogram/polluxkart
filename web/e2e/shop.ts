@@ -38,7 +38,17 @@ export function errorsOf(page: Page): string[] {
 
 /** What makes the page hard to use as it stands now. */
 export async function problemsOf(page: Page): Promise<string[]> {
+  await page.waitForLoadState()
+  await page.evaluate(untilNothingMoves)
   return [...(await barriersOn(page)), ...(await page.evaluate(awkwardForAThumb))]
+}
+
+/** A button that fades into its colour has a wrong one for a moment. What turns for ever is not waited for. */
+async function untilNothingMoves(): Promise<void> {
+  const ending = document
+    .getAnimations()
+    .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+  await Promise.allSettled(ending.map((animation) => animation.finished))
 }
 
 /** axe, a program that looks for what shuts out people with a disability. */

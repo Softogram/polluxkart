@@ -79,7 +79,7 @@ The program does not start when one is missing or wrong.
 - **Each ticket that sends an email:** add a method and a record to `NotificationApi`, two template files, and a test that compares the text.
 - **#91 (registration):** send the first email, read it in a browser test from Mailpit, and tell the shopper how long the link works.
 - **#102 (bounces, done):** the status `SUPPRESSED`, and the list of addresses that get no emails.
-- **#103 (templates):** the brand, the final wording, and the lines that identify the business.
+- **#103 (templates, done):** the brand and the wording.
 - **#87 (servers):** the two settings for staging and production, and the right to send for the server's role.
 - **E18-03 (#177):** alarms on `email_given_up`, on `outbox_backlog`, and on a missing `job_succeeded` of `email_sending`, `email_backlog` and `email_cleanup`.
 

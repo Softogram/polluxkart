@@ -9,6 +9,8 @@ The first run takes a few minutes, because it builds the two images.
 
 from __future__ import annotations
 
+import errno
+import http.client
 import json
 import os
 import socket
@@ -25,16 +27,44 @@ WEBSITE = Path(__file__).resolve().parents[2] / "web"
 LIMIT = 40
 
 
-def free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
+def free_ports(how_many: int) -> list[int]:
+    """Free at both addresses that localhost can mean. Programs ask ::1 first, so another program that
+    listens there would get what is meant for our shop on 127.0.0.1."""
+    ports: list[int] = []
+    probes: list[socket.socket] = []
+    try:
+        while len(ports) < how_many:
+            probes += [socket.socket(), socket.socket(socket.AF_INET6)]
+            probes[-2].bind(("127.0.0.1", 0))
+            port = probes[-2].getsockname()[1]
+            try:
+                probes[-1].bind(("::1", port))
+            except OSError as error:
+                if error.errno == errno.EADDRINUSE:
+                    continue
+            ports.append(port)
+    finally:
+        for probe in probes:
+            probe.close()
+    return ports
+
+
+def knock(host: str, port: int) -> str:
+    """The status of an address that the door itself answers, or what went wrong."""
+    try:
+        with urllib.request.urlopen("http://%s:%d/internal" % (host, port), timeout=10) as answer:
+            return str(answer.status)
+    except urllib.error.HTTPError as refused:
+        with refused:
+            return str(refused.code)
+    except (OSError, http.client.HTTPException) as error:
+        return repr(error)
 
 
 class StackTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        port, https_port, mail_port = free_port(), free_port(), free_port()
+        port, https_port, mail_port, db_port, smtp_port, google_port = free_ports(6)
         cls.shop = "http://localhost:%d" % port
         cls.shop_with_https = "https://localhost:%d" % https_port
         cls.inbox = "http://localhost:%d" % mail_port
@@ -44,10 +74,10 @@ class StackTest(unittest.TestCase):
             "COMPOSE_PROJECT_NAME": "polluxkart-test-%d" % os.getpid(),
             "POLLUXKART_PORT": str(port),
             "POLLUXKART_HTTPS_PORT": str(https_port),
-            "POLLUXKART_DB_PORT": str(free_port()),
+            "POLLUXKART_DB_PORT": str(db_port),
             "POLLUXKART_MAIL_PORT": str(mail_port),
-            "POLLUXKART_SMTP_PORT": str(free_port()),
-            "POLLUXKART_GOOGLE_PORT": str(free_port()),
+            "POLLUXKART_SMTP_PORT": str(smtp_port),
+            "POLLUXKART_GOOGLE_PORT": str(google_port),
             "POLLUXKART_LIMITS_REQUESTS_PER_MINUTE": str(LIMIT),
         }
         cls.addClassCleanup(cls.compose, "down", "--volumes", "--rmi", "local")
@@ -55,6 +85,24 @@ class StackTest(unittest.TestCase):
         if started.returncode != 0:
             logs = cls.compose("logs", "--tail", "40").stdout
             raise AssertionError("the shop did not start\n%s\n%s" % (started.stderr[-3000:], logs))
+        cls.check_the_door(port)
+
+    @classmethod
+    def check_the_door(cls, port: int) -> None:
+        """Every test would fail with a dead door, and none could say where the connection ends."""
+        if knock("localhost", port) == "404":
+            return
+        inside = "fetch('http://caddy/internal').then((a) => console.log(a.status), console.log)"
+        raise AssertionError(
+            "nobody answers at the door of the shop, port %d\n127.0.0.1: %s\n::1: %s\ninside Docker: %s\n%s"
+            % (
+                port,
+                knock("127.0.0.1", port),
+                knock("[::1]", port),
+                cls.compose("exec", "--no-TTY", "web", "node", "-e", inside).stdout.strip(),
+                cls.compose("logs", "--tail", "40", "caddy").stdout,
+            )
+        )
 
     @classmethod
     def compose(cls, *arguments: str) -> subprocess.CompletedProcess:

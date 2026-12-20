@@ -1,23 +1,19 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width">
-    <title>You already have a PolluxKart account</title>
-  </head>
-  <body>
-    <h1>You already have an account</h1>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{parts/layout.html :: email('You already have an account', ~{::content})}">
+  <th:block th:fragment="content">
     <p>
       Somebody entered this email address to create an account at PolluxKart.
       It has one already, so nothing was changed.
     </p>
+    <p>If it was you, sign in here:</p>
+    <p th:replace="~{parts/layout.html :: button('Sign in', '/login')}"></p>
     <p>
-      If it was you, <a th:href="${format.link('/login')}">sign in</a>.
-      Did you forget your password? <a th:href="${format.link('/forgot-password')}">Choose a new one</a>.
+      Did you forget your password?
+      <a th:replace="~{parts/layout.html :: link('Choose a new one', '/forgot-password')}"></a>.
     </p>
     <p>
       If it was not you, ignore this email.
       Whoever it was learned nothing about you, not even that you have an account.
     </p>
-  </body>
+  </th:block>
 </html>

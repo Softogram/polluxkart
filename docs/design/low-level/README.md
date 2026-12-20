@@ -68,6 +68,7 @@ No label is needed to build it (owner decision, 2026-12-20).
 - [issue-82-playwright-axe-lighthouse-harness.md](issue-82-playwright-axe-lighthouse-harness.md) - E05-06, the shop in real browsers (BUILT, 2026-12-20)
 - [issue-101-email-outbox.md](issue-101-email-outbox.md) - E08-01, how the shop sends emails (BUILT, 2026-12-20)
 - [issue-102-email-bounces-complaints.md](issue-102-email-bounces-complaints.md) - E08-02, what happens after an email bounces (BUILT, 2026-12-20)
+- [issue-103-email-templates.md](issue-103-email-templates.md) - E08-03, what our emails look like and say (BUILT, 2026-12-20)
 - [issue-91-registration-email-verification.md](issue-91-registration-email-verification.md) - E07-01, how somebody gets an account (BUILT, 2026-12-20)
 - [issue-92-sign-in-sessions.md](issue-92-sign-in-sessions.md) - E07-02, signing in, staying signed in, and signing out (BUILT, 2026-12-20)
 - [issue-93-sessions-list-sign-out-all.md](issue-93-sessions-list-sign-out-all.md) - E07-03, where somebody is signed in (BUILT, 2026-12-20)
