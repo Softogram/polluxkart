@@ -21,7 +21,7 @@ The E03-01 spike (#55) confirmed the backend library versions on 2026-12-19. The
 | Module boundaries | Spring Modulith, ArchUnit | 2.2.0, 1.5.1 | Tests that fail the build when one service reaches into another's internals, plus durable in-process events. |
 | API documentation | springdoc-openapi | 3.3.0 | Generates the OpenAPI document from code, in the tests only. |
 | Rate limiting | Bucket4j core, behind our own filter | 8.23.0 | In-memory limits for one instance. |
-| Scheduled jobs | Spring `@Scheduled` with ShedLock | 7.12.0 | A database lock keeps a job from running twice if a second instance is ever added. |
+| Scheduled jobs | Spring's scheduler with ShedLock, behind our own `Job` | 7.12.0 | A database lock keeps a job from running twice if a second instance is ever added. |
 | PDF invoices | Thymeleaf templates with OpenHTMLtoPDF | from Boot, 1.2.9 | HTML templates an accountant can review, rendered to PDF on the server. |
 | Tests | JUnit 5, Testcontainers, AssertJ | from Boot | Integration tests run against a real PostgreSQL in a container. |
 

@@ -49,6 +49,7 @@ For each request flow the feature exposes:
 - [issue-64-http-filter-chain.md](issue-64-http-filter-chain.md) - E03-10, what every request must pass (RUN, 2026-12-19)
 - [issue-65-rate-limiting.md](issue-65-rate-limiting.md) - E03-11, refusing whoever asks too often (RUN, 2026-12-19)
 - [issue-66-openapi.md](issue-66-openapi.md) - E03-12, the API's description (RUN, 2026-12-19)
+- [issue-67-scheduled-jobs.md](issue-67-scheduled-jobs.md) - E03-13, work the program does by itself (RUN, 2026-12-19)
 
 ## See also (do not follow recursively)
 

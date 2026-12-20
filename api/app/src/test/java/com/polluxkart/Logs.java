@@ -34,14 +34,21 @@ final class Logs {
 
   /** The lines of one request, which is how somebody looks up a shopper's reference number. */
   static List<JsonNode> ofRequest(CapturedOutput output, String requestId) {
-    return readAll(
-            output
-                .getAll()
-                .lines()
-                .filter(line -> line.startsWith("{"))
-                .reduce("", (all, line) -> all + line + "\n"))
-        .stream()
-        .filter(line -> line.path("requestId").asString("").equals(requestId))
+    return with(output, "requestId", requestId);
+  }
+
+  static List<JsonNode> ofJob(CapturedOutput output, String job) {
+    return with(output, "job", job);
+  }
+
+  private static List<JsonNode> with(CapturedOutput output, String field, String value) {
+    return output
+        .getAll()
+        .lines()
+        // Before the program starts, the test tools write lines of their own.
+        .filter(line -> line.startsWith("{"))
+        .map(JSON::readTree)
+        .filter(line -> line.path(field).asString("").equals(value))
         .toList();
   }
 

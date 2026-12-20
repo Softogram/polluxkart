@@ -4,8 +4,10 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.domain.JavaType;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
@@ -13,6 +15,7 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.library.GeneralCodingRules;
 import jakarta.persistence.Entity;
+import java.time.Clock;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -137,9 +140,44 @@ enum BoundaryRule {
               .haveNameMatching("org\\.springframework\\..*\\.(CrossOrigin|Cors[A-Za-z]*)")
               .because(
                   "pages and API share one address, so a CORS setting could only let strangers read"
-                      + " our answers"));
+                      + " our answers")),
+
+  REPEATED_WORK_IS_A_JOB(
+      root ->
+          noClasses()
+              .that()
+              .resideInAPackage(root + "..")
+              .should()
+              .dependOnClassesThat()
+              .haveNameMatching("org\\.springframework\\.scheduling\\.annotation\\.Scheduled(s)?")
+              .because(
+                  "a method with @Scheduled runs on every server at once and leaves no log line, so"
+                      + " provide a Job")),
+
+  THE_TIME_COMES_FROM_THE_CLOCK(
+      root ->
+          noClasses()
+              .that()
+              .resideInAPackage(root + "..")
+              .should()
+              .callMethodWhere(asksTheComputerForTheTime())
+              .because("a test can move the Clock bean, and cannot move the computer's time"));
 
   private final Function<String, ArchRule> rule;
+
+  private static DescribedPredicate<JavaMethodCall> asksTheComputerForTheTime() {
+    return DescribedPredicate.describe(
+        "the target asks the computer for the time",
+        call -> {
+          String owner = call.getTargetOwner().getName();
+          String method = call.getName();
+          boolean givenAClock =
+              call.getTarget().getRawParameterTypes().stream()
+                  .anyMatch(type -> type.isEquivalentTo(Clock.class));
+          return owner.startsWith("java.time.") && method.equals("now") && !givenAClock
+              || owner.equals("java.lang.System") && method.equals("currentTimeMillis");
+        });
+  }
 
   BoundaryRule(Function<String, ArchRule> rule) {
     this.rule = rule;

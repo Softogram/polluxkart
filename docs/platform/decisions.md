@@ -283,6 +283,16 @@ Design: [../design/low-level/issue-65-rate-limiting.md](../design/low-level/issu
 
 Design: [../design/low-level/issue-66-openapi.md](../design/low-level/issue-66-openapi.md).
 
+## Jobs that the program runs by itself (2026-12-19)
+
+**Status: Delegated choice, 2026-12-19, while building E03-13 (#67).**
+
+- **How each run went is kept in the logs only.** A table could feed an admin screen, but nobody has asked for one, and the alarms (E18-03) read the logs.
+- **A failed run is not repeated sooner.** The next one is never far away, and it looks for everything that is still to do. Sending an email again after a pause is a matter of that email, and not of the job (E08-01).
+- **`Job` joins `shared-kernel`,** which now holds eleven types. A service says what to do and how often, and the program does the locking and logging, so no service can forget them.
+
+Design: [../design/low-level/issue-67-scheduled-jobs.md](../design/low-level/issue-67-scheduled-jobs.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

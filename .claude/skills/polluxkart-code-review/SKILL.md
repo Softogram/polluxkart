@@ -119,7 +119,7 @@ Prose and enforcement drift apart silently, and prose is what the next reader tr
   A slow response holds row locks, and a rollback cannot undo what the remote side already did.
 - [ ] Status changes go through the one transition table, illegal moves return 409, and every change writes history and audit rows.
 - [ ] Stock changes only through the conditional reserve UPDATE or recorded movements; nothing sets `on_hand` directly.
-- [ ] Scheduled jobs use ShedLock and are safe to run twice.
+- [ ] Repeated work is a `Job` bean, safe to run twice and to cut off in the middle.
 
 ## Security and privacy (`polluxkart-security-checklist`)
 

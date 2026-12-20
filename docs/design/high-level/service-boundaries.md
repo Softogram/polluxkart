@@ -43,7 +43,7 @@ api/inventory/
 - Another service may depend on `inventory`'s `api` package and nothing else.
 - Maven refuses circular dependencies between modules, so two services can never depend on each other both ways.
 - Spring Modulith's verification test and ArchUnit rules fail the build if anything imports another service's `internal` package.
-- A tiny `shared-kernel` module holds only money in paise, id types, shared error code types, `Secret` and the rate limit contract; it holds no logic that belongs to a service.
+- A tiny `shared-kernel` module holds only money in paise, id types, shared error code types, `Secret`, and the contracts for rate limits and jobs; it holds no logic that belongs to a service.
 - The `app` module wires every service into the single deployable and contains no business logic.
 
 ## Rule 2: contracts are wire-safe
