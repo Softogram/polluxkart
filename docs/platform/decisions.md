@@ -887,6 +887,20 @@ Design: [../design/low-level/issue-114-brand-pages.md](../design/low-level/issue
 
 Design: [../design/low-level/issue-113-product-page.md](../design/low-level/issue-113-product-page.md).
 
+## What others show of a product (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E09-12 (#116).**
+
+- **The title is the brand and the name:** "Samsung Galaxy A56 | PolluxKart". Also possible: the name first, and the brand after it.
+- **A link on WhatsApp shows the photo, the name and some facts, and no price.** WhatsApp keeps a preview for weeks, and an old price would disappoint. The requirements of 2026-09-13 said "photo, name and price".
+- **The photo is shown whole and on white,** in the shape that all apps want. Also possible: a designed card with our colours, which needs a design first, and shows the product smaller.
+- **A link to the blue version shows the blue one.**
+- **The text below the title is made of facts that the page shows.** Nobody has to write one for each product. Also possible: one more field in admin.
+- **Search engines read the price of the version on the page, and nothing about stock or stars** until the page shows them.
+- **Categories and brands keep the standard picture with our logo.**
+
+Design: [../design/low-level/issue-116-product-structured-data.md](../design/low-level/issue-116-product-structured-data.md).
+
 ## When an email bounces or is called spam (2026-12-20)
 
 **Status: Delegated choice, 2026-12-20, while building E08-02 (#102).**

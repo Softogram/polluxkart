@@ -11,6 +11,9 @@ export function formatPaise(paise: number): string {
 export const amountOf = (paise: number): string =>
   paise % 100 === 0 ? String(paise / 100) : (paise / 100).toFixed(2)
 
+/** For programs of others, which all read the same form: always with paise, such as 29999.00. */
+export const rupeesOf = (paise: number): string => (paise / 100).toFixed(2)
+
 /** The other way round, also from "29,999". */
 export const paiseOf = (amount: string): number =>
   Math.round(Number(amount.replaceAll(',', '')) * 100)

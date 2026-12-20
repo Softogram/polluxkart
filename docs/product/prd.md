@@ -57,7 +57,8 @@ Correctness, simplicity, robustness, room to grow and long-term maintainability 
 - A shopper can find, compare and buy a product on a phone in a few minutes, and pay by Razorpay or cash on delivery.
 - Every order produces a correct GST invoice that a chartered accountant has signed off.
 - The owner can run a normal day (add stock, pack, ship, refund) from the admin screens without help.
-- Product pages appear properly in Google results and show the product photo, name and price in WhatsApp link previews.
+- Product pages appear properly in Google results, with their price, and show the product photo and name in WhatsApp link previews.
+WhatsApp keeps a preview for weeks, so it has no price in it (delegated choice, 2026-12-20, #116).
 - No security finding from the legacy audit exists in the new code.
 
 ## See also (do not follow recursively)

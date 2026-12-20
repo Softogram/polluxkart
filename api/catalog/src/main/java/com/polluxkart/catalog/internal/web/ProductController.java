@@ -36,7 +36,7 @@ class ProductController {
   @GetMapping("/api/v1/products/{slug}")
   View readProduct(@PathVariable String slug) {
     Shown shown = page.read(slug);
-    return View.of(shown, illustrate.filesOf(shown.pictures()));
+    return View.of(shown, illustrate.picturesOf(shown.pictures()));
   }
 
   /**
@@ -66,7 +66,7 @@ class ProductController {
       List<VersionPicture> pictures,
       List<Specification> specifications) {
 
-    private static View of(Shown shown, Map<UUID, List<Picture.File>> files) {
+    private static View of(Shown shown, Map<UUID, Picture> pictures) {
       var product = shown.product();
       var content = product.content();
       Map<UUID, String> keys =
@@ -90,7 +90,7 @@ class ProductController {
               .toList(),
           shown.skus().stream().map(sku -> Version.of(sku, keys)).toList(),
           shown.pictures().stream()
-              .map(picture -> VersionPicture.of(picture, files.get(picture.picture()), keys))
+              .map(picture -> VersionPicture.of(picture, pictures.get(picture.picture()), keys))
               .toList(),
           shown.fields().stream()
               .filter(field -> !field.content().variant())
@@ -152,17 +152,26 @@ class ProductController {
 
   /**
    * @param files the same picture in several sizes, the smallest first
+   * @param preview the same picture for apps that show one beside a link
    * @param key when it shows only some versions, what they have in common, such as "colour"
    * @param value the choice of those versions, such as "Blue"
    */
   record VersionPicture(
-      List<Picture.File> files, String alt, @Nullable String key, @Nullable String value) {
+      List<Picture.File> files,
+      Picture.File preview,
+      String alt,
+      @Nullable String key,
+      @Nullable String value) {
 
     private static VersionPicture of(
-        ProductPicture picture, List<Picture.File> files, Map<UUID, String> keys) {
-      UUID field = picture.field();
+        ProductPicture shown, Picture picture, Map<UUID, String> keys) {
+      UUID field = shown.field();
       return new VersionPicture(
-          files, picture.alt(), field == null ? null : keys.get(field), picture.value());
+          picture.files(),
+          picture.preview(),
+          shown.alt(),
+          field == null ? null : keys.get(field),
+          shown.value());
     }
   }
 

@@ -7,6 +7,7 @@ import com.polluxkart.shared.UserId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
@@ -27,7 +28,7 @@ public class Illustrate {
 
   /** In place of all pictures that the product had before. The first one stands in lists. */
   public void product(UserId admin, UUID id, long version, List<ProductPicture> pictures) {
-    if (filesOf(pictures).size() != pictures.size()) {
+    if (picturesOf(pictures).size() != pictures.size()) {
       throw new ServiceException(
           CatalogErrorCode.PRODUCT_PICTURES_WRONG, "a picture is unknown or twice in the list");
     }
@@ -35,8 +36,8 @@ public class Illustrate {
   }
 
   /** By the id of the picture. */
-  public Map<UUID, List<Picture.File>> filesOf(List<ProductPicture> pictures) {
+  public Map<UUID, Picture> picturesOf(List<ProductPicture> pictures) {
     return media.picturesWith(pictures.stream().map(ProductPicture::picture).toList()).stream()
-        .collect(Collectors.toMap(Picture::id, Picture::files));
+        .collect(Collectors.toMap(Picture::id, Function.identity()));
   }
 }

@@ -144,6 +144,33 @@ test.describe('without JavaScript', () => {
   })
 })
 
+/** They ask for the page once, run no script, and read only its text. */
+test('WhatsApp and search engines get the photo and the price of the version', async ({ page }) => {
+  const green = `${address}?spec=colour:Green&spec=storage:256+GB`
+  const html = await (await page.request.get(green)).text()
+
+  const picture = /<meta property="og:image" content="([^"]*)"/.exec(html)![1]!
+  const answer = await page.request.get(new URL(picture).pathname)
+  expect(answer.headers()['content-type']).toBe('image/jpeg')
+  expect((await answer.body()).byteLength).toBeLessThan(300_000)
+  await page.goto(address)
+  const size = await page.evaluate(async (src) => {
+    const image = new Image()
+    image.src = src
+    await image.decode()
+    return [image.naturalWidth, image.naturalHeight]
+  }, new URL(picture).pathname)
+  expect(size).toEqual([1200, 630])
+
+  const [, text] = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)!
+  const [product, path] = (JSON.parse(text!) as { '@graph': Record<string, object>[] })['@graph']
+  expect(product).toMatchObject({
+    name: `Zorvex ${own} Pocket ${own}`,
+    offers: { price: '12499.00', priceCurrency: 'INR' },
+  })
+  expect(path!.itemListElement).toHaveLength(2)
+})
+
 /** The last one, because it changes what the others look at. */
 test('a new price and a new name stand there at once, and a product that is gone is not found', async ({
   page,

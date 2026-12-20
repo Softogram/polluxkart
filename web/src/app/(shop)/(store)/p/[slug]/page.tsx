@@ -7,12 +7,15 @@ import { Gallery } from '@/components/product/Gallery'
 import { Specifications } from '@/components/product/Specifications'
 import { VersionChoices } from '@/components/product/VersionChoices'
 import { CategoryLink } from '@/components/store/CategoryLink'
+import { ForSearchEngines } from '@/components/store/ForSearchEngines'
 import { Badge } from '@/components/ui/Badge'
 import { TextLink } from '@/components/ui/TextLink'
 import { pageOf } from '@/lib/api/product-list'
 import { countryName } from '@/lib/country'
 import { formatPaise } from '@/lib/format'
-import { choiceInWords, inMonths, inPieces } from '@/lib/product'
+import { PREVIEW } from '@/lib/preview'
+import { inMonths, inPieces } from '@/lib/product'
+import { dataOf, inShort } from '@/lib/product-data'
 import {
   fullName,
   pageOfProduct,
@@ -25,46 +28,36 @@ import { shownProduct } from '@/lib/shown-product'
 
 type Props = PageProps<'/p/[slug]'>
 
-/** Every version has the address of the product for search engines, because it is the same page. */
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params
-  const product = await shownProduct(slug)
+/**
+ * Every version has the address of the product for search engines, because it is the same page. But somebody who
+ * sends the blue one to a friend sends a picture of the blue one.
+ */
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const product = await shownProduct((await params).slug)
+  const { preview, alt } = picturesOf(product, await chosenIn(product, searchParams)).pictures[0]!
   return {
     title: fullName(product),
     description: inShort(product),
-    alternates: { canonical: pageOfProduct(slug) },
+    alternates: { canonical: pageOfProduct(product.slug) },
+    openGraph: {
+      ...PREVIEW,
+      images: { url: preview.address, width: preview.width, height: preview.height, alt },
+    },
   }
 }
 
-/** As many facts as fit below a title in a search engine. No price, because others keep this text for weeks. */
-function inShort(product: ShownProduct): string {
-  const { specifications, warrantyMonths, countryOfOrigin } = product
-  const facts = [
-    ...specifications.flatMap(({ label, value, ...kind }) =>
-      value == null ? [] : [`${label}: ${choiceInWords(kind, value)}.`],
-    ),
-    ...(warrantyMonths ? [`${inMonths(warrantyMonths)} warranty.`] : []),
-    `Country of origin: ${countryName(countryOfOrigin)}.`,
-  ]
-  const [from, most] = [' from PolluxKart, a family business in India.', 160]
-  const start = shortened(fullName(product), most - from.length) + from
-  return facts.reduce((text, fact) => {
-    const longer = `${text} ${fact}`
-    return longer.length <= most ? longer : text
-  }, start)
-}
-
-const shortened = (text: string, most: number) =>
-  text.length <= most ? text : `${text.slice(0, most - 1).trimEnd()}…`
+const chosenIn = async (product: ShownProduct, searchParams: Props['searchParams']) =>
+  versionFor(product, [(await searchParams).spec ?? []].flat())
 
 export default async function ProductPage({ params, searchParams }: Props) {
   const product = await shownProduct((await params).slug)
-  const version = versionFor(product, [(await searchParams).spec ?? []].flat())
+  const version = await chosenIn(product, searchParams)
   const { pictures, areOfOthers } = picturesOf(product, version)
   const { name, brand, description, specifications } = product
 
   return (
     <main className="mx-auto max-w-5xl space-y-10 px-4 py-4">
+      <ForSearchEngines data={dataOf(product, version, process.env.SITE_PUBLIC_URL!)} />
       <div className="space-y-2">
         <Path categories={product.categories} />
         <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-8">

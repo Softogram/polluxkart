@@ -64,6 +64,7 @@ public class Pictures implements MediaApi {
       for (PictureFiles.File file : picture.inOurSizes()) {
         store.put(nameOf(sha256, file.longerSide()), file.jpeg());
       }
+      store.put(previewOf(sha256), picture.preview());
     } catch (IOException e) {
       throw new ServiceException(
           MediaErrorCode.PICTURE_STORE_UNAVAILABLE, "the picture could not be stored", e);
@@ -123,17 +124,21 @@ public class Pictures implements MediaApi {
     return new Picture(
         row.getObject("id", UUID.class),
         PictureFiles.SIDES.stream()
-            .map(
-                side -> {
-                  var size = sent.within(side);
-                  return new Picture.File(
-                      settings.address() + "/" + nameOf(sha256, side), size.width(), size.height());
-                })
-            .toList());
+            .map(side -> file(nameOf(sha256, side), sent.within(side)))
+            .toList(),
+        file(previewOf(sha256), PictureFiles.PREVIEW));
+  }
+
+  private Picture.File file(String name, PictureFiles.Size size) {
+    return new Picture.File(settings.address() + "/" + name, size.width(), size.height());
   }
 
   private static String nameOf(String sha256, int longerSide) {
     return sha256 + "-" + longerSide + ".jpg";
+  }
+
+  private static String previewOf(String sha256) {
+    return sha256 + "-preview.jpg";
   }
 
   private static String sha256Of(byte[] file) {

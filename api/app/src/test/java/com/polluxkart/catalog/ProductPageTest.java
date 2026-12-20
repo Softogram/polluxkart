@@ -173,9 +173,14 @@ class ProductPageTest {
 
     assertThat(pictures).hasSize(2);
     JsonNode box = pictures.get(0);
-    assertThat(box.propertyNames()).containsExactlyInAnyOrder("files", "alt", "key", "value");
+    assertThat(box.propertyNames()).containsExactlyInAnyOrder("files", "preview", "alt", "key", "value");
     assertThat(box.required("alt").asString()).isEqualTo("Galaxy A56, the box");
     assertThat(box.required("files")).hasSize(3);
+    JsonNode preview = box.required("preview");
+    assertThat(preview.required("address").asString())
+        .matches("https://media\\.shop\\.test/[0-9a-f]{64}-preview\\.jpg");
+    assertThat(preview.required("width").asInt()).isEqualTo(1200);
+    assertThat(preview.required("height").asInt()).isEqualTo(630);
     assertThat(box.required("key").isNull()).isTrue();
     assertThat(box.required("value").isNull()).isTrue();
     assertThat(pictures.get(1).required("alt").asString()).isEqualTo("Galaxy A56 in blue");

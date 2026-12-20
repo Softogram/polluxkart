@@ -2,11 +2,11 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: BUILT (2026-12-20), for the pictures of products (#108).**
+**Status: BUILT (2026-12-20), for the pictures of products (#108) and their previews in other apps (#116).**
 
 ## Owns
 
-The pictures that admins upload: the check, the files in three sizes, and the record of each one.
+The pictures that admins upload: the check, the files in three sizes and one more for link previews, and the record of each one.
 Schema: `media`.
 
 ## Promises
@@ -16,12 +16,13 @@ Schema: `media`.
 - The names of the files begin with the SHA-256 hash of what was sent, a fingerprint. So no file can ever replace another, and the same picture is stored once.
 - A picture never changes and is never deleted. The running shop has no right in the database to do either.
 - A picture exists only when its files are stored.
+- The file for link previews shows the whole picture on white, always 1200 by 630 pixels and at most 300 KB, because WhatsApp leaves out a larger one.
 - On a server, pictures are served only from the media domain through CloudFront (Amazon's network that hands out files), never from the API.
 - Only admins can upload.
 
 ## Interface
 
-`MediaApi.picturesWith(ids)`: the pictures with these ids, each with the address, width and height of its files. An unknown id is left out.
+`MediaApi.picturesWith(ids)`: the pictures with these ids, each with the address, width and height of its files and of its preview. An unknown id is left out.
 
 ## Endpoints
 

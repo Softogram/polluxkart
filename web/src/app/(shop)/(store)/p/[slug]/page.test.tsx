@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { standInApi } from '@/test/api'
 import { GALAXY } from '@/test/product'
 import ProductPage, { generateMetadata } from './page'
@@ -12,7 +12,11 @@ vi.mock('next/navigation', async (original) => ({
   },
 }))
 
-afterEach(cleanup)
+beforeEach(() => void vi.stubEnv('SITE_PUBLIC_URL', 'https://polluxkart.com'))
+afterEach(() => {
+  cleanup()
+  vi.unstubAllEnvs()
+})
 
 const PRODUCT = '/api/v1/products/{slug}'
 
@@ -28,6 +32,10 @@ const at = (spec?: string | string[], slug = GALAXY.slug) => ({
 })
 
 const open = async (spec?: string | string[]) => render(await ProductPage(at(spec)))
+
+/** What search engines read about the product. */
+const dataIn = (script: Element) =>
+  (JSON.parse(script.textContent) as { '@graph': object[] })['@graph'][0]
 
 const price = () => screen.getByRole('status').textContent
 const alts = () => screen.getAllByRole('img').map((picture) => picture.getAttribute('alt'))
@@ -212,7 +220,9 @@ describe('the page of a product', () => {
 
     await open()
 
-    expect(document.querySelector('script, img[src=x]')).toBeNull()
+    const [data, ...others] = document.querySelectorAll('script, img[src=x]')
+    expect(others).toEqual([])
+    expect(dataIn(data!)).toMatchObject({ name: `Samsung A56 ${script}` })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(`A56 ${script}`)
     expect(screen.getByRole('region', { name: 'About this product' }).textContent).toContain(script)
   })
@@ -253,7 +263,40 @@ describe('what search engines read', () => {
       description:
         'Samsung Galaxy A56 from PolluxKart, a family business in India. Size: 6.7 inches. 5G: No. 12 months warranty. Country of origin: India.',
       alternates: { canonical: '/p/samsung-galaxy-a56' },
+      openGraph: {
+        siteName: 'PolluxKart',
+        locale: 'en_IN',
+        type: 'website',
+        images: {
+          url: 'https://media.polluxkart.com/black-preview.jpg',
+          width: 1200,
+          height: 630,
+          alt: 'In black',
+        },
+      },
     })
+  })
+
+  it('is a picture of the version that somebody sends', async () => {
+    shopWith()
+
+    const { openGraph } = await generateMetadata(at(['colour:Green, matte', 'storage:256 GB']))
+
+    expect(openGraph!.images).toMatchObject({ alt: 'In green' })
+  })
+
+  it.each([
+    [undefined, '29999.00', '₹29,999'],
+    ['colour:Green, matte', '31999.50', '₹31,999.50'],
+  ])('is the same price as on the page (%s)', async (spec, inData, onThePage) => {
+    shopWith()
+
+    await open(spec)
+
+    expect(dataIn(document.querySelector('script')!)).toMatchObject({
+      offers: { price: inData, priceCurrency: 'INR' },
+    })
+    expect(price()).toContain(onThePage)
   })
 
   it.each([
