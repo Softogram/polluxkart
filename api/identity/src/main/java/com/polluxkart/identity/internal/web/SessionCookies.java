@@ -22,11 +22,21 @@ class SessionCookies {
     this.sessions = sessions;
   }
 
-  /** Always with a new secret. One that somebody else may have put into this browser is worth nothing. */
   void signIn(UserId user, HttpServletRequest request, HttpServletResponse response) {
+    signIn(user, false, request, response);
+  }
+
+  /** For an admin, once the code was right. */
+  void signInWithCode(UserId admin, HttpServletRequest request, HttpServletResponse response) {
+    signIn(admin, true, request, response);
+  }
+
+  /** Always with a new secret. One that somebody else may have put into this browser is worth nothing. */
+  private void signIn(
+      UserId user, boolean codeEntered, HttpServletRequest request, HttpServletResponse response) {
     endOf(request);
     String browser = BrowserName.in(request.getHeader(HttpHeaders.USER_AGENT));
-    set(response, sessions.start(user, browser).value(), Sessions.AT_MOST);
+    set(response, sessions.start(user, browser, codeEntered).value(), Sessions.AT_MOST);
   }
 
   void signOut(HttpServletRequest request, HttpServletResponse response) {

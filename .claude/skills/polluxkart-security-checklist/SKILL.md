@@ -48,7 +48,7 @@ When you add or change a guard, search every controller, export, download and Ne
 - The session is 32 random bytes from `SecureRandom`, sent as `__Host-pk_session` with `Secure`, `HttpOnly`, `SameSite=Lax` and `Path=/`.
 - The `__Host-` prefix makes the browser refuse the cookie unless it is secure, has no domain and has path `/`, so a subdomain cannot overwrite it.
 - `user_sessions` stores only the SHA-256 hash; a fast hash is safe here because the token is random, unlike a password.
-- A new token is issued at login, and logout deletes the row. Planned: a new one after TOTP verification too (#97).
+- A new token is issued at login and after the code of an admin, and logout deletes the row.
 - Every new password ends every session of that user, and the open reset links (`PasswordChanges`, #94, #95). Whoever changes it while signed in gets a new session at once.
 
 ```java
@@ -68,13 +68,13 @@ Built in `SecurityConfiguration` (#64). The example shows where it is heading:
 
 ```java
 http.authorizeHttpRequests(auth -> auth
-        .requestMatchers("/api/v1/admin/**").access(adminWithVerifiedTotp)   // every admin route, one rule
+        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")                // every admin route, one rule; without the code, an admin has another role
         .requestMatchers(HttpMethod.GET, "/api/v1/categories/**", "/api/v1/products/**", "/api/v1/brands/**",
                 "/api/v1/search", "/api/v1/delivery-estimate").permitAll()
         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/register").permitAll()
         .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/**").permitAll()  // the HMAC is their guard
         .requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll()
-        .anyRequest().authenticated());                                      // anything not listed needs a session
+        .anyRequest().hasAnyRole("CUSTOMER", "ADMIN"));                      // anything not listed needs a session
 ```
 
 - Every admin route lives under `/api/v1/admin/`, with no exceptions.
@@ -95,11 +95,12 @@ Order order = orders.findByIdAndCustomerId(orderId, caller.userId()).orElseThrow
 
 ## Admin accounts
 
-- Every admin route requires TOTP verified in the current session, or returns 403 `totp_required` (decided 2026-09-13).
-- TOTP secrets are encrypted at rest with a key from SSM, the last used time step is stored so a code cannot be reused, and attempts are rate limited.
+- An admin enters a code from an authenticator app each time they sign in (#97). Until then they have the role `NEEDS_CODE`, and everything but `/me/authenticator` and `/auth/code` answers 403 `totp_required`.
+- The app's key is encrypted with `EncryptionKey` (a setting, on servers from SSM) and tied to the user. The last used time step is stored, so a code cannot be used again. 5 tries in 15 minutes.
+- An admin who lost their phone gets `forget-authenticator <address>`, run on the server. There are no backup codes.
 - No debug, setup, seed or data-wipe endpoint exists in any environment, staging included.
 - Somebody becomes an admin with `make-admin <address>`, run on the server through SSM Session Manager, never over HTTP (#98). They need an account first, so a typing mistake never invites a stranger.
-- Only `MakeAdminCommand` and the service `Admins` can do it, and a test fails for a third class. A page for it (E16-05) goes through `Admins`.
+- Only `AdminCommand` and the service `Admins` can do it, and a test fails for a third class. A page for it (E16-05) goes through `Admins`.
 - Every admin write publishes an `AuditEntry` in its transaction (#104): who, what, when, and values from the closed list `AuditedField`. The app's database role cannot update or delete entries.
 
 ## Passwords, reset and Google sign-in
@@ -243,7 +244,7 @@ A key the pre-commit hook blocked before any commit existed only needs removing 
 | Authorization | Deny by default, whole admin tree guarded | Generated admin sweep: 401 anonymous, 403 customer |
 | IDOR | Owner is part of every by-id query | Customer B test against each of A's resources |
 | Second door | Every path to guarded data has the same guard | One test per path, named in the pull request |
-| Admin | TOTP required, first admin by a command, audit row per write | Sweep with TOTP unverified returns 403 |
+| Admin | TOTP required, first admin by a command, audit row per write | `AdminCodesTest` calls every address with the password only |
 | No debug routes | No setup, seed, wipe or debug endpoint | Every new route shows up in the committed OpenAPI spec diff, reviewed in the pull request |
 | Password reset | Single-use hashed token, 30 minutes, revokes sessions, identical responses | E2E reset via Mailpit, old session dead |
 | Google sign-in | PKCE, `email_verified`, keyed by `sub`, linked only where Google handles the emails | `GoogleSignInTest` and `GoogleTest`, with a stand-in for Google |

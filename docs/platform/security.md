@@ -10,7 +10,7 @@ Every rule here answers a real failure found in the first version, listed in [..
 | Area | Rule | Answers legacy finding |
 |---|---|---|
 | Sessions | Random token in an httpOnly, Secure, SameSite=Lax cookie named with the `__Host-` prefix; only its SHA-256 hash is stored; the user and role are reloaded on every request; 30 days without a visit, 180 days at most (built in #92) | Token in localStorage; role trusted from the token for 24 hours |
-| Admin access | Every admin endpoint lives under `/api/v1/admin/**` and the security configuration requires the admin role for the whole path; admins must use TOTP; admin sessions time out after 30 minutes idle and 12 hours total | Admin actions open to any signed-in user |
+| Admin access | Every admin endpoint lives under `/api/v1/admin/**` and the security configuration requires the admin role for the whole path; admins enter a code from an app on their phone each time they sign in, and can do nothing before that; admin sessions end after 30 minutes without a visit and after 12 hours in any case (built in #97) | Admin actions open to any signed-in user |
 | The second door | If one path to some data is guarded, every other path to the same data needs the same guard, and a test proves it | Product edits guarded in admin routes but open in public routes |
 | Ownership | Every read or change by id checks the resource belongs to the caller; a test tries another user's order, invoice and address | Possible IDOR on payments |
 | Password reset | Single-use token emailed to the verified address, stored hashed, valid 30 minutes; using it revokes every session; responses are identical whether the email exists | Anyone could reset anyone's password |
@@ -78,7 +78,7 @@ The reasons are in [decisions.md](decisions.md), "How often is too often".
 | Registering, or asking for that email again | internet connection | 20 an hour | #91 |
 | Entering the password after opening the link | link | 10 in 15 minutes | #91 |
 | Entering the password after opening the link | internet connection | 100 in 15 minutes | #91 |
-| Authenticator app code | user | 5 in 15 minutes | E07-07 |
+| Authenticator app code | user | 5 in 15 minutes | #97 |
 | Placing an order | user | 10 an hour | E12-04 |
 
 An internet connection is one IPv4 address, or the first half of an IPv6 address, which is what one household gets.

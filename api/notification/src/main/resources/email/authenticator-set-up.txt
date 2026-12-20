@@ -1,0 +1,11 @@
+Subject: An app for your PolluxKart codes was set up
+
+An app on a phone shows the codes for your admin account at PolluxKart since [(${format.moment(email.setUpAt)})], Indian time.
+
+If it was you, there is nothing to do.
+
+If it was not you, somebody knows your password and can open the admin area now. Choose a new password now, which signs them out:
+
+[(${format.link('/forgot-password')})]
+
+Then ask whoever runs the server to remove the app.

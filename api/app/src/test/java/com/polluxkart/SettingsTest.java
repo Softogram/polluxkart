@@ -60,6 +60,7 @@ class SettingsTest {
     settings.put("POLLUXKART_NOTIFICATION_TRANSPORT", "ses://ap-south-1");
     settings.put("POLLUXKART_NOTIFICATION_SENDER", "shop@polluxkart.test");
     settings.put("POLLUXKART_NOTIFICATION_CONTENT_KEY", "made-up-key-of-more-than-32-characters");
+    settings.put("POLLUXKART_IDENTITY_AUTHENTICATOR_KEY", "another-made-up-key-of-32-characters");
   }
 
   @Test
@@ -134,7 +135,8 @@ class SettingsTest {
     "POLLUXKART_NOTIFICATION_TRANSPORT,    smtp://shop:hunter2@mail.example:25",
     "POLLUXKART_NOTIFICATION_TRANSPORT,    https://mail.example:443",
     "POLLUXKART_NOTIFICATION_SENDER,       PolluxKart <shop@polluxkart.test>",
-    "POLLUXKART_NOTIFICATION_CONTENT_KEY,  hunter2-is-only-31-letters-long"
+    "POLLUXKART_NOTIFICATION_CONTENT_KEY,  hunter2-is-only-31-letters-long",
+    "POLLUXKART_IDENTITY_AUTHENTICATOR_KEY, hunter2-is-only-31-letters-long"
   })
   void doesNotStartWithAWrongValueAndNeverPrintsIt(
       String name, String value, CapturedOutput output) {

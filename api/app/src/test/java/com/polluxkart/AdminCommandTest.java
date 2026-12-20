@@ -23,7 +23,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /** The program run as {@code java -jar app.jar make-admin ...}, as somebody does on the server. */
 @ExtendWith(OutputCaptureExtension.class)
-class MakeAdminCommandTest {
+class AdminCommandTest {
 
   private static final String PRIYA = "priya.sharma@example.com";
 
@@ -136,6 +136,30 @@ class MakeAdminCommandTest {
     assertThat(user()).containsEntry("role", "CUSTOMER");
   }
 
+  @Test
+  void anAdminWhoLostTheirPhoneCanSetUpAnotherOne(CapturedOutput output) {
+    database.update("UPDATE identity.users SET role = 'ADMIN'");
+    database.update(
+        "INSERT INTO identity.authenticators (user_id, app_key, last_step, created_at)"
+            + " VALUES (?::uuid, 'encrypted', 1, now())",
+        priya);
+
+    run("forget-authenticator", PRIYA);
+    run("forget-authenticator", PRIYA);
+
+    assertThat(output).containsOnlyOnce("Done. They are signed out everywhere.");
+    assertThat(output).containsOnlyOnce("Nothing has changed, because they have no app.");
+    assertThat(count("identity.authenticators")).isZero();
+    assertThat(count("identity.user_sessions")).isZero();
+    assertThat(user()).containsEntry("role", "ADMIN");
+    assertThat(
+            database.queryForList(
+                "SELECT actor || ' ' || action FROM audit.audit_log WHERE subject = ?",
+                String.class,
+                priya))
+        .containsExactly("OPERATOR USER_AUTHENTICATOR_REMOVED");
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"make-admin", "make-admin " + PRIYA + " rahul@example.com", "make-admn " + PRIYA})
   void refusesWhatItDoesNotUnderstandAndRepeatsNoAddress(String command) {
@@ -157,11 +181,15 @@ class MakeAdminCommandTest {
                 .flatMap(method -> method.getAccessesToSelf().stream())
                 .map(access -> access.getOriginOwner().getSimpleName());
 
-    assertThat(callers).containsOnly("MakeAdminCommand", "Admins");
+    assertThat(callers).containsOnly("AdminCommand", "Admins");
   }
 
   private static void makeAdmin(String email, String... settings) {
-    Stream<String> typed = Stream.of("make-admin", email, "--polluxkart.database.url=" + url);
+    run("make-admin", email, settings);
+  }
+
+  private static void run(String command, String email, String... settings) {
+    Stream<String> typed = Stream.of(command, email, "--polluxkart.database.url=" + url);
     PolluxKartApplication.main(
         Stream.concat(typed, Arrays.stream(settings)).toArray(String[]::new));
   }

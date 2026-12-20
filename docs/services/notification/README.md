@@ -30,6 +30,7 @@ Schema: `notification`.
 | `AlreadyRegisteredEmail` | Tells somebody that their address was entered to register, and has an account already |
 | `ResetPasswordEmail` | Leads somebody who forgot their password to a new one |
 | `PasswordChangedEmail` | Tells somebody that their password was changed, in case it was not they who did it |
+| `AuthenticatorSetUpEmail` | Tells an admin that an app shows codes for their account now, in case it was not they who set it up |
 
 A record names a page of the shop, such as `/verify-email#...`, and notification puts the address of the shop in front.
 

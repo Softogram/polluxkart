@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -151,7 +152,11 @@ class GoogleSignInTest extends IdentityIntegrationTest {
     browser.get("/api/v1/auth/google/start");
     String page = browser.pageOfLastAnswer();
     assertThat(page).contains("&" + changed + "=");
-    String other = page.replaceFirst("&" + changed + "=.", "&" + changed + "=_");
+    // The secrets are random, so the new letter must not be the one that is there by chance.
+    String other =
+        Pattern.compile("(?<=&" + changed + "=).")
+            .matcher(page)
+            .replaceFirst(letter -> letter.group().equals("a") ? "b" : "a");
 
     comeBack(browser, GoogleStandIn.signIn(other, RAHUL_AT_GOOGLE, confirmed(RAHUL)));
 

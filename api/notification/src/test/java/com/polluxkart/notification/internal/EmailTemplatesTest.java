@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.polluxkart.notification.api.AlreadyRegisteredEmail;
+import com.polluxkart.notification.api.AuthenticatorSetUpEmail;
 import com.polluxkart.notification.api.ConfirmAddressEmail;
 import com.polluxkart.notification.api.PasswordChangedEmail;
 import com.polluxkart.notification.api.ResetPasswordEmail;
@@ -89,6 +90,19 @@ class EmailTemplatesTest {
         .contains("<a href=\"https://shop.test/reset-password#a1\">")
         .contains("<span>22 December 2026, 12:15 AM</span>")
         .doesNotContain("th:");
+  }
+
+  @Test
+  void theEmailAboutAnAppForCodes() {
+    var email = templates.fill("authenticator-set-up", PRIYA, new AuthenticatorSetUpEmail(UNTIL));
+
+    assertThat(email.subject()).isEqualTo("An app for your PolluxKart codes was set up");
+    assertThat(email.text())
+        .contains("since 22 December 2026, 12:15 AM, Indian time.")
+        .contains("If it was not you", "\nhttps://shop.test/forgot-password\n");
+    assertThat(email.html())
+        .contains("22 December 2026, 12:15 AM")
+        .contains("href=\"https://shop.test/forgot-password\"");
   }
 
   @Test

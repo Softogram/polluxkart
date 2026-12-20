@@ -38,6 +38,8 @@ polluxkart:
     transport: smtp://127.0.0.1:1
     sender: shop@polluxkart.test
     content-key: made-up-key-of-more-than-32-characters
+  identity:
+    authenticator-key: another-made-up-key-of-32-characters
 
 # Only the tests of the API's description switch it on.
 springdoc:

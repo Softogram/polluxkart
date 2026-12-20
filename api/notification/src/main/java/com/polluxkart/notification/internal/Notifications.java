@@ -1,11 +1,13 @@
 package com.polluxkart.notification.internal;
 
 import com.polluxkart.notification.api.AlreadyRegisteredEmail;
+import com.polluxkart.notification.api.AuthenticatorSetUpEmail;
 import com.polluxkart.notification.api.ConfirmAddressEmail;
 import com.polluxkart.notification.api.NotificationApi;
 import com.polluxkart.notification.api.PasswordChangedEmail;
 import com.polluxkart.notification.api.ResetPasswordEmail;
 import com.polluxkart.shared.EmailAddress;
+import com.polluxkart.shared.EncryptionKey;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,7 +28,7 @@ class Notifications implements NotificationApi {
 
   private final EmailTemplates templates;
   private final Outbox outbox;
-  private final ContentKey contentKey;
+  private final EncryptionKey contentKey;
   private final JsonMapper json = new JsonMapper();
 
   Notifications(EmailTemplates templates, Outbox outbox, NotificationSettings settings) {
@@ -55,12 +57,17 @@ class Notifications implements NotificationApi {
     write(key, to, "password-changed", email);
   }
 
+  @Override
+  public void send(String key, EmailAddress to, AuthenticatorSetUpEmail email) {
+    write(key, to, "authenticator-set-up", email);
+  }
+
   private void write(String key, EmailAddress to, String template, Record email) {
     if (!KEY.matcher(key).matches()) {
       throw new IllegalArgumentException(
           "the key of an email has the form service.what_it_is/id-of-what-it-is-about");
     }
-    String content = json.writeValueAsString(templates.fill(template, to, email));
+    byte[] content = json.writeValueAsBytes(templates.fill(template, to, email));
     outbox
         .add(key, template, contentKey.encrypt(content, key))
         .ifPresentOrElse(

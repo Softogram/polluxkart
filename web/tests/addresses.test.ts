@@ -16,7 +16,8 @@ const env = {
 }
 
 const ANSWERS: Record<string, object> = {
-  '/api/v1/me': { email: 'priya@example.com', role: 'CUSTOMER', hasPassword: true },
+  '/api/v1/me': { email: 'priya@example.com', role: 'ADMIN', hasPassword: true },
+  '/api/v1/me/authenticator': { setUp: true },
   '/api/v1/me/sessions': {
     items: [
       {
@@ -67,6 +68,7 @@ describe('the addresses of the website', () => {
   it.each([
     ['/', 'PolluxKart'],
     ['/login', 'Sign in'],
+    ['/login/code', 'Enter your code'],
     ['/register', 'Create your account'],
     ['/verify-email', 'Confirm your email address'],
     ['/forgot-password', 'Forgot your password?'],
@@ -144,6 +146,7 @@ describe('what search engines and link previews see', () => {
         '/',
         '/about',
         '/login',
+        '/login/code',
         '/register',
         '/verify-email',
         '/forgot-password',
@@ -158,6 +161,7 @@ describe('what search engines and link previews see', () => {
       'PolluxKart | Electronics online in India',
       'About us | PolluxKart',
       'Sign in | PolluxKart',
+      'Enter your code | PolluxKart',
       'Create your account | PolluxKart',
       'Confirm your email address | PolluxKart',
       'Forgot your password? | PolluxKart',
@@ -192,6 +196,7 @@ describe('what search engines and link previews see', () => {
 
   it.each([
     '/login',
+    '/login/code',
     '/register',
     '/verify-email',
     '/forgot-password',

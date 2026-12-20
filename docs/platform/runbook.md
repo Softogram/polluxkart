@@ -137,6 +137,19 @@ docker compose run --rm --no-deps api make-admin their@address
 
 The addresses of the admins never go into this repository.
 
+## An admin lost their phone
+
+The phone shows the codes that every admin enters when they sign in. Without it, they cannot get in.
+First make sure that it is really them who asks, for example by calling them. Then, in the same folder on the server:
+
+```
+docker compose run --rm --no-deps api forget-authenticator their@address
+```
+
+- They are signed out everywhere, and set up an app on the new phone when they sign in again. Ask them to do it at once, because until then their password alone is enough.
+- If the phone was stolen, they should choose a new password first, with "Forgot your password?".
+- The same helps when the setting `POLLUXKART_IDENTITY_AUTHENTICATOR_KEY` was lost or changed. Then every admin needs it.
+
 ## When something breaks (to be completed as systems ship)
 
 Each entry will say how to notice it, how to confirm it, and what to do.

@@ -3,6 +3,7 @@ package com.polluxkart;
 import com.polluxkart.identity.api.IdentityApi;
 import com.polluxkart.shared.ErrorCode;
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -11,6 +12,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -42,9 +44,11 @@ class SecurityConfiguration {
                     // The error page of a request that was already judged.
                     .dispatcherTypeMatchers(DispatcherType.ERROR)
                     .permitAll()
-                    // Closed to everyone until administrators can sign in.
                     .requestMatchers("/api/v1/admin/**")
-                    .denyAll()
+                    .hasRole("ADMIN")
+                    // How an admin who has only entered the password goes on.
+                    .requestMatchers("/api/v1/me/authenticator", "/api/v1/auth/code")
+                    .hasAnyRole(SessionFilter.NEEDS_CODE, "ADMIN")
                     .requestMatchers(
                         HttpMethod.GET,
                         "/api/v1/health",
@@ -68,7 +72,7 @@ class SecurityConfiguration {
                     .requestMatchers(HttpMethod.GET, "/actuator/health/**")
                     .permitAll()
                     .anyRequest()
-                    .authenticated())
+                    .hasAnyRole("CUSTOMER", "ADMIN"))
         // First of all, so that every refusal below has its caller in the log.
         .addFilterBefore(new SessionFilter(identity), CsrfFilter.class)
         .csrf(
@@ -88,13 +92,8 @@ class SecurityConfiguration {
                         (request, response, e) ->
                             problems.write(request, response, CommonErrorCode.UNAUTHENTICATED, e))
                     .accessDeniedHandler(
-                        (request, response, e) -> {
-                          ErrorCode code =
-                              e instanceof CsrfException
-                                  ? CommonErrorCode.CSRF_INVALID
-                                  : CommonErrorCode.FORBIDDEN;
-                          problems.write(request, response, code, e);
-                        }))
+                        (request, response, e) ->
+                            problems.write(request, response, reasonFor(e, request), e)))
         // Our sessions are our own, so the server never starts one of its own kind.
         .sessionManagement(
             sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -102,6 +101,15 @@ class SecurityConfiguration {
         // Sent by the filter below, which also covers what is refused before this point.
         .headers(AbstractHttpConfigurer::disable)
         .build();
+  }
+
+  private static ErrorCode reasonFor(AccessDeniedException refusal, HttpServletRequest request) {
+    if (refusal instanceof CsrfException) {
+      return CommonErrorCode.CSRF_INVALID;
+    }
+    return request.isUserInRole(SessionFilter.NEEDS_CODE)
+        ? CommonErrorCode.TOTP_REQUIRED
+        : CommonErrorCode.FORBIDDEN;
   }
 
   /**

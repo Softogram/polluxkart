@@ -25,8 +25,8 @@ public class PolluxKartApplication {
   }
 
   /**
-   * With no command it opens the shop. {@code migrate} updates the database and stops, and
-   * {@code make-admin} with an email address makes somebody an admin and stops.
+   * With no command it opens the shop. {@code migrate} updates the database and stops. The ones for
+   * admins, with an email address, are in {@link AdminCommand}.
    */
   public static void main(String[] args) {
     // Set here and not in a start script, so no way of starting the program can forget it.
@@ -40,14 +40,14 @@ public class PolluxKartApplication {
           .web(WebApplicationType.NONE)
           .run(args)
           .close();
-    } else if (command.getFirst().equals("make-admin") && command.size() == 2) {
-      MakeAdminCommand.run(command.get(1), args);
+    } else if (command.size() == 2 && AdminCommand.named(command.getFirst()).isPresent()) {
+      AdminCommand.named(command.getFirst()).get().run(command.get(1), args);
     } else {
       // Not the rest, which may be somebody's address.
       throw new IllegalArgumentException(
           "unknown command "
               + command.getFirst()
-              + ". There are migrate, and make-admin with one email address");
+              + ". There are migrate, and make-admin and forget-authenticator with one email address");
     }
   }
 }

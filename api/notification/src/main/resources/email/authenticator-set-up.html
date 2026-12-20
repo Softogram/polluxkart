@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>An app for your PolluxKart codes was set up</title>
+  </head>
+  <body>
+    <h1>Your authenticator app is set up</h1>
+    <p>
+      An app on a phone shows the codes for your admin account at PolluxKart since
+      <span th:text="${format.moment(email.setUpAt)}">20 December 2026, 3:30 pm</span>, Indian time.
+    </p>
+    <p>If it was you, there is nothing to do.</p>
+    <p>
+      If it was not you, somebody knows your password and can open the admin area now.
+      <a th:href="${format.link('/forgot-password')}">Choose a new password now</a>, which signs them out.
+      Then ask whoever runs the server to remove the app.
+    </p>
+  </body>
+</html>

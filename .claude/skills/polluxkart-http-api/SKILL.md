@@ -75,7 +75,7 @@ The rules are in `SecurityConfiguration`. The order of filters 1 to 4 comes from
 The rules cover every address, not only `/api`, so a controller mapped to the wrong place is closed too.
 
 - **To open an endpoint to strangers,** add it to the list in `SecurityConfiguration` and to `PUBLIC` in `RequestRulesTest`. That test calls every address the program has, and fails when one is open and not on the list.
-- **Admin addresses** are closed to everyone until E07-07 puts the ADMIN role and the TOTP check there.
+- **Admin addresses** need the role `ADMIN`. An admin who has entered only the password has the role `NEEDS_CODE` instead (#97), so everything that does not name that role answers them 403 `totp_required`. Never name it for a new address.
 - An endpoint whose answer may be kept, such as a product page's data, sets its own `Cache-Control`. Otherwise it is `no-store`.
 
 The admin rule comes first and everything not listed as public requires a signed-in user, so a new endpoint is private by default.
@@ -101,8 +101,8 @@ The admin rule comes first and everything not listed as public requires a signed
   A leaked database or backup therefore contains no usable cookies.
   A fast hash is enough because the token is 256 random bits and cannot be guessed; passwords need slow hashing, tokens do not.
 - Every request hashes the cookie, loads the active session and reloads the user; a disabled user or a changed role takes effect on the very next request.
-- `SessionCookies.signIn` and `signOut` are the only code that sets or clears the cookie. `signIn` always makes a new token and ends the session that the browser had. Also use it on privilege change (TOTP step passed, password changed).
-- A session ends after 30 days without a visit and after 180 days in any case. The numbers are in `Sessions`.
+- `SessionCookies.signIn` and `signOut` are the only code that sets or clears the cookie. `signIn` always makes a new token and ends the session that the browser had. Also use it on privilege change (code entered, password changed).
+- A session ends after 30 days without a visit and after 180 days in any case, and that of an admin after 30 minutes and 12 hours. The numbers are in `Sessions`.
 - `Sessions.endOtherDevices` ends every session of a user but the one that asks (#93). `Sessions.endAll` ends all of them, for a new password (#94, #95).
 - Not a JWT in `localStorage` (decided 2026-09-13): any script on the page can read `localStorage`, and a JWT cannot be revoked before it expires.
 
@@ -120,7 +120,7 @@ The admin rule comes first and everything not listed as public requires a signed
 
 ## Admin paths: one door, checked by a sweep
 
-- Every admin operation lives under `/api/v1/admin/**`, and the path rule requires an ADMIN whose session passed the TOTP step (authenticator app code).
+- Every admin operation lives under `/api/v1/admin/**`, and the path rule requires an ADMIN who has entered the code from their authenticator app.
 - Never put an admin-only operation on a customer path, and never write `if (user.isAdmin())` inside a customer endpoint.
 - A guard on one path to data must exist on every path to the same data; a second endpoint that returns the same rows needs the same check.
 - Admin responses list their fields explicitly and never include password hashes, TOTP secrets or session tokens.

@@ -2,8 +2,8 @@ package com.polluxkart.identity.api;
 
 public enum AdminOutcome {
   DONE,
-  /** Nothing has changed. */
-  WAS_ADMIN_ALREADY,
-  /** There is none with this address, or it is disabled. */
+  /** Nothing has changed, because it was so already. */
+  NOTHING_TO_DO,
+  /** There is no account with this address, or it is disabled. */
   NO_ACCOUNT
 }
