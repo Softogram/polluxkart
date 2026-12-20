@@ -138,7 +138,8 @@ class StackTest(unittest.TestCase):
     def test_a_page_shows_what_the_api_said(self) -> None:
         status, page = self.ask("/")
         self.assertEqual(status, 200)
-        self.assertIn("The shop&#x27;s API said: <!-- -->UP", page)
+        # With and without products. When the API gives no answer, the page says neither.
+        self.assertRegex(page, "New in the shop|Our first products are coming")
 
     def test_the_api_answers_at_the_same_address(self) -> None:
         status, answer = self.ask("/api/v1/health")

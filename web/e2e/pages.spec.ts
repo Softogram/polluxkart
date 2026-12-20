@@ -1,7 +1,7 @@
 import { expect, test } from './shop'
 
 for (const [address, heading] of [
-  ['/', 'PolluxKart'],
+  ['/', 'Electronics online in India'],
   ['/about', 'About PolluxKart'],
   ['/search', 'Search'],
   ['/login', 'Sign in'],
@@ -36,6 +36,6 @@ test.describe('an address that does not exist', () => {
     await page.getByRole('link', { name: 'Go to the shop' }).click()
 
     await expect(page).toHaveURL('/')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('PolluxKart')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Electronics online in India')
   })
 })

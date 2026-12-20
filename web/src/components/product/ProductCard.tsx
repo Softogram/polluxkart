@@ -6,21 +6,33 @@ import { ProductPicture } from './ProductPicture'
 
 type Card = components['schemas']['ProductListCard']
 
+interface GridProps {
+  products: Card[]
+  /** Of the names: h2, or h3 when the products have a heading of their own. */
+  heading?: 'h2' | 'h3'
+  /** These products are the first thing to look at, so the browser gets the first picture at once. */
+  first?: boolean
+}
+
 /** Products side by side: two on a phone, four on a laptop. */
-export function ProductGrid({ products }: { products: Card[] }) {
+export function ProductGrid({ products, heading, first = false }: GridProps) {
   return (
     <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-      {products.map((product) => (
+      {products.map((product, place) => (
         <li key={product.slug}>
-          <ProductCard product={product} />
+          <ProductCard product={product} heading={heading} first={first && place === 0} />
         </li>
       ))}
     </ul>
   )
 }
 
+interface CardProps extends Omit<GridProps, 'products'> {
+  product: Card
+}
+
 /** One product in a list. Every number comes from the API. */
-export function ProductCard({ product }: { product: Card }) {
+export function ProductCard({ product, heading: Name = 'h2', first }: CardProps) {
   const { name, brand, picture, countryOfOrigin } = product
   return (
     <article className="flex h-full flex-col gap-3 rounded-lg border border-border bg-card p-3 sm:p-4">
@@ -28,11 +40,12 @@ export function ProductCard({ product }: { product: Card }) {
         files={picture.files}
         alt={picture.alt}
         sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+        first={first}
         className="w-full"
       />
       <div className="space-y-1">
         <p className="text-xs tracking-wide text-muted-foreground uppercase">{brand}</p>
-        <h2 className="line-clamp-2 font-body text-sm font-medium break-words">{name}</h2>
+        <Name className="line-clamp-2 font-body text-sm font-medium break-words">{name}</Name>
         <Price product={product} />
         <p className="text-xs text-muted-foreground">Origin: {countryName(countryOfOrigin)}</p>
       </div>

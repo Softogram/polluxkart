@@ -40,6 +40,10 @@ public class Offers {
    */
   public record Scope(String condition, @Nullable UUID id, List<UUID> found) {
 
+    public static Scope ofTheWholeShop() {
+      return new Scope("TRUE", null, List.of());
+    }
+
     /** Also the products of the categories inside it. */
     public static Scope ofCategory(UUID id) {
       return new Scope(

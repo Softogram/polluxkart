@@ -39,34 +39,34 @@ const COLOUR = {
   variant: true,
 }
 
+const LIST = {
+  items: [
+    {
+      slug: 'samsung-galaxy-a56',
+      name: 'Galaxy A56',
+      brand: 'Samsung',
+      countryOfOrigin: 'IN',
+      picture: {
+        files: [{ address: 'https://media.polluxkart.com/a-320.jpg', width: 320, height: 240 }],
+        alt: 'Galaxy A56 from the front',
+      },
+      pricePaise: 2999900,
+      severalPrices: false,
+      mrpPaise: 3499900,
+      discountPercent: 14,
+    },
+  ],
+  page: 1,
+  size: 24,
+  totalItems: 1,
+  totalPages: 1,
+  filters: { price: null, brands: [], categories: [], countries: [], specs: [] },
+}
+
 const ANSWERS: Record<string, object> = {
   '/api/v1/categories': { items: [{ slug: 'phones', name: 'Phones', inside: [] }] },
-  '/api/v1/search?q=galaxy&page=1': {
-    correctedTo: null,
-    list: {
-      items: [
-        {
-          slug: 'samsung-galaxy-a56',
-          name: 'Galaxy A56',
-          brand: 'Samsung',
-          countryOfOrigin: 'IN',
-          picture: {
-            files: [{ address: 'https://media.polluxkart.com/a-320.jpg', width: 320, height: 240 }],
-            alt: 'Galaxy A56 from the front',
-          },
-          pricePaise: 2999900,
-          severalPrices: false,
-          mrpPaise: 3499900,
-          discountPercent: 14,
-        },
-      ],
-      page: 1,
-      size: 24,
-      totalItems: 1,
-      totalPages: 1,
-      filters: { price: null, brands: [], categories: [], countries: [], specs: [] },
-    },
-  },
+  '/api/v1/products?size=12': LIST,
+  '/api/v1/search?q=galaxy&page=1': { correctedTo: null, list: LIST },
   '/api/v1/admin/catalog/products?page=1': {
     items: [
       {
@@ -191,7 +191,7 @@ afterAll(async () => {
 
 describe('the addresses of the website', () => {
   it.each([
-    ['/', 'PolluxKart'],
+    ['/', 'Electronics online in India'],
     ['/login', 'Sign in'],
     ['/login/code', 'Enter your code'],
     ['/register', 'Create your account'],
@@ -263,10 +263,14 @@ describe('a page for everyone', () => {
     await reportChange(SECRET)
     received = []
     // The menu, and the page itself.
-    const once = ['/api/v1/categories', '/api/v1/health']
+    const once = ['/api/v1/categories', '/api/v1/products?size=12']
     const calls = () => received.map(({ call }) => call).sort()
 
-    for (const visitor of ['a=1', 'a=2']) await fetch(shop, { headers: { Cookie: visitor } })
+    for (const visitor of ['a=1', 'a=2']) {
+      const html = await (await fetch(shop, { headers: { Cookie: visitor } })).text()
+      // For somebody without JavaScript, and for search engines.
+      expect(html.replace(/<script[^]*?<\/script>/g, '')).toMatch(/Galaxy A56<.*₹29,999</)
+    }
     expect(calls()).toEqual(once)
     for (const { headers } of received) expect(headers).not.toHaveProperty('cookie')
 
@@ -665,6 +669,7 @@ describe('a page that asks the API', () => {
     })
     const broken = await fetch(shop)
     expect(broken.status).toBe(500)
+    expect(await broken.text()).not.toContain('Galaxy A56')
     // Without the menu, the other pages go on.
     const about = await fetch(`${shop}/about`)
     expect(about.status).toBe(200)

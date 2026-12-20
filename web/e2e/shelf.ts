@@ -21,9 +21,9 @@ interface Wanted {
 
 /**
  * Puts a product with one version and one picture on sale, in a new category and of a new brand. The
- * browser must be signed in as an admin.
+ * browser must be signed in as an admin. Returns a way to change its price.
  */
-export async function sell(page: Page, wanted: Wanted): Promise<void> {
+export async function sell(page: Page, wanted: Wanted) {
   const add = async (what: string, data: object) =>
     ((await (await post(page, `${CATALOG}/${what}`, data)).json()) as { id: string }).id
   const id = await add('products', {
@@ -36,18 +36,20 @@ export async function sell(page: Page, wanted: Wanted): Promise<void> {
     countryOfOrigin: 'IN',
     maker: 'Acme, 1 Example Road, Pune 411001',
   })
-  const change = async (what: string) => {
+  const read = async () => {
     const product = await page.request.get(`${CATALOG}/products/${id}`)
-    const { version } = (await product.json()) as { version: number }
-    return `${CATALOG}/products/${id}/${what}?version=${version}`
+    return (await product.json()) as { version: number; skus: { id: string }[] }
   }
-  await post(page, await change('skus'), {
+  const change = async (what: string) =>
+    `${CATALOG}/products/${id}/${what}?version=${(await read()).version}`
+  const version = {
     code: randomUUID().toUpperCase(),
     mrpPaise: 1_299_900,
     pricePaise: wanted.pricePaise,
     active: true,
     options: {},
-  })
+  }
+  await post(page, await change('skus'), version)
   const photo = await painted(page, 'image/jpeg', 800, 600)
   const upload = await post(page, '/api/v1/admin/media/pictures', photo, 'image/jpeg')
   const { id: picture } = (await upload.json()) as { id: string }
@@ -55,4 +57,8 @@ export async function sell(page: Page, wanted: Wanted): Promise<void> {
     items: [{ picture, alt: `${wanted.name} from the front` }],
   })
   await post(page, await change('publish'))
+  return async (pricePaise: number) => {
+    const [sku] = (await read()).skus
+    await put(page, await change(`skus/${sku!.id}`), { ...version, pricePaise })
+  }
 }

@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: categories with their specification fields (#105), brands (#106), products with their versions (#107) and their pictures (#108), the lists for shoppers (#109) and the search (#110) are BUILT (2026-12-20). The rest is PROPOSED (2026-09-13), confirmed ticket by ticket.**
+**Status: categories with their specification fields (#105), brands (#106), products with their versions (#107) and their pictures (#108), the lists for shoppers (#109), the search (#110) and the list for the front page (#111) are BUILT (2026-12-20). The rest is PROPOSED (2026-09-13), confirmed ticket by ticket.**
 
 ## Owns
 
@@ -29,7 +29,7 @@ Schema: `catalog`.
 
 Public: `GET /api/v1/products/{slug}`, `/compare?skus=`.
 
-Built: `GET /api/v1/categories`, `/categories/{slug}/products`, `/brands`, `/brands/{slug}`, `/brands/{slug}/products` and `/search` for everybody, and all of `/api/v1/admin/catalog/categories/**`, `/brands/**` and `/products/**` for admins.
+Built: `GET /api/v1/products` with everything on sale, `/categories`, `/categories/{slug}/products`, `/brands`, `/brands/{slug}`, `/brands/{slug}/products` and `/search` for everybody, and all of `/api/v1/admin/catalog/categories/**`, `/brands/**` and `/products/**` for admins.
 
 ## Events
 
