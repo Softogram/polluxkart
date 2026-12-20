@@ -25,7 +25,6 @@ async function change(from: string, to: string) {
 
 function shop() {
   const api = standInApi()
-  api.answers('get', '/api/v1/csrf', undefined)
   api.answers('post', CHANGE, undefined)
   return api
 }

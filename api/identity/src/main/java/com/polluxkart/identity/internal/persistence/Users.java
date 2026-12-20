@@ -26,12 +26,13 @@ public class Users {
   public record Account(
       UserId id,
       EmailAddress email,
+      @Nullable String name,
       @Nullable String passwordHash,
       Role role,
       boolean active) {}
 
   private static final String ACCOUNT =
-      "SELECT id, email, password_hash, role, status FROM identity.users WHERE ";
+      "SELECT id, email, name, password_hash, role, status FROM identity.users WHERE ";
 
   private final JdbcClient database;
   private final Clock clock;
@@ -91,7 +92,7 @@ public class Users {
         .sql(
             """
             UPDATE identity.users SET google_subject = :subject WHERE email = cast(:email AS citext)
-            RETURNING id, email, password_hash, role, status
+            RETURNING id, email, name, password_hash, role, status
             """)
         .param("subject", subject)
         .param("email", email.value())
@@ -109,6 +110,15 @@ public class Users {
 
   public Account account(UserId id) {
     return database.sql(ACCOUNT + "id = :id").param("id", id.value()).query(Users::account).single();
+  }
+
+  /** No name is fine too. */
+  public void rename(UserId id, @Nullable String name) {
+    database
+        .sql("UPDATE identity.users SET name = :name WHERE id = :id")
+        .param("name", name)
+        .param("id", id.value())
+        .update();
   }
 
   /** Returns false when the old one was changed in the meantime. */
@@ -152,6 +162,7 @@ public class Users {
     return new Account(
         new UserId(row.getObject("id", UUID.class)),
         new EmailAddress(row.getString("email")),
+        row.getString("name"),
         row.getString("password_hash"),
         Role.valueOf(row.getString("role")),
         row.getString("status").equals("ACTIVE"));

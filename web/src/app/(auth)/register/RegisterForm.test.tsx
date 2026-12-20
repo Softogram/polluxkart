@@ -21,7 +21,6 @@ async function fillIn({ email, password: text }: typeof PRIYA) {
 
 function shop() {
   const api = standInApi()
-  api.answers('get', '/api/v1/csrf', undefined)
   api.answers('post', REGISTER, undefined)
   return api
 }

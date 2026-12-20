@@ -212,6 +212,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readAddresses"];
+        put?: never;
+        post: operations["addAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/addresses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changeAddress"];
+        post?: never;
+        delete: operations["deleteAddress"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/addresses/{id}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["makeAddressDefault"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/authenticator": {
         parameters: {
             query?: never;
@@ -222,6 +270,22 @@ export interface paths {
         get: operations["readAuthenticator"];
         put?: never;
         post: operations["beginAuthenticator"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changeName"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -280,11 +344,46 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccountNewName: {
+            name?: string | null;
+        };
         AccountView: {
             email: string;
             hasPassword: boolean;
+            name?: string | null;
             /** @enum {string} */
             role: "CUSTOMER" | "ADMIN";
+        };
+        AddressAdded: {
+            /** Format: uuid */
+            id: string;
+        };
+        AddressForm: {
+            city: string;
+            landmark?: string | null;
+            line1: string;
+            line2?: string | null;
+            name: string;
+            phone: string;
+            pincode: string;
+            /** @enum {string} */
+            state: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH";
+        };
+        AddressListView: {
+            items: components["schemas"]["AddressView"][];
+        };
+        AddressView: {
+            city: string;
+            /** Format: uuid */
+            id: string;
+            landmark?: string | null;
+            line1: string;
+            line2?: string | null;
+            name: string;
+            phone: string;
+            pincode: string;
+            /** @enum {string} */
+            state: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH";
         };
         AdminCodeAuthenticator: {
             setUp: boolean;
@@ -295,6 +394,9 @@ export interface components {
         AdminCodeNewAuthenticator: {
             address: string;
             key: string;
+        };
+        CsrfView: {
+            token: string;
         };
         Device: {
             browser?: string | null;
@@ -325,7 +427,7 @@ export interface components {
         };
         Problem: {
             /** @enum {string} */
-            code: "authenticator_exists" | "concurrent_update" | "csrf_invalid" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "not_acceptable" | "not_found" | "password_too_common" | "payload_too_large" | "rate_limited" | "service_unavailable" | "session_not_found" | "totp_required" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_code" | "wrong_current_password" | "wrong_password";
+            code: "address_not_found" | "authenticator_exists" | "concurrent_update" | "csrf_invalid" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "not_acceptable" | "not_found" | "password_too_common" | "payload_too_large" | "rate_limited" | "service_unavailable" | "session_not_found" | "too_many_addresses" | "totp_required" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_code" | "wrong_current_password" | "wrong_password";
             errors?: components["schemas"]["ProblemField"][] | null;
             requestId: string;
             /** Format: int32 */
@@ -667,12 +769,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No Content */
-            204: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CsrfView"];
+                };
             };
             /** @description Every error */
             default: {
@@ -752,6 +856,159 @@ export interface operations {
             };
         };
     };
+    readAddresses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressListView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    addAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddressForm"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressAdded"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddressForm"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    makeAddressDefault: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     readAuthenticator: {
         parameters: {
             query?: never;
@@ -798,6 +1055,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AdminCodeNewAuthenticator"];
                 };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountNewName"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Every error */
             default: {

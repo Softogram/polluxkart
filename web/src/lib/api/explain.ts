@@ -8,6 +8,7 @@ const NOT_AVAILABLE = 'PolluxKart is not available for a moment. Please try agai
  * The general one is for mistakes in our own code, which a shopper can do nothing about.
  */
 const SENTENCES: Record<ErrorCode, string> = {
+  address_not_found: 'This address does not exist any more.',
   authenticator_exists: 'You have set up an app already. Please load this page again.',
   concurrent_update:
     'Somebody changed this at the same time. Please load the page again and repeat your change.',
@@ -33,6 +34,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   rate_limited: 'That was a lot in a short time. Please wait a minute and try again.',
   service_unavailable: NOT_AVAILABLE,
   session_not_found: 'This device is signed out already.',
+  too_many_addresses:
+    'You have as many addresses as we can keep. Please delete one that you no longer need.',
   totp_required: 'Please enter the code from your authenticator app first.',
   unauthenticated: 'Please sign in to go on.',
   unreachable: 'We could not reach PolluxKart. Check your connection and try again.',

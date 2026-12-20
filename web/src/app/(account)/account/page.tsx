@@ -3,6 +3,7 @@ import { PageFailed } from '@/components/states/PageFailed'
 import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
+import { NameForm } from './NameForm'
 import { SignOutButton } from './SignOutButton'
 
 export const metadata: Metadata = {
@@ -24,9 +25,15 @@ export default async function AccountPage() {
       <p>
         You are signed in as <strong className="break-words">{account.email}</strong>.
       </p>
-      <p>
-        <TextLink href="/account/security">Your password and your devices</TextLink>
-      </p>
+      <NameForm name={account.name ?? null} />
+      <ul className="space-y-2">
+        <li>
+          <TextLink href="/account/addresses">Your addresses</TextLink>
+        </li>
+        <li>
+          <TextLink href="/account/security">Your password and your devices</TextLink>
+        </li>
+      </ul>
       <SignOutButton />
     </main>
   )

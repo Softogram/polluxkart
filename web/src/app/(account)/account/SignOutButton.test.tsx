@@ -15,7 +15,6 @@ afterEach(cleanup)
 
 it('signs out and goes back to the shop', async () => {
   const api = standInApi()
-  api.answers('get', '/api/v1/csrf', undefined)
   api.answers('post', LOGOUT, undefined)
   render(<SignOutButton />)
 
@@ -27,7 +26,6 @@ it('signs out and goes back to the shop', async () => {
 
 it('says so when somebody is still signed in', async () => {
   const api = standInApi()
-  api.answers('get', '/api/v1/csrf', undefined)
   api.refuses('post', LOGOUT, 'service_unavailable', 503)
   render(<SignOutButton />)
 

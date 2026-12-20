@@ -39,6 +39,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import tools.jackson.databind.json.JsonMapper;
 
 /** What every request must pass before a controller sees it, tried from outside as a browser would. */
 @IntegrationTest
@@ -131,11 +132,10 @@ class RequestRulesTest {
   void theTokenCookieCanBeReadByOurPagesAndSetByNobodyElse() throws Exception {
     var answer = send("GET", "/api/v1/csrf", BodyPublishers.noBody());
 
-    assertThat(answer.statusCode()).isEqualTo(204);
     assertThat(answer.headers().allValues("Set-Cookie"))
         .singleElement()
         .asString()
-        .startsWith(COOKIE + "=")
+        .startsWith(COOKIE + "=" + tokenIn(answer) + ";")
         .contains("; Path=/", "; Secure", "; SameSite=Lax")
         .doesNotContain("HttpOnly", "Domain");
   }
@@ -339,12 +339,12 @@ class RequestRulesTest {
   }
 
   private String token() throws Exception {
-    String cookie =
-        send("GET", "/api/v1/csrf", BodyPublishers.noBody())
-            .headers()
-            .firstValue("Set-Cookie")
-            .orElseThrow();
-    return cookie.substring(cookie.indexOf('=') + 1, cookie.indexOf(';'));
+    return tokenIn(send("GET", "/api/v1/csrf", BodyPublishers.noBody()));
+  }
+
+  /** From the answer itself, as the website reads it. */
+  private static String tokenIn(HttpResponse<String> answer) {
+    return new JsonMapper().readTree(answer.body()).required("token").asString();
   }
 
   private HttpResponse<String> change(String method, String... headers) throws Exception {

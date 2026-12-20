@@ -18,7 +18,8 @@ type BodyOf<Good> = Good extends { content: Record<string, infer Body> } ? Body 
 
 /**
  * Stands in for the API during one test. Its answers have the types of the real ones, so a test
- * cannot invent a field, or forget one. A call that the test did not expect makes it fail.
+ * cannot invent a field, or forget one. A call that the test did not expect makes it fail, except the
+ * one for the token that every change needs.
  */
 export function standInApi() {
   const answers: { method: string; path: RegExp; answer: () => Response }[] = []
@@ -53,6 +54,8 @@ export function standInApi() {
       path: new RegExp(`^${path.replace(/\{\w+\}/g, '[^/]+')}$`),
       answer,
     })
+
+  add('get', '/api/v1/csrf', () => Response.json({ token: 'token-1' }))
 
   return {
     /** Every call so far, such as "GET /api/v1/health". */

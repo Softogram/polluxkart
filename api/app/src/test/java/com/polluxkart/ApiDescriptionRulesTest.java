@@ -67,7 +67,8 @@ class ApiDescriptionRulesTest {
         .containsExactlyInAnyOrder("201", "default");
     assertThat(place.has("parameters")).as("what Spring hands to the method").isFalse();
 
-    assertThat(api.path("paths").path("/api/v1/csrf").path("get").path("responses").propertyNames())
+    JsonNode signOut = api.path("paths").path("/api/v1/auth/logout").path("post");
+    assertThat(signOut.path("responses").propertyNames())
         .containsExactlyInAnyOrder("204", "default");
     assertThat(textsIn(order.path("tags"))).containsExactly("app");
     JsonNode register = api.path("paths").path("/api/v1/auth/register").path("post");

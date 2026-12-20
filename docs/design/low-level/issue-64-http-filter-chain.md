@@ -47,7 +47,7 @@ A test calls every address the program has, and fails when one is open that is n
 
 ### The token for changes
 
-1. The website calls `GET /api/v1/csrf` once and gets the cookie `__Host-XSRF-TOKEN`.
+1. The website calls `GET /api/v1/csrf` once and gets the cookie `__Host-XSRF-TOKEN`. The answer itself holds the same value, because Safari shows a script a new cookie up to 10 milliseconds too late (found in #99).
 2. With every change it sends the same value in the header `X-XSRF-TOKEN`.
 3. We compare the two. Another website can make the browser send the cookie, but it cannot read it, and it cannot add our header.
 

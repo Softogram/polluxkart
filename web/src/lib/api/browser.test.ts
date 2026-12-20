@@ -10,10 +10,8 @@ beforeEach(() => {
   vi.resetModules()
   sent = []
   answers = {
-    'GET /api/v1/csrf': () => {
-      document.cookie = '__Host-XSRF-TOKEN=fresh'
-      return new Response(null, { status: 204 })
-    },
+    // Its cookie is not there yet, as in Safari.
+    'GET /api/v1/csrf': () => Response.json({ token: 'fresh' }),
   }
   vi.stubGlobal('window', { location: { origin: SHOP } })
   vi.stubGlobal('document', { cookie: '' })
@@ -64,15 +62,22 @@ it('tries once more with the new token when the old one is refused', async () =>
   answers[`POST ${ORDERS}`] = () => {
     if (refused) return Response.json({ placed: true })
     refused = true
-    document.cookie = '__Host-XSRF-TOKEN=new'
     return csrfInvalid()
   }
 
   expect((await placeOrder()).status).toBe(200)
-  expect(sent.map(({ token, body }) => [token, body])).toEqual([
-    ['old', '{"items":1}'],
-    ['new', '{"items":1}'],
+  expect(sent.map(({ method, token, body }) => [method, token, body])).toEqual([
+    ['POST', 'old', '{"items":1}'],
+    ['GET', null, ''],
+    ['POST', 'fresh', '{"items":1}'],
   ])
+})
+
+it('says what is wrong when the API gives no token', async () => {
+  const unavailable = () => Response.json({ code: 'service_unavailable' }, { status: 503 })
+  answers = { 'GET /api/v1/csrf': unavailable, [`POST ${ORDERS}`]: unavailable }
+
+  expect((await placeOrder()).status).toBe(503)
 })
 
 it('does not go on for ever', async () => {
@@ -80,7 +85,7 @@ it('does not go on for ever', async () => {
   answers[`POST ${ORDERS}`] = csrfInvalid
 
   expect((await placeOrder()).status).toBe(403)
-  expect(sent).toHaveLength(2)
+  expect(sent.filter(({ method }) => method === 'POST')).toHaveLength(2)
 })
 
 it('never repeats a change that was refused for another reason', async () => {

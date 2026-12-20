@@ -627,6 +627,19 @@ Design: [../design/low-level/issue-98-first-admin.md](../design/low-level/issue-
 
 Design: [../design/low-level/issue-97-admin-codes.md](../design/low-level/issue-97-admin-codes.md).
 
+## What a shopper tells us about themselves (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E07-09 (#99).**
+
+- **A name, if they like.** The phone number stands with each address, because the courier needs the one of whoever takes the parcel. A second one in the profile would have no use, and we keep only what we need.
+- **The email address cannot be changed at launch.** It is the key to the account, so a change needs its own safe way.
+- **An address has a name, an Indian mobile number, house, street, landmark, pincode, city and state.** Street and landmark are optional. There is no second phone number, and no label such as "Home" or "Work".
+- **Up to 20 addresses.** The one that was chosen last is the default, and before that the oldest one.
+- **The shopper types city and state** until the list of pincodes exists (E10-04).
+- **`IndianState` joins the shared kernel,** with the number that GST uses. Identity, order and invoice need the same list.
+
+Design: [../design/low-level/issue-99-address-book.md](../design/low-level/issue-99-address-book.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

@@ -18,6 +18,21 @@ const env = {
 const ANSWERS: Record<string, object> = {
   '/api/v1/me': { email: 'priya@example.com', role: 'ADMIN', hasPassword: true },
   '/api/v1/me/authenticator': { setUp: true },
+  '/api/v1/me/addresses': {
+    items: [
+      {
+        id: '1',
+        name: 'Priya Sharma',
+        phone: '9876543210',
+        line1: 'Flat 4B, Lotus Apartments',
+        line2: null,
+        landmark: null,
+        city: 'Pune',
+        state: 'MAHARASHTRA',
+        pincode: '411045',
+      },
+    ],
+  },
   '/api/v1/me/sessions': {
     items: [
       {
@@ -74,6 +89,9 @@ describe('the addresses of the website', () => {
     ['/forgot-password', 'Forgot your password?'],
     ['/reset-password', 'Choose a new password'],
     ['/account', 'My account'],
+    ['/account/addresses', 'Your addresses'],
+    ['/account/addresses/new', 'Add an address'],
+    ['/account/addresses/1', 'Change an address'],
     ['/account/security', 'Security'],
     ['/about', 'About PolluxKart'],
     ['/admin', 'Admin'],
@@ -86,7 +104,7 @@ describe('the addresses of the website', () => {
     expect(html).toMatch(/<html[^>]* lang="en-IN"/)
   })
 
-  it.each(['/nothing-here', '/p/a-phone', '/store', '/product/65a1b2c3'])(
+  it.each(['/nothing-here', '/p/a-phone', '/store', '/product/65a1b2c3', '/account/addresses/2'])(
     '%s is not found, and says so to search engines too',
     async (path) => {
       const answer = await fetch(shop + path)
@@ -152,6 +170,9 @@ describe('what search engines and link previews see', () => {
         '/forgot-password',
         '/reset-password',
         '/account',
+        '/account/addresses',
+        '/account/addresses/new',
+        '/account/addresses/1',
         '/account/security',
         '/admin',
       ].map(seenAt),
@@ -167,6 +188,9 @@ describe('what search engines and link previews see', () => {
       'Forgot your password? | PolluxKart',
       'Choose a new password | PolluxKart',
       'My account | PolluxKart',
+      'Your addresses | PolluxKart',
+      'Add an address | PolluxKart',
+      'Change an address | PolluxKart',
       'Security | PolluxKart',
       'Admin | PolluxKart',
     ])
@@ -314,7 +338,9 @@ describe('the size of the website', () => {
   const LIMIT = 180
 
   // Every page except admin. An address with a changing part, such as /p/[slug], needs an example.
-  const examples: Record<string, string> = {}
+  const examples: Record<string, string> = {
+    '/account/addresses/[id]': '/account/addresses/1',
+  }
   const pages = globSync('**/page.tsx', { cwd: 'src/app', exclude: ['admin/**'] })
     .map(
       (file) =>

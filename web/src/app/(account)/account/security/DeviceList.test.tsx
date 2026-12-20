@@ -22,7 +22,6 @@ const PHONE = { ...LAPTOP, id: '2', name: 'Chrome on Android', current: false }
 
 function shop() {
   const api = standInApi()
-  api.answers('get', '/api/v1/csrf', undefined)
   api.answers('delete', '/api/v1/me/sessions/{id}', undefined)
   api.answers('post', '/api/v1/auth/logout-others', undefined)
   return api

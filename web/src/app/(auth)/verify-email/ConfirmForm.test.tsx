@@ -19,7 +19,6 @@ async function confirmWith(password: string) {
 
 function shop() {
   const api = standInApi()
-  api.answers('get', '/api/v1/csrf', undefined)
   api.answers('post', CONFIRM, undefined)
   return api
 }

@@ -1,5 +1,5 @@
 import createClient from 'openapi-fetch'
-import type { paths } from './schema'
+import type { components, paths } from './schema'
 import { sendWithin } from './send'
 
 const send = sendWithin(20_000)
@@ -15,19 +15,26 @@ export const browserApi = createClient<paths>({
 async function sendWithToken(request: Request): Promise<Response> {
   if (request.method === 'GET') return send(request)
 
-  if (!token()) {
-    await send(new Request(new URL('/api/v1/csrf', request.url), { signal: request.signal }))
-  }
   const secondTry = request.clone()
-  const response = await send(withToken(request))
-  // The refusal came before anything was changed, and it brought a new token.
-  return (await isTokenRefused(response)) ? send(withToken(secondTry)) : response
+  const response = await send(withToken(request, tokenInCookie() ?? (await newToken(request))))
+  // The refusal came before anything was changed.
+  return (await isTokenRefused(response))
+    ? send(withToken(secondTry, await newToken(request)))
+    : response
 }
 
-const token = () => /(?:^|; )__Host-XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1]
+const tokenInCookie = () => /(?:^|; )__Host-XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1]
 
-function withToken(request: Request): Request {
-  request.headers.set('X-XSRF-TOKEN', token() ?? '')
+/** Read from the answer, because Safari shows a script the cookie that came with it a moment too late. */
+async function newToken({ url, signal }: Request): Promise<string> {
+  const response = await send(new Request(new URL('/api/v1/csrf', url), { signal }))
+  // Without a token, the change itself gets an answer that says what is wrong.
+  if (!response.ok) return ''
+  return ((await response.json()) as components['schemas']['CsrfView']).token
+}
+
+function withToken(request: Request, token: string): Request {
+  request.headers.set('X-XSRF-TOKEN', token)
   return request
 }
 
