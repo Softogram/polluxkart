@@ -8,7 +8,7 @@ Design: [../low-level/issue-109-product-listing-api.md](../low-level/issue-109-p
 
 ## How these run
 
-All go through real HTTP with a real PostgreSQL (`make ci-api`). An admin enters four phones first, each through the API, and a stranger reads the lists.
+All but T1.25 go through real HTTP with a real PostgreSQL (`make ci-api`). An admin enters four phones first, each through the API, and a stranger reads the lists.
 
 | Id | Case | Expected |
 |---|---|---|
@@ -36,6 +36,7 @@ All go through real HTTP with a real PostgreSQL (`make ci-api`). An admin enters
 | T1.22 | A specification that the admin did not mark as a filter | Is not offered, and filters for nothing |
 | T1.23 | Who may call the two addresses (`WhoMayCallWhatTest`) | Everybody |
 | T1.24 | The description of the API, and the types of the website | Fit the code |
+| T1.25 | The website's client asks with two brands, and with a colour that has a comma (`catalog.test.ts`, `make ci-web`) | Two parameters `brand`, and the colour as one value. The API reads exactly this (T1.3) |
 
 We also used it in the running shop, with the address in a browser.
 
