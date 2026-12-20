@@ -145,10 +145,10 @@ The numbers are in `docs/platform/security.md`, "How often is too often"; every 
 
 - **CSRF:** Spring Security's cookie token (`__Host-XSRF-TOKEN`) plus request header on every POST, PUT, PATCH and DELETE, on top of `SameSite=Lax`; details in `polluxkart-http-api`.
 - The Next.js server forwards the CSRF header when it calls the API for the shopper, and the only exempt routes are the webhooks, `/api/v1/webhooks/**`.
-- **CSP (decided 2026-09-13):** static on catalog pages, nonce-based on checkout, account and admin, where a nonce is a random value per response that marks which inline scripts are ours.
-- CSP always includes `default-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'` and `img-src 'self' https://media.polluxkart.com`.
+- **CSP (#73):** one policy for every page, in `web/src/proxy.ts`, with a nonce: a random value per response that marks which inline scripts are ours.
+- It has `default-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'` and `frame-ancestors 'none'`. The address of product pictures joins with the ticket that shows them, if they do not come through `/_next/image`.
 - Razorpay's Checkout.js script and frame hosts are allowed on `/checkout` only, and only first-party scripts load anywhere else.
-- Other headers: `Strict-Transport-Security` in production, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` (`no-referrer` on pages whose URL carries a token), and `Cache-Control: no-store` on authenticated API responses.
+- Other headers of the website are in `web/next.config.ts`: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` (`no-referrer` on pages whose URL carries a token), and `Cache-Control: no-store` on authenticated API responses.
 - The Next.js internal revalidate route is reachable only on the Docker network and still checks its shared secret with a constant-time compare.
 
 ## Uploads (decided 2026-09-13)
@@ -252,7 +252,7 @@ A key the pre-commit hook blocked before any commit existed only needs removing 
 | Google sign-in | PKCE, `email_verified`, keyed by `sub`, linking wipes unverified password | Integration test against the mock OAuth server |
 | Rate limits | Login, reset, resend, TOTP, orders, global per IP | Test the N+1th attempt returns 429 with `Retry-After` |
 | CSRF | Token required on unsafe methods, webhook the only exemption | Test a POST without the token returns 403 `csrf_invalid` |
-| CSP and headers | Policy per route group, Razorpay only on checkout | Playwright asserts the headers and fails on any CSP violation in the browser console |
+| CSP and headers | One policy for every page, Razorpay only on checkout | `web/tests/addresses.test.ts` checks the headers. Playwright (E05-06) and fails on any CSP violation in the browser console |
 | Uploads | Presigned POST, magic bytes, raster only, media domain | HTML renamed `.png` and an SVG are rejected |
 | Webhooks | HMAC over raw bytes, constant time, deduped by event id | Razorpay's documented examples pass; 10 replays give 1 transition |
 | Prices | Server computes every amount | Tampered total returns 409 `price_changed` |

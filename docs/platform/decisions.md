@@ -401,6 +401,17 @@ Design: [../design/low-level/issue-71-api-error-mapping-and-screens.md](../desig
 
 Design: [../design/low-level/issue-72-catalog-page-caching.md](../design/low-level/issue-72-catalog-page-caching.md).
 
+## What a browser may do on our pages (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E04-05 (#73).**
+
+- **The strict policy is on every page.** The ticket offered a weaker one for catalog pages, as the price for keeping them ready-made. We keep the API's answers instead (see "How quickly shoppers see a change"), so there is nothing to trade.
+- **No analytics script at launch.** Google Search Console needs none, and shows how people find the shop. Any later service has to join the policy and the privacy notice.
+- **Nothing is reported to us when a browser stops something.** The browser tests of E05-06 will fail on it, before a release. Reports from real browsers are mostly about their own add-ons.
+- **It is enforced from the first day, everywhere.** There is no real page yet that it could break.
+
+Design: [../design/low-level/issue-73-content-security-policy.md](../design/low-level/issue-73-content-security-policy.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

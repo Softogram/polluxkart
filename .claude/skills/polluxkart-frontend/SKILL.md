@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), and the kept catalog answers (#72). Everything else under `web/` is planned.
+Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), and the security policy (#73). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -251,16 +251,15 @@ Import them from `web/src/components/states/`, and never hand-roll them.
   Nothing else does.
 - Alt text comes from the API, where it is required on product images.
 
-## Content Security Policy (decided 2026-09-13)
+## Content Security Policy (#73)
 
-- **Catalog routes** send a static CSP header, because a nonce forces a fresh render per request and would switch off caching.
-  It allows only our own origin and the media domain, with `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'` and `form-action 'self'`.
-  Without a nonce, Next.js's own inline bootstrap scripts need `'unsafe-inline'` in `script-src`, which is weaker against injected scripts.
-  That trade-off is accepted only because catalog pages render no user-written HTML and load no third-party scripts.
-- **Checkout, account and admin** use a nonce-based CSP generated per request in `proxy.ts` (called `middleware.ts` before Next.js 16).
-  These routes are dynamic anyway.
-- Razorpay Checkout.js loads only on `/checkout`, through `next/script` with the nonce.
-  Take Razorpay's allowed hosts from its current docs, and run the policy in report-only mode on staging before enforcing it.
+- **One strict policy for every page,** written in `web/src/proxy.ts`. Every answer gets a new nonce, and Next.js puts it on its own scripts.
+  It allows our own files only: no other website's script, picture, frame or form target.
+- It is enforced everywhere, also on staging. There is no report-only switch, because no setting makes a server laxer (#59).
+- **Another company's address joins only on the page that needs it.** Razorpay's script and frame come to `/checkout` with E13-01, from Razorpay's current documentation.
+- Never write `'unsafe-inline'` or `'unsafe-eval'` for scripts. A script of ours inside a page (JSON-LD needs none) gets the nonce.
+- Keep every page built per visit. A page that is kept ready-made has no nonce, and its scripts stop working.
+- Look at the browser's console after adding a library. The policy reports there what it stopped.
 
 ## Accessibility
 
