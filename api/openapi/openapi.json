@@ -59,7 +59,35 @@
         "required" : [ "status" ],
         "type" : "object"
       },
-      "PasswordResetNewPassword" : {
+      "PasswordChange" : {
+        "properties" : {
+          "currentPassword" : {
+            "maxLength" : 128,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "password" : {
+            "maxLength" : 128,
+            "minLength" : 8,
+            "type" : "string"
+          }
+        },
+        "required" : [ "currentPassword", "password" ],
+        "type" : "object"
+      },
+      "PasswordForgotten" : {
+        "properties" : {
+          "email" : {
+            "maxLength" : 254,
+            "minLength" : 0,
+            "pattern" : "[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9-]{1,63}(\\.[A-Za-z0-9-]{1,63})+",
+            "type" : "string"
+          }
+        },
+        "required" : [ "email" ],
+        "type" : "object"
+      },
+      "PasswordReset" : {
         "properties" : {
           "password" : {
             "maxLength" : 128,
@@ -75,22 +103,10 @@
         "required" : [ "password", "token" ],
         "type" : "object"
       },
-      "PasswordResetRequest" : {
-        "properties" : {
-          "email" : {
-            "maxLength" : 254,
-            "minLength" : 0,
-            "pattern" : "[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9-]{1,63}(\\.[A-Za-z0-9-]{1,63})+",
-            "type" : "string"
-          }
-        },
-        "required" : [ "email" ],
-        "type" : "object"
-      },
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "concurrent_update", "csrf_invalid", "forbidden", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "not_acceptable", "not_found", "password_too_common", "payload_too_large", "rate_limited", "service_unavailable", "session_not_found", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_password" ],
+            "enum" : [ "concurrent_update", "csrf_invalid", "forbidden", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "not_acceptable", "not_found", "password_too_common", "payload_too_large", "rate_limited", "service_unavailable", "session_not_found", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_current_password", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -267,7 +283,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PasswordResetNewPassword"
+                "$ref" : "#/components/schemas/PasswordReset"
               }
             }
           },
@@ -298,7 +314,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PasswordResetRequest"
+                "$ref" : "#/components/schemas/PasswordForgotten"
               }
             }
           },
@@ -456,6 +472,37 @@
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
+      }
+    },
+    "/api/v1/me/password" : {
+      "post" : {
+        "operationId" : "changePassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           },
           "default" : {
             "content" : {

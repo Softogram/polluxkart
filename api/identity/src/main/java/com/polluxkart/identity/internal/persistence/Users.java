@@ -65,6 +65,21 @@ public class Users {
     return database.sql(ACCOUNT + "id = :id").param("id", id.value()).query(Users::account).single();
   }
 
+  /** Returns false when the old one was changed in the meantime. */
+  public boolean changePassword(UserId id, String oldPasswordHash, String passwordHash) {
+    return database
+            .sql(
+                """
+                UPDATE identity.users SET password_hash = :passwordHash
+                 WHERE id = :id AND password_hash = :oldPasswordHash
+                """)
+            .param("passwordHash", passwordHash)
+            .param("id", id.value())
+            .param("oldPasswordHash", oldPasswordHash)
+            .update()
+        == 1;
+  }
+
   public void changePassword(UserId id, String passwordHash) {
     database
         .sql("UPDATE identity.users SET password_hash = :passwordHash WHERE id = :id")

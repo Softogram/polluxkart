@@ -71,6 +71,7 @@ The reasons are in [decisions.md](decisions.md), "How often is too often".
 | Asking for a password reset | email | 3 an hour | #94 |
 | Asking for a password reset | internet connection | 20 an hour | #94 |
 | Choosing a new password with a link | internet connection | 100 in 15 minutes | #94 |
+| Changing the password, or trying to | user | 10 in 15 minutes | #95 |
 | Registering, or asking for that email again | email | 3 an hour | #91 |
 | Registering, or asking for that email again | internet connection | 20 an hour | #91 |
 | Entering the password after opening the link | link | 10 in 15 minutes | #91 |

@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/sessions": {
         parameters: {
             query?: never;
@@ -221,16 +237,20 @@ export interface components {
         HealthAnswer: {
             status: string;
         };
-        PasswordResetNewPassword: {
+        PasswordChange: {
+            currentPassword: string;
+            password: string;
+        };
+        PasswordForgotten: {
+            email: string;
+        };
+        PasswordReset: {
             password: string;
             token: string;
         };
-        PasswordResetRequest: {
-            email: string;
-        };
         Problem: {
             /** @enum {string} */
-            code: "concurrent_update" | "csrf_invalid" | "forbidden" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "not_acceptable" | "not_found" | "password_too_common" | "payload_too_large" | "rate_limited" | "service_unavailable" | "session_not_found" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_password";
+            code: "concurrent_update" | "csrf_invalid" | "forbidden" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "not_acceptable" | "not_found" | "password_too_common" | "payload_too_large" | "rate_limited" | "service_unavailable" | "session_not_found" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_current_password" | "wrong_password";
             errors?: components["schemas"]["ProblemField"][] | null;
             requestId: string;
             /** Format: int32 */
@@ -358,7 +378,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PasswordResetNewPassword"];
+                "application/json": components["schemas"]["PasswordReset"];
             };
         };
         responses: {
@@ -389,7 +409,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PasswordResetRequest"];
+                "application/json": components["schemas"]["PasswordForgotten"];
             };
         };
         responses: {
@@ -555,6 +575,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AccountView"];
                 };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Every error */
             default: {

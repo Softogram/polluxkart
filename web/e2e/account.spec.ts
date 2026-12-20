@@ -1,6 +1,6 @@
 import { emailsTo, pageIn, newAddress } from './inbox'
 import { expect, test } from './shop'
-import { becomeShopper, PASSWORD } from './shopper'
+import { becomeShopper, PASSWORD, signInElsewhere } from './shopper'
 
 test('a shopper creates an account with the link in our email', async ({ page, look }) => {
   const address = newAddress()
@@ -32,7 +32,7 @@ test('a shopper creates an account with the link in our email', async ({ page, l
 })
 
 test.describe('a shopper with an account', () => {
-  test.use({ expectedErrors: [/status of 401/] })
+  test.use({ expectedErrors: [/status of 40[01]/] })
 
   test('signs out and in again, and ends where they wanted to go', async ({ page, look }) => {
     const title = page.getByRole('heading', { level: 1 })
@@ -70,12 +70,7 @@ test.describe('a shopper with an account', () => {
     const title = page.getByRole('heading', { level: 1 })
     const address = await becomeShopper(await browser.newPage())
     // Somebody who knows the old password is signed in elsewhere.
-    const stranger = await browser.newPage()
-    await stranger.goto('/login?next=/account')
-    await stranger.getByLabel('Email address').fill(address)
-    await stranger.getByLabel('Password', { exact: true }).fill(PASSWORD)
-    await stranger.keyboard.press('Enter')
-    await expect(stranger.getByText(address)).toBeVisible()
+    const stranger = await signInElsewhere(browser, address)
 
     await page.goto('/login')
     await page.getByRole('link', { name: 'Forgot your password?' }).click()
@@ -94,7 +89,7 @@ test.describe('a shopper with an account', () => {
 
     await stranger.reload()
     await expect(stranger.getByRole('heading', { level: 1 })).toHaveText('Sign in')
-    await stranger.context().close()
+    await stranger.close()
 
     await page.getByRole('link', { name: 'Sign in' }).click()
     await page.getByLabel('Email address').fill(address)
@@ -109,26 +104,52 @@ test.describe('a shopper with an account', () => {
 
   test('signs out a phone that they lost', async ({ page, browser, look }) => {
     const address = await becomeShopper(page)
-    const phone = await browser.newPage()
-    await phone.goto('/login?next=/account')
-    await phone.getByLabel('Email address').fill(address)
-    await phone.getByLabel('Password', { exact: true }).fill(PASSWORD)
-    await phone.keyboard.press('Enter')
-    await expect(phone.getByText(address)).toBeVisible()
+    const phone = await signInElsewhere(browser, address)
 
     await page.goto('/account')
-    await page.getByRole('link', { name: 'See where you are signed in' }).click()
+    await page.getByRole('link', { name: 'Your password and your devices' }).click()
     await expect(page.getByRole('listitem')).toHaveCount(2)
     await expect(page.getByRole('listitem').first()).toContainText('This device')
     await look()
 
     await page.getByRole('button', { name: 'Sign out everywhere else' }).click()
-    await expect(page.getByRole('status')).toHaveText('All other devices are signed out.')
+    await expect(page.getByText('All other devices are signed out.')).toBeVisible()
     await expect(page.getByRole('listitem')).toHaveCount(1)
 
     await phone.reload()
     await expect(phone.getByRole('heading', { level: 1 })).toHaveText('Sign in')
     await phone.close()
+  })
+
+  test('changes their password', async ({ page, browser, look }) => {
+    const address = await becomeShopper(page)
+    const phone = await signInElsewhere(browser, address)
+    await page.goto('/account/security')
+    await expect(page.getByRole('listitem')).toHaveCount(2)
+    await page.getByLabel('Current password').fill('monsoon over Delhi')
+    await page.getByLabel('New password').fill('monsoon over Mumbai')
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('This is not your current password.')).toBeVisible()
+    await expect(page.getByLabel('Current password')).toBeFocused()
+    await look()
+
+    await page.getByLabel('Current password').fill(PASSWORD)
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('Your password is changed.')).toBeVisible()
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+    await phone.reload()
+    await expect(phone.getByRole('heading', { level: 1 })).toHaveText('Sign in')
+    await phone.close()
+    await page.goto('/account')
+    await expect(page.getByText(address)).toBeVisible()
+
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await expect(page).toHaveURL('/')
+    await page.goto('/login?next=/account')
+    await page.getByLabel('Email address').fill(address)
+    await page.getByLabel('Password', { exact: true }).fill('monsoon over Mumbai')
+    await page.keyboard.press('Enter')
+    await expect(page.getByText(address)).toBeVisible()
   })
 })
 

@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: registration (#91) and signing in and out (#92), the list of devices (#93) and password reset (#94) are BUILT (2026-12-20). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
+**Status: registration (#91) and signing in and out (#92), the list of devices (#93), password reset (#94) and changing the password (#95) are BUILT (2026-12-20). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
 
 ## Owns
 
@@ -18,6 +18,7 @@ Schema: `identity`.
 - Every request reloads the user and role, so a disabled account or removed admin role is refused on the next request.
 - A session ends after 30 days without a visit, and after 180 days in any case. Planned for admins (#97): 30 minutes and 12 hours.
 - A link by email gives a new password, once and within 30 minutes. It ends every session, and the owner gets an email that the password was changed. The link is stored only as a hash.
+- Changing the password takes the current one. It ends every other session, and the owner gets the same email.
 - Responses to sign-up, sign-in and reset look identical whether or not an email exists, and take as long.
 - Signing in with Google onto an existing account is safe, because its address was confirmed. Nobody can wait in it with a password of their own.
 - Every admin must enrol an authenticator app and enter its code at sign-in.
@@ -32,7 +33,7 @@ Planned: get a user's contact details and default address as a snapshot; record 
 
 ## Endpoints
 
-Built: `POST /api/v1/auth/register`, `/verify-email`, `/login`, `/password-reset/request`, `/password-reset/confirm` and `/logout`, open to everybody. All but the last have their own limits. For whoever is signed in: `GET /api/v1/me`, `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{id}` and `POST /api/v1/auth/logout-others`.
+Built: `POST /api/v1/auth/register`, `/verify-email`, `/login`, `/password-reset/request`, `/password-reset/confirm` and `/logout`, open to everybody. All but the last have their own limits. For whoever is signed in: `GET /api/v1/me`, `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{id}`, `POST /api/v1/auth/logout-others` and `POST /api/v1/me/password`.
 
 Planned: `GET /api/v1/auth/google/start` and callback; `PATCH /api/v1/me`, `/me/addresses`, `/me/security/totp`, `/me/data-export`, `/me/delete`; admin users list under `/api/v1/admin/users`.
 

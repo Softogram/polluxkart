@@ -22,11 +22,12 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * How somebody who forgot their password gets a new one: with a link that we send to the address of the
- * account. The link shows that they read its emails, which is all that we ever knew about them.
+ * How somebody gets another password: with the one that they have, or with a link that we send to the
+ * address of the account. The link shows that they read its emails, which is all that we ever knew about
+ * them.
  */
 @Service
-public class ForgottenPasswords {
+public class PasswordChanges {
 
   static final Limit ASKED_PER_EMAIL =
       new Limit("password_resets_per_email", 3, Duration.ofHours(1));
@@ -38,7 +39,11 @@ public class ForgottenPasswords {
   static final Limit CHOSEN_PER_CONNECTION =
       new Limit("new_passwords_per_connection", 100, Duration.ofMinutes(15));
 
-  private static final Logger LOG = LoggerFactory.getLogger(ForgottenPasswords.class);
+  /** Somebody who finds a browser signed in must not be able to find out the password. */
+  static final Limit CHANGES_PER_USER =
+      new Limit("password_changes_per_user", 10, Duration.ofMinutes(15));
+
+  private static final Logger LOG = LoggerFactory.getLogger(PasswordChanges.class);
 
   private final Users users;
   private final ResetLinks links;
@@ -49,7 +54,7 @@ public class ForgottenPasswords {
   private final TransactionTemplate transaction;
   private final Clock clock;
 
-  ForgottenPasswords(
+  PasswordChanges(
       Users users,
       ResetLinks links,
       Sessions sessions,
@@ -72,7 +77,7 @@ public class ForgottenPasswords {
    * The caller learns nothing about whether the address has an account, not even from the time it took.
    * {@link PasswordEmails} makes the link and writes the email once the caller has the answer.
    */
-  public void ask(EmailAddress email) {
+  public void askForLink(EmailAddress email) {
     limiter.countConnection(ASKED_PER_CONNECTION);
     limiter.count(ASKED_PER_EMAIL, email.value().toLowerCase(Locale.ROOT));
     UserId user =
@@ -80,10 +85,9 @@ public class ForgottenPasswords {
     transaction.executeWithoutResult(status -> events.publishEvent(new PasswordResetAsked(user)));
   }
 
-  /** Ends every session too, because somebody else may have known the old password. */
-  public void choose(Token link, Secret password) {
+  public void changeWithLink(Token link, Secret password) {
     limiter.countConnection(CHOSEN_PER_CONNECTION);
-    UserId user = links.userOf(link.hash()).orElseThrow(ForgottenPasswords::linkIsOver);
+    UserId user = links.userOf(link.hash()).orElseThrow(PasswordChanges::linkIsOver);
     passwords.refuseIfEasyToGuess(password, users.account(user).email());
     String passwordHash = passwords.hash(password);
     transaction.executeWithoutResult(
@@ -93,14 +97,47 @@ public class ForgottenPasswords {
           if (!links.use(link.hash())) {
             throw linkIsOver();
           }
-          links.deleteAllOf(user);
-          sessions.endAll(user);
-          events.publishEvent(new PasswordChanged(user, clock.instant()));
+          endWhatTheOldOneOpened(user);
         });
     LOG.atInfo()
         .addKeyValue("event", "password_reset")
         .addKeyValue("userId", user.value())
         .log("password changed with a link");
+  }
+
+  /** The caller is signed out too, and needs a new session. */
+  public void change(UserId user, Secret current, Secret password) {
+    limiter.count(CHANGES_PER_USER, user.value().toString());
+    Account account = users.account(user);
+    if (!passwords.matches(current, account.passwordHash())) {
+      throw notTheCurrentOne(user);
+    }
+    passwords.refuseIfEasyToGuess(password, account.email());
+    String passwordHash = passwords.hash(password);
+    transaction.executeWithoutResult(
+        status -> {
+          // Whoever was first has changed it since we looked, perhaps to lock this one out.
+          if (!users.changePassword(user, account.passwordHash(), passwordHash)) {
+            throw notTheCurrentOne(user);
+          }
+          endWhatTheOldOneOpened(user);
+        });
+    LOG.atInfo()
+        .addKeyValue("event", "password_changed")
+        .addKeyValue("userId", user.value())
+        .log("password changed");
+  }
+
+  /** Somebody else may have known the old password. */
+  private void endWhatTheOldOneOpened(UserId user) {
+    links.deleteAllOf(user);
+    sessions.endAll(user);
+    events.publishEvent(new PasswordChanged(user, clock.instant()));
+  }
+
+  private static ServiceException notTheCurrentOne(UserId user) {
+    return new ServiceException(
+        IdentityErrorCode.WRONG_CURRENT_PASSWORD, "not the current password of user " + user.value());
   }
 
   private static ServiceException linkIsOver() {

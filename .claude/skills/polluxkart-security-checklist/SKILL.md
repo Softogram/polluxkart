@@ -49,7 +49,7 @@ When you add or change a guard, search every controller, export, download and Ne
 - The `__Host-` prefix makes the browser refuse the cookie unless it is secure, has no domain and has path `/`, so a subdomain cannot overwrite it.
 - `user_sessions` stores only the SHA-256 hash; a fast hash is safe here because the token is random, unlike a password.
 - A new token is issued at login, and logout deletes the row. Planned: a new one after TOTP verification too (#97).
-- A new password by email ends every session of that user (#94). Planned: changing it while signed in ends all the others (#95).
+- Every new password ends every session of that user, and the open reset links (`PasswordChanges`, #94, #95). Whoever changes it while signed in gets a new session at once.
 
 ```java
 // Wrong (the first version): the role was frozen into a token at login and trusted for 24 hours
@@ -107,7 +107,7 @@ Order order = orders.findByIdAndCustomerId(orderId, caller.userId()).orElseThrow
 - Passwords are hashed with Argon2id (delegated choice, 2026-12-20) by `Passwords` in identity, never with SHA-256. Use it for every check, because it also limits how many run at once.
 - Login returns the same `invalid_credentials` for an unknown email and a wrong password, and still runs a hash check for an unknown email so the response time gives nothing away.
 - Password reset (#94) uses a single-use token stored as a hash, valid 30 minutes, which revokes every session when used. It signs nobody in, so it cannot skip an admin's second step.
-- Reset and registration give identical responses whether or not the email exists, and take as long. Where only one case has work to do, publish an event in both and let a listener do it after the answer, as `ForgottenPasswords` does.
+- Reset and registration give identical responses whether or not the email exists, and take as long. Where only one case has work to do, publish an event in both and let a listener do it after the answer, as `PasswordChanges` does.
 - There is no account before its address is confirmed, and that takes the link from the email **and** the password from the form (#91). Never let a link alone create an account or sign somebody in: it may be a stranger's registration.
 - Every token in a link is hashed, single-use and expiring (`Token`), and stands after the `#` of the address.
 - Google sign-in uses Spring Security's `oauth2Login` with PKCE, `state` and `nonce`, never a hand-written token check.

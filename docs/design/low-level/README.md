@@ -71,6 +71,7 @@ Only a ticket labelled `stage: implementation-ready` by the owner may be impleme
 - [issue-92-sign-in-sessions.md](issue-92-sign-in-sessions.md) - E07-02, signing in, staying signed in, and signing out (BUILT, 2026-12-20)
 - [issue-93-sessions-list-sign-out-all.md](issue-93-sessions-list-sign-out-all.md) - E07-03, where somebody is signed in (BUILT, 2026-12-20)
 - [issue-94-password-reset.md](issue-94-password-reset.md) - E07-04, a new password by email (BUILT, 2026-12-20)
+- [issue-95-password-change.md](issue-95-password-change.md) - E07-05, changing the password (BUILT, 2026-12-20)
 - [issue-49-theme-tokens.md](issue-49-theme-tokens.md) - E02-02, the first version's theme, unchanged (BUILT, 2026-12-20)
 - [issue-51-logo.md](issue-51-logo.md) - E02-04, the logo and the icons (BUILT, 2026-12-20)
 - [issue-50-contrast-test.md](issue-50-contrast-test.md) - E02-03, which text is easy to read on which background (BUILT, 2026-12-20)

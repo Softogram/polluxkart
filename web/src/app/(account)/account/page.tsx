@@ -25,7 +25,7 @@ export default async function AccountPage() {
         You are signed in as <strong className="break-words">{account.email}</strong>.
       </p>
       <p>
-        <TextLink href="/account/security">See where you are signed in</TextLink>
+        <TextLink href="/account/security">Your password and your devices</TextLink>
       </p>
       <SignOutButton />
     </main>

@@ -45,7 +45,7 @@ Signing in stays in one place. For an admin, the password is only the first of t
 
 ### Two links at the same moment
 
-`ForgottenPasswords.choose` changes the password first, which makes a second request for the same account wait. Then it deletes the link, and gives up when the link is gone. So exactly one of two requests wins, whether they use one link or two.
+`PasswordChanges.changeWithLink` changes the password first, which makes a second request for the same account wait. Then it deletes the link, and gives up when the link is gone. So exactly one of two requests wins, whether they use one link or two.
 
 ## Edge cases and failure behaviour
 
