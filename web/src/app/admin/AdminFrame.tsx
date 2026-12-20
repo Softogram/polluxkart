@@ -8,6 +8,7 @@ export const AREAS = [
     name: 'Categories',
     about: 'Arrange what the shop sells, and what shoppers can read about each product.',
   },
+  { href: '/admin/brands', name: 'Brands', about: 'Who makes what the shop sells.' },
 ] as const
 
 /**

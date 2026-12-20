@@ -10,6 +10,9 @@ const NOT_AVAILABLE = 'PolluxKart is not available for a moment. Please try agai
 const SENTENCES: Record<ErrorCode, string> = {
   address_not_found: 'This address does not exist any more.',
   authenticator_exists: 'You have set up an app already. Please load this page again.',
+  brand_exists:
+    'There is a brand with this name or web address already. Please choose another name, or go back and change that one.',
+  brand_not_found: 'This brand does not exist any more.',
   category_exists: 'There is such a category already. Please choose another name.',
   category_in_use: 'Other categories stand inside this one. Move or delete them first.',
   category_not_found: 'This category does not exist any more.',
@@ -60,6 +63,7 @@ const SENTENCES: Record<ErrorCode, string> = {
 
 /** Errors that are about one field, although the API checks it only after all the others. */
 const FIELD_OF: Partial<Record<ErrorCode, string>> = {
+  brand_exists: 'name',
   category_exists: 'name',
   category_too_deep: 'parent',
   name_without_letters: 'name',

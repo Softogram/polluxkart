@@ -81,6 +81,7 @@ No label is needed to build it (owner decision, 2026-12-20).
 - [issue-100-admin-authorization-sweep.md](issue-100-admin-authorization-sweep.md) - E07-10, a test that asks who may call what (BUILT, 2026-12-20)
 - [issue-104-audit-log.md](issue-104-audit-log.md) - E08-04, the audit log (BUILT, 2026-12-20)
 - [issue-105-categories-spec-fields.md](issue-105-categories-spec-fields.md) - E09-01, categories and their specifications (BUILT, 2026-12-20)
+- [issue-106-brands.md](issue-106-brands.md) - E09-02, brands (BUILT, 2026-12-20)
 - [issue-49-theme-tokens.md](issue-49-theme-tokens.md) - E02-02, the first version's theme, unchanged (BUILT, 2026-12-20)
 - [issue-51-logo.md](issue-51-logo.md) - E02-04, the logo and the icons (BUILT, 2026-12-20)
 - [issue-50-contrast-test.md](issue-50-contrast-test.md) - E02-03, which text is easy to read on which background (BUILT, 2026-12-20)

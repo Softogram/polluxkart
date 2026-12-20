@@ -161,6 +161,83 @@
         "required" : [ "address", "key" ],
         "type" : "object"
       },
+      "BrandAdminAdded" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id" ],
+        "type" : "object"
+      },
+      "BrandAdminForm" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
+        "type" : "object"
+      },
+      "BrandAdminListView" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BrandAdminView"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "BrandAdminView" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "id", "name", "slug", "version" ],
+        "type" : "object"
+      },
+      "BrandListView" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BrandView"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "BrandView" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "slug" ],
+        "type" : "object"
+      },
       "CategoryAdminAdded" : {
         "properties" : {
           "id" : {
@@ -486,7 +563,7 @@
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "address_not_found", "authenticator_exists", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "concurrent_update", "csrf_invalid", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "password_too_common", "payload_too_large", "rate_limited", "service_unavailable", "session_not_found", "spec_field_contradiction", "spec_field_exists", "spec_field_not_found", "too_many_addresses", "totp_required", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
+            "enum" : [ "address_not_found", "authenticator_exists", "brand_exists", "brand_not_found", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "concurrent_update", "csrf_invalid", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "password_too_common", "payload_too_large", "rate_limited", "service_unavailable", "session_not_found", "spec_field_contradiction", "spec_field_exists", "spec_field_not_found", "too_many_addresses", "totp_required", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -583,6 +660,146 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/admin/catalog/brands" : {
+      "get" : {
+        "operationId" : "readBrandsAsAdmin",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BrandAdminListView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "catalog" ]
+      },
+      "post" : {
+        "operationId" : "addBrand",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BrandAdminForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BrandAdminAdded"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "catalog" ]
+      }
+    },
+    "/api/v1/admin/catalog/brands/{id}" : {
+      "delete" : {
+        "operationId" : "deleteBrand",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "catalog" ]
+      },
+      "put" : {
+        "operationId" : "renameBrand",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BrandAdminForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "catalog" ]
+      }
+    },
     "/api/v1/admin/catalog/categories" : {
       "get" : {
         "operationId" : "readCategoriesAsAdmin",
@@ -1226,6 +1443,70 @@
           }
         },
         "tags" : [ "identity" ]
+      }
+    },
+    "/api/v1/brands" : {
+      "get" : {
+        "operationId" : "readBrands",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BrandListView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "catalog" ]
+      }
+    },
+    "/api/v1/brands/{slug}" : {
+      "get" : {
+        "operationId" : "readBrand",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BrandView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "catalog" ]
       }
     },
     "/api/v1/categories" : {

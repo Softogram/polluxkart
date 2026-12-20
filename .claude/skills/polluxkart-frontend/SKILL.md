@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), and the first admin pages, for categories (#105). Everything else under `web/` is planned.
+Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), and the first admin pages, for categories (#105) and brands (#106). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -235,6 +235,7 @@ Built in #105: `web/src/app/admin/categories/` is the example to follow.
 
 - Every page stands in `AdminFrame`, and a new area joins `AREAS` in the same file.
 - The page reads with `serverApi`. A small client component changes something with `browserApi`, and then calls `router.refresh()` or goes to another page with `router.push()`. A list whose buttons change it uses `useListChange`.
+- `DeleteButton` in `web/src/app/admin/` asks first, deletes what the page is about, and goes back to the list. When the API refuses, it says why (#106).
 - **A form sends the `version` that it shows** as `?version=`. After 409 `concurrent_update` it keeps what was typed and says that somebody else was faster.
 - Anything with no undo (cancel with refund, stock write-off) uses the shared confirm dialog, never a bare button.
 

@@ -37,7 +37,7 @@ Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 |---|---|
 | `categories` | **Built (#105).** `parent_id` (within schema, and the parent has none itself), `slug UNIQUE` (never changes), `name`, `hsn_code` and `gst_rate_bps` (what a new product begins with), `version` |
 | `spec_fields` | **Built (#105).** `category_id`, `key` (never changes), `label`, `kind CHECK IN ('TEXT','NUMBER','YES_NO','CHOICE')` (never changes), `unit` (only for a number), `group_name`, `choices` (only for a choice, in order), `filterable` (not for a text), `comparable`, `is_variant` (only for a choice), `position`, `version`, `UNIQUE (category_id, key)` |
-| `brands` | `slug UNIQUE`, `name` |
+| `brands` | **Built (#106).** `slug UNIQUE` (never changes), `name` (unique in any letters, `UNIQUE (lower(name))`), `version` |
 | `products` | `slug UNIQUE`, `brand_id`, `category_id`, `name`, `model_number`, `description_md`, `hsn_code CHECK (hsn_code ~ '^[0-9]{4,8}$')`, `gst_rate_bps CHECK (gst_rate_bps BETWEEN 0 AND 4000)`, `warranty_months`, `country_of_origin NOT NULL`, `manufacturer_or_importer NOT NULL`, `status CHECK IN ('DRAFT','PUBLISHED','ARCHIVED')`, generated `search tsvector`, `version` |
 | `skus` | `product_id`, `sku_code UNIQUE`, `mrp_paise`, `price_paise`, `CHECK (price_paise > 0 AND price_paise <= mrp_paise)`, `weight_grams`, `is_active` |
 | `sku_option_values` | `sku_id`, `field_id`, `value`, one value per axis per SKU |

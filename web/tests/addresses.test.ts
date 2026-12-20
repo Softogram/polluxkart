@@ -39,6 +39,7 @@ const COLOUR = {
 }
 
 const ANSWERS: Record<string, object> = {
+  '/api/v1/admin/catalog/brands': { items: [{ id: '1', version: 0, slug: 'boat', name: 'boAt' }] },
   '/api/v1/admin/catalog/categories': { items: [PHONES] },
   '/api/v1/admin/catalog/categories/1': { category: PHONES, fields: [COLOUR] },
   '/api/v1/me': { email: 'priya@example.com', role: 'ADMIN', hasPassword: true },
@@ -120,6 +121,9 @@ describe('the addresses of the website', () => {
     ['/account/security', 'Security'],
     ['/about', 'About PolluxKart'],
     ['/admin', 'Admin'],
+    ['/admin/brands', 'Brands'],
+    ['/admin/brands/new', 'Add a brand'],
+    ['/admin/brands/1', 'boAt'],
     ['/admin/categories', 'Categories'],
     ['/admin/categories/new', 'Add a category'],
     ['/admin/categories/1', 'Phones'],
@@ -141,6 +145,7 @@ describe('the addresses of the website', () => {
     '/product/65a1b2c3',
     '/account/addresses/2',
     '/admin/categories/1/specifications/2',
+    '/admin/brands/2',
   ])('%s is not found, and says so to search engines too', async (path) => {
     const answer = await fetch(shop + path)
 
@@ -209,6 +214,9 @@ describe('what search engines and link previews see', () => {
         '/account/addresses/1',
         '/account/security',
         '/admin',
+        '/admin/brands',
+        '/admin/brands/new',
+        '/admin/brands/1',
         '/admin/categories',
         '/admin/categories/new',
         '/admin/categories/1',
@@ -232,6 +240,9 @@ describe('what search engines and link previews see', () => {
       'Change an address | PolluxKart',
       'Security | PolluxKart',
       'Admin | PolluxKart',
+      'Brands | PolluxKart',
+      'Add a brand | PolluxKart',
+      'Change a brand | PolluxKart',
       'Categories | PolluxKart',
       'Add a category | PolluxKart',
       'Change a category | PolluxKart',
