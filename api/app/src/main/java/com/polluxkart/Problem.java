@@ -2,6 +2,7 @@ package com.polluxkart;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The body of every error, in the standard shape called Problem Details (RFC 9457). There is no free text
@@ -15,11 +16,10 @@ import java.util.List;
  */
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 record Problem(
-    String type, String title, int status, String code, String requestId, List<Field> errors) {
+    String type, String title, int status, String code, String requestId, @Nullable List<Field> errors) {
 
   /**
    * @param field the path the client sent, such as {@code items[0].quantity}
-   * @param code what is wrong with it, such as {@code required}
    */
-  record Field(String field, String code) {}
+  record Field(String field, FieldCode code) {}
 }

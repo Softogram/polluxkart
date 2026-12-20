@@ -89,6 +89,21 @@ Every error has the same shape, called Problem Details, with a `code` that never
 - Use a code from `CommonErrorCode` when one fits. Each new code needs wording on the website too.
 - Do not log an exception that you throw on. `ProblemResponses` logs each failure once.
 
+## The API's description
+
+[openapi/openapi.json](openapi/openapi.json) describes every address, what it takes and what it answers. The website's code is generated from it.
+A test fails when it is behind the code. Write it again with:
+
+```
+./mvnw -B test -pl app -am -Dtest=ApiDescriptionTest -Dsurefire.failIfNoSpecifiedTests=false -Dapi.description=write
+```
+
+Then look at what changed with `git diff openapi/`, because that is what the website will see.
+
+- A field that can be null needs `@Nullable`. Without it, the website trusts that the field is there.
+- A status other than 200 needs `@ResponseStatus`.
+- Two controller methods may not have the same name, anywhere in the API.
+
 ## Logs
 
 Every log line is one JSON object, so a tool can search by field.

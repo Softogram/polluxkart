@@ -127,6 +127,7 @@ Prose and enforcement drift apart silently, and prose is what the next reader tr
 - [ ] Admin actions exist only under `/api/v1/admin/`, and no debug, setup or data-wiping endpoint exists anywhere.
 - [ ] Responses are built from explicit response records, never from an entity with fields removed.
 - [ ] Errors go through the central Problem Details handler; new codes appear in the OpenAPI spec and the frontend error mapping.
+- [ ] If `make ci` reports a breaking API change, the pull request says why it is safe. Every field that can be null is `@Nullable`.
 - [ ] No exception text, SQL or stack trace reaches a client.
 - [ ] **No PII or secrets in logs:** no names, emails, phones, addresses, session or reset tokens, OTPs, TOTP secrets, payment details, Razorpay signatures or raw webhook bodies.
 - [ ] Logs carry ids instead (user id, order id, request id), and Sentry's personal data sending stays off.

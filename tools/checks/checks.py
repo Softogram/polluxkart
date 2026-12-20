@@ -28,7 +28,8 @@ CHECKS = (
     ("secrets-tests", "tooling", ["-m", "unittest", "discover", "-s", "tools/secrets"], ("git", "gitleaks")),
     ("secrets", "tooling", ["tools/secrets/scan.py", "ci"], ("git", "gitleaks")),
     ("workflow-pins", "tooling", ["tools/checks/workflow_pins.py"], ()),
-    ("checks-tests", "tooling", ["-m", "unittest", "discover", "-s", "tools/checks"], ("make", "actionlint", "shellcheck")),
+    ("checks-tests", "tooling", ["-m", "unittest", "discover", "-s", "tools/checks"], ("make", "git", "actionlint", "shellcheck", "oasdiff")),
+    ("api-changes", "tooling", ["tools/checks/api_changes.py"], ("git", "oasdiff")),
     ("actionlint", "tooling", None, ("actionlint", "shellcheck")),
 )
 

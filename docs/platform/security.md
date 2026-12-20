@@ -25,7 +25,7 @@ Every rule here answers a real failure found in the first version, listed in [..
 | Search | PostgreSQL full-text search with bound parameters, never string-built queries | Raw user input in database regular expressions |
 | Browser | Content Security Policy on every page; only first-party scripts plus Razorpay on checkout; `frame-ancestors 'none'` | Third-party builder scripts that forwarded logs to framing pages |
 | Headers | HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, no server version headers | None set |
-| Documentation | Public API docs are not exposed in production | Public Swagger UI in production |
+| Documentation | The program contains no API docs at all; the tests write them into a file | Public Swagger UI in production |
 
 ## What every answer of the API carries
 

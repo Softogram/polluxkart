@@ -19,3 +19,10 @@ polluxkart:
     # TestDatabase fills in the address, and its roles have these passwords.
     app-password: made-up-app-password
     migrator-password: made-up-migrator-password
+
+# Only the tests of the API's description switch it on.
+springdoc:
+  api-docs:
+    enabled: false
+  paths-to-match: /api/**
+  default-produces-media-type: application/json

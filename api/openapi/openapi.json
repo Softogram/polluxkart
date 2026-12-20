@@ -1,0 +1,123 @@
+{
+  "components" : {
+    "schemas" : {
+      "HealthAnswer" : {
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
+        "type" : "object"
+      },
+      "Problem" : {
+        "properties" : {
+          "code" : {
+            "enum" : [ "concurrent_update", "csrf_invalid", "forbidden", "internal_error", "malformed_body", "method_not_allowed", "not_acceptable", "not_found", "payload_too_large", "rate_limited", "service_unavailable", "unauthenticated", "unsupported_media_type", "validation_failed" ],
+            "type" : "string"
+          },
+          "errors" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProblemField"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "requestId" : {
+            "type" : "string"
+          },
+          "status" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "requestId", "status", "title", "type" ],
+        "type" : "object"
+      },
+      "ProblemField" : {
+        "properties" : {
+          "code" : {
+            "enum" : [ "required", "invalid_length", "invalid_format", "out_of_range", "invalid" ],
+            "type" : "string"
+          },
+          "field" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "field" ],
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "title" : "PolluxKart API",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/csrf" : {
+      "get" : {
+        "operationId" : "csrf",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "app" ]
+      }
+    },
+    "/api/v1/health" : {
+      "get" : {
+        "operationId" : "health",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthAnswer"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthAnswer"
+                }
+              }
+            },
+            "description" : "Down"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "app" ]
+      }
+    }
+  }
+}

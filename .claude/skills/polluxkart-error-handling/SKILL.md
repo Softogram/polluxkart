@@ -89,7 +89,8 @@ public enum OrderErrorCode implements ErrorCode {
 - A service may add small factories such as `OrderErrors.priceChanged(quote)`, so throw sites stay one line.
 - A code is snake_case and unique across all services, checked by `ErrorCodesTest`, which scans every `ErrorCode` enum.
 - A code is never renamed and never reused for a new meaning; a retired code stays in its enum, marked `@Deprecated`.
-- Every code appears in the committed OpenAPI spec, so the generated TypeScript client knows the list and `oasdiff` flags a removed code as a breaking change.
+- Every code appears in the committed OpenAPI spec by itself, so the generated TypeScript client knows the list.
+- A new code never counts as a breaking change, so the website must have a general sentence for a code it does not know.
 - Add a new code only when the client would do something different with it.
   Otherwise use `CommonErrorCode`: `validation_failed`, `malformed_body`, `not_found`, `unauthenticated`, `forbidden`, `csrf_invalid`, `rate_limited`, `payload_too_large`, `unsupported_media_type`, `not_acceptable`, `method_not_allowed`, `concurrent_update`, `service_unavailable`, `internal_error`.
 
@@ -151,7 +152,7 @@ Bean Validation failures (from annotations such as `@NotBlank` on request record
 | `@Min`, `@Max`, `@Positive`, `@PositiveOrZero`, `@DecimalMin`, `@DecimalMax` | `out_of_range` |
 | anything else | `invalid` |
 
-- Field codes are stable and listed in the OpenAPI spec, like error codes.
+- Field codes are the `FieldCode` enum, stable and listed in the OpenAPI spec, like error codes.
 - Never copy Bean Validation's default message or Jackson's parse message into a response.
 - Unreadable JSON is `malformed_body` with no `errors` list, because Jackson's message names our Java classes.
 

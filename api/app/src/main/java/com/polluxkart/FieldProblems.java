@@ -25,13 +25,13 @@ final class FieldProblems {
       case MethodArgumentNotValidException body -> inBody(body);
       case HandlerMethodValidationException method -> inParameters(method);
       case MissingServletRequestParameterException missing ->
-          List.of(new Problem.Field(missing.getParameterName(), "required"));
+          List.of(new Problem.Field(missing.getParameterName(), FieldCode.REQUIRED));
       case MissingRequestHeaderException missing ->
-          List.of(new Problem.Field(missing.getHeaderName(), "required"));
+          List.of(new Problem.Field(missing.getHeaderName(), FieldCode.REQUIRED));
       case MethodArgumentTypeMismatchException wrong ->
-          List.of(new Problem.Field(nameOf(wrong.getParameter()), "invalid"));
+          List.of(new Problem.Field(nameOf(wrong.getParameter()), FieldCode.INVALID));
       case TypeMismatchException wrong ->
-          List.of(new Problem.Field(String.valueOf(wrong.getPropertyName()), "invalid"));
+          List.of(new Problem.Field(String.valueOf(wrong.getPropertyName()), FieldCode.INVALID));
       default -> List.of();
     };
   }
@@ -75,16 +75,16 @@ final class FieldProblems {
   }
 
   /** The last of Spring's codes is the plain name of the rule that was broken. */
-  private static String codeOf(MessageSourceResolvable error) {
+  private static FieldCode codeOf(MessageSourceResolvable error) {
     String[] codes = error.getCodes();
     String rule = codes == null || codes.length == 0 ? "" : codes[codes.length - 1];
     return switch (rule) {
-      case "NotNull", "NotBlank", "NotEmpty" -> "required";
-      case "Size" -> "invalid_length";
-      case "Pattern", "Email" -> "invalid_format";
+      case "NotNull", "NotBlank", "NotEmpty" -> FieldCode.REQUIRED;
+      case "Size" -> FieldCode.INVALID_LENGTH;
+      case "Pattern", "Email" -> FieldCode.INVALID_FORMAT;
       case "Min", "Max", "Positive", "PositiveOrZero", "DecimalMin", "DecimalMax" ->
-          "out_of_range";
-      default -> "invalid";
+          FieldCode.OUT_OF_RANGE;
+      default -> FieldCode.INVALID;
     };
   }
 }
