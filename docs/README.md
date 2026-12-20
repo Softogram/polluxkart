@@ -65,9 +65,9 @@ Each is one hop.
 Every piece of work is a GitHub ticket, and only tickets the owner labelled `stage: implementation-ready` may be built.
 Read [platform/development-process.md](platform/development-process.md) before starting any work.
 
-**The backend has only its empty structure so far (as of 2026-12-19).**
+**The backend and the website have only their structure so far (as of 2026-12-20).**
 The first version lives in `legacy/` as reference only.
-`api/` holds one empty module per service, the shared types and a program that starts (ticket #56). `web/` does not exist yet.
+`api/` holds one empty module per service, the shared types and a program that starts (ticket #56). `web/` holds one empty page for each group of addresses (ticket #69).
 Every other document describing them describes the plan, not built code, and says so in its status line.
 When code lands and disagrees with a document, the code wins, and the document gets fixed the same day.
 

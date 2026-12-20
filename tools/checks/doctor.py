@@ -115,7 +115,7 @@ TOOLS = (
         "version_command": ["node", "--version"],
         "needed_now": False,
         "minimum": None,
-        "purpose": "frontend foundation (#14); planned 24 LTS",
+        "purpose": "nothing here: pnpm fetches the Node.js that web/ needs",
         "install_hint": "",
     },
     {
@@ -123,7 +123,7 @@ TOOLS = (
         "version_command": ["pnpm", "--version"],
         "needed_now": False,
         "minimum": None,
-        "purpose": "frontend foundation (#14)",
+        "purpose": "the website in web/",
         "install_hint": "",
     },
     {

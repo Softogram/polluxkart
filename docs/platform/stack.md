@@ -62,10 +62,10 @@ Both are written up in [the E03-01 design](../design/low-level/issue-55-backend-
 
 | Piece | Choice | Why |
 |---|---|---|
-| Framework | Next.js (latest stable, App Router) | Server-side rendering for fast product pages, search engines and WhatsApp link previews. |
-| Language | TypeScript, strict mode | The code states the shape of its data, so mistakes show up before running. |
+| Framework | Next.js 16 (App Router) | Server-side rendering for fast product pages, search engines and WhatsApp link previews. |
+| Language | TypeScript 6, strict mode | The code states the shape of its data, so mistakes show up before running. TypeScript 7 is out, but the lint rules do not support it yet. |
 | Package manager | pnpm, lockfile committed | Fast, strict, reproducible installs. |
-| Runtime | Node.js 24 LTS | Long-term supported. |
+| Runtime | Node.js 26 LTS, fetched by pnpm | The newest long-term version, with security fixes about a year longer than 24. |
 | Styling | Tailwind CSS v4 | Carries the existing theme tokens unchanged. |
 | Components | shadcn/ui on Radix, only the ones used | Accessible building blocks already familiar from the first version. |
 | Data and forms | openapi-fetch, TanStack Query and Table (admin), react-hook-form, zod | A typed client generated from the API, and forms that show server errors on the right field. |

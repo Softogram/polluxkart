@@ -34,7 +34,7 @@ Cards follow those labels.
 ## Stack (owner decisions and proposals are marked in docs/platform/decisions.md)
 
 - Backend: Java with Spring Boot, independent services in one codebase (`api/`).
-- Frontend: Next.js with TypeScript (`web/`, planned).
+- Frontend: Next.js with TypeScript (`web/`).
 - Hosting: AWS, Mumbai region.
 - The store's colours, fonts and theme are fixed and must not change.
 
@@ -66,6 +66,8 @@ Run once per machine, and after installing a tool.
 Run before every pull request.
 - `cd api && ./mvnw -B verify`: build the backend and run its tests.
 `make ci` does not run this yet (E05), so run it before a pull request that changes `api/`.
+- `cd web && pnpm install && pnpm test && pnpm typecheck`: build the website and check it.
+`make ci` does not run this yet (E04-08), so run it before a pull request that changes `web/`.
 - `make help`: every other target, with what it does.
 It is generated from the Makefile, so it cannot go stale.
 - `git config core.hooksPath .githooks`: enable the committed hooks.

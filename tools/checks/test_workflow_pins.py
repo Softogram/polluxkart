@@ -208,7 +208,7 @@ class DependabotTest(unittest.TestCase):
         entries = self.config["updates"]
         self.assertEqual(
             [(entry["package-ecosystem"], entry["directory"]) for entry in entries],
-            [("github-actions", "/"), ("maven", "/api")],
+            [("github-actions", "/"), ("maven", "/api"), ("npm", "/web")],
         )
         self.assertEqual(entries[1]["schedule"], entries[0]["schedule"])
         entry = entries[0]
@@ -293,7 +293,10 @@ class CodeqlTest(unittest.TestCase):
         self.assertEqual(
             self.job["permissions"], {"contents": "read", "security-events": "write"}
         )
-        self.assertEqual(self.job["strategy"]["matrix"]["language"], ["actions", "python", "java-kotlin"])
+        self.assertEqual(
+            self.job["strategy"]["matrix"]["language"],
+            ["actions", "python", "java-kotlin", "javascript-typescript"],
+        )
 
     def test_q3_2_a_path_filter_on_the_triggers_is_refused(self):
         """A path filter would silently skip runs that the owner expects."""
