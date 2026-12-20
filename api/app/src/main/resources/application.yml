@@ -46,6 +46,14 @@ server:
       # Believed only from this machine and from Docker's own networks (172.16.0.0 to 172.31.255.255).
       internal-proxies: "127\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}|172\\.(1[6-9]|2\\d|3[01])\\.\\d{1,3}\\.\\d{1,3}"
 
+polluxkart:
+  google:
+    # Where Google answers, from its page "OpenID Connect". Only a stand-in has others.
+    sign-in-page: https://accounts.google.com/o/oauth2/v2/auth
+    token-address: https://oauth2.googleapis.com/token
+    key-address: https://www.googleapis.com/oauth2/v3/certs
+    issuer: https://accounts.google.com
+
 logging:
   structured:
     format:

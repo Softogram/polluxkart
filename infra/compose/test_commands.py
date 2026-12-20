@@ -47,6 +47,7 @@ class SettingsTest(unittest.TestCase):
                     "POLLUXKART_DB_PORT": "5433",
                     "POLLUXKART_MAIL_PORT": "8025",
                     "POLLUXKART_SMTP_PORT": "1025",
+                    "POLLUXKART_GOOGLE_PORT": "8090",
                 },
             )
 
@@ -65,8 +66,8 @@ class SettingsTest(unittest.TestCase):
                 ["polluxkart-implements-91-registration", "polluxkart-plan_92--sign-in-"],
             )
             ports = [each[key] for each in found for key in each if key.endswith("_PORT")]
-            self.assertEqual(len(set(ports)), 10)
-            self.assertFalse({"8000", "8443", "5433", "8025", "1025"} & set(ports))
+            self.assertEqual(len(set(ports)), 12)
+            self.assertFalse({"8000", "8443", "5433", "8025", "1025", "8090"} & set(ports))
 
     def test_what_a_person_sets_wins(self) -> None:
         mine = {"COMPOSE_PROJECT_NAME": "mine", "POLLUXKART_PORT": "9000", "PATH": "/bin"}
@@ -78,6 +79,7 @@ class SettingsTest(unittest.TestCase):
                 "POLLUXKART_DB_PORT": "5433",
                 "POLLUXKART_MAIL_PORT": "8025",
                 "POLLUXKART_SMTP_PORT": "1025",
+                "POLLUXKART_GOOGLE_PORT": "8090",
             },
         )
 

@@ -31,6 +31,47 @@ test('a shopper creates an account with the link in our email', async ({ page, l
   expect(second!.Subject).toBe('You already have a PolluxKart account')
 })
 
+test('a shopper signs in with Google, and has no password', async ({ page, look }) => {
+  const title = page.getByRole('heading', { level: 1 })
+  const address = newAddress()
+  const signInAtGoogle = async () => {
+    await page.getByRole('link', { name: 'Continue with Google' }).click()
+    await expect(title).toHaveText('Not the real Google')
+    await page.getByLabel('Email address').fill(address)
+    await page.getByRole('button', { name: 'Sign in' }).click()
+  }
+
+  await page.goto('/login?next=/account')
+  await signInAtGoogle()
+  await expect(page).toHaveURL('/account')
+  await expect(page.getByText(address)).toBeVisible()
+  await page.getByRole('link', { name: 'Your password and your devices' }).click()
+  await expect(page.getByRole('heading', { name: 'You sign in with Google' })).toBeVisible()
+  await look()
+
+  await page.goto('/account')
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL('/')
+  await page.goto('/register')
+  await signInAtGoogle()
+  await expect(page).toHaveURL('/')
+  await page.goto('/account')
+  await expect(page.getByText(address)).toBeVisible()
+})
+
+test('a shopper reads why Google could not sign them in', async ({ page }) => {
+  await page.goto('/login?next=/account')
+  await page.getByRole('link', { name: 'Continue with Google' }).click()
+  await page.getByLabel('Email address').fill(newAddress())
+  await page.getByLabel('Google has confirmed it').uncheck()
+  await page.getByRole('button', { name: 'Sign in' }).click()
+
+  await expect(page.getByRole('main').getByRole('alert')).toContainText(
+    'Google has not confirmed your email address yet',
+  )
+  await expect(page).toHaveURL('/login?next=%2Faccount&problem=google_email_unconfirmed')
+})
+
 test.describe('a shopper with an account', () => {
   test.use({ expectedErrors: [/status of 40[01]/] })
 

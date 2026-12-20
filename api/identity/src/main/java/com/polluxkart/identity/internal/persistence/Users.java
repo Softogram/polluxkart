@@ -9,6 +9,7 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -21,8 +22,13 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class Users {
 
+  /** Somebody who only ever signed in with Google has no password. */
   public record Account(
-      UserId id, EmailAddress email, String passwordHash, Role role, boolean active) {}
+      UserId id,
+      EmailAddress email,
+      @Nullable String passwordHash,
+      Role role,
+      boolean active) {}
 
   private static final String ACCOUNT =
       "SELECT id, email, password_hash, role, status FROM identity.users WHERE ";
@@ -53,6 +59,46 @@ public class Users {
         .map(UserId::new);
   }
 
+  /** Returns nothing when the address or this person at Google has an account already. */
+  public Optional<UserId> addFromGoogle(EmailAddress email, String subject) {
+    return database
+        .sql(
+            """
+            INSERT INTO identity.users (email, google_subject, created_at)
+            VALUES (:email, :subject, :now)
+            ON CONFLICT DO NOTHING
+            RETURNING id
+            """)
+        .param("email", email.value())
+        .param("subject", subject)
+        .param("now", Timestamp.from(clock.instant()))
+        .query(UUID.class)
+        .optional()
+        .map(UserId::new);
+  }
+
+  public Optional<Account> findByGoogle(String subject) {
+    return database
+        .sql(ACCOUNT + "google_subject = :subject")
+        .param("subject", subject)
+        .query(Users::account)
+        .optional();
+  }
+
+  /** Whoever was linked to it before can no longer open this account with Google. */
+  public Account linkToGoogle(EmailAddress email, String subject) {
+    return database
+        .sql(
+            """
+            UPDATE identity.users SET google_subject = :subject WHERE email = cast(:email AS citext)
+            RETURNING id, email, password_hash, role, status
+            """)
+        .param("subject", subject)
+        .param("email", email.value())
+        .query(Users::account)
+        .single();
+  }
+
   public Optional<Account> findAccount(EmailAddress email) {
     return database
         .sql(ACCOUNT + "email = cast(:email AS citext)")
@@ -80,9 +126,14 @@ public class Users {
         == 1;
   }
 
-  public void changePassword(UserId id, String passwordHash) {
+  /** For whoever reads the emails of the address. Nobody else can open the account any more. */
+  public void changePasswordAndUnlink(UserId id, String passwordHash) {
     database
-        .sql("UPDATE identity.users SET password_hash = :passwordHash WHERE id = :id")
+        .sql(
+            """
+            UPDATE identity.users SET password_hash = :passwordHash, google_subject = NULL
+             WHERE id = :id
+            """)
         .param("passwordHash", passwordHash)
         .param("id", id.value())
         .update();

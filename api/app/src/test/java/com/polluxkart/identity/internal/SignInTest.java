@@ -46,7 +46,7 @@ class SignInTest extends IdentityIntegrationTest {
         .matches(
             "__Host-pk_session=[A-Za-z0-9_-]{43}; Path=/; Max-Age=15552000; Expires=[^;]+; Secure; HttpOnly; SameSite=Lax");
     assertThat(browser.get("/api/v1/me").body())
-        .isEqualTo("{\"email\":\"priya.sharma@example.com\",\"role\":\"CUSTOMER\"}");
+        .isEqualTo("{\"email\":\"priya.sharma@example.com\",\"role\":\"CUSTOMER\",\"hasPassword\":true}");
     assertThat(Logs.withEvent(output, "signed_in"))
         .singleElement()
         .satisfies(line -> assertThat(line.path("userId").asString()).isEqualTo(priya.toString()));

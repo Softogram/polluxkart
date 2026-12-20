@@ -93,7 +93,7 @@ public class PasswordChanges {
     transaction.executeWithoutResult(
         status -> {
           // First of all, because a second link of the same user waits here for the first one.
-          users.changePassword(user, passwordHash);
+          users.changePasswordAndUnlink(user, passwordHash);
           if (!links.use(link.hash())) {
             throw linkIsOver();
           }

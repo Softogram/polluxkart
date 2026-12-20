@@ -45,7 +45,12 @@ class SecurityConfiguration {
                     // Closed to everyone until administrators can sign in.
                     .requestMatchers("/api/v1/admin/**")
                     .denyAll()
-                    .requestMatchers(HttpMethod.GET, "/api/v1/health", "/api/v1/csrf")
+                    .requestMatchers(
+                        HttpMethod.GET,
+                        "/api/v1/health",
+                        "/api/v1/csrf",
+                        "/api/v1/auth/google/start",
+                        "/api/v1/auth/google/callback")
                     .permitAll()
                     .requestMatchers(
                         HttpMethod.POST,

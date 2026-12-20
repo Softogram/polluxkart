@@ -11,6 +11,7 @@ import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 
 /** The accounts that exist, and who may use them. */
@@ -24,7 +25,7 @@ public class Accounts {
       new Limit("sign_ins_per_connection", 100, Duration.ofMinutes(15));
 
   /** What somebody sees about their own account. */
-  public record Profile(EmailAddress email, Role role) {}
+  public record Profile(EmailAddress email, Role role, boolean hasPassword) {}
 
   private final Users users;
   private final Passwords passwords;
@@ -42,17 +43,16 @@ public class Accounts {
 
   /**
    * Finds the account that this address and this password belong to. Whatever is wrong, the caller learns
-   * the same and has waited as long, because the slow part is done for an unknown address too.
+   * the same and has waited as long, because the slow part is done in any case: also for an unknown
+   * address, and for somebody without a password, who always uses Google.
    */
   public UserId signIn(EmailAddress email, Secret password) {
     limiter.countConnection(SIGN_INS_PER_CONNECTION);
     limiter.count(SIGN_INS_PER_EMAIL, email.value().toLowerCase(Locale.ROOT));
-    Account account = users.findAccount(email).orElse(null);
+    Optional<Account> found = users.findAccount(email);
     boolean matches =
-        passwords.matches(password, account == null ? otherHash : account.passwordHash());
-    if (account == null) {
-      throw refused("no account has this address");
-    }
+        passwords.matches(password, found.map(Account::passwordHash).orElse(otherHash));
+    Account account = found.orElseThrow(() -> refused("no account has this address"));
     if (!matches) {
       throw refused("wrong password for user " + account.id().value());
     }
@@ -64,7 +64,7 @@ public class Accounts {
 
   public Profile profile(UserId user) {
     Account account = users.account(user);
-    return new Profile(account.email(), account.role());
+    return new Profile(account.email(), account.role(), account.passwordHash() != null);
   }
 
   private static ServiceException refused(String reason) {

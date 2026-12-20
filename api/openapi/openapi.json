@@ -6,12 +6,15 @@
           "email" : {
             "type" : "string"
           },
+          "hasPassword" : {
+            "type" : "boolean"
+          },
           "role" : {
             "enum" : [ "CUSTOMER", "ADMIN" ],
             "type" : "string"
           }
         },
-        "required" : [ "email", "role" ],
+        "required" : [ "email", "hasPassword", "role" ],
         "type" : "object"
       },
       "Device" : {
@@ -106,7 +109,7 @@
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "concurrent_update", "csrf_invalid", "forbidden", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "not_acceptable", "not_found", "password_too_common", "payload_too_large", "rate_limited", "service_unavailable", "session_not_found", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_current_password", "wrong_password" ],
+            "enum" : [ "concurrent_update", "csrf_invalid", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "not_acceptable", "not_found", "password_too_common", "payload_too_large", "rate_limited", "service_unavailable", "session_not_found", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_current_password", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -203,6 +206,71 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/auth/google/callback" : {
+      "get" : {
+        "operationId" : "finishGoogleSignIn",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "state",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "code",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "302" : {
+            "description" : "Found"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
+      }
+    },
+    "/api/v1/auth/google/start" : {
+      "get" : {
+        "operationId" : "startGoogleSignIn",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "next",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "302" : {
+            "description" : "Found"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
+      }
+    },
     "/api/v1/auth/login" : {
       "post" : {
         "operationId" : "login",

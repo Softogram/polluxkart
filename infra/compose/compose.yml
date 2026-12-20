@@ -28,6 +28,15 @@ services:
       - "127.0.0.1:${POLLUXKART_MAIL_PORT:-8025}:8025"
       - "127.0.0.1:${POLLUXKART_SMTP_PORT:-1025}:1025"
 
+  # Plays Google when somebody signs in with it, and believes whatever they say about themselves.
+  google:
+    image: ghcr.io/navikt/mock-oauth2-server:8
+    environment:
+      JSON_CONFIG: '{ "interactiveLogin": true, "loginPagePath": "/google-sign-in.html" }'
+    ports: ["127.0.0.1:${POLLUXKART_GOOGLE_PORT:-8090}:8080"]
+    volumes:
+      - ./google-sign-in.html:/google-sign-in.html:ro
+
   # Creates and changes the tables, then stops. Only it knows the password for that.
   migrate:
     build: ../../api
@@ -45,6 +54,13 @@ services:
       POLLUXKART_LIMITS_REQUESTS_PER_MINUTE: ${POLLUXKART_LIMITS_REQUESTS_PER_MINUTE:-600}
       POLLUXKART_DATABASE_URL: *database
       POLLUXKART_DATABASE_APP_PASSWORD: *app-password
+      POLLUXKART_GOOGLE_CLIENT_ID: the-shop
+      POLLUXKART_GOOGLE_CLIENT_SECRET: only-for-your-own-machine
+      # The browser opens this one, and the API the others.
+      POLLUXKART_GOOGLE_SIGN_IN_PAGE: http://localhost:${POLLUXKART_GOOGLE_PORT:-8090}/google/authorize
+      POLLUXKART_GOOGLE_TOKEN_ADDRESS: http://google:8080/google/token
+      POLLUXKART_GOOGLE_KEY_ADDRESS: http://google:8080/google/jwks
+      POLLUXKART_GOOGLE_ISSUER: http://google:8080/google
       POLLUXKART_NOTIFICATION_TRANSPORT: smtp://mail:1025
       POLLUXKART_NOTIFICATION_SENDER: shop@polluxkart.test
       POLLUXKART_NOTIFICATION_CONTENT_KEY: only-for-your-own-machine-0123456789

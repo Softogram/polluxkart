@@ -4,6 +4,7 @@ Parent: [docs/](../../docs/README.md)
 
 One command starts everything that a server runs: the database, the API, the website, and Caddy in front of them.
 Instead of a real mail service there is a fake inbox, Mailpit, which shows every email and sends none of them on.
+"Continue with Google" leads to a page that plays Google, and lets you be whoever you want.
 Each part runs in a container, a packaged program that brings along what it needs. Docker Compose starts them together.
 
 It works on macOS and Linux, and on Windows inside WSL (the Linux that Windows brings along).
@@ -62,7 +63,7 @@ In a git worktree (a second working copy of the same repository), `make up` uses
 They stay the same each time, and `make up` prints them. So two copies never share a database.
 In that folder, use the printed addresses wherever this page says `localhost`, and `-p polluxkart-<folder>` in the commands above.
 
-To choose yourself, set `COMPOSE_PROJECT_NAME`, `POLLUXKART_PORT`, `POLLUXKART_HTTPS_PORT`, `POLLUXKART_DB_PORT`, `POLLUXKART_MAIL_PORT` and `POLLUXKART_SMTP_PORT`.
+To choose yourself, set `COMPOSE_PROJECT_NAME`, `POLLUXKART_PORT`, `POLLUXKART_HTTPS_PORT`, `POLLUXKART_DB_PORT`, `POLLUXKART_MAIL_PORT`, `POLLUXKART_SMTP_PORT` and `POLLUXKART_GOOGLE_PORT`.
 
 ## Test it
 
@@ -78,6 +79,7 @@ This starts a second shop with a name and ports of its own, uses it in real brow
 |---|---|
 | [compose.yml](compose.yml) | Which containers there are, their settings, and the order in which they start |
 | [Caddyfile](Caddyfile) | The door: `/api/` goes to the API, `/internal` to nobody, and everything else to the website |
+| [google-sign-in.html](google-sign-in.html) | The page that plays Google |
 | [commands.py](commands.py) | What `make up`, `make down` and `make db-reset` do |
 | [test_stack.py](test_stack.py), [test_commands.py](test_commands.py) | The tests |
 | [../../api/Dockerfile](../../api/Dockerfile), [../../web/Dockerfile](../../web/Dockerfile) | How the two images are built. The servers will use the same ones |

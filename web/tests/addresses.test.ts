@@ -16,7 +16,7 @@ const env = {
 }
 
 const ANSWERS: Record<string, object> = {
-  '/api/v1/me': { email: 'priya@example.com', role: 'CUSTOMER' },
+  '/api/v1/me': { email: 'priya@example.com', role: 'CUSTOMER', hasPassword: true },
   '/api/v1/me/sessions': {
     items: [
       {

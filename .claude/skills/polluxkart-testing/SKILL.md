@@ -172,7 +172,7 @@ Its answers have the types of the real API: a missing or invented field fails `p
 
 ## End-to-end tests (Playwright)
 
-- They run against the stack in `infra/compose/`: Caddy, api, web, PostgreSQL and Mailpit (a fake inbox) today. An S3 mock, a Razorpay stub and a mock Google sign-in server join it with their features.
+- They run against the stack in `infra/compose/`: Caddy, api, web, PostgreSQL, Mailpit (a fake inbox) and a stand-in for Google today. An S3 mock and a Razorpay stub join it with their features.
 - `infra/compose/test_stack.py` tests the stack itself: closed addresses, passwords, and what a visitor may claim. A new rule of the front door gets its test there.
 - Every test runs as an Android phone and a laptop in Chromium, and as an iPhone in WebKit, the engine of Safari. `web/playwright.config.ts` says so, and no test has to.
 - **Import `test` from `web/e2e/shop.ts`, never from Playwright.** It looks at the page when the test ends: axe, targets below 44 pixels, a page that is too wide, and every error in the browser, also what the Content Security Policy stopped.

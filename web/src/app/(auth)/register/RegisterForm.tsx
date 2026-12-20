@@ -8,6 +8,7 @@ import { TextLink } from '@/components/ui/TextLink'
 import { useForm } from '@/components/ui/useForm'
 import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
+import { ContinueWithGoogle } from '../ContinueWithGoogle'
 import { LookIntoYourInbox } from '../LookIntoYourInbox'
 
 interface Account {
@@ -37,6 +38,7 @@ export function RegisterForm() {
     <>
       <h1 className="text-2xl font-bold">Create your account</h1>
       {mistakes.form && <FormAlert>{mistakes.form}</FormAlert>}
+      <ContinueWithGoogle next="/" />
       <form {...form} className="space-y-4">
         <Field
           label="Email address"

@@ -5,6 +5,7 @@ import static org.awaitility.Awaitility.await;
 
 import com.polluxkart.Browser;
 import com.polluxkart.Browser.Answer;
+import com.polluxkart.GoogleStandIn;
 import com.polluxkart.IntegrationTest;
 import com.polluxkart.Logs;
 import com.polluxkart.MovableClock;
@@ -45,6 +46,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 /**
  * The whole program, with a clock that a test moves and an inbox that it reads. The tests of identity share
@@ -86,6 +89,15 @@ abstract class IdentityIntegrationTest {
           };
       return page == null ? null : page.split("#")[1];
     }
+  }
+
+  @DynamicPropertySource
+  static void useTheStandInForGoogle(DynamicPropertyRegistry settings) {
+    String google = GoogleStandIn.of("google");
+    settings.add("polluxkart.google.sign-in-page", () -> google + "/authorize");
+    settings.add("polluxkart.google.token-address", () -> google + "/token");
+    settings.add("polluxkart.google.key-address", () -> google + "/jwks");
+    settings.add("polluxkart.google.issuer", () -> google);
   }
 
   @LocalServerPort int port;

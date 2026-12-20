@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { PageFailed } from '@/components/states/PageFailed'
+import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { readableMoment } from '@/lib/dates'
@@ -12,9 +13,13 @@ export const metadata: Metadata = {
 }
 
 export default async function SecurityPage() {
+  let account
   let devices
   try {
-    devices = (await unwrap(serverApi.GET('/api/v1/me/sessions'))).items
+    ;[account, { items: devices }] = await Promise.all([
+      unwrap(serverApi.GET('/api/v1/me')),
+      unwrap(serverApi.GET('/api/v1/me/sessions')),
+    ])
   } catch (error) {
     return <PageFailed error={error} page="/account/security" />
   }
@@ -31,7 +36,18 @@ export default async function SecurityPage() {
           lastUsed: readableMoment(lastUsedAt),
         }))}
       />
-      <ChangePasswordForm />
+      {account.hasPassword ? (
+        <ChangePasswordForm />
+      ) : (
+        <section className="space-y-4">
+          <h2 className="text-lg font-semibold">You sign in with Google</h2>
+          <p>So your account has no password here, and needs none.</p>
+          <p className="text-sm">
+            Do you want one instead?{' '}
+            <TextLink href="/forgot-password">Get a link by email</TextLink>
+          </p>
+        </section>
+      )}
     </main>
   )
 }
