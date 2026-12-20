@@ -15,7 +15,32 @@ const env = {
   SITE_PUBLIC_URL: 'https://polluxkart.com',
 }
 
+const PHONES = {
+  id: '1',
+  version: 0,
+  slug: 'phones',
+  name: 'Phones',
+  parent: null,
+  hsnCode: null,
+  gstRateBps: null,
+}
+const COLOUR = {
+  id: '1',
+  version: 0,
+  key: 'colour',
+  kind: 'CHOICE',
+  label: 'Colour',
+  group: 'Body',
+  unit: null,
+  choices: ['Black'],
+  filterable: true,
+  comparable: true,
+  variant: true,
+}
+
 const ANSWERS: Record<string, object> = {
+  '/api/v1/admin/catalog/categories': { items: [PHONES] },
+  '/api/v1/admin/catalog/categories/1': { category: PHONES, fields: [COLOUR] },
   '/api/v1/me': { email: 'priya@example.com', role: 'ADMIN', hasPassword: true },
   '/api/v1/me/authenticator': { setUp: true },
   '/api/v1/me/addresses': {
@@ -95,6 +120,11 @@ describe('the addresses of the website', () => {
     ['/account/security', 'Security'],
     ['/about', 'About PolluxKart'],
     ['/admin', 'Admin'],
+    ['/admin/categories', 'Categories'],
+    ['/admin/categories/new', 'Add a category'],
+    ['/admin/categories/1', 'Phones'],
+    ['/admin/categories/1/specifications/new', 'Add a specification to Phones'],
+    ['/admin/categories/1/specifications/1', 'Change Colour'],
   ])('%s answers with a page built on the server', async (path, heading) => {
     const answer = await fetch(shop + path)
 
@@ -104,17 +134,21 @@ describe('the addresses of the website', () => {
     expect(html).toMatch(/<html[^>]* lang="en-IN"/)
   })
 
-  it.each(['/nothing-here', '/p/a-phone', '/store', '/product/65a1b2c3', '/account/addresses/2'])(
-    '%s is not found, and says so to search engines too',
-    async (path) => {
-      const answer = await fetch(shop + path)
+  it.each([
+    '/nothing-here',
+    '/p/a-phone',
+    '/store',
+    '/product/65a1b2c3',
+    '/account/addresses/2',
+    '/admin/categories/1/specifications/2',
+  ])('%s is not found, and says so to search engines too', async (path) => {
+    const answer = await fetch(shop + path)
 
-      expect(answer.status).toBe(404)
-      const html = await answer.text()
-      expect(html).toContain('We could not find this page')
-      expect(html).toMatch(/<meta name="robots" content="noindex"/)
-    },
-  )
+    expect(answer.status).toBe(404)
+    const html = await answer.text()
+    expect(html).toContain('We could not find this page')
+    expect(html).toMatch(/<meta name="robots" content="noindex"/)
+  })
 })
 
 describe('a page for everyone', () => {
@@ -175,6 +209,11 @@ describe('what search engines and link previews see', () => {
         '/account/addresses/1',
         '/account/security',
         '/admin',
+        '/admin/categories',
+        '/admin/categories/new',
+        '/admin/categories/1',
+        '/admin/categories/1/specifications/new',
+        '/admin/categories/1/specifications/1',
       ].map(seenAt),
     )
 
@@ -193,6 +232,11 @@ describe('what search engines and link previews see', () => {
       'Change an address | PolluxKart',
       'Security | PolluxKart',
       'Admin | PolluxKart',
+      'Categories | PolluxKart',
+      'Add a category | PolluxKart',
+      'Change a category | PolluxKart',
+      'Add a specification | PolluxKart',
+      'Change a specification | PolluxKart',
     ])
     expect(new Set(pages.map(({ description }) => description)).size).toBe(pages.length)
     for (const { title, description, previewTitle } of pages) {

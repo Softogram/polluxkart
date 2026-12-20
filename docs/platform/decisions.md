@@ -700,6 +700,24 @@ Design: [../design/low-level/issue-99-address-book.md](../design/low-level/issue
 
 Design: [../design/low-level/issue-100-admin-authorization-sweep.md](../design/low-level/issue-100-admin-authorization-sweep.md).
 
+## How the catalog is arranged (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E09-01 (#105).**
+
+- **Nothing is put in by us.** Which categories the shop opens with, and what is known about the products in each, is entered in the admin area. The design has a suggestion for phones.
+- **A category can stand inside another one, and not deeper.** Such as Chargers inside Accessories. Shoppers see categories in alphabetical order.
+- **A web address never changes.** It is made from the first name. Another name later changes only what people read, so links on other websites and in search engines go on working.
+- **A category can be deleted only when nothing belongs to it.** There is no switch to hide one. From E09-03 on, shoppers see only categories with a product on sale.
+- **A category can have an HSN code and a GST rate.** New products begin with them. Both are optional, and a chartered accountant must confirm the values.
+- **No picture and no icon** for a category at launch.
+- **A specification is a text, a number, "yes or no", or one of a list.** This never changes afterwards, because the values of the products would not fit. Only a list can make versions of a product, such as colours, and a text cannot be a filter.
+- **Two admins cannot undo each other by accident.** Whoever saves from a page that is older than the newest change is told so, and nothing is saved. They load the page again and repeat their change.
+- **Another order of the specifications is not in the audit log.** Every other change is. An order is seen at once, says nothing about money, and moving one to the top would make an entry for each place.
+- **Admin pages are built on the server,** like the pages of an account. The plan had named TanStack Query and Table, two libraries that fetch and show data in the browser. They come when a page needs them, such as a large table that changes while somebody looks at it.
+- **`Tidy` joins the shared kernel.** Every form needs the same: spaces at the ends, line breaks and invisible signs go away.
+
+Design: [../design/low-level/issue-105-categories-spec-fields.md](../design/low-level/issue-105-categories-spec-fields.md).
+
 ## When an email bounces or is called spam (2026-12-20)
 
 **Status: Delegated choice, 2026-12-20, while building E08-02 (#102).**

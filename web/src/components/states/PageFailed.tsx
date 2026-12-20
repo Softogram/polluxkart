@@ -13,7 +13,10 @@ export function PageFailed({ error, page }: { error: unknown; page: string }) {
   if (!(error instanceof ApiError)) throw error
   if (error.code === 'unauthenticated') redirect(signInAddress(page))
   if (error.code === 'totp_required') redirect(codeAddress(page))
-  if (error.code === 'not_found') notFound()
+  // What is not for this visitor does not exist for them. And a page sends nothing but what stands in
+  // its address, so when that is not valid, the address is wrong.
+  if (error.status === 404 || error.code === 'forbidden' || error.code === 'validation_failed')
+    notFound()
 
   // Nobody else writes it down, because the page itself does not fail.
   if (error.status === 0 || error.status >= 500) console.error(error)

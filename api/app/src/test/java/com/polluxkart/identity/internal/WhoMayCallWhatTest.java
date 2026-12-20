@@ -19,10 +19,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.context.annotation.Import;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 /**
@@ -30,7 +26,6 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * new one fails here until somebody says who may call it. In the first version of the shop, everybody with
  * an account could change products and orders, because nobody had to say it.
  */
-@Import(WhoMayCallWhatTest.AdminArea.class)
 class WhoMayCallWhatTest extends IdentityIntegrationTest {
 
   private static final String ADMIN_AREA = "/api/v1/admin/";
@@ -39,6 +34,7 @@ class WhoMayCallWhatTest extends IdentityIntegrationTest {
       Set.of(
           "GET /api/v1/health",
           "GET /api/v1/csrf",
+          "GET /api/v1/categories",
           "GET /api/v1/auth/google/start",
           "GET /api/v1/auth/google/callback",
           "POST /api/v1/auth/register",
@@ -129,24 +125,24 @@ class WhoMayCallWhatTest extends IdentityIntegrationTest {
     assertThat(wrong).isEmpty();
     // Otherwise a mistake in this test could hide that it tries nothing.
     assertThat(forAdmins).as("addresses for admins").isPositive();
-    assertThat(addresses()).contains("GET " + ADMIN_AREA + "test/{id}");
+    assertThat(addresses()).contains("GET " + ADMIN_AREA + "catalog/categories/{id}");
   }
 
   /** The rule and the router must read an address in the same way. */
   @ParameterizedTest
   @ValueSource(
       strings = {
-        "/api/v1/admin/test/1/",
-        "/api/v1/ADMIN/test/1",
-        "/API/v1/admin/test/1",
-        "/api/v1/%61dmin/test/1",
-        "/api/v1/admin%2Ftest/1",
-        "/api/v1//admin/test/1",
-        "/api/v1/me/../admin/test/1",
-        "/api/v1/me/%2e%2e/admin/test/1",
-        "/api/v1/admin;x=1/test/1",
-        "/api/v1/admin/test/1.json",
-        "/api/v1/admin/test/1%00"
+        "/api/v1/admin/catalog/categories/",
+        "/api/v1/ADMIN/catalog/categories",
+        "/API/v1/admin/catalog/categories",
+        "/api/v1/%61dmin/catalog/categories",
+        "/api/v1/admin%2Fcatalog/categories",
+        "/api/v1//admin/catalog/categories",
+        "/api/v1/me/../admin/catalog/categories",
+        "/api/v1/me/%2e%2e/admin/catalog/categories",
+        "/api/v1/admin;x=1/catalog/categories",
+        "/api/v1/admin/catalog/categories.json",
+        "/api/v1/admin/catalog/categories%00"
       })
   void anotherSpellingOpensNothing(String path) {
     for (Visitor visitor : EnumSet.complementOf(EnumSet.of(ADMIN))) {
@@ -211,16 +207,5 @@ class WhoMayCallWhatTest extends IdentityIntegrationTest {
       case ADMIN_WITHOUT_CODE -> browser().with(sessions.start(admin, null, false).value());
       case ADMIN -> browser().with(sessions.start(admin, null, true).value());
     };
-  }
-
-  /** Until the shop has real ones. */
-  @RestController
-  static class AdminArea {
-
-    @GetMapping(ADMIN_AREA + "test/{id}")
-    void read() {}
-
-    @DeleteMapping(ADMIN_AREA + "test/{id}")
-    void delete() {}
   }
 }

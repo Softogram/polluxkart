@@ -176,7 +176,7 @@ Its answers have the types of the real API: a missing or invented field fails `p
 - They run against the stack in `infra/compose/`: Caddy, api, web, PostgreSQL, Mailpit (a fake inbox) and a stand-in for Google today. An S3 mock and a Razorpay stub join it with their features.
 - `infra/compose/test_stack.py` tests the stack itself: closed addresses, passwords, and what a visitor may claim. A new rule of the front door gets its test there.
 - Every test runs as an Android phone and a laptop in Chromium, and as an iPhone in WebKit, the engine of Safari. `web/playwright.config.ts` says so, and no test has to.
-- **Import `test` from `web/e2e/shop.ts`, never from Playwright.** It looks at the page when the test ends: axe, targets below 44 pixels, a page that is too wide, and every error in the browser, also what the Content Security Policy stopped.
+- **Import `test` from `web/e2e/shop.ts`, never from Playwright.** It looks at the page when the test ends: axe, targets below 44 pixels (of a box to tick, the label counts), a page that is too wide, and every error in the browser, also what the Content Security Policy stopped.
   It sees the last page only. A test that goes through several calls `look()` on each of them.
   It waits until the page has loaded and its transitions have ended, so a test needs no wait of its own before it.
 - An error that belongs to the test, such as the 404 of a missing page, is named with `test.use({ expectedErrors: [...] })`.

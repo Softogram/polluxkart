@@ -35,13 +35,13 @@ Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 
 | Table | Key columns and constraints |
 |---|---|
-| `categories` | `parent_id` (within schema), `slug UNIQUE`, `name`, `default_hsn_code`, `default_gst_rate_bps` |
-| `spec_attributes` | `category_id`, `key`, `label`, `data_type CHECK IN ('TEXT','NUMBER','BOOLEAN','ENUM')`, `unit`, `group_name`, `filterable`, `comparable`, `is_variant_axis`, `allowed_values`, `UNIQUE (category_id, key)` |
+| `categories` | **Built (#105).** `parent_id` (within schema, and the parent has none itself), `slug UNIQUE` (never changes), `name`, `hsn_code` and `gst_rate_bps` (what a new product begins with), `version` |
+| `spec_fields` | **Built (#105).** `category_id`, `key` (never changes), `label`, `kind CHECK IN ('TEXT','NUMBER','YES_NO','CHOICE')` (never changes), `unit` (only for a number), `group_name`, `choices` (only for a choice, in order), `filterable` (not for a text), `comparable`, `is_variant` (only for a choice), `position`, `version`, `UNIQUE (category_id, key)` |
 | `brands` | `slug UNIQUE`, `name` |
 | `products` | `slug UNIQUE`, `brand_id`, `category_id`, `name`, `model_number`, `description_md`, `hsn_code CHECK (hsn_code ~ '^[0-9]{4,8}$')`, `gst_rate_bps CHECK (gst_rate_bps BETWEEN 0 AND 4000)`, `warranty_months`, `country_of_origin NOT NULL`, `manufacturer_or_importer NOT NULL`, `status CHECK IN ('DRAFT','PUBLISHED','ARCHIVED')`, generated `search tsvector`, `version` |
 | `skus` | `product_id`, `sku_code UNIQUE`, `mrp_paise`, `price_paise`, `CHECK (price_paise > 0 AND price_paise <= mrp_paise)`, `weight_grams`, `is_active` |
-| `sku_option_values` | `sku_id`, `attribute_id`, `value`, one value per axis per SKU |
-| `product_specs` | `product_id`, `attribute_id`, `value_text`, `value_number`, `value_bool` |
+| `sku_option_values` | `sku_id`, `field_id`, `value`, one value per axis per SKU |
+| `product_specs` | `product_id`, `field_id`, `value_text`, `value_number`, `value_bool` |
 | `product_images` | `product_id`, `sku_id` (nullable, for colour-specific images), `media_asset_id` (id from media), `alt_text NOT NULL`, `position` |
 
 GST rates are stored per product rather than as a fixed list of slabs, because the slabs were rationalized in 2025 and can change again.

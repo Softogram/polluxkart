@@ -38,7 +38,7 @@ The test also tries other spellings of an address, such as `/api/v1/%61dmin/`. T
 
 | Situation | What happens |
 |---|---|
-| The test finds no address for admins | It fails, because it would prove nothing. Until the shop has real ones, it brings two of its own |
+| The test finds no address for admins | It fails, because it would prove nothing. Until #105 brought real ones, the test had two of its own |
 | A controller names no method (`@RequestMapping` alone) | It fails. Such an address would answer every method |
 | An address with `%2F` or `%00` in it | Tomcat, the web server inside our program, refuses it with 400 and a short page of its own, before our program sees it. The page names neither Tomcat nor a version |
 | The webhooks of Razorpay (E13) | They go into the list "for everybody". Their signature is their guard |

@@ -42,8 +42,13 @@ it('sends an admin who has not entered the code to the page for it, and back', (
   expect(() => show('totp_required', 403)).toThrow('goes to /login/code?next=%2Faccount')
 })
 
-it('says "not found" for something that does not exist', () => {
-  expect(() => show('not_found', 404)).toThrow('is not found')
+it.each([
+  ['not_found', 404],
+  ['category_not_found', 404],
+  ['forbidden', 403],
+  ['validation_failed', 400],
+] as const)('says "not found" for what does not exist, or not for them (%s)', (code, status) => {
+  expect(() => show(code, status)).toThrow('is not found')
 })
 
 // Next.js throws to steer how a page is built. A page that catches everything must give that back.
@@ -57,6 +62,6 @@ it('leaves a trace in the log when it is our fault, and only then', () => {
   const error = show('internal_error', 500)
   expect(console.error).toHaveBeenCalledExactlyOnceWith(error)
 
-  show('forbidden', 403)
+  show('rate_limited', 429)
   expect(console.error).toHaveBeenCalledOnce()
 })

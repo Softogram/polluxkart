@@ -70,7 +70,7 @@ Both are written up in [the E03-01 design](../design/low-level/issue-55-backend-
 | Runtime | Node.js 26 LTS, fetched by pnpm | The newest long-term version, with security fixes about a year longer than 24. |
 | Styling | Tailwind CSS v4 | Carries the existing theme tokens unchanged. |
 | Components | Our own, on the browser's own form fields and dialog. shadcn/ui on Radix only where the browser has nothing that fits | Phones show the lists their owners know, and shoppers download less. |
-| Data and forms | openapi-fetch, and for forms the browser's own checks with a small helper of ours (#91). TanStack Query and Table (admin) | A typed client generated from the API, and forms that show server errors on the right field. Shoppers download no library for it. |
+| Data and forms | openapi-fetch, and for forms the browser's own checks with a small helper of ours (#91). TanStack Query and Table only for an admin page that needs them, and none does yet (#105) | A typed client generated from the API, and forms that show server errors on the right field. Shoppers download no library for it. |
 | Tests | Vitest, Testing Library, Playwright, axe, Lighthouse | Unit, component, end-to-end, accessibility and performance checks. |
 
 ## Infrastructure and vendors

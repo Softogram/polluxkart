@@ -32,7 +32,7 @@ java -jar app/target/app-*.jar forget-authenticator priya@example.com   # let an
 It answers on http://localhost:8080.
 `set -a` hands every setting in `.env` to the program as an environment variable (a named value a program receives when it starts).
 
-So far the only open addresses are `/api/v1/health`, `/api/v1/csrf`, and those under `/api/v1/auth/` with which somebody gets an account, signs in and out, with Google too, or gets a new password. Every other one answers 401, "sign in first".
+So far the only open addresses are `/api/v1/health`, `/api/v1/csrf`, `/api/v1/categories`, and those under `/api/v1/auth/` with which somebody gets an account, signs in and out, with Google too, or gets a new password. Every other one answers 401, "sign in first".
 
 ## Settings
 

@@ -22,5 +22,13 @@ public enum AuditedAction {
   /** Their role changed, and from now on they may use the admin area. */
   USER_MADE_ADMIN,
   /** Too many wrong passwords. Without a subject, the address has no account. */
-  USER_SIGN_IN_BLOCKED
+  USER_SIGN_IN_BLOCKED,
+  CATEGORY_ADDED,
+  CATEGORY_CHANGED,
+  /** With all its specifications, which have no entries of their own. */
+  CATEGORY_DELETED,
+  SPEC_FIELD_ADDED,
+  /** Another order is not written down. */
+  SPEC_FIELD_CHANGED,
+  SPEC_FIELD_DELETED
 }

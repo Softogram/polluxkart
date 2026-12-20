@@ -7,9 +7,14 @@ import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -111,6 +116,29 @@ public final class Browser {
   /** The id that leads to the log lines of the last request. */
   public String idOfLastAnswer() {
     return idOfLastAnswer;
+  }
+
+  /** Two calls at the same moment, to see that they do not get in each other's way. */
+  public static List<Answer> atOnce(Supplier<Answer> one, Supplier<Answer> other)
+      throws Exception {
+    var start = new CyclicBarrier(2);
+    var answers = new ArrayList<Answer>();
+    try (var two = Executors.newFixedThreadPool(2)) {
+      List<Future<Answer>> running =
+          List.of(one, other).stream()
+              .map(
+                  call ->
+                      two.submit(
+                          () -> {
+                            start.await();
+                            return call.get();
+                          }))
+              .toList();
+      for (Future<Answer> answer : running) {
+        answers.add(answer.get());
+      }
+    }
+    return answers;
   }
 
   private HttpRequest.Builder request(String path) {

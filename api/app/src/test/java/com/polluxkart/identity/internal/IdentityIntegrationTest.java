@@ -23,13 +23,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.CyclicBarrier;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReentrantLock;
-import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -178,27 +174,6 @@ abstract class IdentityIntegrationTest {
 
   static boolean isSignedIn(Browser browser) {
     return browser.get("/api/v1/me").status() == 200;
-  }
-
-  static List<Answer> atOnce(Supplier<Answer> one, Supplier<Answer> other) throws Exception {
-    var start = new CyclicBarrier(2);
-    var answers = new ArrayList<Answer>();
-    try (var two = Executors.newFixedThreadPool(2)) {
-      List<Future<Answer>> running =
-          List.of(one, other).stream()
-              .map(
-                  call ->
-                      two.submit(
-                          () -> {
-                            start.await();
-                            return call.get();
-                          }))
-              .toList();
-      for (Future<Answer> answer : running) {
-        answers.add(answer.get());
-      }
-    }
-    return answers;
   }
 
   @TestConfiguration(proxyBeanMethods = false)
