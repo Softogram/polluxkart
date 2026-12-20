@@ -14,6 +14,7 @@ import os
 import socket
 import ssl
 import subprocess
+import sys
 import unittest
 import urllib.error
 import urllib.request
@@ -131,6 +132,33 @@ class StackTest(unittest.TestCase):
         names = self.inside("api", "printenv").stdout
         self.assertIn("POLLUXKART_DATABASE_APP_PASSWORD", names)
         self.assertNotIn("MIGRATOR", names)
+
+    def test_somebody_becomes_an_admin_with_a_command(self) -> None:
+        address = "made.up.for.this.test@example.com"
+
+        def sql(query: str) -> str:
+            return self.inside(
+                "db", "psql", "--username", "postgres", "--dbname", "polluxkart", "--tuples-only",
+                "--no-align", "--quiet", "--command", query,
+            ).stdout.strip()
+
+        def make_admin() -> subprocess.CompletedProcess:
+            return subprocess.run(
+                [sys.executable, str(COMPOSE_FILE.with_name("commands.py")), "admin", address],
+                env=self.environment, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+            )
+
+        refused = make_admin()
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("No account has this address.", refused.stderr)
+
+        sql("INSERT INTO identity.users (email, created_at) VALUES ('%s', now())" % address)
+        done = make_admin()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("Done.", done.stdout)
+        self.assertEqual(
+            sql("SELECT role FROM identity.users WHERE email = '%s'" % address), "ADMIN"
+        )
 
     def test_our_programs_are_not_the_administrator_of_their_container(self) -> None:
         for service in ("api", "web"):

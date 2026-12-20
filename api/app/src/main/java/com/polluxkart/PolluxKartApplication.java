@@ -24,7 +24,10 @@ public class PolluxKartApplication {
     return Clock.systemUTC();
   }
 
-  /** With no command it opens the shop. With {@code migrate} it updates the database and stops. */
+  /**
+   * With no command it opens the shop. {@code migrate} updates the database and stops, and
+   * {@code make-admin} with an email address makes somebody an admin and stops.
+   */
   public static void main(String[] args) {
     // Set here and not in a start script, so no way of starting the program can forget it.
     TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
@@ -37,9 +40,14 @@ public class PolluxKartApplication {
           .web(WebApplicationType.NONE)
           .run(args)
           .close();
+    } else if (command.getFirst().equals("make-admin") && command.size() == 2) {
+      MakeAdminCommand.run(command.get(1), args);
     } else {
+      // Not the rest, which may be somebody's address.
       throw new IllegalArgumentException(
-          "unknown command " + command + ", the only one is migrate");
+          "unknown command "
+              + command.getFirst()
+              + ". There are migrate, and make-admin with one email address");
     }
   }
 }

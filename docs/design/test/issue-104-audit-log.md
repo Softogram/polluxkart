@@ -45,5 +45,5 @@ Seventeen mistakes were put into the code, one at a time. Sixteen made at least 
 One was not noticed at first: only one blocked address an hour was written down, for all addresses together. T2.8 checks that now.
 
 T1.8 comes from the first full run. Some entries never arrived there, although the same tests passed alone.
-Spring had paused the program between two classes of tests, and `ListenerShutdown` (#68) had closed the listeners for good. It takes no part in a pause now.
+Spring had paused the program between two classes of tests, and `ListenerShutdown` (#68) had closed the listeners for good. It only waits for them now, and closes nothing.
 The shop itself is never paused, so this only ever concerned tests.

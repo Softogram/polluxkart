@@ -2,6 +2,7 @@ package com.polluxkart.identity.internal;
 
 import com.polluxkart.audit.api.Actor;
 import com.polluxkart.audit.api.AuditEntry;
+import com.polluxkart.audit.api.AuditEntry.Change;
 import com.polluxkart.audit.api.AuditedAction;
 import com.polluxkart.identity.api.Role;
 import com.polluxkart.identity.internal.persistence.Users;
@@ -35,8 +36,13 @@ class AuditTrail {
     write(Actor.stranger(), action, to);
   }
 
-  private void write(Actor actor, AuditedAction action, @Nullable UserId to) {
+  void operatorDid(AuditedAction action, UserId to, Change... changes) {
+    write(Actor.operator(), action, to, changes);
+  }
+
+  private void write(
+      Actor actor, AuditedAction action, @Nullable UserId to, Change... changes) {
     String subject = to == null ? null : to.value().toString();
-    events.publishEvent(AuditEntry.now(clock, actor, action, subject));
+    events.publishEvent(AuditEntry.now(clock, actor, action, subject, changes));
   }
 }

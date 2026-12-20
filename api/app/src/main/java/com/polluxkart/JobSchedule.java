@@ -4,15 +4,20 @@ import com.polluxkart.shared.Job;
 import java.time.Duration;
 import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.SchedulingConfigurer;
 import org.springframework.scheduling.config.FixedRateTask;
 import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 
-/** Starts every job again and again, and is switched off in tests only. */
+/**
+ * Starts every job again and again, in the shop that is open and not in a command next to it. The setting
+ * switches it off in tests only.
+ */
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
+@ConditionalOnWebApplication
 @ConditionalOnBooleanProperty(name = "polluxkart.jobs.scheduled", matchIfMissing = true)
 class JobSchedule implements SchedulingConfigurer {
 

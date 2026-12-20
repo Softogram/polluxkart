@@ -66,6 +66,7 @@ Run once per machine, and after installing a tool.
 Run before every pull request.
 - `make up`: start the whole shop in containers and print its address.
 `make down` stops it, and `make db-reset` gives it an empty database.
+- `make admin EMAIL=...`: make an admin of somebody who has an account in that local shop.
 - `make gen-api`: write the API's description and the website's types again, after a change in `api/`.
 - `make ci-api`, `make ci-web`, `make ci-e2e`: only the checks of the backend, of the website, or of the whole shop in containers.
 `make ci` runs them all.

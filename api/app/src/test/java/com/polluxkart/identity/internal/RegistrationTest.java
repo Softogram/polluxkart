@@ -43,6 +43,16 @@ class RegistrationTest extends IdentityIntegrationTest {
         .satisfies(line -> assertThat(line.path("userId").asString()).isEqualTo(id.toString()));
   }
 
+  @Test
+  void nobodyRegistersAsAnAdmin() {
+    var form = Map.of("email", PRIYA, "password", PASSWORD, "role", "ADMIN");
+    assertThat(browser().post("/api/v1/auth/register", form).status()).isEqualTo(204);
+    confirm(onlySecret(), PASSWORD);
+
+    assertThat(database.queryForObject("SELECT role FROM identity.users", String.class))
+        .isEqualTo("CUSTOMER");
+  }
+
   /** They have just entered their password, and need not do it once more. */
   @Test
   void whoConfirmsIsSignedInToo() {

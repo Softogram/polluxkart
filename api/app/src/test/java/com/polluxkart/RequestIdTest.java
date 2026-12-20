@@ -45,7 +45,7 @@ class RequestIdTest {
   private static final Logger LOG = LoggerFactory.getLogger(RequestIdTest.class);
 
   @LocalServerPort private int port;
-  @Autowired private TaskDecorator decorator;
+  @Autowired private TaskDecorator keepLogFields;
 
   @AfterEach
   void leaveNothingBehind() {
@@ -155,7 +155,7 @@ class RequestIdTest {
   void theOtherThreadGetsBackWhatItHadBefore() {
     MDC.put("requestId", "reference-3");
     var seen = new AtomicReference<String>();
-    Runnable work = decorator.decorate(() -> seen.set(MDC.get("requestId")));
+    Runnable work = keepLogFields.decorate(() -> seen.set(MDC.get("requestId")));
 
     MDC.put("requestId", "reference-4");
     work.run();

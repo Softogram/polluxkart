@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: registration (#91) and signing in and out (#92), the list of devices (#93), password reset (#94), changing the password (#95) and signing in with Google (#96) are BUILT (2026-12-20). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
+**Status: registration (#91) and signing in and out (#92), the list of devices (#93), password reset (#94), changing the password (#95), signing in with Google (#96) and the first admin (#98) are BUILT (2026-12-20). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
 
 ## Owns
 
@@ -24,12 +24,14 @@ Schema: `identity`.
 - An account that exists is linked to Google only if Google handles the emails of its address. Otherwise its password is asked. Why: [the design of #96](../../design/low-level/issue-96-google-sign-in.md).
 - When Google cannot be reached, only this way is closed. Email and password work.
 - Every admin must enrol an authenticator app and enter its code at sign-in.
-- The first admin is created only by a one-off command on the server, recorded in audit.
+- Somebody with an account becomes an admin only by a command on the server, recorded in audit. Later also by another admin (E16-05).
 - Phone sign-in is reserved in the data model for after DLT registration.
 
 ## Interface
 
 `IdentityApi.whoIs(session)`: the user and role behind a session, or nobody.
+
+`AdminsApi.makeAdmin(email)`: only for the command on the server.
 
 Planned: get a user's contact details and default address as a snapshot; record consent.
 
@@ -45,7 +47,7 @@ Publishes `UserRegistered` when an account begins, with a confirmed address, and
 
 ## Audit log
 
-A changed or reset password, an account linked to Google, devices signed out, and a sign-in that was blocked because of too many tries.
+A changed or reset password, an account linked to Google, devices signed out, a new admin, and a sign-in that was blocked because of too many tries.
 
 ## Refuses
 

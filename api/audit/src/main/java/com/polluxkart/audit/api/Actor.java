@@ -37,6 +37,10 @@ public record Actor(Kind kind, @Nullable UserId user) {
     return new Actor(Kind.CUSTOMER, user);
   }
 
+  public static Actor operator() {
+    return new Actor(Kind.OPERATOR, null);
+  }
+
   public static Actor stranger() {
     return new Actor(Kind.STRANGER, null);
   }

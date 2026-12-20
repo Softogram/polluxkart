@@ -46,6 +46,7 @@ At most 50 events are tried again each minute, because listeners share the datab
 Spring closes the database before it waits for listeners.
 A test showed the result: the listener finished its work, could not save it, and the event had to wait for a later try.
 `ListenerShutdown` therefore waits for them first, for up to 20 seconds, after the web server has answered its last requests.
+It counts a listener from the moment it has work, also when its thread has not started yet. Spring itself forgets those, and a command that stops right after its change would lose them until a later try (found in #98).
 
 ### Lasting ids
 

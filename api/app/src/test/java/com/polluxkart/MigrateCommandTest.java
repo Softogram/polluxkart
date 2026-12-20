@@ -50,6 +50,6 @@ class MigrateCommandTest {
   void refusesACommandItDoesNotKnow() {
     assertThatThrownBy(() -> PolluxKartApplication.main(new String[] {"migrte"}))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("unknown command [migrte], the only one is migrate");
+        .hasMessageStartingWith("unknown command migrte.");
   }
 }

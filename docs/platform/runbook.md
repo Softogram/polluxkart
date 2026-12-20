@@ -120,6 +120,23 @@ make rulesets-check
 
 That turns CodeQL default setup off. It must be off before the `codeql` workflow can upload results, because GitHub refuses results from advanced setup while default setup is on.
 
+## Make somebody an admin
+
+The person creates an account on the website first, and confirms their address with the link in our email.
+Then, on the server, opened with AWS Systems Manager Session Manager (a terminal in the browser that needs no open port), in the folder of the shop's compose file:
+
+```
+docker compose run --rm --no-deps api make-admin their@address
+```
+
+- Check the address before you press Enter. Whoever has that account gets the admin area.
+- "Done" means that they are signed out everywhere, and an admin when they sign in again.
+- "No account has this address" means that they have not created one yet, or that the address is misspelled.
+- It works again later, for another admin. Have at least two, so that one can help the other.
+- On your own computer, it is `make admin EMAIL=their@address`.
+
+The addresses of the admins never go into this repository.
+
 ## When something breaks (to be completed as systems ship)
 
 Each entry will say how to notice it, how to confirm it, and what to do.

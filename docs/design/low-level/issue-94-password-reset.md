@@ -73,7 +73,7 @@ With 10 tries in 15 minutes, that is less than one chance in a thousand. The own
 
 - **#95 (changing the password while signed in):** publishes `PasswordChanged` too, and the email follows by itself.
 - **#96 (Google):** somebody with a Google account only can get a password this way. Nothing here needs to change.
-- **#97 (admins):** the first admin gets their password with this link.
+- ~~**#97 (admins):** the first admin gets their password with this link.~~ They create their account as every shopper does (#98).
 - **#103 (email templates):** the layout of the two new emails.
 - **#104 (audit log):** a record for `PasswordChanged`.
 
