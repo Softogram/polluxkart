@@ -1,0 +1,4 @@
+# What the image does not need.
+**/target/
+**/.env*
+**/*.md

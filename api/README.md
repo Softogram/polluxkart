@@ -12,8 +12,10 @@ The Maven wrapper (`mvnw`) downloads the right Maven by itself.
 ./mvnw -B verify                     # build every module and run every test
 ```
 
-To start the program, copy the example settings once, from the repository root: `cp .env.example .env`.
-You also need a PostgreSQL 18 with the two roles in it, see [ops/database](../ops/database/README.md).
+To see the whole shop, start it in containers as in [infra/compose](../infra/compose/README.md).
+
+To work on the API, start those containers with `POLLUXKART_API_AT=host.docker.internal:8080`, and then the program by hand.
+Copy the example settings once, from the repository root: `cp .env.example .env`.
 Then, in `api/`:
 
 ```

@@ -1,0 +1,6 @@
+# What the image does not need, or must build for itself.
+node_modules/
+.next/
+next-env.d.ts
+.env*
+*.md

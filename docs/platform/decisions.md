@@ -446,6 +446,18 @@ Design: [../design/low-level/issue-75-website-tests.md](../design/low-level/issu
 
 Design: [../design/low-level/issue-76-frontend-checks-and-bundle-budget.md](../design/low-level/issue-76-frontend-checks-and-bundle-budget.md).
 
+## The whole shop on one computer (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E05-01 (#77).**
+
+- **Supported computers:** macOS and Linux, and Windows inside WSL (the Linux that Windows brings along). One set of commands works on all three.
+- **The local database starts empty.** Sample products come with the admin screens for them (E09-03), and are entered through the API like real ones. So the shop itself never gets a command that fills in made-up data. The first version had one that anybody could call.
+- **The images for our own computers and for the servers are the same.**
+- **Docker images are named by their main version only,** such as `postgres:18`. Each build takes the newest repaired one.
+
+This builds on "Frontend and API on one origin behind Caddy" (Proposed, 2026-09-13).
+Design: [../design/low-level/issue-77-docker-compose-local-stack.md](../design/low-level/issue-77-docker-compose-local-stack.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

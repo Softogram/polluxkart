@@ -170,7 +170,8 @@ Its answers have the types of the real API: a missing or invented field fails `p
 
 ## End-to-end tests (Playwright)
 
-- They run against the docker compose stack from `make up`: Caddy, api, web, PostgreSQL, Mailpit (a fake inbox), an S3 mock, a Razorpay stub and a mock Google sign-in server.
+- They run against the stack in `infra/compose/`: Caddy, api, web and PostgreSQL today. Mailpit (a fake inbox), an S3 mock, a Razorpay stub and a mock Google sign-in server join it with their features.
+- `infra/compose/test_stack.py` tests the stack itself: closed addresses, passwords, and what a visitor may claim. A new rule of the front door gets its test there.
 - Every journey runs at a mobile size and a desktop size.
 - **`retries: 0`, because a flaky test is a bug in the test or the app.**
   Find the cause and fix it; never add retries, `waitForTimeout` or a longer timeout to hide it.
@@ -178,7 +179,7 @@ Its answers have the types of the real API: a missing or invented field fails `p
 - **axe, an automated accessibility checker, runs on every page visited with zero violations of impact serious or critical.**
 - Required journeys: cash on delivery checkout, stubbed Razorpay payment, keyboard-only checkout, guest cart merge on login, admin ships an order, invoice download, password reset read from Mailpit, Google sign-in through the mock.
 - Each test creates its own user and data through the app, and nothing depends on data another test left behind.
-- Each worktree uses its own `COMPOSE_PROJECT_NAME`, so two agents' stacks never share containers or databases.
+- Each worktree uses its own `COMPOSE_PROJECT_NAME`, `POLLUXKART_PORT` and `POLLUXKART_DB_PORT`, so two agents' stacks never share containers or databases.
 
 ### Lighthouse CI budgets (mobile)
 

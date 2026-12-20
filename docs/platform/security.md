@@ -109,7 +109,7 @@ Database errors are cut short for the same reason, because PostgreSQL explains a
 ## Dependencies and scanning
 
 - Dependabot, GitHub's dependency update bot, opens one grouped pull request per ecosystem per week (owner decision, 2026-09-14).
-GitHub Actions is configured today; Maven, pnpm and Docker entries arrive with the folders that need them, using the template in [tools/checks/README.md](../../tools/checks/README.md).
+It covers GitHub Actions, Maven and pnpm. Docker images need no entry, because their names hold only the main version and each build takes the newest repaired one.
 - Major version updates are skipped for Maven, pnpm and Docker and go through a planned ticket instead. GitHub Actions majors are still proposed.
 - Dependabot security updates are on, so a published vulnerability gets its own pull request straight away. The major-version rule does not hold those back.
 - **A Dependabot pull request is merged once every required check is green** (owner decision, 2026-09-23, superseding the 2026-09-14 rule that only the owner merged).

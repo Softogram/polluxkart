@@ -42,7 +42,8 @@ Only commands that exist are listed there, and a `make <target>` in `CLAUDE.md` 
 ## Adding a Dependabot entry when a new folder arrives
 
 `.github/dependabot.yml` lists only GitHub Actions today, because Dependabot reports a configuration error for an ecosystem whose folder holds no dependency files.
-The ticket that creates `api/`, `web/` or a Dockerfile adds its entry in the same pull request, copied from here:
+The Docker images need no entry: they are named by their main version only, so each build takes the newest repaired one (#77).
+The ticket that creates a folder with other dependencies adds its entry in the same pull request, copied from here:
 
 ```yaml
   - package-ecosystem: maven          # or npm for pnpm, or docker

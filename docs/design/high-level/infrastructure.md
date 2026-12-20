@@ -9,7 +9,7 @@ Account ids, resource ids and live DNS records are deliberately absent; they bel
 
 | Environment | Address | Deploys from | Purpose |
 |---|---|---|---|
-| Local | `localhost` through Docker Compose | your working tree | Development and `make ci`, with stubs for every vendor |
+| Local | `http://localhost:8000` through Docker Compose, see [infra/compose](../../../infra/compose/README.md) | your working tree | Development and `make ci`, with stubs for every vendor |
 | Staging | `staging.polluxkart.com`, behind basic auth except webhooks, not indexed | every merge into `development` | A real domain for email, Google sign-in and Razorpay test webhooks; nightly end-to-end runs |
 | Production | `polluxkart.com` | merges into `main`, after manual approval | The store |
 

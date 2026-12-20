@@ -1,0 +1,18 @@
+# The door of the shop: one address for the website and the API.
+# Caddy tells both who is calling, and by itself replaces what a visitor claims about that (X-Forwarded-For).
+{
+	admin off
+}
+
+:80 {
+	# For our own servers only, which do not come through this door.
+	handle /internal* {
+		respond 404
+	}
+	handle /api/* {
+		reverse_proxy {$API_AT}
+	}
+	handle {
+		reverse_proxy {$WEB_AT}
+	}
+}
