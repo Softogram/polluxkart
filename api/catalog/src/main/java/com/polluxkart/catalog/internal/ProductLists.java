@@ -5,6 +5,7 @@ import com.polluxkart.catalog.internal.persistence.Brands;
 import com.polluxkart.catalog.internal.persistence.Categories;
 import com.polluxkart.catalog.internal.persistence.Offers;
 import com.polluxkart.catalog.internal.persistence.Offers.Scope;
+import com.polluxkart.catalog.internal.persistence.SearchedProducts;
 import com.polluxkart.catalog.internal.persistence.SpecFields;
 import com.polluxkart.media.api.MediaApi;
 import com.polluxkart.media.api.Picture;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -28,14 +30,21 @@ public class ProductLists {
   private final Categories categories;
   private final Brands brands;
   private final SpecFields fields;
+  private final SearchedProducts searched;
   private final MediaApi media;
 
   ProductLists(
-      Offers offers, Categories categories, Brands brands, SpecFields fields, MediaApi media) {
+      Offers offers,
+      Categories categories,
+      Brands brands,
+      SpecFields fields,
+      SearchedProducts searched,
+      MediaApi media) {
     this.offers = offers;
     this.categories = categories;
     this.brands = brands;
     this.fields = fields;
+    this.searched = searched;
     this.media = media;
   }
 
@@ -56,13 +65,17 @@ public class ProductLists {
   /** A specification, and the choices that it offers. */
   public record Spec(SpecField field, List<Option> options) {}
 
+  /** @param correctedTo what was looked for instead, because nothing fits what somebody typed */
+  public record Searched(@Nullable String correctedTo, Found found) {}
+
   /**
    * Also the products of the categories inside it. They have specifications of their own, so only those of
    * the category itself are offered.
    *
    * @param page counts from 1
    */
-  public Found ofCategory(String slug, Filters filters, ListOrder order, int page, int size) {
+  public Found ofCategory(
+      String slug, Filters filters, @Nullable ListOrder order, int page, int size) {
     UUID category =
         categories
             .findShown(slug)
@@ -71,11 +84,12 @@ public class ProductLists {
                     new ServiceException(
                         CatalogErrorCode.CATEGORY_NOT_FOUND, "nothing is on sale in " + slug))
             .id();
-    return find(Scope.CATEGORY, category, fields.of(category), filters, order, page, size);
+    return find(Scope.ofCategory(category), fields.of(category), filters, order, page, size);
   }
 
   /** @param page counts from 1 */
-  public Found ofBrand(String slug, Filters filters, ListOrder order, int page, int size) {
+  public Found ofBrand(
+      String slug, Filters filters, @Nullable ListOrder order, int page, int size) {
     UUID brand =
         brands
             .findShown(slug)
@@ -84,22 +98,40 @@ public class ProductLists {
                     new ServiceException(
                         CatalogErrorCode.BRAND_NOT_FOUND, "nothing is on sale of " + slug))
             .id();
-    return find(Scope.BRAND, brand, List.of(), filters, order, page, size);
+    return find(Scope.ofBrand(brand), List.of(), filters, order, page, size);
+  }
+
+  /**
+   * Looks for something similar only when nothing fits. Whoever types "nord" gets no "cord".
+   *
+   * @param order null for the best match first
+   * @param page counts from 1
+   */
+  public Searched search(
+      String typed, Filters filters, @Nullable ListOrder order, int page, int size) {
+    List<UUID> products = searched.find(SearchText.of(typed));
+    String correctedTo = null;
+    if (products.isEmpty()) {
+      String meant = Spelling.correct(typed, searched.knownWords());
+      products = searched.find(SearchText.of(meant));
+      correctedTo = products.isEmpty() ? null : meant;
+    }
+    return new Searched(
+        correctedTo, find(Scope.ofSearch(products), List.of(), filters, order, page, size));
   }
 
   private Found find(
       Scope scope,
-      UUID id,
       List<SpecField> fields,
       Filters filters,
-      ListOrder order,
+      @Nullable ListOrder order,
       int page,
       int size) {
-    ListSummary summary = offers.summary(scope, id, filters);
+    ListSummary summary = offers.summary(scope, filters);
     List<ProductCard> cards =
-        offers.page(scope, id, filters, order, size, (page - 1L) * size);
+        offers.page(scope, filters, order, size, (page - 1L) * size);
     Map<String, List<Option>> options =
-        offers.options(scope, id, filters).stream()
+        offers.options(scope, filters).stream()
             // What was chosen stays, so that a shopper can take it back.
             .filter(option -> option.products() > 0 || filters.has(option))
             .collect(Collectors.groupingBy(Option::filter));

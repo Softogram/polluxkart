@@ -214,6 +214,8 @@ void aLongListAsksTheDatabaseAsOftenAsAShortOne() {                // ProductLis
 }
 ```
 
+**Read rows with `list()`, never with `stream()` or `queryForStream`.** A stream keeps its connection until somebody closes it, and ten forgotten ones stop the shop (#110). The build refuses it.
+
 **Never build SQL from strings.**
 Every value is a bound parameter; the only text ever joined into SQL is a constant picked by a `switch` over an enum.
 

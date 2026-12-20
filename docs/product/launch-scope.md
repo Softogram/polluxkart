@@ -69,7 +69,7 @@ The table below lists the owner's decisions; the in-scope and cut lists are prop
 | Back-in-stock and price-drop alerts | Not needed to sell | After launch |
 | WhatsApp notifications | Message templates need approval and add a vendor | After launch |
 | EMI display, B2B invoices with buyer GSTIN, e-invoicing | Not needed for B2C launch; e-invoicing applies only above a turnover threshold | When needed |
-| Dedicated search engine | PostgreSQL full-text search handles a few thousand products | Past about 5,000 SKUs |
+| Dedicated search engine | Our own search in PostgreSQL (#110) handles a few thousand products | Past about 5,000 SKUs |
 | Staff roles beyond admin | One family team at launch | When staff join |
 | Dark mode | The live store is light only, and the theme is fixed | Only if the owner asks |
 

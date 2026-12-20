@@ -31,17 +31,29 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class Offers {
 
-  /** Which products a list holds before anybody filters it. */
-  public enum Scope {
-    /** Also those of the categories inside it. */
-    CATEGORY(
-        "product.category_id IN (SELECT id FROM catalog.categories WHERE :scope IN (id, parent_id))"),
-    BRAND("product.brand_id = :scope");
+  /**
+   * Which products a list holds before anybody filters it.
+   *
+   * @param condition never holds anything that somebody typed
+   * @param id of the category or the brand
+   * @param found by a search, the best match first
+   */
+  public record Scope(String condition, @Nullable UUID id, List<UUID> found) {
 
-    private final String condition;
+    /** Also the products of the categories inside it. */
+    public static Scope ofCategory(UUID id) {
+      return new Scope(
+          "product.category_id IN (SELECT id FROM catalog.categories WHERE :scope IN (id, parent_id))",
+          id,
+          List.of());
+    }
 
-    Scope(String condition) {
-      this.condition = condition;
+    public static Scope ofBrand(UUID id) {
+      return new Scope("product.brand_id = :scope", id, List.of());
+    }
+
+    public static Scope ofSearch(List<UUID> found) {
+      return new Scope("product.id = ANY (cast(:found AS uuid[]))", null, found);
     }
   }
 
@@ -100,10 +112,9 @@ public class Offers {
     this.database = database;
   }
 
-  public ListSummary summary(Scope scope, UUID id, Filters filters) {
+  public ListSummary summary(Scope scope, Filters filters) {
     return statement(
             scope,
-            id,
             filters,
             """
             SELECT count(DISTINCT product) FILTER (WHERE missed = '{}') AS products,
@@ -118,11 +129,14 @@ public class Offers {
   /**
    * One page of the products that fit. Each shows the picture of a chosen version, such as a blue one, or
    * its first picture.
+   *
+   * @param order null for the best match first. Where nobody searched, that is the newest
    */
   public List<ProductCard> page(
-      Scope scope, UUID id, Filters filters, ListOrder order, int size, long skipped) {
+      Scope scope, Filters filters, @Nullable ListOrder order, int size, long skipped) {
     String first =
         switch (order) {
+          case null -> "match.place, ";
           case NEWEST -> "";
           case PRICE_ASC -> "card.price_paise, ";
           case PRICE_DESC -> "card.price_paise DESC, ";
@@ -131,7 +145,6 @@ public class Offers {
         };
     return statement(
             scope,
-            id,
             filters,
             """
             , card AS (
@@ -142,7 +155,10 @@ public class Offers {
             ), page AS (
               SELECT card.*, product.slug, product.name, product.brand_id, product.country_of_origin,
                      row_number() OVER (ORDER BY <first>product.published_at DESC, product.id DESC) AS place
-                FROM card JOIN catalog.products product ON product.id = card.product
+                FROM card
+                JOIN catalog.products product ON product.id = card.product
+                LEFT JOIN unnest(cast(:found AS uuid[])) WITH ORDINALITY AS match (product, place)
+                       ON match.product = card.product
                ORDER BY place LIMIT :size OFFSET :skipped
             )
             SELECT page.*, brand.name AS brand, picture.picture_id, picture.alt
@@ -177,10 +193,9 @@ public class Offers {
   }
 
   /** Every choice that a product of the list has, also when no product fits it together with the others. */
-  public List<Option> options(Scope scope, UUID id, Filters filters) {
+  public List<Option> options(Scope scope, Filters filters) {
     return statement(
             scope,
-            id,
             filters,
             """
             , known AS (
@@ -215,7 +230,7 @@ public class Offers {
         .list();
   }
 
-  private StatementSpec statement(Scope scope, UUID id, Filters filters, String rest) {
+  private StatementSpec statement(Scope scope, Filters filters, String rest) {
     var chosen = filters.chosen();
     var specs = new ArrayList<String>();
     var specValues = new ArrayList<String>();
@@ -228,7 +243,8 @@ public class Offers {
         });
     return database
         .sql(OFFERS.replace("<scope>", scope.condition) + rest)
-        .param("scope", id)
+        .param("scope", scope.id)
+        .param("found", scope.found.toArray(UUID[]::new))
         .param("brands", array(chosen.get(Filters.BRAND)))
         .param("categories", array(chosen.get(Filters.CATEGORY)))
         .param("countries", array(chosen.get(Filters.COUNTRY)))

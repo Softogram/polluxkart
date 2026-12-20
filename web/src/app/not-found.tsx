@@ -1,10 +1,11 @@
 import { SearchX } from 'lucide-react'
 import type { Metadata } from 'next'
 import { Empty } from '@/components/states/States'
+import { SearchBox } from '@/components/store/SearchBox'
 
 export const metadata: Metadata = { title: 'Page not found' }
 
-/** Also for pages that call notFound(). The search box and the categories join with E09. */
+/** Also for pages that call notFound(). The search box moves to the header with #118. */
 export default function NotFoundPage() {
   return (
     <main>
@@ -16,6 +17,9 @@ export default function NotFoundPage() {
       >
         The address may be wrong, or the page is gone.
       </Empty>
+      <div className="mx-auto max-w-xl px-4 pb-16">
+        <SearchBox />
+      </div>
     </main>
   )
 }

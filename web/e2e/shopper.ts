@@ -4,11 +4,24 @@ import { emailsTo, newAddress, pageIn } from './inbox'
 export const PASSWORD = 'monsoon over Pune'
 
 /** Sends something to the API as this browser, without the pages. */
-export async function post(page: Page, address: string, data: object = {}): Promise<APIResponse> {
+export const post = (page: Page, address: string, data: object = {}, type = 'application/json') =>
+  send(page, 'POST', address, data, type)
+
+export const put = (page: Page, address: string, data: object) =>
+  send(page, 'PUT', address, data, 'application/json')
+
+async function send(
+  page: Page,
+  method: string,
+  address: string,
+  data: object,
+  type: string,
+): Promise<APIResponse> {
   await page.request.get('/api/v1/csrf')
   const cookies = await page.context().cookies()
   const token = cookies.find(({ name }) => name === '__Host-XSRF-TOKEN')!.value
-  const answer = await page.request.post(address, { data, headers: { 'X-XSRF-TOKEN': token } })
+  const headers = { 'X-XSRF-TOKEN': token, 'Content-Type': type }
+  const answer = await page.request.fetch(address, { method, data, headers })
   expect(answer.ok(), address).toBe(true)
   return answer
 }

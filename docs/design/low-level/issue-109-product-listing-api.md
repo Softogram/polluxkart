@@ -132,7 +132,6 @@ Delegated choices (2026-12-20), in [decisions.md](../../platform/decisions.md), 
 
 ## What later tickets must do
 
-- **#110 (search):** a scope of its own in `Offers`, and an order by how well a product fits. The rest is here.
 - **#112 and #114 (the pages):** filters with the names above. The law needs the filter by country and the order by country on both. The website shows countries with `countryName`. The numbers of a specification have a unit, and "true" and "false" need words.
 - **#112:** a card has no specifications yet. If it should show two or three, such as the size of the display, the answer needs one more field.
 - **#119 (stock):** what is out of stock is marked.

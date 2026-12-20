@@ -170,6 +170,17 @@ enum BoundaryRule {
               .callMethodWhere(asksTheComputerForTheTime())
               .because("a test can move the Clock bean, and cannot move the computer's time")),
 
+  ROWS_ARE_READ_AS_A_LIST(
+      root ->
+          noClasses()
+              .that()
+              .resideInAPackage(root + "..")
+              .should()
+              .callMethodWhere(streamsFromTheDatabase())
+              .because(
+                  "a stream keeps its connection until it is closed, and ten forgotten ones stop the"
+                      + " shop, so use list()")),
+
   WORK_THAT_FOLLOWS_IS_NEVER_LOST(
       root ->
           noMethods()
@@ -210,6 +221,14 @@ enum BoundaryRule {
           return owner.startsWith("java.time.") && method.equals("now") && !givenAClock
               || owner.equals("java.lang.System") && method.equals("currentTimeMillis");
         });
+  }
+
+  private static DescribedPredicate<JavaMethodCall> streamsFromTheDatabase() {
+    return DescribedPredicate.describe(
+        "the target streams rows from the database",
+        call ->
+            call.getTargetOwner().getName().startsWith("org.springframework.jdbc.core.")
+                && call.getTarget().getRawReturnType().isEquivalentTo(Stream.class));
   }
 
   BoundaryRule(Function<String, ArchRule> rule) {

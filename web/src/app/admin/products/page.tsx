@@ -7,6 +7,7 @@ import { Empty, NoMatches } from '@/components/states/States'
 import { Badge } from '@/components/ui/Badge'
 import { Button, buttonStyle } from '@/components/ui/Button'
 import { Field, Input, Select } from '@/components/ui/Field'
+import { Pages } from '@/components/ui/Pages'
 import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import type { components } from '@/lib/api/schema'
@@ -81,7 +82,14 @@ export default async function ProductsPage({ searchParams }: PageProps<'/admin/p
               <Entry key={product.id} product={product} />
             ))}
           </ul>
-          <Pages filters={filters} page={found.page} last={found.totalPages} />
+          <Pages
+            page={found.page}
+            last={found.totalPages}
+            addressOf={(page) => {
+              const address = new URLSearchParams([...filters, ['page', String(page)]])
+              return `/admin/products?${address}` as Route
+            }}
+          />
         </>
       )}
     </AdminFrame>
@@ -183,24 +191,6 @@ function Entry({ product }: { product: components['schemas']['ProductSummary'] }
 function priceOf(versions: number, lowest: number | null): string {
   if (lowest === null) return 'no version yet'
   return versions === 1 ? formatPaise(lowest) : `${versions} versions from ${formatPaise(lowest)}`
-}
-
-function Pages({ filters, page, last }: { filters: URLSearchParams; page: number; last: number }) {
-  const at = (number: number) => {
-    const address = new URLSearchParams(filters)
-    address.set('page', String(number))
-    return `/admin/products?${address}` as Route
-  }
-  if (last === 1) return null
-  return (
-    <nav aria-label="Pages" className="flex items-center gap-6 text-sm">
-      {page > 1 && <TextLink href={at(page - 1)}>Previous page</TextLink>}
-      <p>
-        Page {page} of {last}
-      </p>
-      {page < last && <TextLink href={at(page + 1)}>Next page</TextLink>}
-    </nav>
-  )
 }
 
 function inWords(filters: URLSearchParams, categories: Category[], brands: Brand[]): string[] {

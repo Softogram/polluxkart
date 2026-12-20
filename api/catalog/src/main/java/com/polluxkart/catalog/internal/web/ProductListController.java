@@ -7,7 +7,10 @@ import com.polluxkart.catalog.internal.ProductLists;
 import com.polluxkart.catalog.internal.ProductLists.Found;
 import com.polluxkart.catalog.internal.SpecField;
 import com.polluxkart.media.api.Picture;
+import com.polluxkart.shared.Tidy;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.propertyeditors.CustomCollectionEditor;
@@ -44,6 +47,24 @@ class ProductListController {
     return View.of(
         lists.ofBrand(slug, list.filters(), list.sort(), list.page(), list.size()), list);
   }
+
+  @GetMapping("/api/v1/search")
+  Search searchProducts(@Valid SearchRequest search, @Valid ListRequest list) {
+    var searched =
+        lists.search(search.q(), list.filters(), list.sort(), list.page(), list.size());
+    return new Search(searched.correctedTo(), View.of(searched.found(), list));
+  }
+
+  /** @param q what somebody typed */
+  record SearchRequest(@NotBlank @Size(max = 100) String q) {
+
+    SearchRequest {
+      q = Tidy.text(q);
+    }
+  }
+
+  /** @param correctedTo what we looked for instead, because nothing fits what was typed */
+  record Search(@Nullable String correctedTo, View list) {}
 
   /** @param totalItems how many products fit the filters, on all pages */
   record View(
