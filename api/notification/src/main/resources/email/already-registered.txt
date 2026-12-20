@@ -6,4 +6,8 @@ If it was you, sign in here:
 
 [(${format.link('/login')})]
 
+Did you forget your password? Choose a new one:
+
+[(${format.link('/forgot-password')})]
+
 If it was not you, ignore this email. Whoever it was learned nothing about you, not even that you have an account.

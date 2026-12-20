@@ -18,7 +18,7 @@ const config: NextConfig = {
     {
       // Pages of one visitor, and lists that exist in endless versions. Search engines skip them.
       source:
-        '/:page(login|register|verify-email|account|cart|checkout|orders|search|compare|admin)/:below*',
+        '/:page(login|register|verify-email|forgot-password|reset-password|account|cart|checkout|orders|search|compare|admin)/:below*',
       headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
     },
   ],

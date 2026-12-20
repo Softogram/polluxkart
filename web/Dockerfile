@@ -6,14 +6,15 @@ WORKDIR /web
 COPY package.json ./
 RUN npm install --global "$(node -p "require('./package.json').packageManager")"
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
 
 FROM pnpm AS build
-RUN --mount=type=cache,target=/pnpm-store pnpm install --frozen-lockfile --store-dir /pnpm-store
 COPY . .
 RUN pnpm build
 
 FROM pnpm AS libraries
-RUN --mount=type=cache,target=/pnpm-store pnpm install --frozen-lockfile --prod --store-dir /pnpm-store
+# Without the tools for developers, and from what was just downloaded.
+RUN rm -r node_modules && pnpm install --frozen-lockfile --prod --offline
 
 FROM node:26-slim
 WORKDIR /web

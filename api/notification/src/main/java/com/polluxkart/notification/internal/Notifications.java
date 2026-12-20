@@ -3,6 +3,8 @@ package com.polluxkart.notification.internal;
 import com.polluxkart.notification.api.AlreadyRegisteredEmail;
 import com.polluxkart.notification.api.ConfirmAddressEmail;
 import com.polluxkart.notification.api.NotificationApi;
+import com.polluxkart.notification.api.PasswordChangedEmail;
+import com.polluxkart.notification.api.ResetPasswordEmail;
 import com.polluxkart.shared.EmailAddress;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
@@ -41,6 +43,16 @@ class Notifications implements NotificationApi {
   @Override
   public void send(String key, EmailAddress to, AlreadyRegisteredEmail email) {
     write(key, to, "already-registered", email);
+  }
+
+  @Override
+  public void send(String key, EmailAddress to, ResetPasswordEmail email) {
+    write(key, to, "reset-password", email);
+  }
+
+  @Override
+  public void send(String key, EmailAddress to, PasswordChangedEmail email) {
+    write(key, to, "password-changed", email);
   }
 
   private void write(String key, EmailAddress to, String template, Record email) {

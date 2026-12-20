@@ -3,13 +3,12 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Field, FormAlert, Input } from '@/components/ui/Field'
-import { NewTitle } from '@/components/ui/NewTitle'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { TextLink } from '@/components/ui/TextLink'
 import { useForm } from '@/components/ui/useForm'
 import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
-import { explain } from '@/lib/api/explain'
+import { LookIntoYourInbox } from '../LookIntoYourInbox'
 
 interface Account {
   email: string
@@ -26,7 +25,14 @@ export function RegisterForm() {
     setAsked(account)
   })
 
-  if (asked) return <LookIntoYourInbox account={asked} onBack={() => setAsked(null)} />
+  if (asked) {
+    return (
+      <LookIntoYourInbox onAgain={() => ask(asked)} onBack={() => setAsked(null)}>
+        We sent an email to <strong className="break-words">{asked.email}</strong>. Open the link in
+        it to finish. The link works for 24 hours.
+      </LookIntoYourInbox>
+    )
+  }
   return (
     <>
       <h1 className="text-2xl font-bold">Create your account</h1>
@@ -58,42 +64,6 @@ export function RegisterForm() {
       </form>
       <p className="text-sm">
         Do you have an account already? <TextLink href="/login">Sign in</TextLink>
-      </p>
-    </>
-  )
-}
-
-/** It says the same whether the address has an account or not. Only the email tells. */
-function LookIntoYourInbox({ account, onBack }: { account: Account; onBack: () => void }) {
-  const [news, setNews] = useState('')
-  const [pending, setPending] = useState(false)
-
-  async function sendAgain() {
-    setPending(true)
-    setNews(await ask(account).then(() => 'We sent you another email.', explain))
-    setPending(false)
-  }
-
-  return (
-    <>
-      <NewTitle>Look into your inbox</NewTitle>
-      <p>
-        We sent an email to <strong className="break-words">{account.email}</strong>. Open the link
-        in it to finish. The link works for 24 hours.
-      </p>
-      <p className="text-sm text-muted-foreground">
-        Nothing there after a few minutes? Look into the spam folder too.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Button kind="outline" pending={pending} onClick={() => void sendAgain()}>
-          Send it again
-        </Button>
-        <Button kind="ghost" onClick={onBack}>
-          Use another address
-        </Button>
-      </div>
-      <p role="status" className="text-sm">
-        {news}
       </p>
     </>
   )

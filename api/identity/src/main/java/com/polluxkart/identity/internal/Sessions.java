@@ -90,6 +90,10 @@ public class Sessions implements IdentityApi {
         .log("all other devices signed out");
   }
 
+  void endAll(UserId user) {
+    kept.deleteAllOf(user);
+  }
+
   int deleteOver() {
     Instant now = clock.instant();
     return kept.deleteOver(now.minus(UNUSED_AT_MOST), now.minus(AT_MOST));

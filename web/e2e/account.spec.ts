@@ -66,6 +66,47 @@ test.describe('a shopper with an account', () => {
     await expect(page.getByText(address)).toBeVisible()
   })
 
+  test('forgot their password, and chooses a new one', async ({ page, browser, look }) => {
+    const title = page.getByRole('heading', { level: 1 })
+    const address = await becomeShopper(await browser.newPage())
+    // Somebody who knows the old password is signed in elsewhere.
+    const stranger = await browser.newPage()
+    await stranger.goto('/login?next=/account')
+    await stranger.getByLabel('Email address').fill(address)
+    await stranger.getByLabel('Password', { exact: true }).fill(PASSWORD)
+    await stranger.keyboard.press('Enter')
+    await expect(stranger.getByText(address)).toBeVisible()
+
+    await page.goto('/login')
+    await page.getByRole('link', { name: 'Forgot your password?' }).click()
+    await expect(title).toHaveText('Forgot your password?')
+    await page.getByLabel('Email address').fill(address)
+    await page.keyboard.press('Enter')
+    await expect(title).toHaveText('Look into your inbox')
+    await look()
+
+    const [email] = await emailsTo(address, 2)
+    await page.goto(pageIn(email!))
+    await page.getByLabel('New password').fill('monsoon over Mumbai')
+    await page.keyboard.press('Enter')
+    await expect(title).toHaveText('Your password is changed')
+    await look()
+
+    await stranger.reload()
+    await expect(stranger.getByRole('heading', { level: 1 })).toHaveText('Sign in')
+    await stranger.context().close()
+
+    await page.getByRole('link', { name: 'Sign in' }).click()
+    await page.getByLabel('Email address').fill(address)
+    await page.getByLabel('Password', { exact: true }).fill('monsoon over Mumbai')
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL('/')
+    await page.goto('/account')
+    await expect(page.getByText(address)).toBeVisible()
+    const [changed] = await emailsTo(address, 3)
+    expect(changed!.Subject).toBe('Your PolluxKart password was changed')
+  })
+
   test('signs out a phone that they lost', async ({ page, browser, look }) => {
     const address = await becomeShopper(page)
     const phone = await browser.newPage()

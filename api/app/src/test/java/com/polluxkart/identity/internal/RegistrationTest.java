@@ -9,14 +9,9 @@ import com.polluxkart.notification.api.AlreadyRegisteredEmail;
 import com.polluxkart.notification.api.ConfirmAddressEmail;
 import com.polluxkart.shared.Secret;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CyclicBarrier;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -29,7 +24,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 /** How somebody gets an account, from the request of the browser to the rows in the database. */
 class RegistrationTest extends IdentityIntegrationTest {
 
-  @Autowired private RegistrationCleanup cleanup;
+  @Autowired private LinkCleanup cleanup;
 
   @Test
   void theLinkAndThePasswordTogetherMakeAnAccount(CapturedOutput output) {
@@ -348,28 +343,5 @@ class RegistrationTest extends IdentityIntegrationTest {
 
   private Answer post(String address, Map<String, String> form, String connection) {
     return browserFrom(connection).post("/api/v1/auth/" + address, form);
-  }
-
-  private static List<Answer> atOnce(
-      Supplier<Answer> one, Supplier<Answer> other)
-      throws Exception {
-    var start = new CyclicBarrier(2);
-    var answers = new ArrayList<Answer>();
-    try (var two = Executors.newFixedThreadPool(2)) {
-      List<Future<Answer>> running =
-          List.of(one, other).stream()
-              .map(
-                  call ->
-                      two.submit(
-                          () -> {
-                            start.await();
-                            return call.get();
-                          }))
-              .toList();
-      for (Future<Answer> answer : running) {
-        answers.add(answer.get());
-      }
-    }
-    return answers;
   }
 }

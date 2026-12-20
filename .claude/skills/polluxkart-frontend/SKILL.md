@@ -197,6 +197,7 @@ The address to return to after signing in comes from the link, so anybody can wr
 
 - `useForm(names, send)` from `web/src/components/ui/useForm.ts` checks a form, sends it, and puts every mistake at its field. `RegisterForm.tsx` is the example to follow.
 - After somebody signs in or out, go on with `openAnew(page)` from `web/src/lib/open-anew.ts` and never with the router. It loads the page from the beginning, so nothing stays that was made for the visitor before.
+- A page whose address carries a secret reads it with `useSecretOfTheLink()`. A form that sends an email ends with `LookIntoYourInbox`.
 - Write a date or time with `readableMoment` from `web/src/lib/dates.ts`, on the server, and pass the text to a client component. A browser may write it differently, and React would find two texts for one page.
   The rules stand in the HTML of the fields (`required`, `type="email"`, `minLength`, `pattern`), and the API validates everything again.
 - The names of the fields are those of the API, also dotted paths (`address.pincode`). `send` hands the values to `browserApi` as they are, so a renamed API field breaks the build instead of the form.

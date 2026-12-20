@@ -35,14 +35,18 @@ class LoggingTest {
   void everyLineOfAStartIsJson(CapturedOutput output) {
     start("--server.port=0").close();
 
-    assertThat(Logs.readAll(output.getAll().substring(before)))
+    String written = output.getAll().substring(before);
+    Logs.assertNeverMention(
+        written, TestDatabase.APP_PASSWORD, TestDatabase.MIGRATOR_PASSWORD);
+    assertThat(Logs.readAll(written))
         .isNotEmpty()
         .allSatisfy(
             line -> {
               assertThat(line.path("level").asString()).isNotBlank();
               assertThat(line.path("message").asString()).isNotBlank();
               assertThat(line.path("@timestamp").asString()).isNotBlank();
-              assertThat(line.path("message").asString()).doesNotContain("password");
+              // Spring Security writes such a line when it makes up a password of its own.
+              assertThat(line.path("message").asString()).doesNotContain("security password");
             });
   }
 

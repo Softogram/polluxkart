@@ -1,23 +1,29 @@
 package com.polluxkart.identity.internal;
 
 import com.polluxkart.identity.internal.persistence.Registrations;
+import com.polluxkart.identity.internal.persistence.ResetLinks;
 import com.polluxkart.shared.Job;
 import java.time.Duration;
 import org.springframework.stereotype.Component;
 
-/** Forgets people who never opened the link. We have no reason to keep their address. */
+/**
+ * Forgets links that nobody used. With a registration goes the address of somebody who has no account,
+ * and whom we have no reason to remember.
+ */
 @Component
-class RegistrationCleanup implements Job {
+class LinkCleanup implements Job {
 
   private final Registrations registrations;
+  private final ResetLinks resets;
 
-  RegistrationCleanup(Registrations registrations) {
+  LinkCleanup(Registrations registrations, ResetLinks resets) {
     this.registrations = registrations;
+    this.resets = resets;
   }
 
   @Override
   public String name() {
-    return "registration_cleanup";
+    return "link_cleanup";
   }
 
   @Override
@@ -32,6 +38,6 @@ class RegistrationCleanup implements Job {
 
   @Override
   public int run() {
-    return registrations.deleteExpired();
+    return registrations.deleteExpired() + resets.deleteExpired();
   }
 }

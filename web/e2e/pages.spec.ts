@@ -6,6 +6,8 @@ for (const [address, heading] of [
   ['/login', 'Sign in'],
   ['/register', 'Create your account'],
   ['/verify-email', 'Confirm your email address'],
+  ['/forgot-password', 'Forgot your password?'],
+  ['/reset-password', 'Choose a new password'],
   ['/admin', 'Admin'],
 ] as const) {
   test(`${address} opens and is easy to use`, async ({ page }) => {

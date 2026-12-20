@@ -1,6 +1,7 @@
 package com.polluxkart.identity.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import com.polluxkart.Browser;
 import com.polluxkart.Browser.Answer;
@@ -8,11 +9,12 @@ import com.polluxkart.IntegrationTest;
 import com.polluxkart.Logs;
 import com.polluxkart.MovableClock;
 import com.polluxkart.identity.api.UserRegistered;
-import com.polluxkart.notification.api.AlreadyRegisteredEmail;
 import com.polluxkart.notification.api.ConfirmAddressEmail;
 import com.polluxkart.notification.api.NotificationApi;
+import com.polluxkart.notification.api.ResetPasswordEmail;
 import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.Secret;
+import java.lang.reflect.Proxy;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -20,7 +22,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -64,10 +72,19 @@ abstract class IdentityIntegrationTest {
 
   private static final String HASH = new Passwords().hash(new Secret(PASSWORD));
 
-  /** An email that the shop asked for. The secret is null when there is no link to confirm in it. */
+  /** Whoever holds this keeps the shop from writing emails. */
+  static final ReentrantLock POST_OFFICE = new ReentrantLock();
+
+  /** An email that the shop asked for. The secret is null when there is none in it. */
   record Sent(String key, String to, Record email) {
     String secret() {
-      return email instanceof ConfirmAddressEmail confirm ? confirm.page().split("#")[1] : null;
+      String page =
+          switch (email) {
+            case ConfirmAddressEmail confirm -> confirm.page();
+            case ResetPasswordEmail reset -> reset.page();
+            default -> null;
+          };
+      return page == null ? null : page.split("#")[1];
     }
   }
 
@@ -90,6 +107,7 @@ abstract class IdentityIntegrationTest {
 
   @AfterEach
   void nothingPersonalIsInTheLogs(CapturedOutput output) {
+    awaitListeners();
     Logs.assertNeverMention(output, PRIYA, PASSWORD, OTHER_PASSWORD);
     INBOX.stream()
         .map(Sent::secret)
@@ -100,6 +118,19 @@ abstract class IdentityIntegrationTest {
         // Shorter ones are the made-up cookies of a test.
         .filter(session -> session.length() == 43)
         .forEach(session -> Logs.assertNeverMention(output, session));
+  }
+
+  /** Waits for what the shop does after an answer, such as writing an email. */
+  void awaitListeners() {
+    await()
+        .until(
+            () ->
+                database.queryForObject(
+                    """
+                    SELECT count(*) = 0 FROM platform.event_publication
+                     WHERE listener_id LIKE 'identity.%' AND status NOT IN ('COMPLETED', 'FAILED')
+                    """,
+                    Boolean.class));
   }
 
   Browser browser() {
@@ -136,6 +167,27 @@ abstract class IdentityIntegrationTest {
     return browser.get("/api/v1/me").status() == 200;
   }
 
+  static List<Answer> atOnce(Supplier<Answer> one, Supplier<Answer> other) throws Exception {
+    var start = new CyclicBarrier(2);
+    var answers = new ArrayList<Answer>();
+    try (var two = Executors.newFixedThreadPool(2)) {
+      List<Future<Answer>> running =
+          List.of(one, other).stream()
+              .map(
+                  call ->
+                      two.submit(
+                          () -> {
+                            start.await();
+                            return call.get();
+                          }))
+              .toList();
+      for (Future<Answer> answer : running) {
+        answers.add(answer.get());
+      }
+    }
+    return answers;
+  }
+
   @TestConfiguration(proxyBeanMethods = false)
   static class Shop {
 
@@ -169,19 +221,27 @@ abstract class IdentityIntegrationTest {
     @Bean
     @Primary
     NotificationApi inbox(@Qualifier("notifications") NotificationApi real) {
-      return new NotificationApi() {
-        @Override
-        public void send(String key, EmailAddress to, ConfirmAddressEmail email) {
-          real.send(key, to, email);
-          INBOX.add(new Sent(key, to.value(), email));
-        }
-
-        @Override
-        public void send(String key, EmailAddress to, AlreadyRegisteredEmail email) {
-          real.send(key, to, email);
-          INBOX.add(new Sent(key, to.value(), email));
-        }
-      };
+      return (NotificationApi)
+          Proxy.newProxyInstance(
+              NotificationApi.class.getClassLoader(),
+              new Class<?>[] {NotificationApi.class},
+              (proxy, method, values) -> {
+                if (!method.getName().equals("send")) {
+                  return method.invoke(real, values);
+                }
+                if (!POST_OFFICE.tryLock(5, TimeUnit.SECONDS)) {
+                  throw new IllegalStateException("the post office is closed");
+                }
+                try {
+                  method.invoke(real, values);
+                  INBOX.add(
+                      new Sent(
+                          (String) values[0], ((EmailAddress) values[1]).value(), (Record) values[2]));
+                } finally {
+                  POST_OFFICE.unlock();
+                }
+                return null;
+              });
     }
 
     @Bean

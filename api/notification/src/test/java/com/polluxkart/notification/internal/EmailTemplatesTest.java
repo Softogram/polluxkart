@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.polluxkart.notification.api.AlreadyRegisteredEmail;
 import com.polluxkart.notification.api.ConfirmAddressEmail;
+import com.polluxkart.notification.api.PasswordChangedEmail;
+import com.polluxkart.notification.api.ResetPasswordEmail;
 import com.polluxkart.shared.EmailAddress;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -58,8 +60,49 @@ class EmailTemplatesTest {
 
     assertThat(email.subject()).isEqualTo("You already have a PolluxKart account");
     assertThat(email.text())
-        .contains("so nothing was changed", "\nhttps://shop.test/login\n", "If it was not you");
-    assertThat(email.html()).contains("<a href=\"https://shop.test/login\">").doesNotContain("th:");
+        .contains("so nothing was changed", "\nhttps://shop.test/login\n", "If it was not you")
+        .contains("\nhttps://shop.test/forgot-password\n");
+    assertThat(email.html())
+        .contains("<a href=\"https://shop.test/login\">")
+        .contains("<a href=\"https://shop.test/forgot-password\">")
+        .doesNotContain("th:");
+  }
+
+  @Test
+  void theEmailThatLeadsToANewPassword() {
+    var email =
+        templates.fill("reset-password", PRIYA, new ResetPasswordEmail("/reset-password#a1", UNTIL));
+
+    assertThat(email.subject()).isEqualTo("Choose a new password for PolluxKart");
+    assertThat(email.text())
+        .isEqualTo(
+            """
+            Somebody asked for a new password for your account at PolluxKart. If it was you, choose one here:
+
+            https://shop.test/reset-password#a1
+
+            The link works once, until 22 December 2026, 12:15 AM, Indian time.
+
+            If it was not you, ignore this email. Your password stays as it is.
+            """);
+    assertThat(email.html())
+        .contains("<a href=\"https://shop.test/reset-password#a1\">")
+        .contains("<span>22 December 2026, 12:15 AM</span>")
+        .doesNotContain("th:");
+  }
+
+  @Test
+  void theEmailAboutAChangedPassword() {
+    var email = templates.fill("password-changed", PRIYA, new PasswordChangedEmail(UNTIL));
+
+    assertThat(email.subject()).isEqualTo("Your PolluxKart password was changed");
+    assertThat(email.text())
+        .contains("was changed on 22 December 2026, 12:15 AM, Indian time.")
+        .contains("If it was not you", "\nhttps://shop.test/forgot-password\n");
+    assertThat(email.html())
+        .contains("<span>22 December 2026, 12:15 AM</span>")
+        .contains("<a href=\"https://shop.test/forgot-password\">")
+        .doesNotContain("th:");
   }
 
   /** The files of this test are under src/test, and their values come from a shopper who means harm. */
