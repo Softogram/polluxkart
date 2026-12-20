@@ -4,6 +4,9 @@ const config: NextConfig = {
   // A link to an address that does not exist fails the type check.
   typedRoutes: true,
   poweredByHeader: false,
+  // Every visitor gets the title together with the page. Otherwise it comes a moment later, and the
+  // browser's tab had no name for 0.2 seconds after about 2 of 100 saves.
+  htmlLimitedBots: /.*/,
   // The same rules as for the API's answers. The policy for scripts is in src/proxy.ts.
   headers: () => [
     {

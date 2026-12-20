@@ -251,6 +251,7 @@ For a page that uses TanStack Query one day:
 
 - Every page exports `metadata` (or `generateMetadata`) with its own `title` and a `description` of 40 to 160 characters. The root layout adds "| PolluxKart", the canonical address without anything that adverts added, and the preview picture.
   Add a new page to the test of titles in `web/tests/addresses.test.ts`. Never an em dash.
+- A page waits for its `metadata`, because `htmlLimitedBots` in `web/next.config.ts` matches everybody (#109). So `generateMetadata` asks for nothing that the page does not need as well.
 - Product pages get a 1200x630 Open Graph image, so WhatsApp and other apps show a preview.
   Keep it a small JPEG, because WhatsApp often drops large preview images.
 - Product pages carry JSON-LD `Product` with `Offer` (price as a decimal string such as `"2999.00"`, `priceCurrency` `INR`, real availability) and `BreadcrumbList`.
