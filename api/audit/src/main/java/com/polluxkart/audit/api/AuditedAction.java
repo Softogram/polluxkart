@@ -30,5 +30,8 @@ public enum AuditedAction {
   SPEC_FIELD_ADDED,
   /** Another order is not written down. */
   SPEC_FIELD_CHANGED,
-  SPEC_FIELD_DELETED
+  SPEC_FIELD_DELETED,
+  BRAND_ADDED,
+  BRAND_RENAMED,
+  BRAND_DELETED
 }

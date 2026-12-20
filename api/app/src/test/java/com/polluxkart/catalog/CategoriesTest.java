@@ -358,9 +358,12 @@ class CategoriesTest {
     String phones = add(Map.of("name", "Phones", "gstRateBps", 1800));
     change(phones, Map.of("name", "Mobile phones", "gstRateBps", 1800));
     // Nothing is different afterwards, so nothing is written down.
-    change(phones, Map.of("name", "Mobile phones", "gstRateBps", 1800));
+    assertThat(change(phones, Map.of("name", "Mobile phones", "gstRateBps", 1800)).status())
+        .isEqualTo(204);
     String size = addField(phones, DISPLAY_SIZE);
     changeField(phones, size, with(DISPLAY_SIZE, "filterable", false));
+    assertThat(changeField(phones, size, with(DISPLAY_SIZE, "filterable", false)).status())
+        .isEqualTo(204);
     browser.delete(field(phones, size));
     browser.delete(at(phones));
 

@@ -734,6 +734,20 @@ Design: [../design/low-level/issue-100-admin-authorization-sweep.md](../design/l
 
 Design: [../design/low-level/issue-105-categories-spec-fields.md](../design/low-level/issue-105-categories-spec-fields.md).
 
+---
+
+## What a brand is (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E09-02 (#106).**
+
+- **A name and a web address.** No logo and no description at launch. A logo belongs to the brand, and showing it can need their permission.
+- **The web address never changes,** as for a category. The name is shown exactly as typed, such as "boAt".
+- **The same name in other letters is refused,** for a new brand and for a new name of an old one, so one brand cannot stand in the shop twice.
+- **Two admins cannot undo each other by accident,** as for a category.
+- **From E09-03 on, shoppers see only brands with a product on sale,** and a brand that a product has cannot be deleted.
+
+Design: [../design/low-level/issue-106-brands.md](../design/low-level/issue-106-brands.md).
+
 ## When an email bounces or is called spam (2026-12-20)
 
 **Status: Delegated choice, 2026-12-20, while building E08-02 (#102).**

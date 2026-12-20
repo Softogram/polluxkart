@@ -54,6 +54,8 @@ class SecurityConfiguration {
                         "/api/v1/health",
                         "/api/v1/csrf",
                         "/api/v1/categories",
+                        "/api/v1/brands",
+                        "/api/v1/brands/{slug}",
                         "/api/v1/auth/google/start",
                         "/api/v1/auth/google/callback")
                     .permitAll()
