@@ -40,6 +40,33 @@ const COLOUR = {
 }
 
 const ANSWERS: Record<string, object> = {
+  '/api/v1/categories': { items: [{ slug: 'phones', name: 'Phones', inside: [] }] },
+  '/api/v1/search?q=galaxy&page=1': {
+    correctedTo: null,
+    list: {
+      items: [
+        {
+          slug: 'samsung-galaxy-a56',
+          name: 'Galaxy A56',
+          brand: 'Samsung',
+          countryOfOrigin: 'IN',
+          picture: {
+            files: [{ address: 'https://media.polluxkart.com/a-320.jpg', width: 320, height: 240 }],
+            alt: 'Galaxy A56 from the front',
+          },
+          pricePaise: 2999900,
+          severalPrices: false,
+          mrpPaise: 3499900,
+          discountPercent: 14,
+        },
+      ],
+      page: 1,
+      size: 24,
+      totalItems: 1,
+      totalPages: 1,
+      filters: { price: null, brands: [], categories: [], countries: [], specs: [] },
+    },
+  },
   '/api/v1/admin/catalog/products?page=1': {
     items: [
       {
@@ -177,6 +204,8 @@ describe('the addresses of the website', () => {
     ['/account/addresses/1', 'Change an address'],
     ['/account/security', 'Security'],
     ['/about', 'About PolluxKart'],
+    ['/search', 'Search'],
+    ['/search?q=galaxy', 'Results for “galaxy”'],
     ['/admin', 'Admin'],
     ['/admin/products', 'Products'],
     ['/admin/products/new', 'Add a product'],
@@ -268,6 +297,7 @@ describe('what search engines and link previews see', () => {
       [
         '/',
         '/about',
+        '/search',
         '/login',
         '/login/code',
         '/register',
@@ -302,6 +332,7 @@ describe('what search engines and link previews see', () => {
     expect(pages.map(({ title }) => title)).toEqual([
       'PolluxKart | Electronics online in India',
       'About us | PolluxKart',
+      'Search | PolluxKart',
       'Sign in | PolluxKart',
       'Enter your code | PolluxKart',
       'Create your account | PolluxKart',
@@ -407,7 +438,7 @@ describe('what the browser may do', () => {
         .map((directive) => /^(\S+) (.*)$/.exec(directive)!.slice(1) as [string, string]),
     )
 
-  it.each(['/', '/login', '/account', '/about', '/admin', '/nothing-here'])(
+  it.each(['/', '/login', '/account', '/about', '/search?q=galaxy', '/admin', '/nothing-here'])(
     '%s runs only scripts that we wrote, and talks only to us',
     async (path) => {
       const answer = await fetch(shop + path)

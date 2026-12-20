@@ -3,6 +3,7 @@ import { expect, test } from './shop'
 for (const [address, heading] of [
   ['/', 'PolluxKart'],
   ['/about', 'About PolluxKart'],
+  ['/search', 'Search'],
   ['/login', 'Sign in'],
   ['/register', 'Create your account'],
   ['/verify-email', 'Confirm your email address'],

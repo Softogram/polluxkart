@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: categories with their specification fields (#105), brands (#106), products with their versions (#107) and their pictures (#108), and the lists for shoppers (#109) are BUILT (2026-12-20). The rest is PROPOSED (2026-09-13), confirmed ticket by ticket.**
+**Status: categories with their specification fields (#105), brands (#106), products with their versions (#107) and their pictures (#108), the lists for shoppers (#109) and the search (#110) are BUILT (2026-12-20). The rest is PROPOSED (2026-09-13), confirmed ticket by ticket.**
 
 ## Owns
 
@@ -18,7 +18,7 @@ Schema: `catalog`.
 - A brand stands in the shop once, whatever letters somebody types. Its web address never changes. The same is true for a product within its brand.
 - Specification fields are defined per category, with a kind, unit and group, and flags for filterable, comparable and variant.
 - A list with filters (brand, category, country, price, filterable specifications) takes the same number of queries, however many products or categories exist. The number beside a choice is what a shopper sees after choosing it.
-- Search uses PostgreSQL full-text search plus trigram similarity, always with bound parameters.
+- The search compares the words that somebody typed with those of a product: its name, brand, model number, category, and the codes and choices of its versions. It forgives spelling only when nothing fits. The words stand in columns that the database fills in by itself (`words`, `model_words`).
 - Changing a published product publishes an event so cached storefront pages refresh.
 
 ## Interface (planned)
@@ -27,9 +27,9 @@ Schema: `catalog`.
 
 ## Endpoints (planned)
 
-Public: `GET /api/v1/products/{slug}`, `/search`, `/compare?skus=`.
+Public: `GET /api/v1/products/{slug}`, `/compare?skus=`.
 
-Built: `GET /api/v1/categories`, `/categories/{slug}/products`, `/brands`, `/brands/{slug}` and `/brands/{slug}/products` for everybody, and all of `/api/v1/admin/catalog/categories/**`, `/brands/**` and `/products/**` for admins.
+Built: `GET /api/v1/categories`, `/categories/{slug}/products`, `/brands`, `/brands/{slug}`, `/brands/{slug}/products` and `/search` for everybody, and all of `/api/v1/admin/catalog/categories/**`, `/brands/**` and `/products/**` for admins.
 
 ## Events
 

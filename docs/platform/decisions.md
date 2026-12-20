@@ -451,7 +451,7 @@ Design: [../design/low-level/issue-52-list-states.md](../design/low-level/issue-
 **Status: Delegated choice, 2026-12-20, while building E04-03 (#71).**
 
 - **Every sentence is in the design below,** so that the owner can read and change them in one place. They are in English, as the whole website is for now.
-- **"Page not found" offers the way to the shop.** The search box and the main categories join it when they exist (E09).
+- **"Page not found" offers the way to the shop,** and since #110 a search box. The main categories join it with the header (#118).
 - **Somebody who is not signed in goes to the sign-in page and comes back afterwards.** The way back only leads to pages of ours.
 
 Design: [../design/low-level/issue-71-api-error-mapping-and-screens.md](../design/low-level/issue-71-api-error-mapping-and-screens.md).
@@ -797,6 +797,23 @@ Design: [../design/low-level/issue-108-product-image-upload.md](../design/low-le
 - **A link with a filter that nobody fits any more opens an empty list** and not an error.
 
 Design: [../design/low-level/issue-109-product-listing-api.md](../design/low-level/issue-109-product-listing-api.md).
+
+## Search (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E09-06 (#110).**
+
+- **Results come after pressing "Search".** Suggestions while typing can follow when shoppers miss them.
+- **The search looks at the name, brand, model number, category, and the codes and choices of versions,** and not at the description.
+- **Every word that was typed must fit.** It does not matter where somebody writes a space, a hyphen or an accent.
+- **The best match comes first,** and what stands behind "for" is not the name of a product. So a phone comes before its cases.
+- **Spelling is forgiven only when nothing fits,** the page says so, and numbers are never repaired.
+- **Results have the filters by brand, category, price and country, and the orders of every list.** Not the specifications.
+- **Nothing found leads to the categories.**
+- **English only at launch,** because every name in the shop is in English.
+- **A comparison of our own instead of PostgreSQL's search for texts,** which the plan of September named. That one finds nothing for "sma566b", "128gb" or "one plus", and takes an A56 for a misspelled A57. No other program is added.
+- **The website does not keep results for other visitors.** What people type has no end, and the API's limit for each visitor must hold.
+
+Design: [../design/low-level/issue-110-product-search.md](../design/low-level/issue-110-product-search.md).
 
 ## When an email bounces or is called spam (2026-12-20)
 

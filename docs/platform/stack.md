@@ -58,7 +58,7 @@ Both are written up in [the E03-01 design](../design/low-level/issue-55-backend-
 |---|---|---|---|
 | Database | PostgreSQL | **18** | The newest stable major version, supported on AWS RDS. PostgreSQL 19 was released on 2026-11-19; move to it once RDS supports it and a restore drill passes on staging. PostgreSQL 18 also generates UUIDv7 ids natively. |
 | Hosting | AWS RDS | PostgreSQL 18 | Managed backups, point-in-time restore and patching. |
-| Extensions | `citext`, `pg_trgm` | bundled | Case-insensitive emails; fuzzy product search. |
+| Extensions | `citext`, `pg_trgm` | bundled | Case-insensitive emails. `pg_trgm` was meant for the search, which does without it (#110). |
 
 ## Frontend
 

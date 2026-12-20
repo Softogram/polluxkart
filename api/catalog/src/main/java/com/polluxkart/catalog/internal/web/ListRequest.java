@@ -19,6 +19,7 @@ import org.jspecify.annotations.Nullable;
  * addresses of its pages. All of it may be missing.
  *
  * @param spec a specification and its value, such as "colour:Blue"
+ * @param sort without it, the newest comes first, and in a search the best match
  * @param page counts from 1
  */
 record ListRequest(
@@ -37,7 +38,6 @@ record ListRequest(
     category = tidy(category);
     country = tidy(country);
     spec = tidy(spec);
-    sort = sort == null ? ListOrder.NEWEST : sort;
     page = page == null ? 1 : page;
     size = size == null ? 24 : size;
   }

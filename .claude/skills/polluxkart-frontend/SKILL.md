@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), and the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108). Everything else under `web/` is planned.
+Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), and the search (#110). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -140,7 +140,8 @@ Never make a page static or keep a finished one.
 | Routes | Data | Reads cookies | Indexed |
 | --- | --- | --- | --- |
 | `/`, `/c/[slug]`, `/p/[slug]`, `/brands/[slug]` | Kept, via `catalog.ts` | Never | Yes |
-| `/search`, `/compare` | Kept, via `catalog.ts` | Never | `noindex, follow` |
+| `/search` | Asked every time, via `server.ts`: what people type has no end, and the API must limit each visitor (#110) | Passed on, changes nothing | `noindex, follow` |
+| `/compare` | Kept, via `catalog.ts` | Never | `noindex, follow` |
 | `(legal)` pages | None | Never | Yes |
 | `/cart`, `/checkout`, `/orders/.../confirmation`, `/account/*`, `(auth)` | Asked every time, via `server.ts` | Yes | `noindex` |
 | `/admin/*` | Asked every time, via `server.ts` | Yes | `noindex` plus `X-Robots-Tag` |
@@ -214,6 +215,9 @@ The address to return to after signing in comes from the link, so anybody can wr
 - Order placement sends an `Idempotency-Key` created once per attempt and reused on retry, plus `expectedTotalPaise` from the quote on screen.
   After a `price_changed` response, show the new quote and create a new key when the shopper confirms.
   Details are in polluxkart-commerce.
+
+**A list of products** uses `ProductGrid` (cards side by side), `Pages` (previous and next) and the types of the lists of #109. `web/src/app/(store)/search/` is the example to follow: the filters are a form that leads to the same page, so it works without JavaScript.
+`SearchBox` leads to `/search` from anywhere.
 
 ## There are four list states, and shipping only one is the bug
 

@@ -52,6 +52,9 @@ class ServiceBoundariesTest {
               BoundaryRule.THE_TIME_COMES_FROM_THE_CLOCK,
               List.of("AsksTheComputer", "AsksTheComputerForMillis")),
           entry(
+              BoundaryRule.ROWS_ARE_READ_AS_A_LIST,
+              List.of("KeepsAConnection.first", "KeepsAConnection.second")),
+          entry(
               BoundaryRule.WORK_THAT_FOLLOWS_IS_NEVER_LOST,
               List.of("ListensInsideTheChange", "ForgetsOnARestart", "ListensByAnotherRoad")),
           entry(

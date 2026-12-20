@@ -67,7 +67,7 @@ Authorization: Bearer <REVALIDATE_SECRET>
 | `category:<part of its address>` | The category, or a product in it or below it |
 | `brand:<part of its address>` | The brand, or one of its products |
 | `home` | Anything that the front page shows |
-| `search` | Any product |
+| `search` | Any product. The categories on `/search` use it. Results of a search are not kept (#110) |
 
 The part of an address has small letters, digits and single hyphens.
 

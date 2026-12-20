@@ -318,7 +318,7 @@ class ProductListsTest {
 
   @Test
   void pagesShowEachProductOnce() {
-    copyOf("Nord CE", 30); // All with one price, one country and one day.
+    Shelf.copy(database, "Nord CE", 30); // All with one price, one country and one day.
 
     for (String sort : List.of("newest", "price_asc", "price_desc", "country")) {
       var seen = new ArrayList<String>();
@@ -560,7 +560,7 @@ class ProductListsTest {
       aShopWithFourPhones();
       var found = new ArrayList<JsonNode>();
       long few = statements.causedBy(() -> found.add(read(list)), "catalog", "media");
-      copyOf("Galaxy A17", 296);
+      Shelf.copy(database, "Galaxy A17", 296);
       long many = statements.causedBy(() -> found.add(read(list)), "catalog", "media");
 
       assertThat(names(found.getFirst()).size()).isBetween(1, 4);
@@ -606,44 +606,6 @@ class ProductListsTest {
     done(shelf.illustrate(id, shown(shelf.picture(), form.get("name") + ", front")));
     done(admin.post(shelf.change(id, "/publish"), Map.of()));
     return id;
-  }
-
-  /** A product with one version. Straight into the database, because an admin needs a minute for so many. */
-  private void copyOf(String name, int times) {
-    database.update(
-        """
-        WITH original AS (SELECT * FROM catalog.products WHERE name = ?
-        ), copy AS (
-          INSERT INTO catalog.products
-                 (slug, category_id, brand_id, name, hsn_code, gst_rate_bps, country_of_origin, maker,
-                  status, created_at, published_at)
-          SELECT slug || '-' || number, category_id, brand_id, name || ' ' || number, hsn_code,
-                 gst_rate_bps, country_of_origin, maker, status, created_at, published_at
-            FROM original, generate_series(1, ?) AS number
-          RETURNING id
-        ), picture AS (
-          INSERT INTO catalog.product_pictures (product_id, position, picture_id, alt)
-          SELECT copy.id, position, picture_id, alt
-            FROM copy, original JOIN catalog.product_pictures ON product_id = original.id
-        ), spec AS (
-          INSERT INTO catalog.product_specs (product_id, field_id, text, number, yes_no)
-          SELECT copy.id, field_id, text, number, yes_no
-            FROM copy, original JOIN catalog.product_specs ON product_id = original.id
-        ), version AS (
-          INSERT INTO catalog.skus (product_id, code, mrp_paise, price_paise, is_active, position)
-          SELECT copy.id, upper(cast(copy.id AS text)), mrp_paise, price_paise,
-                 is_active, position
-            FROM copy, original JOIN catalog.skus ON product_id = original.id
-          RETURNING id
-        )
-        INSERT INTO catalog.sku_options (sku_id, field_id, value)
-        SELECT version.id, field_id, value
-          FROM version, original
-          JOIN catalog.skus sku ON sku.product_id = original.id
-          JOIN catalog.sku_options ON sku_id = sku.id
-        """,
-        name,
-        times);
   }
 
   private JsonNode read(String list) {
