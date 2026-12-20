@@ -3,6 +3,8 @@ package com.polluxkart;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.polluxkart.catalog.internal.WebsiteSettings;
+import com.polluxkart.identity.internal.IdentitySettings;
 import com.polluxkart.identity.internal.google.GoogleSettings;
 import com.polluxkart.notification.internal.NotificationSettings;
 import com.polluxkart.notification.internal.SiteSettings;
@@ -61,6 +63,8 @@ class SettingsTest {
     settings.put("POLLUXKART_NOTIFICATION_SENDER", "shop@polluxkart.test");
     settings.put("POLLUXKART_NOTIFICATION_CONTENT_KEY", "made-up-key-of-more-than-32-characters");
     settings.put("POLLUXKART_IDENTITY_AUTHENTICATOR_KEY", "another-made-up-key-of-32-characters");
+    settings.put("POLLUXKART_WEBSITE_ADDRESS", "http://web:3000");
+    settings.put("POLLUXKART_WEBSITE_SECRET", "made-up-secret-of-the-website-32");
   }
 
   @Test
@@ -138,7 +142,9 @@ class SettingsTest {
     "POLLUXKART_NOTIFICATION_TRANSPORT,    https://mail.example:443",
     "POLLUXKART_NOTIFICATION_SENDER,       PolluxKart <shop@polluxkart.test>",
     "POLLUXKART_NOTIFICATION_CONTENT_KEY,  hunter2-is-only-31-letters-long",
-    "POLLUXKART_IDENTITY_AUTHENTICATOR_KEY, hunter2-is-only-31-letters-long"
+    "POLLUXKART_IDENTITY_AUTHENTICATOR_KEY, hunter2-is-only-31-letters-long",
+    "POLLUXKART_WEBSITE_ADDRESS,           website:3000",
+    "POLLUXKART_WEBSITE_ADDRESS,           http://web:3000/internal"
   })
   void doesNotStartWithAWrongValueAndNeverPrintsIt(
       String name, String value, CapturedOutput output) {
@@ -239,7 +245,9 @@ class SettingsTest {
     DatabaseSettings.class,
     MigratorSettings.class,
     NotificationSettings.class,
-    GoogleSettings.class
+    GoogleSettings.class,
+    IdentitySettings.class,
+    WebsiteSettings.class
   })
   static class EverySetting {}
 

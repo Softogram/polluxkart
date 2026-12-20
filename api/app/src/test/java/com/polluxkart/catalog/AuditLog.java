@@ -26,13 +26,13 @@ final class AuditLog {
                 () ->
                     database.queryForList(
                         """
-                        SELECT action || ' ' || (
+                        SELECT rtrim(action || ' ' || coalesce((
                                  SELECT string_agg(
                                           format('%s %s->%s', change ->> 'field',
                                                  coalesce(change ->> 'before', 'null'),
                                                  coalesce(change ->> 'after', 'null')),
                                           ', ' ORDER BY change ->> 'field')
-                                   FROM jsonb_array_elements(changes) change)
+                                   FROM jsonb_array_elements(changes) change), ''))
                           FROM audit.audit_log
                          WHERE subject = ? AND actor = 'ADMIN' AND actor_id = ?
                          ORDER BY happened_at

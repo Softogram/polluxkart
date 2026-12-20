@@ -748,6 +748,26 @@ Design: [../design/low-level/issue-105-categories-spec-fields.md](../design/low-
 
 Design: [../design/low-level/issue-106-brands.md](../design/low-level/issue-106-brands.md).
 
+---
+
+## How products are entered (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E09-03 (#107).**
+
+- **The description** has paragraphs, lists, headings and bold words, typed with a few plain signs, and a preview while typing. No links and no tables.
+- **One category for each product.** It can change as long as no specification is filled in.
+- **On sale** needs an HSN code, a GST rate, the country where it was made, the manufacturer or importer, and one version with a price. A picture joins them with E09-04. The warranty and the specifications may be missing.
+- **The country of origin is chosen from a list,** and stored as two letters such as `IN`. Since 2026-07-01 the law wants shoppers to filter imported goods by country, and typed names would not fit together. Details: [compliance.md](../product/compliance.md), section 3.
+- **A brand has each product name once,** in any letters. Two brands may have a product with the same name.
+- **What shoppers have seen is never deleted,** only taken off sale, because an order may name it.
+- **The code of a version is typed by the admin,** because it is the shop's own number. Each code exists once in the shop.
+- **The warranty** is a number of months, or nothing.
+- **A new price counts at once.** When shoppers see the product already, a question names the old and the new price first.
+- **Two admins at once:** the second one is told that somebody else was quicker, and nothing is overwritten. A save that changes nothing leaves no trace.
+- **No import from a spreadsheet at launch.**
+
+Design: [../design/low-level/issue-107-products-skus-admin.md](../design/low-level/issue-107-products-skus-admin.md).
+
 ## When an email bounces or is called spam (2026-12-20)
 
 **Status: Delegated choice, 2026-12-20, while building E08-02 (#102).**

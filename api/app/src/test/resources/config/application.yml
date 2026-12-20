@@ -38,6 +38,10 @@ polluxkart:
     transport: smtp://127.0.0.1:1
     sender: shop@polluxkart.test
     content-key: made-up-key-of-more-than-32-characters
+  website:
+    # Nobody listens there. The test of the news to the website has a stand-in.
+    address: http://127.0.0.1:1
+    secret: made-up-secret-of-the-website-32
   identity:
     authenticator-key: another-made-up-key-of-32-characters
 

@@ -11,6 +11,10 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class Brands {
 
+  private static final String SHOWN =
+      """
+      EXISTS (SELECT FROM catalog.products WHERE brand_id = brand.id AND status = 'PUBLISHED')""";
+
   private final JdbcClient database;
 
   Brands(JdbcClient database) {
@@ -24,9 +28,26 @@ public class Brands {
         .list();
   }
 
-  public Optional<Brand> find(String slug) {
+  /** Those with something on sale. */
+  public List<Brand> shown() {
     return database
-        .sql("SELECT * FROM catalog.brands WHERE slug = :slug")
+        .sql("SELECT * FROM catalog.brands brand WHERE " + SHOWN + " ORDER BY lower(name), id")
+        .query(Brand.class)
+        .list();
+  }
+
+  public Optional<Brand> find(UUID id) {
+    return database
+        .sql("SELECT * FROM catalog.brands WHERE id = :id")
+        .param("id", id)
+        .query(Brand.class)
+        .optional();
+  }
+
+  /** Only if something of it is on sale. */
+  public Optional<Brand> findShown(String slug) {
+    return database
+        .sql("SELECT * FROM catalog.brands brand WHERE slug = :slug AND " + SHOWN)
         .param("slug", slug)
         .query(Brand.class)
         .optional();

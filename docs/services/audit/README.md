@@ -11,7 +11,7 @@ Schema: `audit`.
 
 ## Promises
 
-- Every admin change (catalog, stock, orders, refunds, coupons, settings, users) and every security event is recorded with who, what, to what, the values before and after, request id and time. Each feature adds its own. Today: a changed or reset password, an account linked to Google, devices signed out, a sign-in that was blocked, and changes to categories, their specifications and brands.
+- Every admin change (catalog, stock, orders, refunds, coupons, settings, users) and every security event is recorded with who, what, to what, the values before and after, request id and time. Each feature adds its own. Today: a changed or reset password, an account linked to Google, devices signed out, a sign-in that was blocked, and changes to categories, their specifications, brands, products and their versions.
 - The running application's database role can insert audit rows but never update or delete them.
 - An entry holds ids and no personal data. What an admin typed about the catalog may be in it, such as the name of a category. Only values from a fixed list, `AuditedField`, can be written down.
 - An entry exists exactly when its change was saved, also when the server stops in between.

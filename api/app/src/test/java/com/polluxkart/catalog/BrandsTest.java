@@ -35,19 +35,22 @@ class BrandsTest {
 
   private Person admin;
   private Browser browser;
+  private Shelf shelf;
 
   @BeforeEach
   void anEmptyShop() {
-    database.update("DELETE FROM catalog.brands");
+    Shelf.empty(database);
     admin = people.admin(port);
     browser = admin.browser();
+    shelf = new Shelf(browser);
   }
 
   @Test
   void everybodySeesTheBrandsInOrder() {
-    add("realme");
-    add("OnePlus");
-    add(" boAt ");
+    String phones = shelf.category("Phones");
+    for (String name : List.of("realme", "OnePlus", " boAt ")) {
+      shelf.publishedProduct("Phone " + name.strip(), phones, add(name));
+    }
 
     Answer answer = new Browser(port).get("/api/v1/brands");
 
@@ -61,7 +64,7 @@ class BrandsTest {
 
   @Test
   void oneBrandIsFoundByItsWebAddress() {
-    add("OnePlus");
+    shelf.publishedProduct("Nord", shelf.category("Phones"), add("OnePlus"));
 
     assertThat(new Browser(port).get("/api/v1/brands/oneplus").body())
         .isEqualTo("{\"slug\":\"oneplus\",\"name\":\"OnePlus\"}");

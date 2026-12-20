@@ -17,6 +17,7 @@ import socket
 import ssl
 import subprocess
 import sys
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -128,6 +129,12 @@ class StackTest(unittest.TestCase):
     def inside(self, service: str, *command: str) -> subprocess.CompletedProcess:
         return self.compose("exec", "--no-TTY", service, *command)
 
+    def sql(self, query: str) -> str:
+        return self.inside(
+            "db", "psql", "--username", "postgres", "--dbname", "polluxkart", "--tuples-only",
+            "--no-align", "--quiet", "--command", query,
+        ).stdout.strip()
+
     def test_a_page_shows_what_the_api_said(self) -> None:
         status, page = self.ask("/")
         self.assertEqual(status, 200)
@@ -184,12 +191,6 @@ class StackTest(unittest.TestCase):
     def test_somebody_becomes_an_admin_with_a_command(self) -> None:
         address = "made.up.for.this.test@example.com"
 
-        def sql(query: str) -> str:
-            return self.inside(
-                "db", "psql", "--username", "postgres", "--dbname", "polluxkart", "--tuples-only",
-                "--no-align", "--quiet", "--command", query,
-            ).stdout.strip()
-
         def make_admin() -> subprocess.CompletedProcess:
             return subprocess.run(
                 [sys.executable, str(COMPOSE_FILE.with_name("commands.py")), "admin", address],
@@ -200,12 +201,12 @@ class StackTest(unittest.TestCase):
         self.assertNotEqual(refused.returncode, 0)
         self.assertIn("No account has this address.", refused.stderr)
 
-        sql("INSERT INTO identity.users (email, created_at) VALUES ('%s', now())" % address)
+        self.sql("INSERT INTO identity.users (email, created_at) VALUES ('%s', now())" % address)
         done = make_admin()
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("Done.", done.stdout)
         self.assertEqual(
-            sql("SELECT role FROM identity.users WHERE email = '%s'" % address), "ADMIN"
+            self.sql("SELECT role FROM identity.users WHERE email = '%s'" % address), "ADMIN"
         )
 
     def test_our_programs_are_not_the_administrator_of_their_container(self) -> None:
@@ -226,6 +227,19 @@ class StackTest(unittest.TestCase):
                 ["pnpm", *command.split()], cwd=WEBSITE, env=environment, stdin=subprocess.DEVNULL
             )
             self.assertEqual(done.returncode, 0, "pnpm %s failed, see above" % command)
+        self.check_that_the_website_heard_of_every_change()
+
+    def check_that_the_website_heard_of_every_change(self) -> None:
+        """An admin in the browser put a product on sale. The website answers the API only when the address
+        and the secret in compose.yml are right, and otherwise shoppers would go on seeing old prices."""
+        states = (
+            "SELECT DISTINCT status FROM platform.event_publication"
+            " WHERE listener_id = 'catalog.tell_website'"
+        )
+        until = time.monotonic() + 20
+        while self.sql(states) != "COMPLETED" and time.monotonic() < until:
+            time.sleep(1)
+        self.assertEqual(self.sql(states), "COMPLETED", self.compose("logs", "--tail", "20", "api").stdout)
 
     def test_a_visitor_cannot_claim_another_address(self) -> None:
         # Somebody who could would lock others out, and never be locked out. The API counts per address,

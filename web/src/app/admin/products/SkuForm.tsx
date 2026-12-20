@@ -1,0 +1,171 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useState, useTransition } from 'react'
+import { Button } from '@/components/ui/Button'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { Checkbox, Field, FormAlert, Input, Select } from '@/components/ui/Field'
+import { useForm } from '@/components/ui/useForm'
+import { browserApi } from '@/lib/api/browser'
+import { unwrap } from '@/lib/api/errors'
+import type { SpecField } from '@/lib/category'
+import { AMOUNT, amountOf, formatPaise, paiseOf } from '@/lib/format'
+import type { Product, Sku } from '@/lib/product'
+
+const FIELDS = ['code', 'mrpPaise', 'pricePaise', 'weightGrams', 'active']
+
+interface Props {
+  product: Product
+  /** The one to change. Without it, the form adds a new one. */
+  sku?: Sku
+  /** The specifications that make versions. */
+  fields: SpecField[]
+}
+
+export function SkuForm({ product, sku, fields }: Props) {
+  const router = useRouter()
+  const [leaving, startLeaving] = useTransition()
+  const [question, setQuestion] = useState<{ price: number; answer: (yes: boolean) => void }>()
+
+  // Shoppers see another price at once, and one zero too few is quickly typed.
+  const isMeant = (price: number) =>
+    product.status !== 'PUBLISHED' || !sku || price === sku.pricePaise
+      ? true
+      : new Promise<boolean>((resolve) => setQuestion({ price, answer: resolve }))
+  const answered = (yes: boolean) => {
+    question?.answer(yes)
+    setQuestion(undefined)
+  }
+
+  const names = [...fields.map(({ id }) => id), ...FIELDS]
+  const { form, mistakes, pending } = useForm(names, async (values) => {
+    const body = {
+      code: values.code!,
+      mrpPaise: paiseOf(values.mrpPaise!),
+      pricePaise: paiseOf(values.pricePaise!),
+      weightGrams: values.weightGrams ? Number(values.weightGrams) : null,
+      // The browser sends a box only when it is ticked.
+      active: 'active' in values,
+      options: Object.fromEntries(fields.map(({ id }) => [id, values[id]!])),
+    }
+    if (!(await isMeant(body.pricePaise))) return
+
+    const query = { version: product.version }
+    await unwrap(
+      sku
+        ? browserApi.PUT('/api/v1/admin/catalog/products/{id}/skus/{sku}', {
+            params: { path: { id: product.id, sku: sku.id }, query },
+            body,
+          })
+        : browserApi.POST('/api/v1/admin/catalog/products/{id}/skus', {
+            params: { path: { id: product.id }, query },
+            body,
+          }),
+    )
+    startLeaving(() => router.push(`/admin/products/${product.id}`))
+  })
+  const wrong = mistakes.fields
+
+  return (
+    <form {...form} className="max-w-xl space-y-4">
+      {mistakes.form && <FormAlert>{mistakes.form}</FormAlert>}
+      {fields.map(({ id, label, choices }) => (
+        <Field key={id} label={label} error={wrong[id]}>
+          {(field) => (
+            <Select {...field} name={id} required defaultValue={sku?.options[id] ?? ''}>
+              <option value="">Please choose</option>
+              {choices.map((choice) => (
+                <option key={choice}>{choice}</option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      ))}
+      <Field
+        label="Code"
+        hint="Your own number for it, such as A56-BLACK-128. It stands on invoices and in lists of stock."
+        error={wrong.code}
+      >
+        {(field) => (
+          <Input
+            {...field}
+            name="code"
+            required
+            autoCapitalize="characters"
+            pattern="[ ]*[A-Za-z0-9]+([\-_.\/][A-Za-z0-9]+)*[ ]*"
+            defaultValue={sku?.code}
+          />
+        )}
+      </Field>
+      <Field
+        label="MRP in rupees"
+        hint="The price that is printed on the box. Nobody may sell above it."
+        error={wrong.mrpPaise}
+      >
+        {(field) => (
+          <Input
+            {...field}
+            name="mrpPaise"
+            required
+            inputMode="decimal"
+            pattern={AMOUNT}
+            defaultValue={sku && amountOf(sku.mrpPaise)}
+          />
+        )}
+      </Field>
+      <Field
+        label="Price in rupees"
+        hint="What the shopper pays, with GST."
+        error={wrong.pricePaise}
+      >
+        {(field) => (
+          <Input
+            {...field}
+            name="pricePaise"
+            required
+            inputMode="decimal"
+            pattern={AMOUNT}
+            defaultValue={sku && amountOf(sku.pricePaise)}
+          />
+        )}
+      </Field>
+      <Field
+        label="Weight in grams (optional)"
+        hint="With the packaging. The courier asks for it."
+        error={wrong.weightGrams}
+      >
+        {(field) => (
+          <Input
+            {...field}
+            name="weightGrams"
+            inputMode="numeric"
+            pattern="[0-9]{1,6}"
+            defaultValue={sku?.weightGrams ?? ''}
+          />
+        )}
+      </Field>
+      <Checkbox
+        name="active"
+        defaultChecked={sku?.active ?? true}
+        label="Sell this version, as long as it is in stock"
+      />
+      <Button type="submit" pending={pending || leaving}>
+        {sku ? 'Save' : 'Add the version'}
+      </Button>
+      <ConfirmDialog
+        open={question !== undefined}
+        title="Change the price?"
+        confirm="Change the price"
+        onConfirm={() => answered(true)}
+        onClose={() => answered(false)}
+      >
+        {question && sku && (
+          <>
+            From {formatPaise(sku.pricePaise)} to {formatPaise(question.price)}. Shoppers see it at
+            once.
+          </>
+        )}
+      </ConfirmDialog>
+    </form>
+  )
+}

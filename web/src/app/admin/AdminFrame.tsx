@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Logo } from '@/components/brand/Logo'
 
 export const AREAS = [
+  { href: '/admin/products', name: 'Products', about: 'What the shop sells, with prices.' },
   {
     href: '/admin/categories',
     name: 'Categories',

@@ -160,6 +160,7 @@ Each entry will say how to notice it, how to confirm it, and what to do.
 | Payments stuck or webhook signature failures | Payment reconciliation, slice S6 |
 | Emails are late or given up | [Below](#emails-are-late-or-given-up) |
 | Emails bouncing | [Below](#emails-bounce-or-are-called-spam) |
+| Shoppers see an old price | [Below](#shoppers-see-an-old-price) |
 | Suspected security incident or data breach | Incident and breach runbook, Phase 6 |
 | Daily shop operations for the owner's family | Packing, shipping, cash on delivery, refunds, Phase 6 |
 
@@ -212,6 +213,20 @@ docker compose run --rm --no-deps api allow-email their@address
 - "Nothing has changed" means that the shop never blocked it. Look for the email in the log instead.
 - If it still does not arrive, Amazon may have the address on a list of its own. Look in the SES console under "Suppression list", and remove it there.
 - Do this only for an address whose owner asked for it. If it bounces again, it is blocked again.
+
+### Shoppers see an old price
+
+The website keeps copies of what the API said. After a change of a product, the API tells the website which copies are old.
+
+**Notice it:** a log line of the API with `event=event_given_up` and `listener=catalog.tell_website`. The API then tried eight times in about two hours.
+
+**What it means:** no lasting harm. Each copy is renewed after five minutes anyway. Orders, once they are built, take the price from the API and never from a copy.
+
+| What to look at | What to do |
+|---|---|
+| Does the website answer at all? | If not, that is the real problem. The reports go out again when it is back |
+| `POLLUXKART_WEBSITE_ADDRESS` of the API | It names the website inside our own network, such as `http://web:3000`, and not the address that shoppers use |
+| `POLLUXKART_WEBSITE_SECRET` of the API, and `REVALIDATE_SECRET` of the website | Both must be the same. Change them together, and start both again |
 
 ## See also (do not follow recursively)
 

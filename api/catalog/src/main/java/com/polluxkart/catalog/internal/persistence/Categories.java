@@ -72,6 +72,22 @@ public class Categories {
     with(content, statement).update();
   }
 
+  /** Those with something on sale, in them or inside them. */
+  public List<Category> shown() {
+    return database
+        .sql(
+            """
+            SELECT * FROM catalog.categories category
+             WHERE EXISTS (SELECT FROM catalog.products product
+                             JOIN catalog.categories own ON own.id = product.category_id
+                            WHERE product.status = 'PUBLISHED'
+                              AND category.id IN (own.id, own.parent_id))
+             ORDER BY lower(name), id
+            """)
+        .query(Categories::category)
+        .list();
+  }
+
   public boolean holdsOthers(UUID id) {
     return database
         .sql("SELECT EXISTS (SELECT FROM catalog.categories WHERE parent_id = :id)")

@@ -22,7 +22,7 @@ class CategoryController {
 
   @GetMapping("/api/v1/categories")
   ListView readCategories() {
-    List<Category> all = categories.all();
+    List<Category> all = categories.shown();
     return new ListView(
         inside(null, all)
             .map(top -> View.of(top, inside(top.id(), all).map(Inside::of).toList()))

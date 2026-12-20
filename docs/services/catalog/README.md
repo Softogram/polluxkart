@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: categories with their specification fields (#105) and brands (#106) are BUILT (2026-12-20). The rest is PROPOSED (2026-09-13), confirmed ticket by ticket.**
+**Status: categories with their specification fields (#105), brands (#106) and products with their versions (#107) are BUILT (2026-12-20). The rest is PROPOSED (2026-09-13), confirmed ticket by ticket.**
 
 ## Owns
 
@@ -12,9 +12,10 @@ Schema: `catalog`.
 ## Promises
 
 - The selling price of a SKU is never above its MRP; the database enforces it.
-- Every product has an HSN code, a GST rate in basis points, country of origin and manufacturer or importer before it can be published.
+- Every product has an HSN code, a GST rate in basis points, country of origin, manufacturer or importer, and a version with a price before it can be published. All of it stays while the product is on sale.
+- What was published once is never deleted, because an order may name it.
 - A category can stand inside another one, and not deeper. Its web address never changes.
-- A brand stands in the shop once, whatever letters somebody types. Its web address never changes.
+- A brand stands in the shop once, whatever letters somebody types. Its web address never changes. The same is true for a product within its brand.
 - Specification fields are defined per category, with a kind, unit and group, and flags for filterable, comparable and variant.
 - Listing with filters (brand, price, filterable specifications) runs a fixed number of queries no matter how many products or categories exist.
 - Search uses PostgreSQL full-text search plus trigram similarity, always with bound parameters.
@@ -27,13 +28,13 @@ Schema: `catalog`.
 ## Endpoints (planned)
 
 Public: `GET /api/v1/categories`, `/categories/{slug}/products` with filters, `/products/{slug}`, `/search`, `/compare?skus=`.
-Admin: products, SKUs and publishing under `/api/v1/admin/catalog/**`.
 
-Built: `GET /api/v1/categories`, `/brands` and `/brands/{slug}` for everybody, and all of `/api/v1/admin/catalog/categories/**` and `/api/v1/admin/catalog/brands/**` for admins.
+Built: `GET /api/v1/categories`, `/brands` and `/brands/{slug}` for everybody, and all of `/api/v1/admin/catalog/categories/**`, `/brands/**` and `/products/**` for admins.
 
 ## Events
 
-Publishes `ProductPublished`, `ProductChanged`, `ProductArchived`, `PriceChanged`.
+Built (#107): `WebsiteOutdated`, only for itself. It holds the names of the website's copies that are old now, and `TellWebsite` reports them.
+No other service needs to hear about products yet, so there are no other events.
 Consumes `MediaFinalized` to attach ready images.
 
 ## Refuses
