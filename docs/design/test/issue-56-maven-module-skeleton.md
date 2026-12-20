@@ -41,7 +41,7 @@ This is the heart of the ticket. Each of these is a **temporary break**, run by 
 | D2.1 | Add a Maven dependency from `payment` to `order`, creating a loop with order's existing dependency on payment | `./mvnw -B verify` fails, naming the cycle. This is acceptance criterion 2 |
 | D2.2 | Add a dependency from `notification` to `order` | Fails the same way, because order already depends on notification |
 | D2.3 | Add a dependency from `catalog` to `payment`, which is **not** a loop and **not** in the Rule 7 table | Maven accepts it, because it is not a loop. `ServiceDependenciesTest` then fails and names the service. The September plan left this gap to E03-03; the test closed it here |
-| D2.4 | From `cart`, import a class from `com.polluxkart.catalog.internal` | **Compiles today.** Same known gap, closed by E03-03. The pull request says so plainly rather than implying the boundary is already sealed |
+| D2.4 | From `cart`, import a class from `com.polluxkart.catalog.internal` | **Compiled when this plan was run.** Closed since by E03-03 (#57): the build now fails |
 
 D2.4 is the honest part of this plan: that boundary break is **not** caught yet, and the next ticket is the one that catches it.
 
@@ -94,7 +94,7 @@ Nothing here has state, so neither applies.
 
 ## What is deliberately not covered, and why
 
-- **Boundary enforcement beyond Maven's loop check.** E03-03. Row D2.4 records exactly what is still open, so nobody assumes otherwise.
+- **Boundary enforcement beyond Maven's loop check.** E03-03 (#57), which closed the gap in row D2.4.
 - **Anything inside `internal`.** There is no code there yet.
 - **Performance of the build.** Fifteen empty modules; not a question worth asking yet.
 - **The wiring seam for moving a service to its own server.** Not built until a service actually moves, by the owner's 2026-09-13 decision.

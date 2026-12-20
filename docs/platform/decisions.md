@@ -172,6 +172,15 @@ An id goes in `shared-kernel` only when a service needs it but is not allowed to
 
 Design: [../design/low-level/issue-56-maven-module-skeleton.md](../design/low-level/issue-56-maven-module-skeleton.md).
 
+## Service boundary checks (2026-12-19)
+
+**Status: Delegated choice, 2026-12-19, while building E03-03 (#57).**
+
+- **Code that crosses a service boundary fails the build.** The other option was a warning for a reviewer to read.
+- **Calling another service while a database transaction is open is refused in the running shop too, not only in tests.** That one request fails, which is better than wrong data nobody notices. The other option was tests only.
+
+Design: [../design/low-level/issue-57-service-boundary-checks.md](../design/low-level/issue-57-service-boundary-checks.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

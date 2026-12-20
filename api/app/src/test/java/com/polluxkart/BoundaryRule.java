@@ -1,0 +1,151 @@
+package com.polluxkart;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaType;
+import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
+import jakarta.persistence.Entity;
+import java.util.function.Function;
+import java.util.stream.Stream;
+import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * The rules about what may go where inside a service. Spring Modulith already checks which service may
+ * use which, so nothing here repeats that.
+ *
+ * <p>Each rule takes the root package, so the same rule runs on the real code and on the fixtures.
+ */
+enum BoundaryRule {
+  CONTRACTS_USE_NO_FRAMEWORK(
+      root ->
+          noClasses()
+              .that()
+              .resideInAPackage(root + ".*.api..")
+              .and()
+              .doNotHaveSimpleName("package-info")
+              .should()
+              .dependOnClassesThat()
+              .resideInAnyPackage(
+                  "jakarta.persistence..",
+                  "jakarta.servlet..",
+                  "org.hibernate..",
+                  "org.springframework..")
+              .because("another server must be able to read a contract without our frameworks")),
+
+  CONTRACTS_HIDE_INTERNALS(
+      root ->
+          noClasses()
+              .that()
+              .resideInAPackage(root + ".*.api..")
+              .should()
+              .dependOnClassesThat()
+              .resideInAPackage(root + ".*.internal..")
+              .because("what is inside a service never leaves it, database entities above all")),
+
+  SHARED_DEPENDS_ON_NO_SERVICE(
+      root ->
+          noClasses()
+              .that()
+              .resideInAPackage(root + ".shared..")
+              .should()
+              .dependOnClassesThat()
+              .resideInAnyPackage(root + ".*.api..", root + ".*.internal..")
+              .because("every service depends on shared, so shared can depend on none of them")),
+
+  ENTITIES_LIVE_IN_PERSISTENCE(
+      root ->
+          classes()
+              .that()
+              .areAnnotatedWith(Entity.class)
+              .should()
+              .resideInAPackage(root + ".*.internal.persistence..")),
+
+  CONTROLLERS_LIVE_IN_WEB(
+      root ->
+          classes()
+              .that()
+              .areMetaAnnotatedWith(Controller.class)
+              .should()
+              .resideInAPackage(root + ".*.internal.web..")),
+
+  CONTROLLERS_DO_NOT_TOUCH_PERSISTENCE(
+      root ->
+          noClasses()
+              .that()
+              .resideInAPackage(root + ".*.internal.web..")
+              .should()
+              .dependOnClassesThat()
+              .resideInAPackage(root + ".*.internal.persistence..")
+              .because("a controller asks the service, which knows the rules")),
+
+  CONTROLLERS_DO_NOT_EXPOSE_ENTITIES(
+      root ->
+          methods()
+              .that()
+              .areDeclaredInClassesThat()
+              .areMetaAnnotatedWith(Controller.class)
+              .should(haveNoEntityInTheirSignature())
+              .because("a shopper must never read, or overwrite, a database column by accident")),
+
+  CONTROLLERS_OPEN_NO_TRANSACTION(
+      root ->
+          classes()
+              .that()
+              .areMetaAnnotatedWith(Controller.class)
+              .should(openNoTransaction())
+              .because("a transaction belongs to the service method that makes the change"));
+
+  private final Function<String, ArchRule> rule;
+
+  BoundaryRule(Function<String, ArchRule> rule) {
+    this.rule = rule;
+  }
+
+  ArchRule in(String rootPackage) {
+    return rule.apply(rootPackage);
+  }
+
+  private static ArchCondition<JavaMethod> haveNoEntityInTheirSignature() {
+    return new ArchCondition<>("have no entity in their signature") {
+      @Override
+      public void check(JavaMethod method, ConditionEvents events) {
+        // Looks inside generic types too, so List<SomeEntity> is found.
+        Stream.concat(Stream.of(method.getReturnType()), method.getParameterTypes().stream())
+            .map(JavaType::getAllInvolvedRawTypes)
+            .flatMap(types -> types.stream())
+            .filter(type -> type.isAnnotatedWith(Entity.class))
+            .distinct()
+            .forEach(
+                entity ->
+                    events.add(
+                        SimpleConditionEvent.violated(
+                            method, method.getFullName() + " exposes " + entity.getName())));
+      }
+    };
+  }
+
+  private static ArchCondition<JavaClass> openNoTransaction() {
+    return new ArchCondition<>("open no transaction") {
+      @Override
+      public void check(JavaClass controller, ConditionEvents events) {
+        boolean onClass = controller.isMetaAnnotatedWith(Transactional.class);
+        boolean onMethod =
+            controller.getMethods().stream()
+                .anyMatch(method -> method.isMetaAnnotatedWith(Transactional.class));
+        if (onClass || onMethod) {
+          events.add(
+              SimpleConditionEvent.violated(
+                  controller, controller.getName() + " is marked @Transactional"));
+        }
+      }
+    };
+  }
+}
