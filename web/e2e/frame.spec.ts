@@ -32,7 +32,6 @@ test('the menu leads to a category by thumb, by keyboard, and without JavaScript
   // The command that makes somebody an admin starts a second copy of the API.
   test.slow()
   const category = await newCategory(page)
-  const found = `Results for “${category}”`
 
   await page.goto('/about')
   await look()
@@ -40,10 +39,9 @@ test('the menu leads to a category by thumb, by keyboard, and without JavaScript
   await openMenu(page).click()
   await look()
   await menu(page).getByRole('link', { name: category }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(found)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(category)
   // The header is the same one as before, and its menu must not cover the new page.
   await expect(menu(page)).toBeHidden()
-  await expect(page.getByRole('searchbox')).toHaveValue(category)
   await expect(page.getByRole('article')).toContainText('₹9,999')
   await look()
 
@@ -73,8 +71,7 @@ test('the menu leads to a category by thumb, by keyboard, and without JavaScript
   await expect(menu(plain)).toBeHidden()
   await openMenu(plain).click()
   await menu(plain).getByRole('link', { name: category }).click()
-  await expect(plain.getByRole('heading', { level: 1 })).toHaveText(found)
-  await expect(plain.getByRole('searchbox')).toHaveValue(category)
+  await expect(plain.getByRole('heading', { level: 1 })).toHaveText(category)
   await plain.getByRole('searchbox').fill('a phone that nobody sells')
   await plain.getByRole('button', { name: 'Search' }).click()
   await expect(plain).toHaveURL('/search?q=a+phone+that+nobody+sells')

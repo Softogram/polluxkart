@@ -3,6 +3,7 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { buttonStyle } from '@/components/ui/Button'
+import { ChosenFilters, type ChosenFilter } from './ChosenFilters'
 import { Message } from './Message'
 
 /*
@@ -48,7 +49,7 @@ export function Empty({ icon, title, next, isPage, children }: EmptyProps) {
 }
 
 interface NoMatchesProps {
-  filters: string[]
+  filters: ChosenFilter[]
   /** The same page without the filters. It keeps the category. */
   withoutFilters: Route
 }
@@ -57,14 +58,8 @@ interface NoMatchesProps {
 export function NoMatches({ filters, withoutFilters }: NoMatchesProps) {
   return (
     <Message icon={SearchX} title="Nothing matches your filters">
-      <ul className="flex flex-wrap justify-center gap-2 text-sm">
-        {filters.map((filter) => (
-          <li key={filter} className="rounded-md border px-2.5 py-0.5">
-            {filter}
-          </li>
-        ))}
-      </ul>
-      <Link href={withoutFilters} className={buttonStyle()}>
+      <ChosenFilters filters={filters} isCentered />
+      <Link href={withoutFilters} replace scroll={false} className={buttonStyle()}>
         Clear filters
       </Link>
     </Message>

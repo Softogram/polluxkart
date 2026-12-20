@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), and the front page (#111). Everything else under `web/` is planned.
+Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), the front page (#111), and the pages of categories with their filters (#112). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -141,6 +141,7 @@ Never make a page static or keep a finished one.
 | Routes | Data | Reads cookies | Indexed |
 | --- | --- | --- | --- |
 | `/`, `/c/[slug]`, `/p/[slug]`, `/brands/[slug]` | Kept, via `catalog.ts` | Never | Yes |
+| `/c/[slug]` with a filter, an order or a page | Asked every time, via `server.ts`: there is no end to such addresses (#112) | Passed on, changes nothing | Only with `page` alone |
 | `/search` | Asked every time, via `server.ts`: what people type has no end, and the API must limit each visitor (#110) | Passed on, changes nothing | `noindex, follow` |
 | `/compare` | Kept, via `catalog.ts` | Never | `noindex, follow` |
 | `(legal)` pages | None | Never | Yes |
@@ -217,13 +218,17 @@ The address to return to after signing in comes from the link, so anybody can wr
   After a `price_changed` response, show the new quote and create a new key when the shopper confirms.
   Details are in polluxkart-commerce.
 
-**A list of products** uses `ProductGrid` (cards side by side), `Pages` (previous and next) and the types of the lists of #109. Give it `heading="h3"` below a heading of its own, and `first` when the products are what a page begins with. `web/src/app/(shop)/(store)/search/` is the example to follow: the filters are a form that leads to the same page, so it works without JavaScript.
+**A list of products with filters** is always `ProductList` (`web/src/components/product/`, #112). It brings the filters, what is chosen, the count, the cards and the pages, works without JavaScript, and leads from a page behind the last one to the first.
+
+- A list is known by its `Place` in `web/src/lib/api/product-list.ts`. Read the address with `chosenAt`, ask with `findProducts`, and write every address with `addressOf`.
+- A new kind of list is one more `Place`. `web/src/app/(shop)/(store)/c/[slug]/page.tsx` is the example to follow, also for what is kept and what search engines see.
+- A few products without filters use `ProductGrid` alone. Give it `heading="h3"` below a heading of its own, and `first` when the products are what a page begins with.
 
 **The header and the footer** stand around every page in `(shop)/` (#118), so a page never brings its own. Only `app/not-found.tsx` does, for addresses without a page. A page in `(shop)/` that calls `notFound()` gets `app/(shop)/not-found.tsx`, inside the frame.
 
 - What the header must know about the visitor, the browser asks after the page has arrived, as `useVisitor()` does. Call `askWhoIsHere()` after something that changes who is signed in, when the page stays.
 - `categoriesIfAny()` is for a menu, which may be missing. `shownCategories()` is for a page that needs them, and throws. All parts of a page share one answer.
-- `SidePanel` is a button with a panel at the side. It works without JavaScript, because the buttons say `command` and `commandfor`.
+- `SidePanel` is a button with a panel at the side. With `staysOnLaptop` it is a part of the page there, and needs no button. It works without JavaScript, because the buttons say `command` and `commandfor`.
 - A link joins the footer together with its page, never before.
 - In a browser test, say where a link stands, such as `page.getByRole('main').getByRole('link', ...)`. The header and the footer have links with the same names.
 
@@ -236,7 +241,7 @@ Import them from `web/src/components/states/`, and never hand-roll them.
 - **`Empty`:** nothing exists yet, for example a new category with no products.
   The title says exactly what is empty, and `next` leads on.
 - **`NoMatches`:** the filters matched nothing.
-  It names the filters, and "Clear filters" leads to the same page without them. Keep the category in that address.
+  It names the filters, each with the address without it, and "Clear filters" leads to the same page without any. Keep the category in that address.
 - **`Failed`:** the sentence that says what happened, "Try again", and the request id as "Reference".
   Without `onRetry`, the server builds the page again, so a server component can use it too.
 

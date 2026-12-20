@@ -42,6 +42,6 @@ test('what an admin puts on sale stands on the front page, and so does its new p
     .getByRole('region', { name: 'Shop by category' })
     .getByRole('link', { name: category })
     .click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Results for “${category}”`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(category)
   await expect(page.getByRole('article')).toContainText(name)
 })

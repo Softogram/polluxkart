@@ -1,3 +1,4 @@
+import { Menu as MenuIcon } from 'lucide-react'
 import Link from 'next/link'
 import { Logo } from '@/components/brand/Logo'
 import type { ShownCategory } from '@/lib/shown-categories'
@@ -14,7 +15,7 @@ export function ShopHeader({ categories }: { categories: ShownCategory[] }) {
         {categories.length > 0 && (
           // The icon lines up with the edge of the page, and not the space around it.
           <div className="-ml-4">
-            <SidePanel title="Categories">
+            <SidePanel title="Categories" button={<MenuButton />}>
               <Menu categories={categories} />
             </SidePanel>
           </div>
@@ -36,6 +37,15 @@ export function ShopHeader({ categories }: { categories: ShownCategory[] }) {
 
 const ROW =
   'flex min-h-11 items-center rounded-md px-3 py-2 text-sm break-words hover:bg-accent hover:text-accent-foreground'
+
+function MenuButton() {
+  return (
+    <>
+      <MenuIcon aria-hidden />
+      <span className="sr-only sm:not-sr-only">Categories</span>
+    </>
+  )
+}
 
 function Menu({ categories }: { categories: ShownCategory[] }) {
   return (

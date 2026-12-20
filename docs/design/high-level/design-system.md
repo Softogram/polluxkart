@@ -109,7 +109,7 @@ A test measures every text and background pair the site uses, and lists these fi
 ## Storefront patterns for an electronics store
 
 - Grouped specifications table (display, performance, camera, battery) driven by each category's specification fields.
-- Filters by brand, price range and filterable specifications; a bottom sheet on phones; all filter state in the URL.
+- Filters by brand, price range and filterable specifications; a panel at the side on phones; all filter state in the URL.
 - Compare up to four products from one category, with differences highlighted.
 - Variant chips (storage, colour) that update the URL and the images.
 - MRP struck through beside the selling price, with the discount percentage.

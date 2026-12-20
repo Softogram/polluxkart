@@ -58,7 +58,7 @@ Authorization: Bearer <REVALIDATE_SECRET>
 | Answer | Meaning |
 |---|---|
 | 204 | Forgotten. The next visitor gets a fresh answer |
-| 400 | Not understood, so nothing was forgotten. 1 to 100 tags, each one of those below |
+| 400 | Not understood, so nothing was forgotten. 1 to 1000 tags, each one of those below |
 | 401 | Wrong secret |
 
 | Tag | Report it when this changed |

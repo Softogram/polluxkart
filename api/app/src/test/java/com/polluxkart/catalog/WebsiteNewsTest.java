@@ -150,6 +150,24 @@ class WebsiteNewsTest {
     assertThat(nextTags()).containsExactlyInAnyOrder("home", "search", "category:phones");
   }
 
+  /** The name of a brand stands on every card and beside the filter. */
+  @Test
+  void itHearsWhichCategoriesNameABrandThatGetsAnotherName() throws Exception {
+    String audio = shelf.category("Audio");
+    String earbuds = shelf.categoryInside(audio, "Earbuds");
+    shelf.publishedProduct("Galaxy Buds 4", earbuds, samsung);
+    nextTags();
+    shelf.publishedProduct("Nord 5", phones, shelf.brand("OnePlus"));
+    nextTags();
+    shelf.product(form("Galaxy A57", phones, samsung));
+
+    done(browser.put(BRANDS + "/" + samsung + "?version=0", Map.of("name", "Samsung India")));
+
+    assertThat(nextTags())
+        .containsExactlyInAnyOrder(
+            "home", "search", "brand:samsung", "category:earbuds", "category:audio");
+  }
+
   /** Shoppers see them on the page of each product, in this order. */
   @Test
   void itHearsOfSpecificationsThatChangeTheirLabelOrTheirPlace() throws Exception {

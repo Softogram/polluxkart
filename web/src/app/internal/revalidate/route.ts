@@ -27,6 +27,6 @@ function isOurApi(request: Request): boolean {
 
 function tagsIn(body: unknown): Tag[] | null {
   const { tags } = (body ?? {}) as { tags?: unknown }
-  if (!Array.isArray(tags) || tags.length === 0 || tags.length > 100) return null
+  if (!Array.isArray(tags) || tags.length === 0 || tags.length > 1000) return null
   return tags.every(isTag) ? tags : null
 }

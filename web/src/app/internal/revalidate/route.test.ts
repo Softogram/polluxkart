@@ -30,6 +30,14 @@ it('forgets what changed, at once', async () => {
   ])
 })
 
+// A large brand stands in many categories.
+it('understands a long report', async () => {
+  const tags = Array.from({ length: 1000 }, (_, place) => `category:kind-${place}`)
+
+  expect((await report(JSON.stringify({ tags }), `Bearer ${SECRET}`)).status).toBe(204)
+  expect(revalidateTag).toHaveBeenCalledTimes(1000)
+})
+
 it.each([undefined, '', 'Bearer ', 'Bearer wrong', SECRET, `Bearer ${SECRET}x`, `Basic ${SECRET}`])(
   'refuses a caller who says %j',
   async (authorization) => {
@@ -49,7 +57,7 @@ it.each([
   '{"tags":"home"}',
   '{"tags":[]}',
   '{"tags":["home","everything"]}',
-  JSON.stringify({ tags: Array(101).fill('home') }),
+  JSON.stringify({ tags: Array(1001).fill('home') }),
 ])('changes nothing when it does not understand all of it: %s', async (body) => {
   const answer = await report(body, `Bearer ${SECRET}`)
 

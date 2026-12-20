@@ -12,12 +12,14 @@ interface GridProps {
   heading?: 'h2' | 'h3'
   /** These products are the first thing to look at, so the browser gets the first picture at once. */
   first?: boolean
+  /** On a laptop something stands beside them, such as filters. */
+  isNarrow?: boolean
 }
 
-/** Products side by side: two on a phone, four on a laptop. */
-export function ProductGrid({ products, heading, first = false }: GridProps) {
+/** Products side by side: two on a phone, three or four on a laptop. */
+export function ProductGrid({ products, heading, first = false, isNarrow = false }: GridProps) {
   return (
-    <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+    <ul className={`grid grid-cols-2 gap-4 sm:grid-cols-3 ${isNarrow ? '' : 'lg:grid-cols-4'}`}>
       {products.map((product, place) => (
         <li key={product.slug}>
           <ProductCard product={product} heading={heading} first={first && place === 0} />
@@ -27,7 +29,7 @@ export function ProductGrid({ products, heading, first = false }: GridProps) {
   )
 }
 
-interface CardProps extends Omit<GridProps, 'products'> {
+interface CardProps extends Pick<GridProps, 'heading' | 'first'> {
   product: Card
 }
 
