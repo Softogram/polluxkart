@@ -390,6 +390,17 @@ Design: [../design/low-level/issue-52-list-states.md](../design/low-level/issue-
 
 Design: [../design/low-level/issue-71-api-error-mapping-and-screens.md](../design/low-level/issue-71-api-error-mapping-and-screens.md).
 
+## How quickly shoppers see a change (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E04-04 (#72).**
+
+- **At once, for everything.** After an admin saves a price, a photo or a text, the next visitor sees it. One rule for all is easier to trust than a list of exceptions.
+- **After five minutes at the latest, should the news of a change get lost.** The first visitor after that time may still see the old version while the new one is fetched. The cart always asks for the price itself, so nobody pays an old one.
+- **The website keeps the answers of the API, and not finished pages.** Building a page from them takes milliseconds. In return a missing product gives a true "not found", and one strict security policy can cover every page (#73). The other option was to keep finished pages, which is a little faster and needs a weaker policy for catalog pages.
+- **What is kept is in memory only.** A restart begins afresh.
+
+Design: [../design/low-level/issue-72-catalog-page-caching.md](../design/low-level/issue-72-catalog-page-caching.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

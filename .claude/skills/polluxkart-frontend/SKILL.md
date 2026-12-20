@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), and the four states in `web/src/components/states/` (#52). Everything else under `web/` is planned.
+Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), and the kept catalog answers (#72). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -44,7 +44,8 @@ If anything here disagrees with them, they win - update this skill, do not guess
 - Tests use Vitest, Testing Library and MSW, plus Playwright with axe for end-to-end.
 
 Next.js caching APIs changed between versions 14, 15 and 16.
-Before relying on a name used below (`'use cache'`, `cacheTag`, `revalidateTag`, `proxy.ts`, the image `preload` prop), check it against the installed version's docs in `web/node_modules/next/dist/docs/`, and fix this skill if it moved.
+We do not use its newer way, Cache Components (`cacheComponents`, `'use cache'`): a missing product would answer with status 200, and the website could not be built without the API (#72).
+Before relying on a name used below (`revalidateTag`, `proxy.ts`, the image `preload` prop), check it against the installed version's docs in `web/node_modules/next/dist/docs/`, and fix this skill if it moved.
 
 ## Layout
 
@@ -84,7 +85,8 @@ A page or component that calls `fetch`, or builds an API URL by hand, is a bug. 
 - `server.ts` starts with `import 'server-only'`.
   It can only read. It forwards the visitor's `Cookie`, address and request id to `API_INTERNAL_URL` (`http://api:8080` inside Docker), and only dynamic routes may use it.
 - `catalog.ts` also starts with `import 'server-only'`. It can only read, and it never reads or forwards cookies.
-  Cached catalog pages use only this client, so a personalised response can never land in a shared cache.
+  Its answers are kept and shown to everyone, so each call names what the answer shows: `catalogApi('category:phones').GET(...)`.
+  Catalog pages use only this client, so a personalised answer can never reach another visitor.
 - `errors.ts` turns every failure into one `ApiError` shape, described below.
 
 `openapi-fetch` returns `{ data, error, response }` instead of throwing.
@@ -128,27 +130,32 @@ Calls that the web container makes for itself are not limited, so there a burst 
 **Test the request count, not just the rendering.**
 Run the page's data loader against MSW fixtures with 2 categories and with 20, count the requests, and assert the counts are equal.
 
-## Rendering and caching per route (decided 2026-09-13)
+## Rendering and caching per route (#72)
 
-| Routes | Mode | Reads cookies | Indexed |
+**Every page is built when somebody asks for it. What the API said about the catalog is kept.**
+Building a page from kept answers takes milliseconds, a missing product gets a real 404, and one strict security policy covers every page.
+Never make a page static or keep a finished one.
+
+| Routes | Data | Reads cookies | Indexed |
 | --- | --- | --- | --- |
-| `/`, `/c/[slug]`, `/p/[slug]`, `/brands/[slug]` | Cached server components, invalidated by tag | Never | Yes |
-| `/search`, `/compare` | Server-rendered from URL params, with cached data | Never | `noindex, follow` |
-| `(legal)` pages | Static | Never | Yes |
-| `/cart`, `/checkout`, `/orders/.../confirmation`, `/account/*`, `(auth)` | Dynamic, `no-store` | Yes, via `server.ts` | `noindex` |
-| `/admin/*` | Client-rendered with TanStack Query and Table | Browser only | `noindex` plus `X-Robots-Tag` |
+| `/`, `/c/[slug]`, `/p/[slug]`, `/brands/[slug]` | Kept, via `catalog.ts` | Never | Yes |
+| `/search`, `/compare` | Kept, via `catalog.ts` | Never | `noindex, follow` |
+| `(legal)` pages | None | Never | Yes |
+| `/cart`, `/checkout`, `/orders/.../confirmation`, `/account/*`, `(auth)` | Asked every time, via `server.ts` | Yes | `noindex` |
+| `/admin/*` | In the browser, with TanStack Query and Table | Browser only | `noindex` plus `X-Robots-Tag` |
 
 - **Catalog pages never read cookies.**
-  Reading one would make every shopper's page unique and switch caching off.
+  They are the same for everyone, and wait for nothing that belongs to one visitor.
   The signed-in user's name and the cart count are client islands that call the browser client after load.
-- **Tags:** tag catalog reads as `product:<slug>`, `category:<slug>`, `brand:<slug>` and `home`.
-  After an admin change, the API calls `/internal/revalidate` with the shared secret and the tags.
-  Use immediate expiry for price and availability changes, not stale-while-revalidate, so no page shows an old price once the change is saved.
-- **Filters are part of the cache key.**
-  Normalise search params (sorted keys and values, defaults dropped) before the cached read, so `?brand=b&brand=a` and `?brand=a&brand=b` share one entry and one canonical URL.
+- **Tags:** `product:<slug>`, `category:<slug>`, `brand:<slug>`, `home` and `search`. Name every one that the answer shows.
+  After a change, the API calls `POST /internal/revalidate` with `REVALIDATE_SECRET` and the tags.
+  The next visitor waits for a fresh answer, so no page shows an old price once the change is saved.
+  Without any news an answer is renewed after five minutes, in case the news got lost.
+- **Read once per page.** When `generateMetadata` and the page need the same answer, wrap the loader in React's `cache`.
+- **Read filters with `filtersIn`** from `web/src/lib/filters.ts`, for the API call and for the canonical address.
+  The same filters in any order share one kept answer, and what adverts add to an address (`utm_source`) is left out.
 - **`next build` must pass with no API running.**
-  CI builds the image without a backend, so catalog data is fetched at request time and cached, never during the build.
-  Check it by building with `API_INTERNAL_URL` pointing nowhere.
+  `tests/addresses.test.ts` builds the website with an address where nothing answers.
 - **One image for staging and production.**
   Anything that differs between them (Razorpay key id, media host) is read on the server at runtime and passed down as props, never baked in through a `NEXT_PUBLIC_*` variable.
 - **Admin** checks the session in its server layout and redirects non-admins, but that is only a convenience.
