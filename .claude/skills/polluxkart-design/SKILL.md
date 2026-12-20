@@ -6,7 +6,7 @@ description: Use before writing or changing any visual markup, Tailwind class, c
 # PolluxKart: design system and UI writing
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the theme in `web/src/styles/globals.css` and the fonts (#49), the logo and icons (#51), the contrast test (#50), and buttons, links, badges and form fields in `web/src/components/ui/` (#53).
+Built so far (2026-12-20): the theme in `web/src/styles/globals.css` and the fonts (#49), the logo and icons (#51), the contrast test (#50), buttons, links, badges and form fields in `web/src/components/ui/` (#53), and the four states in `web/src/components/states/` (#52).
 
 ## Rule one: the theme is fixed (decided 2026-09-13)
 
