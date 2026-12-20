@@ -2,7 +2,7 @@
 
 Parent: [low-level/](README.md) | Index: [docs/](../../README.md)
 
-**Status: DRAFT (2026-09-27, revised 2026-12-19)**
+**Status: SPIKE DONE (2026-12-19). Every check passed on Spring Boot 4.2.1.**
 Ticket: #55 (E03-01), part of epic #13.
 Test plan: [../test/issue-55-backend-versions-spike.md](../test/issue-55-backend-versions-spike.md)
 Depends on: nothing. This is the first backend ticket, and the other eleven tickets in E03 rest on its answers.
@@ -25,6 +25,45 @@ The desk check was repeated on 2026-12-19 from the published build files:
 | OpenHTMLtoPDF (`io.github.openhtmltopdf`) | 1.2.9 | No Spring dependency |
 
 The spike project is `spike/boot42-compat/`, git-ignored and never merged.
+
+## Results (2026-12-19)
+
+One project held every library at once, so a conflict between two of them would have shown up.
+It ran on Java 25.0.1 with the `postgres:18` container image (18.7).
+All 15 tests passed, and nothing needed the fallback order the owner set.
+The ids below are from the [test plan](../test/issue-55-backend-versions-spike.md).
+
+| Check | What was seen |
+|---|---|
+| V1.1 to V1.3 | The app starts; a deliberately broken bean stops it; the running Java is 25 and the database is 18 |
+| V1.4 | Twenty `uuidv7()` ids came out in time order; twenty random ids did not |
+| V1.5 | `citext` refused `a@X.in` after `A@x.in`; `pg_trgm` matched "samsang" to "samsung" |
+| V1.6 | The migration was applied once; a second run applied nothing |
+| L2.1 | The OpenAPI document described the test endpoint and its fields |
+| L2.2 | Legal modules passed; a module reaching into another's `internal` package was refused by name |
+| L2.3 | A handled event was marked complete; an event whose listener threw stayed stored, with status `FAILED` |
+| L2.4 | The rule that holds passed; the broken one failed and named the class |
+| L2.5 | Two runs started together and exactly one did the work |
+| L2.6 | Three requests passed and the fourth got 429 with a `Retry-After` header |
+| L2.7 | The PDF contained ₹1,18,000.00. Without the embedded font, the rupee sign was missing |
+| J3.1, J3.2 | `1.50` kept its scale, the time kept its microseconds, and paise stayed a whole number |
+| J3.3 | No Jackson 2 library is left. Only `jackson-annotations` has the old name, and Jackson 3 itself uses it |
+| J3.4 | The OpenAPI document and a 404 error body were both valid JSON |
+| T4.1, T4.2 | Everything ran together, and the verbose dependency tree showed no version conflict |
+
+### What later tickets should know
+
+- **E03-12 (OpenAPI):** springdoc publishes `/v3/api-docs` by default and logs a warning about it. Production needs `springdoc.api-docs.enabled=false`, unless the owner wants the document public.
+- **E03-14 (events):** Spring Modulith 2.2 uses three more columns in `event_publication` than older examples show: `status`, `completion_attempts` and `last_resubmission_date`.
+- **E15-03 (invoice PDF):** always embed the font. Without one, the PDF library searches the fonts installed on the machine, so the same invoice could look different on the server.
+- **Every database test:** in Testcontainers 2 the class is `org.testcontainers.postgresql.PostgreSQLContainer`. The old `org.testcontainers.containers` one belongs to the 1.x line.
+
+### How to run it again
+
+1. Create a Maven project with `spring-boot-starter-parent` at the version to test, Java 25, and the coordinates listed in [stack.md](../../platform/stack.md).
+2. Add the Boot starters `webmvc`, `data-jpa`, `flyway` and `thymeleaf`, and for tests `webmvc-test` and `spring-boot-testcontainers`.
+3. Write one test per row of the test plan, including the half that must fail, against `postgres:18`.
+4. Run `mvn test`, then `mvn dependency:tree -Dverbose` and search it for `omitted for conflict`.
 
 ## Words used below
 
@@ -128,7 +167,7 @@ Nothing in part 2 starts before these are answered, because the spike has to be 
 ### Part 2: the spike
 
 A throwaway Maven project at `spike/boot42-compat/`, **git-ignored and never merged**, built on the confirmed versions.
-It is deleted when the ticket closes; what survives is the version table and this document's results section.
+It is deleted when the ticket closes; what survives is the version table and the results section above.
 `spike/` is added to `.gitignore` by the implementation pull request, because a planning pull request may change Markdown files only.
 
 For each library, the spike does the smallest thing that proves the library actually starts and works, rather than merely resolving as a dependency:

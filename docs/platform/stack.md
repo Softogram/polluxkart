@@ -6,7 +6,7 @@ Parent: [platform/](README.md) | Index: [docs/](../README.md)
 Versions were checked against official release information on 2026-09-13 and again on 2026-09-27.
 The owner decided on Spring Boot, Next.js with TypeScript, AWS Mumbai and the latest versions.
 **PostgreSQL as the database, Java 25 LTS and PostgreSQL 18 are owner decisions as of 2026-09-27, and Spring Boot 4.2.x as of 2026-12-19** (decisions.md, "Database: PostgreSQL", "Which \"latest\"" and "Spring Boot 4.2.x").
-The individual library versions below are still proposals until the E03-01 spike (#55) confirms them.
+The E03-01 spike (#55) confirmed the backend library versions on 2026-12-19. They are in "Confirmed backend versions" below.
 
 ## Backend
 
@@ -18,15 +18,34 @@ The individual library versions below are still proposals until the E03-01 spike
 | Web layer | Spring Web MVC | from Boot | Plain request-per-thread code is easier to read and debug than reactive code, and Java's virtual threads handle concurrency. |
 | Data access | Spring Data JPA with Hibernate | from Boot | Standard, with `ddl-auto=validate` so the database schema is owned by migrations, not by Hibernate. |
 | Migrations | Flyway | from Boot | Versioned SQL files per service schema, run once before the app starts. |
-| Module boundaries | Spring Modulith, ArchUnit | versions confirmed in the Phase 2 spike | Tests that fail the build when one service reaches into another's internals, plus durable in-process events. |
-| API documentation | springdoc-openapi | Boot 4 compatible line | Generates the OpenAPI document from code. |
-| Rate limiting | Bucket4j | Boot 4 compatible line | In-memory limits for one instance. |
-| Scheduled jobs | Spring `@Scheduled` with ShedLock | Boot 4 compatible line | A database lock keeps a job from running twice if a second instance is ever added. |
-| PDF invoices | Thymeleaf templates with OpenHTMLtoPDF | confirmed in the Phase 2 spike | HTML templates an accountant can review, rendered to PDF on the server. |
+| Module boundaries | Spring Modulith, ArchUnit | 2.2.0, 1.5.1 | Tests that fail the build when one service reaches into another's internals, plus durable in-process events. |
+| API documentation | springdoc-openapi | 3.3.0 | Generates the OpenAPI document from code. |
+| Rate limiting | Bucket4j core, behind our own filter | 8.23.0 | In-memory limits for one instance. |
+| Scheduled jobs | Spring `@Scheduled` with ShedLock | 7.12.0 | A database lock keeps a job from running twice if a second instance is ever added. |
+| PDF invoices | Thymeleaf templates with OpenHTMLtoPDF | from Boot, 1.2.9 | HTML templates an accountant can review, rendered to PDF on the server. |
 | Tests | JUnit 5, Testcontainers, AssertJ | from Boot | Integration tests run against a real PostgreSQL in a container. |
 
-**Phase 2 starts with a one-day spike** to confirm the exact versions of springdoc, Spring Modulith, ShedLock, Bucket4j, OpenHTMLtoPDF and Testcontainers that work with Spring Boot 4.2 and Jackson 3.
-The confirmed versions get recorded here and in [decisions.md](decisions.md).
+### Confirmed backend versions (checked 2026-12-19)
+
+Each library was started and used once in a single throwaway project on Java 25.0.1, against PostgreSQL 18.7 in a container.
+"From Boot" means Spring Boot's own version list picks it, so it moves when Spring Boot moves.
+
+| Library | Maven coordinate | Version | Result |
+|---|---|---|---|
+| Spring Boot | `org.springframework.boot:spring-boot-starter-parent` | 4.2.1 | Works |
+| Spring Modulith | `org.springframework.modulith:spring-modulith-bom` | 2.2.0 | Works: boundaries and stored events |
+| springdoc-openapi | `org.springdoc:springdoc-openapi-starter-webmvc-api` | 3.3.0 | Works, and no longer brings in Jackson 2 |
+| ShedLock | `net.javacrumbs.shedlock:shedlock-spring`, `shedlock-provider-jdbc-template` | 7.12.0 | Works |
+| ArchUnit | `com.tngtech.archunit:archunit-junit5` | 1.5.1 | Works |
+| Bucket4j core | `com.bucket4j:bucket4j_jdk17-core` | 8.23.0 | Works behind our own filter |
+| OpenHTMLtoPDF | `io.github.openhtmltopdf:openhtmltopdf-pdfbox` | 1.2.9 | Works, with the rupee sign from an embedded font |
+| Flyway | `spring-boot-starter-flyway`, `org.flywaydb:flyway-database-postgresql` | 12.11.0, from Boot | Works |
+| Testcontainers | `org.testcontainers:testcontainers-postgresql` | 2.0.5, from Boot | Works |
+| Jackson 3 | `tools.jackson.core:jackson-databind` | 3.1.9, from Boot | Works: paise stay whole numbers, decimals keep their scale |
+| Hibernate | `org.hibernate.orm:hibernate-core` | 7.4.18, from Boot | Starts; no entity was mapped in the spike |
+| Thymeleaf | `org.thymeleaf:thymeleaf-spring6` | 3.1.7, from Boot | Works for rendering the PDF page |
+
+What each check did is in [the E03-01 design](../design/low-level/issue-55-backend-versions-spike.md), under "Results".
 A desk check on 2026-09-27 found eight of the nine ready and one not: the third-party Bucket4j Spring Boot starter has no Spring Boot 4.1 release, so **rate limiting uses Bucket4j's core library behind a filter this project writes** (owner decision, 2026-09-27).
 That check also found three Maven coordinates that have moved house and would otherwise pull a jar last released in 2021 or 2024.
 Both are written up in [the E03-01 design](../design/low-level/issue-55-backend-versions-spike.md), which the spike follows.

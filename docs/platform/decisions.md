@@ -115,6 +115,7 @@ Design: [../design/low-level/issue-55-backend-versions-spike.md](../design/low-l
 The September entry said to move to 4.2 once its first patch release was out.
 4.2.1 is out, and no backend code existed yet, so starting on 4.2 avoids an upgrade straight after the first code is written.
 Java 25 LTS and PostgreSQL 18 do not change.
+The E03-01 spike ran the same day, and every planned library works on 4.2.1. The exact versions are in [stack.md](stack.md), "Confirmed backend versions".
 PostgreSQL 19 was released on 19 November 2026, but the owner's rule for it also asks for AWS RDS support and a passing restore drill on staging, and there is no staging yet.
 
 ---
