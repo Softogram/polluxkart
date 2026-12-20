@@ -31,13 +31,14 @@ interface EmptyProps {
   /** Says exactly what is empty: "No delivered orders", and not "No orders", under that tab. */
   title: string
   next: { href: Route; text: string }
+  isPage?: boolean
   children: ReactNode
 }
 
 /** Nothing exists yet. */
-export function Empty({ icon, title, next, children }: EmptyProps) {
+export function Empty({ icon, title, next, isPage, children }: EmptyProps) {
   return (
-    <Message icon={icon} title={title}>
+    <Message icon={icon} title={title} isPage={isPage}>
       <p className="text-muted-foreground">{children}</p>
       <Link href={next.href} className={buttonStyle()}>
         {next.text}

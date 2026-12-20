@@ -80,14 +80,19 @@ export default defineConfig([
     },
   },
   {
-    files: ['**/*.test.{ts,tsx}'],
+    files: ['**/*.test.{ts,tsx}', 'e2e/**'],
     rules: {
       'no-restricted-syntax': [
         'error',
         {
           selector:
-            'MemberExpression[object.name=/^(it|test|describe)$/][property.name=/^(only|skip|skipIf|runIf|todo)$/]',
+            'MemberExpression:matches([object.name=/^(it|test|describe)$/], [object.property.name="describe"])[property.name=/^(only|skip|skipIf|runIf|todo|fixme)$/]',
           message: 'A test that does not run looks like one that passed.',
+        },
+        {
+          selector: 'MemberExpression[property.name="waitForTimeout"]',
+          message:
+            'Too short on a slow computer, and wasted on a fast one. Wait for what you need.',
         },
       ],
     },

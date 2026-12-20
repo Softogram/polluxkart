@@ -16,5 +16,11 @@ export function PageFailed({ error, page }: { error: unknown; page: string }) {
 
   // Nobody else writes it down, because the page itself does not fail.
   if (error.status === 0 || error.status >= 500) console.error(error)
-  return <Failed reference={error.requestId}>{explain(error)}</Failed>
+  return (
+    <main>
+      <Failed reference={error.requestId} isPage>
+        {explain(error)}
+      </Failed>
+    </main>
+  )
 }

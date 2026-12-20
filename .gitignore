@@ -30,7 +30,7 @@ target/
 *.class
 hs_err_pid*.log
 
-# Node and Next.js (web/, e2e/).
+# Node, Next.js and Playwright (web/).
 node_modules/
 .next/
 out/
@@ -40,7 +40,6 @@ next-env.d.ts
 playwright-report/
 test-results/
 blob-report/
-.lighthouseci/
 npm-debug.log*
 pnpm-debug.log*
 

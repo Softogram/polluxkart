@@ -31,6 +31,7 @@ it('shows what happened, with the reference', () => {
 
   expect(screen.getByRole('alert').textContent).toContain('PolluxKart is not available')
   expect(screen.getByText('request-1')).toBeTruthy()
+  expect(screen.getByRole('main').querySelector('h1')?.textContent).toBe('That did not work')
 })
 
 it('sends a visitor who is not signed in to the sign-in page, and back', () => {

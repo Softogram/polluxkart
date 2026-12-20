@@ -24,6 +24,8 @@ Port 3000 also answers, but there the browser finds no API.
 |---|---|
 | `pnpm dev` | Runs the website while you work |
 | `pnpm test` | Builds the website, starts it and asks for its pages |
+| `pnpm browsers` | Fetches the browsers for the next line, once (about 200 MB) |
+| `pnpm e2e` | Uses the running shop in real browsers. `POLLUXKART_SHOP` says where it is, if not at http://localhost:8000 |
 | `pnpm typecheck` | Checks the types, without building |
 | `pnpm lint` | Checks the rules in `eslint.config.mjs`, also that no test is skipped, and the form of the code |
 | `pnpm format` | Brings the code into that form (spaces, quotes, line breaks) |
@@ -36,6 +38,7 @@ Use pnpm here and not npm, which does not fetch the right Node.js.
 
 ### When a check stops you
 
+- **A browser test:** its last lines name a command that starts with `pnpm exec playwright show-trace`. It opens every step of the test with a picture.
 - **"brings at most 180 KB of scripts":** the page named sends too much JavaScript to a shopper's phone. Often a component with `'use client'` imports something large, or could run on the server.
 - **`web-vulnerabilities`:** a library has a known security hole. Update it with `pnpm update <name>`.
   If there is no fix yet, and the hole cannot be reached in our website, add its number to `pnpm-workspace.yaml`, with the date and the reason above it:

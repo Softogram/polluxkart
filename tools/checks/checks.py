@@ -40,7 +40,7 @@ CHECKS = (
     ("api-tests", "api", ["./mvnw", "-B", "verify"], ("java", "docker")),
     # Reads the list of libraries that the build above writes.
     ("api-vulnerabilities", "api", ["../tools/checks/api_vulnerabilities.py"], ("osv-scanner",)),
-    ("shop-tests", "e2e", ["-m", "unittest", "discover", "-s", "infra/compose"], ("docker",)),
+    ("shop-tests", "e2e", ["-m", "unittest", "discover", "-s", "infra/compose"], ("docker", "pnpm")),
 )
 
 # Where a group runs, if not in the repository's root. pnpm takes its own

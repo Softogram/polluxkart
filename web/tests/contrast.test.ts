@@ -1,11 +1,12 @@
 import { globSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { channels, KEPT_FOR_NOW, theme, type Pair } from './colours'
 
 /**
  * Every text colour that stands on a background. Text needs a contrast of 4.5 to be easy to read,
  * and 3 when it is large (24 pixels, or 19 in bold) or not text at all, such as an outline.
  */
-const PAIRS: [text: string, background: string, kind?: 'large' | 'outline'][] = [
+const PAIRS: Pair[] = [
   ['foreground', 'background'],
   ['card-foreground', 'card'],
   ['popover-foreground', 'popover'],
@@ -17,21 +18,6 @@ const PAIRS: [text: string, background: string, kind?: 'large' | 'outline'][] = 
   ['destructive', 'background'],
   ['primary-foreground', 'primary-dark', 'large'],
 ]
-
-/**
- * These are too faint. They are the first version's, and the owner decided on 2026-09-13 that its
- * look stays. Ticket #48 asks the owner about each of them. Never add one here without a decision.
- */
-const KEPT_FOR_NOW: typeof PAIRS = [
-  ['primary-foreground', 'primary'],
-  ['primary', 'background'],
-  ['muted-foreground', 'muted'],
-  ['success-foreground', 'success'],
-  ['success', 'background'],
-  ['ring', 'background', 'outline'],
-]
-
-const theme = readFileSync('src/styles/globals.css', 'utf8').split('.dark {')[0]!
 
 const needed = (kind?: string) => (kind ? 3 : 4.5)
 
@@ -114,14 +100,8 @@ function contrast(text: string, background: string): number {
 }
 
 function brightness(name: string): number {
-  const value = new RegExp(`  --${name}: ([\\d.]+) ([\\d.]+)% ([\\d.]+)%;`).exec(theme)
-  if (!value) throw new Error(`the theme has no colour called ${name}`)
-  const [hue, saturation, lightness] = value.slice(1).map(Number) as [number, number, number]
-  const strength = (saturation / 100) * Math.min(lightness / 100, 1 - lightness / 100)
-  const [red, green, blue] = [0, 8, 4].map((offset) => {
-    const step = (offset + hue / 30) % 12
-    const channel = lightness / 100 - strength * Math.max(-1, Math.min(step - 3, 9 - step, 1))
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
-  }) as [number, number, number]
+  const [red, green, blue] = channels(name).map((channel) =>
+    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+  ) as [number, number, number]
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue
 }

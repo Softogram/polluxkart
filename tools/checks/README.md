@@ -10,7 +10,7 @@ The Makefile is the front door. Python under `tools/checks/` does the work.
 | `make ci-tooling` | Tooling checks only (the `tooling-tests` workflow). |
 | `make ci-web` | Website checks only (the `web` workflow). |
 | `make ci-api` | Backend checks only (the `api` workflow). Docker must be running. |
-| `make ci-e2e` | The whole shop in containers (the `e2e` workflow). Docker must be running. |
+| `make ci-e2e` | The whole shop in containers, used in real browsers (the `e2e` workflow). Docker must be running. |
 
 `make ci` keeps going after a failure and prints a summary. Ctrl+C stops the current check; later checks are listed as not run.
 

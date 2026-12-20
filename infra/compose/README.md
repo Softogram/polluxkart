@@ -39,6 +39,11 @@ You still open http://localhost:8000, and sign-in cookies behave as they do on a
 
 `host.docker.internal` is the name that containers have for your computer.
 
+## When it does not start
+
+The last line that Docker prints names the part, and `make up` prints the command that reads its log.
+If the database stops at once, Docker's disk may be full: `docker system df` shows what fills it.
+
 ## Look into the database
 
 ```
@@ -61,7 +66,7 @@ To choose yourself, set `COMPOSE_PROJECT_NAME`, `POLLUXKART_PORT` and `POLLUXKAR
 make ci-e2e
 ```
 
-This starts a second shop with a name and ports of its own, asks it as a browser would, and removes it again.
+This starts a second shop with a name and ports of its own, uses it in real browsers with the tests in `web/e2e/`, and removes it again.
 
 ## What is where
 

@@ -155,7 +155,7 @@ api/                         Spring Boot, Maven multi-module
 web/                         Next.js App Router, TypeScript
   src/app/(store) (auth) (account) (legal) admin/
   src/lib/api/               generated types and the only code that calls the API
-e2e/                         Playwright end-to-end tests and vendor stubs
+  e2e/                       tests of the whole shop in real browsers
 infra/                       compose/ holds the whole shop for one computer; Terraform comes later
 ops/                         deploy scripts, maintenance page
 tools/                       repository tooling such as docslint

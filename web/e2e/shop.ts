@@ -1,0 +1,90 @@
+import AxeBuilder from '@axe-core/playwright'
+import { test as base, expect, type Page } from '@playwright/test'
+import { channels, KEPT_FOR_NOW } from '../tests/colours'
+
+export { expect }
+
+/**
+ * Every test gets its page from here, so that whatever it opens is looked at when it ends.
+ * A test that goes through several pages calls `look` on each of them.
+ */
+export const test = base.extend<{ look: () => Promise<void>; expectedErrors: RegExp[] }>({
+  /** What the browser may complain about in this test, such as the 404 of a page that is not there. */
+  expectedErrors: [[], { option: true }],
+  look: [
+    async ({ page, expectedErrors }, run) => {
+      const errors = errorsOf(page)
+      const look = async () => expect(await problemsOf(page)).toEqual([])
+      await run(look)
+      await look()
+      expect(errors.filter((error) => !expectedErrors.some((known) => known.test(error)))).toEqual(
+        [],
+      )
+    },
+    { auto: true },
+  ],
+})
+
+/** Everything that goes wrong in the browser, also what our policy for scripts stopped. */
+export function errorsOf(page: Page): string[] {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text())
+  })
+  return errors
+}
+
+/** What makes the page hard to use as it stands now. */
+export async function problemsOf(page: Page): Promise<string[]> {
+  return [...(await barriersOn(page)), ...(await page.evaluate(awkwardForAThumb))]
+}
+
+/** axe, a program that looks for what shuts out people with a disability. */
+async function barriersOn(page: Page): Promise<string[]> {
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  return violations.flatMap(({ id, help, nodes }) =>
+    nodes
+      .filter(({ any }) => !any.some(({ data }) => isKeptForNow(data as Colours | null)))
+      .map(({ target }) => `${id}: ${help} (${target.join(' ')})`),
+  )
+}
+
+interface Colours {
+  fgColor?: string
+  bgColor?: string
+}
+
+const hex = (name: string) =>
+  `#${channels(name)
+    .map((channel) =>
+      Math.round(channel * 255)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`
+
+const keptForNow = KEPT_FOR_NOW.map(([text, background]) => `${hex(text)} on ${hex(background)}`)
+
+const isKeptForNow = (found: Colours | null) =>
+  keptForNow.includes(`${found?.fgColor} on ${found?.bgColor}`)
+
+/** Runs inside the page, so it cannot use anything from outside. */
+function awkwardForAThumb(): string[] {
+  const problems: string[] = []
+  const { scrollWidth, clientWidth } = document.documentElement
+  if (scrollWidth > clientWidth)
+    problems.push(`the page is ${scrollWidth - clientWidth}px too wide`)
+
+  for (const target of document.querySelectorAll('a[href], button, input, select, textarea')) {
+    const { width, height } = target.getBoundingClientRect()
+    const hidden = !target.checkVisibility({ visibilityProperty: true }) || width * height <= 1
+    // A link inside a sentence is as high as the sentence.
+    const inText = getComputedStyle(target).display === 'inline'
+    if (!hidden && !inText && (width < 43.5 || height < 43.5)) {
+      const name = target.textContent.trim() || target.getAttribute('aria-label') || target.tagName
+      problems.push(`"${name}" is ${Math.round(width)} by ${Math.round(height)}px, and needs 44`)
+    }
+  }
+  return problems
+}

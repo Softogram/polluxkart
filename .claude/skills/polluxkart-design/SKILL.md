@@ -175,7 +175,7 @@ Never use one of the five in a new place where the theme has a readable pair: ta
 It fails below 4.5, or below 3.0 for large text and outlines.
 It also reads the class lists in `web/src`, and fails when a pair is not listed. Add the pair to `PAIRS`.
 The five faint ones are in `KEPT_FOR_NOW`. Never add one there without a decision.
-From E05-06 on, Playwright also runs axe's `color-contrast` rule on real pages, which catches pairs made with opacity or gradients.
+The browser tests also run axe's `color-contrast` rule on real pages, which catches pairs made with opacity.
 
 ## There are four states, and shipping only one is the bug
 
@@ -269,4 +269,4 @@ If only one tab or filter is empty, say which.
 - [ ] Reduced motion honoured, focus ring visible, real buttons and links, and 44px tap targets.
 - [ ] Add to cart is visible without hover on every product surface.
 - [ ] Copy is plain, specific and free of em dashes.
-- [ ] `make ci-web` passes locally, including Playwright with axe when pages changed.
+- [ ] `make ci-web` passes locally, and `make ci-e2e` with axe when pages changed.

@@ -9,6 +9,8 @@ export default defineConfig({
     },
   },
   test: {
+    // The tests in e2e/ need the whole shop and a browser, see playwright.config.ts.
+    include: ['{src,tests}/**/*.test.{ts,tsx}'],
     // The address of the stand-in for the API, see src/test/api.ts.
     env: { API_INTERNAL_URL: 'http://api:8080' },
   },

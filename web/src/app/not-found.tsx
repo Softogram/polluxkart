@@ -12,6 +12,7 @@ export default function NotFoundPage() {
         icon={SearchX}
         title="We could not find this page"
         next={{ href: '/', text: 'Go to the shop' }}
+        isPage
       >
         The address may be wrong, or the page is gone.
       </Empty>
