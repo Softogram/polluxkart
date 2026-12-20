@@ -2,6 +2,7 @@ import { Package } from 'lucide-react'
 import type { Metadata, Route } from 'next'
 import Form from 'next/form'
 import Link from 'next/link'
+import type { ChosenFilter } from '@/components/states/ChosenFilters'
 import { PageFailed } from '@/components/states/PageFailed'
 import { Empty, NoMatches } from '@/components/states/States'
 import { Badge } from '@/components/ui/Badge'
@@ -85,10 +86,7 @@ export default async function ProductsPage({ searchParams }: PageProps<'/admin/p
           <Pages
             page={found.page}
             last={found.totalPages}
-            addressOf={(page) => {
-              const address = new URLSearchParams([...filters, ['page', String(page)]])
-              return `/admin/products?${address}` as Route
-            }}
+            addressOf={(page) => pageWith(filters, 'page', String(page))}
           />
         </>
       )}
@@ -193,15 +191,29 @@ function priceOf(versions: number, lowest: number | null): string {
   return versions === 1 ? formatPaise(lowest) : `${versions} versions from ${formatPaise(lowest)}`
 }
 
-function inWords(filters: URLSearchParams, categories: Category[], brands: Brand[]): string[] {
-  const nameOf = (all: { id: string; name: string }[], id: string | null) =>
-    all.find((one) => one.id === id)?.name
-  const status = filters.get('status') as Product['status'] | null
-  return [
-    filters.get('text'),
-    status && STATUS[status].text,
-    nameOf(categories, filters.get('category')),
-    nameOf(brands, filters.get('brand')),
-    filters.get('page') && `Page ${filters.get('page')}`,
-  ].filter((word) => word != null)
+/** The same list with another value of one filter, or without it. */
+function pageWith(filters: URLSearchParams, name: string, value?: string): Route {
+  const others = [...filters].filter(([other]) => other !== name)
+  const address = new URLSearchParams(value === undefined ? others : [...others, [name, value]])
+  return address.size === 0 ? '/admin/products' : `/admin/products?${address}`
+}
+
+function inWords(
+  filters: URLSearchParams,
+  categories: Category[],
+  brands: Brand[],
+): ChosenFilter[] {
+  const nameIn = (all: { id: string; name: string }[]) => (id: string) =>
+    all.find((one) => one.id === id)?.name ?? id
+  const words: Record<string, (value: string) => string> = {
+    text: (text) => text,
+    status: (status) => STATUS[status as Product['status']].text,
+    category: nameIn(categories),
+    brand: nameIn(brands),
+    page: (page) => `Page ${page}`,
+  }
+  return Object.entries(words).flatMap(([name, textOf]) => {
+    const value = filters.get(name)
+    return value === null ? [] : { text: textOf(value), without: pageWith(filters, name) }
+  })
 }

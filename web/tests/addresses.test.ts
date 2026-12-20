@@ -67,6 +67,9 @@ const ANSWERS: Record<string, object> = {
   '/api/v1/categories': { items: [{ slug: 'phones', name: 'Phones', inside: [] }] },
   '/api/v1/products?size=12': LIST,
   '/api/v1/search?q=galaxy&page=1': { correctedTo: null, list: LIST },
+  '/api/v1/categories/phones/products?page=1': LIST,
+  '/api/v1/categories/phones/products?brand=samsung&page=1': LIST,
+  '/api/v1/categories/phones/products?page=2': { ...LIST, items: [], page: 2 },
   '/api/v1/admin/catalog/products?page=1': {
     items: [
       {
@@ -206,6 +209,8 @@ describe('the addresses of the website', () => {
     ['/about', 'About PolluxKart'],
     ['/search', 'Search'],
     ['/search?q=galaxy', 'Results for “galaxy”'],
+    ['/c/phones', 'Phones'],
+    ['/c/phones?brand=samsung', 'Phones'],
     ['/admin', 'Admin'],
     ['/admin/products', 'Products'],
     ['/admin/products/new', 'Add a product'],
@@ -235,6 +240,7 @@ describe('the addresses of the website', () => {
   it.each([
     '/nothing-here',
     '/p/a-phone',
+    '/c/toasters',
     '/store',
     '/product/65a1b2c3',
     '/account/addresses/2',
@@ -252,35 +258,54 @@ describe('the addresses of the website', () => {
 })
 
 describe('a page for everyone', () => {
-  const reportChange = (secret: string) =>
+  const reportChange = (secret: string, tag: string) =>
     fetch(`${shop}/internal/revalidate`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${secret}` },
-      body: '{"tags":["home"]}',
+      body: JSON.stringify({ tags: [tag] }),
     })
 
-  it('asks the API once for all visitors, and again after a change', async () => {
-    await reportChange(SECRET)
-    received = []
-    // The menu, and the page itself.
-    const once = ['/api/v1/categories', '/api/v1/products?size=12']
+  // The menu, and the page itself.
+  it.each([
+    ['/', 'home', ['/api/v1/categories', '/api/v1/products?size=12']],
+    [
+      '/c/phones',
+      'category:phones',
+      ['/api/v1/categories', '/api/v1/categories/phones/products?page=1'],
+    ],
+  ])('%s asks the API once for all visitors, and again after a change', async (path, tag, once) => {
     const calls = () => received.map(({ call }) => call).sort()
+    // Everything that stands in the menu.
+    await reportChange(SECRET, 'home')
+    await reportChange(SECRET, tag)
+    received = []
 
     for (const visitor of ['a=1', 'a=2']) {
-      const html = await (await fetch(shop, { headers: { Cookie: visitor } })).text()
+      const html = await (await fetch(shop + path, { headers: { Cookie: visitor } })).text()
       // For somebody without JavaScript, and for search engines.
       expect(html.replace(/<script[^]*?<\/script>/g, '')).toMatch(/Galaxy A56<.*₹29,999</)
     }
     expect(calls()).toEqual(once)
     for (const { headers } of received) expect(headers).not.toHaveProperty('cookie')
 
-    expect((await reportChange('wrong')).status).toBe(401)
-    await fetch(shop)
+    expect((await reportChange('wrong', tag)).status).toBe(401)
+    await fetch(shop + path)
     expect(calls()).toEqual(once)
 
-    expect((await reportChange(SECRET)).status).toBe(204)
-    await fetch(shop)
-    expect(calls()).toEqual([...once, ...once].sort())
+    expect((await reportChange(SECRET, tag)).status).toBe(204)
+    await fetch(shop + path)
+    expect(calls().filter((call) => call === once[1])).toHaveLength(2)
+  })
+
+  // There is no end to them, and they would push out what everybody needs.
+  it('keeps no answer about filters, and tells the API who asks', async () => {
+    received = []
+
+    for (const visitor of ['a=1', 'a=2'])
+      await fetch(`${shop}/c/phones?brand=samsung`, { headers: { Cookie: visitor } })
+
+    const asked = received.filter(({ call }) => call.includes('brand=samsung'))
+    expect(asked.map(({ headers }) => headers.cookie)).toEqual(['a=1', 'a=2'])
   })
 })
 
@@ -305,6 +330,7 @@ describe('what search engines and link previews see', () => {
         '/',
         '/about',
         '/search',
+        '/c/phones',
         '/login',
         '/login/code',
         '/register',
@@ -340,6 +366,7 @@ describe('what search engines and link previews see', () => {
       'PolluxKart | Electronics online in India',
       'About us | PolluxKart',
       'Search | PolluxKart',
+      'Phones | PolluxKart',
       'Sign in | PolluxKart',
       'Enter your code | PolluxKart',
       'Create your account | PolluxKart',
@@ -382,6 +409,13 @@ describe('what search engines and link previews see', () => {
     expect((await seenAt('/about?utm_source=whatsapp')).address).toBe(
       'https://polluxkart.com/about',
     )
+  })
+
+  it('leads from a page that is no longer there to the first one', async () => {
+    const answer = await fetch(`${shop}/c/phones?page=2`, { redirect: 'manual' })
+
+    expect(answer.status).toBe(307)
+    expect(answer.headers.get('Location')).toBe('/c/phones')
   })
 
   it('shows a picture that WhatsApp accepts', async () => {
@@ -445,29 +479,35 @@ describe('what the browser may do', () => {
         .map((directive) => /^(\S+) (.*)$/.exec(directive)!.slice(1) as [string, string]),
     )
 
-  it.each(['/', '/login', '/account', '/about', '/search?q=galaxy', '/admin', '/nothing-here'])(
-    '%s runs only scripts that we wrote, and talks only to us',
-    async (path) => {
-      const answer = await fetch(shop + path)
+  it.each([
+    '/',
+    '/login',
+    '/account',
+    '/about',
+    '/search?q=galaxy',
+    '/c/phones',
+    '/admin',
+    '/nothing-here',
+  ])('%s runs only scripts that we wrote, and talks only to us', async (path) => {
+    const answer = await fetch(shop + path)
 
-      const { 'script-src': scripts, ...others } = directivesOf(answer)
-      const nonce = /^'self' 'nonce-([A-Za-z0-9+/]{22}==)'$/.exec(scripts!)?.[1]
-      expect(nonce).toBeDefined()
-      expect(others).toEqual({
-        'default-src': "'self'",
-        'style-src-attr': "'unsafe-inline'",
-        'img-src': "'self' https://media.polluxkart.com",
-        'object-src': "'none'",
-        'base-uri': "'none'",
-        'form-action': "'self'",
-        'frame-ancestors': "'none'",
-      })
+    const { 'script-src': scripts, ...others } = directivesOf(answer)
+    const nonce = /^'self' 'nonce-([A-Za-z0-9+/]{22}==)'$/.exec(scripts!)?.[1]
+    expect(nonce).toBeDefined()
+    expect(others).toEqual({
+      'default-src': "'self'",
+      'style-src-attr': "'unsafe-inline'",
+      'img-src': "'self' https://media.polluxkart.com",
+      'object-src': "'none'",
+      'base-uri': "'none'",
+      'form-action': "'self'",
+      'frame-ancestors': "'none'",
+    })
 
-      const inline = [...(await answer.text()).matchAll(/<script(?![^>]* src=)([^>]*)>/g)]
-      expect(inline.length).toBeGreaterThan(0)
-      for (const [, attributes] of inline) expect(attributes).toContain(`nonce="${nonce}"`)
-    },
-  )
+    const inline = [...(await answer.text()).matchAll(/<script(?![^>]* src=)([^>]*)>/g)]
+    expect(inline.length).toBeGreaterThan(0)
+    for (const [, attributes] of inline) expect(attributes).toContain(`nonce="${nonce}"`)
+  })
 
   // Somebody on a slow connection can press the button before our script runs. The browser then sends the
   // form by itself, and without "post" it writes every field into the address.
@@ -519,6 +559,7 @@ describe('what the browser may do', () => {
 // An address with a changing part, such as /p/[slug], needs an example.
 const EXAMPLES: Record<string, string> = {
   '/account/addresses/[id]': '/account/addresses/1',
+  '/c/[slug]': '/c/phones',
 }
 
 /** Every page except admin, also one that somebody adds tomorrow. */

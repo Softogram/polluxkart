@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ShoppingBag } from 'lucide-react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ChosenFilter } from './ChosenFilters'
 import { Failed } from './Failed'
 import { Empty, Loading, NoMatches, Skeleton } from './States'
 
@@ -46,12 +47,21 @@ describe('Empty', () => {
 
 describe('NoMatches', () => {
   it('names the filters, and takes them away', () => {
-    render(<NoMatches filters={['Samsung', 'Under ₹20,000']} withoutFilters="/" />)
+    const filters: ChosenFilter[] = [
+      { text: 'Samsung', without: '/search?maxPrice=20000' },
+      { text: 'Up to ₹20,000', without: '/search?brand=samsung' },
+    ]
+    render(<NoMatches filters={filters} withoutFilters="/" />)
 
     expect(screen.getByRole('heading', { name: 'Nothing matches your filters' })).toBeTruthy()
-    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      'Samsung',
-      'Under ₹20,000',
+    const chosen = within(screen.getByRole('list', { name: 'Chosen filters' }))
+    expect(
+      chosen
+        .getAllByRole('link')
+        .map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')]),
+    ).toEqual([
+      ['Take away Samsung', '/search?maxPrice=20000'],
+      ['Take away Up to ₹20,000', '/search?brand=samsung'],
     ])
     expect(screen.getByRole('link', { name: 'Clear filters' }).getAttribute('href')).toBe('/')
   })

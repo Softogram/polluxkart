@@ -82,7 +82,7 @@ function Choice({ label, ...props }: ChoiceProps & { type: 'checkbox' | 'radio' 
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
       <input {...props} className="size-4 shrink-0 accent-primary" />
-      <span>{label}</span>
+      <span className="min-w-0 break-words">{label}</span>
     </label>
   )
 }

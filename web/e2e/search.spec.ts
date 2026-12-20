@@ -1,4 +1,5 @@
 import { becomeAdmin } from './authenticator'
+import { openFilters } from './filters'
 import { ownLetters, sell } from './shelf'
 import { expect, test } from './shop'
 
@@ -37,10 +38,10 @@ test('a shopper finds a product, also with a spelling mistake', async ({ page, l
   await expect(product).toBeVisible()
   await look()
 
-  await page.getByText('Filter and sort').click()
+  await openFilters(page)
   await page.getByLabel('Highest price in rupees').fill('9,000')
   await look()
-  await page.getByRole('button', { name: 'Show results' }).click()
+  await page.getByRole('button', { name: 'Show 0 results' }).click()
   await expect(page.getByText('Nothing matches your filters')).toBeVisible()
   await expect(page).toHaveURL(/maxPrice=9%2C000/)
   await look()
@@ -51,6 +52,7 @@ test('a shopper finds a product, also with a spelling mistake', async ({ page, l
   await expect(title).toHaveText(`Nothing found for “${own}${own}”`)
   await look()
   await page.getByRole('main').getByRole('link', { name: category }).click()
+  await expect(title).toHaveText(category)
   await expect(product).toBeVisible()
 })
 

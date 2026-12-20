@@ -220,9 +220,9 @@ If only one tab or filter is empty, say which.
   They work without JavaScript, can be shared, and update the page's URL.
 - **Specs table:** grouped by the attribute's group (Display, Performance, Battery, Connectivity), built as a real `<table>` with `<th scope="row">`.
   Values carry units, and a missing value says "Not specified" instead of leaving a blank cell.
-- **Filters:** brand, price range and filterable specs, each with counts from the API.
-  They sit in a sidebar on desktop and in a bottom sheet on mobile with a "Show N results" button.
-  Applied filters show as removable chips, and all filter state is in the URL.
+- **Filters** (built in #112): brand, two typed prices, country of origin and filterable specs, each choice with its count from the API.
+  They stand beside the products on a laptop and in a side panel on a phone. Nothing changes before "Show N results" is pressed.
+  Applied filters show as removable chips above the products, and all filter state is in the URL.
 - **Sort:** newest (the default), price low to high, price high to low, and country of origin, which the law wants (#109). The search adds "best match" (#110).
   There is no "popularity" or "bestseller" label without real data behind it.
 - **Compare up to 4:** a labelled compare checkbox on each card, a compare tray, and a clear message when a fifth is added.

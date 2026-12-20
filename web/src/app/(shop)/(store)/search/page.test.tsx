@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { components } from '@/lib/api/schema'
 import { standInApi } from '@/test/api'
+import { listOf, PHONE, phones, type Card, type List } from '@/test/product-list'
 import SearchPage, { generateMetadata } from './page'
 
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }))
@@ -16,41 +16,9 @@ vi.mock('next/navigation', async (original) => ({
 
 afterEach(cleanup)
 
-type Found = components['schemas']['ProductListSearch']
-type Card = components['schemas']['ProductListCard']
-
-const PHONE: Card = {
-  slug: 'samsung-galaxy-a56',
-  name: 'Galaxy A56',
-  brand: 'Samsung',
-  countryOfOrigin: 'IN',
-  picture: {
-    files: [{ address: 'https://media.polluxkart.com/a-320.jpg', width: 320, height: 240 }],
-    alt: 'Galaxy A56 from the front',
-  },
-  pricePaise: 2999900,
-  severalPrices: true,
-  mrpPaise: 3499900,
-  discountPercent: 14,
-}
-
-const found = (items: Card[], more: Partial<Found['list']> = {}): Found => ({
+const found = (items: Card[], more?: Partial<List>) => ({
   correctedTo: null,
-  list: {
-    items,
-    page: 1,
-    size: 24,
-    totalItems: items.length,
-    totalPages: items.length === 0 ? 0 : 1,
-    filters: {
-      price: { lowestPaise: 2999900, highestPaise: 3299950 },
-      brands: [{ slug: 'samsung', name: 'Samsung', products: 1 }],
-      categories: [{ slug: 'phones', name: 'Phones', products: 1 }],
-      countries: [{ value: 'IN', products: 1 }],
-      specs: [],
-    },
-    ...more,
-  },
+  list: listOf(items, more),
 })
 
 type Address = Record<string, string | string[]>
@@ -105,7 +73,7 @@ it('says nothing about a discount where there is none', async () => {
   expect(screen.queryByText(/MRP|off|From/)).toBeNull()
 })
 
-it('hands the filters of its address to the API, and shows them in its fields', async () => {
+it('hands the filters of its address to the API, and shows them in its form', async () => {
   const api = standInApi()
   api.answers('get', '/api/v1/search', found([PHONE], { page: 2, totalItems: 60, totalPages: 3 }))
 
@@ -118,6 +86,8 @@ it('hands the filters of its address to the API, and shows them in its fields', 
     maxPrice: '30000.50',
     sort: 'country',
     page: '2',
+    // Products of different categories have none in common.
+    spec: 'colour:Blue',
     utm_source: 'whatsapp',
   })
 
@@ -132,21 +102,16 @@ it('hands the filters of its address to the API, and shows them in its fields', 
     sort: 'country',
     page: '2',
   })
-  for (const [label, shown] of [
-    ['Brand', 'Samsung (1)'],
-    ['Category', 'Phones (1)'],
-    ['Country of origin', 'India (1)'],
-    ['Lowest price in rupees', '10,000'],
-    ['Highest price in rupees', '30000.50'],
-    ['Sort by', 'Country of origin, A to Z'],
-  ] as const) {
-    expect(screen.getByLabelText(label)).toHaveProperty('tagName')
-    expect(screen.getByDisplayValue(shown)).toBe(screen.getByLabelText(label))
-  }
-  // What is chosen stays in sight, and the next choice belongs to the same search.
-  const form = screen.getByRole<HTMLFormElement>('form', { name: 'Filter and sort' })
-  expect(form.closest('details')?.open).toBe(true)
-  expect(new FormData(form).get('q')).toBe('phone')
+  const form = screen.getByRole<HTMLFormElement>('form', { name: 'Filter and sort', hidden: true })
+  expect(Object.fromEntries(new FormData(form) as never)).toEqual({
+    q: 'phone',
+    brand: 'samsung',
+    category: 'phones',
+    country: 'IN',
+    minPrice: '10,000',
+    maxPrice: '30000.50',
+    sort: 'country',
+  })
   expect(screen.getByText('60 products. Prices include all taxes.')).toBeTruthy()
   const pages = within(screen.getByRole('navigation', { name: 'Pages' }))
   expect(pages.getByText('Page 2 of 3')).toBeTruthy()
@@ -185,24 +150,18 @@ it.each([
 
   expect(title()).toBe(heading)
   expect(screen.getByRole('link', { name: 'Cables & chargers' }).getAttribute('href')).toBe(
-    '/search?q=Cables+%26+chargers',
+    '/c/cables',
   )
   expect(api.calls).toHaveLength(calls)
 })
 
-it('names the filters that leave nothing, also one that nobody offers', async () => {
+it('names the filters that leave nothing', async () => {
   standInApi().answers('get', '/api/v1/search', found([]))
 
-  await open({
-    q: 'galaxy a56',
-    brand: ['samsung', 'nokia'],
-    country: ['IN', 'not a country'],
-    maxPrice: '500',
-    page: '7',
-  })
+  await open({ q: 'galaxy a56', brand: 'nokia', page: '7' })
 
-  const named = screen.getAllByRole('listitem').map(({ textContent }) => textContent)
-  expect(named).toEqual(['nokia', 'Samsung', 'India', 'not a country', 'Up to ₹500', 'Page 7'])
+  expect(screen.getByRole('heading', { name: 'Nothing matches your filters' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Take away nokia' })).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Clear filters' }).getAttribute('href')).toBe(
     '/search?q=galaxy+a56',
   )
@@ -227,8 +186,7 @@ it('is not found at an address that the API does not understand', async () => {
 it('asks the API once, however many products there are', async () => {
   for (const many of [1, 24]) {
     const api = standInApi()
-    const items = Array.from({ length: many }, (_, place) => ({ ...PHONE, slug: `phone-${place}` }))
-    api.answers('get', '/api/v1/search', found(items))
+    api.answers('get', '/api/v1/search', found(phones(many)))
 
     await open({ q: 'galaxy' })
 

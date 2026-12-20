@@ -99,6 +99,22 @@ public class Categories {
         .optional();
   }
 
+  /** The last parts of the web addresses of those whose lists name this brand now. */
+  public List<String> slugsWith(UUID brand) {
+    return database
+        .sql(
+            """
+            SELECT slug FROM catalog.categories category
+             WHERE EXISTS (SELECT FROM catalog.products product
+                             JOIN catalog.categories own ON own.id = product.category_id
+                            WHERE product.brand_id = :brand AND product.status = 'PUBLISHED'
+                              AND category.id IN (own.id, own.parent_id))
+            """)
+        .param("brand", brand)
+        .query(String.class)
+        .list();
+  }
+
   public boolean holdsOthers(UUID id) {
     return database
         .sql("SELECT EXISTS (SELECT FROM catalog.categories WHERE parent_id = :id)")

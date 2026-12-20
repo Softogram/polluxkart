@@ -45,8 +45,11 @@ class WebsiteNews {
     publish(tags);
   }
 
+  /** Its name stands in the lists of categories too. */
   void aboutBrand(Brand brand) {
-    publish(new TreeSet<>(List.of("brand:" + brand.slug())));
+    Set<String> tags = new TreeSet<>(List.of("brand:" + brand.slug()));
+    categories.slugsWith(brand.id()).forEach(slug -> tags.add("category:" + slug));
+    publish(tags);
   }
 
   /** A category shows the products of those inside it too. */

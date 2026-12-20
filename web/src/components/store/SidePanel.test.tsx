@@ -7,7 +7,7 @@ import { SidePanel } from './SidePanel'
 
 beforeEach(() => {
   render(
-    <SidePanel title="Categories">
+    <SidePanel title="Categories" button="Categories">
       <p>What we sell</p>
       <a href="#audio">Audio</a>
     </SidePanel>,

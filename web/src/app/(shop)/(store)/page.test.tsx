@@ -70,8 +70,8 @@ it('leads to every category, and says what is inside', async () => {
   expect(
     tiles.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]),
   ).toEqual([
-    ['Audio', '/search?q=Audio'],
-    ['Cables & chargers', '/search?q=Cables+%26+chargers'],
+    ['Audio', '/c/audio'],
+    ['Cables & chargers', '/c/cables-chargers'],
   ])
   expect(tiles.getAllByRole('listitem').map((tile) => tile.textContent)).toEqual([
     'AudioEarbuds, Headphones',

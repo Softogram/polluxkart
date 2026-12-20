@@ -843,6 +843,22 @@ Design: [../design/low-level/issue-118-header-footer.md](../design/low-level/iss
 
 Design: [../design/low-level/issue-111-home-page.md](../design/low-level/issue-111-home-page.md).
 
+## Pages of categories (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E09-08 (#112).**
+
+- **Filters:** brand, two typed prices, country of origin, and the specifications that an admin marked as filters. Several choices of one kind mean "one or the other". Also possible for the price: a slider, which is hard to use by thumb and by keyboard.
+- **Nothing changes before somebody presses the button,** which says how many products there will be. Also possible: the list changes with every tick, and jumps while somebody is still choosing.
+- **On a phone the filters are in a panel at the side,** like the menu. Earlier documents said a panel from below.
+- **What is chosen stands above the products,** and a press takes it away. It makes no new step for the back button.
+- **"Previous page" and "Next page",** 24 products on each. Also possible: "Load more", but then no page has an address that somebody can send to a friend.
+- **A category leads to the ones inside it at the top.** It has no text and no banner.
+- **A category has no page until something in it is on sale.** It answers "not found", and the menu does not name it.
+- **Search engines list a category and its further pages, but never one with a filter or another order.**
+- **Open: which specifications stand on the card of a product.** None do yet. Somebody who knows the goods must choose two or three for each category.
+
+Design: [../design/low-level/issue-112-category-listing-page.md](../design/low-level/issue-112-category-listing-page.md).
+
 ## When an email bounces or is called spam (2026-12-20)
 
 **Status: Delegated choice, 2026-12-20, while building E08-02 (#102).**

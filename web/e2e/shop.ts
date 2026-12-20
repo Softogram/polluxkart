@@ -12,7 +12,7 @@ export const test = base.extend<{ look: () => Promise<void>; expectedErrors: Reg
   /** What the browser may complain about in this test, such as the 404 of a page that is not there. */
   expectedErrors: [[], { option: true }],
   look: [
-    async ({ page, expectedErrors }, run) => {
+    async ({ page, expectedErrors, javaScriptEnabled }, run) => {
       const errors = errorsOf(page)
       const look = async () => expect(await problemsOf(page)).toEqual([])
       await run(look)
@@ -20,7 +20,8 @@ export const test = base.extend<{ look: () => Promise<void>; expectedErrors: Reg
       expect(errors.filter((error) => !expectedErrors.some((known) => known.test(error)))).toEqual(
         [],
       )
-      await look()
+      // What looks is a script too. The page is the same one, so the other tests look at it.
+      if (javaScriptEnabled) await look()
     },
     { auto: true },
   ],

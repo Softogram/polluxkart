@@ -5,7 +5,7 @@ import { chromium, expect, test } from '@playwright/test'
 import lighthouse, { type Result } from 'lighthouse'
 import { computeMedianRun } from 'lighthouse/core/lib/median-run.js'
 import { becomeAdmin } from './authenticator'
-import { ownLetters, sell } from './shelf'
+import { fillEarbuds } from './shelf'
 
 /**
  * Lighthouse is Google's program that measures a page as a phone on a slow connection would see it.
@@ -17,37 +17,34 @@ const LIMITS = {
   'total-blocking-time': 200,
 }
 
-/** How many products the front page shows. */
-const NEWEST = 12
+/** As many as a page of a category shows. The front page shows fewer. */
+const MANY = 24
+
+let earbuds = ''
 
 /** A page with nothing on it is always fast. */
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(180_000)
   const admin = await browser.newPage()
-  const answer = await admin.request.get(`/api/v1/products?size=${NEWEST}`)
-  const { items } = (await answer.json()) as { items: object[] }
-  if (items.length < NEWEST) {
-    await becomeAdmin(admin)
-    for (let missing = NEWEST - items.length; missing > 0; missing--) {
-      const own = ownLetters()
-      await sell(admin, {
-        name: `Pocket ${own}`,
-        modelNumber: `PK-${own}`,
-        category: `Kind ${own}`,
-        brand: `Brand ${own}`,
-        pricePaise: 999_900,
-      })
-    }
+  await becomeAdmin(admin)
+  earbuds = `/c/earbuds-${(await fillEarbuds(admin, MANY)).own}`
+  for (const [address, products] of [
+    ['/', 12],
+    [earbuds, MANY],
+  ] as const) {
+    await expect(async () => {
+      await admin.goto(address)
+      expect(await admin.getByRole('article').count()).toBe(products)
+    }).toPass()
   }
-  await expect(async () => {
-    await admin.goto('/')
-    expect(await admin.getByRole('article').count()).toBe(NEWEST)
-  }).toPass()
   await admin.close()
 })
 
-for (const address of ['/']) {
-  test(`${address} is fast, and ready for search engines`, async ({ baseURL }) => {
+for (const [page, addressOf] of [
+  ['the front page', () => '/'],
+  ['the page of a category', () => earbuds],
+] as const) {
+  test(`${page} is fast, and ready for search engines`, async ({ baseURL }) => {
     test.setTimeout(180_000)
     const port = await freePort()
     const browser = await chromium.launch({
@@ -57,7 +54,7 @@ for (const address of ['/']) {
     try {
       // One run can be unlucky, so the middle one of three counts.
       for (let run = 0; run < 3; run++) {
-        const answer = await lighthouse(baseURL + address, {
+        const answer = await lighthouse(baseURL + addressOf(), {
           port,
           logLevel: 'error',
           onlyCategories: ['performance', 'seo'],

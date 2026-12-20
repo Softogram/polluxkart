@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { ShownCategory } from '@/lib/shown-categories'
 import { standInApi } from '@/test/api'
-import { CategoryButtons } from './CategoryButtons'
+import { WhatWeSell } from './CategoryButtons'
 import { ShopFrame } from './ShopFrame'
 
 vi.mock('next/navigation', async (original) => ({
@@ -39,9 +39,9 @@ it('leads from the menu to every category, and to those inside it', async () => 
 
   const menu = screen.getByRole('navigation', { name: 'All categories', hidden: true })
   expect(linksIn(menu)).toEqual([
-    ['Audio', '/search?q=Audio'],
-    ['Earbuds', '/search?q=Earbuds'],
-    ['Cables & chargers', '/search?q=Cables+%26+chargers'],
+    ['Audio', '/c/audio'],
+    ['Earbuds', '/c/earbuds'],
+    ['Cables & chargers', '/c/cables-chargers'],
   ])
   const audio = within(menu).getByText('Audio').closest('li')!
   expect(within(audio).getByText('Earbuds')).toBeTruthy()
@@ -52,8 +52,8 @@ it('leads from the footer only to pages that exist', async () => {
   await open()
 
   expect(linksIn(screen.getByRole('navigation', { name: 'Footer' }))).toEqual([
-    ['Audio', '/search?q=Audio'],
-    ['Cables & chargers', '/search?q=Cables+%26+chargers'],
+    ['Audio', '/c/audio'],
+    ['Cables & chargers', '/c/cables-chargers'],
     ['My account', '/account'],
     ['Your addresses', '/account/addresses'],
   ])
@@ -121,12 +121,12 @@ it('asks the API as often for 20 categories as for 2', async () => {
 })
 
 it('offers what we sell to somebody who found nothing, if we sell anything', () => {
-  const { rerender } = render(<CategoryButtons categories={SHELF} />)
+  const { rerender } = render(<WhatWeSell categories={SHELF} />)
   expect(linksIn(screen.getByRole('region', { name: 'Or look at what we sell' }))).toEqual([
-    ['Audio', '/search?q=Audio'],
-    ['Cables & chargers', '/search?q=Cables+%26+chargers'],
+    ['Audio', '/c/audio'],
+    ['Cables & chargers', '/c/cables-chargers'],
   ])
 
-  rerender(<CategoryButtons categories={[]} />)
+  rerender(<WhatWeSell categories={[]} />)
   expect(screen.queryByRole('heading')).toBeNull()
 })
