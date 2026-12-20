@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: sending is BUILT (#101, 2026-12-20). Bounces (#102) and the final templates (#103) are PROPOSED (2026-09-13).**
+**Status: sending (#101) and bounces (#102) are BUILT (2026-12-20). The final templates (#103) are PROPOSED (2026-09-13).**
 
 ## Owns
 
@@ -15,7 +15,7 @@ Schema: `notification`.
 - A job sends what waits every 5 seconds. An email that fails is tried 30 times in 24 hours and then given up.
 - In rare cases an email arrives twice, and that is better than never.
 - The address and the text are encrypted while an email waits, and erased once it is sent.
-- Bounces and complaints reported by SES (through a signature-verified notification) add the address to a suppression list, and suppressed addresses are never emailed again.
+- An address whose mailbox does not exist gets no further email, and neither does somebody who called one of ours spam. Every minute, notification asks Amazon for such reports.
 - Templates escape every value, so a name or address cannot inject HTML.
 - On our own computers, email goes to a fake inbox (Mailpit). On the servers it goes through SES with the server's own rights, and there are no stored keys.
 - Email bodies and recipients never appear in logs.
@@ -36,12 +36,14 @@ A record names a page of the shop, such as `/verify-email#...`, and notification
 
 The key has the form `service.what_it_is/id`, such as `order.confirmation_email/0198f0a2`. It is logged, so it never holds an address or a name.
 
+`SuppressionsApi` has one method, `lift`. It allows emails to an address again, and the command `allow-email` calls it ([runbook.md](../../platform/runbook.md)).
+
 To add an email: a record and a method in `api`, one line in `Notifications`, and two files in `src/main/resources/email/`.
-How it works inside: [the design of #101](../../design/low-level/issue-101-email-outbox.md).
+How it works inside: [sending](../../design/low-level/issue-101-email-outbox.md) and [bounces](../../design/low-level/issue-102-email-bounces-complaints.md).
 
-## Endpoints (planned)
+## Endpoints
 
-`POST /api/v1/webhooks/ses` (SES bounce and complaint notifications, signature-verified).
+None. Amazon's reports wait in a queue, and notification asks for them.
 
 ## Events
 

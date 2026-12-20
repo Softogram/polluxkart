@@ -161,7 +161,7 @@ Each entry will say how to notice it, how to confirm it, and what to do.
 | Database problem or data loss | Restore drill, Phase 6 |
 | Payments stuck or webhook signature failures | Payment reconciliation, slice S6 |
 | Emails are late or given up | [Below](#emails-are-late-or-given-up) |
-| Emails bouncing | SES bounce handling, slice S1 |
+| Emails bouncing | [Below](#emails-bounce-or-are-called-spam) |
 | Suspected security incident or data breach | Incident and breach runbook, Phase 6 |
 | Daily shop operations for the owner's family | Packing, shipping, cash on delivery, refunds, Phase 6 |
 
@@ -188,6 +188,32 @@ UPDATE notification.email_outbox SET status = 'PENDING', attempts = 0 WHERE stat
 
 After 30 days they are deleted, and this finds nothing any more.
 A link in an old email may have expired. The page that it opens then offers a new one.
+
+### Emails bounce or are called spam
+
+A bounce is an email that comes back. Amazon reports it, and also who pressed "This is spam".
+The shop then sends nothing more to that address, by itself. It matters because Amazon stops all our emails when there are too many.
+
+**Notice it:** Amazon's numbers are in the SES console under "Reputation metrics". Above 5% bounces or 0.1% complaints, Amazon takes a closer look at us.
+In the log, each report is a line with `event=email_bounced` or `event=email_called_spam`. Its field `emailKey` says which email it was, such as `identity.confirm_address/` and an id.
+
+| What you see | What it means | What to do |
+|---|---|---|
+| Many lines with `identity.confirm_address/` in a short time | Somebody enters made-up addresses to register | One connection can do that 20 times an hour at most. If it goes on, open a ticket, because registering then needs a check that a person is there |
+| Many lines about orders | Old addresses, or an email that people do not want | Read the last emails with the eyes of a shopper |
+| `event=email_report_unreadable` | Amazon wrote something that we do not know | Read it in the second queue in the SQS console, and open a ticket |
+| No `event=job_succeeded` of `email_reports` | The shop cannot reach the queue | Check that the server's role may receive and delete messages there. Nothing is lost for 14 days |
+
+**A shopper says that no email arrives.** First ask them to look into their spam folder, and to check that the address is spelled correctly. Then, on the server, in the folder of the shop's compose file:
+
+```
+docker compose run --rm --no-deps api allow-email their@address
+```
+
+- "Done" means that the address was blocked, and gets emails again. Ask them to try once more.
+- "Nothing has changed" means that the shop never blocked it. Look for the email in the log instead.
+- If it still does not arrive, Amazon may have the address on a list of its own. Look in the SES console under "Suppression list", and remove it there.
+- Do this only for an address whose owner asked for it. If it bounces again, it is blocked again.
 
 ## See also (do not follow recursively)
 

@@ -132,7 +132,7 @@ The OpenAPI document (a machine-readable description of every endpoint) is gener
 | Cart and wishlist | `/api/v1/cart`, `/api/v1/wishlist` | Guest cart by cookie; wishlist signed in |
 | Checkout and orders | `/api/v1/checkout/quote`, `/api/v1/orders` | Signed in, own orders only |
 | Paying for an order | `/api/v1/orders/{number}/payments`, `/api/v1/orders/{number}/payments/verify` | Signed in, own orders only |
-| Webhooks | `/api/v1/webhooks/razorpay`, `/api/v1/webhooks/ses` | The vendor, verified by signature |
+| Webhooks | `/api/v1/webhooks/razorpay` | The vendor, verified by signature |
 | Invoices | `/api/v1/orders/{number}/invoice` | Signed in, own orders only |
 | Reviews | `/api/v1/products/{slug}/reviews` | Anyone reads; verified buyers write |
 | Admin | `/api/v1/admin/**` | Admins with two-step sign-in only, enforced for the whole path |

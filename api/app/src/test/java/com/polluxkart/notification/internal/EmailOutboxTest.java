@@ -165,6 +165,7 @@ class EmailOutboxTest {
     var afterwards =
         new SendEmails(
             new Outbox(client, clock),
+            new Suppressions(client, clock),
             settingsWithKey("made-up-key-of-more-than-32-characters"),
             this::deliver);
     assertThat(afterwards.run()).isEqualTo(1);
@@ -348,7 +349,10 @@ class EmailOutboxTest {
     notification.send("identity.confirm_address/1", PRIYA, EMAIL);
 
     new SendEmails(
-            outbox, settingsWithKey("another-key-of-more-than-32-characters"), this::deliver)
+            outbox,
+            new Suppressions(client, clock),
+            settingsWithKey("another-key-of-more-than-32-characters"),
+            this::deliver)
         .run();
     assertThat(inbox).isEmpty();
     assertThat(Logs.withEvent(output, "email_failed"))
@@ -406,7 +410,7 @@ class EmailOutboxTest {
   }
 
   private SendEmails jobWith(EmailSender sender) {
-    return new SendEmails(outbox, settings, sender);
+    return new SendEmails(outbox, new Suppressions(client, clock), settings, sender);
   }
 
   private String deliver(OutgoingEmail email) {

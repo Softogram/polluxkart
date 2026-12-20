@@ -43,7 +43,7 @@ class FakeInboxTest {
   void anEmailArrivesAsItWasWritten() {
     var transport = "smtp://%s:%d".formatted(MAILPIT.getHost(), MAILPIT.getMappedPort(1025));
 
-    String id = EmailSenders.at(URI.create(transport), SHOP).send(EMAIL);
+    String id = MailServices.senderAt(URI.create(transport), SHOP).send(EMAIL);
 
     var email =
         RestClient.create()
@@ -68,7 +68,7 @@ class FakeInboxTest {
     var refused =
         catchThrowableOfType(
             EmailNotSent.class,
-            () -> EmailSenders.at(URI.create("smtp://127.0.0.1:1"), SHOP).send(EMAIL));
+            () -> MailServices.senderAt(URI.create("smtp://127.0.0.1:1"), SHOP).send(EMAIL));
 
     assertThat(refused.canWorkLater()).isTrue();
     assertThat(refused).hasMessage("MailSendException").hasNoCause();

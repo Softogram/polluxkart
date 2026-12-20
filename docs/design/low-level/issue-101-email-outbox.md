@@ -56,7 +56,7 @@ Thymeleaf fills them in and treats every value as text. A test refuses the ways 
 
 | Setting | On our own computers | On a server |
 |---|---|---|
-| `POLLUXKART_NOTIFICATION_TRANSPORT` | `smtp://localhost:1025` | `ses://ap-south-1` |
+| `POLLUXKART_NOTIFICATION_TRANSPORT` | `smtp://localhost:1025` | `ses://ap-south-1/123456789012/bounces`, where the last two name the queue of #102 |
 | `POLLUXKART_NOTIFICATION_SENDER` | A made-up address | Chosen in E06-07 |
 | `POLLUXKART_NOTIFICATION_CONTENT_KEY` | A made-up text | 32 random bytes |
 
@@ -78,7 +78,7 @@ The program does not start when one is missing or wrong.
 
 - **Each ticket that sends an email:** add a method and a record to `NotificationApi`, two template files, and a test that compares the text.
 - **#91 (registration):** send the first email, read it in a browser test from Mailpit, and tell the shopper how long the link works.
-- **#102 (bounces):** add the status `SUPPRESSED`, and the list of addresses that get no emails.
+- **#102 (bounces, done):** the status `SUPPRESSED`, and the list of addresses that get no emails.
 - **#103 (templates):** the brand, the final wording, and the lines that identify the business.
 - **#87 (servers):** the two settings for staging and production, and the right to send for the server's role.
 - **E18-03 (#177):** alarms on `email_given_up`, on `outbox_backlog`, and on a missing `job_succeeded` of `email_sending`, `email_backlog` and `email_cleanup`.

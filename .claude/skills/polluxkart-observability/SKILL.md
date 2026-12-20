@@ -180,7 +180,8 @@ Alarms send to an SNS topic (AWS's notification service) that reaches the owner 
 | RDS | RDS metrics | CPU over 80% for 15 minutes, free storage under 20%, connections near the limit | the database is about to fail |
 | EC2 disk | CloudWatch agent `disk_used_percent` | over 80% | a full disk stops Docker and Postgres clients |
 | EC2 status | EC2 status check | failed | triggers auto-recover, and tells the owner it happened |
-| SES reputation | SES bounce and complaint rates | well below SES's own review thresholds | SES may pause all email |
+| SES reputation | SES bounce and complaint rates | 2.5% bounces or 0.05% complaints, half of what makes Amazon take a closer look (#102) | SES may pause all email |
+| Bounce report unreadable | metric filter `event = "email_report_unreadable"` | 1 or more | we keep writing to an address that bounces |
 
 - Staging alarms go to email only.
 - The first production alarm is proven with a test notification that reaches the owner's phone before launch.

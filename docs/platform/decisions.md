@@ -650,6 +650,20 @@ Design: [../design/low-level/issue-99-address-book.md](../design/low-level/issue
 
 Design: [../design/low-level/issue-100-admin-authorization-sweep.md](../design/low-level/issue-100-admin-authorization-sweep.md).
 
+## When an email bounces or is called spam (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E08-02 (#102).**
+A bounce is an email that comes back. Amazon stops all emails of a sender with too many of them.
+
+- **Two things stop our emails to an address: a bounce for good, such as a mailbox that does not exist, and somebody who presses "This is spam".** A mailbox that is full today gets the next email.
+- **This counts for every email, also the link to a new password.** Amazon counts them all alike, and one stubborn address must not cost every shopper their emails. Whoever uses Google can still sign in.
+- **A person on the server can allow an address again,** with the command `allow-email`, after the shopper has written to us. No admin page for it at launch.
+- **No notice in the account at launch.** It would help only somebody who is signed in, and nobody can change their address yet (#99).
+- **Two alarms, at 2.5% bounces and at 0.05% complaints.** That is half of what makes Amazon take a closer look. They come with E18-03 (#177).
+- **We ask Amazon for the reports every minute, from a queue.** The documents had planned an address that Amazon calls, `POST /api/v1/webhooks/ses`. Everybody on the internet could have written to it, and what Amazon says while the shop is down would be lost.
+
+Design: [../design/low-level/issue-102-email-bounces-complaints.md](../design/low-level/issue-102-email-bounces-complaints.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

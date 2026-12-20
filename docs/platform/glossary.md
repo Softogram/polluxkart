@@ -244,6 +244,9 @@ AWS file storage.
 **SES**
 AWS's email sending service.
 
+**SQS**
+AWS's queue, a place where messages wait until a program takes them out.
+
 **SSM Parameter Store**
 AWS storage for configuration and encrypted secrets.
 
