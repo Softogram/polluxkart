@@ -60,27 +60,14 @@ When `legacy/` is deleted at launch, these values will already live in `web/src/
 | Shadows | `shadow-sm` to `shadow-xl`, `shadow-glow`, `shadow-accent-glow` as defined in the original |
 | Gradients | `gradient-primary`, `gradient-accent`, `gradient-hero`, `gradient-card`, `gradient-subtle` as defined in the original |
 | Transitions | fast 150 ms, base 200 ms, slow 300 ms, bounce 500 ms, with the original easing curves |
+| Dialog background | `scrim`, black at 80% (written as `bg-black/80` in the original) |
 | Mode | **Light only**, as the live store is today. Dark tokens exist in the original but no toggle ships. |
 
 ## How the tokens move into Tailwind v4
 
-The new frontend declares the same values as CSS variables and exposes them to Tailwind with `@theme`, so class names like `bg-primary` and `text-muted-foreground` keep working:
-
-```css
-:root {
-  --primary: 174 72% 45%;
-  --primary-foreground: 0 0% 100%;
-  /* ...every token above, same value... */
-}
-
-@theme inline {
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --font-heading: "Space Grotesk", sans-serif;
-  --font-body: "Inter", sans-serif;
-  --radius-lg: 0.625rem;
-}
-```
+Built in `web/src/styles/globals.css` (#49).
+It declares the same values as CSS variables and gives them names for Tailwind with `@theme`, so class names like `bg-primary` and `text-muted-foreground` keep working.
+A test compares every value with the first version's files.
 
 Components never use raw colours or sizes, only tokens.
 Fonts are self-hosted through Next.js font loading instead of a render-blocking stylesheet import, which changes how they load, not how they look.

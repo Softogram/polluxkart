@@ -325,6 +325,16 @@ Design: [../design/low-level/issue-69-nextjs-scaffold.md](../design/low-level/is
 
 Design: [../design/low-level/issue-70-typed-api-client.md](../design/low-level/issue-70-typed-api-client.md).
 
+## How the fixed theme is carried over (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E02-02 (#49).** No colour, font or other value changes.
+
+- **The two fonts come from our own address,** and not from Google's. They are the same fonts. Pages show up faster, and Google does not learn who visits the shop.
+- **Light colours only,** as today. The first version's dark values stay in the file, and nothing switches them on.
+- **Movement stops for people whose device asks for it.** It is a setting for those who get dizzy from moving screens. Everyone else sees the same animations as today.
+
+Design: [../design/low-level/issue-49-theme-tokens.md](../design/low-level/issue-49-theme-tokens.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

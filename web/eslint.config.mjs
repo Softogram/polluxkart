@@ -3,6 +3,23 @@ import tseslint from 'typescript-eslint'
 
 const message = 'Call the API through a client in src/lib/api, see web/README.md.'
 
+// A class that does not exist simply has no effect, so nobody would notice these.
+const COLOURS = 'bg|text|border|ring|outline|from|via|to|fill|stroke|divide|shadow|decoration|caret'
+const outsideTheTheme = [
+  [
+    'a colour of Tailwind',
+    new RegExp(`(^|[ :])(${COLOURS})-(white|black|[a-z]+-[0-9]{2,3})(?![0-9a-z-])`),
+  ],
+  ['a colour by its value', /#[0-9a-fA-F]{3,8}(?![0-9a-zA-Z])|(rgba?|hsla?|oklch)\(/],
+  ['a size or colour in brackets', /[a-z]-\[[^\] ]+\](?!:)/],
+  ['the dark mode, which does not exist', /(^|[ :])dark:/],
+].flatMap(([what, pattern]) =>
+  ['Literal[value=', 'TemplateElement[value.raw='].map((kind) => ({
+    selector: `${kind}${pattern}]`,
+    message: `This is ${what}. Use a name of the theme, see src/styles/globals.css.`,
+  })),
+)
+
 export default defineConfig([
   globalIgnores(['.next/', 'next-env.d.ts', 'src/lib/api/schema.d.ts']),
   {
@@ -31,6 +48,7 @@ export default defineConfig([
           message,
         },
         { selector: 'TemplateElement[value.raw=/api.v1/]', message },
+        ...outsideTheTheme,
       ],
     },
   },

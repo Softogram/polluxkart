@@ -5,7 +5,8 @@ description: Use before writing or changing any visual markup, Tailwind class, c
 
 # PolluxKart: design system and UI writing
 
-Draft written 2026-09-13, before any code exists.
+Draft written 2026-09-13.
+Built so far (2026-12-20): the theme in `web/src/styles/globals.css` and the fonts (#49).
 
 ## Rule one: the theme is fixed (decided 2026-09-13)
 
@@ -96,39 +97,12 @@ The other is the `[data-debug-wrapper]` rules left by the Emergent builder.
 
 Tailwind v4 reads design values from CSS `@theme` blocks instead of `tailwind.config.js`.
 The mapping adds names only, never new values.
-Its shape in `web/src/styles/globals.css`:
-
-```css
-@import "tailwindcss";
-@import "tw-animate-css"; /* v4 replacement for the legacy tailwindcss-animate plugin */
-
-:root { /* legacy light block, values verbatim, minus the --shadow-* lines */
-  --primary: 174 72% 45%;
-  /* ...every colour, --radius, --gradient-*, --transition-* ... */
-}
-.dark { /* legacy dark block, verbatim, never activated */ }
-
-@theme inline {
-  --color-*: initial; /* removes Tailwind's default palette, so bg-white or text-gray-500 produce nothing */
-  --color-background: hsl(var(--background));
-  --color-primary: hsl(var(--primary));
-  --color-primary-dark: hsl(var(--primary-dark));
-  /* ...one line per colour token... */
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --font-heading: var(--font-space-grotesk), "Space Grotesk", sans-serif;
-  --font-sans: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif;
-}
-
-@theme {
-  --shadow-sm: 0 1px 2px 0 hsl(174 30% 20% / 0.05);
-  /* ...md, lg, xl, glow, accent-glow, values verbatim... */
-}
-```
+It is built (#49, 2026-12-20): read `web/src/styles/globals.css`.
 
 - Keep the HSL values, and do not convert to `oklch` even though current shadcn defaults do, because a conversion is a rounding change.
 - `@theme inline` is needed because the colour values point at `:root` variables.
 - Shadows live directly in `@theme`, not in `:root`, because `--shadow-sm: var(--shadow-sm)` would point at itself and resolve to nothing.
+- Tailwind's own colours, shadows, corners and fonts are removed, so `bg-white`, `shadow-2xl` or a bare `rounded` produce nothing.
 - `bg-primary/90` still works, because Tailwind v4 mixes transparency into any colour value.
 - Fonts load with `next/font/google` as the CSS variables `--font-space-grotesk` and `--font-inter`.
   They are the same typefaces, served from our own domain, so there is no layout jump and no third-party request.
@@ -136,13 +110,15 @@ Its shape in `web/src/styles/globals.css`:
 
 ## The one hard rule in components: tokens only
 
+`pnpm lint` refuses everything in this list.
+
 - Never write a hex value, `rgb()`, `hsl()` or an arbitrary Tailwind value such as `text-[13px]`, `bg-[#fff]` or `w-[347px]` in a component.
 - Never use a Tailwind default colour (`bg-white`, `text-black`, `bg-gray-100`, `teal-500`).
   Use `bg-background`, `bg-card` and `text-foreground`.
 - Spacing and type sizes come from the Tailwind scale (`p-4`, `text-sm`), which is part of the theme.
   Radii and shadows use only the legacy names above.
 - If a value you need does not exist, add a named token in `globals.css` and record it in `design-system.md`.
-  For example, the legacy dialog overlay was `bg-black/80`, so port it as a named scrim token with that same value, not an inline class.
+  The legacy dialog overlay was `bg-black/80`, and is now `bg-scrim`.
 - **The one exception is the logo artwork**, whose SVG gradients carry their own colour stops.
 
 **shadcn's `accent` is lime here.**
@@ -232,7 +208,7 @@ If only one tab or filter is empty, say which.
 ## Motion and focus
 
 - Honour `prefers-reduced-motion: reduce` globally in `globals.css`.
-  Turn off `hover-lift` movement, the bounce transition, and every infinite animation (`shimmer`, `bounce-soft`, `pulse-soft`).
+  This is built: every animation and transition ends at once, and `hover-lift` does not move.
   This is a behaviour rule, not a token change.
 - Never remove the focus outline.
   Every interactive element shows a visible focus ring from one shared style, whose colour is part of the owner's contrast question.

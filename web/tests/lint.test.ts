@@ -8,7 +8,7 @@ async function problemsIn(code: string, filePath = 'src/app/(store)/page.tsx') {
   return result!.messages.map((problem) => problem.message)
 }
 
-describe('a page that goes around the API clients', () => {
+describe('a page', () => {
   it.each([
     "fetch('/somewhere')",
     "window.fetch('/somewhere')",
@@ -16,8 +16,31 @@ describe('a page that goes around the API clients', () => {
     "import createClient from 'openapi-fetch'",
     "export const address = '/api/v1/health'",
     'export const address = (id: string) => `/api/v1/orders/${id}`',
-  ])('is refused: %s', async (code) => {
+  ])('is refused when it goes around the API clients: %s', async (code) => {
     expect(await problemsIn(code)).toEqual([expect.stringContaining('src/lib/api')])
+  })
+
+  it.each([
+    'bg-white',
+    'p-4 text-gray-500',
+    'hover:bg-teal-500',
+    'bg-black/80',
+    'text-[13px]',
+    'bg-[#fff]',
+    'dark:bg-background',
+  ])('is refused when it leaves the theme: %s', async (classes) => {
+    const refused = [expect.stringContaining('src/styles/globals.css')]
+
+    expect((await problemsIn(`<p className="${classes}" />`)).slice(0, 1)).toEqual(refused)
+    expect((await problemsIn(`<p className={\`${classes}\`} />`)).slice(0, 1)).toEqual(refused)
+  })
+
+  it.each([
+    'bg-primary text-primary-foreground hover:bg-primary/90',
+    'data-[state=open]:animate-fade-in',
+    'text-sm border-2 text-chart-1',
+  ])('may use the theme: %s', async (classes) => {
+    expect(await problemsIn(`<p className="${classes}" />`)).toEqual([])
   })
 
   it('may use a client', async () => {
