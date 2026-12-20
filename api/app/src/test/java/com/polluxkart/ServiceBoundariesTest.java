@@ -33,6 +33,8 @@ class ServiceBoundariesTest {
           BoundaryRule.CONTROLLERS_DO_NOT_TOUCH_PERSISTENCE, List.of("SkipsTheService"),
           BoundaryRule.CONTROLLERS_DO_NOT_EXPOSE_ENTITIES,
               List.of("ReturnsAnEntity", "AcceptsAnEntity"),
+          BoundaryRule.SETTINGS_ARE_CHECKED_AT_STARTUP,
+              List.of("SettingsWithoutValidation", "SettingsWithAnotherName"),
           BoundaryRule.CONTROLLERS_OPEN_NO_TRANSACTION,
               List.of("OpensATransaction", "IsATransaction"));
 

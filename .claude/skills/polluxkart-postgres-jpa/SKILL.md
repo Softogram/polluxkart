@@ -46,7 +46,7 @@ spring:
   With it on, a forgotten fetch silently becomes an N+1 in production; with it off, the same mistake throws `LazyInitializationException` in the first test.
 - **PostgreSQL 18** everywhere: RDS in AWS, `postgres:18` in Docker Compose and in Testcontainers.
   Bump all three in the same pull request.
-- The JVM runs with `-Duser.timezone=UTC`, so no code path can pick up the server's local time by accident.
+- The program sets its own time zone to UTC as its first step, so no code path can pick up the server's local time by accident.
 
 ## Migrations: one Flyway per service schema
 

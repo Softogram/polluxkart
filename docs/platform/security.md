@@ -38,7 +38,8 @@ Every run redacts what it finds, so no log ever repeats a secret.
 A check enforces the dated reason. Inline `gitleaks:allow` comments are refused, and an entry narrowed by commit id is refused because squash merging changes commit ids.
 - The person pushing may bypass a GitHub push protection block by giving a reason; GitHub alerts the owner either way, and only the owner receives those alerts (owner decision, 2026-09-14).
 Owner-only approval of a bypass needs GitHub's paid Secret Protection add-on, which is not bought.
-- Development uses test-mode keys in a local `.env`.
+- Development uses test-mode keys in a local `.env`, copied from `.env.example`, which lists every setting.
+- The backend has no default for any setting, and does not start when one is missing, blank or malformed. The message names the setting and never prints a value.
 - Production secrets live in AWS SSM Parameter Store as encrypted values and reach the server at deploy time.
 - CI deploys through short-lived AWS credentials (GitHub OIDC), never stored access keys.
 - Any secret that ever reaches a commit (pushed or not), a pushed branch, a document, a chat, a ticket or a log is treated as public and rotated the same day (owner decision, 2026-09-14).

@@ -10,17 +10,38 @@ The Maven wrapper (`mvnw`) downloads the right Maven by itself.
 
 ```
 ./mvnw -B verify                     # build every module and run every test
-./mvnw -B -q -DskipTests install     # needed once before the next command
-./mvnw -pl app spring-boot:run       # start the program on http://localhost:8080
 ```
 
+To start the program, copy the example settings once, from the repository root: `cp .env.example .env`.
+Then, in `api/`:
+
+```
+./mvnw -B -q -DskipTests install     # needed once before the next command
+(set -a; . ../.env; ./mvnw -pl app spring-boot:run)
+```
+
+It answers on http://localhost:8080.
+`set -a` hands every setting in `.env` to the program as an environment variable (a named value a program receives when it starts).
+
 There are no endpoints yet, so every address answers 404.
+
+## Settings
+
+Every setting is an environment variable, listed and explained in [.env.example](../.env.example).
+None has a default. The program does not start when one is missing or wrong, and says which.
+
+To add one:
+
+1. Add it to a settings record, such as `SiteSettings`, with a rule for what is valid. A password or key has the type `Secret`.
+2. Add it to `.env.example` with a comment, and to `app/src/test/resources/config/application.yml`.
+
+The build fails if you forget either file, or leave `@Validated` off the record.
 
 ## What is where
 
 | Folder | What it holds |
 |---|---|
-| `shared-kernel/` | The few types that mean the same thing everywhere: money, three ids and the error types |
+| `shared-kernel/` | The few types that mean the same thing everywhere: money, three ids, the error types and `Secret` |
 | `app/` | The program that wires the services together. It has no business rules |
 | every other folder | One service. Its own README links to its rules |
 
@@ -32,11 +53,9 @@ Inside a service, `api` is what other services may use, and `internal` is privat
 To change that, change the table there with a dated decision, then the module's `pom.xml` and `package-info.java`.
 - Only the parent `pom.xml` chooses library versions.
 - A new type in `shared-kernel` needs a dated entry in [decisions.md](../docs/platform/decisions.md).
-
 - A service may use only another service's `api` package, never its `internal` one.
 - Inside a service, each kind of class has its place. The rules are in `app/src/test/java/com/polluxkart/BoundaryRule.java`.
 - A service may not call another one while it has a database transaction open. `ServiceCallGuard` refuses the call, in tests and in the running shop.
-
 - Everything in an `api` package must survive a trip over a network. `ServiceContractsTest` sends a sample of each argument, result, event and error code through JSON (a text format for data) and back.
 
 ### What a contract may use
