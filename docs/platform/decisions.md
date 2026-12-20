@@ -345,6 +345,19 @@ Design: [../design/low-level/issue-49-theme-tokens.md](../design/low-level/issue
 
 Design: [../design/low-level/issue-51-logo.md](../design/low-level/issue-51-logo.md).
 
+## Text that is hard to read (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E02-03 (#50). The owner's answer to #48 replaces it.**
+
+Five colour pairs of the first version are too faint to read easily, above all white text on our teal buttons.
+The owner's rule is that colours do not change, so **all five stay as they were for now.**
+
+- **We recommend dark text on the teal buttons.** It uses a colour the theme already has, and has three times the contrast. This matters most to older customers, and to everyone in sunlight. It does change how a button looks, so only the owner can say yes.
+- **A new pair must be readable.** The build fails for one that is not, or that nobody listed.
+- **The five are looked at again before launch,** if #48 is still open then.
+
+Design: [../design/low-level/issue-50-contrast-test.md](../design/low-level/issue-50-contrast-test.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

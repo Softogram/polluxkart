@@ -6,7 +6,7 @@ description: Use before writing or changing any visual markup, Tailwind class, c
 # PolluxKart: design system and UI writing
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the theme in `web/src/styles/globals.css` and the fonts (#49), and the logo and icons (#51).
+Built so far (2026-12-20): the theme in `web/src/styles/globals.css` and the fonts (#49), the logo and icons (#51), and the contrast test (#50).
 
 ## Rule one: the theme is fixed (decided 2026-09-13)
 
@@ -158,26 +158,24 @@ Measured 2026-09-13 with the WCAG 2 formula on the exact tokens:
 | `warning-foreground` on `warning` | 8.18 | pass | pass |
 | `ring` (teal) against `background` | 2.15 | not text | **fail** |
 
-### Open question for the owner: ask before building buttons
+### Five pairs stay too faint until the owner answers
 
 White text on the teal primary is about 2.2:1 and fails WCAG AA.
-The in-palette alternative is the theme's own dark `foreground` on teal, at about 6.9:1.
-The other option is to keep white text and accept the failure.
-The same measurement also found teal text links, `muted-foreground` on `muted`, the success colour and the teal focus ring below their thresholds.
-Each has in-palette pairings to offer.
-Links can be dark `foreground` text with a teal underline, `muted-foreground` can stay on white only, success can be a word in `foreground` beside a success-coloured icon, and the focus ring can be `primary-dark` or `foreground`.
+Teal text links, `muted-foreground` on `muted`, the success colour and the teal focus ring are below their thresholds too.
+Each has an in-palette pairing to offer, and ticket #48 asks the owner about each one.
 
-**Do not choose silently.**
-Put the options to the owner with these numbers, and record the answer and its date in `design-system.md`.
-Only then build `Button`, `Badge`, links and the focus ring.
-Whatever is chosen is applied in those shared components as a pairing, and the token values stay as they are.
+**Until the owner answers, build them as they were in the first version** (delegated choice, 2026-12-20, `docs/platform/decisions.md`, "Text that is hard to read").
+The owner's rule is that the look does not change, so nobody swaps a pair on their own.
+Every pair comes from a shared component, so an answer changes one line.
+Never use one of the five in a new place where the theme has a readable pair: take `foreground` for secondary text on a `muted` panel, and a word in `foreground` beside a success-coloured icon.
 
 ### The contrast test
 
-A Vitest test in `web/` reads the token values from `globals.css` and a pairs file listing every text and background pair the shared components use.
-It computes the WCAG ratio for each pair and fails below 4.5, or below 3.0 for large text and UI parts.
-A pair the owner has knowingly accepted is listed with the decision date, so the exception is visible rather than hidden.
-Playwright also runs axe's `color-contrast` rule on real pages, which catches pairs made with opacity or gradients.
+`web/tests/contrast.test.ts` (#50) lists every text and background pair, and computes its ratio from `globals.css`.
+It fails below 4.5, or below 3.0 for large text and outlines.
+It also reads the class lists in `web/src`, and fails when a pair is not listed. Add the pair to `PAIRS`.
+The five faint ones are in `KEPT_FOR_NOW`. Never add one there without a decision.
+From E05-06 on, Playwright also runs axe's `color-contrast` rule on real pages, which catches pairs made with opacity or gradients.
 
 ## There are four states, and shipping only one is the bug
 
@@ -264,7 +262,7 @@ If only one tab or filter is empty, say which.
 - [ ] Any new named token (such as a scrim) is recorded in `design-system.md` with its legacy source.
 - [ ] Light only, with no `dark:` variants and no theme toggle.
 - [ ] Every new text and background pair is in the contrast pairs file, and the contrast test passes.
-- [ ] Button, link, badge and focus colours follow the owner's recorded contrast decision, or you asked instead of choosing.
+- [ ] Button, link, badge and focus colours come from the shared components, and no faint pair is used in a new place.
 - [ ] Logo ids are unique per render, and the logo artwork is unchanged.
 - [ ] Loading, empty, no matches and error states exist for every list.
 - [ ] No fake stats, fake urgency, invented ratings or unearned trust claims.

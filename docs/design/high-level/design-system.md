@@ -2,7 +2,7 @@
 
 Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 
-**Status: the fixed theme is an owner decision (2026-09-13). The contrast pairings are an open question for the owner. The patterns and rules below are PROPOSED and confirmed in their tickets.**
+**Status: the fixed theme is an owner decision (2026-09-13). The contrast pairings are an open question for the owner, and stay as in the first version until then. The patterns and rules below are PROPOSED and confirmed in their tickets.**
 
 ## The rule that overrides everything else on this page
 
@@ -73,7 +73,7 @@ Components never use raw colours or sizes, only tokens.
 Fonts are self-hosted through Next.js font loading instead of a render-blocking stylesheet import, which changes how they load, not how they look.
 The logo SVG gets unique gradient ids per render, because the original reused the same ids and broke when the logo appeared twice on one page.
 
-## Open question for the owner (asked 2026-09-13, not yet answered)
+## Open question for the owner (asked 2026-09-13 in #48, not yet answered)
 
 Contrast ratio measures how easily text stands out from its background.
 The accessibility minimum (WCAG AA) is 4.5 to 1 for normal text and 3 to 1 for large text and focus outlines.
@@ -93,8 +93,9 @@ Options that keep the palette unchanged, for the owner to choose per pair:
 1. **Swap the pairing within the existing palette**, for example dark `foreground` text on teal buttons, `primary-dark` for large teal text only (about 3.5 to 1, below the 4.5 to 1 small text needs), `foreground` for secondary text on `muted` panels. No new colour is introduced.
 2. **Keep the pairing as it is today** and accept the accessibility failure for that element.
 
-**Buttons, links and badges are not built until the owner chooses.**
-A test measures the contrast of every text and background pair the site uses, and its expectations follow the owner's answers.
+**Until the owner chooses, all of them stay as in the first version** (delegated choice, 2026-12-20, [decisions.md](../../platform/decisions.md), "Text that is hard to read").
+An answer changes one line per pair, because each pair comes from one shared component.
+A test measures every text and background pair the site uses, and lists these five as exceptions.
 
 ## The four states every list and page shows
 
