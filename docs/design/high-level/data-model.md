@@ -2,7 +2,7 @@
 
 Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PROPOSED (2026-09-13).** Written from the plan the owner approved on 2026-09-13. Owner decisions are marked in [decisions.md](../../platform/decisions.md); everything else here is confirmed or changed in its GitHub ticket before anything is built on it. Tables are created ticket by ticket as Flyway migrations; none exist yet.
+**Status: PROPOSED (2026-09-13).** Written from the plan the owner approved on 2026-09-13. Owner decisions are marked in [decisions.md](../../platform/decisions.md); everything else here is confirmed or changed in its GitHub ticket before anything is built on it. Tables are created ticket by ticket as Flyway migrations. Only the empty `platform` schema exists so far (#60).
 
 ## Conventions for every table (decided 2026-09-13)
 
@@ -15,7 +15,8 @@ Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 - **Mutable aggregates** carry a `version` column for optimistic locking (a check that nobody else changed the row since it was read).
 - **Every invariant** that can be a constraint is one: `NOT NULL`, `UNIQUE`, `CHECK`, and foreign keys within a schema.
 - **Extensions:** `citext` for case-insensitive emails and codes, `pg_trgm` for fuzzy search.
-- **Roles:** `pk_migrator` changes the schema; `pk_app` reads and writes data and cannot update or delete audit rows.
+- **Roles:** `pk_migrator` changes the schema; `pk_app`, which the running shop uses, reads and writes rows.
+- **Append-only** means that `pk_app` can add rows and never change or delete them. The database refuses, whatever the code does.
 
 ## identity
 
@@ -103,7 +104,7 @@ The cart stores no price it will charge; the quote always uses current prices.
 |---|---|
 | `orders` | `order_number UNIQUE` from a sequence (for example `PK2609-00123`), `user_id`, `status`, `payment_method CHECK IN ('RAZORPAY','COD')`, `payment_status`, `subtotal_paise`, `discount_paise`, `shipping_paise`, `tax_paise`, `total_paise`, `CHECK (total_paise = subtotal_paise - discount_paise + shipping_paise)`, `CHECK (total_paise >= 0)`, address snapshot columns, `place_of_supply_state_code`, `is_interstate`, `coupon_code`, `version` |
 | `order_items` | `order_id`, `sku_id`, snapshots of product name, variant, `hsn_code`, `gst_rate_bps`, `mrp_paise`, `unit_price_paise`, `quantity`, `line_discount_paise`, `taxable_paise`, `cgst_paise`, `sgst_paise`, `igst_paise`, `line_total_paise`, `CHECK (taxable_paise + cgst_paise + sgst_paise + igst_paise = line_total_paise)`, `CHECK ((igst_paise = 0) OR (cgst_paise = 0 AND sgst_paise = 0))` |
-| `order_status_history` | `order_id`, `from_status`, `to_status`, `actor_type`, `actor_id`, `note`, `created_at` |
+| `order_status_history` | append-only: `order_id`, `from_status`, `to_status`, `actor_type`, `actor_id`, `note`, `created_at` |
 | `idempotency_keys` | `user_id`, `key`, `request_hash`, `response_body`, `expires_at`, `UNIQUE (user_id, key)` |
 
 Prices include GST, so `total_paise` already contains `tax_paise`; the tax is shown as a breakdown, not added on top.
@@ -137,7 +138,7 @@ Worked example with an odd paisa, a cable at ₹999 including 18%:
 | Table | Key columns and constraints |
 |---|---|
 | `payments` | `order_id`, `attempt_number`, `provider_order_id UNIQUE`, `provider_payment_id UNIQUE`, `amount_paise`, `currency CHECK (currency = 'INR')`, `status CHECK IN ('CREATED','AUTHORIZED','CAPTURED','FAILED')`, `UNIQUE (order_id, attempt_number)` |
-| `payment_events` | `provider_event_id UNIQUE`, `event_type`, `raw_payload`, `signature_valid`, `received_at`, `processed_at`, `error` |
+| `payment_events` | append-only, except `processed_at` and `error`: `provider_event_id UNIQUE`, `event_type`, `raw_payload`, `signature_valid`, `received_at`, `processed_at`, `error` |
 | `refunds` | `payment_id`, `provider_refund_id UNIQUE`, `amount_paise`, `status`, `reason` |
 
 ## invoice

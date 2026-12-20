@@ -10,14 +10,13 @@ import java.net.http.HttpResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@IntegrationTest
 @Import(PolluxKartApplicationTest.ThreadProbe.class)
 class PolluxKartApplicationTest {
 
@@ -39,6 +38,7 @@ class PolluxKartApplicationTest {
   void doesNotStartWithABrokenBean() {
     var application =
         new SpringApplicationBuilder(PolluxKartApplication.class, BrokenBean.class)
+            .initializers(new TestDatabase.Connect())
             .web(WebApplicationType.NONE);
 
     assertThatThrownBy(application::run).hasRootCauseMessage("broken on purpose");

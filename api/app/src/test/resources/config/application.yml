@@ -9,6 +9,6 @@ polluxkart:
   site:
     public-url: https://shop.test
   database:
-    url: jdbc:postgresql://database.test/polluxkart
+    # TestDatabase fills in the address, and its roles have these passwords.
     app-password: made-up-app-password
     migrator-password: made-up-migrator-password

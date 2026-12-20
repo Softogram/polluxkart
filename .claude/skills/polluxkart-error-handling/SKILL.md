@@ -268,7 +268,7 @@ record RazorpaySettings(@NotNull URI baseUrl, @NotBlank String keyId,
                         @NotNull Secret keySecret, @NotNull Secret webhookSecret) {}
 ```
 
-- `SiteSettings` and `DatabaseSettings` in `app` are the working examples.
+- `SiteSettings` and `DatabaseSettings` in `app` are the working examples. The configuration class that uses a record names it in `@EnableConfigurationProperties`.
 - **The program has no defaults and no profiles** (a profile is a named set of settings). Every environment sets the same environment variables, so none can be laxer than another. `.env.example` has values for a developer's own machine, and tests have theirs in `app/src/test/resources/config/application.yml`.
 - `Secret` in `shared-kernel` holds every password and key. It prints as `[secret]`, refuses to be blank, and gives its value only through `reveal()`.
 - `@Validated` is never left out: without it the checks are silently skipped, so `BoundaryRule` fails the build.

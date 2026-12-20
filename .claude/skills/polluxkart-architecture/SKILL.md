@@ -154,7 +154,7 @@ public enum ReservationOutcome { RESERVED, INSUFFICIENT_STOCK }
   An order line snapshots name, price, HSN code (the tax classification number for goods) and tax, which the GST invoice legally needs anyway.
 - Because the database cannot check a cross-service id, the owner of a row archives it instead of deleting it once anything may reference it: a sold SKU (one buyable variant, such as "128 GB, black") is archived, never deleted.
 - Flyway migrations live inside the owning module, and every storage rule is in `polluxkart-postgres-jpa`.
-- Process-wide tables (`event_publication`, `shedlock`) are planned in a small `platform` schema owned by `app`; `data-model.md` is the authority.
+- Process-wide tables (`event_publication`, `shedlock`) go in the small `platform` schema owned by `app`, which exists and has no tables yet; `data-model.md` is the authority.
 
 ## Calls must be remote-ready
 

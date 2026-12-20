@@ -59,12 +59,13 @@ The verified test run is `make ci` passing locally, pasted in that pull request.
 | Testing | Location | Tools | Needs Docker |
 |---|---|---|---|
 | Pure logic: tax, rounding, discount split, state transitions, financial year, signatures | `api/<service>/src/test/java/...` | JUnit 5, AssertJ | no |
-| Queries, constraints, controllers, authorization, concurrency, webhooks | `api/<service>/src/test/java/...` | Spring Boot test, Testcontainers PostgreSQL 18 | yes |
+| Queries, constraints, controllers, authorization, concurrency, webhooks | `api/app/src/test/java/com/polluxkart/<service>/...` | `@IntegrationTest`: the whole program and Testcontainers PostgreSQL 18 | yes |
 | Whole-app guards: migrations from empty, admin sweep, module boundaries, API round trip, spec drift | `api/app/src/test/java/...` | Spring Boot test, Spring Modulith, ArchUnit | yes |
 | Components, hooks, API error mapping | `web/src/**/*.test.ts(x)`, next to the code | Vitest, Testing Library, MSW | no |
 | Shopper and admin journeys, accessibility, performance budgets | `e2e/` | Playwright, axe, Lighthouse CI | yes |
 
-Whether Testcontainers tests are named `*IT.java` and run by Maven's Failsafe plugin is settled by the scaffold pull request (PR 2.1); follow what it chose.
+Tests that need the database live in `app`, because only `app` can start the whole program the way a server does.
+They are ordinary `*Test.java` classes and run in `./mvnw -B verify` with the rest. Mark the class `@IntegrationTest`.
 
 ## Backend unit tests
 
@@ -80,8 +81,8 @@ Whether Testcontainers tests are named `*IT.java` and run by Maven's Failsafe pl
 
 ## Integration tests with Testcontainers
 
-- Migrations run as `pk_migrator` and the app connects as `pk_app`, exactly as in production, so a missing database grant fails here and not on launch day.
-- **A test that asserts absence, or an exact count across a whole table, owns its database.**
+- `TestDatabase` starts one PostgreSQL for the whole run. Migrations run as `pk_migrator` and the app connects as `pk_app`, exactly as in production, so a missing database grant fails here and not on launch day.
+- **A test that asserts absence, or an exact count across a whole table, owns its database** (`TestDatabase.createEmpty()`).
   On a shared database the answer depends on which tests ran first.
   A count filtered to rows the test itself created is fine on the shared one.
 - **Controller tests send a real HTTP request** through the full filter chain (session cookie, CSRF token, rate limit).
