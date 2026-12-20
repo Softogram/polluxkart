@@ -101,7 +101,7 @@ Every page for shoppers stands in `(shop)/`, which gives it the header and the f
 | `(shop)/(auth)/` | `/login`, `/register` and the pages for email links | `/login`, `/login/code`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` |
 | `(shop)/(account)/` | `/account` and everything below it | `/account`, `/account/addresses`, `/account/security` |
 | `(shop)/(legal)/` | `/about`, `/contact`, `/terms`, `/privacy` and the others | `/about` |
-| `admin/` | `/admin` and everything below it | `/admin` |
+| `admin/` | `/admin` and everything below it | `/admin`, `/admin/categories`, `/admin/brands`, `/admin/products` with versions and pictures, and the stock of each version |
 | `internal/` | For our own API only, never for browsers | `/internal/revalidate` |
 
 An address without a page answers "not found", so do not add a page before its ticket.

@@ -29,3 +29,31 @@ export async function readCategoriesAndBrands() {
   ])
   return { categories: categories.items, brands: brands.items }
 }
+
+/** The numbers of these versions, in the same order. A version that never had stock has zeros. */
+export async function readStock(skus: string[]) {
+  if (skus.length === 0) return []
+  const { items } = await unwrap(
+    serverApi.GET('/api/v1/admin/inventory/stock', { params: { query: { sku: skus } } }),
+  )
+  return items
+}
+
+/** One page of the history of a version, newest first, and the names of whoever made its changes. */
+export async function readHistory(sku: string, cursor: string | undefined) {
+  const page = await unwrap(
+    serverApi.GET('/api/v1/admin/inventory/stock/{sku}/movements', {
+      params: { path: { sku }, query: { cursor } },
+    }),
+  )
+  const admins = [...new Set(page.items.flatMap(({ admin }) => (admin ? [admin] : [])))]
+  const names =
+    admins.length === 0
+      ? []
+      : (
+          await unwrap(
+            serverApi.GET('/api/v1/admin/users/names', { params: { query: { id: admins } } }),
+          )
+        ).items
+  return { ...page, names: new Map(names.map(({ id, name }) => [id, name])) }
+}

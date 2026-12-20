@@ -166,18 +166,22 @@ Available to sell is `on_hand - reserved`.
 - Returns and RTO add stock back only after a quality check passes, as a stock movement.
   A failed check is a write-off movement.
 - Admins never edit counters.
-  Receipts, adjustments and write-offs are append-only `stock_movements` rows with a reason and an actor, applied in the same transaction as the counter change.
+  Receipts, adjustments and write-offs are append-only `stock_movements` rows with a reason and an actor.
+- **Built (#119): every counter change is a new movement, and nothing else.**
+  The trigger `stock_movements_apply` applies each new movement to its `inventory.stock` row in the same statement, and `pk_app` has no right to change `inventory.stock` at all.
+  So a counter always equals the sum of its movements.
+  Design: `docs/design/low-level/issue-119-stock-receipts-adjustments.md`.
 
-**Reserve with one conditional update, never read-then-write:**
+**Reserve with one new movement, never read-then-write:**
 
 ```sql
-UPDATE inventory.stock
-   SET reserved = reserved + :qty
- WHERE sku_id = :skuId
-   AND on_hand - reserved >= :qty;
+INSERT INTO inventory.stock_movements (sku_id, reason, delta_on_hand, delta_reserved, order_id)
+VALUES (:skuId, 'RESERVE', 0, :qty, :orderId);
 ```
 
-Zero rows updated means out of stock, and the whole reservation rolls back.
+The trigger adds `:qty` to `reserved`, which takes the lock of the row, and the check `stock_reserved_within_on_hand` refuses when too few are free.
+`StockBook.write` already turns that refusal into "too few", and the whole reservation rolls back.
+Never add a movement with `ON CONFLICT DO NOTHING`: PostgreSQL runs the trigger before it looks for the conflict, so the counter would change for a movement that is not saved.
 Lock SKUs in sorted id order, so two orders never wait on each other in opposite order (a deadlock).
 Sort in SQL or with the shared-kernel lock-order helper, not Java's `UUID.compareTo`, which can disagree with PostgreSQL's order.
 The legacy code read stock and then updated it, so two buyers of the last unit could both succeed.

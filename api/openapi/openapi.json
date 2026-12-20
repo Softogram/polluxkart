@@ -161,6 +161,31 @@
         "required" : [ "address", "key" ],
         "type" : "object"
       },
+      "AdminPeopleName" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ],
+        "type" : "object"
+      },
+      "AdminPeopleNames" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AdminPeopleName"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
       "BrandAdminAdded" : {
         "properties" : {
           "id" : {
@@ -642,7 +667,7 @@
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "address_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "concurrent_update", "csrf_invalid", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "rate_limited", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "too_many_addresses", "totp_required", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
+            "enum" : [ "address_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "concurrent_update", "csrf_invalid", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "idempotency_key_reused", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "note_needed", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "rate_limited", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "stock_too_low", "too_many_addresses", "totp_required", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -1541,6 +1566,152 @@
           }
         },
         "required" : [ "signedIn" ],
+        "type" : "object"
+      },
+      "StockAdminAdjustment" : {
+        "properties" : {
+          "cause" : {
+            "enum" : [ "DAMAGED", "LOST", "COUNT_CORRECTION", "OTHER" ],
+            "type" : "string"
+          },
+          "change" : {
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : -10000,
+            "type" : "integer"
+          },
+          "note" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "cause", "change" ],
+        "type" : "object"
+      },
+      "StockAdminHistory" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StockAdminLine"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "StockAdminLine" : {
+        "properties" : {
+          "admin" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "cause" : {
+            "enum" : [ "DAMAGED", "LOST", "COUNT_CORRECTION", "OTHER", null ],
+            "type" : [ "string", "null" ]
+          },
+          "changeOnHand" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "changeReserved" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "onHandAfter" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "order" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "reason" : {
+            "enum" : [ "RECEIPT", "ADJUSTMENT", "RESERVE", "RELEASE", "SALE", "RETURN", "RTO" ],
+            "type" : "string"
+          },
+          "reservedAfter" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "at", "changeOnHand", "changeReserved", "id", "onHandAfter", "reason", "reservedAfter" ],
+        "type" : "object"
+      },
+      "StockAdminReceipt" : {
+        "properties" : {
+          "note" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "quantity" : {
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "quantity" ],
+        "type" : "object"
+      },
+      "StockAdminStockList" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StockAdminView"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "StockAdminView" : {
+        "properties" : {
+          "available" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "onHand" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reserved" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sku" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "available", "onHand", "reserved", "sku" ],
+        "type" : "object"
+      },
+      "StockAdminWritten" : {
+        "properties" : {
+          "movement" : {
+            "$ref" : "#/components/schemas/StockAdminLine"
+          }
+        },
+        "required" : [ "movement" ],
         "type" : "object"
       }
     }
@@ -2600,6 +2771,213 @@
         "tags" : [ "catalog" ]
       }
     },
+    "/api/v1/admin/inventory/stock" : {
+      "get" : {
+        "operationId" : "readStockAsAdmin",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "sku",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 100,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockAdminStockList"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "inventory" ]
+      }
+    },
+    "/api/v1/admin/inventory/stock/{sku}/adjustments" : {
+      "post" : {
+        "operationId" : "adjustStock",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sku",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockAdminAdjustment"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockAdminWritten"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "inventory" ]
+      }
+    },
+    "/api/v1/admin/inventory/stock/{sku}/movements" : {
+      "get" : {
+        "operationId" : "readStockMovements",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sku",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockAdminHistory"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "inventory" ]
+      }
+    },
+    "/api/v1/admin/inventory/stock/{sku}/receipts" : {
+      "post" : {
+        "operationId" : "receiveStock",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sku",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockAdminReceipt"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockAdminWritten"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "inventory" ]
+      }
+    },
     "/api/v1/admin/media/pictures" : {
       "post" : {
         "operationId" : "uploadPicture",
@@ -2637,6 +3015,48 @@
           }
         },
         "tags" : [ "media" ]
+      }
+    },
+    "/api/v1/admin/users/names" : {
+      "get" : {
+        "operationId" : "readNamesAsAdmin",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 100,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminPeopleNames"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
       }
     },
     "/api/v1/auth/code" : {

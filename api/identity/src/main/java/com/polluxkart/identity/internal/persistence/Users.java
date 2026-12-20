@@ -7,6 +7,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -98,6 +100,22 @@ public class Users {
         .param("email", email.value())
         .query(Users::account)
         .single();
+  }
+
+  /**
+   * How a person is called on the pages for admins: the name that they gave, or else their email address.
+   *
+   * @param id the id of the account
+   */
+  public record Named(UUID id, String name) {}
+
+  /** Only those that exist. */
+  public List<Named> namesOf(Collection<UUID> ids) {
+    return database
+        .sql("SELECT id, coalesce(name, email::text) AS name FROM identity.users WHERE id = ANY (:ids)")
+        .param("ids", ids.toArray(UUID[]::new))
+        .query(Named.class)
+        .list();
   }
 
   public Optional<Account> findAccount(EmailAddress email) {

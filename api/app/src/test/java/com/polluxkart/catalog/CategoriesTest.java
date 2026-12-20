@@ -4,6 +4,7 @@ import static com.polluxkart.Browser.atOnce;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.polluxkart.AuditLog;
 import com.polluxkart.Browser;
 import com.polluxkart.Browser.Answer;
 import com.polluxkart.IntegrationTest;

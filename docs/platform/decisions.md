@@ -929,6 +929,22 @@ Design: [../design/low-level/issue-115-compare-products.md](../design/low-level/
 
 Design: [../design/low-level/issue-117-catalog-sitemap.md](../design/low-level/issue-117-catalog-sitemap.md).
 
+## Stock (2026-12-21)
+
+**Status: Delegated choice, 2026-12-21, while building E10-01 (#119).**
+
+- **An admin never types a stock number.** They receive units, or adjust with a cause, and each change stays in a history that nobody can change. Also possible: a field for the number, which is what let the first version sell phones it did not have.
+- **A receipt holds the quantity and a note of up to 500 letters,** where a supplier or a bill number can stand. The database adds who and when. There is no cost price.
+- **An adjustment names one of four causes: damaged, lost, counting correction, other.** Damage and loss only take units away, and "other" needs a note.
+- **Taking units away always asks first,** and names the product, the version, the number and what is left.
+- **No serial numbers or IMEI numbers.** Stock is a count for each version. The owner can still ask for them.
+- **One version at a time.** A form for a whole delivery can come later.
+- **A change that is sent twice counts once,** because each form sends an idempotency key, a random id for one change.
+- **The database applies each change to the stock number itself,** in a trigger, and the shop's database login may not change a number. So a number always equals the sum of its history, whatever a later piece of code does.
+- **The history names an admin by their name, or else their email address,** also after they stopped being an admin. The website asks identity for the names of a whole page at once.
+
+Design: [../design/low-level/issue-119-stock-receipts-adjustments.md](../design/low-level/issue-119-stock-receipts-adjustments.md).
+
 ## When an email bounces or is called spam (2026-12-20)
 
 **Status: Delegated choice, 2026-12-20, while building E08-02 (#102).**

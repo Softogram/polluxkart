@@ -11,14 +11,15 @@ export function makeAdmin(email: string) {
   execFileSync('python3', [COMMANDS, 'admin', email], { stdio: ['ignore', 'pipe', 'pipe'] })
 }
 
-/** Signs this browser in as an admin who has entered a code, without the pages. */
-export async function becomeAdmin(page: Page) {
+/** Signs this browser in as an admin who has entered a code, without the pages. Returns the email address. */
+export async function becomeAdmin(page: Page): Promise<string> {
   const email = await becomeShopper(page)
   // This signs them out.
   makeAdmin(email)
   await post(page, '/api/v1/auth/login', { email, password: PASSWORD })
   const { key } = (await (await post(page, '/api/v1/me/authenticator')).json()) as { key: string }
   await post(page, '/api/v1/auth/code', { code: codeOf(key) })
+  return email
 }
 
 /** What an authenticator app shows for this key, now or some seconds later (RFC 6238). */
