@@ -16,6 +16,7 @@ import java.util.concurrent.Semaphore;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.zip.GZIPInputStream;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
@@ -72,7 +73,8 @@ public class Passwords {
     return inTurn(() -> encoder.encode(oneForm(password)));
   }
 
-  boolean matches(Secret password, String hash) {
+  /** Without a hash, the account has no password, and none is right. */
+  boolean matches(Secret password, @Nullable String hash) {
     return inTurn(() -> encoder.matches(oneForm(password), hash));
   }
 

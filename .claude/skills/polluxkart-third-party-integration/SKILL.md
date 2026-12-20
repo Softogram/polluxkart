@@ -34,12 +34,12 @@ Security rules for keys and webhooks are summarised here and stated in full in `
 | AWS SES (email) | `notification` | `EmailSender` | Mailpit, a fake inbox with a web page | launch |
 | AWS S3 (product images) | `media` | `MediaStore` | S3 mock container | launch |
 | AWS S3 (invoice PDFs) | `invoice` | `InvoiceStore` | S3 mock container | launch |
-| Google sign-in (OAuth) | `identity` | Spring Security `oauth2Login` configuration | mock OAuth server container | launch |
+| Google sign-in (OAuth) | `identity` | `Google` (built in #96) | `mock-oauth2-server` container, also in the Java tests (`GoogleStandIn`) | launch |
 | Shiprocket | `shipping` | `ShippingProvider` (a manual implementation at launch) | stub | after launch |
 | SMS OTP provider | `identity` | `OtpSender` | stub | after launch, once DLT registration (India's mandatory registry for SMS senders and templates) is done |
 
 - Only the owning service calls its vendor; any other service asks the owner through the owner's `api` interface.
-- All stand-ins run in `infra/compose/compose.yml`, started by `make up`. Mailpit is there (#101). Each of the others comes with the first feature that needs it.
+- All stand-ins run in `infra/compose/compose.yml`, started by `make up`. Mailpit (#101) and the one for Google (#96) are there. Each of the others comes with the first feature that needs it.
 
 ## Rule 1: the backend holds every key
 
@@ -168,7 +168,7 @@ Required tests: verify-then-webhook and webhook-then-verify end in identical row
 ## Rule 7: stubs everywhere, so tests and CI need no secrets
 
 - Where the stub speaks the vendor's own protocol (Razorpay stub, S3 mock, mock OAuth server), the real adapter runs everywhere and only its base URL changes.
-- Google sign-in points Spring Security's issuer URI at the mock OAuth server locally and in CI.
+- Google's four addresses are settings. Their real values are in `application.yml`, and only the stand-in has others.
 - Email is the one case with two adapters, SMTP to Mailpit locally and the SES API in staging and production, chosen by the required setting `POLLUXKART_NOTIFICATION_TRANSPORT`, never by a key happening to be absent.
 - **An error from a vendor can repeat personal data.** SES answers "Address priya@example.com is not verified". So an adapter passes on the kind of error only, without the message or the cause. `SesEmailSender` shows how, and its test how to build a stand-in in a few lines.
 - The SES adapter is covered by an integration test against a local HTTP stub, and by the SES mailbox simulator in the nightly staging run.

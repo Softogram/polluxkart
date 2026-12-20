@@ -9,26 +9,29 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Calls the API as a visitor's browser does. It keeps the cookie that says who is signed in, and shows
- * with every change that it comes from our own pages.
+ * Calls the API as a visitor's browser does. It keeps the cookies that it gets, and shows with every change
+ * that it comes from our own pages. It does not go by itself to where an answer leads.
  */
 public final class Browser {
 
   private static final JsonMapper JSON = new JsonMapper();
   private static final HttpClient CLIENT = HttpClient.newHttpClient();
-  private static final String SESSION = "__Host-pk_session=";
+  private static final String SESSION = "__Host-pk_session";
 
   /** The code and the waiting time are null when there is none. */
   public record Answer(int status, String code, String body, String retryAfter) {}
 
   private final int port;
   private final String connection;
-  private String session = "";
+  private final Map<String, String> cookies = new TreeMap<>(Map.of("__Host-XSRF-TOKEN", "same-in-both"));
   private String userAgent = "a test";
   private List<String> cookiesOfLastAnswer = List.of();
+  private String pageOfLastAnswer;
 
   public Browser(int port) {
     this(port, null);
@@ -58,11 +61,17 @@ public final class Browser {
 
   /** What the cookie holds now, or nothing. */
   public String session() {
-    return session;
+    return cookies.getOrDefault(SESSION, "");
   }
 
   public Browser with(String otherSession) {
-    this.session = otherSession;
+    cookies.put(SESSION, otherSession);
+    return this;
+  }
+
+  /** All cookies of another browser, as if somebody had stolen them. */
+  public Browser withCookiesOf(Browser other) {
+    cookies.putAll(other.cookies);
     return this;
   }
 
@@ -76,12 +85,21 @@ public final class Browser {
     return cookiesOfLastAnswer;
   }
 
+  /** Where the last answer leads, or null. */
+  public String pageOfLastAnswer() {
+    return pageOfLastAnswer;
+  }
+
   private HttpRequest.Builder request(String path) {
     var request =
         HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
             .timeout(Duration.ofSeconds(20))
             .header("User-Agent", userAgent)
-            .header("Cookie", "__Host-XSRF-TOKEN=same-in-both; " + SESSION + session);
+            .header(
+                "Cookie",
+                cookies.entrySet().stream()
+                    .map(cookie -> cookie.getKey() + "=" + cookie.getValue())
+                    .collect(Collectors.joining("; ")));
     return connection == null ? request : request.header("X-Forwarded-For", connection);
   }
 
@@ -93,9 +111,11 @@ public final class Browser {
       throw new AssertionError("no answer", e);
     }
     cookiesOfLastAnswer = answer.headers().allValues("Set-Cookie");
-    cookiesOfLastAnswer.stream()
-        .filter(cookie -> cookie.startsWith(SESSION))
-        .forEach(cookie -> session = cookie.substring(SESSION.length(), cookie.indexOf(';')));
+    for (String cookie : cookiesOfLastAnswer) {
+      int equals = cookie.indexOf('=');
+      cookies.put(cookie.substring(0, equals), cookie.substring(equals + 1, cookie.indexOf(';')));
+    }
+    pageOfLastAnswer = answer.headers().firstValue("Location").orElse(null);
     String code =
         answer.statusCode() < 400 ? null : JSON.readTree(answer.body()).path("code").asString();
     return new Answer(

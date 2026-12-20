@@ -5,12 +5,18 @@ import com.polluxkart.shared.ErrorCode;
 import java.util.Locale;
 
 /** None of these may tell a stranger whether an address has an account. */
-enum IdentityErrorCode implements ErrorCode {
+public enum IdentityErrorCode implements ErrorCode {
   INVALID_CREDENTIALS(ErrorCategory.UNAUTHENTICATED, "The email address or the password is wrong"),
   PASSWORD_TOO_COMMON(ErrorCategory.INVALID_ARGUMENT, "This password is easy to guess"),
   WRONG_PASSWORD(ErrorCategory.INVALID_ARGUMENT, "The password is wrong"),
   SESSION_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no such session, or no longer"),
   WRONG_CURRENT_PASSWORD(ErrorCategory.INVALID_ARGUMENT, "This is not the current password"),
+  GOOGLE_FAILED(ErrorCategory.UNAUTHENTICATED, "Signing in with Google did not work"),
+  GOOGLE_EMAIL_UNCONFIRMED(
+      ErrorCategory.FAILED_PRECONDITION, "Google has not confirmed the email address"),
+  /** It tells that there is an account, but only somebody who has shown Google that they know the address. */
+  GOOGLE_NOT_LINKED(
+      ErrorCategory.ALREADY_EXISTS, "The address has an account that Google cannot open"),
   LINK_EXPIRED(ErrorCategory.FAILED_PRECONDITION, "The link is too old, was used before or is wrong");
 
   private final ErrorCategory category;

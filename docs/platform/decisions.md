@@ -502,7 +502,7 @@ Design: [../design/low-level/issue-82-playwright-axe-lighthouse-harness.md](../d
 - **Each kind of email has its own method in `NotificationApi`,** so no service can forget a value or write a text of its own. The first one asks a shopper to confirm their address. Its wording is a draft until E08-03 (#103).
 - **That first email does not greet by name.** Anybody can type a stranger's address into the form, and what they type as a name would reach the stranger as a message from us.
 - **`EmailAddress` joins the few types that every service shares,** because it prints as a mask and so cannot reach a log by accident.
-- **The other stand-ins of E05-03 (#79) come with the feature that needs them:** the one for pictures with #108, and the one for Google sign-in with #96.
+- **The other stand-ins of E05-03 (#79) come with the feature that needs them:** the one for pictures with #108, and the one for Google sign-in with #96 (done).
 
 Design: [../design/low-level/issue-101-email-outbox.md](../design/low-level/issue-101-email-outbox.md).
 
@@ -573,6 +573,20 @@ Design: [../design/low-level/issue-94-password-reset.md](../design/low-level/iss
 - **Somebody who signs in with Google only gets a password with the link by email,** and not in this form. The link shows that they read the emails of that address, and the form could only ask whoever sits at the computer.
 
 Design: [../design/low-level/issue-95-password-change.md](../design/low-level/issue-95-password-change.md).
+
+## How somebody signs in with Google (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E07-06 (#96).**
+
+- **The first time, they get an account at once,** without a password and without another page. The terms and the privacy notice are linked next to the button once they exist (E17).
+- **An account that is there already is linked only if Google handles the emails of its address:** at `@gmail.com`, or for an organisation that uses Google's mail. For every other address Google only knows that it belonged to somebody at some time, and says so in its documentation. Then we ask for the password. The plan had been to link always.
+- **A new password by email removes the link to Google.** Whoever reads the emails of the address today owns the account, and nobody else keeps a way in.
+- **No button to disconnect Google at launch.** Too few people would use it, and the link by email does the same.
+- **Admins sign in with email and password only,** and with the code of their app (#97).
+- **We ask Google for the address only,** not for the name or a picture.
+- **The button has the shop's own font.** Google's rules ask for Roboto, and the theme of the shop must not change.
+
+Design: [../design/low-level/issue-96-google-sign-in.md](../design/low-level/issue-96-google-sign-in.md).
 
 ---
 

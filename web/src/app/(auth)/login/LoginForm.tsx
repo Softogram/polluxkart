@@ -1,5 +1,6 @@
 'use client'
 
+import type { Route } from 'next'
 import { Button } from '@/components/ui/Button'
 import { Field, FormAlert, Input } from '@/components/ui/Field'
 import { PasswordInput } from '@/components/ui/PasswordInput'
@@ -8,18 +9,28 @@ import { useForm } from '@/components/ui/useForm'
 import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
 import { openAnew } from '@/lib/open-anew'
-import { pageAfterSignIn } from '@/lib/sign-in'
+import { ContinueWithGoogle } from '../ContinueWithGoogle'
 
-export function LoginForm() {
+interface Props {
+  /** The page to go on to. */
+  next: Route
+  /** Why signing in with Google did not work. */
+  problem?: string
+}
+
+export function LoginForm({ next, problem }: Props) {
   const { form, mistakes, pending } = useForm(['email', 'password'], async (credentials) => {
     await unwrap(browserApi.POST('/api/v1/auth/login', { body: credentials }))
-    await openAnew(pageAfterSignIn(new URLSearchParams(window.location.search).get('next')))
+    await openAnew(next)
   })
+
+  const alert = mistakes.form ?? problem
 
   return (
     <>
       <h1 className="text-2xl font-bold">Sign in</h1>
-      {mistakes.form && <FormAlert>{mistakes.form}</FormAlert>}
+      {alert && <FormAlert>{alert}</FormAlert>}
+      <ContinueWithGoogle next={next} />
       <form {...form} className="space-y-4">
         <Field label="Email address" error={mistakes.fields.email}>
           {(field) => (

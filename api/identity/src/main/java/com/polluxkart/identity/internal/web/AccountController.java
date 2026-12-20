@@ -19,8 +19,8 @@ class AccountController {
   @GetMapping("/api/v1/me")
   View readAccount(@AuthenticationPrincipal UserId user) {
     var profile = accounts.profile(user);
-    return new View(profile.email().value(), profile.role());
+    return new View(profile.email().value(), profile.role(), profile.hasPassword());
   }
 
-  record View(String email, Role role) {}
+  record View(String email, Role role, boolean hasPassword) {}
 }

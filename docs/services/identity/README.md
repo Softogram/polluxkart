@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: registration (#91) and signing in and out (#92), the list of devices (#93), password reset (#94) and changing the password (#95) are BUILT (2026-12-20). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
+**Status: registration (#91) and signing in and out (#92), the list of devices (#93), password reset (#94), changing the password (#95) and signing in with Google (#96) are BUILT (2026-12-20). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
 
 ## Owns
 
@@ -20,7 +20,9 @@ Schema: `identity`.
 - A link by email gives a new password, once and within 30 minutes. It ends every session, and the owner gets an email that the password was changed. The link is stored only as a hash.
 - Changing the password takes the current one. It ends every other session, and the owner gets the same email.
 - Responses to sign-up, sign-in and reset look identical whether or not an email exists, and take as long.
-- Signing in with Google onto an existing account is safe, because its address was confirmed. Nobody can wait in it with a password of their own.
+- Somebody who signs in with Google for the first time gets an account without a password. After that, Google's number for them counts, and not their address.
+- An account that exists is linked to Google only if Google handles the emails of its address. Otherwise its password is asked. Why: [the design of #96](../../design/low-level/issue-96-google-sign-in.md).
+- When Google cannot be reached, only this way is closed. Email and password work.
 - Every admin must enrol an authenticator app and enter its code at sign-in.
 - The first admin is created only by a one-off command on the server, recorded in audit.
 - Phone sign-in is reserved in the data model for after DLT registration.
@@ -33,9 +35,9 @@ Planned: get a user's contact details and default address as a snapshot; record 
 
 ## Endpoints
 
-Built: `POST /api/v1/auth/register`, `/verify-email`, `/login`, `/password-reset/request`, `/password-reset/confirm` and `/logout`, open to everybody. All but the last have their own limits. For whoever is signed in: `GET /api/v1/me`, `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{id}`, `POST /api/v1/auth/logout-others` and `POST /api/v1/me/password`.
+Built: `POST /api/v1/auth/register`, `/verify-email`, `/login`, `/password-reset/request`, `/password-reset/confirm` and `/logout`, and `GET /api/v1/auth/google/start` and `/google/callback`, open to everybody. All but `/logout` have their own limits. For whoever is signed in: `GET /api/v1/me`, `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{id}`, `POST /api/v1/auth/logout-others` and `POST /api/v1/me/password`.
 
-Planned: `GET /api/v1/auth/google/start` and callback; `PATCH /api/v1/me`, `/me/addresses`, `/me/security/totp`, `/me/data-export`, `/me/delete`; admin users list under `/api/v1/admin/users`.
+Planned: `PATCH /api/v1/me`, `/me/addresses`, `/me/security/totp`, `/me/data-export`, `/me/delete`; admin users list under `/api/v1/admin/users`.
 
 ## Events
 
@@ -43,7 +45,8 @@ Publishes `UserRegistered` when an account begins, with a confirmed address, and
 
 ## Refuses
 
-- An account for an address that nobody has confirmed.
+- An account for an address that nobody has confirmed, neither with our link nor at Google.
+- Signing in with Google for admins.
 - A link that was used, changed or is older than 24 hours.
 - A password reset without a valid, unexpired, unused token.
 - More sign-in or reset attempts than the rate limits allow.

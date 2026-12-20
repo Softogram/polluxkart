@@ -46,6 +46,7 @@ class StackTest(unittest.TestCase):
             "POLLUXKART_DB_PORT": str(free_port()),
             "POLLUXKART_MAIL_PORT": str(mail_port),
             "POLLUXKART_SMTP_PORT": str(free_port()),
+            "POLLUXKART_GOOGLE_PORT": str(free_port()),
             "POLLUXKART_LIMITS_REQUESTS_PER_MINUTE": str(LIMIT),
         }
         cls.addClassCleanup(cls.compose, "down", "--volumes", "--rmi", "local")

@@ -12,6 +12,12 @@ const SENTENCES: Record<ErrorCode, string> = {
     'Somebody changed this at the same time. Please load the page again and repeat your change.',
   csrf_invalid: 'This page was open for too long. Please load it again and repeat your last step.',
   forbidden: 'Your account is not allowed to do this.',
+  google_email_unconfirmed:
+    'Google has not confirmed your email address yet. Confirm it there first, or use your email address and a password here.',
+  google_failed:
+    'Signing in with Google did not work. Please try again, or use your email address and password.',
+  google_not_linked:
+    'This email address has an account here already. Please sign in with your password. If you have none or forgot it, we send you a link to choose one.',
   internal_error: GENERAL,
   // It must not tell whether the address has an account.
   invalid_credentials:
@@ -60,7 +66,12 @@ export function explain(error: unknown): string {
     const wait = minutes === 1 ? 'a minute' : `${minutes} minutes`
     return `That was a lot in a short time. Please wait ${wait} and try again.`
   }
-  return sentenceFor(SENTENCES, error.code) ?? GENERAL
+  return explainCode(error.code)
+}
+
+/** For a code that came in the address of a page. Anybody can write one, but only we write sentences. */
+export function explainCode(code: string): string {
+  return sentenceFor(SENTENCES, code) ?? GENERAL
 }
 
 export interface Mistakes<Field extends string> {

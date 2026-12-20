@@ -13,7 +13,10 @@
 		respond 404
 	}
 	handle /api/* {
-		reverse_proxy {$API_AT}
+		reverse_proxy {$API_AT} {
+			# Google sends people back to an address that the API makes, and it needs the right port.
+			header_up X-Forwarded-Port {port}
+		}
 	}
 	handle {
 		reverse_proxy {$WEB_AT}

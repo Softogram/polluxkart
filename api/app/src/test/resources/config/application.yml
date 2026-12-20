@@ -29,6 +29,10 @@ polluxkart:
     # TestDatabase fills in the address, and its roles have these passwords.
     app-password: made-up-app-password
     migrator-password: made-up-migrator-password
+  google:
+    # The tests of signing in with Google point the addresses at a stand-in.
+    client-id: the-shop
+    client-secret: made-up-secret
   notification:
     # Nobody listens there, so an email that a test sends by accident goes nowhere.
     transport: smtp://127.0.0.1:1

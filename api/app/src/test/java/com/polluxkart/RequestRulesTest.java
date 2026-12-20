@@ -54,6 +54,8 @@ class RequestRulesTest {
       Set.of(
           "GET /api/v1/health",
           "GET /api/v1/csrf",
+          "GET /api/v1/auth/google/start",
+          "GET /api/v1/auth/google/callback",
           "POST /api/v1/auth/register",
           "POST /api/v1/auth/verify-email",
           "POST /api/v1/auth/password-reset/request",

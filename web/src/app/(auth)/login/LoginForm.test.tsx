@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { Route } from 'next'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { openAnew } from '@/lib/open-anew'
 import { standInApi } from '@/test/api'
@@ -9,13 +10,11 @@ import { LoginForm } from './LoginForm'
 vi.mock('@/lib/open-anew', () => ({ openAnew: vi.fn() }))
 
 const LOGIN = '/api/v1/auth/login'
+const ACCOUNT = '/account' as Route
 const PRIYA = { email: 'priya@example.com', password: 'monsoon over Pune' }
 
 beforeEach(() => void vi.mocked(openAnew).mockClear())
-afterEach(() => {
-  cleanup()
-  window.history.replaceState(null, '', '/')
-})
+afterEach(cleanup)
 
 async function signIn({ email, password } = PRIYA) {
   await userEvent.type(screen.getByRole('textbox', { name: 'Email address' }), email)
@@ -30,24 +29,19 @@ function shop() {
   return api
 }
 
-it.each([
-  ['/login', '/'],
-  ['/login?next=%2Faccount', '/account'],
-  ['/login?next=https%3A%2F%2Fevil.test', '/'],
-])('signs in at %s and goes on to %s', async (address, page) => {
-  window.history.replaceState(null, '', address)
+it('signs in and goes on to where the shopper wanted to go', async () => {
   const api = shop()
-  render(<LoginForm />)
+  render(<LoginForm next={ACCOUNT} />)
 
   await signIn()
 
-  await vi.waitFor(() => expect(openAnew).toHaveBeenCalledExactlyOnceWith(page))
+  await vi.waitFor(() => expect(openAnew).toHaveBeenCalledExactlyOnceWith(ACCOUNT))
   expect(api.sent).toEqual([PRIYA])
 })
 
 it('does not say which of the two is wrong', async () => {
   shop().refuses('post', LOGIN, 'invalid_credentials', 401)
-  render(<LoginForm />)
+  render(<LoginForm next={ACCOUNT} />)
 
   await signIn()
 
@@ -58,7 +52,7 @@ it('does not say which of the two is wrong', async () => {
 
 it('asks for a password before it sends anything', async () => {
   const api = standInApi()
-  render(<LoginForm />)
+  render(<LoginForm next={ACCOUNT} />)
 
   await signIn({ ...PRIYA, password: '' })
 

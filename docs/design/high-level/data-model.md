@@ -22,8 +22,7 @@ Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 
 | Table | Key columns and constraints |
 |---|---|
-| `users` | **Built (#91, #92):** `email citext UNIQUE NOT NULL`, always a confirmed address, `password_hash`, `role CHECK IN ('CUSTOMER','ADMIN')`, `status CHECK IN ('ACTIVE','DISABLED')`, `created_at`. Planned: `password_hash` nullable for Google-only accounts, `full_name`, `phone`, `phone_verified_at` (kept for phone OTP later), the status `DELETED`, `totp_secret_encrypted`, `version` |
-| `user_identities` | `user_id`, `provider CHECK IN ('GOOGLE','PHONE')`, `provider_subject`, `UNIQUE (provider, provider_subject)` |
+| `users` | **Built (#91, #92):** `email citext UNIQUE NOT NULL`, always a confirmed address, `password_hash` (empty for who only uses Google), `google_subject UNIQUE` (#96, Google's number for the person), `role CHECK IN ('CUSTOMER','ADMIN')`, `status CHECK IN ('ACTIVE','DISABLED')`, `created_at`. Planned: `full_name`, `phone`, `phone_verified_at` (kept for phone OTP later), the status `DELETED`, `totp_secret_encrypted`, `version` |
 | `registrations` | **Built (#91).** Who filled in the form and has not used the link yet: `email citext`, `password_hash`, `token_hash UNIQUE`, `expires_at`. Deleted once used or over |
 | `password_resets` | **Built (#94).** Links to a new password: `user_id`, `token_hash UNIQUE`, `expires_at`. Deleted once one is used, or over |
 | `user_sessions` | **Built (#92, #93).** Who is signed in, once for each browser: `user_id`, `token_hash UNIQUE`, `browser` (a name such as "Chrome on Android"), `created_at`, `last_used_at`. Both limits are computed from these two. Deleted at sign-out or once over |

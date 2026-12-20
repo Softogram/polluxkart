@@ -26,6 +26,7 @@ def settings(root: Path, environ) -> dict:
         "POLLUXKART_DB_PORT": "5433",
         "POLLUXKART_MAIL_PORT": "8025",
         "POLLUXKART_SMTP_PORT": "1025",
+        "POLLUXKART_GOOGLE_PORT": "8090",
     }
     # In a git worktree, .git is a file. Its name gives the same ports every time.
     if (root / ".git").is_file():
@@ -38,6 +39,7 @@ def settings(root: Path, environ) -> dict:
             "POLLUXKART_DB_PORT": str(28000 + number),
             "POLLUXKART_MAIL_PORT": str(19000 + number),
             "POLLUXKART_SMTP_PORT": str(29000 + number),
+            "POLLUXKART_GOOGLE_PORT": str(16000 + number),
         }
     return {**ours, **environ}
 

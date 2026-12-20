@@ -14,7 +14,8 @@ Every rule here answers a real failure found in the first version, listed in [..
 | The second door | If one path to some data is guarded, every other path to the same data needs the same guard, and a test proves it | Product edits guarded in admin routes but open in public routes |
 | Ownership | Every read or change by id checks the resource belongs to the caller; a test tries another user's order, invoice and address | Possible IDOR on payments |
 | Password reset | Single-use token emailed to the verified address, stored hashed, valid 30 minutes; using it revokes every session; responses are identical whether the email exists | Anyone could reset anyone's password |
-| New accounts | An account begins only with the link in our email and the password from the form. So nobody can register somebody else's address and wait, and signing in with Google onto an existing account is safe | Prevents a pre-registered attacker keeping access |
+| New accounts | An account begins only with the link in our email and the password from the form. So nobody can register somebody else's address and wait | Prevents a pre-registered attacker keeping access |
+| Sign in with Google | Our own checks of `state`, `nonce` and PKCE through Spring Security; the address must be confirmed; an account belongs to Google's number for a person, and not to the address; an account that exists is linked only if Google handles the emails of its address (built in #96) | Not applicable before |
 | Passwords | Stored with Argon2id; 8 to 128 characters; the most common ones are refused | Any 6 characters were accepted, checked only on the website at sign-up |
 | Setup and debug | No setup, debug or data-wiping endpoints; the first admin is created by a one-off command on the server, recorded in the audit log | Public OTP debug endpoint; default admin setup key; seed wipe endpoint |
 | Rate limits | Sign-in by IP and email; reset and verification by email and IP; order creation by user; a global per-IP limit; 429 responses | No rate limiting |
@@ -72,6 +73,7 @@ The reasons are in [decisions.md](decisions.md), "How often is too often".
 | Asking for a password reset | internet connection | 20 an hour | #94 |
 | Choosing a new password with a link | internet connection | 100 in 15 minutes | #94 |
 | Changing the password, or trying to | user | 10 in 15 minutes | #95 |
+| Signing in with Google | internet connection | 100 in 15 minutes | #96 |
 | Registering, or asking for that email again | email | 3 an hour | #91 |
 | Registering, or asking for that email again | internet connection | 20 an hour | #91 |
 | Entering the password after opening the link | link | 10 in 15 minutes | #91 |
@@ -94,7 +96,7 @@ A check enforces the dated reason. Inline `gitleaks:allow` comments are refused,
 - The person pushing may bypass a GitHub push protection block by giving a reason; GitHub alerts the owner either way, and only the owner receives those alerts (owner decision, 2026-09-14).
 Owner-only approval of a bypass needs GitHub's paid Secret Protection add-on, which is not bought.
 - Development uses test-mode keys in a local `.env`, copied from `.env.example`, which lists every setting.
-- The backend has no default for any setting, and does not start when one is missing, blank or malformed. The message names the setting and never prints a value.
+- The backend has no default for any setting, except for the public addresses of Google, and does not start when one is missing, blank or malformed. The message names the setting and never prints a value.
 - Production secrets live in AWS SSM Parameter Store as encrypted values and reach the server at deploy time.
 - CI deploys through short-lived AWS credentials (GitHub OIDC), never stored access keys.
 - Any secret that ever reaches a commit (pushed or not), a pushed branch, a document, a chat, a ticket or a log is treated as public and rotated the same day (owner decision, 2026-09-14).

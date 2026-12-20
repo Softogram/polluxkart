@@ -110,14 +110,15 @@ Order order = orders.findByIdAndCustomerId(orderId, caller.userId()).orElseThrow
 - Reset and registration give identical responses whether or not the email exists, and take as long. Where only one case has work to do, publish an event in both and let a listener do it after the answer, as `PasswordChanges` does.
 - There is no account before its address is confirmed, and that takes the link from the email **and** the password from the form (#91). Never let a link alone create an account or sign somebody in: it may be a stranger's registration.
 - Every token in a link is hashed, single-use and expiring (`Token`), and stands after the `#` of the address.
-- Google sign-in uses Spring Security's `oauth2Login` with PKCE, `state` and `nonce`, never a hand-written token check.
-- A Google identity is keyed by its stable `sub` claim in `user_identities`, never by email alone after the first link.
+- Google sign-in (#96) uses Spring Security's parts for PKCE, `state`, `nonce` and the id token (`Google` in identity), never a hand-written token check.
+- A person at Google is known by the stable `sub` claim in `users.google_subject`, never by email alone after the first link.
 
-**Account linking rule (decided 2026-09-13).**
+**Account linking rule (delegated choice, 2026-12-20).**
 Google must report `email_verified=true`, or sign-in is refused.
-If a local account already has that email, the Google identity is linked to it.
-That is safe, because every account has a confirmed address. If that ever changes, its password must be wiped and its sessions revoked first, because someone may have registered the shopper's email to plant a password.
-After sign-in, a `returnTo` target must be a relative path on our own site, so a link cannot bounce the shopper to an attacker's site.
+If a local account already has that email, it is linked only when Google handles the emails of the address: `@gmail.com`, or the claim `hd` is set. For any other address, Google's word may be years old.
+It also relies on every account having a confirmed address. If that ever changes, its password must be wiped and its sessions revoked first, because someone may have registered the shopper's email to plant a password.
+A password that is chosen with a link by email removes the link to Google.
+After sign-in, a `next` target must be a relative path on our own site, so a link cannot bounce the shopper to an attacker's site.
 
 ## Rate limits (decided 2026-09-13)
 
@@ -245,7 +246,7 @@ A key the pre-commit hook blocked before any commit existed only needs removing 
 | Admin | TOTP required, first admin by CLI, audit row per write | Sweep with TOTP unverified returns 403 |
 | No debug routes | No setup, seed, wipe or debug endpoint | Every new route shows up in the committed OpenAPI spec diff, reviewed in the pull request |
 | Password reset | Single-use hashed token, 30 minutes, revokes sessions, identical responses | E2E reset via Mailpit, old session dead |
-| Google sign-in | PKCE, `email_verified`, keyed by `sub`, linked only to confirmed accounts | Integration test against the mock OAuth server |
+| Google sign-in | PKCE, `email_verified`, keyed by `sub`, linked only where Google handles the emails | `GoogleSignInTest` and `GoogleTest`, with a stand-in for Google |
 | Rate limits | Login, reset, registration, TOTP, orders, global per IP | Test the N+1th attempt returns 429 with `Retry-After` |
 | CSRF | Token required on unsafe methods, webhook the only exemption | Test a POST without the token returns 403 `csrf_invalid` |
 | CSP and headers | One policy for every page, Razorpay only on checkout | `web/tests/addresses.test.ts` checks the headers. Playwright (E05-06) and fails on any CSP violation in the browser console |
