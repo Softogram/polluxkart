@@ -1,0 +1,7 @@
+# Known security holes that we accept for now, read by make ci-api.
+# Only when there is no repaired version yet and the hole cannot be reached in our program:
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# ignoreUntil = 2027-01-31
+# reason = "2026-12-20: only matters for X, which we do not use."

@@ -12,6 +12,8 @@ The Maven wrapper (`mvnw`) downloads the right Maven by itself.
 ./mvnw -B verify                     # build every module and run every test
 ```
 
+`make ci-api` in the folder above does the same, and looks for known security holes in our libraries. `make ci` runs it too.
+
 To see the whole shop, start it in containers as in [infra/compose](../infra/compose/README.md).
 
 To work on the API, run `POLLUXKART_API_AT=host.docker.internal:8080 make up`, and then the program by hand.

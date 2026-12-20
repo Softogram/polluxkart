@@ -58,7 +58,7 @@ To choose yourself, set `COMPOSE_PROJECT_NAME`, `POLLUXKART_PORT` and `POLLUXKAR
 ## Test it
 
 ```
-python3 -m unittest discover -s infra/compose
+make ci-e2e
 ```
 
 This starts a second shop with a name and ports of its own, asks it as a browser would, and removes it again.

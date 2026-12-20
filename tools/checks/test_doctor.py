@@ -13,7 +13,10 @@ import doctor
 from linters import LINTERS
 
 
-NEEDED = ("python3", "make", "git", "gh", "actionlint", "shellcheck", "gitleaks", "oasdiff", "pnpm")
+NEEDED = (
+    "python3", "make", "git", "gh", "actionlint", "shellcheck", "gitleaks", "oasdiff", "pnpm",
+    "osv-scanner", "java", "docker",
+)
 
 
 def _basename(argv0: str) -> str:
@@ -71,6 +74,9 @@ def _ok_versions():
         "gitleaks": "8.30.1",
         "oasdiff": "oasdiff version 1.46.0",
         "pnpm": "12.30.1",
+        "osv-scanner": "osv-scanner version: 2.8.0",
+        "java": "openjdk version 25.0.1",
+        "docker": "Docker version 29.0.2",
     }
 
 
@@ -133,39 +139,29 @@ class DoctorUnitTest(unittest.TestCase):
         self.assertEqual(err, "")
 
     def test_d3_7_later_tools_found(self) -> None:
-        which = FakeWhich(list(NEEDED) + ["java", "node", "pnpm", "docker"])
+        which = FakeWhich(list(NEEDED) + ["node"])
         versions = _ok_versions()
-        versions.update({
-            "java": "openjdk version 25.0.1",
-            "node": "v24.12.0",
-            "pnpm": "10.34.3",
-            "docker": "Docker version 29.0.2",
-        })
-        code, out, _err = _run_main(which, RecordingRun(versions, info_code=0))
-        self.assertEqual(code, 0)
-        self.assertIn("java", out)
-        self.assertIn("25", out)
-        self.assertIn("node", out)
-        self.assertIn("24", out)
-        self.assertIn("pnpm", out)
-        self.assertIn("docker", out)
-
-    def test_d3_8_docker_installed_not_running(self) -> None:
-        which = FakeWhich(list(NEEDED) + ["docker"])
-        versions = _ok_versions()
-        versions["docker"] = "Docker version 29.0.2"
-        code, out, _err = _run_main(which, RecordingRun(versions, info_code=1))
-        self.assertEqual(code, 0)
-        self.assertIn("installed, not running", out)
-
-    def test_d3_9_java_21_is_information(self) -> None:
-        which = FakeWhich(list(NEEDED) + ["java"])
-        versions = _ok_versions()
-        versions["java"] = "openjdk version 21.0.1"
+        versions["node"] = "v24.12.0"
         code, out, _err = _run_main(which, RecordingRun(versions))
         self.assertEqual(code, 0)
-        self.assertIn("21", out)
-        self.assertIn("Java 25", out)
+        self.assertRegex(out, r"found +node +24.12.0")
+
+    def test_d3_8_docker_installed_not_running(self) -> None:
+        which = FakeWhich(NEEDED)
+        run = RecordingRun(_ok_versions(), info_code=1)
+        code, out, _err = _run_main(which, run, environ={})
+        self.assertEqual(code, 1)
+        self.assertRegex(out, r"installed, not running +docker .*start it")
+        # There, only the workflows that need it would notice.
+        code, out, _err = _run_main(which, run, environ={"GITHUB_ACTIONS": "true"})
+        self.assertEqual(code, 0)
+
+    def test_d3_9_java_21_is_too_old(self) -> None:
+        versions = _ok_versions()
+        versions["java"] = "openjdk version 21.0.1"
+        code, out, _err = _run_main(FakeWhich(NEEDED), RecordingRun(versions), environ={})
+        self.assertEqual(code, 1)
+        self.assertRegex(out, r"too old +java +21.0.1 +need 25 or newer")
 
     def test_d3_10_timeout(self) -> None:
         which = FakeWhich(NEEDED)
@@ -173,10 +169,9 @@ class DoctorUnitTest(unittest.TestCase):
         code, out, _err = _run_main(which, run)
         self.assertEqual(code, 1)
         self.assertIn("no answer", out)
-        which_later = FakeWhich(list(NEEDED) + ["java"])
-        run_java = RecordingRun(_ok_versions(), timeouts={"java"})
-        run_java.versions["java"] = "25.0.1"
-        code, out, _err = _run_main(which_later, run_java)
+        which_later = FakeWhich(list(NEEDED) + ["node"])
+        run_node = RecordingRun(_ok_versions(), timeouts={"node"})
+        code, out, _err = _run_main(which_later, run_node)
         self.assertEqual(code, 0)
         self.assertIn("no answer", out)
 

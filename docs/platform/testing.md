@@ -52,17 +52,20 @@ The bar a pull request has to clear, and the kinds of test that prove it.
 - `docslint-tests` and `docslint` (`make ci-docs`, the `docs` workflow at release).
 - `approval-gate-tests`, `agent-hook-tests`, `board-tests`, `checks-tests` and `actionlint` (`make ci-tooling`, the `tooling-tests` workflow at release).
 - `web-install`, `web-lint`, `web-types`, `web-tests` and `web-vulnerabilities` (`make ci-web`, the `web` workflow at release).
-- Later: `ci-api` and `ci-e2e` (epic E05).
+- `api-tests` and `api-vulnerabilities` (`make ci-api`, the `api` workflow at release).
+- `shop-tests` (`make ci-e2e`, the `e2e` workflow at release), which starts the whole shop as in [infra/compose](../../infra/compose/README.md).
 
-Docker must be running for the API's tests, and for the test of the whole shop in [infra/compose](../../infra/compose/README.md), which E05-04 (#80) adds to `make ci`.
+Docker must be running for the last three.
 
-## Today (2026-09-17)
+## Today (2026-12-20)
 
 `make doctor` checks the tools this machine has.
 `make ci` runs every check a pull request must pass.
 The `docs` workflow runs `make ci-docs`.
 The `tooling-tests` workflow installs the pinned actionlint and ShellCheck, runs `make doctor`, then `make ci-tooling`.
 The `web` workflow installs pnpm, then runs `make ci-web`.
+The `api` workflow installs Java and the pinned osv-scanner, then runs `make ci-api`.
+The `e2e` workflow runs `make ci-e2e`.
 Those workflows run on a push to `main` and on hand dispatch, not on every pull request.
 
 ## See also (do not follow recursively)

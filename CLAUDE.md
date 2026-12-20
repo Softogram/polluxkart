@@ -67,10 +67,8 @@ Run before every pull request.
 - `make up`: start the whole shop in containers and print its address.
 `make down` stops it, and `make db-reset` gives it an empty database.
 - `make gen-api`: write the API's description and the website's types again, after a change in `api/`.
-- `cd api && ./mvnw -B verify`: build the backend and run its tests.
-`make ci` does not run this yet (E05), so run it before a pull request that changes `api/`.
-- `make ci-web`: build the website and check it.
-`make ci` runs this too.
+- `make ci-api`, `make ci-web`, `make ci-e2e`: only the checks of the backend, of the website, or of the whole shop in containers.
+`make ci` runs them all.
 - `cd web && pnpm format`: bring the website's code into the one form that the checks accept.
 - `make help`: every other target, with what it does.
 It is generated from the Makefile, so it cannot go stale.

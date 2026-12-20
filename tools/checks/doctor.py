@@ -101,13 +101,22 @@ TOOLS = (
         "install_hint": "brew install oasdiff",
     },
     {
+        "name": "osv-scanner",
+        "version_command": ["osv-scanner", "--version"],
+        "needed_now": True,
+        "minimum": _linter_version("osv-scanner"),
+        "purpose": "The api-vulnerabilities check",
+        "install_hint": "brew install osv-scanner",
+    },
+    {
         "name": "java",
         "version_command": ["java", "-version"],
-        "needed_now": False,
-        "minimum": None,
-        "purpose": "the backend in api/; Java 25",
-        "install_hint": "",
-        "note": "the backend in api/; Java 25",
+        "needed_now": True,
+        # The workflow of the backend brings its own, and the others need none.
+        "needed_on_github": False,
+        "minimum": "25",
+        "purpose": "the backend in api/",
+        "install_hint": "brew install --cask temurin@25",
     },
     {
         "name": "node",
@@ -131,10 +140,11 @@ TOOLS = (
     {
         "name": "docker",
         "version_command": ["docker", "--version"],
-        "needed_now": False,
+        "needed_now": True,
+        "needed_on_github": False,
         "minimum": None,
-        "purpose": "local stack (#15); start Docker Desktop when that work begins",
-        "install_hint": "",
+        "purpose": "The backend's tests, and the shop in containers",
+        "install_hint": "install and start Docker Desktop from https://www.docker.com/",
         "info_command": ["docker", "info"],
     },
 )
@@ -218,7 +228,7 @@ def probe(tool, run=subprocess.run, which=shutil.which, environ=None):
                     "name": name,
                     "status": "installed, not running",
                     "version": version or "",
-                    "needed": False,
+                    "needed": needed,
                     "hint": "",
                 }
         except subprocess.TimeoutExpired:
@@ -226,7 +236,7 @@ def probe(tool, run=subprocess.run, which=shutil.which, environ=None):
                 "name": name,
                 "status": "installed, not running",
                 "version": version or "",
-                "needed": False,
+                "needed": needed,
                 "hint": "",
             }
     if needed:
@@ -237,7 +247,7 @@ def probe(tool, run=subprocess.run, which=shutil.which, environ=None):
         if tool["minimum"] and version_tuple(version) < version_tuple(tool["minimum"]):
             return {"name": name, "status": "too old", "version": version, "needed": True, "hint": tool["install_hint"]}
         return {"name": name, "status": "ok", "version": version, "needed": True, "hint": ""}
-    return {"name": name, "status": "found", "version": version or "", "needed": False, "hint": tool.get("note") or tool["purpose"]}
+    return {"name": name, "status": "found", "version": version or "", "needed": False, "hint": tool["purpose"]}
 
 
 def format_report(findings):
@@ -252,6 +262,8 @@ def format_report(findings):
             extra = "    need %s or newer" % minimums[item["name"]]
         elif item["status"] == "missing":
             extra = "    install: %s" % item["hint"]
+        elif item["status"] == "installed, not running":
+            extra = "    start it"
         elif item["status"] == "not enabled":
             extra = "    %s" % item["hint"]
         elif item["status"] == "points elsewhere":

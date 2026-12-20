@@ -9,6 +9,8 @@ The Makefile is the front door. Python under `tools/checks/` does the work.
 | `make ci-docs` | Docs checks only (the `docs` workflow). |
 | `make ci-tooling` | Tooling checks only (the `tooling-tests` workflow). |
 | `make ci-web` | Website checks only (the `web` workflow). |
+| `make ci-api` | Backend checks only (the `api` workflow). Docker must be running. |
+| `make ci-e2e` | The whole shop in containers (the `e2e` workflow). Docker must be running. |
 
 `make ci` keeps going after a failure and prints a summary. Ctrl+C stops the current check; later checks are listed as not run.
 
@@ -19,6 +21,10 @@ Python 3.10 or newer is required. Older versions print an error and exit 1 befor
 `actionlint` and ShellCheck are required for `make ci` (the `actionlint` check, and the end-to-end tests inside `checks-tests`). On GitHub's Linux machines, `tools/checks/install_linters.py` installs the pinned versions. Locally, install them with Homebrew or your package manager. `make doctor` fails if they are missing or older than the pin.
 
 pnpm installs and runs the website's checks. They start in `web/`, because pnpm takes its own version from the folder that it is started in.
+
+`osv-scanner` looks up the backend's libraries in a public list of known security holes, for the `api-vulnerabilities` check.
+It reads the list of libraries that the build writes, because it gives half of the jar files a wrong name and would then never find anything.
+A hole that is high or critical fails. An accepted one goes into `api/osv-scanner.toml`, with a date and a reason.
 
 Pinned versions live in `tools/checks/linters.py`.
 

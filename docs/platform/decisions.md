@@ -467,6 +467,17 @@ Design: [../design/low-level/issue-77-docker-compose-local-stack.md](../design/l
 
 Design: [../design/low-level/issue-80-make-targets.md](../design/low-level/issue-80-make-targets.md).
 
+## The backend and the whole shop in `make ci` (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E05-05 (#81).**
+
+- **Every pull request starts the whole shop once,** also one that changes only documents. With everything built before, it takes half a minute, and a rule about which changes may skip it would be wrong one day.
+- **Docker and Java are now required** on the computer of everybody who opens a pull request. `make doctor` says so.
+- **A known security hole in a library of the backend** is treated like one of the website: high or critical stops every pull request, and a written exception is possible.
+
+When the hosted checks run is decided already: at a release, and by hand (owner decision, 2026-09-16).
+Design: [../design/low-level/issue-81-ci-api-and-web.md](../design/low-level/issue-81-ci-api-and-web.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

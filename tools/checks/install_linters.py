@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the pinned actionlint and ShellCheck on GitHub's Linux machines."""
+"""Install the pinned tools of linters.py on GitHub's Linux machines."""
 
 from __future__ import annotations
 
@@ -62,16 +62,20 @@ def install(linters=LINTERS, fetch=None, dest=None, environ=None, platform=None,
                 "%s checksum mismatch: expected %s got %s\n" % (item["name"], item["sha256"], digest)
             )
             return 1
-        archive_path = os.path.join(dest, os.path.basename(item["url"]))
-        with open(archive_path, "wb") as handle:
-            handle.write(blob)
-        mode = "r:xz" if item["archive"] == "tar.xz" else "r:gz"
-        with tarfile.open(archive_path, mode) as archive:
-            member_name = item.get("member") or item["binary"]
-            member = archive.getmember(member_name)
-            member.name = item["binary"]
-            archive.extract(member, dest)
         binary = os.path.join(dest, item["binary"])
+        if item["archive"] is None:
+            with open(binary, "wb") as handle:
+                handle.write(blob)
+        else:
+            archive_path = os.path.join(dest, os.path.basename(item["url"]))
+            with open(archive_path, "wb") as handle:
+                handle.write(blob)
+            mode = "r:xz" if item["archive"] == "tar.xz" else "r:gz"
+            with tarfile.open(archive_path, mode) as archive:
+                member_name = item.get("member") or item["binary"]
+                member = archive.getmember(member_name)
+                member.name = item["binary"]
+                archive.extract(member, dest)
         os.chmod(binary, os.stat(binary).st_mode | stat.S_IEXEC)
     with open(github_path, "a") as handle:
         handle.write(dest + "\n")
