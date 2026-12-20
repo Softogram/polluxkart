@@ -6,7 +6,8 @@ Two rows of that plan are not implemented as written, because a later owner
 decision replaced them. The plan was written on 2026-09-14, when CodeQL was
 to run on every pull request and block a merge on a high finding. On
 2026-09-16 the owner decided the local `make ci` is the pull-request gate,
-so CodeQL runs at release and by hand, and cannot block a merge
+so CodeQL starts only at a release or by hand (and not at all while GitHub
+Actions is off, since 2026-12-20), and cannot block a merge
 (decisions.md, "Dependabot and CodeQL", revised 2026-09-16). Q3.1 and Q3.2
 are therefore written against the triggers the design actually specifies,
 and Q3.6 and Q3.7, which require a code scanning merge rule, are replaced

@@ -95,8 +95,9 @@ A ticket that adds an everyday command adds its line here in the same pull reque
 ## Checks before a pull request
 
 These are the gate, and they run on the laptop only (owner decision, 2026-12-20).
-No check starts by itself on GitHub for a pull request or on a timetable.
-GitHub runs them only at a release (a push to `main`) and when a person starts a workflow by hand.
+Nothing runs on GitHub Actions.
+It is switched off for the whole repository (owner decision, 2026-12-20), so run `make ci` before a release into `main` too.
+Never switch it or a workflow on, start one or add one unless the owner asks.
 
 - `make doctor` once per machine, to check the tools the checks need
 - `make ci` before every pull request

@@ -4,10 +4,11 @@ name: codeql
 # file in this repository, so it is reviewed like any other change, and it
 # can skip legacy/.
 #
-# Owner decision, 2026-09-16: CodeQL does not run on every pull request, so
-# it cannot block a merge. Owner decision, 2026-12-20: no timetable either.
-# It runs at release (a push to main) and by hand. Findings go to the
-# Security tab for the owner.
+# It cannot block a merge. Findings go to the Security tab for the owner.
+#
+# Owner decision, 2026-12-20: GitHub Actions is off for the whole repository,
+# so this does not run. The file is kept for the day the owner switches
+# Actions on again: it would then start on a push to main and by hand.
 
 on:
   push:

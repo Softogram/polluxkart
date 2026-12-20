@@ -168,7 +168,7 @@ class ClaudeMdTest(unittest.TestCase):
             flat,
         )
         self.assertIn("**Releases into `main` belong to the owner alone.**", flat)
-        self.assertIn("No check starts by itself on GitHub for a pull request or on a timetable.", flat)
+        self.assertIn("Nothing runs on GitHub Actions.", flat)
 
     def test_the_commands_section_lists_the_everyday_commands(self):
         self.assertIn("## Commands", self.text)

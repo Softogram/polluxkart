@@ -7,7 +7,7 @@ The bar a pull request has to clear, and the kinds of test that prove it.
 
 ## The rules
 
-1. **`make ci` passes locally before a pull request is opened.** Checks run on the laptop only (owner decision, 2026-12-20). GitHub runs the same ones at a release (a push to `main`) and when a person starts a workflow by hand, never for a pull request and never on a timetable.
+1. **`make ci` passes locally before a pull request is opened.** Checks run on the laptop only (owner decision, 2026-12-20). Nothing runs on GitHub Actions, also not at a release.
 2. **A bug fix starts with a failing end-to-end reproduction**, as close as possible to what a shopper or admin actually does. Then the fix makes it pass.
 3. **Flaky tests get fixed, not retried.** End-to-end tests run with zero retries in CI, and traces are kept for every failure.
 4. **A test that skips itself when its data is missing is a failing test.** The first version's suite passed while testing nothing.
@@ -49,11 +49,11 @@ The bar a pull request has to clear, and the kinds of test that prove it.
 
 ## What `make ci` runs (today)
 
-- `docslint-tests` and `docslint` (`make ci-docs`, the `docs` workflow at release).
-- `pull-request-tests`, `agent-hook-tests`, `board-tests`, `checks-tests` and `actionlint` (`make ci-tooling`, the `tooling-tests` workflow at release).
-- `web-install`, `web-lint`, `web-types`, `web-tests` and `web-vulnerabilities` (`make ci-web`, the `web` workflow at release).
-- `api-tests` and `api-vulnerabilities` (`make ci-api`, the `api` workflow at release).
-- `shop-tests` (`make ci-e2e`, the `e2e` workflow at release), which starts the whole shop as in [infra/compose](../../infra/compose/README.md), and uses it in real browsers: an Android phone, an iPhone and a laptop.
+- `docslint-tests` and `docslint` (`make ci-docs`, the `docs` workflow).
+- `pull-request-tests`, `agent-hook-tests`, `board-tests`, `checks-tests` and `actionlint` (`make ci-tooling`, the `tooling-tests` workflow).
+- `web-install`, `web-lint`, `web-types`, `web-tests` and `web-vulnerabilities` (`make ci-web`, the `web` workflow).
+- `api-tests` and `api-vulnerabilities` (`make ci-api`, the `api` workflow).
+- `shop-tests` (`make ci-e2e`, the `e2e` workflow), which starts the whole shop as in [infra/compose](../../infra/compose/README.md), and uses it in real browsers: an Android phone, an iPhone and a laptop.
 
 Docker must be running for the last three.
 
@@ -62,15 +62,10 @@ Docker must be running for the last three.
 `make doctor` checks the tools this machine has.
 `make ci` runs every check a pull request must pass.
 `make pr-check PR=<number>` then looks at the pull request itself before it is merged: its ticket, its tests and its branch.
-The `docs` workflow runs `make ci-docs`.
-The `tooling-tests` workflow installs the pinned actionlint and ShellCheck, runs `make doctor`, then `make ci-tooling`.
-The `web` workflow installs pnpm, then runs `make ci-web`.
-The `api` workflow installs Java and the pinned osv-scanner, then runs `make ci-api`.
-The `e2e` workflow runs `make ci-e2e`, and keeps the steps of a failed browser test for 14 days.
-Those workflows run on a push to `main` and when a person starts them by hand.
-So do `codeql` and `rulesets-drift`, which are not part of `make ci`.
-`tools/checks/test_workflow_triggers.py` fails when a workflow gets any other trigger.
-The nightly checks against staging in the table above need a decision of their own (E18-08), because nothing runs on GitHub on a timetable.
+GitHub Actions is off, so no workflow runs (owner decision, 2026-12-20).
+The files are kept: `docs`, `tooling-tests`, `web`, `api` and `e2e` each run the `make` target of the same group, and `codeql` and `rulesets-drift` are not part of `make ci`.
+`tools/checks/test_workflow_triggers.py` fails when a workflow gets a trigger other than a push to `main` or a start by hand.
+The nightly checks against staging in the table above need a decision of their own (E18-08), because nothing runs on GitHub Actions.
 
 ## See also (do not follow recursively)
 

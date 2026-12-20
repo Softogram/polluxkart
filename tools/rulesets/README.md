@@ -20,6 +20,6 @@ Named apply still updates the four repository merge settings.
 
 `check` compares rules, merge methods, branch targets and bypass actors.
 If a field is missing because this login cannot see it, that is reported as "not visible with this login", not as a match and not as drift.
-The `rulesets-drift` job, which runs at a release and by hand, cannot see hidden bypass lists; run `make rulesets-check` with an admin login for that part.
+The `rulesets-drift` job does not run while GitHub Actions is off; run `make rulesets-check` with an admin login.
 
 Changing a rule: pull request, merge, then apply the named rulesets, then `make rulesets-check`.

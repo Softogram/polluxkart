@@ -46,7 +46,8 @@ Every smaller question is settled with the recommended option, and written into 
 The [PolluxKart project board](https://github.com/orgs/Softogram/projects/2) is public.
 The **Tickets** view is a board with one column per stage, filtered to hide epics.
 The **Epics** view is a table of epic issues with their progress.
-Cards move with stage labels (`board-sync`); `make board-check` reports any mismatch.
+Cards do not move by themselves now, because GitHub Actions is off (owner decision, 2026-12-20).
+`make board-check` reports where board and labels differ, and differences are expected.
 
 ## The stages
 
@@ -101,10 +102,10 @@ GitHub's auto-merge is not switched on, so someone still looks at the pull reque
 ## Where the checks run
 
 **On the laptop only** (owner decision, 2026-12-20).
-No check starts by itself on GitHub for a pull request or on a timetable.
-The same checks run on GitHub at a release, which is a push to `main`, and when a person starts a workflow by hand.
-A test in `tools/checks/` fails when a workflow gets any other trigger.
-`board-sync` is the one exception: it checks nothing, it moves the cards on the board.
+Nothing runs on GitHub Actions, which is switched off for the whole repository (owner decision, 2026-12-20).
+No check starts there, also not at a release and not by hand.
+So `make ci` on the laptop is run before a release into `main` too.
+The workflow files are kept. A test in `tools/checks/` fails when one gets a trigger other than a push to `main` or a start by hand.
 
 ## How the rules are enforced
 

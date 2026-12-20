@@ -104,7 +104,7 @@ A document they cannot follow is a document that cannot be approved.
 - A new document is added to its folder README's "Read next" list in the same change that creates it.
 
 **These rules are enforced, not just written down.**
-`tools/docslint/docslint.py` runs locally before every pull request and fails on a broken link, a "Read next" link pointing sideways or upward, a loop, an unreachable document, or an em dash. GitHub Actions runs it at release, not on every pull request.
+`tools/docslint/docslint.py` runs locally before every pull request and fails on a broken link, a "Read next" link pointing sideways or upward, a loop, an unreachable document, or an em dash. Nothing runs it on GitHub, where Actions is off (owner decision, 2026-12-20).
 Run `python3 tools/docslint/docslint.py` and `python3 -m unittest discover -s tools/docslint` locally before committing any docs change.
 
 ## Where a document belongs
