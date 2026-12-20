@@ -39,10 +39,10 @@ The law also needs this page: whoever sells imported goods must let shoppers fil
 
 So a reload, the back button and a friend all see the same products. What the page does not know, such as `utm_source` from an advert, it leaves out.
 
-### One list for the search, for categories, and for brands later
+### One list for the search, for categories and for brands
 
 `ProductList` shows any list of products with its filters. `/search` uses it too, in place of the filters that it had.
-`src/lib/api/product-list.ts` knows the rest: which filters a list has, how its address looks, and how to ask the API. It knows a list by its `Place`: `{ category: 'phones' }` or `{ search: 'galaxy' }`.
+`src/lib/api/product-list.ts` knows the rest: which filters a list has, how its address looks, and how to ask the API. It knows a list by its `Place`: `{ category: 'phones' }`, `{ search: 'galaxy' }`, and since [#114](issue-114-brand-pages.md) `{ brand: 'samsung' }`.
 
 ### The filters
 
@@ -118,7 +118,6 @@ Delegated choices (2026-12-20), in [decisions.md](../../platform/decisions.md), 
 ## What later tickets must do
 
 - **#113 (the page of a product):** the name on a card becomes the link.
-- **#114 (the page of a brand):** one more `Place`, with a filter by category.
 - **#117 (the sitemap):** lists every category once, without pages and filters.
 - **#125 (the cart):** "Add to cart" stands on the card all the time, never only under a mouse.
 - **Specifications on a card:** need a choice for each category, and one more field in the answer of the API.

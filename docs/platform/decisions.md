@@ -859,6 +859,17 @@ Design: [../design/low-level/issue-111-home-page.md](../design/low-level/issue-1
 
 Design: [../design/low-level/issue-112-category-listing-page.md](../design/low-level/issue-112-category-listing-page.md).
 
+## Pages of brands (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E09-10 (#114).**
+
+- **The page of a brand works like the page of a category,** with filters by category, price and country of origin.
+- **Its name stands at the top, without a logo and without a text,** because a brand has neither in admin.
+- **There is no page with all brands.** It can come when there are many.
+- **A brand has no page until something of it is on sale.** It answers "not found".
+
+Design: [../design/low-level/issue-114-brand-pages.md](../design/low-level/issue-114-brand-pages.md).
+
 ## When an email bounces or is called spam (2026-12-20)
 
 **Status: Delegated choice, 2026-12-20, while building E08-02 (#102).**

@@ -168,6 +168,21 @@ class WebsiteNewsTest {
             "home", "search", "brand:samsung", "category:earbuds", "category:audio");
   }
 
+  /** The page of a brand offers its categories as a filter. */
+  @Test
+  void itHearsWhichBrandsNameACategoryThatGetsAnotherName() throws Exception {
+    shelf.publishedProduct("Galaxy A56", phones, samsung);
+    nextTags();
+    shelf.publishedProduct("Nord Buds 3", shelf.category("Audio"), shelf.brand("OnePlus"));
+    nextTags();
+    shelf.product(form("Phone 3a", phones, shelf.brand("Nothing")));
+
+    done(browser.put(CATEGORIES + "/" + phones + "?version=0", Map.of("name", "Mobile phones")));
+
+    assertThat(nextTags())
+        .containsExactlyInAnyOrder("home", "search", "category:phones", "brand:samsung");
+  }
+
   /** Shoppers see them on the page of each product, in this order. */
   @Test
   void itHearsOfSpecificationsThatChangeTheirLabelOrTheirPlace() throws Exception {

@@ -41,11 +41,18 @@ export function ListFilters({ place, filters, list }: Props) {
           />
         </div>
       </div>
-      <Choices title="Brand" name="brand" chosen={chosen('brand')} isOpen>
-        {brands.map(({ slug, name, products }) => ({ value: slug, text: name, products }))}
-      </Choices>
-      {'search' in place && (
-        <Choices title="Category" name="category" chosen={chosen('category')}>
+      {!('brand' in place) && (
+        <Choices title="Brand" name="brand" chosen={chosen('brand')} isOpen>
+          {brands.map(({ slug, name, products }) => ({ value: slug, text: name, products }))}
+        </Choices>
+      )}
+      {!('category' in place) && (
+        <Choices
+          title="Category"
+          name="category"
+          chosen={chosen('category')}
+          isOpen={'brand' in place}
+        >
           {categories.map(({ slug, name, products }) => ({ value: slug, text: name, products }))}
         </Choices>
       )}
