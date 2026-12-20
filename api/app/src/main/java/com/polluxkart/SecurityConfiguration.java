@@ -43,6 +43,9 @@ class SecurityConfiguration {
                     .denyAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/health", "/api/v1/csrf")
                     .permitAll()
+                    .requestMatchers(
+                        HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/verify-email")
+                    .permitAll()
                     // Their signature proves who sent them.
                     .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/**")
                     .permitAll()

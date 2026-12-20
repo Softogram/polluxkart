@@ -1,7 +1,7 @@
 # web: the shop, the account pages and admin
 
 One Next.js app. Next.js is a framework on top of React that builds pages on the server, so shoppers, search engines and link previews get finished pages.
-So far it holds one empty page for each group of addresses (ticket #69).
+So far it holds the two pages for a new account (#91), and one empty page for every other group of addresses.
 
 ## Run it
 
@@ -25,7 +25,7 @@ Port 3000 also answers, but there the browser finds no API.
 | `pnpm dev` | Runs the website while you work |
 | `pnpm test` | Builds the website, starts it and asks for its pages |
 | `pnpm browsers` | Fetches the browsers for the next line, once (about 200 MB) |
-| `pnpm e2e` | Uses the running shop in real browsers. `POLLUXKART_SHOP` says where it is, if not at http://localhost:8000 |
+| `pnpm e2e` | Uses the running shop in real browsers. `POLLUXKART_SHOP` says where it is, if not at https://localhost:8443, and `POLLUXKART_MAIL` where its emails are, if not at http://localhost:8025 |
 | `pnpm typecheck` | Checks the types, without building |
 | `pnpm lint` | Checks the rules in `eslint.config.mjs`, also that no test is skipped, and the form of the code |
 | `pnpm format` | Brings the code into that form (spaces, quotes, line breaks) |
@@ -77,6 +77,19 @@ Two codes do not come from the API: `unreachable` (no answer came) and `unreadab
 
 The addresses and fields come from the API's own description. After a change in `api/`, run `make gen-api` and commit `schema.d.ts`. A test fails when it is behind.
 
+## Forms
+
+`useForm` in `src/components/ui/` checks a form, sends it and says what is wrong with which field:
+
+```tsx
+const { form, mistakes, pending } = useForm(['email', 'password'], async (values) => {
+  await unwrap(browserApi.POST('/api/v1/auth/register', { body: values }))
+})
+```
+
+Write the rules into the HTML of each field, such as `required` or `minLength={8}`, and give the fields the names that the API uses.
+`RegisterForm.tsx` is an example with everything in it. A new error code of the API also needs its sentence in `src/lib/api/explain.ts`.
+
 ## Where a page belongs
 
 Each folder under `src/app/` is an address. A folder in brackets only groups pages, and is not part of the address.
@@ -84,7 +97,7 @@ Each folder under `src/app/` is an address. A folder in brackets only groups pag
 | Folder | Addresses | Built so far |
 |---|---|---|
 | `(store)/` | `/`, `/c/<category>`, `/p/<product>`, `/brands/<brand>`, `/search`, `/compare`, `/cart`, `/checkout`, `/orders/<number>/confirmation` | `/` |
-| `(auth)/` | `/login`, `/register` and the pages for email links | `/login` |
+| `(auth)/` | `/login`, `/register` and the pages for email links | `/register`, `/verify-email`, and an empty `/login` |
 | `(account)/` | `/account` and everything below it | `/account` |
 | `(legal)/` | `/about`, `/contact`, `/terms`, `/privacy` and the others | `/about` |
 | `admin/` | `/admin` and everything below it | `/admin` |

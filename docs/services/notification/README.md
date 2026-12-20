@@ -27,6 +27,9 @@ Schema: `notification`.
 | Record | What it is for |
 |---|---|
 | `ConfirmAddressEmail` | Asks a new shopper to show that an address is theirs |
+| `AlreadyRegisteredEmail` | Tells somebody that their address was entered to register, and has an account already |
+
+A record names a page of the shop, such as `/verify-email#...`, and notification puts the address of the shop in front.
 
 The key has the form `service.what_it_is/id`, such as `order.confirmation_email/0198f0a2`. It is logged, so it never holds an address or a name.
 

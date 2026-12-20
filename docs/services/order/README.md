@@ -18,7 +18,7 @@ Schema: `orders` (`order` is a reserved word in SQL).
 - **Snapshots.** Each order item keeps the product name, variant, HSN code, GST rate, MRP and price it was sold at, and the order keeps the delivery address as it was.
 - **Tax engine.** A pure function: prices include GST; taxable value and tax per line; CGST and SGST for same-state delivery, IGST otherwise; deterministic paisa rounding. Rules and worked examples: [../../design/high-level/data-model.md](../../design/high-level/data-model.md).
 - **State machine.** Every status change goes through one transition table; illegal moves are refused with `409 illegal_transition`; every accepted change writes history and audit. See [../../design/high-level/order-lifecycle.md](../../design/high-level/order-lifecycle.md).
-- **Cash on delivery rules.** Verified email, maximum order value, serviceable pincode, cap on open cash on delivery orders.
+- **Cash on delivery rules.** Maximum order value, serviceable pincode, cap on open cash on delivery orders.
 - **Ownership.** A shopper can see and act only on their own orders.
 
 ## Interface (planned)

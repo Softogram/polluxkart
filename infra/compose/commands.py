@@ -22,6 +22,7 @@ def settings(root: Path, environ) -> dict:
     ours = {
         "COMPOSE_PROJECT_NAME": "polluxkart",
         "POLLUXKART_PORT": "8000",
+        "POLLUXKART_HTTPS_PORT": "8443",
         "POLLUXKART_DB_PORT": "5433",
         "POLLUXKART_MAIL_PORT": "8025",
         "POLLUXKART_SMTP_PORT": "1025",
@@ -33,6 +34,7 @@ def settings(root: Path, environ) -> dict:
         ours = {
             "COMPOSE_PROJECT_NAME": "polluxkart-" + name,
             "POLLUXKART_PORT": str(18000 + number),
+            "POLLUXKART_HTTPS_PORT": str(17000 + number),
             "POLLUXKART_DB_PORT": str(28000 + number),
             "POLLUXKART_MAIL_PORT": str(19000 + number),
             "POLLUXKART_SMTP_PORT": str(29000 + number),
@@ -57,6 +59,7 @@ def main(argv, root=HERE.parents[1], environ=os.environ, run=subprocess.run) -> 
             )
             return 1
         print("\nThe shop:     http://localhost:%s" % environment["POLLUXKART_PORT"])
+        print("For Safari:   https://localhost:%s" % environment["POLLUXKART_HTTPS_PORT"])
         print("Its emails:   http://localhost:%s" % environment["POLLUXKART_MAIL_PORT"])
         print("The database: localhost:%s" % environment["POLLUXKART_DB_PORT"])
         return 0

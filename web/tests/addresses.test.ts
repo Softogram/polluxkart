@@ -51,6 +51,8 @@ describe('the addresses of the website', () => {
   it.each([
     ['/', 'PolluxKart'],
     ['/login', 'Sign in'],
+    ['/register', 'Create your account'],
+    ['/verify-email', 'Confirm your email address'],
     ['/account', 'My account'],
     ['/about', 'About PolluxKart'],
     ['/admin', 'Admin'],
@@ -59,7 +61,7 @@ describe('the addresses of the website', () => {
 
     expect(answer.status).toBe(200)
     const html = await answer.text()
-    expect(html).toContain(`<h1>${heading}</h1>`)
+    expect(/<h1[^>]*>([^<]*)<\/h1>/.exec(html)?.[1]).toBe(heading)
     expect(html).toMatch(/<html[^>]* lang="en-IN"/)
   })
 
@@ -118,12 +120,16 @@ describe('what search engines and link previews see', () => {
   }
 
   it('gives each page its own title and text', async () => {
-    const pages = await Promise.all(['/', '/about', '/login', '/account', '/admin'].map(seenAt))
+    const pages = await Promise.all(
+      ['/', '/about', '/login', '/register', '/verify-email', '/account', '/admin'].map(seenAt),
+    )
 
     expect(pages.map(({ title }) => title)).toEqual([
       'PolluxKart | Electronics online in India',
       'About us | PolluxKart',
       'Sign in | PolluxKart',
+      'Create your account | PolluxKart',
+      'Confirm your email address | PolluxKart',
       'My account | PolluxKart',
       'Admin | PolluxKart',
     ])
@@ -153,6 +159,8 @@ describe('what search engines and link previews see', () => {
 
   it.each([
     '/login',
+    '/register',
+    '/verify-email',
     '/account',
     '/account/orders',
     '/cart',
@@ -218,6 +226,24 @@ describe('what the browser may do', () => {
       const inline = [...(await answer.text()).matchAll(/<script(?![^>]* src=)([^>]*)>/g)]
       expect(inline.length).toBeGreaterThan(0)
       for (const [, attributes] of inline) expect(attributes).toContain(`nonce="${nonce}"`)
+    },
+  )
+
+  // Somebody on a slow connection can press the button before our script runs. The browser then sends the
+  // form by itself, and without "post" it writes every field into the address.
+  it.each(['/register', '/verify-email'])(
+    '%s never writes a password into the address',
+    async (path) => {
+      const html = await (await fetch(shop + path)).text()
+      const forms = html.match(/<form[^>]*>/g) ?? []
+      expect(forms).toHaveLength(1)
+      expect(forms[0]).toContain('method="post"')
+
+      const body = new URLSearchParams({ password: 'monsoon over Pune' })
+      const answer = await fetch(shop + path, { method: 'POST', body })
+      expect(answer.url).toBe(shop + path)
+      expect(answer.status).toBe(200)
+      expect(await answer.text()).not.toContain('monsoon')
     },
   )
 

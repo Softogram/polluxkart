@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S1.**
+**Status: registration is BUILT (#91, 2026-12-20). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
 
 ## Owns
 
@@ -11,30 +11,37 @@ Schema: `identity`.
 
 ## Promises
 
+- An account begins when its owner opens the link in our email and enters the password from the form. So every account has a confirmed address. Why both are needed: [the design of #91](../../design/low-level/issue-91-registration-email-verification.md).
+- What somebody entered is deleted after 24 hours if they never open the link.
+- Passwords are stored with Argon2id. The most common ones are refused.
 - Sign-in creates a session: a random token in an httpOnly, Secure, SameSite=Lax cookie with the `__Host-` prefix. Only its SHA-256 hash is stored.
 - Every request reloads the user and role, so a disabled account or removed admin role is refused on the next request.
 - Sessions expire after inactivity and after an absolute limit; admins time out after 30 minutes idle and 12 hours total.
 - Password reset uses a single-use link emailed to the verified address, stored hashed, valid 30 minutes, and signs out every session when used.
 - Responses to sign-up, sign-in and reset look identical whether or not an email exists.
-- Signing in with Google onto an account whose email was never verified removes that account's password and sessions, so someone who registered a victim's email first cannot keep access.
+- Signing in with Google onto an existing account is safe, because its address was confirmed. Nobody can wait in it with a password of their own.
 - Every admin must enrol an authenticator app and enter its code at sign-in.
 - The first admin is created only by a one-off command on the server, recorded in audit.
 - Phone sign-in is reserved in the data model for after DLT registration.
 
 ## Interface (planned)
 
-`IdentityApi`: resolve a session to a user and role; get a user's contact details and default address as a snapshot; check whether an email is verified; record consent.
+`IdentityApi`: resolve a session to a user and role; get a user's contact details and default address as a snapshot; record consent.
 
-## Endpoints (planned)
+## Endpoints
 
-`POST /api/v1/auth/register`, `/verify-email`, `/login`, `/logout`, `/logout-all`, `/password-reset/request`, `/password-reset/confirm`, `GET /api/v1/auth/google/start` and callback; `GET/PATCH /api/v1/me`, `/me/addresses`, `/me/sessions`, `/me/security/totp`, `/me/data-export`, `/me/delete`; admin users list under `/api/v1/admin/users`.
+Built: `POST /api/v1/auth/register` and `/verify-email`. Both are open to everybody and have their own limits.
+
+Planned: `POST /api/v1/auth/login`, `/logout`, `/logout-all`, `/password-reset/request`, `/password-reset/confirm`, `GET /api/v1/auth/google/start` and callback; `GET/PATCH /api/v1/me`, `/me/addresses`, `/me/sessions`, `/me/security/totp`, `/me/data-export`, `/me/delete`; admin users list under `/api/v1/admin/users`.
 
 ## Events
 
-Publishes `UserRegistered`, `EmailVerified`, `UserDisabled`, `AccountDeleted`.
+Publishes `UserRegistered` when an account begins, with a confirmed address. Planned: `UserDisabled`, `AccountDeleted`.
 
 ## Refuses
 
+- An account for an address that nobody has confirmed.
+- A link that was used, changed or is older than 24 hours.
 - A password reset without a valid, unexpired, unused token.
 - More sign-in or reset attempts than the rate limits allow.
 - Any admin request without a completed two-step sign-in.

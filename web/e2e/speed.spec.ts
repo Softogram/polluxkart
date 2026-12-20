@@ -19,7 +19,9 @@ for (const address of ['/']) {
   test(`${address} is fast, and ready for search engines`, async ({ baseURL }) => {
     test.setTimeout(180_000)
     const port = await freePort()
-    const browser = await chromium.launch({ args: [`--remote-debugging-port=${port}`] })
+    const browser = await chromium.launch({
+      args: [`--remote-debugging-port=${port}`, '--ignore-certificate-errors'],
+    })
     const runs: Result[] = []
     try {
       // One run can be unlucky, so the middle one of three counts.

@@ -10,7 +10,9 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: {
-    baseURL: process.env.POLLUXKART_SHOP ?? 'http://localhost:8000',
+    baseURL: process.env.POLLUXKART_SHOP ?? 'https://localhost:8443',
+    // The shop on your own computer signs its certificate itself.
+    ignoreHTTPSErrors: true,
     // Every step of a test that failed, with pictures. The output says how to open it.
     trace: 'retain-on-failure',
   },

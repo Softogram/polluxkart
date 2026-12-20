@@ -19,7 +19,10 @@ make down        # stop, and keep the data
 make db-reset    # delete the data, and start again with empty tables
 ```
 
-The address is http://localhost:8000, and the emails that the shop sends are at http://localhost:8025. The first start takes about five minutes, later ones about 20 seconds.
+The address is http://localhost:8000, and the emails that the shop sends are at http://localhost:8025.
+**In Safari, use https://localhost:8443,** because it keeps our cookies only with HTTPS. It warns about the certificate, which Caddy made itself. Choose "visit this website".
+
+The first start takes about five minutes, later ones about 20 seconds.
 Run `make up` again after a change, and it builds what changed.
 
 To read what a part writes, here the API:
@@ -59,7 +62,7 @@ In a git worktree (a second working copy of the same repository), `make up` uses
 They stay the same each time, and `make up` prints them. So two copies never share a database.
 In that folder, use the printed addresses wherever this page says `localhost`, and `-p polluxkart-<folder>` in the commands above.
 
-To choose yourself, set `COMPOSE_PROJECT_NAME`, `POLLUXKART_PORT`, `POLLUXKART_DB_PORT`, `POLLUXKART_MAIL_PORT` and `POLLUXKART_SMTP_PORT`.
+To choose yourself, set `COMPOSE_PROJECT_NAME`, `POLLUXKART_PORT`, `POLLUXKART_HTTPS_PORT`, `POLLUXKART_DB_PORT`, `POLLUXKART_MAIL_PORT` and `POLLUXKART_SMTP_PORT`.
 
 ## Test it
 

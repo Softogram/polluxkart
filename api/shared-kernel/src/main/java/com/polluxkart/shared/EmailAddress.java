@@ -11,11 +11,13 @@ import java.util.regex.Pattern;
  */
 public record EmailAddress(String value) {
 
-  private static final int LONGEST = 254;
+  /** Both are public for the request records, whose rules are written as annotations. */
+  public static final int LONGEST = 254;
 
-  private static final Pattern FORM =
-      Pattern.compile(
-          "[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9-]{1,63}(\\.[A-Za-z0-9-]{1,63})+");
+  public static final String FORM =
+      "[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9-]{1,63}(\\.[A-Za-z0-9-]{1,63})+";
+
+  private static final Pattern PATTERN = Pattern.compile(FORM);
 
   public EmailAddress {
     if (!isValid(value)) {
@@ -25,7 +27,7 @@ public record EmailAddress(String value) {
   }
 
   public static boolean isValid(String value) {
-    return value != null && value.length() <= LONGEST && FORM.matcher(value).matches();
+    return value != null && value.length() <= LONGEST && PATTERN.matcher(value).matches();
   }
 
   @Override

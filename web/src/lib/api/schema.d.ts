@@ -4,6 +4,38 @@
  */
 
 export interface paths {
+    "/api/v1/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/verify-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["verifyEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/csrf": {
         parameters: {
             query?: never;
@@ -45,7 +77,7 @@ export interface components {
         };
         Problem: {
             /** @enum {string} */
-            code: "concurrent_update" | "csrf_invalid" | "forbidden" | "internal_error" | "malformed_body" | "method_not_allowed" | "not_acceptable" | "not_found" | "payload_too_large" | "rate_limited" | "service_unavailable" | "unauthenticated" | "unsupported_media_type" | "validation_failed";
+            code: "concurrent_update" | "csrf_invalid" | "forbidden" | "internal_error" | "link_expired" | "malformed_body" | "method_not_allowed" | "not_acceptable" | "not_found" | "password_too_common" | "payload_too_large" | "rate_limited" | "service_unavailable" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_password";
             errors?: components["schemas"]["ProblemField"][] | null;
             requestId: string;
             /** Format: int32 */
@@ -58,6 +90,14 @@ export interface components {
             code: "required" | "invalid_length" | "invalid_format" | "out_of_range" | "invalid";
             field: string;
         };
+        RegistrationConfirmation: {
+            password: string;
+            token: string;
+        };
+        RegistrationNewAccount: {
+            email: string;
+            password: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -67,6 +107,68 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationNewAccount"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    verifyEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationConfirmation"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     csrf: {
         parameters: {
             query?: never;

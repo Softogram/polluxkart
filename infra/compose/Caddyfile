@@ -2,9 +2,12 @@
 # Caddy tells both who is calling, and by itself replaces what a visitor claims about that (X-Forwarded-For).
 {
 	admin off
+	# Both doors below stay open, and neither sends anybody to the other.
+	auto_https disable_redirects
+	skip_install_trust
 }
 
-:80 {
+(shop) {
 	# For our own servers only, which do not come through this door.
 	handle /internal* {
 		respond 404
@@ -15,4 +18,16 @@
 	handle {
 		reverse_proxy {$WEB_AT}
 	}
+}
+
+:80 {
+	import shop
+}
+
+# Safari keeps our cookies only with HTTPS, even on your own computer. Caddy makes the certificate itself.
+https://localhost {
+	tls internal
+	# It would make the browser use HTTPS for every other program on localhost too.
+	header -Strict-Transport-Security
+	import shop
 }

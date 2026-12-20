@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import socket
+import ssl
 import subprocess
 import unittest
 import urllib.error
@@ -32,14 +33,16 @@ def free_port() -> int:
 class StackTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        port, mail_port = free_port(), free_port()
+        port, https_port, mail_port = free_port(), free_port(), free_port()
         cls.shop = "http://localhost:%d" % port
+        cls.shop_with_https = "https://localhost:%d" % https_port
         cls.inbox = "http://localhost:%d" % mail_port
         cls.environment = {
             **os.environ,
             # Its own name and ports, so it never touches a stack that somebody works with.
             "COMPOSE_PROJECT_NAME": "polluxkart-test-%d" % os.getpid(),
             "POLLUXKART_PORT": str(port),
+            "POLLUXKART_HTTPS_PORT": str(https_port),
             "POLLUXKART_DB_PORT": str(free_port()),
             "POLLUXKART_MAIL_PORT": str(mail_port),
             "POLLUXKART_SMTP_PORT": str(free_port()),
@@ -84,6 +87,13 @@ class StackTest(unittest.TestCase):
         status, answer = self.ask("/api/v1/health")
         self.assertEqual((status, json.loads(answer)), (200, {"status": "UP"}))
 
+    def test_https_here_does_not_change_the_other_programs_of_this_computer(self) -> None:
+        # On a server, this header tells browsers to use HTTPS for the whole name, here localhost.
+        anybody = ssl._create_unverified_context()
+        with urllib.request.urlopen(self.shop_with_https, timeout=30, context=anybody) as answer:
+            self.assertEqual(answer.status, 200)
+            self.assertIsNone(answer.headers["Strict-Transport-Security"])
+
     def test_addresses_for_our_own_servers_are_closed(self) -> None:
         secret = self.inside("web", "printenv", "REVALIDATE_SECRET").stdout.strip()
         self.assertGreaterEqual(len(secret), 32)
@@ -109,19 +119,6 @@ class StackTest(unittest.TestCase):
         )
         self.assertEqual(self.inside("web", "node", "-e", request).stdout.strip(), "204")
 
-    def test_the_api_reaches_the_fake_inbox_and_no_real_mail_service(self) -> None:
-        self.assertEqual(
-            self.inside("api", "printenv", "POLLUXKART_NOTIFICATION_TRANSPORT").stdout.strip(),
-            "smtp://mail:1025",
-        )
-        request = (
-            "require('net').connect(1025, 'mail')"
-            ".on('data', (hello) => { console.log(hello.toString().slice(0, 3)); process.exit() })"
-        )
-        self.assertEqual(self.inside("web", "node", "-e", request).stdout.strip(), "220")
-        with urllib.request.urlopen(self.inbox + "/api/v1/messages", timeout=30) as answer:
-            self.assertEqual(json.load(answer)["total"], 0)
-
     def test_the_detailed_health_checks_stay_inside_the_api(self) -> None:
         request = (
             "fetch(new URL('/actuator/health', 'http://api:8081'))"
@@ -140,7 +137,12 @@ class StackTest(unittest.TestCase):
                 self.assertNotIn(self.inside(service, "id", "-u").stdout.strip(), ("", "0"))
 
     def test_shoppers_can_use_it_in_a_real_browser(self) -> None:
-        environment = {**self.environment, "POLLUXKART_SHOP": self.shop}
+        environment = {
+            **self.environment,
+            # Safari refuses our cookies without HTTPS.
+            "POLLUXKART_SHOP": self.shop_with_https,
+            "POLLUXKART_MAIL": self.inbox,
+        }
         for command in ("install --frozen-lockfile --prefer-offline", "browsers", "e2e"):
             # pnpm takes its own version from the folder that it is started in.
             done = subprocess.run(

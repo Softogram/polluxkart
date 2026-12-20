@@ -13,10 +13,12 @@ const SENTENCES: Record<ErrorCode, string> = {
   csrf_invalid: 'This page was open for too long. Please load it again and repeat your last step.',
   forbidden: 'Your account is not allowed to do this.',
   internal_error: GENERAL,
+  link_expired: 'This link no longer works. It is too old, or you have used it already.',
   malformed_body: GENERAL,
   method_not_allowed: GENERAL,
   not_acceptable: GENERAL,
   not_found: 'We could not find what you were looking for.',
+  password_too_common: 'This password is easy to guess. Please choose another one.',
   payload_too_large: 'This is too large to send. Please shorten it, or choose a smaller file.',
   rate_limited: 'That was a lot in a short time. Please wait a minute and try again.',
   service_unavailable: NOT_AVAILABLE,
@@ -25,6 +27,13 @@ const SENTENCES: Record<ErrorCode, string> = {
   unreadable_answer: GENERAL,
   unsupported_media_type: GENERAL,
   validation_failed: 'Please check what you entered.',
+  wrong_password: 'This is not the password that you chose. Please try again.',
+}
+
+/** Errors that are about one field, although the API checks it only after all the others. */
+const FIELD_OF: Partial<Record<ErrorCode, string>> = {
+  password_too_common: 'password',
+  wrong_password: 'password',
 }
 
 const FIELD_SENTENCES: Record<FieldError['code'], string> = {
@@ -40,10 +49,15 @@ export function explain(error: unknown): string {
   if (!(error instanceof ApiError)) return GENERAL
   // Here it is our own server that gets no answer, and the shopper's connection is fine.
   if (error.code === 'unreachable' && typeof window === 'undefined') return NOT_AVAILABLE
+  if (error.waitSeconds) {
+    const minutes = Math.ceil(error.waitSeconds / 60)
+    const wait = minutes === 1 ? 'a minute' : `${minutes} minutes`
+    return `That was a lot in a short time. Please wait ${wait} and try again.`
+  }
   return sentenceFor(SENTENCES, error.code) ?? GENERAL
 }
 
-interface Mistakes<Field extends string> {
+export interface Mistakes<Field extends string> {
   /** For the "error" of each Field. */
   fields: Partial<Record<Field, string>>
   /** For the FormAlert above the form. */
@@ -59,8 +73,18 @@ export function mistakesIn<Field extends string>(
   names: readonly Field[],
 ): Mistakes<Field> {
   const found = error instanceof ApiError ? error.fieldErrors : []
-  if (found.length === 0) return { fields: {}, form: explain(error) }
+  if (found.length > 0) return sortMistakes(found, names)
 
+  const about = names.find((name) => error instanceof ApiError && name === FIELD_OF[error.code])
+  if (!about) return { fields: {}, form: explain(error) }
+  return { fields: { [about]: explain(error) } as Mistakes<Field>['fields'], form: null }
+}
+
+/** The browser finds some mistakes itself, and they read the same as those that the API finds. */
+export function sortMistakes<Field extends string>(
+  found: readonly FieldError[],
+  names: readonly Field[],
+): Mistakes<Field> {
   const fields: Mistakes<Field>['fields'] = {}
   let other = false
   for (const { field, code } of found) {

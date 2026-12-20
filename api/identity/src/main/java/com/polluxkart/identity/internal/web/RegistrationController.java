@@ -1,0 +1,59 @@
+package com.polluxkart.identity.internal.web;
+
+import com.polluxkart.identity.internal.LinkToken;
+import com.polluxkart.identity.internal.NewAccounts;
+import com.polluxkart.identity.internal.Passwords;
+import com.polluxkart.shared.EmailAddress;
+import com.polluxkart.shared.Secret;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+class RegistrationController {
+
+  private final NewAccounts accounts;
+
+  RegistrationController(NewAccounts accounts) {
+    this.accounts = accounts;
+  }
+
+  @PostMapping("/api/v1/auth/register")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void register(@Valid @RequestBody NewAccount form) {
+    accounts.ask(new EmailAddress(form.email()), new Secret(form.password()));
+  }
+
+  @PostMapping("/api/v1/auth/verify-email")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void verifyEmail(@Valid @RequestBody Confirmation form) {
+    accounts.confirm(new LinkToken(new Secret(form.token())), new Secret(form.password()));
+  }
+
+  record NewAccount(
+      @NotNull @Size(max = EmailAddress.LONGEST) @Pattern(regexp = EmailAddress.FORM) String email,
+      @NotBlank @Size(min = Passwords.SHORTEST, max = Passwords.LONGEST) String password) {
+
+    @Override
+    public String toString() {
+      return "NewAccount";
+    }
+  }
+
+  record Confirmation(
+      @NotBlank @Size(max = 100) String token,
+      @NotBlank @Size(max = Passwords.LONGEST) String password) {
+
+    @Override
+    public String toString() {
+      return "Confirmation";
+    }
+  }
+}

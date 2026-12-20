@@ -241,7 +241,8 @@ make ci-e2e      # the whole shop in containers, used in real browsers
 make ci-web      # the website: ESLint, Prettier, types, tests on the built website, sizes, vulnerabilities
 ```
 
-While you write a browser test, run it against your own shop: `POLLUXKART_SHOP=<the address that make up prints> pnpm e2e` in `web/`, after `pnpm browsers` once.
+While you write a browser test, run it against your own shop: `POLLUXKART_SHOP=<the address for Safari that make up prints> POLLUXKART_MAIL=<the address of its emails> pnpm e2e` in `web/`, after `pnpm browsers` once.
+The tests need the address with HTTPS, because Safari keeps our cookies only there. `web/e2e/inbox.ts` reads the emails; give each test an address from `newAddress()`.
 Install browsers only that way. Playwright's own command also deletes the browsers of other projects on the computer.
 
 The `.githooks/pre-push` hook runs `make ci` when the branch has an open pull request.

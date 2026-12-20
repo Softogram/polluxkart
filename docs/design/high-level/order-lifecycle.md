@@ -71,7 +71,7 @@ stateDiagram-v2
 - **Late capture.** If payment reports a capture for an order that was already cancelled, order tries to re-reserve the stock and confirm; if the stock is gone, order asks payment to refund automatically and emails the shopper.
 - **Retry payment.** While an order is `PENDING_PAYMENT`, the shopper can retry; each attempt is a new row in `payments` for the same order.
 - **Refunds.** Before creating a refund, payment checks existing refunds for that payment, so a retried request cannot refund twice.
-- **Cash on delivery limits.** Verified email, a maximum order value, a serviceable pincode and a cap on open cash on delivery orders per shopper.
+- **Cash on delivery limits.** A maximum order value, a serviceable pincode and a cap on open cash on delivery orders per shopper.
 - **Invoice timing.** GST requires the invoice when goods leave. order asks invoice for it just before saving `SHIPPED`; the call returns the same invoice if repeated, so a retry after a failure never creates a second number.
 - **Credit notes.** Anything that reverses an invoiced order produces a credit note; invoices are never edited.
 - **Idempotency.** Every transition request carries an idempotency key, so a double click performs it once.

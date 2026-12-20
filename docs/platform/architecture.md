@@ -3,7 +3,7 @@
 Parent: [platform/](README.md) | Index: [docs/](../README.md)
 
 **Status: PROPOSED (2026-09-13).** Written from the plan the owner approved on 2026-09-13. Owner decisions are marked in [decisions.md](decisions.md); everything else here is confirmed or changed in its GitHub ticket before anything is built on it.
-No code exists yet. When code lands and differs, the code wins and this document is fixed the same day.
+It is being built ticket by ticket. When code lands and differs, the code wins and this document is fixed the same day.
 
 ## Glossary for this page
 

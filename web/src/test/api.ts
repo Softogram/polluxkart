@@ -23,9 +23,10 @@ type BodyOf<Good> = Good extends { content: Record<string, infer Body> } ? Body 
 export function standInApi() {
   const answers: { method: string; path: RegExp; answer: () => Response }[] = []
   const calls: string[] = []
+  const sent: unknown[] = []
   const surprises: string[] = []
 
-  vi.stubGlobal('fetch', (request: Request) => {
+  vi.stubGlobal('fetch', async (request: Request) => {
     const { pathname, search } = new URL(request.url)
     const call = `${request.method} ${pathname}${search}`
     calls.push(call)
@@ -33,9 +34,13 @@ export function standInApi() {
     const found = answers.findLast(
       ({ method, path }) => method === request.method && path.test(pathname),
     )
-    if (found) return Promise.resolve(found.answer())
-    surprises.push(call)
-    return Promise.reject(new TypeError(`the test has no answer for ${call}`))
+    if (!found) {
+      surprises.push(call)
+      throw new TypeError(`the test has no answer for ${call}`)
+    }
+    const body = await request.text()
+    if (body) sent.push(JSON.parse(body))
+    return found.answer()
   })
   onTestFinished(() => {
     vi.unstubAllGlobals()
@@ -52,6 +57,8 @@ export function standInApi() {
   return {
     /** Every call so far, such as "GET /api/v1/health". */
     calls: calls as readonly string[],
+    /** The bodies of those that had one. */
+    sent: sent as readonly unknown[],
 
     answers<M extends Method, Path extends PathWith<M>>(
       method: M,

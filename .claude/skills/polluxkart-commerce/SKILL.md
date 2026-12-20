@@ -257,7 +257,7 @@ Retrying "ship" returns the same invoice, and a daily check flags any invoice wh
 ## 9. Cash on Delivery
 
 COD is allowed only when every rule holds, checked in the quote and again at placement:
-- the account's email is verified;
+- the shopper has an account, and so a confirmed email address (#91);
 - the order total is at or below the maximum COD order value (store setting, owner decides);
 - the delivery pincode is serviceable and marked COD-capable;
 - the shopper's open COD orders are below the cap (store setting).

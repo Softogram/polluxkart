@@ -51,7 +51,12 @@ class RequestRulesTest {
 
   /** Everything a stranger may call. An address that is missing here and not refused fails the build. */
   private static final Set<String> PUBLIC =
-      Set.of("GET /api/v1/health", "GET /api/v1/csrf", "POST /api/v1/webhooks/test");
+      Set.of(
+          "GET /api/v1/health",
+          "GET /api/v1/csrf",
+          "POST /api/v1/auth/register",
+          "POST /api/v1/auth/verify-email",
+          "POST /api/v1/webhooks/test");
 
   @LocalServerPort private int port;
 
