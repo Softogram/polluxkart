@@ -227,8 +227,9 @@ If only one tab or filter is empty, say which.
   Applied filters show as removable chips above the products, and all filter state is in the URL.
 - **Sort:** newest (the default), price low to high, price high to low, and country of origin, which the law wants (#109). The search adds "best match" (#110).
   There is no "popularity" or "bestseller" label without real data behind it.
-- **Compare up to 4:** a labelled compare checkbox on each card, a compare tray, and a clear message when a fifth is added.
-  The compare table highlights rows that differ, and scrolls sideways on mobile with the spec name column fixed.
+- **Compare up to 4** (built in #115): a labelled box on each card, a bar at the bottom that counts, and a clear message when a fifth is added.
+  The table marks rows that differ with a ground and the word "Different", and scrolls sideways on a phone while the names of the rows stay.
+- **Something that stays at the bottom of the screen** is `sticky` in the flow of the page, so it never covers the footer. Make room for the focus too, as `has-[#compare-bar]:scroll-pb-32` in `web/src/app/layout.tsx` does.
 - **Delivery estimate by pincode:** a labelled 6-digit input (`inputMode="numeric"`) that shows the delivery date range and whether Cash on Delivery is available there.
   It is a client island, so the product page never reads a cookie.
 - **COD badge** appears only where Cash on Delivery is actually available.

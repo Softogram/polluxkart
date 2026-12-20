@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { becomeAdmin } from './authenticator'
 import { filterButton, isBesideThePage, openFilters } from './filters'
+import { goByKeyboard } from './keyboard'
 import { fillEarbuds } from './shelf'
 import { expect, test } from './shop'
 import { put } from './shopper'
@@ -22,7 +23,7 @@ test.beforeAll(async ({ browser }) => {
 
 const earbuds = () => `/c/earbuds-${own}`
 const products = (page: Page) => page.getByRole('article')
-const count = (page: Page) => page.getByRole('status')
+const count = (page: Page) => page.getByRole('main').getByRole('status')
 const form = (page: Page) => page.getByRole('form', { name: 'Filter and sort' })
 const choice = (page: Page, name: string) => form(page).getByRole('checkbox', { name })
 const folded = (page: Page, name: string) => form(page).getByText(name, { exact: true })
@@ -101,16 +102,7 @@ test('the filters work with the keyboard alone, which never hides', async ({
   page,
   browserName,
 }) => {
-  // Safari goes to a link or a box with this key only, unless somebody changes its settings.
-  const next = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
-  const goTo = async (wanted: ReturnType<typeof choice>) => {
-    for (let press = 0; press < 40; press++) {
-      if (await wanted.evaluate((one) => one === document.activeElement)) return
-      await page.keyboard.press(next)
-      expect(await page.evaluate(whatCoversTheFocus)).toBeNull()
-    }
-    throw new Error('the key never came there')
-  }
+  const goTo = (wanted: Locator) => goByKeyboard(wanted, browserName)
   await page.goto(earbuds())
   if (!isBesideThePage(page)) {
     await filterButton(page).focus()
@@ -132,15 +124,6 @@ test('the filters work with the keyboard alone, which never hides', async ({
   if (!isBesideThePage(page)) await expect(filterButton(page)).toBeFocused()
   await expect(page.getByRole('link', { name: 'Take away Waterproof: Yes' })).toBeVisible()
 })
-
-/** Runs inside the page. The button at the bottom of the filters stays where it is, and the rest moves below it. */
-function whatCoversTheFocus(): string | null {
-  const focused = document.activeElement!
-  if (focused === document.body) return null
-  const { left, top, width, height } = focused.getBoundingClientRect()
-  const seen = document.elementFromPoint(left + width / 2, top + height / 2)
-  return seen === null || focused.contains(seen) || seen.contains(focused) ? null : seen.outerHTML
-}
 
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false })

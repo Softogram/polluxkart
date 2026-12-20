@@ -93,6 +93,7 @@ class ProductListController {
 
   /**
    * @param slug the last part of its web address
+   * @param category the one that it stands in, and not the one around that. Products of one can be compared
    * @param countryOfOrigin two letters, such as IN
    * @param pricePaise the lowest price of the versions that fit the filters
    * @param severalPrices whether another of those versions costs more
@@ -102,6 +103,7 @@ class ProductListController {
       String slug,
       String name,
       String brand,
+      CardCategory category,
       String countryOfOrigin,
       CardPicture picture,
       long pricePaise,
@@ -109,11 +111,12 @@ class ProductListController {
       long mrpPaise,
       int discountPercent) {
 
-    private static Card of(ProductCard card, List<Picture.File> files) {
+    static Card of(ProductCard card, List<Picture.File> files) {
       return new Card(
           card.slug(),
           card.name(),
           card.brand(),
+          new CardCategory(card.category().slug(), card.category().name()),
           card.country(),
           new CardPicture(files, card.alt()),
           card.price().amount().paise(),
@@ -122,6 +125,9 @@ class ProductListController {
           card.price().discountPercent());
     }
   }
+
+  /** @param slug the last part of its web address */
+  record CardCategory(String slug, String name) {}
 
   /** @param files the same picture in several sizes, the smallest first */
   record CardPicture(List<Picture.File> files, String alt) {}

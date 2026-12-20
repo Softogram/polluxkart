@@ -516,6 +516,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["compareProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/csrf": {
         parameters: {
             query?: never;
@@ -891,6 +907,18 @@ export interface components {
             name: string;
             slug: string;
         };
+        ComparisonRow: {
+            group: string;
+            /** @enum {string} */
+            kind: "TEXT" | "NUMBER" | "YES_NO" | "CHOICE";
+            label: string;
+            unit?: string | null;
+            values: string[][];
+        };
+        ComparisonView: {
+            products: components["schemas"]["ProductListCard"][];
+            specifications: components["schemas"]["ComparisonRow"][];
+        };
         CsrfView: {
             token: string;
         };
@@ -935,7 +963,7 @@ export interface components {
         };
         Problem: {
             /** @enum {string} */
-            code: "address_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "concurrent_update" | "csrf_invalid" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "name_without_letters" | "not_acceptable" | "not_found" | "password_too_common" | "payload_too_large" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "rate_limited" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "too_many_addresses" | "totp_required" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_code" | "wrong_current_password" | "wrong_password";
+            code: "address_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "concurrent_update" | "csrf_invalid" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "name_without_letters" | "not_acceptable" | "not_found" | "password_too_common" | "payload_too_large" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "products_not_comparable" | "rate_limited" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "too_many_addresses" | "totp_required" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_code" | "wrong_current_password" | "wrong_password";
             errors?: components["schemas"]["ProblemField"][] | null;
             requestId: string;
             /** Format: int32 */
@@ -1082,6 +1110,7 @@ export interface components {
         };
         ProductListCard: {
             brand: string;
+            category: components["schemas"]["ProductListCardCategory"];
             countryOfOrigin: string;
             /** Format: int32 */
             discountPercent: number;
@@ -1092,6 +1121,10 @@ export interface components {
             /** Format: int64 */
             pricePaise: number;
             severalPrices: boolean;
+            slug: string;
+        };
+        ProductListCardCategory: {
+            name: string;
             slug: string;
         };
         ProductListCardPicture: {
@@ -2567,6 +2600,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductListView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    compareProducts: {
+        parameters: {
+            query: {
+                product: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonView"];
                 };
             };
             /** @description Every error */

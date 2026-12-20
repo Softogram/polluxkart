@@ -112,6 +112,7 @@ class ProductListsTest {
             "slug",
             "name",
             "brand",
+            "category",
             "countryOfOrigin",
             "picture",
             "pricePaise",
@@ -120,6 +121,8 @@ class ProductListsTest {
             "discountPercent");
     assertThat(card.required("slug").asString()).isEqualTo("samsung-galaxy-a56");
     assertThat(card.required("brand").asString()).isEqualTo("Samsung");
+    assertThat(card.required("category").toString())
+        .isEqualTo("{\"slug\":\"phones\",\"name\":\"Phones\"}");
     assertThat(card.required("countryOfOrigin").asString()).isEqualTo("IN");
     assertThat(card.required("pricePaise").asLong()).isEqualTo(30_000_00);
     assertThat(card.required("severalPrices").asBoolean()).isTrue();

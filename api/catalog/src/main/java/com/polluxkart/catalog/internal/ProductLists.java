@@ -7,7 +7,6 @@ import com.polluxkart.catalog.internal.persistence.Offers;
 import com.polluxkart.catalog.internal.persistence.Offers.Scope;
 import com.polluxkart.catalog.internal.persistence.SearchedProducts;
 import com.polluxkart.catalog.internal.persistence.SpecFields;
-import com.polluxkart.media.api.MediaApi;
 import com.polluxkart.media.api.Picture;
 import com.polluxkart.shared.ServiceException;
 import java.math.BigDecimal;
@@ -31,7 +30,7 @@ public class ProductLists {
   private final Brands brands;
   private final SpecFields fields;
   private final SearchedProducts searched;
-  private final MediaApi media;
+  private final Illustrate illustrate;
 
   ProductLists(
       Offers offers,
@@ -39,13 +38,13 @@ public class ProductLists {
       Brands brands,
       SpecFields fields,
       SearchedProducts searched,
-      MediaApi media) {
+      Illustrate illustrate) {
     this.offers = offers;
     this.categories = categories;
     this.brands = brands;
     this.fields = fields;
     this.searched = searched;
-    this.media = media;
+    this.illustrate = illustrate;
   }
 
   /**
@@ -147,8 +146,7 @@ public class ProductLists {
     return new Found(
         summary,
         cards,
-        media.picturesWith(cards.stream().map(ProductCard::picture).toList()).stream()
-            .collect(Collectors.toMap(Picture::id, Picture::files)),
+        illustrate.filesOf(cards),
         options.getOrDefault(Filters.BRAND, List.of()),
         options.getOrDefault(Filters.CATEGORY, List.of()),
         options.getOrDefault(Filters.COUNTRY, List.of()).stream()

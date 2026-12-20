@@ -462,6 +462,52 @@
         "required" : [ "inside", "name", "slug" ],
         "type" : "object"
       },
+      "ComparisonRow" : {
+        "properties" : {
+          "group" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "TEXT", "NUMBER", "YES_NO", "CHOICE" ],
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          },
+          "values" : {
+            "items" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "group", "kind", "label", "values" ],
+        "type" : "object"
+      },
+      "ComparisonView" : {
+        "properties" : {
+          "products" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProductListCard"
+            },
+            "type" : "array"
+          },
+          "specifications" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ComparisonRow"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "products", "specifications" ],
+        "type" : "object"
+      },
       "CsrfView" : {
         "properties" : {
           "token" : {
@@ -596,7 +642,7 @@
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "address_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "concurrent_update", "csrf_invalid", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_published", "product_pictures_wrong", "product_was_shown", "rate_limited", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "too_many_addresses", "totp_required", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
+            "enum" : [ "address_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "concurrent_update", "csrf_invalid", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "rate_limited", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "too_many_addresses", "totp_required", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -1027,6 +1073,9 @@
           "brand" : {
             "type" : "string"
           },
+          "category" : {
+            "$ref" : "#/components/schemas/ProductListCardCategory"
+          },
           "countryOfOrigin" : {
             "type" : "string"
           },
@@ -1055,7 +1104,19 @@
             "type" : "string"
           }
         },
-        "required" : [ "brand", "countryOfOrigin", "discountPercent", "mrpPaise", "name", "picture", "pricePaise", "severalPrices", "slug" ],
+        "required" : [ "brand", "category", "countryOfOrigin", "discountPercent", "mrpPaise", "name", "picture", "pricePaise", "severalPrices", "slug" ],
+        "type" : "object"
+      },
+      "ProductListCardCategory" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "slug" ],
         "type" : "object"
       },
       "ProductListCardPicture" : {
@@ -3239,6 +3300,48 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ProductListView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "catalog" ]
+      }
+    },
+    "/api/v1/compare" : {
+      "get" : {
+        "operationId" : "compareProducts",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "product",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "pattern" : "[a-z0-9-]{1,250}",
+              "type" : "string"
+            },
+            "maxItems" : 4,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ComparisonView"
                 }
               }
             },
