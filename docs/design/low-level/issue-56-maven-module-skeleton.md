@@ -2,7 +2,7 @@
 
 Parent: [low-level/](README.md) | Index: [docs/](../../README.md)
 
-**Status: DRAFT (2026-09-29, revised 2026-12-19 with the answers to every open question)**
+**Status: BUILT (2026-12-19), in `api/`. Waiting for review.**
 Ticket: #56 (E03-02), part of epic #13.
 Test plan: [../test/issue-56-maven-module-skeleton.md](../test/issue-56-maven-module-skeleton.md)
 Depends on: #55 (E03-01), which confirms the versions this build declares. The skeleton cannot be built before the spike says those versions work.
@@ -128,14 +128,14 @@ Services are wired in-process now; the configuration seam that would swap one fo
 ### What this ticket does not build
 
 E03-03 adds the Spring Modulith and ArchUnit checks that make the boundaries fail a build.
-Until then the boundaries are declared and enforced by Maven's refusal of loops, but a reach into another module's `internal` would still compile.
+Until then Maven refuses a loop, and a test (`ServiceDependenciesTest`) refuses any dependency that is not in the Rule 7 table, but a reach into another module's `internal` would still compile.
 That gap is deliberate and one ticket long.
 
 ## Edge cases and failure behaviour
 
 | Situation | What happens |
 |---|---|
-| A later ticket adds a dependency not in the table | It builds, because Maven only refuses loops, not any new edge. E03-03's test is what catches it, and Rule 7 says a new edge needs a dated decisions.md entry |
+| A later ticket adds a dependency not in the table | `ServiceDependenciesTest` fails. It compares the Rule 7 table with every `pom.xml` and every `package-info.java`, so all three must change together, with a dated decisions.md entry |
 | Someone adds a reverse dependency, for example payment on order | Maven refuses the build, naming the cycle. The test plan proves this rather than assuming it |
 | A service needs a type from another service's `internal` | It does not get it. Either the type belongs in that service's `api`, or the need is a sign the boundary is in the wrong place, which is a decision, not a workaround |
 | Two services need the same helper | It does **not** go in shared-kernel by default. Duplicating a small helper is cheaper than coupling thirteen modules, and shared-kernel additions need the owner's approval |

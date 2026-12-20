@@ -33,7 +33,7 @@ Cards follow those labels.
 
 ## Stack (owner decisions and proposals are marked in docs/platform/decisions.md)
 
-- Backend: Java with Spring Boot, independent services in one codebase (`api/`, planned).
+- Backend: Java with Spring Boot, independent services in one codebase (`api/`).
 - Frontend: Next.js with TypeScript (`web/`, planned).
 - Hosting: AWS, Mumbai region.
 - The store's colours, fonts and theme are fixed and must not change.
@@ -64,6 +64,8 @@ An agent may merge one once every required check is green (owner decision, 2026-
 Run once per machine, and after installing a tool.
 - `make ci`: every check a pull request must pass.
 Run before every pull request.
+- `cd api && ./mvnw -B verify`: build the backend and run its tests.
+`make ci` does not run this yet (E05), so run it before a pull request that changes `api/`.
 - `make help`: every other target, with what it does.
 It is generated from the Makefile, so it cannot go stale.
 - `git config core.hooksPath .githooks`: enable the committed hooks.

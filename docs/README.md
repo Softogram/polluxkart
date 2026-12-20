@@ -65,9 +65,10 @@ Each is one hop.
 Every piece of work is a GitHub ticket, and only tickets the owner labelled `stage: implementation-ready` may be built.
 Read [platform/development-process.md](platform/development-process.md) before starting any work.
 
-**No application code exists yet (as of 2026-09-13).**
+**The backend has only its empty structure so far (as of 2026-12-19).**
 The first version lives in `legacy/` as reference only.
-Every document describing `api/` or `web/` describes the approved plan, not built code, and says so in its status line.
+`api/` holds one empty module per service, the shared types and a program that starts (ticket #56). `web/` does not exist yet.
+Every other document describing them describes the plan, not built code, and says so in its status line.
 When code lands and disagrees with a document, the code wins, and the document gets fixed the same day.
 
 **The repository is public.**

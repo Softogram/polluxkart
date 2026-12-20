@@ -96,9 +96,9 @@ TOOLS = (
         "version_command": ["java", "-version"],
         "needed_now": False,
         "minimum": None,
-        "purpose": "backend foundation (#13); exact version still open in #55",
+        "purpose": "the backend in api/; Java 25",
         "install_hint": "",
-        "note": "backend foundation (#13); exact version still open in #55",
+        "note": "the backend in api/; Java 25",
     },
     {
         "name": "node",

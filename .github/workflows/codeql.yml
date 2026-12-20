@@ -34,10 +34,9 @@ jobs:
       fail-fast: false
       matrix:
         # actions covers the workflow files, python the repository tooling.
-        # java-kotlin arrives with api/ (E03-02) and javascript-typescript
-        # with web/ (E04-01); a test fails if a folder exists without its
-        # language here.
-        language: [actions, python]
+        # java-kotlin covers api/. javascript-typescript arrives with web/
+        # (E04-01); a test fails if a folder exists without its language here.
+        language: [actions, python, java-kotlin]
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
