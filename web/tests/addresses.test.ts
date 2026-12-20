@@ -21,6 +21,12 @@ beforeAll(async () => {
   })
   api = createServer((request, response) => {
     received.push(request.headers)
+    if (request.headers.cookie === 'session=old') {
+      const problem = { code: 'unauthenticated', status: 401, requestId: 'r', title: '', type: '' }
+      response.writeHead(401, { 'Content-Type': 'application/problem+json' })
+      response.end(JSON.stringify(problem))
+      return
+    }
     response.setHeader('Content-Type', 'application/json').end('{"status":"UP"}')
   })
   await once(api.listen(0, '127.0.0.1'), 'listening')
@@ -53,7 +59,12 @@ describe('the addresses of the website', () => {
   it.each(['/nothing-here', '/p/a-phone', '/store', '/product/65a1b2c3'])(
     '%s is not found, and says so to search engines too',
     async (path) => {
-      expect((await fetch(shop + path)).status).toBe(404)
+      const answer = await fetch(shop + path)
+
+      expect(answer.status).toBe(404)
+      const html = await answer.text()
+      expect(html).toContain('We could not find this page')
+      expect(html).toMatch(/<meta name="robots" content="noindex"/)
     },
   )
 
@@ -106,11 +117,24 @@ describe('a page that asks the API', () => {
     ])
   })
 
-  it('fails openly when the API is gone, and shows nothing made up', async () => {
+  it('sends a visitor who is signed out to the sign-in page, and back', async () => {
+    const headers = { Cookie: 'session=old' }
+
+    const answer = await fetch(`${shop}/account`, { headers, redirect: 'manual' })
+
+    expect(answer.status).toBe(307)
+    expect(answer.headers.get('location')).toBe('/login?next=%2Faccount')
+  })
+
+  it('says so when the API is gone, and shows nothing made up', async () => {
     api.closeAllConnections()
     await new Promise((closed) => api.close(closed))
 
-    expect((await fetch(`${shop}/account`)).status).toBe(500)
+    const html = await (await fetch(`${shop}/account`)).text()
+
+    expect(html).toContain('PolluxKart is not available for a moment.')
+    expect(html).toMatch(/Reference: .*[0-9a-f-]{36}/)
+    expect(html).not.toContain('API says')
     expect((await fetch(shop)).status).toBe(200)
   })
 })

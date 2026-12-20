@@ -1,0 +1,57 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { ApiError, type ErrorCode } from '@/lib/api/errors'
+import { PageFailed } from './PageFailed'
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+  redirect: (address: string) => {
+    throw new Error(`goes to ${address}`)
+  },
+  notFound: () => {
+    throw new Error('is not found')
+  },
+}))
+
+beforeEach(() => void vi.spyOn(console, 'error').mockImplementation(() => {}))
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+const show = (code: ErrorCode, status: number) => {
+  const error = new ApiError({ code, status, requestId: 'request-1' })
+  render(<PageFailed error={error} page="/account" />)
+  return error
+}
+
+it('shows what happened, with the reference', () => {
+  show('service_unavailable', 503)
+
+  expect(screen.getByRole('alert').textContent).toContain('PolluxKart is not available')
+  expect(screen.getByText('request-1')).toBeTruthy()
+})
+
+it('sends a visitor who is not signed in to the sign-in page, and back', () => {
+  expect(() => show('unauthenticated', 401)).toThrow('goes to /login?next=%2Faccount')
+})
+
+it('says "not found" for something that does not exist', () => {
+  expect(() => show('not_found', 404)).toThrow('is not found')
+})
+
+// Next.js throws to steer how a page is built. A page that catches everything must give that back.
+it('passes on what is not an error of the API', () => {
+  const signal = new Error('from Next.js')
+
+  expect(() => render(<PageFailed error={signal} page="/account" />)).toThrow(signal)
+})
+
+it('leaves a trace in the log when it is our fault, and only then', () => {
+  const error = show('internal_error', 500)
+  expect(console.error).toHaveBeenCalledExactlyOnceWith(error)
+
+  show('forbidden', 403)
+  expect(console.error).toHaveBeenCalledOnce()
+})

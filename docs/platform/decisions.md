@@ -380,6 +380,16 @@ Design: [../design/low-level/issue-53-base-components.md](../design/low-level/is
 
 Design: [../design/low-level/issue-52-list-states.md](../design/low-level/issue-52-list-states.md).
 
+## What a shopper reads when something fails (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E04-03 (#71).**
+
+- **Every sentence is in the design below,** so that the owner can read and change them in one place. They are in English, as the whole website is for now.
+- **"Page not found" offers the way to the shop.** The search box and the main categories join it when they exist (E09).
+- **Somebody who is not signed in goes to the sign-in page and comes back afterwards.** The way back only leads to pages of ours.
+
+Design: [../design/low-level/issue-71-api-error-mapping-and-screens.md](../design/low-level/issue-71-api-error-mapping-and-screens.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

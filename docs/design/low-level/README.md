@@ -56,6 +56,7 @@ Only a ticket labelled `stage: implementation-ready` by the owner may be impleme
 - [issue-68-durable-events.md](issue-68-durable-events.md) - E03-14, events that a restart cannot lose (BUILT, 2026-12-19)
 - [issue-69-nextjs-scaffold.md](issue-69-nextjs-scaffold.md) - E04-01, the website's structure (BUILT, 2026-12-20)
 - [issue-70-typed-api-client.md](issue-70-typed-api-client.md) - E04-02, how the website asks the API (BUILT, 2026-12-20)
+- [issue-71-api-error-mapping-and-screens.md](issue-71-api-error-mapping-and-screens.md) - E04-03, what a shopper reads when something fails (BUILT, 2026-12-20)
 - [issue-49-theme-tokens.md](issue-49-theme-tokens.md) - E02-02, the first version's theme, unchanged (BUILT, 2026-12-20)
 - [issue-51-logo.md](issue-51-logo.md) - E02-04, the logo and the icons (BUILT, 2026-12-20)
 - [issue-50-contrast-test.md](issue-50-contrast-test.md) - E02-03, which text is easy to read on which background (BUILT, 2026-12-20)

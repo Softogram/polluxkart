@@ -246,9 +246,10 @@ record RazorpaySettings(@NotNull URI baseUrl, @NotBlank String keyId,
 
 ## The frontend reads codes
 
-`ApiError` in `web/src/lib/api/errors.ts` carries `code`, `status`, `requestId` and field errors, and `explain(error)` turns a code into shopper wording (full rules in `polluxkart-frontend`).
+`ApiError` in `web/src/lib/api/errors.ts` carries `code`, `status`, `requestId` and field errors, and `explain(error)` in `explain.ts` turns a code into shopper wording (full rules in `polluxkart-frontend`).
+A new code in `ErrorCode` fails the website's type check until it has its sentence there.
 
-- Branch on `code` only: `validation_failed` maps `errors[]` onto form fields with `setError`, and `price_changed` shows the fresh quote.
+- Branch on `code` only: `validation_failed` goes onto the form fields through `mistakesIn`, and `price_changed` shows the fresh quote.
 - An unknown code shows a generic sentence plus `requestId`, so a shopper can quote it to support.
 - The UI never displays `title` and never branches on it.
 

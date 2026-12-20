@@ -1,0 +1,93 @@
+import { readFileSync } from 'node:fs'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ApiError, type ErrorCode, type FieldError } from './errors'
+import { explain, mistakesIn } from './explain'
+
+const GENERAL = 'Something went wrong on our side. Please try again in a moment.'
+const failedWith = (code: string, fieldErrors: { field: string; code: string }[] = []) =>
+  new ApiError({
+    code: code as ErrorCode,
+    status: 400,
+    requestId: 'request-1',
+    fieldErrors: fieldErrors as FieldError[],
+  })
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('explain', () => {
+  const description = JSON.parse(readFileSync('../api/openapi/openapi.json', 'utf8')) as {
+    components: { schemas: { Problem: { properties: { code: { enum: string[] } } } } }
+  }
+
+  it.each(description.components.schemas.Problem.properties.code.enum)(
+    'has a sentence for %s, without code, number or technical word',
+    (code) => {
+      const sentence = explain(failedWith(code))
+
+      expect(sentence).toMatch(/^[A-Z].*\.$/)
+      expect(sentence).not.toMatch(/_|\d|error|request|server|token|JSON/i)
+    },
+  )
+
+  it('has a general sentence for whatever it does not know', () => {
+    expect(explain(failedWith('a_code_of_tomorrow'))).toBe(GENERAL)
+    expect(explain(failedWith('unreadable_answer'))).toBe(GENERAL)
+    expect(explain(new TypeError('x is undefined'))).toBe(GENERAL)
+    expect(explain(failedWith('constructor'))).toBe(GENERAL)
+  })
+
+  it('blames the connection of the shopper only where that can be the reason', () => {
+    const onTheServer = explain(failedWith('unreachable'))
+    vi.stubGlobal('window', {})
+    const inTheBrowser = explain(failedWith('unreachable'))
+
+    expect(inTheBrowser).toBe(
+      'We could not reach PolluxKart. Check your connection and try again.',
+    )
+    expect(onTheServer).toBe(explain(failedWith('service_unavailable')))
+  })
+})
+
+describe('mistakesIn', () => {
+  const FORM = ['name', 'address.pincode'] as const
+
+  it('puts each mistake on its field', () => {
+    const error = failedWith('validation_failed', [
+      { field: 'name', code: 'required' },
+      { field: 'address.pincode', code: 'invalid_format' },
+    ])
+
+    expect(mistakesIn(error, FORM)).toEqual({
+      fields: {
+        name: 'Please fill this in.',
+        'address.pincode': 'This does not look right. Please check it.',
+      },
+      form: null,
+    })
+  })
+
+  it('never drops one that belongs to no field', () => {
+    const error = failedWith('validation_failed', [
+      { field: 'name', code: 'a_code_of_tomorrow' },
+      { field: 'couponCode', code: 'invalid' },
+    ])
+
+    expect(mistakesIn(error, FORM)).toEqual({
+      fields: { name: 'Please check this.' },
+      form: 'Something else in this form was not accepted. Please check it and try again.',
+    })
+  })
+
+  it('says something even when the API names no field', () => {
+    expect(mistakesIn(failedWith('validation_failed'), FORM).form).toBe(
+      explain(failedWith('validation_failed')),
+    )
+  })
+
+  it('explains every other error above the form', () => {
+    expect(mistakesIn(failedWith('rate_limited'), FORM)).toEqual({
+      fields: {},
+      form: explain(failedWith('rate_limited')),
+    })
+  })
+})
