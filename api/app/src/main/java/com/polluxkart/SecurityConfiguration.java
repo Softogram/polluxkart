@@ -1,5 +1,6 @@
 package com.polluxkart;
 
+import com.polluxkart.identity.api.IdentityApi;
 import com.polluxkart.shared.ErrorCode;
 import jakarta.servlet.DispatcherType;
 import java.time.Duration;
@@ -14,8 +15,10 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.header.HeaderWriterFilter;
 import org.springframework.security.web.header.writers.CacheControlHeadersWriter;
@@ -31,7 +34,8 @@ import org.springframework.security.web.header.writers.XContentTypeOptionsHeader
 class SecurityConfiguration {
 
   @Bean
-  SecurityFilterChain shop(HttpSecurity http, ProblemResponses problems) throws Exception {
+  SecurityFilterChain shop(HttpSecurity http, ProblemResponses problems, IdentityApi identity)
+      throws Exception {
     return http.authorizeHttpRequests(
             requests ->
                 requests
@@ -44,7 +48,11 @@ class SecurityConfiguration {
                     .requestMatchers(HttpMethod.GET, "/api/v1/health", "/api/v1/csrf")
                     .permitAll()
                     .requestMatchers(
-                        HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/verify-email")
+                        HttpMethod.POST,
+                        "/api/v1/auth/register",
+                        "/api/v1/auth/verify-email",
+                        "/api/v1/auth/login",
+                        "/api/v1/auth/logout")
                     .permitAll()
                     // Their signature proves who sent them.
                     .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/**")
@@ -54,12 +62,17 @@ class SecurityConfiguration {
                     .permitAll()
                     .anyRequest()
                     .authenticated())
+        // First of all, so that every refusal below has its caller in the log.
+        .addFilterBefore(new SessionFilter(identity), CsrfFilter.class)
         .csrf(
             csrf ->
                 csrf.csrfTokenRepository(tokenCookie())
                     // Not the ready-made csrf.spa(), which sends the cookie with every answer. An
                     // answer that is kept for others must not carry one visitor's token.
                     .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                    // Spring Security would take each request with a session for a new sign-in, and
+                    // delete this cookie with every answer.
+                    .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
                     .ignoringRequestMatchers("/api/v1/webhooks/**"))
         .exceptionHandling(
             refusals ->

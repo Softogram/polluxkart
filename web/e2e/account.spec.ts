@@ -1,7 +1,6 @@
 import { emailsTo, pageIn, newAddress } from './inbox'
 import { expect, test } from './shop'
-
-const PASSWORD = 'monsoon over Pune'
+import { becomeShopper, PASSWORD } from './shopper'
 
 test('a shopper creates an account with the link in our email', async ({ page, look }) => {
   const address = newAddress()
@@ -19,6 +18,8 @@ test('a shopper creates an account with the link in our email', async ({ page, l
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your account is ready')
   await look()
+  await page.goto('/account')
+  await expect(page.getByText(`You are signed in as ${address}.`)).toBeVisible()
 
   // The same form again, with an address that has an account now: only the email tells.
   await page.goto('/register')
@@ -28,6 +29,42 @@ test('a shopper creates an account with the link in our email', async ({ page, l
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Look into your inbox')
   const [second] = await emailsTo(address, 2)
   expect(second!.Subject).toBe('You already have a PolluxKart account')
+})
+
+test.describe('a shopper with an account', () => {
+  test.use({ expectedErrors: [/status of 401/] })
+
+  test('signs out and in again, and ends where they wanted to go', async ({ page, look }) => {
+    const title = page.getByRole('heading', { level: 1 })
+    const address = await becomeShopper(page)
+    await page.goto('/account')
+    await expect(page.getByText(address)).toBeVisible()
+    await look()
+
+    // To another page and back, so that the browser's history holds the account twice.
+    await page.goto('/about')
+    await page.goto('/account')
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await expect(page).toHaveURL('/')
+
+    // The next person at this computer presses the back button.
+    await page.goBack()
+    await expect(title).toHaveText('About PolluxKart')
+    await page.goBack()
+    await expect(title).toHaveText('Sign in')
+    await expect(page.getByText(address)).toHaveCount(0)
+
+    await page.getByLabel('Email address').fill(address)
+    await page.getByLabel('Password', { exact: true }).fill('monsoon over Mumbai')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('do not belong together')
+    await look()
+
+    await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL('/account')
+    await expect(page.getByText(address)).toBeVisible()
+  })
 })
 
 test.describe('a form with mistakes', () => {

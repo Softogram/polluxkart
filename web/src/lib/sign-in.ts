@@ -17,5 +17,7 @@ export function pageAfterSignIn(next: string | null | undefined): Route {
   const ours = 'https://ours.invalid'
   const address = URL.parse(next, ours)
   if (address?.origin !== ours) return home
-  return (address.pathname + address.search + address.hash) as Route
+  const page = address.pathname + address.search + address.hash
+  // It also shortens "/.//other.site", which is ours, to "//other.site", which is not.
+  return page.startsWith('//') ? home : (page as Route)
 }

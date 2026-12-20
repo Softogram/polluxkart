@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -36,7 +37,12 @@ class UnexpectedErrorFilter extends OncePerRequestFilter {
         throw e;
       }
       response.resetBuffer();
-      problems.write(request, response, CommonErrorCode.INTERNAL_ERROR, e);
+      // Who is signed in is the first thing that we ask the database.
+      var code =
+          e instanceof DataAccessResourceFailureException
+              ? CommonErrorCode.SERVICE_UNAVAILABLE
+              : CommonErrorCode.INTERNAL_ERROR;
+      problems.write(request, response, code, e);
     }
   }
 }

@@ -3,6 +3,7 @@ package com.polluxkart.identity.internal;
 import com.polluxkart.identity.api.UserRegistered;
 import com.polluxkart.identity.internal.persistence.Registrations;
 import com.polluxkart.identity.internal.persistence.Users;
+import com.polluxkart.identity.internal.persistence.Users.Account;
 import com.polluxkart.notification.api.AlreadyRegisteredEmail;
 import com.polluxkart.notification.api.ConfirmAddressEmail;
 import com.polluxkart.notification.api.NotificationApi;
@@ -92,17 +93,17 @@ public class NewAccounts {
     limiter.count(ASKED_PER_EMAIL, email.value().toLowerCase(Locale.ROOT));
     String passwordHash = passwords.hash(password);
 
-    Optional<UserId> owner = users.find(email);
+    Optional<Account> owner = users.findAccount(email);
     if (owner.isPresent()) {
       notification.send(
           "identity.already_registered/" + UUID.randomUUID(), email, new AlreadyRegisteredEmail());
       LOG.atInfo()
           .addKeyValue("event", "registration_of_a_known_address")
-          .addKeyValue("userId", owner.get().value())
+          .addKeyValue("userId", owner.get().id().value())
           .log("somebody registered with an address that has an account");
       return;
     }
-    LinkToken token = LinkToken.create();
+    Token token = Token.create();
     Instant validUntil = clock.instant().plus(LINK_WORKS);
     UUID id = registrations.add(email, passwordHash, token.hash(), validUntil);
     notification.send(
@@ -115,7 +116,7 @@ public class NewAccounts {
         .log("registration started");
   }
 
-  public void confirm(LinkToken link, Secret password) {
+  public UserId confirm(Token link, Secret password) {
     limiter.countConnection(PASSWORDS_PER_CONNECTION);
     limiter.count(PASSWORDS_PER_LINK, HexFormat.of().formatHex(link.hash()));
     var registration =
@@ -143,6 +144,7 @@ public class NewAccounts {
         .addKeyValue("registrationId", registration.id())
         .addKeyValue("userId", user.value())
         .log("account created");
+    return user;
   }
 
   private static ServiceException linkIsOver(String reason) {

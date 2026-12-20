@@ -524,11 +524,26 @@ Design: [../design/low-level/issue-101-email-outbox.md](../design/low-level/issu
 
 Design: [../design/low-level/issue-91-registration-email-verification.md](../design/low-level/issue-91-registration-email-verification.md).
 
+## How long somebody stays signed in (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E07-02 (#92).**
+
+- **30 days without a visit, and 180 days in any case.** Shoppers of the first version were signed out after one day and complained. Admins will have much shorter limits (E07-07).
+- **No box "Keep me signed in".** Everybody stays signed in. Whoever uses a computer that others use too has a button to sign out.
+- **An account is never locked.** Tries are only slowed down, as decided on 2026-12-19. A lock would let anybody shut a shopper out.
+- **No email about a sign-in on a new device at launch.** Most of these would be about the shopper's own new phone, and people stop reading such emails. The list of devices comes with E07-03.
+- **After signing in, back to the page that asked for it,** and only to pages of ours.
+- **Confirming a new address signs the shopper in too.** They have entered their password just then.
+- **Every failed sign-in gets the same sentence,** also for an address that was never confirmed. So nobody can find out who shops here. The sentence tells everybody to open the link in our email if the account is new.
+- **We keep neither the browser nor the internet address of a session.** E07-03 decides whether the list of devices needs them.
+
+Design: [../design/low-level/issue-92-sign-in-sessions.md](../design/low-level/issue-92-sign-in-sessions.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)
 
-**Status: Proposed.**
+**Status: Delegated choice, 2026-12-20, built as proposed in E07-02 (#92).**
 A random session token in an httpOnly, Secure, SameSite=Lax cookie; the server stores only its hash and reloads the user on every request, so a disabled user or removed role takes effect immediately.
 
 ## Frontend and API on one origin behind Caddy (2026-09-13)

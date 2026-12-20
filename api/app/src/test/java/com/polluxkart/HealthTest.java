@@ -85,6 +85,17 @@ class HealthTest {
     assertThat(internal("/actuator/health/readiness")).isEqualTo(UP);
   }
 
+  /** Who is asking is the first thing that we look up, before any controller could explain the failure. */
+  @Test
+  void whoIsSignedInLearnsThatTheShopIsDown() {
+    var browser = new Browser(storePort()).with("somebody");
+    assertThat(browser.get("/api/v1/me").code()).isEqualTo("unauthenticated");
+
+    door.shut();
+
+    assertThat(browser.get("/api/v1/me").code()).isEqualTo("service_unavailable");
+  }
+
   /** The request itself has a time limit, so a check that waits for ever fails here. */
   @Test
   void aSilentDatabaseIsReportedToo() throws Exception {
@@ -173,6 +184,10 @@ class HealthTest {
     CLOCK.advance(StoreHealth.KEEP_FOR);
   }
 
+  private static int storePort() {
+    return shop.getEnvironment().getRequiredProperty("local.server.port", Integer.class);
+  }
+
   private static int internalPort() {
     return shop.getEnvironment().getRequiredProperty("local.management.port", Integer.class);
   }
@@ -182,8 +197,7 @@ class HealthTest {
   }
 
   private static String store(String path) throws Exception {
-    return get(
-        shop.getEnvironment().getRequiredProperty("local.server.port", Integer.class), path);
+    return get(storePort(), path);
   }
 
   private static String get(int port, String path) throws Exception {

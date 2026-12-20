@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { PageFailed } from '@/components/states/PageFailed'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
+import { SignOutButton } from './SignOutButton'
 
 export const metadata: Metadata = {
   title: 'My account',
@@ -9,18 +10,20 @@ export const metadata: Metadata = {
 }
 
 export default async function AccountPage() {
-  let health
+  let account
   try {
-    health = await unwrap(serverApi.GET('/api/v1/health'))
+    account = await unwrap(serverApi.GET('/api/v1/me'))
   } catch (error) {
     return <PageFailed error={error} page="/account" />
   }
 
   return (
-    <main>
-      <h1>My account</h1>
-      <p>This page is not built yet.</p>
-      <p>The shop&apos;s API says: {health.status}</p>
+    <main className="mx-auto max-w-2xl space-y-6 px-4 py-12">
+      <h1 className="text-2xl font-bold">My account</h1>
+      <p>
+        You are signed in as <strong className="break-words">{account.email}</strong>.
+      </p>
+      <SignOutButton />
     </main>
   )
 }

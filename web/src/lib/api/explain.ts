@@ -13,6 +13,9 @@ const SENTENCES: Record<ErrorCode, string> = {
   csrf_invalid: 'This page was open for too long. Please load it again and repeat your last step.',
   forbidden: 'Your account is not allowed to do this.',
   internal_error: GENERAL,
+  // It must not tell whether the address has an account.
+  invalid_credentials:
+    'This email address and this password do not belong together. Please check both. If your account is new, open the link in our email first.',
   link_expired: 'This link no longer works. It is too old, or you have used it already.',
   malformed_body: GENERAL,
   method_not_allowed: GENERAL,

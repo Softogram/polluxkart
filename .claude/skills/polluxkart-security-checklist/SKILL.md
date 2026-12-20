@@ -43,26 +43,20 @@ Real examples of a second door to look for:
 
 When you add or change a guard, search every controller, export, download and Next.js server route that reads the same table, and add a test for each path.
 
-## Sessions: verify on every request (decided 2026-09-13)
+## Sessions: verify on every request (built in #92)
 
 - The session is 32 random bytes from `SecureRandom`, sent as `__Host-pk_session` with `Secure`, `HttpOnly`, `SameSite=Lax` and `Path=/`.
 - The `__Host-` prefix makes the browser refuse the cookie unless it is secure, has no domain and has path `/`, so a subdomain cannot overwrite it.
 - `user_sessions` stores only the SHA-256 hash; a fast hash is safe here because the token is random, unlike a password.
-- A new token is issued at login and after TOTP verification, and logout deletes the row.
-- Password change and password reset revoke every session of that user.
+- A new token is issued at login, and logout deletes the row. Planned: a new one after TOTP verification too (#97).
+- Planned: password change and password reset end every session of that user (#94, #95).
 
 ```java
 // Wrong (the first version): the role was frozen into a token at login and trusted for 24 hours
 String role = token.getClaim("role");
 
-// Right: look the session up and reload the user on every request
-Optional<AuthenticatedUser> resolve(String rawToken) {
-    var session = sessions.findActiveByHash(sha256(rawToken), clock.instant());  // checks expiry and revocation
-    if (session.isEmpty()) return Optional.empty();
-    return users.findById(session.get().userId())
-            .filter(User::isActive)                                                // a disabled user fails the next request
-            .map(u -> new AuthenticatedUser(u.id(), u.role(), session.get().totpVerified()));  // role read now
-}
+// Right: SessionFilter asks on every request, and one query reads session, role and status
+SignedInUser user = identity.whoIs(new SessionToken(cookie.getValue()));  // null: nobody, or no longer
 ```
 
 Never cache the user between requests; one indexed query per request is cheap, and a cache brings stale roles back.

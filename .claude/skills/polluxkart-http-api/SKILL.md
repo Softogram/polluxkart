@@ -7,7 +7,7 @@ description: Use when adding or changing a REST endpoint, controller, request or
 
 Source of truth this skill summarizes: `docs/platform/architecture.md` (API section), `docs/platform/security.md` and `docs/platform/decisions.md`.
 If this skill and those documents disagree, the documents win - update this skill to match, do not guess.
-Built so far, in `api/app` (2026-12-19): filters 1 to 4 and 6 below, the access rules, the error format and the health checks. Sessions (E07) and the files named under `web/` are planned.
+Built so far, in `api/app` (2026-12-20): the filters below, the access rules, the error format, the health checks and sessions (#92).
 Where controllers sit inside a service is in `polluxkart-architecture`; the error code catalogue is in `polluxkart-error-handling`; the security review list is in `polluxkart-security-checklist`.
 
 ## Words used here
@@ -61,7 +61,7 @@ The Next.js server calls `http://api:8080` directly inside the Docker network an
 | 2 | Security headers | Even an early 413 or 429 leaves with `nosniff`, `no-store` and a locked-down policy |
 | 3 | Body size cap | An oversized body is refused before anything reads it |
 | 4 | Rate limit (Bucket4j, keyed by client IP) | A flood is refused before it costs a database lookup |
-| 5 | Session authentication | Hashes the cookie, loads the session and the user, sets `CurrentUser` |
+| 5 | `SessionFilter` | Asks identity who the cookie belongs to. Also names them in the log, as `caller` |
 | 6 | CSRF | Checks the token on every state-changing request before any controller runs |
 
 - Filters 1 to 4 are plain servlet filters, registered with an order that runs before Spring Security's filter chain.
@@ -91,26 +91,20 @@ The admin rule comes first and everything not listed as public requires a signed
 - Counting happens in memory, which is correct for the single API instance at launch. A second instance needs a shared store first; that is recorded as a trigger, not built now.
 - The website's server must pass on the visitor's address in `X-Forwarded-For` when it asks on behalf of one visitor. When it asks for itself, it is not limited.
 
-## Sessions: opaque cookie, hash stored (decided 2026-09-13)
+## Sessions: opaque cookie, hash stored (built in #92)
 
-- On login the server creates 32 random bytes with `SecureRandom` and sends them, base64url-encoded, in the `__Host-pk_session` cookie (planned name).
+- **A controller that needs to know who is asking** takes `@AuthenticationPrincipal UserId user`. It never takes an id of the caller from the request.
+- On login the server creates 32 random bytes with `SecureRandom` and sends them, base64url-encoded, in the `__Host-pk_session` cookie.
 - The cookie is `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/`, with no `Domain`.
   The `__Host-` prefix makes the browser refuse the cookie unless those settings hold, so no subdomain can set or overwrite it.
-- The database stores only the SHA-256 hash of the token in `identity.user_sessions`, with the user id, expiry and revocation time.
+- The database stores only the SHA-256 hash of the token in `identity.user_sessions`, with the user id, when it began and when it was last used.
   A leaked database or backup therefore contains no usable cookies.
   A fast hash is enough because the token is 256 random bits and cannot be guessed; passwords need slow hashing, tokens do not.
 - Every request hashes the cookie, loads the active session and reloads the user; a disabled user or a changed role takes effect on the very next request.
-- A new token is issued on login and on privilege change (TOTP step passed, password changed), and the old one is revoked.
-- Logout revokes the session and clears the cookie; "log out everywhere" and password reset revoke every session of that user.
+- `SessionCookies.signIn` and `signOut` are the only code that sets or clears the cookie. `signIn` always makes a new token and ends the session that the browser had. Also use it on privilege change (TOTP step passed, password changed).
+- A session ends after 30 days without a visit and after 180 days in any case. The numbers are in `Sessions`.
+- Planned: "log out everywhere" (#93) and password reset (#94) end every session of that user.
 - Not a JWT in `localStorage` (decided 2026-09-13): any script on the page can read `localStorage`, and a JWT cannot be revoked before it expires.
-
-```java
-ResponseCookie cookie = ResponseCookie.from("__Host-pk_session", token)
-        .httpOnly(true).secure(true).sameSite("Lax").path("/")
-        .maxAge(sessionProperties.maxAge())
-        .build();
-response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-```
 
 ## CSRF on top of SameSite=Lax (decided 2026-09-13)
 
@@ -119,6 +113,7 @@ response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
 - A refusal with `csrf_invalid` brings a new cookie, so the frontend can try once more.
 - `SameSite=Lax` alone is not enough: browsers treat `media.polluxkart.com` and `staging.polluxkart.com` as the same site, so a flaw on any subdomain could still send the cookie.
 - Use the cookie token repository with the plain (non-XOR) request handler, as Spring Security's single-page-app guide shows.
+- Keep `NullAuthenticatedSessionStrategy` there. Without it, Spring Security deletes this cookie with every answer to somebody who is signed in.
 - Do not switch to the ready-made `csrf.spa()`: it sets the cookie on every answer, and an answer kept by a cache would hand one visitor's token to others.
 - Login and registration are CSRF-protected too, so another site cannot sign a customer into an attacker's account.
 - Only `/api/v1/webhooks/**` is exempt: webhooks carry no cookie and prove who sent them with an HMAC signature (a keyed hash of the raw body), covered in `polluxkart-third-party-integration`.

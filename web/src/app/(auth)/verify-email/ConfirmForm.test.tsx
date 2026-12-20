@@ -32,7 +32,8 @@ it('finishes the account with the link and the password', async () => {
 
   const title = await screen.findByRole('heading', { name: 'Your account is ready' })
   expect(document.activeElement).toBe(title)
-  expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/login')
+  expect(screen.getByText(/You are signed in/)).toBeDefined()
+  expect(screen.getByRole('link', { name: 'Go to the shop' }).getAttribute('href')).toBe('/')
   expect(api.sent).toEqual([{ token: 'secret-of-the-link', password: 'monsoon over Pune' }])
 })
 

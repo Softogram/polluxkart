@@ -6,6 +6,7 @@ import java.util.Locale;
 
 /** None of these may tell a stranger whether an address has an account. */
 enum IdentityErrorCode implements ErrorCode {
+  INVALID_CREDENTIALS(ErrorCategory.UNAUTHENTICATED, "The email address or the password is wrong"),
   PASSWORD_TOO_COMMON(ErrorCategory.INVALID_ARGUMENT, "This password is easy to guess"),
   WRONG_PASSWORD(ErrorCategory.INVALID_ARGUMENT, "The password is wrong"),
   LINK_EXPIRED(ErrorCategory.FAILED_PRECONDITION, "The link is too old, was used before or is wrong");

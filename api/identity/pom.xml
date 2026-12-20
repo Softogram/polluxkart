@@ -48,6 +48,16 @@
       <artifactId>spring-security-crypto</artifactId>
     </dependency>
     <dependency>
+      <!-- Hands the signed-in user to a controller. -->
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
       <!-- Spring Security needs it to hash passwords with Argon2id. -->
       <groupId>org.bouncycastle</groupId>
       <artifactId>bcprov-jdk18on</artifactId>

@@ -196,6 +196,7 @@ The address to return to after signing in comes from the link, so anybody can wr
 ## Forms
 
 - `useForm(names, send)` from `web/src/components/ui/useForm.ts` checks a form, sends it, and puts every mistake at its field. `RegisterForm.tsx` is the example to follow.
+- After somebody signs in or out, go on with `openAnew(page)` from `web/src/lib/open-anew.ts` and never with the router. It loads the page from the beginning, so nothing stays that was made for the visitor before.
   The rules stand in the HTML of the fields (`required`, `type="email"`, `minLength`, `pattern`), and the API validates everything again.
 - The names of the fields are those of the API, also dotted paths (`address.pincode`). `send` hands the values to `browserApi` as they are, so a renamed API field breaks the build instead of the form.
 - Show `mistakes.fields.<name>` at the field and `mistakes.form` in a `FormAlert` above the form. Nothing is dropped.

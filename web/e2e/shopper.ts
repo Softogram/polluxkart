@@ -1,0 +1,25 @@
+import { expect, type Page } from '@playwright/test'
+import { emailsTo, newAddress, pageIn } from './inbox'
+
+export const PASSWORD = 'monsoon over Pune'
+
+/**
+ * Creates an account and signs this browser in to it, without the pages. For tests that are about
+ * something else, and only need somebody who is signed in. Returns the email address.
+ */
+export async function becomeShopper(page: Page): Promise<string> {
+  const email = newAddress()
+  await page.request.get('/api/v1/csrf')
+  const cookies = await page.context().cookies()
+  const token = cookies.find(({ name }) => name === '__Host-XSRF-TOKEN')!.value
+  const send = async (address: string, data: object) => {
+    const answer = await page.request.post(address, { data, headers: { 'X-XSRF-TOKEN': token } })
+    expect(answer.status(), address).toBe(204)
+  }
+
+  await send('/api/v1/auth/register', { email, password: PASSWORD })
+  const [message] = await emailsTo(email)
+  const secret = pageIn(message!).split('#')[1]
+  await send('/api/v1/auth/verify-email', { token: secret, password: PASSWORD })
+  return email
+}

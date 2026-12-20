@@ -56,6 +56,8 @@ class RequestRulesTest {
           "GET /api/v1/csrf",
           "POST /api/v1/auth/register",
           "POST /api/v1/auth/verify-email",
+          "POST /api/v1/auth/login",
+          "POST /api/v1/auth/logout",
           "POST /api/v1/webhooks/test");
 
   @LocalServerPort private int port;

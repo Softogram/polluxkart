@@ -1,7 +1,7 @@
 # web: the shop, the account pages and admin
 
 One Next.js app. Next.js is a framework on top of React that builds pages on the server, so shoppers, search engines and link previews get finished pages.
-So far it holds the two pages for a new account (#91), and one empty page for every other group of addresses.
+So far it holds the pages for a new account (#91), for signing in and for signing out (#92), and one empty page for every other group of addresses.
 
 ## Run it
 
