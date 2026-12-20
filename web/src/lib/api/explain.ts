@@ -31,12 +31,14 @@ const SENTENCES: Record<ErrorCode, string> = {
   unreadable_answer: GENERAL,
   unsupported_media_type: GENERAL,
   validation_failed: 'Please check what you entered.',
+  wrong_current_password: 'This is not your current password. Please try again.',
   wrong_password: 'This is not the password that you chose. Please try again.',
 }
 
 /** Errors that are about one field, although the API checks it only after all the others. */
 const FIELD_OF: Partial<Record<ErrorCode, string>> = {
   password_too_common: 'password',
+  wrong_current_password: 'currentPassword',
   wrong_password: 'password',
 }
 

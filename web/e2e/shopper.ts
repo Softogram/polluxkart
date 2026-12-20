@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Browser, type Page } from '@playwright/test'
 import { emailsTo, newAddress, pageIn } from './inbox'
 
 export const PASSWORD = 'monsoon over Pune'
@@ -22,4 +22,15 @@ export async function becomeShopper(page: Page): Promise<string> {
   const secret = pageIn(message!).split('#')[1]
   await send('/api/v1/auth/verify-email', { token: secret, password: PASSWORD })
   return email
+}
+
+/** Signs in on another device, which ends on the page "My account". Close it at the end of the test. */
+export async function signInElsewhere(browser: Browser, email: string): Promise<Page> {
+  const device = await browser.newPage()
+  await device.goto('/login?next=/account')
+  await device.getByLabel('Email address').fill(email)
+  await device.getByLabel('Password', { exact: true }).fill(PASSWORD)
+  await device.keyboard.press('Enter')
+  await expect(device.getByText(email)).toBeVisible()
+  return device
 }

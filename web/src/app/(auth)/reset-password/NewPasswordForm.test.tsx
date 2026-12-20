@@ -61,10 +61,10 @@ it('leads on when the link no longer works', async () => {
 it('asks for a password as long as the API wants it', () => {
   const description = JSON.parse(readFileSync('../api/openapi/openapi.json', 'utf8')) as {
     components: {
-      schemas: { PasswordResetNewPassword: { properties: { password: { minLength: number } } } }
+      schemas: { PasswordReset: { properties: { password: { minLength: number } } } }
     }
   }
-  const { minLength } = description.components.schemas.PasswordResetNewPassword.properties.password
+  const { minLength } = description.components.schemas.PasswordReset.properties.password
 
   render(<NewPasswordForm />)
 

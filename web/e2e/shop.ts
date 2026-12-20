@@ -16,10 +16,11 @@ export const test = base.extend<{ look: () => Promise<void>; expectedErrors: Reg
       const errors = errorsOf(page)
       const look = async () => expect(await problemsOf(page)).toEqual([])
       await run(look)
-      await look()
+      // First, because an error here is often the reason for what is wrong with the page.
       expect(errors.filter((error) => !expectedErrors.some((known) => known.test(error)))).toEqual(
         [],
       )
+      await look()
     },
     { auto: true },
   ],

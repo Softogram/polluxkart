@@ -563,6 +563,17 @@ Design: [../design/low-level/issue-93-sessions-list-sign-out-all.md](../design/l
 
 Design: [../design/low-level/issue-94-password-reset.md](../design/low-level/issue-94-password-reset.md).
 
+## What happens when somebody changes their password (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E07-05 (#95).**
+
+- **All other devices are signed out, and this one stays signed in.** Somebody who changes their password often does it to lock somebody else out.
+- **The owner gets the same email as after a reset.**
+- **At most 10 tries in 15 minutes for one account,** so that nobody finds out the password at a computer that was left open.
+- **Somebody who signs in with Google only gets a password with the link by email,** and not in this form. The link shows that they read the emails of that address, and the form could only ask whoever sits at the computer.
+
+Design: [../design/low-level/issue-95-password-change.md](../design/low-level/issue-95-password-change.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

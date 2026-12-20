@@ -3,11 +3,12 @@ import { PageFailed } from '@/components/states/PageFailed'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { readableMoment } from '@/lib/dates'
+import { ChangePasswordForm } from './ChangePasswordForm'
 import { DeviceList } from './DeviceList'
 
 export const metadata: Metadata = {
   title: 'Security',
-  description: 'See where you are signed in to PolluxKart, and sign out from there.',
+  description: 'See where you are signed in to PolluxKart, and change your password.',
 }
 
 export default async function SecurityPage() {
@@ -30,6 +31,7 @@ export default async function SecurityPage() {
           lastUsed: readableMoment(lastUsedAt),
         }))}
       />
+      <ChangePasswordForm />
     </main>
   )
 }
