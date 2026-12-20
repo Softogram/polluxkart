@@ -32,13 +32,14 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** What shoppers find in the list of a category or of a brand. */
+/** What shoppers find in the list of a category, of a brand or of the whole shop. */
 @IntegrationTest
 class ProductListsTest {
 
   private static final JsonMapper JSON = new JsonMapper();
   private static final String PHONES = "/api/v1/categories/phones/products";
   private static final String SAMSUNG = "/api/v1/brands/samsung/products";
+  private static final String EVERYTHING = "/api/v1/products";
 
   @LocalServerPort private int port;
   @Autowired private People people;
@@ -399,6 +400,42 @@ class ProductListsTest {
     assertThat(names(read("/api/v1/categories/headphones/products"))).containsExactly("Buds");
   }
 
+  /** For the front page, which shows the newest of them. */
+  @Test
+  void theWholeShopIsAListToo() {
+    String audio = shelf.category("Audio");
+    shelf.publishedProduct("Buds", shelf.categoryInside(audio, "Earbuds"), samsung);
+    shelf.product(phone("Draft", onePlus, "IN"));
+    String old = shelf.publishedProduct("Old speaker", audio, onePlus);
+    done(admin.post(shelf.change(old, "/archive"), Map.of()));
+
+    JsonNode list = read(EVERYTHING);
+
+    assertThat(names(list))
+        .containsExactly("Buds", "Nord CE", "Nord 5", "Galaxy A17", "Galaxy A56");
+    assertThat(list.required("totalItems").asInt()).isEqualTo(5);
+    assertThat(list.required("filters").required("categories").toString())
+        .isEqualTo(
+            """
+            [{"slug":"earbuds","name":"Earbuds","products":1},\
+            {"slug":"phones","name":"Phones","products":4}]""");
+    assertThat(list.required("filters").required("specs")).isEmpty();
+    assertThat(names(read(EVERYTHING + "?size=2&page=2"))).containsExactly("Nord 5", "Galaxy A17");
+    assertThat(names(read(EVERYTHING + "?brand=samsung&country=IN&sort=price_desc")))
+        .containsExactly("Galaxy A56", "Buds");
+  }
+
+  /** Unlike a category, the shop itself always exists. */
+  @Test
+  void aShopWithNothingOnSaleIsAnEmptyList() {
+    Shelf.empty(database);
+
+    JsonNode list = read(EVERYTHING);
+
+    assertThat(names(list)).isEmpty();
+    assertThat(list.required("totalItems").asInt()).isZero();
+  }
+
   @Test
   void aListThatNobodyCanFillIsNotFound() {
     shelf.category("Cables");
@@ -555,7 +592,8 @@ class ProductListsTest {
         List.of(
             PHONES + "?size=100",
             PHONES + "?size=100&spec=colour:Blue&brand=samsung&brand=oneplus&sort=price_asc",
-            SAMSUNG + "?size=100&country=VN")) {
+            SAMSUNG + "?size=100&country=VN",
+            EVERYTHING + "?size=100")) {
       Shelf.empty(database);
       aShopWithFourPhones();
       var found = new ArrayList<JsonNode>();

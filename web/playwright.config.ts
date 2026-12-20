@@ -13,8 +13,9 @@ export default defineConfig({
     baseURL: process.env.POLLUXKART_SHOP ?? 'https://localhost:8443',
     // The shop on your own computer signs its certificate itself.
     ignoreHTTPSErrors: true,
-    // Every step of a test that failed, with pictures. The output says how to open it.
-    trace: 'retain-on-failure',
+    // Every step of a test that failed, with the page as it was. The output says how to open it.
+    // Without the film strip: it makes WebKit slower with every test, up to 30 times after forty of them.
+    trace: { mode: 'retain-on-failure', screenshots: false },
   },
   projects: [
     { name: 'phone', use: devices['Galaxy S24'], testIgnore: 'speed.spec.ts' },

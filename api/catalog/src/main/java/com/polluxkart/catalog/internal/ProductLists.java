@@ -69,6 +69,15 @@ public class ProductLists {
   public record Searched(@Nullable String correctedTo, Found found) {}
 
   /**
+   * Products of different categories have no specification in common, so none is offered.
+   *
+   * @param page counts from 1
+   */
+  public Found ofTheWholeShop(Filters filters, @Nullable ListOrder order, int page, int size) {
+    return find(Scope.ofTheWholeShop(), List.of(), filters, order, page, size);
+  }
+
+  /**
    * Also the products of the categories inside it. They have specifications of their own, so only those of
    * the category itself are offered.
    *

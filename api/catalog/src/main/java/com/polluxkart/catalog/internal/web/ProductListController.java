@@ -36,6 +36,13 @@ class ProductListController {
     request.registerCustomEditor(List.class, new CustomCollectionEditor(List.class));
   }
 
+  /** Everything on sale. The front page shows the newest. */
+  @GetMapping("/api/v1/products")
+  View readProducts(@Valid ListRequest list) {
+    return View.of(
+        lists.ofTheWholeShop(list.filters(), list.sort(), list.page(), list.size()), list);
+  }
+
   @GetMapping("/api/v1/categories/{slug}/products")
   View readProductsOfCategory(@PathVariable String slug, @Valid ListRequest list) {
     return View.of(

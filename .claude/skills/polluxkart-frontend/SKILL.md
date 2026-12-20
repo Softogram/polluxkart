@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), and the header and footer (#118). Everything else under `web/` is planned.
+Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), and the front page (#111). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -217,12 +217,12 @@ The address to return to after signing in comes from the link, so anybody can wr
   After a `price_changed` response, show the new quote and create a new key when the shopper confirms.
   Details are in polluxkart-commerce.
 
-**A list of products** uses `ProductGrid` (cards side by side), `Pages` (previous and next) and the types of the lists of #109. `web/src/app/(shop)/(store)/search/` is the example to follow: the filters are a form that leads to the same page, so it works without JavaScript.
+**A list of products** uses `ProductGrid` (cards side by side), `Pages` (previous and next) and the types of the lists of #109. Give it `heading="h3"` below a heading of its own, and `first` when the products are what a page begins with. `web/src/app/(shop)/(store)/search/` is the example to follow: the filters are a form that leads to the same page, so it works without JavaScript.
 
 **The header and the footer** stand around every page in `(shop)/` (#118), so a page never brings its own. Only `app/not-found.tsx` does, for addresses without a page. A page in `(shop)/` that calls `notFound()` gets `app/(shop)/not-found.tsx`, inside the frame.
 
 - What the header must know about the visitor, the browser asks after the page has arrived, as `useVisitor()` does. Call `askWhoIsHere()` after something that changes who is signed in, when the page stays.
-- `categoriesIfAny()` is for a menu, which may be missing. `shownCategories()` is for a page that needs them, and throws.
+- `categoriesIfAny()` is for a menu, which may be missing. `shownCategories()` is for a page that needs them, and throws. All parts of a page share one answer.
 - `SidePanel` is a button with a panel at the side. It works without JavaScript, because the buttons say `command` and `commandfor`.
 - A link joins the footer together with its page, never before.
 - In a browser test, say where a link stands, such as `page.getByRole('main').getByRole('link', ...)`. The header and the footer have links with the same names.

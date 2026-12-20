@@ -830,6 +830,19 @@ Design: [../design/low-level/issue-110-product-search.md](../design/low-level/is
 
 Design: [../design/low-level/issue-118-header-footer.md](../design/low-level/issue-118-header-footer.md).
 
+## Front page (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E09-07 (#111).**
+
+- **In this order: what the shop is, the categories, the 12 newest products, and what people can count on.** The search stands above, in the header.
+- **Nobody chooses the products by hand.** The newest need no work, and cannot be out of date. Also possible: an admin picks some.
+- **No large banner.** Somebody would have to make new ones, and it would slow the page down.
+- **Three promises, each true for every product:** a GST invoice with every order, prices with all taxes and never above the MRP, and the country of origin. Returns, cash on delivery and the time of delivery are not decided yet, so the page is silent about them.
+- **No number about the shop,** such as its customers or its years. The owner has given none.
+- **With nothing on sale, the page says that the first products are coming.** It never shows made-up ones.
+
+Design: [../design/low-level/issue-111-home-page.md](../design/low-level/issue-111-home-page.md).
+
 ## When an email bounces or is called spam (2026-12-20)
 
 **Status: Delegated choice, 2026-12-20, while building E08-02 (#102).**
