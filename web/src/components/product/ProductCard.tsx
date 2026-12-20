@@ -1,13 +1,20 @@
+import Link from 'next/link'
 import { Badge } from '@/components/ui/Badge'
 import type { components } from '@/lib/api/schema'
 import { countryName } from '@/lib/country'
 import { formatPaise } from '@/lib/format'
+import { pageOfProduct } from '@/lib/product-page'
 import { ProductPicture } from './ProductPicture'
 
 type Card = components['schemas']['ProductListCard']
 
 interface GridProps {
   products: Card[]
+  /**
+   * What somebody has chosen in the list, such as "colour:Blue". The price on a card is that of the blue one, so
+   * the card leads to the blue one too.
+   */
+  choices?: string[]
   /** Of the names: h2, or h3 when the products have a heading of their own. */
   heading?: 'h2' | 'h3'
   /** These products are the first thing to look at, so the browser gets the first picture at once. */
@@ -17,27 +24,38 @@ interface GridProps {
 }
 
 /** Products side by side: two on a phone, three or four on a laptop. */
-export function ProductGrid({ products, heading, first = false, isNarrow = false }: GridProps) {
+export function ProductGrid({
+  products,
+  choices,
+  heading,
+  first = false,
+  isNarrow = false,
+}: GridProps) {
   return (
     <ul className={`grid grid-cols-2 gap-4 sm:grid-cols-3 ${isNarrow ? '' : 'lg:grid-cols-4'}`}>
       {products.map((product, place) => (
         <li key={product.slug}>
-          <ProductCard product={product} heading={heading} first={first && place === 0} />
+          <ProductCard
+            product={product}
+            choices={choices}
+            heading={heading}
+            first={first && place === 0}
+          />
         </li>
       ))}
     </ul>
   )
 }
 
-interface CardProps extends Pick<GridProps, 'heading' | 'first'> {
+interface CardProps extends Pick<GridProps, 'choices' | 'heading' | 'first'> {
   product: Card
 }
 
 /** One product in a list. Every number comes from the API. */
-export function ProductCard({ product, heading: Name = 'h2', first }: CardProps) {
-  const { name, brand, picture, countryOfOrigin } = product
+export function ProductCard({ product, choices, heading: Name = 'h2', first }: CardProps) {
+  const { slug, name, brand, picture, countryOfOrigin } = product
   return (
-    <article className="flex h-full flex-col gap-3 rounded-lg border border-border bg-card p-3 sm:p-4">
+    <article className="relative flex h-full flex-col gap-3 rounded-lg border border-border bg-card p-3 hover-lift sm:p-4">
       <ProductPicture
         files={picture.files}
         alt={picture.alt}
@@ -47,7 +65,16 @@ export function ProductCard({ product, heading: Name = 'h2', first }: CardProps)
       />
       <div className="space-y-1">
         <p className="text-xs tracking-wide text-muted-foreground uppercase">{brand}</p>
-        <Name className="line-clamp-2 font-body text-sm font-medium break-words">{name}</Name>
+        <Name className="line-clamp-2 font-body text-sm font-medium break-words">
+          {/* The whole card can be pressed, and a screen reader says only the name. */}
+          <Link
+            href={pageOfProduct(slug, choices)}
+            prefetch={false}
+            className="after:absolute after:inset-0"
+          >
+            {name}
+          </Link>
+        </Name>
         <Price product={product} />
         <p className="text-xs text-muted-foreground">Origin: {countryName(countryOfOrigin)}</p>
       </div>

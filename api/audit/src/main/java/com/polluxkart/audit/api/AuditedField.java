@@ -28,6 +28,8 @@ public enum AuditedField {
   WARRANTY_MONTHS,
   COUNTRY_OF_ORIGIN,
   MAKER,
+  /** How many are in one box. */
+  PIECES,
   PICTURES,
   SPEC_VALUES,
   SKU_CODE,

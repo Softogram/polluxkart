@@ -23,6 +23,7 @@ const FIELDS = [
   'gstRateBps',
   'countryOfOrigin',
   'maker',
+  'pieces',
 ] as const
 
 interface Props {
@@ -43,6 +44,7 @@ export function ProductForm({ product, categories, brands, countries }: Props) {
       ...values,
       warrantyMonths: values.warrantyMonths ? Number(values.warrantyMonths) : null,
       gstRateBps: bpsOf(values.gstRateBps),
+      pieces: Number(values.pieces),
     }
     let id = product?.id
     if (product) {
@@ -212,6 +214,22 @@ export function ProductForm({ product, categories, brands, countries }: Props) {
         >
           {(field) => (
             <Textarea {...field} name="maker" rows={2} defaultValue={product?.maker ?? ''} />
+          )}
+        </Field>
+        <Field
+          label="Pieces in the box"
+          hint="How many of it a shopper gets, such as 2 for a pair of cables."
+          error={wrong.pieces}
+        >
+          {(field) => (
+            <Input
+              {...field}
+              name="pieces"
+              required
+              inputMode="numeric"
+              pattern="[0-9]{1,4}"
+              defaultValue={product?.pieces ?? 1}
+            />
           )}
         </Field>
       </fieldset>

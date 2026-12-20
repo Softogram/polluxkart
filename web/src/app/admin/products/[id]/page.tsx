@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Description } from '@/components/product/Description'
+import { Facts } from '@/components/product/Facts'
 import { ProductPicture } from '@/components/product/ProductPicture'
 import { PageFailed } from '@/components/states/PageFailed'
 import { Badge } from '@/components/ui/Badge'
@@ -10,7 +11,16 @@ import { TextLink } from '@/components/ui/TextLink'
 import { percentOf, type SpecField } from '@/lib/category'
 import { countryName } from '@/lib/country'
 import { formatPaise } from '@/lib/format'
-import { choicesOf, inMonths, NEEDS, STATUS, textOf, type Product, type Sku } from '@/lib/product'
+import {
+  choicesOf,
+  inMonths,
+  inPieces,
+  NEEDS,
+  STATUS,
+  textOf,
+  type Product,
+  type Sku,
+} from '@/lib/product'
 import { AdminFrame } from '../../AdminFrame'
 import { DeleteProduct, SaleButton } from '../ProductActions'
 import { readCategoriesAndBrands, readProduct } from '../read'
@@ -65,6 +75,7 @@ export default async function ProductPage({ params }: PageProps<'/admin/products
             ['Category', category.name],
             ['Model number', product.modelNumber],
             ['Warranty', product.warrantyMonths && inMonths(product.warrantyMonths)],
+            ['In the box', inPieces(product.pieces)],
             ['HSN code', product.hsnCode],
             ['GST rate', product.gstRateBps != null && `${percentOf(product.gstRateBps)}%`],
             [
@@ -72,7 +83,17 @@ export default async function ProductPage({ params }: PageProps<'/admin/products
               product.countryOfOrigin && countryName(product.countryOfOrigin),
             ],
             ['Manufacturer or importer', product.maker],
-            ['Web address', `/p/${product.slug}`],
+            [
+              'Web address',
+              // For everybody else it is not there before that.
+              product.status === 'PUBLISHED' ? (
+                <TextLink key="page" href={`/p/${product.slug}`}>
+                  {`/p/${product.slug}`}
+                </TextLink>
+              ) : (
+                `/p/${product.slug}`
+              ),
+            ],
           ]}
         />
         {product.description && <Description text={product.description} />}
@@ -183,21 +204,5 @@ function Specifications({ product, facts }: { product: Product; facts: SpecField
         </TextLink>
       </p>
     </>
-  )
-}
-
-/** What is not known is left out. */
-function Facts({ facts }: { facts: [string, string | number | false | null | undefined][] }) {
-  const known = facts.filter(([, value]) => value)
-  if (known.length === 0) return <p className="text-sm text-muted-foreground">None known yet.</p>
-  return (
-    <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
-      {known.map(([name, value]) => (
-        <div key={name} className="sm:contents">
-          <dt className="text-muted-foreground">{name}</dt>
-          <dd className="break-words sm:col-span-2">{value}</dd>
-        </div>
-      ))}
-    </dl>
   )
 }

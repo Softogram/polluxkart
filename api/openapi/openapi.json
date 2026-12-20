@@ -688,6 +688,12 @@
             "minLength" : 0,
             "type" : "string"
           },
+          "pieces" : {
+            "format" : "int32",
+            "maximum" : 1000,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          },
           "warrantyMonths" : {
             "format" : "int32",
             "maximum" : 240,
@@ -966,6 +972,10 @@
             },
             "type" : "array"
           },
+          "pieces" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "skus" : {
             "items" : {
               "$ref" : "#/components/schemas/ProductAdminSkuView"
@@ -997,7 +1007,19 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "brand", "category", "id", "missing", "name", "pictures", "skus", "slug", "specifications", "status", "version", "wasShown" ],
+        "required" : [ "brand", "category", "id", "missing", "name", "pictures", "pieces", "skus", "slug", "specifications", "status", "version", "wasShown" ],
+        "type" : "object"
+      },
+      "ProductLink" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "slug" ],
         "type" : "object"
       },
       "ProductListCard" : {
@@ -1199,6 +1221,46 @@
         "required" : [ "filters", "items", "page", "size", "totalItems", "totalPages" ],
         "type" : "object"
       },
+      "ProductOption" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "values" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "key", "label", "values" ],
+        "type" : "object"
+      },
+      "ProductSpecification" : {
+        "properties" : {
+          "group" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "TEXT", "NUMBER", "YES_NO", "CHOICE" ],
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          },
+          "value" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "group", "kind", "label" ],
+        "type" : "object"
+      },
       "ProductSummary" : {
         "properties" : {
           "brand" : {
@@ -1228,6 +1290,116 @@
           }
         },
         "required" : [ "brand", "category", "id", "name", "status", "versions" ],
+        "type" : "object"
+      },
+      "ProductVersion" : {
+        "properties" : {
+          "discountPercent" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mrpPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "options" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "pricePaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "discountPercent", "mrpPaise", "options", "pricePaise" ],
+        "type" : "object"
+      },
+      "ProductVersionPicture" : {
+        "properties" : {
+          "alt" : {
+            "type" : "string"
+          },
+          "files" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PictureFile"
+            },
+            "type" : "array"
+          },
+          "key" : {
+            "type" : [ "string", "null" ]
+          },
+          "value" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "alt", "files" ],
+        "type" : "object"
+      },
+      "ProductView" : {
+        "properties" : {
+          "brand" : {
+            "$ref" : "#/components/schemas/ProductLink"
+          },
+          "categories" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProductLink"
+            },
+            "type" : "array"
+          },
+          "countryOfOrigin" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "maker" : {
+            "type" : "string"
+          },
+          "modelNumber" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "options" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProductOption"
+            },
+            "type" : "array"
+          },
+          "pictures" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProductVersionPicture"
+            },
+            "type" : "array"
+          },
+          "pieces" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "specifications" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProductSpecification"
+            },
+            "type" : "array"
+          },
+          "versions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProductVersion"
+            },
+            "type" : "array"
+          },
+          "warrantyMonths" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "brand", "categories", "countryOfOrigin", "maker", "name", "options", "pictures", "pieces", "slug", "specifications", "versions" ],
         "type" : "object"
       },
       "RegistrationConfirmation" : {
@@ -3628,6 +3800,42 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ProductListView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "catalog" ]
+      }
+    },
+    "/api/v1/products/{slug}" : {
+      "get" : {
+        "operationId" : "readProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductView"
                 }
               }
             },

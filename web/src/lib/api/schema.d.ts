@@ -708,6 +708,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/search": {
         parameters: {
             query?: never;
@@ -950,6 +966,8 @@ export interface components {
             modelNumber?: string | null;
             name: string;
             /** Format: int32 */
+            pieces?: number | null;
+            /** Format: int32 */
             warrantyMonths?: number | null;
         };
         ProductAdminListView: {
@@ -1045,6 +1063,8 @@ export interface components {
             modelNumber?: string | null;
             name: string;
             pictures: components["schemas"]["ProductAdminPictureView"][];
+            /** Format: int32 */
+            pieces: number;
             skus: components["schemas"]["ProductAdminSkuView"][];
             slug: string;
             specifications: components["schemas"]["ProductAdminSpecView"][];
@@ -1055,6 +1075,10 @@ export interface components {
             /** Format: int32 */
             warrantyMonths?: number | null;
             wasShown: boolean;
+        };
+        ProductLink: {
+            name: string;
+            slug: string;
         };
         ProductListCard: {
             brand: string;
@@ -1122,6 +1146,19 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
+        ProductOption: {
+            key: string;
+            label: string;
+            values: string[];
+        };
+        ProductSpecification: {
+            group: string;
+            /** @enum {string} */
+            kind: "TEXT" | "NUMBER" | "YES_NO" | "CHOICE";
+            label: string;
+            unit?: string | null;
+            value?: string | null;
+        };
         ProductSummary: {
             brand: string;
             category: string;
@@ -1134,6 +1171,41 @@ export interface components {
             status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
             /** Format: int32 */
             versions: number;
+        };
+        ProductVersion: {
+            /** Format: int32 */
+            discountPercent: number;
+            /** Format: int64 */
+            mrpPaise: number;
+            options: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            pricePaise: number;
+        };
+        ProductVersionPicture: {
+            alt: string;
+            files: components["schemas"]["PictureFile"][];
+            key?: string | null;
+            value?: string | null;
+        };
+        ProductView: {
+            brand: components["schemas"]["ProductLink"];
+            categories: components["schemas"]["ProductLink"][];
+            countryOfOrigin: string;
+            description?: string | null;
+            maker: string;
+            modelNumber?: string | null;
+            name: string;
+            options: components["schemas"]["ProductOption"][];
+            pictures: components["schemas"]["ProductVersionPicture"][];
+            /** Format: int32 */
+            pieces: number;
+            slug: string;
+            specifications: components["schemas"]["ProductSpecification"][];
+            versions: components["schemas"]["ProductVersion"][];
+            /** Format: int32 */
+            warrantyMonths?: number | null;
         };
         RegistrationConfirmation: {
             password: string;
@@ -2960,6 +3032,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductListView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductView"];
                 };
             };
             /** @description Every error */

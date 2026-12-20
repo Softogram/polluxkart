@@ -56,10 +56,12 @@ The lawyer who reviews the legal pages should confirm this table.
 | Name and address of the manufacturer or importer | A field of the product. Without it, the product cannot be on sale | Built (#107) |
 | Country of origin | A field of the product, chosen from a list. Without it, the product cannot be on sale | Built (#107) |
 | What kind of thing it is | The name of the category, which every product has | Built (#105) |
-| How many pieces are in the box, and their size where it matters | Specifications of the category, such as "Pieces in the box" | To settle with the product page (#113) |
+| How many pieces are in the box | A field of the product. It is 1 when nobody says anything | Built (#113) |
+| Their size, where it matters | A specification of the category, such as "Length" for a cable | The admin who sets up the category adds it |
 
 **Imported goods need a filter by country of origin, and shoppers must be able to sort by it** (rule 6(10-A), in force since 2026-07-01).
 That is why the country is a choice from a list: with free text, "China" and "Made in china" would be two countries.
+The page of a product shows all of the table (#113).
 The API has both since #109. The pages of categories (#112) and brands (#114) and the search offer them.
 
 ## 4. CCPA guidelines on dark patterns, 2023

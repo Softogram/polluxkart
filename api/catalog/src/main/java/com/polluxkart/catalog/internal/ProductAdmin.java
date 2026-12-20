@@ -84,17 +84,18 @@ public class ProductAdmin {
 
   private static final Differences<Product.Content> PRODUCT =
       new Differences<>(
-          Map.of(
-              AuditedField.PRODUCT_NAME, Product.Content::name,
-              AuditedField.PRODUCT_CATEGORY, Product.Content::category,
-              AuditedField.PRODUCT_BRAND, Product.Content::brand,
-              AuditedField.MODEL_NUMBER, Product.Content::modelNumber,
-              AuditedField.DESCRIPTION, Product.Content::description,
-              AuditedField.WARRANTY_MONTHS, Product.Content::warrantyMonths,
-              AuditedField.HSN_CODE, Product.Content::hsnCode,
-              AuditedField.GST_RATE, Product.Content::gstRateBps,
-              AuditedField.COUNTRY_OF_ORIGIN, Product.Content::countryOfOrigin,
-              AuditedField.MAKER, Product.Content::maker));
+          Map.ofEntries(
+              Map.entry(AuditedField.PRODUCT_NAME, Product.Content::name),
+              Map.entry(AuditedField.PRODUCT_CATEGORY, Product.Content::category),
+              Map.entry(AuditedField.PRODUCT_BRAND, Product.Content::brand),
+              Map.entry(AuditedField.MODEL_NUMBER, Product.Content::modelNumber),
+              Map.entry(AuditedField.DESCRIPTION, Product.Content::description),
+              Map.entry(AuditedField.WARRANTY_MONTHS, Product.Content::warrantyMonths),
+              Map.entry(AuditedField.HSN_CODE, Product.Content::hsnCode),
+              Map.entry(AuditedField.GST_RATE, Product.Content::gstRateBps),
+              Map.entry(AuditedField.COUNTRY_OF_ORIGIN, Product.Content::countryOfOrigin),
+              Map.entry(AuditedField.MAKER, Product.Content::maker),
+              Map.entry(AuditedField.PIECES, Product.Content::pieces)));
   private static final Differences<Sku.Content> SKU =
       new Differences<>(
           Map.of(

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Category, SpecField } from './category'
-import { choicesOf, inMonths, textOf, withPath, type Sku } from './product'
+import { choiceInWords, choicesOf, inMonths, inPieces, textOf, withPath, type Sku } from './product'
 
 it('names a version by its choices, in the order of the specifications', () => {
   const fields = [{ id: 'colour' }, { id: 'chip' }, { id: 'storage' }] as SpecField[]
@@ -16,8 +16,17 @@ it('writes each kind of value for a reader', () => {
   expect(textOf({ ...nothing, text: 'OLED' }, null)).toBe('OLED')
 })
 
-it('knows that one month is no months', () => {
+it('reads a value from an address in the same words', () => {
+  expect(choiceInWords({ kind: 'NUMBER', unit: 'inches' }, '6.7')).toBe('6.7 inches')
+  expect(choiceInWords({ kind: 'NUMBER', unit: null }, '0')).toBe('0')
+  expect(choiceInWords({ kind: 'YES_NO' }, 'false')).toBe('No')
+  expect(choiceInWords({ kind: 'YES_NO' }, 'true')).toBe('Yes')
+  expect(choiceInWords({ kind: 'TEXT' }, 'true')).toBe('true')
+})
+
+it('knows that one is not many', () => {
   expect([1, 12].map(inMonths)).toEqual(['1 month', '12 months'])
+  expect([1, 2].map(inPieces)).toEqual(['1 piece', '2 pieces'])
 })
 
 it('names a category inside another one with both', () => {

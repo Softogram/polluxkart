@@ -63,9 +63,42 @@ const LIST = {
   filters: { price: null, brands: [], categories: [], countries: [], specs: [] },
 }
 
+const GALAXY = {
+  slug: 'samsung-galaxy-a56',
+  name: 'Galaxy A56',
+  brand: { slug: 'samsung', name: 'Samsung' },
+  categories: [{ slug: 'phones', name: 'Phones' }],
+  modelNumber: null,
+  description: 'Bright.',
+  warrantyMonths: 12,
+  pieces: 1,
+  countryOfOrigin: 'IN',
+  maker: 'Acme',
+  options: [{ key: 'colour', label: 'Colour', values: ['Black', 'Blue'] }],
+  versions: [
+    {
+      options: { colour: 'Black' },
+      pricePaise: 2999900,
+      mrpPaise: 3499900,
+      discountPercent: 14,
+    },
+    { options: { colour: 'Blue' }, pricePaise: 3099900, mrpPaise: 3499900, discountPercent: 11 },
+  ],
+  pictures: [
+    {
+      files: [{ address: 'https://media.polluxkart.com/a-320.jpg', width: 320, height: 240 }],
+      alt: 'Galaxy A56 from the front',
+      key: null,
+      value: null,
+    },
+  ],
+  specifications: [{ group: 'General', label: '5G', kind: 'YES_NO', unit: null, value: 'true' }],
+}
+
 const ANSWERS: Record<string, object> = {
   '/api/v1/categories': { items: [{ slug: 'phones', name: 'Phones', inside: [] }] },
   '/api/v1/products?size=12': LIST,
+  '/api/v1/products/samsung-galaxy-a56': GALAXY,
   '/api/v1/search?q=galaxy&page=1': { correctedTo: null, list: LIST },
   '/api/v1/brands': { items: [{ slug: 'samsung', name: 'Samsung' }] },
   '/api/v1/brands/samsung/products?page=1': LIST,
@@ -106,6 +139,7 @@ const ANSWERS: Record<string, object> = {
     gstRateBps: 1800,
     countryOfOrigin: 'IN',
     maker: 'Acme',
+    pieces: 1,
     specifications: [],
     skus: [
       {
@@ -174,14 +208,18 @@ beforeAll(async () => {
   })
   api = createServer((request, response) => {
     received.push({ call: request.url!, headers: request.headers })
-    if (request.headers.cookie === 'session=old') {
-      const problem = { code: 'unauthenticated', status: 401, requestId: 'r', title: '', type: '' }
-      response.writeHead(401, { 'Content-Type': 'application/problem+json' })
+    const refuse = (status: number, code: string) => {
+      const problem = { code, status, requestId: 'r', title: '', type: '' }
+      response.writeHead(status, { 'Content-Type': 'application/problem+json' })
       response.end(JSON.stringify(problem))
-      return
     }
-    const answer = ANSWERS[request.url!] ?? { status: 'UP' }
-    response.setHeader('Content-Type', 'application/json').end(JSON.stringify(answer))
+    if (request.headers.cookie === 'session=old') return refuse(401, 'unauthenticated')
+    const answer = ANSWERS[request.url!]
+    if (!answer && request.url!.startsWith('/api/v1/products/'))
+      return refuse(404, 'product_not_found')
+    response
+      .setHeader('Content-Type', 'application/json')
+      .end(JSON.stringify(answer ?? { status: 'UP' }))
   })
   await once(api.listen(0, '127.0.0.1'), 'listening')
   website = startWebsite(`http://127.0.0.1:${(api.address() as AddressInfo).port}`)
@@ -214,6 +252,8 @@ describe('the addresses of the website', () => {
     ['/c/phones', 'Phones'],
     ['/c/phones?brand=samsung', 'Phones'],
     ['/brands/samsung', 'Samsung'],
+    ['/p/samsung-galaxy-a56', 'Galaxy A56'],
+    ['/p/samsung-galaxy-a56?spec=colour:Blue&spec=size:XL', 'Galaxy A56'],
     ['/admin', 'Admin'],
     ['/admin/products', 'Products'],
     ['/admin/products/new', 'Add a product'],
@@ -243,6 +283,8 @@ describe('the addresses of the website', () => {
   it.each([
     '/nothing-here',
     '/p/a-phone',
+    '/p/Samsung-Galaxy-A56',
+    '/p/samsung%2Fgalaxy',
     '/c/toasters',
     '/brands/nokia',
     '/store',
@@ -282,6 +324,17 @@ describe('a page for everyone', () => {
       'brand:samsung',
       ['/api/v1/brands', '/api/v1/brands/samsung/products?page=1', '/api/v1/categories'],
     ],
+    [
+      '/p/samsung-galaxy-a56',
+      'product:samsung-galaxy-a56',
+      ['/api/v1/categories', '/api/v1/products/samsung-galaxy-a56'],
+    ],
+    // The name of its brand, for example.
+    [
+      '/p/samsung-galaxy-a56',
+      'products',
+      ['/api/v1/categories', '/api/v1/products/samsung-galaxy-a56'],
+    ],
   ])('%s asks the API once for all visitors, and again after a change', async (path, tag, once) => {
     const calls = () => received.map(({ call }) => call).sort()
     // Everything that stands in the menu.
@@ -303,8 +356,23 @@ describe('a page for everyone', () => {
 
     expect((await reportChange(SECRET, tag)).status).toBe(204)
     await fetch(shop + path)
-    const products = once.find((call) => call.includes('/products?'))
+    const products = once.find((call) => /\/products[?/]/.test(call))
     expect(calls().filter((call) => call === products)).toHaveLength(2)
+  })
+
+  // Otherwise every version, and every address that somebody makes up, would be an answer of its own.
+  it('keeps one answer for all versions of a product', async () => {
+    await reportChange(SECRET, 'product:samsung-galaxy-a56')
+    received = []
+
+    const prices = []
+    for (const colour of ['Black', 'Blue', 'Pink']) {
+      const html = await (await fetch(`${shop}/p/samsung-galaxy-a56?spec=colour:${colour}`)).text()
+      prices.push(/role="status"[^₹]*(₹[\d,]+)/.exec(html)?.[1])
+    }
+
+    expect(prices).toEqual(['₹29,999', '₹30,999', '₹29,999'])
+    expect(received.filter(({ call }) => call.includes('galaxy'))).toHaveLength(1)
   })
 
   // There is no end to them, and they would push out what everybody needs.
@@ -342,6 +410,7 @@ describe('what search engines and link previews see', () => {
         '/search',
         '/c/phones',
         '/brands/samsung',
+        '/p/samsung-galaxy-a56',
         '/login',
         '/login/code',
         '/register',
@@ -379,6 +448,7 @@ describe('what search engines and link previews see', () => {
       'Search | PolluxKart',
       'Phones | PolluxKart',
       'Samsung | PolluxKart',
+      'Samsung Galaxy A56 | PolluxKart',
       'Sign in | PolluxKart',
       'Enter your code | PolluxKart',
       'Create your account | PolluxKart',
@@ -421,6 +491,9 @@ describe('what search engines and link previews see', () => {
     expect((await seenAt('/about?utm_source=whatsapp')).address).toBe(
       'https://polluxkart.com/about',
     )
+    expect((await seenAt('/p/samsung-galaxy-a56?spec=colour:Blue')).address).toBe(
+      'https://polluxkart.com/p/samsung-galaxy-a56',
+    )
   })
 
   it('leads from a page that is no longer there to the first one', async () => {
@@ -457,7 +530,7 @@ describe('what search engines and link previews see', () => {
   })
 
   it('lists the others for search engines', async () => {
-    for (const path of ['/', '/about', '/c/phones', '/p/galaxy-a56', '/brands/samsung']) {
+    for (const path of ['/', '/about', '/c/phones', '/p/samsung-galaxy-a56', '/brands/samsung']) {
       expect((await seenAt(path)).rule).toBeNull()
     }
     expect(await (await fetch(`${shop}/robots.txt`)).text()).toBe(
@@ -498,6 +571,7 @@ describe('what the browser may do', () => {
     '/about',
     '/search?q=galaxy',
     '/c/phones',
+    '/p/samsung-galaxy-a56',
     '/admin',
     '/nothing-here',
   ])('%s runs only scripts that we wrote, and talks only to us', async (path) => {
@@ -573,6 +647,7 @@ const EXAMPLES: Record<string, string> = {
   '/account/addresses/[id]': '/account/addresses/1',
   '/brands/[slug]': '/brands/samsung',
   '/c/[slug]': '/c/phones',
+  '/p/[slug]': '/p/samsung-galaxy-a56',
 }
 
 /** Every page except admin, also one that somebody adds tomorrow. */

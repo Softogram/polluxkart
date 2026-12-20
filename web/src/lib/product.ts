@@ -1,5 +1,5 @@
 import type { components } from './api/schema'
-import { asTree, type Category, type SpecField } from './category'
+import { asTree, type Category, type SpecField, type SpecKind } from './category'
 
 type Schemas = components['schemas']
 export type Product = Schemas['ProductAdminView']
@@ -34,8 +34,20 @@ export function textOf(value: SpecValue, unit: string | null): string {
   return value.text ?? ''
 }
 
+/** The same for a value as it stands in the address of a list, such as "6.7" or "true". */
+export function choiceInWords(
+  { kind, unit }: { kind: SpecKind; unit?: string | null },
+  value: string,
+): string {
+  if (kind === 'YES_NO') return value === 'true' ? 'Yes' : 'No'
+  return unit ? `${value} ${unit}` : value
+}
+
 /** Such as "12 months". */
 export const inMonths = (months: number): string => (months === 1 ? '1 month' : `${months} months`)
+
+/** Such as "2 pieces". */
+export const inPieces = (pieces: number): string => (pieces === 1 ? '1 piece' : `${pieces} pieces`)
 
 /** For a list to choose from, such as "Audio / Earbuds". */
 export function withPath(categories: Category[]): { id: string; path: string }[] {

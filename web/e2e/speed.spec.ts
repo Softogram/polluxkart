@@ -1,11 +1,11 @@
 import { createServer } from 'node:net'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
-import { chromium, expect, test } from '@playwright/test'
+import { chromium, expect, test, type Page } from '@playwright/test'
 import lighthouse, { type Result } from 'lighthouse'
 import { computeMedianRun } from 'lighthouse/core/lib/median-run.js'
 import { becomeAdmin } from './authenticator'
-import { fillEarbuds } from './shelf'
+import { add, fillEarbuds, sell } from './shelf'
 
 /**
  * Lighthouse is Google's program that measures a page as a phone on a slow connection would see it.
@@ -28,6 +28,7 @@ test.beforeAll(async ({ browser }) => {
   const admin = await browser.newPage()
   await becomeAdmin(admin)
   ;({ own } = await fillEarbuds(admin, MANY))
+  await sellOneWithMuchToRead(admin)
   for (const [address, products] of [
     ['/', 12],
     [`/c/earbuds-${own}`, MANY],
@@ -41,10 +42,36 @@ test.beforeAll(async ({ browser }) => {
   await admin.close()
 })
 
+async function sellOneWithMuchToRead(admin: Page) {
+  const category = { id: await add(admin, 'categories', { name: `Phones ${own}` }) }
+  const field = (label: string, more: object = {}) =>
+    add(admin, `categories/${category.id}/fields`, {
+      ...{ kind: 'TEXT', label, group: 'General', unit: null, choices: [] },
+      ...{ filterable: false, comparable: true, variant: false, ...more },
+    })
+  const choices = ['Black', 'Blue', 'Green', 'Red', 'Silver', 'White']
+  const colour = await field('Colour', { kind: 'CHOICE', choices, variant: true })
+  const specifications = []
+  for (let number = 1; number <= 20; number++)
+    specifications.push({ field: await field(`Fact ${number}`), text: `Value ${number}` })
+  await sell(admin, {
+    name: `Pocket ${own}`,
+    modelNumber: `PK-${own}`,
+    category,
+    brand: `Acme ${own}`,
+    pricePaise: 999_900,
+    description: 'A phone with much to tell about it.\n\n- One\n- Two\n\n'.repeat(20),
+    specifications,
+    versions: choices.map((choice) => ({ options: { [colour]: choice } })),
+    pictures: Array.from({ length: 12 }, (_, place) => ({ alt: `Picture ${place + 1}` })),
+  })
+}
+
 for (const [page, addressOf] of [
   ['the front page', () => '/'],
   ['the page of a category', () => `/c/earbuds-${own}`],
   ['the page of a brand', () => `/brands/zorvex-${own}`],
+  ['the page of a product', () => `/p/acme-${own}-pocket-${own}`],
 ] as const) {
   test(`${page} is fast, and ready for search engines`, async ({ baseURL }) => {
     test.setTimeout(180_000)

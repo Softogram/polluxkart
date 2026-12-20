@@ -11,7 +11,8 @@ import org.jspecify.annotations.Nullable;
 public record SpecValue(
     UUID field, @Nullable String text, @Nullable BigDecimal number, @Nullable Boolean yesNo) {
 
-  String inWords() {
+  /** Such as "6.1", "true" or "AMOLED". */
+  public String inWords() {
     if (number != null) {
       return number.stripTrailingZeros().toPlainString();
     }

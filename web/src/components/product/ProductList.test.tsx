@@ -379,6 +379,23 @@ it('leads from a page that is no longer there to the first one', () => {
   )
 })
 
+// The price on the card is that of the blue one, so the page must not open with a cheaper black one.
+it('leads to the version that somebody is looking for', () => {
+  show('spec=colour:Blue%3A+dark&maxPrice=40000', { list: WITH_SPECS })
+
+  const card = within(screen.getByRole('article'))
+  expect(card.getAllByRole('link').map((link) => link.textContent)).toEqual(['Galaxy A56'])
+  expect(card.getByRole('link').getAttribute('href')).toBe(
+    '/p/samsung-galaxy-a56?spec=colour%3ABlue%3A+dark',
+  )
+  cleanup()
+
+  show('')
+  expect(within(screen.getByRole('article')).getByRole('link').getAttribute('href')).toBe(
+    '/p/samsung-galaxy-a56',
+  )
+})
+
 it('loads at once only the picture that a shopper sees first', () => {
   show('', { list: listOf(phones(3)) })
 

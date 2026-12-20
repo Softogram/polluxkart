@@ -8,7 +8,8 @@ import { TextLink } from '@/components/ui/TextLink'
 import { addressOf, type Found, type Offered, type Place } from '@/lib/api/product-list'
 import { countryName } from '@/lib/country'
 import { formatPaise, paiseOf } from '@/lib/format'
-import { choiceInWords, ListFilters } from './ListFilters'
+import { choiceInWords } from '@/lib/product'
+import { ListFilters } from './ListFilters'
 import { ProductGrid } from './ProductCard'
 
 interface Props {
@@ -66,7 +67,7 @@ export function ProductList({ place, filters, list }: Props) {
           <NoMatches filters={chosen} withoutFilters={cleared} />
         ) : (
           <>
-            <ProductGrid products={list.items} isNarrow first />
+            <ProductGrid products={list.items} choices={filters.getAll('spec')} isNarrow first />
             <Pages
               page={list.page}
               last={list.totalPages}

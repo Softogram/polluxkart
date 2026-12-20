@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), the front page (#111), and the pages of categories (#112) and brands (#114) with their filters. Everything else under `web/` is planned.
+Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), the front page (#111), the pages of categories (#112) and brands (#114) with their filters, and the page of a product (#113). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -151,7 +151,8 @@ Never make a page static or keep a finished one.
 - **Catalog pages never read cookies.**
   They are the same for everyone, and wait for nothing that belongs to one visitor.
   The signed-in user's name and the cart count are client islands that call the browser client after load.
-- **Tags:** `product:<slug>`, `category:<slug>`, `brand:<slug>`, `home` and `search`. Name every one that the answer shows.
+- **Tags:** `product:<slug>`, `category:<slug>`, `brand:<slug>`, `products`, `home` and `search`. Name every one that the answer shows.
+  `products` stands for all pages of products at once. The API reports it when a brand, a category or a specification gets another name (#113).
   After a change, the API calls `POST /internal/revalidate` with `REVALIDATE_SECRET` and the tags.
   The next visitor waits for a fresh answer, so no page shows an old price once the change is saved.
   Without any news an answer is renewed after five minutes, in case the news got lost.
@@ -223,6 +224,12 @@ The address to return to after signing in comes from the link, so anybody can wr
 - A list is known by its `Place` in `web/src/lib/api/product-list.ts`. Read the address with `chosenAt`, ask with `findProducts`, and write every address with `addressOf`.
 - A new kind of list is one more `Place`. `listPage` and `metadataOfList` (`listPage.tsx` there) make the whole page of a list that search engines may list. They decide what is kept, and what search engines see. `web/src/app/(shop)/(store)/brands/[slug]/page.tsx` is the example to follow.
 - A few products without filters use `ProductGrid` alone. Give it `heading="h3"` below a heading of its own, and `first` when the products are what a page begins with.
+
+**A link to a product** always comes from `pageOfProduct(slug, choices)` in `web/src/lib/product-page.ts` (#113). The choices are those of the filters, such as `colour:Blue`, so a list hands on what somebody looks for.
+
+- `versionFor(product, asked)` says which version an address means. Use it wherever a price of that address is shown, so that all say the same.
+- `shownProduct(slug)` reads a product once for a page and its title, and answers "not found" itself.
+- A stand-in product for tests is `GALAXY` in `web/src/test/product.ts`. In a browser test, `sell()` takes several `versions` and `pictures`.
 
 **The header and the footer** stand around every page in `(shop)/` (#118), so a page never brings its own. Only `app/not-found.tsx` does, for addresses without a page. A page in `(shop)/` that calls `notFound()` gets `app/(shop)/not-found.tsx`, inside the frame.
 

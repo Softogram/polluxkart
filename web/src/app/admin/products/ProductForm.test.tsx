@@ -48,6 +48,7 @@ const GALAXY: Product = {
   gstRateBps: 1800,
   countryOfOrigin: 'CN',
   maker: 'Acme, Pune',
+  pieces: 2,
   specifications: [],
   skus: [],
   pictures: [],
@@ -86,6 +87,7 @@ it('adds a product that begins with the tax of its category', async () => {
       gstRateBps: 1800,
       countryOfOrigin: '',
       maker: '',
+      pieces: 1,
     },
   ])
 })
@@ -101,7 +103,12 @@ it('changes the version that the admin has read, and keeps its tax', async () =>
   await vi.waitFor(() => expect(push).toHaveBeenCalledOnce())
   expect(api.calls).toContain('PUT /api/v1/admin/catalog/products/p1?version=7')
   expect(api.sent).toEqual([
-    expect.objectContaining({ category: 'c2', warrantyMonths: 12, countryOfOrigin: 'CN' }),
+    expect.objectContaining({
+      category: 'c2',
+      warrantyMonths: 12,
+      countryOfOrigin: 'CN',
+      pieces: 2,
+    }),
   ])
 })
 

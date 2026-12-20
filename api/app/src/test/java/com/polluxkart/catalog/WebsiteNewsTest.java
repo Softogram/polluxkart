@@ -144,13 +144,13 @@ class WebsiteNewsTest {
   @Test
   void itHearsOfAnotherNameForACategoryOrABrand() throws Exception {
     done(browser.put(BRANDS + "/" + samsung + "?version=0", Map.of("name", "Samsung India")));
-    assertThat(nextTags()).containsExactlyInAnyOrder("home", "search", "brand:samsung");
+    assertThat(nextTags()).containsExactlyInAnyOrder("home", "search", "products", "brand:samsung");
 
     done(browser.put(CATEGORIES + "/" + phones + "?version=0", Map.of("name", "Mobile phones")));
-    assertThat(nextTags()).containsExactlyInAnyOrder("home", "search", "category:phones");
+    assertThat(nextTags()).containsExactlyInAnyOrder("home", "search", "products", "category:phones");
   }
 
-  /** The name of a brand stands on every card and beside the filter. */
+  /** The name of a brand stands on every card, beside the filter, and on the page of each product. */
   @Test
   void itHearsWhichCategoriesNameABrandThatGetsAnotherName() throws Exception {
     String audio = shelf.category("Audio");
@@ -165,7 +165,7 @@ class WebsiteNewsTest {
 
     assertThat(nextTags())
         .containsExactlyInAnyOrder(
-            "home", "search", "brand:samsung", "category:earbuds", "category:audio");
+            "home", "search", "products", "brand:samsung", "category:earbuds", "category:audio");
   }
 
   /** The page of a brand offers its categories as a filter. */
@@ -180,7 +180,8 @@ class WebsiteNewsTest {
     done(browser.put(CATEGORIES + "/" + phones + "?version=0", Map.of("name", "Mobile phones")));
 
     assertThat(nextTags())
-        .containsExactlyInAnyOrder("home", "search", "category:phones", "brand:samsung");
+        .containsExactlyInAnyOrder(
+            "home", "search", "products", "category:phones", "brand:samsung");
   }
 
   /** Shoppers see them on the page of each product, in this order. */
@@ -192,13 +193,13 @@ class WebsiteNewsTest {
     assertThat(CALLS).as("no product has a value yet").isEmpty();
 
     done(browser.post(address + "/move-up", Map.of()));
-    assertThat(nextTags()).contains("category:phones");
+    assertThat(nextTags()).contains("products", "category:phones");
 
     var form = new HashMap<String, Object>();
     form.putAll(Map.of("kind", "TEXT", "label", "Weight", "group", "General", "choices", List.of()));
     form.putAll(Map.of("filterable", false, "comparable", false, "variant", false));
     done(browser.put(address + "?version=0", form));
-    assertThat(nextTags()).contains("category:phones");
+    assertThat(nextTags()).contains("products", "category:phones");
   }
 
   @Test
