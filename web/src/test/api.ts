@@ -1,7 +1,8 @@
 import { expect, onTestFinished, vi } from 'vitest'
-import type { ErrorCode, FieldError } from '@/lib/api/errors'
+import type { FieldError } from '@/lib/api/errors'
 import type { components, paths } from '@/lib/api/schema'
 
+type Problem = components['schemas']['Problem']
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete'
 
 type PathWith<M extends Method> = {
@@ -65,13 +66,20 @@ export function standInApi() {
     refuses<M extends Method>(
       method: M,
       path: PathWith<M>,
-      code: ErrorCode,
+      code: Problem['code'],
       status: number,
       errors: FieldError[] = [],
     ) {
-      const problem = { type: 'about:blank', title: '', requestId: 'request-1', code, status, errors }
+      const problem: Problem = {
+        type: 'about:blank',
+        title: '',
+        requestId: 'request-1',
+        code,
+        status,
+        errors,
+      }
       add(method, path, () =>
-        Response.json(problem as components['schemas']['Problem'], {
+        Response.json(problem, {
           status,
           headers: { 'Content-Type': 'application/problem+json' },
         }),

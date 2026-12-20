@@ -1,4 +1,7 @@
+import next from '@next/eslint-plugin-next'
 import { defineConfig, globalIgnores } from 'eslint/config'
+import accessibility from 'eslint-plugin-jsx-a11y'
+import hooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 
 const message = 'Call the API through a client in src/lib/api, see web/README.md.'
@@ -28,9 +31,24 @@ export default defineConfig([
     linterOptions: { reportUnusedDisableDirectives: 'error' },
   },
   {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      tseslint.configs.recommendedTypeChecked,
+      hooks.configs.flat.recommended,
+      accessibility.flatConfigs.strict,
+      next.configs['core-web-vitals'],
+    ],
+    languageOptions: { parserOptions: { projectService: true } },
+  },
+  {
     files: ['src/**'],
     // The logo is the one drawing with colours of its own.
-    ignores: ['src/lib/api/**', 'src/components/brand/Logo.tsx', 'src/test/**', '**/*.test.{ts,tsx}'],
+    ignores: [
+      'src/lib/api/**',
+      'src/components/brand/Logo.tsx',
+      'src/test/**',
+      '**/*.test.{ts,tsx}',
+    ],
     rules: {
       'no-restricted-globals': ['error', { name: 'fetch', message }],
       'no-restricted-properties': [

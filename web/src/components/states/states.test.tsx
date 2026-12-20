@@ -3,7 +3,8 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ShoppingBag } from 'lucide-react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Empty, Failed, Loading, NoMatches, Skeleton } from './States'
+import { Failed } from './Failed'
+import { Empty, Loading, NoMatches, Skeleton } from './States'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
@@ -13,7 +14,11 @@ afterEach(cleanup)
 
 describe('Loading', () => {
   it('tells a screen reader that something is coming, and nothing about the grey boxes', () => {
-    render(<Loading what="Loading products"><Skeleton size="h-40 w-full" /></Loading>)
+    render(
+      <Loading what="Loading products">
+        <Skeleton size="h-40 w-full" />
+      </Loading>,
+    )
 
     const state = screen.getByRole('status')
     expect(state.getAttribute('aria-busy')).toBe('true')
@@ -24,7 +29,11 @@ describe('Loading', () => {
 describe('Empty', () => {
   it('says what is not there yet, and leads on', () => {
     render(
-      <Empty icon={ShoppingBag} title="Your cart is empty" next={{ href: '/', text: 'Continue shopping' }}>
+      <Empty
+        icon={ShoppingBag}
+        title="Your cart is empty"
+        next={{ href: '/', text: 'Continue shopping' }}
+      >
         You have not added anything yet.
       </Empty>,
     )
@@ -74,7 +83,11 @@ describe('Failed', () => {
   it('does what the page says instead, and takes no second press meanwhile', async () => {
     let finish = () => {}
     const onRetry = vi.fn(() => new Promise<void>((done) => (finish = done)))
-    render(<Failed reference={null} onRetry={onRetry}>We could not load your orders.</Failed>)
+    render(
+      <Failed reference={null} onRetry={onRetry}>
+        We could not load your orders.
+      </Failed>,
+    )
     const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Try again' })
 
     await userEvent.click(button)

@@ -66,8 +66,9 @@ Run once per machine, and after installing a tool.
 Run before every pull request.
 - `cd api && ./mvnw -B verify`: build the backend and run its tests.
 `make ci` does not run this yet (E05), so run it before a pull request that changes `api/`.
-- `cd web && pnpm install && pnpm lint && pnpm typecheck && pnpm test`: build the website and check it.
-`make ci` does not run this yet (E04-08), so run it before a pull request that changes `web/`.
+- `make ci-web`: build the website and check it.
+`make ci` runs this too.
+- `cd web && pnpm format`: bring the website's code into the one form that the checks accept.
 - `make help`: every other target, with what it does.
 It is generated from the Makefile, so it cannot go stale.
 - `git config core.hooksPath .githooks`: enable the committed hooks.

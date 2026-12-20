@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
 import * as React from 'react'
 import { renderToStaticMarkup as html } from 'react-dom/server'
 import ts from 'typescript'
@@ -20,7 +21,14 @@ describe('Logo', () => {
 
   // With shared names, a hidden logo in the header took the colours of the one in the footer away.
   it('has colours of its own when it is on a page twice', () => {
-    const logos = html(<><Logo /><Logo /></>).split('<svg').slice(1)
+    const logos = html(
+      <>
+        <Logo />
+        <Logo />
+      </>,
+    )
+      .split('<svg')
+      .slice(1)
     const [first, second] = logos.map((svg) => {
       const defined = [...svg.matchAll(/<linearGradient id="([^"]+)"/g)].map(([, id]) => id)
       const used = [...svg.matchAll(/url\(#([^)]+)\)/g)].map(([, id]) => id)
@@ -50,9 +58,13 @@ function drawing(markup: string) {
 function firstVersion(): typeof Logo {
   const file = new URL('../../../../legacy/frontend/src/components/brand/Logo.jsx', import.meta.url)
   const { outputText } = ts.transpileModule(readFileSync(file, 'utf8'), {
-    compilerOptions: { jsx: ts.JsxEmit.React, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
+    compilerOptions: {
+      jsx: ts.JsxEmit.React,
+      module: ts.ModuleKind.CommonJS,
+      esModuleInterop: true,
+    },
   })
   const exports = {} as { default: typeof Logo }
-  new Function('exports', 'require', outputText)(exports, () => React)
+  runInNewContext(outputText, { exports, require: () => React })
   return exports.default
 }

@@ -41,9 +41,7 @@ describe('explain', () => {
     vi.stubGlobal('window', {})
     const inTheBrowser = explain(failedWith('unreachable'))
 
-    expect(inTheBrowser).toBe(
-      'We could not reach PolluxKart. Check your connection and try again.',
-    )
+    expect(inTheBrowser).toBe('We could not reach PolluxKart. Check your connection and try again.')
     expect(onTheServer).toBe(explain(failedWith('service_unavailable')))
   })
 })

@@ -1,6 +1,6 @@
 'use client'
 
-import { Failed } from '@/components/states/States'
+import { Failed } from '@/components/states/Failed'
 import { ApiError } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 

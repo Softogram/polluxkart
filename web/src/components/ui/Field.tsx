@@ -30,7 +30,8 @@ export function Field({ label, hint, error, children }: FieldProps) {
       {children({
         id,
         'aria-invalid': error ? true : undefined,
-        'aria-describedby': [hint && hintId, error && errorId].filter(Boolean).join(' ') || undefined,
+        'aria-describedby':
+          [hint && hintId, error && errorId].filter(Boolean).join(' ') || undefined,
       })}
       {hint && (
         <p id={hintId} className="text-sm text-muted-foreground">
@@ -89,7 +90,10 @@ function Choice({ label, ...props }: ChoiceProps & { type: 'checkbox' | 'radio' 
 /** For a mistake that belongs to no single field. */
 export function FormAlert({ children }: { children: ReactNode }) {
   return (
-    <div role="alert" className="rounded-md border border-destructive px-4 py-3 text-sm text-destructive">
+    <div
+      role="alert"
+      className="rounded-md border border-destructive px-4 py-3 text-sm text-destructive"
+    >
       {children}
     </div>
   )

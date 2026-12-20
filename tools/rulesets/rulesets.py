@@ -18,7 +18,7 @@ from pathlib import Path
 FOLDER = Path(__file__).resolve().parents[2] / ".github" / "rulesets"
 WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 REPO = os.environ.get("GITHUB_REPOSITORY") or "Softogram/polluxkart"
-FORBIDDEN_CHECKS = {"docslint", "tooling-tests"}
+FORBIDDEN_CHECKS = {"docslint", "tooling-tests", "web"}
 OWNER_LOGIN = "CosmicSaaurabh"
 REQUIRED_CHECK_APP = "github-actions"
 DECISION_DATE = "2026-09-14"

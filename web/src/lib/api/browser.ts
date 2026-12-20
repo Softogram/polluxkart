@@ -33,6 +33,9 @@ function withToken(request: Request): Request {
 
 async function isTokenRefused(response: Response): Promise<boolean> {
   if (response.status !== 403) return false
-  const problem: unknown = await response.clone().json().catch(() => null)
+  const problem: unknown = await response
+    .clone()
+    .json()
+    .catch(() => null)
   return (problem as { code?: unknown } | null)?.code === 'csrf_invalid'
 }

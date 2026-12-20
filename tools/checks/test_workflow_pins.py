@@ -122,7 +122,7 @@ class PinCheckTest(unittest.TestCase):
         entry = [item for item in checks.CHECKS if item[0] == "workflow-pins"]
         self.assertEqual(len(entry), 1, "make ci has no workflow-pins check")
         self.assertEqual(entry[0][1], "tooling")
-        argv = checks._python_command(entry[0], sys.executable)
+        argv = checks._full_command(entry[0], sys.executable)
         with tempfile.TemporaryDirectory() as tmp:
             copy = Path(tmp) / "repo"
             (copy / ".github" / "workflows").mkdir(parents=True)

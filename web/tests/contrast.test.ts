@@ -46,7 +46,9 @@ describe('the contrast', () => {
   })
 
   it('of every pair in the code is listed here', () => {
-    const listed = [...PAIRS, ...KEPT_FOR_NOW].map(([text, background]) => `${text} on ${background}`)
+    const listed = [...PAIRS, ...KEPT_FOR_NOW].map(
+      ([text, background]) => `${text} on ${background}`,
+    )
     const used = globSync('src/**/*.tsx', { exclude: (file) => file.includes('.test.') }).flatMap(
       (file) => pairsIn(readFileSync(file, 'utf8')).map((pair) => `${pair}, in ${file}`),
     )
@@ -71,11 +73,12 @@ describe('the calculation', () => {
   })
 
   it('finds the pairs in a class list', () => {
-    expect(pairsIn(`<b className="bg-primary p-2 text-sm text-foreground hover:bg-accent" />`)).toEqual([
-      'foreground on primary',
-      'foreground on accent',
+    expect(
+      pairsIn(`<b className="bg-primary p-2 text-sm text-foreground hover:bg-accent" />`),
+    ).toEqual(['foreground on primary', 'foreground on accent'])
+    expect(pairsIn('const c = `bg-card/50 text-primary-glow ${more}`')).toEqual([
+      'primary-glow on card',
     ])
-    expect(pairsIn("const c = `bg-card/50 text-primary-glow ${more}`")).toEqual(['primary-glow on card'])
     expect(pairsIn('<b className="hover:bg-accent hover:text-accent-foreground" />')).toEqual([
       'accent-foreground on accent',
     ])

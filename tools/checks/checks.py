@@ -16,7 +16,7 @@ import time
 
 MIN_PYTHON = (3, 10)
 
-# name, group, command (without the python executable), needs
+# name, group, command, needs. Python runs a command that starts with -m or a .py file.
 CHECKS = (
     ("docslint-tests", "docs", ["-m", "unittest", "discover", "-s", "tools/docslint"], ()),
     ("docslint", "docs", ["tools/docslint/docslint.py"], ()),
@@ -30,8 +30,18 @@ CHECKS = (
     ("workflow-pins", "tooling", ["tools/checks/workflow_pins.py"], ()),
     ("checks-tests", "tooling", ["-m", "unittest", "discover", "-s", "tools/checks"], ("make", "git", "actionlint", "shellcheck", "oasdiff")),
     ("api-changes", "tooling", ["tools/checks/api_changes.py"], ("git", "oasdiff")),
-    ("actionlint", "tooling", None, ("actionlint", "shellcheck")),
+    ("actionlint", "tooling", ["actionlint", "-shellcheck=shellcheck", "-pyflakes="], ("actionlint", "shellcheck")),
+    ("web-install", "web", ["pnpm", "install", "--frozen-lockfile", "--prefer-offline"], ("pnpm",)),
+    ("web-lint", "web", ["pnpm", "lint"], ("pnpm",)),
+    ("web-types", "web", ["pnpm", "typecheck"], ("pnpm",)),
+    ("web-tests", "web", ["pnpm", "test"], ("pnpm",)),
+    # Only what reaches the server or a shopper. Dependabot takes care of the tools.
+    ("web-vulnerabilities", "web", ["pnpm", "audit", "--prod", "--audit-level", "high"], ("pnpm",)),
 )
+
+# Where a group runs, if not in the repository's root. pnpm takes its own
+# version from the folder that it is started in, and from no other.
+FOLDERS = {"web": "web"}
 
 
 class UnknownGroup(Exception):
@@ -62,13 +72,11 @@ def select_checks(checks, group):
     return selected
 
 
-def _python_command(entry, python):
-    name, _group, command, _needs = entry
-    if name == "actionlint":
-        return ["actionlint", "-shellcheck=shellcheck", "-pyflakes="]
-    if command[0] == "-m":
+def _full_command(entry, python):
+    _name, _group, command, _needs = entry
+    if command[0] == "-m" or command[0].endswith(".py"):
         return [python] + list(command)
-    return [python] + list(command)
+    return list(command)
 
 
 def run_checks(checks, root, run=subprocess.run, which=shutil.which, clock=time.monotonic, python=None, header=None):
@@ -77,7 +85,7 @@ def run_checks(checks, root, run=subprocess.run, which=shutil.which, clock=time.
     results = []
     interrupted = False
     for entry in checks:
-        name, _group, _command, needs = entry
+        name, group, _command, needs = entry
         if header is not None:
             header(name)
         start = clock()
@@ -93,9 +101,9 @@ def run_checks(checks, root, run=subprocess.run, which=shutil.which, clock=time.
         if interrupted:
             results.append({"name": name, "status": "not run", "detail": "", "seconds": 0.0})
             continue
-        argv = _python_command(entry, python)
+        argv = _full_command(entry, python)
         try:
-            completed = run(argv, cwd=root)
+            completed = run(argv, cwd=os.path.join(root, FOLDERS[group]) if group in FOLDERS else root)
             code = completed.returncode
             elapsed = clock() - start
             if code == 0:

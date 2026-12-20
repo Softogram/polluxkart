@@ -26,8 +26,6 @@ def _linter_version(name):
     raise KeyError(name)
 
 
-PINNED = tuple(item["name"] for item in LINTERS)
-
 TOOLS = (
     {
         "name": "python3",
@@ -65,6 +63,7 @@ TOOLS = (
         "name": "git hooks",
         "kind": "hooks",
         "needed_now": True,
+        "needed_on_github": False,
         "minimum": None,
         "purpose": "Local pre-commit and pre-push hooks",
         "install_hint": "git config core.hooksPath .githooks",
@@ -121,10 +120,13 @@ TOOLS = (
     {
         "name": "pnpm",
         "version_command": ["pnpm", "--version"],
-        "needed_now": False,
-        "minimum": None,
+        "needed_now": True,
+        # The workflow of the website brings its own, and the others need none.
+        "needed_on_github": False,
+        # From 10 on, it fetches the exact version that web/package.json names.
+        "minimum": "10.0",
         "purpose": "the website in web/",
-        "install_hint": "",
+        "install_hint": "brew install pnpm",
     },
     {
         "name": "docker",
@@ -138,10 +140,14 @@ TOOLS = (
 )
 
 
+def is_needed(tool, environ):
+    on_github = environ.get("GITHUB_ACTIONS") == "true"
+    return tool["needed_now"] and (tool.get("needed_on_github", True) or not on_github)
+
+
 def probe_hooks(tool, run=subprocess.run, environ=None):
     environ = os.environ if environ is None else environ
-    on_github = environ.get("GITHUB_ACTIONS") == "true"
-    needed = bool(tool.get("needed_now")) and not on_github
+    needed = is_needed(tool, environ)
     try:
         completed = run(
             ["git", "config", "--get", "core.hooksPath"],
@@ -187,7 +193,7 @@ def probe(tool, run=subprocess.run, which=shutil.which, environ=None):
     if tool.get("kind") == "hooks":
         return probe_hooks(tool, run=run, environ=environ)
     name = tool["name"]
-    needed = tool["needed_now"]
+    needed = is_needed(tool, environ)
     if which(tool["version_command"][0]) is None and name != "python3":
         if needed:
             return {"name": name, "status": "missing", "version": "", "needed": True, "hint": tool["install_hint"]}
@@ -236,23 +242,20 @@ def probe(tool, run=subprocess.run, which=shutil.which, environ=None):
 
 def format_report(findings):
     lines = ["make doctor", "", "Needed now"]
+    minimums = {tool["name"]: tool["minimum"] for tool in TOOLS}
     problems = []
     for item in findings:
         if not item["needed"]:
             continue
         extra = ""
-        if item["status"] == "ok" and item["name"] in ("python3", "make"):
-            extra = "    need %s or newer" % {"python3": "3.10", "make": "3.81"}[item["name"]]
-        elif item["status"] == "ok" and item["name"] in PINNED:
-            extra = "    need %s or newer" % _linter_version(item["name"])
+        if item["status"] in ("ok", "too old") and minimums[item["name"]]:
+            extra = "    need %s or newer" % minimums[item["name"]]
         elif item["status"] == "missing":
             extra = "    install: %s" % item["hint"]
         elif item["status"] == "not enabled":
             extra = "    %s" % item["hint"]
         elif item["status"] == "points elsewhere":
             extra = "    found %s; want .githooks" % item["version"]
-        elif item["status"] == "too old":
-            extra = "    need %s or newer" % _linter_version(item["name"]) if item["name"] in PINNED else "    too old"
         lines.append("  %-12s %-12s %-10s%s" % (item["status"], item["name"], item["version"], extra))
         if item["status"] != "ok":
             problems.append(item["name"])

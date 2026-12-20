@@ -273,13 +273,14 @@ Import them from `web/src/components/states/`, and never hand-roll them.
   The legacy listing hid it until mouse hover, so phone users could not add from listings.
 - Tap targets are at least 44 by 44 CSS pixels.
 - The whole checkout works with a keyboard alone, and a Playwright test proves it.
-- axe reports zero serious or critical violations on every E2E page, and `eslint-plugin-jsx-a11y` runs in lint.
+- axe reports zero serious or critical violations on every E2E page, and `pnpm lint` refuses a clickable `<div>`, a field without a label and a picture without a text.
 
 ## Performance budgets (Lighthouse CI, mobile)
 
 - Performance at least 90, and SEO 100.
 - LCP at most 2.5 s, and CLS at most 0.1.
-- Storefront first-load JavaScript at most 150 KB gzip.
+- Storefront first-load JavaScript at most 180 KB gzip. `pnpm test` measures every page under `src/app/` except admin. React and Next.js alone take about 130 KB.
+- A file with `'use client'` brings everything that it imports. So put a small part that every page needs, such as `Failed.tsx`, in its own file.
 
 Keep them by default rather than by tuning later.
 That means server components unless interaction needs the browser, fonts through `next/font`, sized skeletons and images, TanStack Query only in admin, and Checkout.js only on `/checkout`.

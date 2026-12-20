@@ -7,7 +7,7 @@
 PYTHON ?= python3
 
 .DEFAULT_GOAL := help
-.PHONY: help ci ci-docs ci-tooling doctor board-check rulesets-check rulesets-apply rulesets-apply-dry-run
+.PHONY: help ci ci-docs ci-tooling ci-web doctor board-check rulesets-check rulesets-apply rulesets-apply-dry-run
 
 help: ## list every target
 	@$(PYTHON) tools/checks/make_help.py Makefile
@@ -23,6 +23,9 @@ ci-docs: ## run only the docs checks (the docs workflow)
 
 ci-tooling: ## run only the tooling checks (the tooling-tests workflow)
 	@$(PYTHON) tools/checks/checks.py --group tooling
+
+ci-web: ## run only the website checks (the web workflow)
+	@$(PYTHON) tools/checks/checks.py --group web
 
 board-check: ## check the live PolluxKart project board against stage labels
 	@$(PYTHON) tools/board/check.py
