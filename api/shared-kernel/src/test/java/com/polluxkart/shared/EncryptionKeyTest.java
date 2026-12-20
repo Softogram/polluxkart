@@ -1,4 +1,4 @@
-package com.polluxkart.notification.internal;
+package com.polluxkart.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -10,18 +10,19 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-class ContentKeyTest {
+class EncryptionKeyTest {
 
   private static final String SECRET = "made-up-key-of-more-than-32-characters";
-  private static final String LINK = "https://shop.test/verify-email?token=₹-secret";
+  private static final byte[] LINK =
+      "https://shop.test/verify-email?token=₹-secret".getBytes(StandardCharsets.UTF_8);
 
-  private final ContentKey key = new ContentKey(SECRET);
+  private final EncryptionKey key = new EncryptionKey(SECRET);
 
   @Test
   void whatItEncryptsItCanReadAgainAlsoAfterARestart() throws GeneralSecurityException {
     byte[] content = key.encrypt(LINK, "identity.confirm_address/1");
 
-    assertThat(new ContentKey(SECRET).decrypt(content, "identity.confirm_address/1"))
+    assertThat(new EncryptionKey(SECRET).decrypt(content, "identity.confirm_address/1"))
         .isEqualTo(LINK);
   }
 
@@ -42,7 +43,7 @@ class ContentKeyTest {
 
     assertThatThrownBy(
             () ->
-                new ContentKey(SECRET.replace("made", "Made"))
+                new EncryptionKey(SECRET.replace("made", "Made"))
                     .decrypt(content, "identity.confirm_address/1"))
         .isInstanceOf(GeneralSecurityException.class);
     assertThatThrownBy(() -> key.decrypt(changed, "identity.confirm_address/1"))
@@ -55,7 +56,7 @@ class ContentKeyTest {
   @NullSource
   @ValueSource(strings = {"", "only-31-characters-which-is-few", "                                  "})
   void aKeyThatCouldBeGuessedIsRefusedAndNotRepeated(String secret) {
-    assertThatThrownBy(() -> new ContentKey(secret))
+    assertThatThrownBy(() -> new EncryptionKey(secret))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("a key needs at least 32 characters");
   }

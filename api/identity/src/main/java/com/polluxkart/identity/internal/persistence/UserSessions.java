@@ -17,10 +17,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class UserSessions {
 
-  public record UserSession(UUID id, Instant lastUsedAt, SignedInUser user) {}
-
-  private static final String NOT_OVER =
-      " s.last_used_at > :usedAfter AND s.created_at > :createdAfter ";
+  public record UserSession(
+      UUID id, Instant createdAt, Instant lastUsedAt, SignedInUser user) {}
 
   private final JdbcClient database;
 
@@ -28,43 +26,46 @@ public class UserSessions {
     this.database = database;
   }
 
-  public void add(UserId user, byte[] tokenHash, @Nullable String browser, Instant now) {
+  public void add(
+      UserId user, byte[] tokenHash, @Nullable String browser, boolean codeEntered, Instant now) {
     database
         .sql(
             """
             INSERT INTO identity.user_sessions
-                   (user_id, token_hash, browser, created_at, last_used_at)
-            VALUES (:user, :tokenHash, :browser, :now, :now)
+                   (user_id, token_hash, browser, code_entered, created_at, last_used_at)
+            VALUES (:user, :tokenHash, :browser, :codeEntered, :now, :now)
             """)
         .param("user", user.value())
         .param("tokenHash", tokenHash)
         .param("browser", browser)
+        .param("codeEntered", codeEntered)
         .param("now", Timestamp.from(now))
         .update();
   }
 
   /** Reads the account each time, so a disabled one or a new role counts from the next request on. */
-  public Optional<UserSession> find(byte[] tokenHash, Instant usedAfter, Instant createdAfter) {
+  public Optional<UserSession> find(byte[] tokenHash) {
     return database
         .sql(
             """
-            SELECT s.id, s.last_used_at, u.id AS user_id, u.role
+            SELECT s.id, s.created_at, s.last_used_at, s.code_entered, u.id AS user_id, u.role
               FROM identity.user_sessions s
               JOIN identity.users u ON u.id = s.user_id
-             WHERE s.token_hash = :tokenHash AND u.status = 'ACTIVE' AND
-            """
-                + NOT_OVER)
+             WHERE s.token_hash = :tokenHash AND u.status = 'ACTIVE'
+            """)
         .param("tokenHash", tokenHash)
-        .param("usedAfter", Timestamp.from(usedAfter))
-        .param("createdAfter", Timestamp.from(createdAfter))
         .query(
-            (row, number) ->
-                new UserSession(
-                    row.getObject("id", UUID.class),
-                    row.getTimestamp("last_used_at").toInstant(),
-                    new SignedInUser(
-                        new UserId(row.getObject("user_id", UUID.class)),
-                        Role.valueOf(row.getString("role")))))
+            (row, number) -> {
+              Role role = Role.valueOf(row.getString("role"));
+              return new UserSession(
+                  row.getObject("id", UUID.class),
+                  row.getTimestamp("created_at").toInstant(),
+                  row.getTimestamp("last_used_at").toInstant(),
+                  new SignedInUser(
+                      new UserId(row.getObject("user_id", UUID.class)),
+                      role,
+                      role == Role.ADMIN && !row.getBoolean("code_entered")));
+            })
         .optional();
   }
 
@@ -84,10 +85,9 @@ public class UserSessions {
             """
             SELECT s.id, s.browser, s.created_at, s.last_used_at, s.token_hash = :current AS current
               FROM identity.user_sessions s
-             WHERE s.user_id = :user AND
-            """
-                + NOT_OVER
-                + "ORDER BY current DESC, s.last_used_at DESC, s.id DESC")
+             WHERE s.user_id = :user AND s.last_used_at > :usedAfter AND s.created_at > :createdAfter
+             ORDER BY current DESC, s.last_used_at DESC, s.id DESC
+            """)
         .param("user", user.value())
         .param("current", currentTokenHash)
         .param("usedAfter", Timestamp.from(usedAfter))
@@ -137,13 +137,16 @@ public class UserSessions {
         == 1;
   }
 
-  public int deleteOver(Instant usedAfter, Instant createdAfter) {
+  public int deleteOver(Role role, Instant usedAfter, Instant createdAfter) {
     return database
         .sql(
             """
-            DELETE FROM identity.user_sessions
-             WHERE last_used_at <= :usedAfter OR created_at <= :createdAfter
+            DELETE FROM identity.user_sessions s
+             USING identity.users u
+             WHERE u.id = s.user_id AND u.role = :role
+               AND (s.last_used_at <= :usedAfter OR s.created_at <= :createdAfter)
             """)
+        .param("role", role.name())
         .param("usedAfter", Timestamp.from(usedAfter))
         .param("createdAfter", Timestamp.from(createdAfter))
         .update();

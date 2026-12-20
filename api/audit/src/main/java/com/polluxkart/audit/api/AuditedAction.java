@@ -13,6 +13,12 @@ public enum AuditedAction {
   USER_LINKED_TO_GOOGLE,
   /** One device or all others were signed out from another one. */
   USER_DEVICES_SIGNED_OUT,
+  /** Their phone shows the codes from now on. */
+  USER_AUTHENTICATOR_SET_UP,
+  /** They lost their phone, and set up another one when they sign in. */
+  USER_AUTHENTICATOR_REMOVED,
+  /** Too many wrong codes, by somebody who knows the password. */
+  USER_CODES_BLOCKED,
   /** Their role changed, and from now on they may use the admin area. */
   USER_MADE_ADMIN,
   /** Too many wrong passwords. Without a subject, the address has no account. */

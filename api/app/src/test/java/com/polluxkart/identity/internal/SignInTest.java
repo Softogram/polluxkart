@@ -140,7 +140,7 @@ class SignInTest extends IdentityIntegrationTest {
     Browser browser = signedIn(PRIYA);
 
     database.update("UPDATE identity.users SET role = 'ADMIN'");
-    assertThat(browser.get("/api/v1/me").body()).contains("\"role\":\"ADMIN\"");
+    assertThat(browser.get("/api/v1/me").code()).isEqualTo("totp_required");
 
     database.update("UPDATE identity.users SET status = 'DISABLED'");
     assertThat(browser.get("/api/v1/me").code()).isEqualTo("unauthenticated");

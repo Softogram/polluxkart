@@ -2,9 +2,12 @@ package com.polluxkart.identity.internal;
 
 import com.polluxkart.audit.api.AuditedAction;
 import com.polluxkart.identity.api.IdentityApi;
+import com.polluxkart.identity.api.Role;
 import com.polluxkart.identity.api.SessionToken;
 import com.polluxkart.identity.api.SignedInUser;
 import com.polluxkart.identity.internal.persistence.UserSessions;
+import com.polluxkart.identity.internal.persistence.UserSessions.UserSession;
+import com.polluxkart.identity.internal.persistence.Users;
 import com.polluxkart.shared.Secret;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
@@ -24,10 +27,27 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class Sessions implements IdentityApi {
 
-  /** Somebody who comes once a month never has to sign in again, until the second limit. */
-  static final Duration UNUSED_AT_MOST = Duration.ofDays(30);
-
+  /** No session lasts longer, so no cookie has to. */
   public static final Duration AT_MOST = Duration.ofDays(180);
+
+  /** Somebody who comes once a month never has to sign in again, until the second limit. */
+  private static final Lasts SHOPPER = new Lasts(Duration.ofDays(30), AT_MOST);
+
+  /** A working day at most, and not much longer than a coffee at an open computer. */
+  private static final Lasts ADMIN = new Lasts(Duration.ofMinutes(30), Duration.ofHours(12));
+
+  /** How long a session goes on when nobody uses it, and in any case. */
+  private record Lasts(Duration unused, Duration atMost) {
+
+    static Lasts of(Role role) {
+      return role == Role.ADMIN ? ADMIN : SHOPPER;
+    }
+
+    boolean isOver(UserSession session, Instant now) {
+      return !session.lastUsedAt().plus(unused).isAfter(now)
+          || !session.createdAt().plus(atMost).isAfter(now);
+    }
+  }
 
   /** A page asks several times at once, and not each of them needs to be written down. */
   static final Duration NOTED_EVERY = Duration.ofMinutes(1);
@@ -35,22 +55,31 @@ public class Sessions implements IdentityApi {
   private static final Logger LOG = LoggerFactory.getLogger(Sessions.class);
 
   private final UserSessions kept;
+  private final Users users;
   private final AuditTrail audit;
   private final TransactionTemplate transaction;
   private final Clock clock;
 
   Sessions(
-      UserSessions kept, AuditTrail audit, PlatformTransactionManager transactions, Clock clock) {
+      UserSessions kept,
+      Users users,
+      AuditTrail audit,
+      PlatformTransactionManager transactions,
+      Clock clock) {
     this.kept = kept;
+    this.users = users;
     this.audit = audit;
     this.transaction = new TransactionTemplate(transactions);
     this.clock = clock;
   }
 
-  /** The browser is one that its owner recognises, such as "Chrome on Android". */
-  public SessionToken start(UserId user, @Nullable String browser) {
+  /**
+   * @param browser one that its owner recognises, such as "Chrome on Android"
+   * @param codeEntered for an admin, whether they have entered the code after the password
+   */
+  public SessionToken start(UserId user, @Nullable String browser, boolean codeEntered) {
     Token token = Token.create();
-    kept.add(user, token.hash(), browser, clock.instant());
+    kept.add(user, token.hash(), browser, codeEntered, clock.instant());
     LOG.atInfo()
         .addKeyValue("event", "signed_in")
         .addKeyValue("userId", user.value())
@@ -61,9 +90,8 @@ public class Sessions implements IdentityApi {
   @Override
   public @Nullable SignedInUser whoIs(SessionToken session) {
     Instant now = clock.instant();
-    var found =
-        kept.find(hash(session), now.minus(UNUSED_AT_MOST), now.minus(AT_MOST)).orElse(null);
-    if (found == null) {
+    UserSession found = kept.find(hash(session)).orElse(null);
+    if (found == null || Lasts.of(found.user().role()).isOver(found, now)) {
       return null;
     }
     if (!found.lastUsedAt().plus(NOTED_EVERY).isAfter(now)) {
@@ -80,7 +108,8 @@ public class Sessions implements IdentityApi {
 
   public List<Device> devicesOf(UserId user, SessionToken current) {
     Instant now = clock.instant();
-    return kept.ofUser(user, hash(current), now.minus(UNUSED_AT_MOST), now.minus(AT_MOST));
+    Lasts lasts = Lasts.of(users.account(user).role());
+    return kept.ofUser(user, hash(current), now.minus(lasts.unused()), now.minus(lasts.atMost()));
   }
 
   public void endDevice(UserId user, UUID id) {
@@ -116,7 +145,12 @@ public class Sessions implements IdentityApi {
 
   int deleteOver() {
     Instant now = clock.instant();
-    return kept.deleteOver(now.minus(UNUSED_AT_MOST), now.minus(AT_MOST));
+    int deleted = 0;
+    for (Role role : Role.values()) {
+      Lasts lasts = Lasts.of(role);
+      deleted += kept.deleteOver(role, now.minus(lasts.unused()), now.minus(lasts.atMost()));
+    }
+    return deleted;
   }
 
   private static byte[] hash(SessionToken session) {

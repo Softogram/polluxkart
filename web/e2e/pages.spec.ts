@@ -8,7 +8,8 @@ for (const [address, heading] of [
   ['/verify-email', 'Confirm your email address'],
   ['/forgot-password', 'Forgot your password?'],
   ['/reset-password', 'Choose a new password'],
-  ['/admin', 'Admin'],
+  // It leads to the sign-in page. admin.spec.ts goes further.
+  ['/admin', 'Sign in'],
 ] as const) {
   test(`${address} opens and is easy to use`, async ({ page }) => {
     await page.goto(address)

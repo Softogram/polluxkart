@@ -35,6 +35,7 @@ class AccountAuditTest extends IdentityIntegrationTest {
     UUID priya = addAccount(PRIYA);
     Browser browser = signedIn(PRIYA);
     database.update("UPDATE identity.users SET role = ?", role);
+    database.update("UPDATE identity.user_sessions SET code_entered = true");
 
     change(browser, OTHER_PASSWORD, "never the right one");
     assertThat(entries()).isEmpty();

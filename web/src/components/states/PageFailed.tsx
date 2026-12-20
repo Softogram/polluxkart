@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { ApiError } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
-import { signInAddress } from '@/lib/sign-in'
+import { codeAddress, signInAddress } from '@/lib/sign-in'
 import { Failed } from './Failed'
 
 /**
@@ -12,6 +12,7 @@ import { Failed } from './Failed'
 export function PageFailed({ error, page }: { error: unknown; page: string }) {
   if (!(error instanceof ApiError)) throw error
   if (error.code === 'unauthenticated') redirect(signInAddress(page))
+  if (error.code === 'totp_required') redirect(codeAddress(page))
   if (error.code === 'not_found') notFound()
 
   // Nobody else writes it down, because the page itself does not fail.

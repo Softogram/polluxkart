@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: registration (#91) and signing in and out (#92), the list of devices (#93), password reset (#94), changing the password (#95), signing in with Google (#96) and the first admin (#98) are BUILT (2026-12-20). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
+**Status: registration (#91) and signing in and out (#92), the list of devices (#93), password reset (#94), changing the password (#95), signing in with Google (#96), the first admin (#98) and the codes of the admins (#97) are BUILT (2026-12-20). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
 
 ## Owns
 
@@ -16,14 +16,14 @@ Schema: `identity`.
 - Passwords are stored with Argon2id. The most common ones are refused.
 - Sign-in, and confirming a new address, create a session: a random token in an httpOnly, Secure, SameSite=Lax cookie with the `__Host-` prefix. Only its SHA-256 hash is stored.
 - Every request reloads the user and role, so a disabled account or removed admin role is refused on the next request.
-- A session ends after 30 days without a visit, and after 180 days in any case. Planned for admins (#97): 30 minutes and 12 hours.
+- A session ends after 30 days without a visit, and after 180 days in any case. For an admin, it is 30 minutes and 12 hours.
 - A link by email gives a new password, once and within 30 minutes. It ends every session, and the owner gets an email that the password was changed. The link is stored only as a hash.
 - Changing the password takes the current one. It ends every other session, and the owner gets the same email.
 - Responses to sign-up, sign-in and reset look identical whether or not an email exists, and take as long.
 - Somebody who signs in with Google for the first time gets an account without a password. After that, Google's number for them counts, and not their address.
 - An account that exists is linked to Google only if Google handles the emails of its address. Otherwise its password is asked. Why: [the design of #96](../../design/low-level/issue-96-google-sign-in.md).
 - When Google cannot be reached, only this way is closed. Email and password work.
-- Every admin must enrol an authenticator app and enter its code at sign-in.
+- Every admin enters a code from an authenticator app each time they sign in. Until then they can do nothing else. Why: [the design of #97](../../design/low-level/issue-97-admin-codes.md).
 - Somebody with an account becomes an admin only by a command on the server, recorded in audit. Later also by another admin (E16-05).
 - Phone sign-in is reserved in the data model for after DLT registration.
 
@@ -31,23 +31,23 @@ Schema: `identity`.
 
 `IdentityApi.whoIs(session)`: the user and role behind a session, or nobody.
 
-`AdminsApi.makeAdmin(email)`: only for the command on the server.
+`AdminsApi`: makes an admin, and removes the app of one who lost their phone. Only for the commands on the server.
 
 Planned: get a user's contact details and default address as a snapshot; record consent.
 
 ## Endpoints
 
-Built: `POST /api/v1/auth/register`, `/verify-email`, `/login`, `/password-reset/request`, `/password-reset/confirm` and `/logout`, and `GET /api/v1/auth/google/start` and `/google/callback`, open to everybody. All but `/logout` have their own limits. For whoever is signed in: `GET /api/v1/me`, `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{id}`, `POST /api/v1/auth/logout-others` and `POST /api/v1/me/password`.
+Built: `POST /api/v1/auth/register`, `/verify-email`, `/login`, `/password-reset/request`, `/password-reset/confirm` and `/logout`, and `GET /api/v1/auth/google/start` and `/google/callback`, open to everybody. All but `/logout` have their own limits. For whoever is signed in: `GET /api/v1/me`, `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{id}`, `POST /api/v1/auth/logout-others` and `POST /api/v1/me/password`. For admins only: `GET` and `POST /api/v1/me/authenticator`, and `POST /api/v1/auth/code`.
 
-Planned: `PATCH /api/v1/me`, `/me/addresses`, `/me/security/totp`, `/me/data-export`, `/me/delete`; admin users list under `/api/v1/admin/users`.
+Planned: `PATCH /api/v1/me`, `/me/addresses`, `/me/data-export`, `/me/delete`; admin users list under `/api/v1/admin/users`.
 
 ## Events
 
-Publishes `UserRegistered` when an account begins, with a confirmed address, and `PasswordChanged`. `PasswordResetAsked` is for identity itself, so that the email is written after the answer. Planned: `UserDisabled`, `AccountDeleted`.
+Publishes `UserRegistered` when an account begins, with a confirmed address, `PasswordChanged`, and `AuthenticatorSetUp`. `PasswordResetAsked` is for identity itself, so that the email is written after the answer. Planned: `UserDisabled`, `AccountDeleted`.
 
 ## Audit log
 
-A changed or reset password, an account linked to Google, devices signed out, a new admin, and a sign-in that was blocked because of too many tries.
+A changed or reset password, an account linked to Google, devices signed out, a new admin, an app for codes that was set up or removed, and a sign-in or codes that were blocked because of too many tries.
 
 ## Refuses
 

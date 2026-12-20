@@ -1,6 +1,7 @@
 package com.polluxkart.notification.internal;
 
 import com.polluxkart.shared.EmailAddress;
+import com.polluxkart.shared.EncryptionKey;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -21,4 +22,4 @@ public record NotificationSettings(
             message = "must look like ses://ap-south-1 or smtp://localhost:1025")
         String transport,
     @NotNull EmailAddress sender,
-    @NotNull ContentKey contentKey) {}
+    @NotNull EncryptionKey contentKey) {}

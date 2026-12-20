@@ -3,6 +3,7 @@ package com.polluxkart.notification.internal;
 import com.polluxkart.notification.internal.transport.EmailNotSent;
 import com.polluxkart.notification.internal.transport.EmailSender;
 import com.polluxkart.notification.internal.transport.OutgoingEmail;
+import com.polluxkart.shared.EncryptionKey;
 import com.polluxkart.shared.Job;
 import java.security.GeneralSecurityException;
 import java.time.Duration;
@@ -31,7 +32,7 @@ class SendEmails implements Job {
   private static final int IN_ONE_RUN = 50;
 
   private final Outbox outbox;
-  private final ContentKey contentKey;
+  private final EncryptionKey contentKey;
   private final EmailSender sender;
   private final JsonMapper json = new JsonMapper();
 

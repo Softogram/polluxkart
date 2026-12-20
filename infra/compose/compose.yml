@@ -64,6 +64,7 @@ services:
       POLLUXKART_NOTIFICATION_TRANSPORT: smtp://mail:1025
       POLLUXKART_NOTIFICATION_SENDER: shop@polluxkart.test
       POLLUXKART_NOTIFICATION_CONTENT_KEY: only-for-your-own-machine-0123456789
+      POLLUXKART_IDENTITY_AUTHENTICATOR_KEY: only-for-your-own-machine-9876543210
     depends_on:
       migrate: { condition: service_completed_successfully }
 

@@ -1,9 +1,11 @@
 package com.polluxkart.identity.internal;
 
+import com.polluxkart.identity.api.AuthenticatorSetUp;
 import com.polluxkart.identity.api.PasswordChanged;
 import com.polluxkart.identity.api.PasswordResetAsked;
 import com.polluxkart.identity.internal.persistence.ResetLinks;
 import com.polluxkart.identity.internal.persistence.Users;
+import com.polluxkart.notification.api.AuthenticatorSetUpEmail;
 import com.polluxkart.notification.api.NotificationApi;
 import com.polluxkart.notification.api.PasswordChangedEmail;
 import com.polluxkart.notification.api.ResetPasswordEmail;
@@ -19,20 +21,20 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 
-/** Writes the emails about passwords, after whoever caused them has their answer. */
+/** Writes the emails about passwords and codes, after whoever caused them has their answer. */
 @Component
-class PasswordEmails {
+class SecurityEmails {
 
   static final Duration LINK_WORKS = Duration.ofMinutes(30);
 
-  private static final Logger LOG = LoggerFactory.getLogger(PasswordEmails.class);
+  private static final Logger LOG = LoggerFactory.getLogger(SecurityEmails.class);
 
   private final Users users;
   private final ResetLinks links;
   private final NotificationApi notification;
   private final Clock clock;
 
-  PasswordEmails(Users users, ResetLinks links, NotificationApi notification, Clock clock) {
+  SecurityEmails(Users users, ResetLinks links, NotificationApi notification, Clock clock) {
     this.users = users;
     this.links = links;
     this.notification = notification;
@@ -76,6 +78,17 @@ class PasswordEmails {
             .formatted(event.userId().value(), event.changedAt().toEpochMilli()),
         emailOf(event.userId()),
         new PasswordChangedEmail(event.changedAt()));
+  }
+
+  @ApplicationModuleListener(
+      id = "identity.authenticator_set_up_email",
+      propagation = Propagation.NOT_SUPPORTED)
+  void on(AuthenticatorSetUp event) {
+    notification.send(
+        "identity.authenticator_set_up/%s-%d"
+            .formatted(event.userId().value(), event.setUpAt().toEpochMilli()),
+        emailOf(event.userId()),
+        new AuthenticatorSetUpEmail(event.setUpAt()));
   }
 
   private EmailAddress emailOf(UserId user) {

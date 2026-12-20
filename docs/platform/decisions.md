@@ -612,6 +612,21 @@ Design: [../design/low-level/issue-104-audit-log.md](../design/low-level/issue-1
 Who the admins at launch are is for the owner to say, and never stands in this repository.
 Design: [../design/low-level/issue-98-first-admin.md](../design/low-level/issue-98-first-admin.md).
 
+## How admins sign in (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E07-07 (#97).**
+
+- **Every admin needs an authenticator app,** an app on a phone that shows six new digits every 30 seconds. The code is asked each time they sign in, also on their own device.
+- **With the password alone, an admin can do nothing,** not even see their own account. The proposal closed only the admin area.
+- **An admin is signed out after 30 minutes without a visit, and after 12 hours in any case.**
+- **5 tries for a code in 15 minutes.** This was settled with the other limits on 2026-12-19.
+- **A lost phone needs a command on the server,** and later another admin (E16-05). There are no backup codes.
+- **No code is asked again before a refund or another important action.**
+- **An admin gets an email when an app was set up for their account.**
+- **`EncryptionKey` joins the shared kernel,** because notification and identity both encrypt secrets that they have to read again.
+
+Design: [../design/low-level/issue-97-admin-codes.md](../design/low-level/issue-97-admin-codes.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

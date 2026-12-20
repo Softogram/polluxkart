@@ -10,6 +10,7 @@ enum CommonErrorCode implements ErrorCode {
   MALFORMED_BODY(ErrorCategory.INVALID_ARGUMENT, "The body could not be read"),
   UNAUTHENTICATED(ErrorCategory.UNAUTHENTICATED, "Sign in first"),
   FORBIDDEN(ErrorCategory.PERMISSION_DENIED, "Not allowed"),
+  TOTP_REQUIRED(ErrorCategory.PERMISSION_DENIED, "Enter the code from your authenticator app first"),
   CSRF_INVALID(ErrorCategory.PERMISSION_DENIED, "The security token is missing or out of date"),
   NOT_FOUND(ErrorCategory.NOT_FOUND, "Not found"),
   METHOD_NOT_ALLOWED(ErrorCategory.INVALID_ARGUMENT, "This address does not support that method"),

@@ -79,7 +79,7 @@ public class PasswordChanges {
 
   /**
    * The caller learns nothing about whether the address has an account, not even from the time it took.
-   * {@link PasswordEmails} makes the link and writes the email once the caller has the answer.
+   * {@link SecurityEmails} makes the link and writes the email once the caller has the answer.
    */
   public void askForLink(EmailAddress email) {
     limiter.countConnection(ASKED_PER_CONNECTION);

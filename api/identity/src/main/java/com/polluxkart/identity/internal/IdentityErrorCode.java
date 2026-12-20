@@ -11,6 +11,8 @@ public enum IdentityErrorCode implements ErrorCode {
   WRONG_PASSWORD(ErrorCategory.INVALID_ARGUMENT, "The password is wrong"),
   SESSION_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no such session, or no longer"),
   WRONG_CURRENT_PASSWORD(ErrorCategory.INVALID_ARGUMENT, "This is not the current password"),
+  WRONG_CODE(ErrorCategory.INVALID_ARGUMENT, "The code is wrong, too old or was used before"),
+  AUTHENTICATOR_EXISTS(ErrorCategory.ALREADY_EXISTS, "An authenticator app is set up already"),
   GOOGLE_FAILED(ErrorCategory.UNAUTHENTICATED, "Signing in with Google did not work"),
   GOOGLE_EMAIL_UNCONFIRMED(
       ErrorCategory.FAILED_PRECONDITION, "Google has not confirmed the email address"),

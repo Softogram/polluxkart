@@ -2,7 +2,7 @@ package com.polluxkart.identity.api;
 
 import com.polluxkart.shared.EmailAddress;
 
-/** For the command that somebody runs on the server. No web address leads here, and a test refuses one. */
+/** For the commands that somebody runs on the server. No web address leads here, and a test refuses one. */
 public interface AdminsApi {
 
   /**
@@ -10,4 +10,10 @@ public interface AdminsApi {
    * gets a password: they go on with their own.
    */
   AdminOutcome makeAdmin(EmailAddress email);
+
+  /**
+   * For an admin who lost their phone, or whose app somebody else set up. They are signed out everywhere,
+   * and set up an app when they sign in again. Until then, the password alone protects their account.
+   */
+  AdminOutcome forgetAuthenticator(EmailAddress email);
 }

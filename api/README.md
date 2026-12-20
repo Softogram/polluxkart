@@ -26,6 +26,7 @@ set -a; . ../.env; set +a
 java -jar app/target/app-*.jar migrate     # create or update the tables, then stop
 java -jar app/target/app-*.jar             # open the shop
 java -jar app/target/app-*.jar make-admin priya@example.com   # next to the open shop: make an admin of somebody with an account
+java -jar app/target/app-*.jar forget-authenticator priya@example.com   # let an admin set up another app for their codes
 ```
 
 It answers on http://localhost:8080.

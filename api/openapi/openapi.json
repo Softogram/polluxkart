@@ -17,6 +17,37 @@
         "required" : [ "email", "hasPassword", "role" ],
         "type" : "object"
       },
+      "AdminCodeAuthenticator" : {
+        "properties" : {
+          "setUp" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "setUp" ],
+        "type" : "object"
+      },
+      "AdminCodeEnteredCode" : {
+        "properties" : {
+          "code" : {
+            "pattern" : "[0-9]{6}",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code" ],
+        "type" : "object"
+      },
+      "AdminCodeNewAuthenticator" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "address", "key" ],
+        "type" : "object"
+      },
       "Device" : {
         "properties" : {
           "browser" : {
@@ -109,7 +140,7 @@
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "concurrent_update", "csrf_invalid", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "not_acceptable", "not_found", "password_too_common", "payload_too_large", "rate_limited", "service_unavailable", "session_not_found", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_current_password", "wrong_password" ],
+            "enum" : [ "authenticator_exists", "concurrent_update", "csrf_invalid", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "not_acceptable", "not_found", "password_too_common", "payload_too_large", "rate_limited", "service_unavailable", "session_not_found", "totp_required", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -206,6 +237,37 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/auth/code" : {
+      "post" : {
+        "operationId" : "enterCode",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminCodeEnteredCode"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
+      }
+    },
     "/api/v1/auth/google/callback" : {
       "get" : {
         "operationId" : "finishGoogleSignIn",
@@ -540,6 +602,60 @@
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
+      }
+    },
+    "/api/v1/me/authenticator" : {
+      "get" : {
+        "operationId" : "readAuthenticator",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminCodeAuthenticator"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
+      },
+      "post" : {
+        "operationId" : "beginAuthenticator",
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminCodeNewAuthenticator"
+                }
+              }
+            },
+            "description" : "Created"
           },
           "default" : {
             "content" : {

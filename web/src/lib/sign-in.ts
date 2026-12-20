@@ -5,6 +5,11 @@ export function signInAddress(page: string): Route {
   return `/login?next=${encodeURIComponent(page)}` as Route
 }
 
+/** Where an admin enters the code from their phone, which leads on to the given page. */
+export function codeAddress(page: string): Route {
+  return `/login/code?next=${encodeURIComponent(page)}` as Route
+}
+
 /**
  * Where to go after signing in. Anybody can write this part of a link, so it only leads to a page
  * of ours. Otherwise our real sign-in page could send a shopper on to a copy of the shop.

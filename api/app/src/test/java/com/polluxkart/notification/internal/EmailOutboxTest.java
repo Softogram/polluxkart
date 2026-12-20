@@ -12,6 +12,7 @@ import com.polluxkart.notification.internal.transport.EmailNotSent;
 import com.polluxkart.notification.internal.transport.EmailSender;
 import com.polluxkart.notification.internal.transport.OutgoingEmail;
 import com.polluxkart.shared.EmailAddress;
+import com.polluxkart.shared.EncryptionKey;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -421,7 +422,7 @@ class EmailOutboxTest {
 
   private NotificationSettings settingsWithKey(String key) {
     return new NotificationSettings(
-        settings.transport(), settings.sender(), new ContentKey(key));
+        settings.transport(), settings.sender(), new EncryptionKey(key));
   }
 
   private Map<String, Object> onlyRow() {

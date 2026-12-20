@@ -8,6 +8,7 @@ const NOT_AVAILABLE = 'PolluxKart is not available for a moment. Please try agai
  * The general one is for mistakes in our own code, which a shopper can do nothing about.
  */
 const SENTENCES: Record<ErrorCode, string> = {
+  authenticator_exists: 'You have set up an app already. Please load this page again.',
   concurrent_update:
     'Somebody changed this at the same time. Please load the page again and repeat your change.',
   csrf_invalid: 'This page was open for too long. Please load it again and repeat your last step.',
@@ -32,11 +33,14 @@ const SENTENCES: Record<ErrorCode, string> = {
   rate_limited: 'That was a lot in a short time. Please wait a minute and try again.',
   service_unavailable: NOT_AVAILABLE,
   session_not_found: 'This device is signed out already.',
+  totp_required: 'Please enter the code from your authenticator app first.',
   unauthenticated: 'Please sign in to go on.',
   unreachable: 'We could not reach PolluxKart. Check your connection and try again.',
   unreadable_answer: GENERAL,
   unsupported_media_type: GENERAL,
   validation_failed: 'Please check what you entered.',
+  wrong_code:
+    'This code is not right, or you have used it already. Wait until the app shows the next one, and enter that.',
   wrong_current_password: 'This is not your current password. Please try again.',
   wrong_password: 'This is not the password that you chose. Please try again.',
 }
@@ -44,6 +48,7 @@ const SENTENCES: Record<ErrorCode, string> = {
 /** Errors that are about one field, although the API checks it only after all the others. */
 const FIELD_OF: Partial<Record<ErrorCode, string>> = {
   password_too_common: 'password',
+  wrong_code: 'code',
   wrong_current_password: 'currentPassword',
   wrong_password: 'password',
 }

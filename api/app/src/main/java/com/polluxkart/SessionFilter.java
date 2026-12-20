@@ -28,6 +28,12 @@ class SessionFilter extends OncePerRequestFilter {
   /** The name on log lines. Who it is about, if somebody else, is in the field {@code userId}. */
   private static final String CALLER = "caller";
 
+  /**
+   * The role of an admin until they enter the code. Only the addresses for the code name it, so such an
+   * admin has no right that nobody thought of.
+   */
+  static final String NEEDS_CODE = "NEEDS_CODE";
+
   private final IdentityApi identity;
 
   SessionFilter(IdentityApi identity) {
@@ -50,7 +56,10 @@ class SessionFilter extends OncePerRequestFilter {
     SecurityContextHolder.getContext()
         .setAuthentication(
             UsernamePasswordAuthenticationToken.authenticated(
-                user.id(), null, AuthorityUtils.createAuthorityList("ROLE_" + user.role())));
+                user.id(),
+                null,
+                AuthorityUtils.createAuthorityList(
+                    "ROLE_" + (user.needsCode() ? NEEDS_CODE : user.role()))));
     try (var caller = MDC.putCloseable(CALLER, user.id().value().toString())) {
       chain.doFilter(request, response);
     }
