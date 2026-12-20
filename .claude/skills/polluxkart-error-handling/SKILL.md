@@ -115,7 +115,7 @@ Asking for another user's order, invoice or address by id returns `not_found`, e
 
 - Four common codes keep the HTTP status made for them: `method_not_allowed` 405, `not_acceptable` 406, `payload_too_large` 413 and `unsupported_media_type` 415.
 - If the caller can change something and succeed, it is a 4xx; if no caller action could fix it, it is a 5xx.
-- Every 5xx is logged at ERROR with its stack trace, exactly once, by the central handler. A refusal by a service is logged at INFO, as one line.
+- Every 5xx is logged at ERROR with its stack trace, exactly once, by the central handler. Every refusal (4xx) is one line at INFO, without a stack trace.
 - Never return 200 with an error inside the body, and never let a known business case reach `internal_error`.
 
 **Why the gRPC column exists (decided 2026-09-13).**
@@ -132,6 +132,7 @@ The body is our own record `Problem`, not Spring's `ProblemDetail`, so it cannot
 Each must use `ProblemResponses`, or clients get a second error format.
 
 - `FallbackErrorController` answers when some code only set an error status. It replaces Spring Boot's `/error` page.
+- `UnexpectedErrorFilter` answers when a filter fails, and the failure is logged with its request id.
 - Spring Security's `AuthenticationEntryPoint` (planned) writes 401 `unauthenticated`.
 - Spring Security's `AccessDeniedHandler` (planned) writes 403 `forbidden`, or `csrf_invalid` for a CSRF token failure.
 - The rate-limit filter (planned) writes 429 `rate_limited` with `Retry-After`.

@@ -59,7 +59,29 @@ Every error has the same shape, called Problem Details, with a `code` that never
 
 - To refuse something, a service throws `ServiceException` with a code from its own enum. The message is for our logs and is never sent.
 - Use a code from `CommonErrorCode` when one fits. Each new code needs wording on the website too.
-- Do not log an exception that you throw on. `ApiExceptionHandler` logs each failure once.
+- Do not log an exception that you throw on. `ProblemResponses` logs each failure once.
+
+## Logs
+
+Every log line is one JSON object, so a tool can search by field.
+To read plain text while you work, start the program with `LOGGING_STRUCTURED_FORMAT_CONSOLE=` in front of `java`.
+
+Every request has an id. It is on all its log lines, in the `X-Request-Id` header of the answer, and in the error body.
+So when a shopper reads out a reference number, search the log for that `requestId`.
+
+Write facts as fields, and keep the message the same every time:
+
+```java
+log.atInfo()
+    .addKeyValue("event", "order_placed")
+    .addKeyValue("orderId", order.id())
+    .log("order placed");
+```
+
+- `event` names what happened, in small letters with underscores. Alarms look for it, so it never changes.
+- Never log an email, a phone number, a name, an address, a password, a token, or the body of a request. Log our ids.
+- A flow that handles personal data has a test that ends with `Logs.assertNeverMention(output, "priya@example.com")`.
+- `ERROR` means a person must look at it. Something we refused on purpose is `INFO`.
 
 ## What is where
 

@@ -15,14 +15,16 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.io.IOException;
+import java.net.Socket;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.slf4j.MDC;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -57,7 +59,11 @@ class ApiErrorsTest {
 
   @BeforeEach
   void connect() {
-    client = RestTestClient.bindToServer().baseUrl("http://127.0.0.1:" + port).build();
+    client =
+        RestTestClient.bindToServer()
+            .baseUrl("http://127.0.0.1:" + port)
+            .defaultHeader("X-Request-Id", "request-1")
+            .build();
   }
 
   @ParameterizedTest
@@ -179,16 +185,58 @@ class ApiErrorsTest {
     var response = get("/api/v1/test/" + path);
 
     assertThat(body(response)).doesNotContain(LEAK, "Exception", "com.polluxkart", "at ");
-    assertThat(output.getAll().lines().filter(line -> line.contains(" ERROR "))).hasSize(1);
-    assertThat(output).contains(LEAK);
+    assertThat(Logs.ofRequest(output, "request-1"))
+        .singleElement()
+        .satisfies(
+            line -> {
+              assertThat(line.path("level").asString()).isEqualTo("ERROR");
+              assertThat(line.path("stack_trace").asString()).contains(LEAK);
+            });
   }
 
   @ParameterizedTest
   @CsvSource({"price-changed", "nowhere", "changed-meanwhile", "order/not-a-uuid"})
-  void aRefusalIsNotLoggedAsAnError(String path, CapturedOutput output) {
+  void aRefusalIsOneLineWithoutAStackTrace(String path, CapturedOutput output) {
     get("/api/v1/test/" + path);
 
-    assertThat(output).doesNotContain(" ERROR ").doesNotContain(" WARN ").doesNotContain("\tat ");
+    assertThat(Logs.ofRequest(output, "request-1"))
+        .singleElement()
+        .satisfies(
+            line -> {
+              assertThat(line.path("level").asString()).isEqualTo("INFO");
+              assertThat(line.has("stack_trace")).isFalse();
+            });
+  }
+
+  @Test
+  void nothingIsAddedToAnAnswerThatAlreadyStarted(CapturedOutput output) throws Exception {
+    try (var socket = new Socket("127.0.0.1", port)) {
+      ask(socket, "breaks-halfway");
+
+      assertThat(new String(socket.getInputStream().readAllBytes()))
+          .contains("first half")
+          .doesNotContain("problems/");
+    }
+    assertThat(Logs.ofRequest(output, "request-1"))
+        .singleElement()
+        .satisfies(line -> assertThat(line.path("level").asString()).isEqualTo("ERROR"));
+  }
+
+  @Test
+  void aShopperWhoLeavesIsNotAFailureOfOurs(CapturedOutput output) throws Exception {
+    try (var socket = new Socket("127.0.0.1", port)) {
+      ask(socket, "endless");
+      assertThat(socket.getInputStream().read()).isPositive();
+    }
+
+    assertThat(Shop.STOPPED.tryAcquire(10, TimeUnit.SECONDS)).isTrue();
+    assertThat(output).doesNotContain("\"ERROR\"").doesNotContain("\"WARN\"");
+  }
+
+  private static void ask(Socket socket, String path) throws IOException {
+    String request =
+        "GET /api/v1/test/%s HTTP/1.1\r\nHost: shop\r\nX-Request-Id: request-1\r\nConnection: close\r\n\r\n";
+    socket.getOutputStream().write(request.formatted(path).getBytes());
   }
 
   private void assertProblem(EntityExchangeResult<byte[]> response, int status, String code) {
@@ -259,6 +307,8 @@ class ApiErrorsTest {
 
   @RestController
   static class Shop {
+    static final Semaphore STOPPED = new Semaphore(0);
+
     @GetMapping("/api/v1/test/json")
     Item json() {
       return new Item(1);
@@ -299,20 +349,37 @@ class ApiErrorsTest {
       throw new MaxUploadSizeExceededException(1);
     }
 
+    @GetMapping("/api/v1/test/breaks-halfway")
+    void breaksHalfway(HttpServletResponse response) throws IOException {
+      response.getOutputStream().print("first half");
+      response.flushBuffer();
+      throw new IllegalStateException(LEAK);
+    }
+
+    @GetMapping("/api/v1/test/endless")
+    void endless(HttpServletResponse response) throws IOException {
+      try {
+        while (true) {
+          response.getOutputStream().write(new byte[10_000]);
+        }
+      } finally {
+        STOPPED.release();
+      }
+    }
+
     @GetMapping("/api/v1/test/bug")
     void bug() {
       throw new IllegalStateException(LEAK);
     }
   }
 
-  /** Stands in for the filters that come later, and for the request id that #62 sets. */
+  /** Stands in for the filters that come later. */
   @Component
   static class Filters extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(
         HttpServletRequest request, HttpServletResponse response, FilterChain chain)
         throws ServletException, IOException {
-      MDC.put("requestId", "request-1");
       switch (request.getRequestURI()) {
         case "/api/v1/test/filter-bug" -> throw new IllegalStateException(LEAK);
         case "/api/v1/test/filter-refuses" -> response.sendError(403, LEAK);

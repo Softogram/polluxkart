@@ -36,7 +36,8 @@ class ServiceBoundariesTest {
           BoundaryRule.SETTINGS_ARE_CHECKED_AT_STARTUP,
               List.of("SettingsWithoutValidation", "SettingsWithAnotherName"),
           BoundaryRule.CONTROLLERS_OPEN_NO_TRANSACTION,
-              List.of("OpensATransaction", "IsATransaction"));
+              List.of("OpensATransaction", "IsATransaction"),
+          BoundaryRule.NOTHING_PRINTS_PAST_THE_LOGGER, List.of("PrintsALine", "PrintsAStackTrace"));
 
   @Test
   void theRealServicesUseOnlyWhatTheyMay() {

@@ -2,19 +2,28 @@ package com.polluxkart;
 
 import com.polluxkart.shared.ErrorCategory;
 import com.polluxkart.shared.ErrorCode;
+import com.polluxkart.shared.ServiceException;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.HandlerMapping;
 import tools.jackson.databind.json.JsonMapper;
 
-/** The only place that builds an error body, so that every error looks the same. */
+/**
+ * The only place that builds an error body, so that every error looks the same. It also writes the one
+ * log line that belongs to it, so the request id a shopper sees always leads somewhere.
+ */
 @Component
 class ProblemResponses {
 
+  private static final Logger LOG = LoggerFactory.getLogger(ProblemResponses.class);
   private static final String TYPE = "https://polluxkart.com/problems/";
 
   private final JsonMapper json;
@@ -23,21 +32,43 @@ class ProblemResponses {
     this.json = json;
   }
 
-  Problem of(ErrorCode error, List<Problem.Field> fields) {
+  /** The {@code cause} is for our logs only, and may be null when nobody knows it. */
+  Problem answer(
+      HttpServletRequest request, ErrorCode error, List<Problem.Field> fields, Throwable cause) {
+    log(request, error, cause);
     return new Problem(
         TYPE + error.code(),
         error.title(),
         statusOf(error).value(),
         error.code(),
-        MDC.get("requestId"),
+        MDC.get(RequestIdFilter.REQUEST_ID),
         fields);
   }
 
   /** For code that runs outside the controllers, such as a filter. */
-  void write(HttpServletResponse response, ErrorCode error) throws IOException {
+  void write(
+      HttpServletRequest request, HttpServletResponse response, ErrorCode error, Throwable cause)
+      throws IOException {
+    byte[] body = json.writeValueAsBytes(answer(request, error, List.of(), cause));
     response.setStatus(statusOf(error).value());
     response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-    response.getOutputStream().write(json.writeValueAsBytes(of(error, List.of())));
+    response.getOutputStream().write(body);
+  }
+
+  private static void log(HttpServletRequest request, ErrorCode error, Throwable cause) {
+    boolean ours = statusOf(error).is5xxServerError();
+    var line =
+        (ours ? LOG.atError().setCause(cause) : LOG.atInfo())
+            .addKeyValue("event", ours ? "request_failed" : "request_refused")
+            .addKeyValue("code", error.code())
+            .addKeyValue("method", request.getMethod())
+            // The pattern, such as /orders/{id}. A real address can hold an email or a token.
+            .addKeyValue(
+                "route", request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE));
+    if (!ours && cause instanceof ServiceException) {
+      line = line.addKeyValue("reason", cause.getMessage());
+    }
+    line.log(ours ? "request failed" : "request refused");
   }
 
   static HttpStatus statusOf(ErrorCode error) {

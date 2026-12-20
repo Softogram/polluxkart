@@ -5,8 +5,8 @@ description: Use when adding or changing logging, a request id, a health check, 
 
 # Logs, health checks and alerts in PolluxKart
 
-**Status: DRAFT (2026-09-13).**
-Written before any application code exists, so every path, setting and Terraform resource below is the approved plan, not built code.
+**Status: JSON logs and the request id are built (2026-12-19, #62).** The code is in `api/app`: `RequestIdFilter`, `LoggingConfiguration` and `ProblemResponses`.
+Health checks, jobs, Sentry, and every Terraform resource below are the plan, not built code.
 When the repository disagrees with this skill, the repository wins; fix this skill in the same pull request.
 
 Sources: `docs/platform/architecture.md` (deployment on EC2 with Docker and Caddy), `docs/platform/runbook.md` (what to do when an alarm fires), `docs/platform/decisions.md`, `docs/legacy/audit-2026-09.md` section 5.
@@ -63,39 +63,19 @@ log.atInfo()
 ```
 
 - `event` is a snake_case name that never changes once alarms or queries use it.
-- Never use `System.out.println` or `printStackTrace()`; the first version's debug prints are how personal data reached its logs.
+- Never use `System.out.println` or `printStackTrace()`; the first version's debug prints are how personal data reached its logs. The build refuses both (`BoundaryRule.NOTHING_PRINTS_PAST_THE_LOGGER`).
+- To read the log yourself, start the program with `LOGGING_STRUCTURED_FORMAT_CONSOLE=` (empty), which gives plain text.
 
 ## Request id (decided 2026-09-13)
 
-A filter that runs before Spring Security sets the id, so even a 401 response carries it.
-
-```java
-@Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
-class RequestIdFilter extends OncePerRequestFilter {
-    private static final Pattern SAFE = Pattern.compile("[A-Za-z0-9-]{8,64}");
-
-    @Override
-    protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
-            throws ServletException, IOException {
-        String incoming = req.getHeader("X-Request-Id");
-        String id = incoming != null && SAFE.matcher(incoming).matches() ? incoming : UUID.randomUUID().toString();
-        MDC.put("requestId", id);
-        res.setHeader("X-Request-Id", id);
-        try {
-            chain.doFilter(req, res);
-        } finally {
-            MDC.remove("requestId");  // threads are reused; a leftover id would mislabel the next request
-        }
-    }
-}
-```
+`RequestIdFilter` runs before everything else, so even a request refused early has an id.
+It puts the id in the MDC, in the `X-Request-Id` response header, and in the error body, and takes it off the thread afterwards.
 
 - An incoming id is accepted only if it matches the safe pattern, so nobody can inject fake log lines through the header.
 - The Next.js server sends its own `X-Request-Id` when it calls the API, so one id covers the page render and the API work behind it.
 - The same id goes into every Problem Details error body as `requestId` (see `polluxkart-error-handling`), and error screens show it as a reference.
 - After login, the session filter adds `userId` (a random UUID, not PII on its own) to the MDC.
-- MDC does not follow work to another thread, so the `@Async` executor gets a `TaskDecorator` that copies the MDC across.
+- MDC does not follow work to another thread, so a `TaskDecorator` in `LoggingConfiguration` copies it across. That covers `@Async` methods and event listeners. A thread you start yourself is not covered, so do not start one.
 - Event listeners replayed later by Spring Modulith have no request, so they log the order, payment or invoice id instead.
 
 To follow one request in CloudWatch Logs Insights (the query page for CloudWatch Logs):
@@ -113,7 +93,10 @@ fields @timestamp, level, event, message
 
 - Settings records hold secrets as `Secret`, which prints as `[secret]`, so logging the object is safe.
 - Caddy's access log hides query strings on `/reset-password` and `/verify-email`, whose links carry tokens.
-- A log capture test runs the register, login and password reset flows and fails if the test email address appears in any output.
+- **Every flow that handles personal data has a test that ends with `Logs.assertNeverMention(output, email, ...)`.** It also finds the value in other capitals, or encoded as in a web address.
+- A database error must not repeat a row's values, so every PostgreSQL connection sets `logServerErrorDetail=false`. Without it, a duplicate email is printed in the stack trace.
+- The message of a `ServiceException` is logged. Put our ids in it, never a person's details.
+- Log the route, such as `/orders/{id}`, and never the address itself, which can hold an email or a token.
 - CloudWatch log groups have an explicit retention period set in Terraform, never "keep forever", because logs are personal data under the DPDP Act (India's data protection law).
 
 ## Log levels
@@ -125,7 +108,7 @@ fields @timestamp, level, event, message
 | `INFO` | A business event or job result worth keeping | order placed, payment captured, shipment created, job succeeded |
 | `DEBUG` | Detail for local work; off in staging and production | query parameters, branch decisions |
 
-- An expected 4xx error is not an `ERROR`; log it at `DEBUG`, or at `WARN` with an `event` only when it is a security signal.
+- An expected 4xx error is not an `ERROR`. `ProblemResponses` writes one `INFO` line for it, `event=request_refused` with its `code`, so the reference number a shopper reads out always leads somewhere. Add a `WARN` with its own `event` only when it is a security signal.
 - Never log one line per item inside a loop at `INFO`; log one summary line with counts.
 - Each failure is logged once, where it is handled (see `polluxkart-error-handling`).
 

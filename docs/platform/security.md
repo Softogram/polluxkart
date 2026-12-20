@@ -49,6 +49,8 @@ A key the pre-commit hook blocked before any commit existed does not need rotati
 ## Personal data
 
 - Personal data (names, emails, phones, addresses) never appears in logs; request ids are logged instead.
+Database errors are cut short for the same reason, because PostgreSQL explains a duplicate by repeating the row's values.
+- A shopper's IP address may be logged for a security event only, such as repeated failed sign-ins (delegated choice, 2026-12-19).
 - Error monitoring sends no personal data.
 - Addresses on orders are snapshots, so deleting an account anonymizes the account without changing issued invoices.
 - A shopper can export and delete their data; invoices are kept for the period GST law requires.

@@ -224,6 +224,17 @@ Design: [../design/low-level/issue-60-flyway-and-roles.md](../design/low-level/i
 
 Design: [../design/low-level/issue-61-problem-details.md](../design/low-level/issue-61-problem-details.md).
 
+## What may be written in the logs (2026-12-19)
+
+**Status: Delegated choice, 2026-12-19, while building E03-08 (#62).**
+
+- **Never logged:** emails, phone numbers, names, addresses, passwords, tokens, cookies, sign-in codes, payment signatures, private download links, and the bodies of requests, responses and payment messages.
+- **A shopper's IP address (the network address their device connects from) may be logged for a security event only,** such as repeated failed sign-ins or a forged payment message. Without it, nobody could tell one attacker from a thousand shoppers.
+- **A signed-in shopper's account id may be on their log lines.** It is a random id that says nothing about the person on its own, and without it one shopper's problem cannot be followed.
+- **Every refused request leaves one line,** so the reference number on an error screen always leads somewhere. The cost is more log lines when robots try addresses that do not exist.
+
+Design: [../design/low-level/issue-62-request-id-and-json-logs.md](../design/low-level/issue-62-request-id-and-json-logs.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)
