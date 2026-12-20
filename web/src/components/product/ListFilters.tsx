@@ -1,8 +1,9 @@
 import { ChevronDown } from 'lucide-react'
 import { Checkbox, Field, Input, Select } from '@/components/ui/Field'
-import type { Found, Order, Place, Spec } from '@/lib/api/product-list'
+import type { Found, Order, Place } from '@/lib/api/product-list'
 import { countryName } from '@/lib/country'
 import { AMOUNT, amountOf } from '@/lib/format'
+import { choiceInWords } from '@/lib/product'
 import { FilterForm } from './FilterForm'
 
 const ORDERS: Record<Order, string> = {
@@ -70,12 +71,6 @@ export function ListFilters({ place, filters, list }: Props) {
       ))}
     </FilterForm>
   )
-}
-
-/** Such as "Yes" or "6.1 inches". */
-export function choiceInWords({ kind, unit }: Pick<Spec, 'kind' | 'unit'>, value: string): string {
-  if (kind === 'YES_NO') return value === 'true' ? 'Yes' : 'No'
-  return unit ? `${value} ${unit}` : value
 }
 
 function SortBy({ place, chosen }: { place: Place; chosen: string }) {

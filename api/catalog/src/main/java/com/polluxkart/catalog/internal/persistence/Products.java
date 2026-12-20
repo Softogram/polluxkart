@@ -83,6 +83,15 @@ public class Products {
         .optional();
   }
 
+  /** Only while it is on sale. */
+  public Optional<Product> findShown(String slug) {
+    return database
+        .sql("SELECT * FROM catalog.products WHERE slug = :slug AND status = 'PUBLISHED'")
+        .param("slug", slug)
+        .query(Products::product)
+        .optional();
+  }
+
   /**
    * The row stays as it is until the end of the transaction. Whoever changes a product or anything that
    * belongs to it takes this first, so two changes always happen one after the other.
@@ -104,9 +113,9 @@ public class Products {
                     """
                     INSERT INTO catalog.products
                            (slug, name, category_id, brand_id, model_number, description, warranty_months,
-                            hsn_code, gst_rate_bps, country_of_origin, maker, created_at)
+                            hsn_code, gst_rate_bps, country_of_origin, maker, pieces, created_at)
                     VALUES (:slug, :name, :category, :brand, :modelNumber, :description, :warrantyMonths,
-                            :hsnCode, :gstRateBps, :countryOfOrigin, :maker, :now)
+                            :hsnCode, :gstRateBps, :countryOfOrigin, :maker, :pieces, :now)
                     ON CONFLICT DO NOTHING
                     RETURNING id
                     """)
@@ -131,7 +140,8 @@ public class Products {
                          SET name = :name, category_id = :category, brand_id = :brand,
                              model_number = :modelNumber, description = :description,
                              warranty_months = :warrantyMonths, hsn_code = :hsnCode,
-                             gst_rate_bps = :gstRateBps, country_of_origin = :countryOfOrigin, maker = :maker
+                             gst_rate_bps = :gstRateBps, country_of_origin = :countryOfOrigin, maker = :maker,
+                             pieces = :pieces
                        WHERE id = :id
                       """)
                   .param("id", id))
@@ -199,7 +209,8 @@ public class Products {
         .param("hsnCode", content.hsnCode())
         .param("gstRateBps", content.gstRateBps())
         .param("countryOfOrigin", content.countryOfOrigin())
-        .param("maker", content.maker());
+        .param("maker", content.maker())
+        .param("pieces", content.pieces());
   }
 
   private static Product product(ResultSet row, int number) throws SQLException {
@@ -218,7 +229,8 @@ public class Products {
             row.getString("hsn_code"),
             row.getObject("gst_rate_bps", Integer.class),
             row.getString("country_of_origin"),
-            row.getString("maker")),
+            row.getString("maker"),
+            row.getInt("pieces")),
         row.getLong("version"),
         publishedAt == null ? null : publishedAt.toInstant());
   }

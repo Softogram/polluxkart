@@ -59,6 +59,7 @@ class SecurityConfiguration {
                         "/api/v1/brands/{slug}",
                         "/api/v1/brands/{slug}/products",
                         "/api/v1/products",
+                        "/api/v1/products/{slug}",
                         "/api/v1/search",
                         "/api/v1/auth/session",
                         "/api/v1/auth/google/start",

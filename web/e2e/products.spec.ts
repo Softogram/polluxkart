@@ -43,11 +43,16 @@ test('an admin enters a product and puts it on sale', async ({ page, look }) => 
   await page.getByLabel('GST rate in percent').fill('18')
   await page.getByLabel('Country where it was made').selectOption('India')
   await page.getByLabel('Manufacturer or importer').fill('Acme, 1 Example Road, Pune 411001')
+  await page.getByLabel('Pieces in the box').fill('2')
   await look()
   await page.getByRole('button', { name: 'Add the product' }).click()
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pocket 5')
   await expect(page.getByText('a version with a price')).toBeVisible()
+  await expect(page.getByRole('definition').filter({ hasText: '2 pieces' })).toBeVisible()
+  // Nobody can open it before it is on sale.
+  const itsPage = page.getByRole('link', { name: `/p/acme-${own.toLowerCase()}-pocket-5` })
+  await expect(itsPage).toHaveCount(0)
   await expect(page.getByRole('listitem').filter({ hasText: '<b>5G</b>' })).toBeVisible()
   await look()
 
@@ -92,6 +97,11 @@ test('an admin enters a product and puts it on sale', async ({ page, look }) => 
   await look()
   await page.getByRole('button', { name: 'Change the price' }).click()
   await expect(page.getByText('₹8,999')).toBeVisible()
+
+  await itsPage.click()
+  await expect(page).toHaveTitle(/^Acme .* Pocket 5 \| PolluxKart$/)
+  await expect(page.getByRole('main')).toContainText('₹8,999')
+  await expect(page.getByRole('definition').filter({ hasText: '2 pieces' })).toBeVisible()
 
   await page.goto(`/admin/products?text=p5-${own}-blue`)
   await expect(page.getByRole('link', { name: 'Pocket 5' })).toBeVisible()

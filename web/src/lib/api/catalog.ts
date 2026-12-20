@@ -4,7 +4,12 @@ import type { paths } from './schema'
 import { sendWithin } from './send'
 
 /** What an answer is about. When that changes, our API names it and the website asks again. */
-export type Tag = 'home' | 'search' | `${'product' | 'category' | 'brand'}:${string}`
+export type Tag =
+  | 'home'
+  | 'search'
+  // Every product, for what their pages share, such as the name of a brand.
+  | 'products'
+  | `${'product' | 'category' | 'brand'}:${string}`
 
 /**
  * For pages that everyone sees. The answer is kept and shown to all visitors, so the API never
@@ -30,6 +35,6 @@ export function isTag(text: unknown): text is Tag {
   return (
     typeof text === 'string' &&
     text.length <= 256 && // Next.js ignores longer ones.
-    /^(home|search|(product|category|brand):[a-z0-9]+(-[a-z0-9]+)*)$/.test(text)
+    /^(home|search|products|(product|category|brand):[a-z0-9]+(-[a-z0-9]+)*)$/.test(text)
   )
 }

@@ -870,6 +870,23 @@ Design: [../design/low-level/issue-112-category-listing-page.md](../design/low-l
 
 Design: [../design/low-level/issue-114-brand-pages.md](../design/low-level/issue-114-brand-pages.md).
 
+## Pages of products (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E09-09 (#113).**
+
+- **The cheapest version on sale is shown first,** because its price stands in the lists. Also possible: the one that an admin entered first.
+- **The chosen version stands in the address,** in the words of the filters, so somebody can send exactly that one to a friend. For search engines all versions are one page.
+- **A card in a list leads to the version that the filters ask for.** Whoever looks for blue ones gets the blue one, with the price that stood on the card.
+- **A combination that does not exist leads to the nearest one that does,** and the page says what else changes. Also possible: a grey button, which does not say why.
+- **A press on a picture shows it as large as the screen.** Pictures of the chosen version come first, and no picture of another version, unless there is nothing else. Then the page says so.
+- **The number of pieces in the box is a field of every product, and 1 when nobody says anything.** The law wants it on the page. Also possible: a specification of each category, which somebody can forget.
+- **A specification that nobody filled in says "Not specified".** A gap could also mean "no".
+- **There are no similar products.** Nothing in the shop knows yet what is similar.
+- **A product that is not sold any more answers "not found",** like one that never existed. Also possible: a page that says so and leads to its category. That can come when there are old links to it.
+- **The page promises only what is true today:** the warranty that an admin entered, and a GST invoice. Returns, delivery, stock and stars join it with their own tickets, and nothing holds an empty place for them.
+
+Design: [../design/low-level/issue-113-product-page.md](../design/low-level/issue-113-product-page.md).
+
 ## When an email bounces or is called spam (2026-12-20)
 
 **Status: Delegated choice, 2026-12-20, while building E08-02 (#102).**

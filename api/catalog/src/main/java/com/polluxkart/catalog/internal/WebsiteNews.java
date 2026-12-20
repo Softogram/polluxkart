@@ -17,6 +17,12 @@ import org.springframework.stereotype.Component;
 @Component
 class WebsiteNews {
 
+  /**
+   * The page of each product names its brand, its categories and their specifications. A brand can have more
+   * products than fit into one report, and nobody renames it often, so this one word stands for all of them.
+   */
+  private static final String ALL_PRODUCTS = "products";
+
   private final Categories categories;
   private final Brands brands;
   private final ApplicationEventPublisher events;
@@ -38,12 +44,12 @@ class WebsiteNews {
   }
 
   /**
-   * Its name stands beside the filter of brands too.
+   * Also about its specifications. Its name stands beside the filter of brands too.
    *
    * @param formerParent where it stood before
    */
   void aboutCategory(UUID category, @Nullable UUID formerParent) {
-    Set<String> tags = new TreeSet<>();
+    Set<String> tags = new TreeSet<>(List.of(ALL_PRODUCTS));
     brands.slugsWith(category).forEach(slug -> tags.add("brand:" + slug));
     addCategory(tags, category);
     addCategory(tags, formerParent);
@@ -52,7 +58,7 @@ class WebsiteNews {
 
   /** Its name stands in the lists of categories too. */
   void aboutBrand(Brand brand) {
-    Set<String> tags = new TreeSet<>(List.of("brand:" + brand.slug()));
+    Set<String> tags = new TreeSet<>(List.of(ALL_PRODUCTS, "brand:" + brand.slug()));
     categories.slugsWith(brand.id()).forEach(slug -> tags.add("category:" + slug));
     publish(tags);
   }

@@ -38,6 +38,7 @@ public record Product(
    * @param gstRateBps in hundredths of a percent, so 1800 is 18%
    * @param countryOfOrigin its two letters, such as IN. The law wants a filter by country, so it is no free text
    * @param maker name and address of the manufacturer, or of the importer
+   * @param pieces how many a shopper gets in one box, which the law wants to be shown
    */
   public record Content(
       String name,
@@ -49,5 +50,6 @@ public record Product(
       @Nullable String hsnCode,
       @Nullable Integer gstRateBps,
       @Nullable String countryOfOrigin,
-      @Nullable String maker) {}
+      @Nullable String maker,
+      int pieces) {}
 }

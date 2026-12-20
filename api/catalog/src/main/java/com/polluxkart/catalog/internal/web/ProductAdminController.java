@@ -193,6 +193,7 @@ class ProductAdminController {
       @Nullable Integer gstRateBps,
       @Nullable String countryOfOrigin,
       @Nullable String maker,
+      int pieces,
       List<SpecView> specifications,
       List<SkuView> skus,
       List<PictureView> pictures) {
@@ -217,6 +218,7 @@ class ProductAdminController {
           content.gstRateBps(),
           content.countryOfOrigin(),
           content.maker(),
+          content.pieces(),
           whole.specs().stream().map(SpecView::of).toList(),
           whole.skus().stream().map(SkuView::of).toList(),
           whole.pictures().stream()
@@ -276,6 +278,7 @@ class ProductAdminController {
     }
   }
 
+  /** @param pieces in one box. One, when it is not said */
   record Form(
       @NotNull @Size(max = 120) String name,
       @NotNull UUID category,
@@ -286,7 +289,8 @@ class ProductAdminController {
       @Nullable @Pattern(regexp = "([0-9]{2}){2,4}") String hsnCode,
       @Nullable @Min(0) @Max(4000) Integer gstRateBps,
       @Nullable @CountryCode String countryOfOrigin,
-      @Nullable @Size(max = 300) String maker) {
+      @Nullable @Size(max = 300) String maker,
+      @Nullable @Min(1) @Max(1000) Integer pieces) {
 
     Form {
       name = Tidy.text(name);
@@ -309,7 +313,8 @@ class ProductAdminController {
           hsnCode,
           gstRateBps,
           countryOfOrigin,
-          maker);
+          maker,
+          pieces == null ? 1 : pieces);
     }
   }
 

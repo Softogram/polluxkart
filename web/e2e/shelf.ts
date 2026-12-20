@@ -23,20 +23,25 @@ interface Wanted {
   /** The name of a new one, or the id of one that is there. The same for the brand. */
   category: string | { id: string }
   brand: string | { id: string }
+  /** Of its first version. */
   pricePaise: number
   countryOfOrigin?: string
+  description?: string
   /** Each with the id of its field. */
   specifications?: ({ field: string } & (
     { text: string } | { number: number } | { yesNo: boolean }
   ))[]
+  /** The choices of each version, by the id of the field. One without any, when nothing is said. */
+  versions?: { options: Record<string, string>; pricePaise?: number }[]
+  /** What is to be seen on each. With the id of a field, only the versions with this choice have it. */
+  pictures?: { alt: string; field?: string; value?: string }[]
 }
 
-/**
- * Puts a product with one version and one picture on sale. The browser must be signed in as an admin. Returns
- * a way to change its price.
- */
+/** Puts a product on sale. The browser must be signed in as an admin. Returns ways to change it. */
 export async function sell(page: Page, wanted: Wanted) {
   const { name, modelNumber, category, brand, countryOfOrigin = 'IN', specifications = [] } = wanted
+  const { versions = [{ options: {} }] } = wanted
+  const { pictures = [{ alt: `${name} from the front` }] } = wanted
   const idOf = (what: string, one: string | { id: string }) =>
     typeof one === 'string' ? add(page, what, { name: one }) : one.id
   const id = await add(page, 'products', {
@@ -48,6 +53,7 @@ export async function sell(page: Page, wanted: Wanted) {
     gstRateBps: 1800,
     countryOfOrigin,
     maker: 'Acme, 1 Example Road, Pune 411001',
+    description: wanted.description,
   })
   const read = async () => {
     const product = await page.request.get(`${CATALOG}/products/${id}`)
@@ -55,23 +61,32 @@ export async function sell(page: Page, wanted: Wanted) {
   }
   const change = async (what: string) =>
     `${CATALOG}/products/${id}/${what}?version=${(await read()).version}`
-  const version = {
+  const skus = versions.map(({ options, pricePaise = wanted.pricePaise }) => ({
     code: randomUUID().toUpperCase(),
     mrpPaise: 1_299_900,
-    pricePaise: wanted.pricePaise,
+    pricePaise,
     active: true,
-    options: {},
-  }
-  await post(page, await change('skus'), version)
+    options,
+  }))
+  for (const sku of skus) await post(page, await change('skus'), sku)
   await put(page, await change('specifications'), { items: specifications })
-  const photo = await painted(page, 'image/jpeg', 800, 600)
-  const upload = await post(page, '/api/v1/admin/media/pictures', photo, 'image/jpeg')
-  const { id: picture } = (await upload.json()) as { id: string }
-  await put(page, await change('pictures'), { items: [{ picture, alt: `${name} from the front` }] })
+  const items = []
+  for (const [place, picture] of pictures.entries()) {
+    // Each is a little wider, because the shop keeps two that are the same only once.
+    const photo = await painted(page, 'image/jpeg', 800 + place, 600)
+    const upload = await post(page, '/api/v1/admin/media/pictures', photo, 'image/jpeg')
+    const { id } = (await upload.json()) as { id: string }
+    items.push({ ...picture, picture: id })
+  }
+  await put(page, await change('pictures'), { items })
   await post(page, await change('publish'))
-  return async (pricePaise: number) => {
-    const [sku] = (await read()).skus
-    await put(page, await change(`skus/${sku!.id}`), { ...version, pricePaise })
+  return {
+    /** Of its first version. */
+    changePrice: async (pricePaise: number) => {
+      const [sku] = (await read()).skus
+      await put(page, await change(`skus/${sku!.id}`), { ...skus[0], pricePaise })
+    },
+    stopSelling: async () => void (await post(page, await change('archive'))),
   }
 }
 

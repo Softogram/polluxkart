@@ -216,10 +216,12 @@ If only one tab or filter is empty, say which.
   The card title is the link, and the button sits beside it, not inside it.
 - **Price block:** the selling price large, the MRP in `<s>` with a screen-reader label ("MRP ₹34,999"), the discount percentage from the API, and "Inclusive of all taxes".
   The UI never calculates any of these.
-- **Variant chips** (storage, colour) are links to the variant's URL.
+- **Variant chips** (storage, colour; built in #113 as `VersionChoices`) are links to the variant's URL.
   They work without JavaScript, can be shared, and update the page's URL.
+  A combination that does not exist leads to the nearest one, and the chip says what else changes: "with 256 GB".
 - **Specs table:** grouped by the attribute's group (Display, Performance, Battery, Connectivity), built as a real `<table>` with `<th scope="row">`.
-  Values carry units, and a missing value says "Not specified" instead of leaving a blank cell.
+  Values carry units, and a missing value says "Not specified" instead of leaving a blank cell. Use `Specifications` (#113).
+- **Pictures of a product** are a `Gallery` (#113): side by side on a phone, to be swiped, so the price stays on the first screen. On a laptop the first one is large, and the others are small below it. Each opens as large as the screen.
 - **Filters** (built in #112): brand, two typed prices, country of origin and filterable specs, each choice with its count from the API.
   They stand beside the products on a laptop and in a side panel on a phone. Nothing changes before "Show N results" is pressed.
   Applied filters show as removable chips above the products, and all filter state is in the URL.
@@ -234,7 +236,7 @@ If only one tab or filter is empty, say which.
 - **Trust row:** GST invoice, brand warranty (the real duration from the product), returns (the real window from store settings) and secure payment.
   Every claim must be true for that product.
 - **Seller details and country of origin** appear on the product page, as polluxkart-commerce requires.
-- **Mobile product page:** a sticky bottom bar with the price and add to cart.
+- **Mobile product page:** a sticky bottom bar with the price and add to cart. It comes with the cart (#125).
 - **Cart:** quantity steppers with 44px buttons, notices for changed prices and out-of-stock lines, and totals only from the quote.
 
 ## Admin screens

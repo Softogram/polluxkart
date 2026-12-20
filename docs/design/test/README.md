@@ -86,6 +86,7 @@ For each request flow the feature exposes:
 - [issue-110-product-search.md](issue-110-product-search.md) - E09-06, the search (RUN, 2026-12-20)
 - [issue-111-home-page.md](issue-111-home-page.md) - E09-07, the front page (RUN, 2026-12-20)
 - [issue-112-category-listing-page.md](issue-112-category-listing-page.md) - E09-08, the page of a category, with filters (RUN, 2026-12-20)
+- [issue-113-product-page.md](issue-113-product-page.md) - E09-09, the page of a product (RUN, 2026-12-20)
 - [issue-114-brand-pages.md](issue-114-brand-pages.md) - E09-10, the page of a brand (RUN, 2026-12-20)
 - [issue-118-header-footer.md](issue-118-header-footer.md) - E09-14, the header and the footer (RUN, 2026-12-20)
 - [issue-49-theme-tokens.md](issue-49-theme-tokens.md) - E02-02, the first version's theme, unchanged (RUN, 2026-12-20)

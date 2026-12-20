@@ -1,0 +1,276 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { standInApi } from '@/test/api'
+import { GALAXY } from '@/test/product'
+import ProductPage, { generateMetadata } from './page'
+
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<object>()),
+  notFound: () => {
+    throw new Error('is not found')
+  },
+}))
+
+afterEach(cleanup)
+
+const PRODUCT = '/api/v1/products/{slug}'
+
+function shopWith(changes: Partial<typeof GALAXY> = {}) {
+  const api = standInApi()
+  api.answers('get', PRODUCT, { ...GALAXY, ...changes })
+  return api
+}
+
+const at = (spec?: string | string[], slug = GALAXY.slug) => ({
+  params: Promise.resolve({ slug }),
+  searchParams: Promise.resolve(spec === undefined ? {} : { spec }),
+})
+
+const open = async (spec?: string | string[]) => render(await ProductPage(at(spec)))
+
+const price = () => screen.getByRole('status').textContent
+const alts = () => screen.getAllByRole('img').map((picture) => picture.getAttribute('alt'))
+const details = () =>
+  Object.fromEntries(
+    screen
+      .getAllByRole('term')
+      .map((name) => [name.textContent, name.nextElementSibling!.textContent]),
+  )
+
+describe('the page of a product', () => {
+  it('opens with the version whose price stands in the lists', async () => {
+    const api = shopWith()
+
+    await open()
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Galaxy A56')
+    expect(price()).toBe('₹29,999MRP ₹34,99914% offInclusive of all taxes')
+    expect(screen.getByText('₹34,999').tagName).toBe('S')
+    expect(alts()).toEqual(['In black', 'The box'])
+    expect(api.calls).toEqual(['GET /api/v1/products/samsung-galaxy-a56'])
+  })
+
+  it('opens with the version of its address', async () => {
+    shopWith()
+
+    await open(['colour:Green, matte', 'storage:256 GB'])
+
+    expect(price()).toContain('₹31,999.50')
+    expect(alts()).toEqual(['In green', 'The box'])
+  })
+
+  it('understands a single choice too', async () => {
+    shopWith()
+
+    await open('colour:Green, matte')
+
+    expect(price()).toContain('₹31,999.50')
+  })
+
+  // The law wants the MRP also when nobody saves anything. Crossed out, it would promise a lower price.
+  it('shows the MRP when it is the price', async () => {
+    shopWith()
+
+    await open(['colour:Black', 'storage:256 GB'])
+
+    expect(price()).toBe('₹32,999MRP ₹32,999Inclusive of all taxes')
+    expect(document.querySelector('s')).toBeNull()
+  })
+
+  // These numbers do not fit together, so the page cannot have worked any of them out.
+  it('shows the numbers of the API as they are', async () => {
+    const [version] = GALAXY.versions
+    shopWith({
+      versions: [{ ...version!, pricePaise: 5000, mrpPaise: 10000, discountPercent: 7 }],
+    })
+
+    await open()
+
+    expect(price()).toBe('₹50MRP ₹1007% offInclusive of all taxes')
+  })
+
+  it('leads to every other version, and says what else changes', async () => {
+    shopWith()
+
+    await open()
+
+    const colours = within(screen.getByRole('group', { name: 'Colour' }))
+    const [black, green] = colours.getAllByRole('link')
+    expect(black!.textContent).toBe('Black')
+    expect(black!.getAttribute('aria-current')).toBe('true')
+    expect(green!.textContent).toBe('Green, mattewith 256 GB')
+    expect(green!.getAttribute('aria-current')).toBeNull()
+    expect(green!.getAttribute('href')).toBe(
+      '/p/samsung-galaxy-a56?spec=colour%3AGreen%2C+matte&spec=storage%3A256+GB',
+    )
+    const sizes = within(screen.getByRole('group', { name: 'Storage' })).getAllByRole('link')
+    expect(sizes.map((size) => size.textContent)).toEqual(['128 GB', '256 GB'])
+  })
+
+  it('offers no choice where there is none', async () => {
+    const [version] = GALAXY.versions
+    shopWith({
+      options: [{ key: 'colour', label: 'Colour', values: ['Black'] }],
+      versions: [{ ...version!, options: { colour: 'Black' } }],
+    })
+
+    await open()
+
+    const colour = within(screen.getByRole('group', { name: 'Colour' }))
+    expect(colour.getByText('Black')).toBeDefined()
+    expect(colour.queryByRole('link')).toBeNull()
+  })
+
+  it('has a name for a version that says nothing about a choice', async () => {
+    const [first, second] = GALAXY.versions
+    shopWith({ versions: [first!, { ...second!, options: { colour: 'Black' } }] })
+
+    await open()
+
+    const storage = within(screen.getByRole('group', { name: 'Storage' }))
+    expect(storage.getByRole('link', { name: 'Other' }).getAttribute('href')).toBe(
+      '/p/samsung-galaxy-a56?spec=colour%3ABlack&spec=storage%3A',
+    )
+  })
+
+  it('says so when it has only pictures of another version', async () => {
+    shopWith({ pictures: GALAXY.pictures.filter(({ value }) => value === 'Green, matte') })
+
+    await open()
+
+    expect(alts()).toEqual(['In green'])
+    expect(screen.getByText(/^We have no picture of this version yet/)).toBeDefined()
+  })
+
+  it('leads to the brand and to both categories', async () => {
+    shopWith()
+
+    await open()
+
+    const links = screen
+      .getAllByRole('link')
+      .map((link) => [link.textContent, link.getAttribute('href')])
+    expect(links).toContainEqual(['Samsung', '/brands/samsung'])
+    expect(links).toContainEqual(['Electronics', '/c/electronics'])
+    expect(links).toContainEqual(['Phones', '/c/phones'])
+  })
+
+  it('says what the law wants before somebody buys', async () => {
+    shopWith({ pieces: 2 })
+
+    await open()
+
+    expect(details()).toEqual({
+      'Kind of product': 'Phones',
+      'Model number': 'SM-A566B',
+      'In the box': '2 pieces',
+      'Country of origin': 'India',
+      'Manufacturer or importer': 'Acme Electronics, Pune 411001',
+    })
+  })
+
+  it('groups the specifications, with units, and says what is not known', async () => {
+    shopWith()
+
+    await open()
+
+    const rows = within(screen.getByRole('table'))
+      .getAllByRole('row')
+      .map((row) => [...row.children].map((cell) => cell.textContent))
+    expect(rows).toEqual([
+      ['Display'],
+      ['Size', '6.7 inches'],
+      ['Panel', 'Not specified'],
+      ['General'],
+      ['5G', 'No'],
+    ])
+    expect(screen.getByRole('rowheader', { name: 'Size' })).toBeDefined()
+    const headings = document.querySelectorAll('th[scope=rowgroup]')
+    expect([...headings].map((heading) => heading.textContent)).toEqual(['Display', 'General'])
+  })
+
+  it('leaves out what it has nothing to say about', async () => {
+    shopWith({
+      modelNumber: null,
+      description: null,
+      warrantyMonths: null,
+      specifications: [{ ...GALAXY.specifications[0]!, value: null }],
+    })
+
+    await open()
+
+    expect(screen.queryByRole('region', { name: 'About this product' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Specifications' })).toBeNull()
+    expect(details()).not.toHaveProperty('Model number')
+    expect(screen.queryByText(/warranty/)).toBeNull()
+  })
+
+  it('shows what an admin typed, and never runs it', async () => {
+    const script = '<script>alert(1)</script><img src=x onerror=alert(1)>'
+    shopWith({ name: `A56 ${script}`, description: `**Bright** ${script}` })
+
+    await open()
+
+    expect(document.querySelector('script, img[src=x]')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(`A56 ${script}`)
+    expect(screen.getByRole('region', { name: 'About this product' }).textContent).toContain(script)
+  })
+})
+
+describe('a product that nobody can buy', () => {
+  it('is not found', async () => {
+    standInApi().refuses('get', PRODUCT, 'product_not_found', 404)
+
+    await expect(ProductPage(at())).rejects.toThrow('is not found')
+    await expect(generateMetadata(at())).rejects.toThrow('is not found')
+  })
+
+  it.each(['Galaxy', 'a%2Fb', '../admin', 'a b', '%00', `a${'b'.repeat(300)}`])(
+    'costs the API nothing when no product can have the address %s',
+    async (slug) => {
+      const api = standInApi()
+
+      await expect(ProductPage(at(undefined, slug))).rejects.toThrow('is not found')
+
+      expect(api.calls).toEqual([])
+    },
+  )
+
+  it('is something else than an API that does not answer', async () => {
+    standInApi().refuses('get', PRODUCT, 'internal_error', 500)
+
+    await expect(ProductPage(at())).rejects.toThrow('internal_error')
+  })
+})
+
+describe('what search engines read', () => {
+  it('is the name with its brand, some facts, and one address for all versions', async () => {
+    shopWith()
+
+    expect(await generateMetadata(at('colour:Black'))).toEqual({
+      title: 'Samsung Galaxy A56',
+      description:
+        'Samsung Galaxy A56 from PolluxKart, a family business in India. Size: 6.7 inches. 5G: No. 12 months warranty. Country of origin: India.',
+      alternates: { canonical: '/p/samsung-galaxy-a56' },
+    })
+  })
+
+  it.each([
+    { name: 'A', brand: { slug: 'b', name: 'B' }, specifications: [], warrantyMonths: null },
+    { name: 'Long '.repeat(24).trim() },
+    { specifications: Array(30).fill(GALAXY.specifications[0]) as typeof GALAXY.specifications },
+    {
+      specifications: [
+        { ...GALAXY.specifications[1]!, kind: 'TEXT' as const, value: 'long '.repeat(40) },
+      ],
+    },
+  ])('fits below a title, whatever is known', async (changes) => {
+    shopWith(changes)
+
+    const { description } = await generateMetadata(at())
+
+    expect(description).toMatch(/^.{40,160}$/)
+    expect(description).toMatch(/[.…]$/)
+  })
+})

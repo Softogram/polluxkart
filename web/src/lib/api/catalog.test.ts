@@ -69,14 +69,18 @@ describe('catalogApi', () => {
 })
 
 describe('isTag', () => {
-  it.each(['home', 'search', 'product:galaxy-a56-5g', 'category:phones', 'brand:samsung'])(
-    'knows %s',
-    async (tag) => {
-      const { isTag } = await import('./catalog')
+  it.each([
+    'home',
+    'search',
+    'products',
+    'product:galaxy-a56-5g',
+    'category:phones',
+    'brand:samsung',
+  ])('knows %s', async (tag) => {
+    const { isTag } = await import('./catalog')
 
-      expect(isTag(tag)).toBe(true)
-    },
-  )
+    expect(isTag(tag)).toBe(true)
+  })
 
   it.each([
     'everything',

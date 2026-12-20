@@ -113,9 +113,9 @@ final class Shelf {
         ), copy AS (
           INSERT INTO catalog.products
                  (slug, category_id, brand_id, name, hsn_code, gst_rate_bps, country_of_origin, maker,
-                  status, created_at, published_at)
+                  pieces, status, created_at, published_at)
           SELECT slug || '-' || number, category_id, brand_id, name || ' ' || number, hsn_code,
-                 gst_rate_bps, country_of_origin, maker, status, created_at, published_at
+                 gst_rate_bps, country_of_origin, maker, pieces, status, created_at, published_at
             FROM original, generate_series(1, ?) AS number
           RETURNING id
         ), picture AS (

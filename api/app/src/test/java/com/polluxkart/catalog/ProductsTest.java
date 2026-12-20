@@ -60,6 +60,7 @@ class ProductsTest {
     form.put("modelNumber", "SM-A566B");
     form.put("description", "A bright display.\n\n- 5G\n- Two SIM cards\n");
     form.put("warrantyMonths", 12);
+    form.put("pieces", 2);
 
     JsonNode product = shelf.read(shelf.product(form));
 
@@ -70,9 +71,17 @@ class ProductsTest {
     assertThat(product.required("description").asString())
         .isEqualTo("A bright display.\n\n- 5G\n- Two SIM cards");
     assertThat(product.required("warrantyMonths").asInt()).isEqualTo(12);
+    assertThat(product.required("pieces").asInt()).isEqualTo(2);
     assertThat(product.required("hsnCode").asString()).isEqualTo("8517");
     assertThat(product.required("gstRateBps").asInt()).isEqualTo(1800);
     assertThat(product.required("wasShown").asBoolean()).isFalse();
+  }
+
+  @Test
+  void aBoxHoldsOneWhenNobodySaysAnythingElse() {
+    String id = shelf.product(form("Galaxy A56", phones, samsung));
+
+    assertThat(shelf.read(id).required("pieces").asInt()).isEqualTo(1);
   }
 
   @Test
@@ -113,6 +122,8 @@ class ProductsTest {
     "gstRateBps,      -1,    out_of_range",
     "warrantyMonths,  0,     out_of_range",
     "warrantyMonths,  241,   out_of_range",
+    "pieces,          0,     out_of_range",
+    "pieces,          1001,  out_of_range",
     "countryOfOrigin, India, invalid",
     "countryOfOrigin, XX,    invalid"
   })
@@ -163,6 +174,8 @@ class ProductsTest {
           products_maker_length           | products SET maker = repeat('a', 301)
           products_warranty_range         | products SET warranty_months = 0
           products_warranty_range         | products SET warranty_months = 241
+          products_pieces_range           | products SET pieces = 0
+          products_pieces_range           | products SET pieces = 1001
           products_hsn_code_form          | products SET hsn_code = '85171'
           products_gst_rate_range         | products SET gst_rate_bps = -1
           products_gst_rate_range         | products SET gst_rate_bps = 4001
@@ -757,6 +770,7 @@ class ProductsTest {
     String id = shelf.product(form("Galaxy A56", phones, samsung));
     var form = form("Galaxy A56 5G", phones, samsung);
     form.put("gstRateBps", 1200);
+    form.put("pieces", 2);
     done(browser.put(shelf.change(id, ""), form));
     // Nothing is different afterwards, so nothing is written down.
     done(browser.put(shelf.change(id, ""), form));
@@ -775,7 +789,7 @@ class ProductsTest {
     assertThat(product.get(0)).startsWith("PRODUCT_ADDED ").contains("HSN_CODE null->8517");
     assertThat(product.subList(1, 4))
         .containsExactly(
-            "PRODUCT_CHANGED GST_RATE 1800->1200, PRODUCT_NAME Galaxy A56->Galaxy A56 5G",
+            "PRODUCT_CHANGED GST_RATE 1800->1200, PIECES 1->2, PRODUCT_NAME Galaxy A56->Galaxy A56 5G",
             "PRODUCT_CHANGED SPEC_VALUES null->Display size: 6.7; 5G: true",
             "PRODUCT_CHANGED SPEC_VALUES Display size: 6.7; 5G: true->null");
     assertThat(product.get(4)).startsWith("PRODUCT_DELETED ").contains("HSN_CODE 8517->null");

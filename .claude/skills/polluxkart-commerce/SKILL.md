@@ -304,7 +304,7 @@ An RTO on a COD order has nothing to refund, and stock returns after the check.
 - One total price with its breakdown (items, discount, delivery, fees, "inclusive of GST") before the shopper commits, matching the quote exactly.
 - Seller legal name, address, GSTIN, customer care and grievance officer contacts in every footer.
   The grievance officer acknowledges a complaint within 48 hours.
-- Product pages show country of origin, manufacturer or importer, and MRP, which Legal Metrology rules also require, so a product cannot be on sale without them (#107).
+- Product pages show country of origin, manufacturer or importer, and MRP, which Legal Metrology rules also require, so a product cannot be on sale without them (#107). The number of pieces in the box stands there too (#113).
 - Shoppers can filter and sort lists by country of origin. Rule 6(10-A) wants this for imported goods since 2026-07-01, so the API stores a country as two letters, never as free text. The whole list: `docs/product/compliance.md`, section 3.
 - Returns, refunds, cancellation, warranty, delivery and payment-method policies are linked from product and checkout pages.
 - Only real, verified-purchase reviews, no invented ratings, and MRP is the real MRP.

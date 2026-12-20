@@ -22,7 +22,7 @@ test('what an admin puts on sale stands on the front page, and so does its new p
 
   const admin = await browser.newPage()
   await becomeAdmin(admin)
-  const changePrice = await sell(admin, {
+  const { changePrice } = await sell(admin, {
     name,
     modelNumber: `PK-${own}`,
     category,
@@ -43,5 +43,7 @@ test('what an admin puts on sale stands on the front page, and so does its new p
     .getByRole('link', { name: category })
     .click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(category)
-  await expect(page.getByRole('article')).toContainText(name)
+  await page.getByRole('article').getByRole('link', { name }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
+  await expect(page.getByRole('main')).toContainText('₹8,999')
 })
