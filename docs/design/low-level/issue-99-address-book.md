@@ -93,6 +93,6 @@ Delegated choices (2026-12-20), in [decisions.md](../../platform/decisions.md), 
 - **E10-04 (pincodes):** fill in city and state, and refuse a state that does not fit the pincode, because the tax depends on it.
 - **E12-02 (checkout):** choose an address from the book. It can use `AddressForm` for a new one.
 - **Order and invoice:** copy the address from `ShoppersApi`.
-- **#103 (emails):** greet by name when there is one. Never in the first email, where a stranger may have typed it.
+- **#103 (emails, done):** no email greets by name (delegated choice, 2026-12-20).
 - **E16-07 and E16-08 (data export and deletion):** the name and the addresses belong to both.
 - **E20-01 (phone sign-in):** a confirmed phone number of the shopper.

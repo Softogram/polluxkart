@@ -91,7 +91,7 @@ Our cookies may travel only over HTTPS. Chrome makes an exception for `localhost
 - **#92 (sign-in):** done. Step 3 also signs the shopper in.
 - **#94 (password reset):** its link has the secret after the `#` too, and the email about an existing account gets a link to it.
 - **#96 (Google):** an account without a password.
-- **#103 (templates):** the final wording of both emails.
+- **#103 (templates, done):** the final wording of both emails.
 - **E16-09 (consent) and E17 (legal pages):** links to the terms and the privacy policy on the form, once the pages exist.
 
 ## Questions on the ticket, and how they were settled

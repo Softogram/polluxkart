@@ -1,0 +1,42 @@
+<!doctype html>
+<!--/*
+  What every email looks like. Email apps ignore style sheets, or parts of them, so each element has its own
+  style. Colours are the theme's, and a test compares them. Nothing is loaded from anywhere: no picture, no font.
+*/-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="email(heading, content)">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <!--/* The shop has no dark look. Without this, some apps make up one at night. */-->
+    <meta name="color-scheme" content="light">
+    <title th:text="${subject}">Confirm your email address for PolluxKart</title>
+  </head>
+  <body style="margin: 0; background-color: #f3f6f5;">
+    <main>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f3f6f5;">
+        <tr>
+          <td align="center" style="padding: 24px 12px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; background-color: #ffffff; border: 1px solid #dae7e5; border-radius: 10px;">
+              <tr>
+                <td style="padding: 24px; font-family: Inter, Arial, sans-serif; font-size: 16px; line-height: 1.5; color: #1f292e; text-align: left;">
+                  <div style="font-family: 'Space Grotesk', Arial, sans-serif; font-size: 20px; font-weight: 700;">Pollux<span style="color: #20c5b5;">Kart</span></div>
+                  <h1 th:text="${heading}" style="margin: 24px 0 16px; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 24px; line-height: 1.3;">Confirm your email address</h1>
+                  <th:block th:replace="${content}"></th:block>
+                </td>
+              </tr>
+            </table>
+            <p style="max-width: 560px; margin: 16px auto 0; font-family: Inter, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #265954;">
+              PolluxKart never asks for your password or a code, not by email and not by phone.
+            </p>
+          </td>
+        </tr>
+      </table>
+    </main>
+  </body>
+</html>
+
+<p th:fragment="button(text, page)" style="margin: 24px 0;">
+  <a th:href="${format.link(page)}" th:text="${text}" style="display: inline-block; padding: 12px 24px; background-color: #20c5b5; border-radius: 8px; color: #1f292e; font-weight: 600; text-decoration: none;">Open</a>
+</p>
+
+<a th:fragment="link(text, page)" th:href="${format.link(page)}" th:text="${text}" style="color: #1f292e;">Open</a>

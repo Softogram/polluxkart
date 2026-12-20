@@ -483,13 +483,18 @@ function startWebsite(apiAddress: string, settings = {}): ChildProcess {
   })
 }
 
-/** Next.js chooses a free port and prints it. */
-async function addressOf(program: ChildProcess): Promise<string> {
+/**
+ * Next.js chooses a free port and prints it. We go on reading what it prints afterwards, because a program
+ * that writes to somebody who has stopped reading is ended by the system.
+ */
+function addressOf(program: ChildProcess): Promise<string> {
   let printed = ''
-  for await (const part of program.stdout!) {
-    printed += part
-    const address = /http:\/\/127\.0\.0\.1:\d+/.exec(printed)
-    if (address) return address[0]
-  }
-  throw new Error(`the website did not start: ${printed}`)
+  return new Promise((found, failed) => {
+    program.stdout!.on('data', (part) => {
+      printed += part
+      const address = /http:\/\/127\.0\.0\.1:\d+/.exec(printed)
+      if (address) found(address[0])
+    })
+    program.stdout!.on('end', () => failed(new Error(`the website did not start: ${printed}`)))
+  })
 }

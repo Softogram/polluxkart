@@ -549,7 +549,7 @@ Design: [../design/low-level/issue-82-playwright-axe-lighthouse-harness.md](../d
 - **The address and the text are encrypted while an email waits, and erased once it is sent.** A link to reset a password is as good as the password, so nobody who reads the database may find one. What stays for 30 days is the kind of email, what it was about and when, without a name or an address.
 - **Two things are to alert the owner:** an email that was given up, and any email that has waited for more than 15 minutes. The alarms themselves come with E18-03 (#177).
 - **Amazon's mail service (SES) in staging and production, by the server's own rights.** There is no key that could be stolen. On our own computers a fake inbox, Mailpit, shows every email, and nothing leaves the computer.
-- **Each kind of email has its own method in `NotificationApi`,** so no service can forget a value or write a text of its own. The first one asks a shopper to confirm their address. Its wording is a draft until E08-03 (#103).
+- **Each kind of email has its own method in `NotificationApi`,** so no service can forget a value or write a text of its own. The first one asks a shopper to confirm their address. Its wording was settled with E08-03 (#103), see "What our emails look like and say".
 - **That first email does not greet by name.** Anybody can type a stranger's address into the form, and what they type as a name would reach the stranger as a message from us.
 - **`EmailAddress` joins the few types that every service shares,** because it prints as a mask and so cannot reach a log by accident.
 - **The other stand-ins of E05-03 (#79) come with the feature that needs them:** the one for pictures with #108, and the one for Google sign-in with #96 (done).
@@ -713,6 +713,21 @@ A bounce is an email that comes back. Amazon stops all emails of a sender with t
 - **We ask Amazon for the reports every minute, from a queue.** The documents had planned an address that Amazon calls, `POST /api/v1/webhooks/ses`. Everybody on the internet could have written to it, and what Amazon says while the shop is down would be lost.
 
 Design: [../design/low-level/issue-102-email-bounces-complaints.md](../design/low-level/issue-102-email-bounces-complaints.md).
+
+## What our emails look like and say (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E08-03 (#103).**
+
+- **Every email has one look:** our name in the colours of the logo, a heading, the text, one button, and a last line that says what we never ask for.
+- **An email loads nothing,** neither a picture nor a font. So the logo is our name as text, and nobody learns when somebody opens an email. Where our fonts are missing, it is Arial.
+- **The button has dark text on our teal,** because white on it is too faint to read. The buttons of the website stay as they are until #48 is answered.
+- **The shop calls itself PolluxKart in emails.** The registered name, the address and the GSTIN stand on the website and on each invoice.
+- **No greeting by name.** The first email must not have one, because anybody can type a stranger's address. The others say the same without it.
+- **English only, like the website.**
+- **An invoice is linked and not attached.** An attachment stays in inboxes for years and is passed on with the email. The link asks for the sign-in.
+- **The emails about orders are drafted in the design,** and each is built by the ticket that sends it.
+
+Design: [../design/low-level/issue-103-email-templates.md](../design/low-level/issue-103-email-templates.md).
 
 ---
 

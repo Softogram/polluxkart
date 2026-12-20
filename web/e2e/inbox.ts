@@ -5,6 +5,7 @@ const INBOX = process.env.POLLUXKART_MAIL ?? 'http://localhost:8025'
 interface Email {
   Subject: string
   Text: string
+  HTML: string
 }
 
 /** An address that no other test uses, so that tests never read each other's emails. */

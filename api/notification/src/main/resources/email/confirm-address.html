@@ -1,18 +1,12 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width">
-    <title>Confirm your email address for PolluxKart</title>
-  </head>
-  <body>
-    <h1>Confirm your email address</h1>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{parts/layout.html :: email('Confirm your email address', ~{::content})}">
+  <th:block th:fragment="content">
     <p>You are nearly done. Open this page and enter the password that you chose:</p>
-    <p><a th:href="${format.link(email.page)}">Confirm my email address</a></p>
+    <p th:replace="~{parts/layout.html :: button('Confirm my email address', ${email.page})}"></p>
     <p>
       The link works until <span th:text="${format.moment(email.validUntil)}">21 December 2026, 3:30 PM</span>,
       Indian time.
     </p>
     <p>If you did not create an account at PolluxKart, ignore this email. No account is made without you.</p>
-  </body>
+  </th:block>
 </html>

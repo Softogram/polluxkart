@@ -14,6 +14,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -23,6 +25,14 @@ class EmailTemplatesTest {
   private static final Path FILES = Path.of("src/main/resources/email");
   private static final EmailAddress PRIYA = new EmailAddress("priya@example.com");
   private static final Instant UNTIL = Instant.parse("2026-12-21T18:45:00Z");
+  private static final Path PREVIEWS = Path.of("target/emails");
+  private static final Map<String, Record> EXAMPLES =
+      Map.of(
+          "confirm-address", new ConfirmAddressEmail("/verify-email#a1", UNTIL),
+          "already-registered", new AlreadyRegisteredEmail(),
+          "reset-password", new ResetPasswordEmail("/reset-password#a1", UNTIL),
+          "password-changed", new PasswordChangedEmail(UNTIL),
+          "authenticator-set-up", new AuthenticatorSetUpEmail(UNTIL));
 
   private final EmailTemplates templates =
       new EmailTemplates(new SiteSettings("https://shop.test"));
@@ -48,11 +58,14 @@ class EmailTemplatesTest {
             The link works until 22 December 2026, 12:15 AM, Indian time.
 
             If you did not create an account at PolluxKart, ignore this email. No account is made without you.
+
+            --\s
+            PolluxKart
+            We never ask for your password or a code, not by email and not by phone.
             """);
     assertThat(email.html())
-        .contains("<a href=\"https://shop.test/verify-email#a1&amp;x=2\">")
-        .contains("<span>22 December 2026, 12:15 AM</span>")
-        .doesNotContain("th:");
+        .contains("<a href=\"https://shop.test/verify-email#a1&amp;x=2\"")
+        .contains("<span>22 December 2026, 12:15 AM</span>");
   }
 
   @Test
@@ -64,9 +77,8 @@ class EmailTemplatesTest {
         .contains("so nothing was changed", "\nhttps://shop.test/login\n", "If it was not you")
         .contains("\nhttps://shop.test/forgot-password\n");
     assertThat(email.html())
-        .contains("<a href=\"https://shop.test/login\">")
-        .contains("<a href=\"https://shop.test/forgot-password\">")
-        .doesNotContain("th:");
+        .contains("<a href=\"https://shop.test/login\"")
+        .contains("<a href=\"https://shop.test/forgot-password\"");
   }
 
   @Test
@@ -85,11 +97,14 @@ class EmailTemplatesTest {
             The link works once, until 22 December 2026, 12:15 AM, Indian time.
 
             If it was not you, ignore this email. Your password stays as it is.
+
+            --\s
+            PolluxKart
+            We never ask for your password or a code, not by email and not by phone.
             """);
     assertThat(email.html())
-        .contains("<a href=\"https://shop.test/reset-password#a1\">")
-        .contains("<span>22 December 2026, 12:15 AM</span>")
-        .doesNotContain("th:");
+        .contains("<a href=\"https://shop.test/reset-password#a1\"")
+        .contains("<span>22 December 2026, 12:15 AM</span>");
   }
 
   @Test
@@ -115,8 +130,7 @@ class EmailTemplatesTest {
         .contains("If it was not you", "\nhttps://shop.test/forgot-password\n");
     assertThat(email.html())
         .contains("<span>22 December 2026, 12:15 AM</span>")
-        .contains("<a href=\"https://shop.test/forgot-password\">")
-        .doesNotContain("th:");
+        .contains("<a href=\"https://shop.test/forgot-password\"");
   }
 
   /** The files of this test are under src/test, and their values come from a shopper who means harm. */
@@ -151,27 +165,85 @@ class EmailTemplatesTest {
         .hasMessage("no-subject.txt does not start with a subject");
   }
 
+  /** It also writes each one into target/emails, where a person can open it in a browser. */
   @ParameterizedTest
   @MethodSource("names")
-  void everyTemplateFollowsTheRules(String name) throws IOException {
-    String html = Files.readString(FILES.resolve(name + ".html"));
-    String text = Files.readString(FILES.resolve(name + ".txt"));
+  void everyEmailLooksLikeOurs(String name) throws IOException {
+    assertThat(EXAMPLES).as("an example of every email").containsKey(name);
 
-    assertThat(text).startsWith("Subject: ");
-    assertThat(html)
-        .contains("<html lang=\"en\"", "<title>", "<h1>")
-        // Each of these puts a value into the page as it is, so a shopper's name could be a script.
-        .doesNotContain("th:utext", "[(", "th:on");
-    assertThat(html + text).as("a long dash").doesNotContain("\u2014");
+    var email = templates.fill(name, PRIYA, EXAMPLES.get(name));
+    Files.writeString(Files.createDirectories(PREVIEWS).resolve(name + ".html"), email.html());
+
+    assertThat(email.html())
+        .startsWith("<!doctype html>\n<html lang=\"en\">")
+        .contains("<title>" + email.subject() + "</title>")
+        .contains("<h1 ", "PolluxKart never asks for your password")
+        .doesNotContain(" th:", "<th:", "<!--");
+    assertThat(email.html())
+        .as("whatever an email loads tells somebody that it was opened")
+        .doesNotContain("src=", "url(", "<link", "<style", "background=");
+    assertThat(found("href=\"([^\"]*)\"", email.html()))
+        .isNotEmpty()
+        .allSatisfy(link -> assertThat(link).startsWith("https://shop.test/"));
+    assertThat(found("(?:color:|solid) ([^;]+);", email.html())).isSubsetOf(coloursOfTheTheme());
+    assertThat(email.html())
+        .as("white on our teal is too faint to read, and the browser tests let it pass for the website")
+        .doesNotContain("; color: #ffffff");
+    assertThat(email.text()).endsWith("\n\n" + Files.readString(FILES.resolve("parts/footer.txt")));
+  }
+
+  @ParameterizedTest
+  @MethodSource("files")
+  void noFileHasAWayToPutInAValueAsCode(Path file) throws IOException {
+    String template = Files.readString(file);
+
+    if (file.toString().endsWith(".html")) {
+      // Each of these puts a value into the page as it is, so a shopper's name could be a script.
+      assertThat(template).doesNotContain("th:utext", "[(", "th:on");
+    }
+    assertThat(template).as("a long dash").doesNotContain("\u2014");
+  }
+
+  static List<Path> files() throws IOException {
+    try (var files = Files.walk(FILES)) {
+      return files.filter(Files::isRegularFile).sorted().toList();
+    }
   }
 
   static List<String> names() throws IOException {
-    try (var files = Files.list(FILES)) {
-      return files
-          .map(file -> file.getFileName().toString().replaceFirst("\\.[a-z]+$", ""))
-          .distinct()
-          .sorted()
-          .toList();
+    return files().stream()
+        .filter(file -> file.getParent().equals(FILES))
+        .map(file -> file.getFileName().toString().replaceFirst("\\.[a-z]+$", ""))
+        .distinct()
+        .toList();
+  }
+
+  private static List<String> found(String pattern, String html) {
+    return Pattern.compile(pattern).matcher(html).results().map(match -> match.group(1)).toList();
+  }
+
+  /** The website writes them as hue, saturation and lightness. Many email apps know only the other form. */
+  private static List<String> coloursOfTheTheme() throws IOException {
+    return Pattern.compile("--[a-z0-9-]+: ([0-9]+) ([0-9]+)% ([0-9]+)%;")
+        .matcher(Files.readString(Path.of("../../web/src/styles/globals.css")))
+        .results()
+        .map(
+            colour ->
+                hex(
+                    Integer.parseInt(colour.group(1)),
+                    Integer.parseInt(colour.group(2)) / 100.0,
+                    Integer.parseInt(colour.group(3)) / 100.0))
+        .toList();
+  }
+
+  private static String hex(int hue, double saturation, double lightness) {
+    double strength = saturation * Math.min(lightness, 1 - lightness);
+    var hex = new StringBuilder("#");
+    for (int offset : new int[] {0, 8, 4}) {
+      double step = (offset + hue / 30.0) % 12;
+      double part = Math.clamp(Math.min(step - 3, 9 - step), -1, 1);
+      hex.append("%02x".formatted(Math.round(255 * (lightness - strength * part))));
     }
+    return hex.toString();
   }
 }

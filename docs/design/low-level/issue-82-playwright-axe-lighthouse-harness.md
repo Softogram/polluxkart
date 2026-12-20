@@ -59,7 +59,7 @@ The second one also lacked the mark for the page's main part on `/account`. Both
 
 ## What later tickets must do
 
-- **Each ticket with a page:** a test in `web/e2e/` that goes through it, and `look()` on every page on the way.
+- **Each ticket with a page:** a test in `web/e2e/` that goes through it, and `look()` on every page on the way. It waits until the page has loaded and nothing moves (#103).
 - **E09 (category and product pages):** add them to the list in `speed.spec.ts`.
 - **E07 and later:** each test registers its own shopper through the website.
 - **E18-08:** decides where the nightly tests against the real Razorpay test mode live.

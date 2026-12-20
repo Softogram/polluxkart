@@ -1,0 +1,3 @@
+-- 
+PolluxKart
+We never ask for your password or a code, not by email and not by phone.
