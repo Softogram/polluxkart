@@ -222,6 +222,7 @@ public record CreateAddressRequest(
 - Append-only feeds that grow fast (audit log, stock movements): `?cursor=<opaque>&size=50`, answered with `{ "items": [...], "nextCursor": "..." }`, `null` on the last page.
 - `sort` takes a name from an enum per endpoint (`price_asc`); an unknown value is a 400, and the database order always ends with the id so pages never shuffle.
 - Filter parameter names match the frontend's URL parameters.
+- Several parameters that belong together are one `@Valid` record without an annotation such as `@RequestParam`, as in `ListRequest` (#109). For a list in it, copy the `@InitBinder` of `ProductListController`, or Spring cuts "Black, matte" in two at the comma.
 - Never serialize Spring Data's `Page`; its JSON shape is an internal detail Spring itself warns against exposing.
 - Field names are camelCase, and every response field is always present, `null` when empty.
 - Money is an integer number of paise in a field ending in `Paise` (`"totalPaise": 129900` is ₹1,299.00).

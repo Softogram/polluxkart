@@ -223,7 +223,7 @@ If only one tab or filter is empty, say which.
 - **Filters:** brand, price range and filterable specs, each with counts from the API.
   They sit in a sidebar on desktop and in a bottom sheet on mobile with a "Show N results" button.
   Applied filters show as removable chips, and all filter state is in the URL.
-- **Sort:** relevance, price low to high, price high to low, and newest.
+- **Sort:** newest (the default), price low to high, price high to low, and country of origin, which the law wants (#109). The search adds "best match" (#110).
   There is no "popularity" or "bestseller" label without real data behind it.
 - **Compare up to 4:** a labelled compare checkbox on each card, a compare tray, and a clear message when a fifth is added.
   The compare table highlights rows that differ, and scrolls sideways on mobile with the spec name column fixed.

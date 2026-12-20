@@ -207,10 +207,10 @@ page.forEach(p -> cards.add(new Card(p.getBrand().getName(), p.getSkus().getFirs
 List<ProductEntity> findPageWithBrand(UUID categoryId, ProductStatus status, Pageable pageable);
 
 @Test
-void categoryPageUsesAFixedNumberOfQueries() {
-    seed.products(40);
-    long queries = queryCounter.count(() -> catalog.listCategory(PHONES, PageRequest.of(0, 24)));   // planned helper
-    assertThat(queries).isLessThanOrEqualTo(3);
+void aLongListAsksTheDatabaseAsOftenAsAShortOne() {                // ProductListsTest
+    long few = statements.causedBy(() -> read(list), "catalog", "media");    // Statements, in the tests of app
+    copyOf("Galaxy A17", 296);
+    assertThat(statements.causedBy(() -> read(list), "catalog", "media")).isEqualTo(few);
 }
 ```
 

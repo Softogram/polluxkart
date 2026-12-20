@@ -4,7 +4,7 @@ import com.polluxkart.shared.ErrorCategory;
 import com.polluxkart.shared.ErrorCode;
 import java.util.Locale;
 
-/** Only admins meet these. */
+/** Only admins meet these, except for a category or a brand that does not exist. */
 public enum CatalogErrorCode implements ErrorCode {
   CATEGORY_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no such category, or no longer"),
   CATEGORY_EXISTS(ErrorCategory.ALREADY_EXISTS, "There is a category with this web address"),
