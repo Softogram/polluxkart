@@ -67,6 +67,8 @@ const ANSWERS: Record<string, object> = {
   '/api/v1/categories': { items: [{ slug: 'phones', name: 'Phones', inside: [] }] },
   '/api/v1/products?size=12': LIST,
   '/api/v1/search?q=galaxy&page=1': { correctedTo: null, list: LIST },
+  '/api/v1/brands': { items: [{ slug: 'samsung', name: 'Samsung' }] },
+  '/api/v1/brands/samsung/products?page=1': LIST,
   '/api/v1/categories/phones/products?page=1': LIST,
   '/api/v1/categories/phones/products?brand=samsung&page=1': LIST,
   '/api/v1/categories/phones/products?page=2': { ...LIST, items: [], page: 2 },
@@ -211,6 +213,7 @@ describe('the addresses of the website', () => {
     ['/search?q=galaxy', 'Results for “galaxy”'],
     ['/c/phones', 'Phones'],
     ['/c/phones?brand=samsung', 'Phones'],
+    ['/brands/samsung', 'Samsung'],
     ['/admin', 'Admin'],
     ['/admin/products', 'Products'],
     ['/admin/products/new', 'Add a product'],
@@ -241,6 +244,7 @@ describe('the addresses of the website', () => {
     '/nothing-here',
     '/p/a-phone',
     '/c/toasters',
+    '/brands/nokia',
     '/store',
     '/product/65a1b2c3',
     '/account/addresses/2',
@@ -273,6 +277,11 @@ describe('a page for everyone', () => {
       'category:phones',
       ['/api/v1/categories', '/api/v1/categories/phones/products?page=1'],
     ],
+    [
+      '/brands/samsung',
+      'brand:samsung',
+      ['/api/v1/brands', '/api/v1/brands/samsung/products?page=1', '/api/v1/categories'],
+    ],
   ])('%s asks the API once for all visitors, and again after a change', async (path, tag, once) => {
     const calls = () => received.map(({ call }) => call).sort()
     // Everything that stands in the menu.
@@ -294,7 +303,8 @@ describe('a page for everyone', () => {
 
     expect((await reportChange(SECRET, tag)).status).toBe(204)
     await fetch(shop + path)
-    expect(calls().filter((call) => call === once[1])).toHaveLength(2)
+    const products = once.find((call) => call.includes('/products?'))
+    expect(calls().filter((call) => call === products)).toHaveLength(2)
   })
 
   // There is no end to them, and they would push out what everybody needs.
@@ -331,6 +341,7 @@ describe('what search engines and link previews see', () => {
         '/about',
         '/search',
         '/c/phones',
+        '/brands/samsung',
         '/login',
         '/login/code',
         '/register',
@@ -367,6 +378,7 @@ describe('what search engines and link previews see', () => {
       'About us | PolluxKart',
       'Search | PolluxKart',
       'Phones | PolluxKart',
+      'Samsung | PolluxKart',
       'Sign in | PolluxKart',
       'Enter your code | PolluxKart',
       'Create your account | PolluxKart',
@@ -559,6 +571,7 @@ describe('what the browser may do', () => {
 // An address with a changing part, such as /p/[slug], needs an example.
 const EXAMPLES: Record<string, string> = {
   '/account/addresses/[id]': '/account/addresses/1',
+  '/brands/[slug]': '/brands/samsung',
   '/c/[slug]': '/c/phones',
 }
 

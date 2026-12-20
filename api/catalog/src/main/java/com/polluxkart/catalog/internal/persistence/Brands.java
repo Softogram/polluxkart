@@ -36,6 +36,21 @@ public class Brands {
         .list();
   }
 
+  /** The last parts of the web addresses of those whose lists name this category now. */
+  public List<String> slugsWith(UUID category) {
+    return database
+        .sql(
+            """
+            SELECT slug FROM catalog.brands brand
+             WHERE EXISTS (SELECT FROM catalog.products
+                            WHERE brand_id = brand.id AND category_id = :category
+                              AND status = 'PUBLISHED')
+            """)
+        .param("category", category)
+        .query(String.class)
+        .list();
+  }
+
   public Optional<Brand> find(UUID id) {
     return database
         .sql("SELECT * FROM catalog.brands WHERE id = :id")

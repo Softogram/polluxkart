@@ -37,9 +37,14 @@ class WebsiteNews {
     publish(tags);
   }
 
-  /** @param formerParent where it stood before */
+  /**
+   * Its name stands beside the filter of brands too.
+   *
+   * @param formerParent where it stood before
+   */
   void aboutCategory(UUID category, @Nullable UUID formerParent) {
     Set<String> tags = new TreeSet<>();
+    brands.slugsWith(category).forEach(slug -> tags.add("brand:" + slug));
     addCategory(tags, category);
     addCategory(tags, formerParent);
     publish(tags);

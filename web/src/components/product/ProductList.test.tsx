@@ -109,6 +109,20 @@ it('offers what the API offers, with its numbers, and names every choice as peop
   )
 })
 
+it.each<[string, Place, Record<string, boolean>]>([
+  ['a category', PHONES, { Brand: true, 'Country of origin': false }],
+  ['a brand', { brand: 'samsung' }, { Category: true, 'Country of origin': false }],
+  ['a search', { search: 'a56' }, { Brand: true, Category: false, 'Country of origin': false }],
+])('has its filters for %s, and opens the one that people want first', (_, place, expected) => {
+  show('', { place })
+
+  const groups = [...form().querySelectorAll('fieldset')].map((each) => [
+    each.getAttribute('aria-label'),
+    each.closest('details')!.open,
+  ])
+  expect(Object.fromEntries(groups)).toEqual(expected)
+})
+
 it('leaves out a filter without a choice', () => {
   show('', { list: { ...LIST, filters: NO_FILTERS } })
 

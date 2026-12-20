@@ -20,17 +20,18 @@ const LIMITS = {
 /** As many as a page of a category shows. The front page shows fewer. */
 const MANY = 24
 
-let earbuds = ''
+let own = ''
 
 /** A page with nothing on it is always fast. */
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(180_000)
   const admin = await browser.newPage()
   await becomeAdmin(admin)
-  earbuds = `/c/earbuds-${(await fillEarbuds(admin, MANY)).own}`
+  ;({ own } = await fillEarbuds(admin, MANY))
   for (const [address, products] of [
     ['/', 12],
-    [earbuds, MANY],
+    [`/c/earbuds-${own}`, MANY],
+    [`/brands/zorvex-${own}`, MANY / 2],
   ] as const) {
     await expect(async () => {
       await admin.goto(address)
@@ -42,7 +43,8 @@ test.beforeAll(async ({ browser }) => {
 
 for (const [page, addressOf] of [
   ['the front page', () => '/'],
-  ['the page of a category', () => earbuds],
+  ['the page of a category', () => `/c/earbuds-${own}`],
+  ['the page of a brand', () => `/brands/zorvex-${own}`],
 ] as const) {
   test(`${page} is fast, and ready for search engines`, async ({ baseURL }) => {
     test.setTimeout(180_000)
