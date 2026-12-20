@@ -57,7 +57,7 @@ class SettingsTest {
     settings.put("POLLUXKART_LIMITS_REQUESTS_PER_MINUTE", "600");
     settings.put("POLLUXKART_GOOGLE_CLIENT_ID", "the-shop");
     settings.put("POLLUXKART_GOOGLE_CLIENT_SECRET", "made-up-secret-of-the-shop");
-    settings.put("POLLUXKART_NOTIFICATION_TRANSPORT", "ses://ap-south-1");
+    settings.put("POLLUXKART_NOTIFICATION_TRANSPORT", "ses://ap-south-1/123456789012/bounces");
     settings.put("POLLUXKART_NOTIFICATION_SENDER", "shop@polluxkart.test");
     settings.put("POLLUXKART_NOTIFICATION_CONTENT_KEY", "made-up-key-of-more-than-32-characters");
     settings.put("POLLUXKART_IDENTITY_AUTHENTICATOR_KEY", "another-made-up-key-of-32-characters");
@@ -130,7 +130,9 @@ class SettingsTest {
     "POLLUXKART_GOOGLE_TOKEN_ADDRESS,      http://accounts.google.example/token",
     "POLLUXKART_GOOGLE_ISSUER,             accounts.google.example",
     "POLLUXKART_NOTIFICATION_TRANSPORT,    ses:ap-somewhere-9",
-    "POLLUXKART_NOTIFICATION_TRANSPORT,    ses://Mumbai",
+    "POLLUXKART_NOTIFICATION_TRANSPORT,    ses://Mumbai/123456789012/bounces",
+    "POLLUXKART_NOTIFICATION_TRANSPORT,    ses://eu-west-1",
+    "POLLUXKART_NOTIFICATION_TRANSPORT,    ses://eu-west-1/bounces",
     "POLLUXKART_NOTIFICATION_TRANSPORT,    smtp://mail.example",
     "POLLUXKART_NOTIFICATION_TRANSPORT,    smtp://shop:hunter2@mail.example:25",
     "POLLUXKART_NOTIFICATION_TRANSPORT,    https://mail.example:443",

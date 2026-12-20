@@ -144,6 +144,7 @@ public PaymentAttempt start(Order order) {
 - Store the raw body as `bytea` or `text`, never only as `jsonb`, because `jsonb` reorders keys and the signature could no longer be checked again.
 - `payment_events` has a unique constraint on provider plus provider event id, and a replay inserts nothing and changes nothing.
 - Return 2xx quickly; slow work runs after the event is stored.
+- **Prefer a queue that we ask over an address that the vendor calls,** where the vendor offers one. Nobody can forge a message there, and nothing is lost while we are down. The bounces of SES arrive like that (`ReadDeliveryReports` in notification). Take a message out only after its work is written down.
 - A failed signature returns 400, is logged as event `webhook_signature_failed`, and raises an alarm (see `polluxkart-observability`).
 
 **Converge to the same end state whichever arrives first (decided 2026-09-13).**
@@ -170,7 +171,7 @@ Required tests: verify-then-webhook and webhook-then-verify end in identical row
 - Where the stub speaks the vendor's own protocol (Razorpay stub, S3 mock, mock OAuth server), the real adapter runs everywhere and only its base URL changes.
 - Google's four addresses are settings. Their real values are in `application.yml`, and only the stand-in has others.
 - Email is the one case with two adapters, SMTP to Mailpit locally and the SES API in staging and production, chosen by the required setting `POLLUXKART_NOTIFICATION_TRANSPORT`, never by a key happening to be absent.
-- **An error from a vendor can repeat personal data.** SES answers "Address priya@example.com is not verified". So an adapter passes on the kind of error only, without the message or the cause. `SesEmailSender` shows how, and its test how to build a stand-in in a few lines.
+- **An error from a vendor can repeat personal data.** SES answers "Address priya@example.com is not verified". So an adapter passes on the kind of error only, without the message or the cause. `SesEmailSender` shows how, and `AmazonStandIn` beside its test is a stand-in of a few lines.
 - The SES adapter is covered by an integration test against a local HTTP stub, and by the SES mailbox simulator in the nightly staging run.
 - GitHub Actions runs the whole suite with no vendor secret configured at all.
 

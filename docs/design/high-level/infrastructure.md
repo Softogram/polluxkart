@@ -33,6 +33,8 @@ flowchart TB
   ec2 --> s3i[(S3 invoices, private, versioned)]
   cf[CloudFront media domain] --> s3m
   ec2 --> ses[SES]
+  ses --> sqs[SQS queue: bounces and complaints]
+  ec2 --> sqs
   ec2 --> ssm[SSM Parameter Store]
   ec2 --> cw[CloudWatch logs and alarms]
   ecr[ECR images] --> ec2
@@ -45,7 +47,8 @@ flowchart TB
 | Backups | AWS Backup copies weekly snapshots to a second region |
 | S3 media | Served only through CloudFront at the media domain; uploads through presigned requests |
 | S3 invoices | Private, versioned, kept for the GST retention period; downloads only through an ownership-checked API endpoint |
-| SES | Domain verified with DKIM, SPF and DMARC (email authentication records); bounces and complaints feed the suppression list |
+| SES | Domain verified with DKIM, SPF and DMARC (email authentication records) |
+| SQS | One queue for each environment with the bounces and complaints that SES reports, through an SNS topic. It keeps them for 14 days, and a second queue takes what the shop could not read five times. Only the shop's server may open them (#102) |
 | SSM Parameter Store | Every secret as an encrypted parameter, read at deploy time |
 | CloudWatch | Container logs kept 30 days; alarms routed to the owner by email and SMS |
 | Route 53 | DNS for the domain, plus health checks on the site and the API |

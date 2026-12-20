@@ -176,7 +176,7 @@ The next number is taken by locking the financial year's row in `invoice_sequenc
 
 | Table | Key columns and constraints |
 |---|---|
-| `email_outbox` | `dedupe_key UNIQUE`, `template`, `content bytea` (address and text, encrypted, and `NULL` once sent), `status CHECK IN ('PENDING','SENT','FAILED')` and `SUPPRESSED` with #102, `attempts`, `next_attempt_at`, `provider_message_id`, `created_at` |
+| `email_outbox` | `dedupe_key UNIQUE`, `template`, `content bytea` (address and text, encrypted, and `NULL` once sent or suppressed), `status CHECK IN ('PENDING','SENT','FAILED','SUPPRESSED')`, `attempts`, `next_attempt_at`, `provider_message_id`, `created_at` |
 | `email_suppressions` | `email citext PRIMARY KEY`, `reason CHECK IN ('BOUNCE','COMPLAINT')`, `created_at` |
 
 ## audit

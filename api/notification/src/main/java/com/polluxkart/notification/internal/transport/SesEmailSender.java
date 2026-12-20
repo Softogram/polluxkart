@@ -1,15 +1,8 @@
 package com.polluxkart.notification.internal.transport;
 
 import com.polluxkart.shared.EmailAddress;
-import java.net.URI;
-import java.time.Duration;
-import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
-import software.amazon.awssdk.auth.credentials.InstanceProfileCredentialsProvider;
 import software.amazon.awssdk.awscore.exception.AwsServiceException;
-import software.amazon.awssdk.awscore.retry.AwsRetryStrategy;
 import software.amazon.awssdk.core.exception.SdkException;
-import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.sesv2.SesV2Client;
 import software.amazon.awssdk.services.sesv2.model.BadRequestException;
 import software.amazon.awssdk.services.sesv2.model.Content;
@@ -17,40 +10,13 @@ import software.amazon.awssdk.services.sesv2.model.Content;
 /** Sends through SES, Amazon's mail service. */
 final class SesEmailSender implements EmailSender {
 
-  private static final Duration LONGEST_WAIT = Duration.ofSeconds(5);
-
   private final SesV2Client ses;
   private final String from;
 
-  /** Uses the rights of the server it runs on, and nothing else. So no key exists that could be stolen. */
-  SesEmailSender(String region, EmailAddress from) {
-    this(region, from, InstanceProfileCredentialsProvider.create(), null, LONGEST_WAIT);
-  }
-
-  /** For tests, which have a stand-in at another address. */
-  SesEmailSender(
-      String region,
-      EmailAddress from,
-      AwsCredentialsProvider rights,
-      URI address,
-      Duration longestWait) {
+  /** It must not try twice, because the second try could send the email a second time. */
+  SesEmailSender(Amazon amazon, EmailAddress from) {
     this.from = Sender.of(from);
-    this.ses =
-        SesV2Client.builder()
-            .region(Region.of(region))
-            .credentialsProvider(rights)
-            .endpointOverride(address)
-            .httpClientBuilder(
-                UrlConnectionHttpClient.builder()
-                    .connectionTimeout(longestWait)
-                    .socketTimeout(longestWait))
-            .overrideConfiguration(
-                settings ->
-                    settings
-                        .apiCallTimeout(longestWait)
-                        // The outbox tries again, minutes later. A second try at once could send it twice.
-                        .retryStrategy(AwsRetryStrategy.doNotRetry()))
-            .build();
+    this.ses = amazon.reach(SesV2Client.builder());
   }
 
   @Override

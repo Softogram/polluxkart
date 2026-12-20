@@ -2,6 +2,7 @@ package com.polluxkart;
 
 import com.polluxkart.identity.api.AdminOutcome;
 import com.polluxkart.identity.api.AdminsApi;
+import com.polluxkart.notification.api.SuppressionsApi;
 import com.polluxkart.shared.EmailAddress;
 import java.util.Arrays;
 import java.util.Locale;
@@ -11,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ApplicationContext;
 
 /**
  * What {@code java -jar app.jar make-admin priya@example.com} runs, next to the shop that is open. It is
@@ -18,23 +20,33 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
  */
 enum AdminCommand {
   MAKE_ADMIN(
-      AdminsApi::makeAdmin,
+      (shop, person) -> shop.getBean(AdminsApi.class).makeAdmin(person),
       "Done. They are signed out everywhere, and an admin when they sign in again.",
       "Nothing has changed, because they are an admin already."),
   FORGET_AUTHENTICATOR(
-      AdminsApi::forgetAuthenticator,
+      (shop, person) -> shop.getBean(AdminsApi.class).forgetAuthenticator(person),
       "Done. They are signed out everywhere. Ask them to sign in and set up an app now, because until"
           + " then their password alone is enough.",
-      "Nothing has changed, because they have no app.");
+      "Nothing has changed, because they have no app."),
+  ALLOW_EMAIL(
+      (shop, person) ->
+          shop.getBean(SuppressionsApi.class).lift(person)
+              ? AdminOutcome.DONE
+              : AdminOutcome.NOTHING_TO_DO,
+      "Done. The shop sends emails to this address again. What it did not send in the meantime stays"
+          + " unsent.",
+      "Nothing has changed, because this address is not on the list.");
 
   private static final Logger LOG = LoggerFactory.getLogger(AdminCommand.class);
 
-  private final BiFunction<AdminsApi, EmailAddress, AdminOutcome> work;
+  private final BiFunction<ApplicationContext, EmailAddress, AdminOutcome> work;
   private final String done;
   private final String nothingToDo;
 
   AdminCommand(
-      BiFunction<AdminsApi, EmailAddress, AdminOutcome> work, String done, String nothingToDo) {
+      BiFunction<ApplicationContext, EmailAddress, AdminOutcome> work,
+      String done,
+      String nothingToDo) {
     this.work = work;
     this.done = done;
     this.nothingToDo = nothingToDo;
@@ -60,7 +72,7 @@ enum AdminCommand {
     // Closing it waits until the audit log has the entry.
     try (var shop = program.run(args)) {
       LOG.info(
-          switch (work.apply(shop.getBean(AdminsApi.class), address)) {
+          switch (work.apply(shop, address)) {
             case DONE -> done;
             case NOTHING_TO_DO -> nothingToDo;
             case NO_ACCOUNT ->

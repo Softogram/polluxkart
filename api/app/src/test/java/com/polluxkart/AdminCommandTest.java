@@ -160,6 +160,25 @@ class AdminCommandTest {
         .containsExactly("OPERATOR USER_AUTHENTICATOR_REMOVED");
   }
 
+  @Test
+  void anAddressThatBouncedGetsEmailsAgain(CapturedOutput output) {
+    database.update(
+        "INSERT INTO notification.email_suppressions (email, reason, created_at)"
+            + " VALUES (?, 'BOUNCE', now()), ('rahul@example.com', 'BOUNCE', now())",
+        PRIYA);
+
+    run("allow-email", "Priya.Sharma@example.com");
+    run("allow-email", PRIYA);
+
+    assertThat(output).containsOnlyOnce("Done. The shop sends emails to this address again.");
+    assertThat(output)
+        .containsOnlyOnce("Nothing has changed, because this address is not on the list.");
+    assertThat(
+            database.queryForList(
+                "SELECT email::text FROM notification.email_suppressions", String.class))
+        .containsExactly("rahul@example.com");
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"make-admin", "make-admin " + PRIYA + " rahul@example.com", "make-admn " + PRIYA})
   void refusesWhatItDoesNotUnderstandAndRepeatsNoAddress(String command) {

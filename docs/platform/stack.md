@@ -24,7 +24,7 @@ The E03-01 spike (#55) confirmed the backend library versions on 2026-12-19. The
 | Scheduled jobs | Spring's scheduler with ShedLock, behind our own `Job` | 7.12.0 | A database lock keeps a job from running twice if a second instance is ever added. |
 | PDF invoices | Thymeleaf templates with OpenHTMLtoPDF | from Boot, 1.2.9 | HTML templates an accountant can review, rendered to PDF on the server. |
 | Passwords | Spring Security's Argon2id, computed by BouncyCastle | from Boot, 1.87 | Slow on purpose, and it counts every letter of a long password. |
-| Emails | Thymeleaf templates, Amazon's library for SES | from Boot, 2.61.3 | The same template tool as the invoices. Of Amazon's library only the part for SES, with its smallest HTTP client. |
+| Emails | Thymeleaf templates, Amazon's library for SES and SQS | from Boot, 2.61.3 | The same template tool as the invoices. Of Amazon's library only the parts for SES and for SQS, the queue with the bounces, with its smallest HTTP client. |
 | Tests | JUnit 5, Testcontainers, AssertJ | from Boot | Integration tests run against a real PostgreSQL in a container. |
 
 ### Confirmed backend versions (checked 2026-12-19)

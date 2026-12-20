@@ -32,12 +32,18 @@ class SendEmails implements Job {
   private static final int IN_ONE_RUN = 50;
 
   private final Outbox outbox;
+  private final Suppressions suppressions;
   private final EncryptionKey contentKey;
   private final EmailSender sender;
   private final JsonMapper json = new JsonMapper();
 
-  SendEmails(Outbox outbox, NotificationSettings settings, EmailSender sender) {
+  SendEmails(
+      Outbox outbox,
+      Suppressions suppressions,
+      NotificationSettings settings,
+      EmailSender sender) {
     this.outbox = outbox;
+    this.suppressions = suppressions;
     this.contentKey = settings.contentKey();
     this.sender = sender;
   }
@@ -67,8 +73,7 @@ class SendEmails implements Job {
         break;
       }
       try {
-        send(email.get());
-        sent++;
+        sent += send(email.get()) ? 1 : 0;
       } catch (EmailNotSent e) {
         boolean last = !e.canWorkLater() || email.get().attempt() >= TRIES;
         if (last) {
@@ -86,12 +91,21 @@ class SendEmails implements Job {
     return sent;
   }
 
-  private void send(Outbox.Claimed email) {
-    String id = sender.send(read(email));
+  /** Returns false when the address is on the list of those that get no email. */
+  private boolean send(Outbox.Claimed email) {
+    OutgoingEmail content = read(email);
+    // Asked now and not when the email was written down, because the list may have grown since.
+    if (suppressions.contains(content.to())) {
+      outbox.suppress(email.id());
+      about(Level.INFO, "email_suppressed", email).log("email not sent, the address is suppressed");
+      return false;
+    }
+    String id = sender.send(content);
     outbox.markSent(email.id(), id);
     about(Level.INFO, "email_sent", email)
         .addKeyValue("providerMessageId", id)
         .log("email sent");
+    return true;
   }
 
   private OutgoingEmail read(Outbox.Claimed email) {

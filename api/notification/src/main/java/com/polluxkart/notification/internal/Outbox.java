@@ -93,6 +93,26 @@ class Outbox {
         .update();
   }
 
+  /** Nobody may have this email, so its address and its text are erased as well. */
+  void suppress(UUID id) {
+    database
+        .sql(
+            """
+            UPDATE notification.email_outbox SET status = 'SUPPRESSED', content = NULL WHERE id = :id
+            """)
+        .param("id", id)
+        .update();
+  }
+
+  /** The key of an email that was sent, by the name that the mail service gave to it. */
+  Optional<String> keyOf(String providerMessageId) {
+    return database
+        .sql("SELECT dedupe_key FROM notification.email_outbox WHERE provider_message_id = :id")
+        .param("id", providerMessageId)
+        .query(String.class)
+        .optional();
+  }
+
   /** Keeps the address and the text, so that a person can have it sent after all. */
   void giveUp(UUID id) {
     database

@@ -1,0 +1,62 @@
+package com.polluxkart.notification.internal;
+
+import com.polluxkart.notification.api.SuppressionsApi;
+import com.polluxkart.shared.EmailAddress;
+import java.sql.Timestamp;
+import java.time.Clock;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+/** The table of addresses that get no email. Capital letters make no difference. */
+@Component
+class Suppressions implements SuppressionsApi {
+
+  enum Reason {
+    BOUNCE,
+    COMPLAINT
+  }
+
+  private final JdbcClient database;
+  private final Clock clock;
+
+  Suppressions(JdbcClient database, Clock clock) {
+    this.database = database;
+    this.clock = clock;
+  }
+
+  /** A second time changes nothing, because the same report may come twice. */
+  void add(EmailAddress address, Reason reason) {
+    database
+        .sql(
+            """
+            INSERT INTO notification.email_suppressions (email, reason, created_at)
+            VALUES (cast(:email AS citext), :reason, :now)
+            ON CONFLICT (email) DO NOTHING
+            """)
+        .param("email", address.value())
+        .param("reason", reason.name())
+        .param("now", Timestamp.from(clock.instant()))
+        .update();
+  }
+
+  boolean contains(EmailAddress address) {
+    return database
+        .sql(
+            """
+            SELECT EXISTS (SELECT FROM notification.email_suppressions
+                            WHERE email = cast(:email AS citext))
+            """)
+        .param("email", address.value())
+        .query(Boolean.class)
+        .single();
+  }
+
+  @Override
+  public boolean lift(EmailAddress address) {
+    return database
+            .sql("DELETE FROM notification.email_suppressions WHERE email = cast(:email AS citext)")
+            .param("email", address.value())
+            .update()
+        == 1;
+  }
+}
