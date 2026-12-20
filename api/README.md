@@ -151,7 +151,7 @@ An event says that something happened, so that other work can follow: an email a
     id = "order.confirmation_email",
     propagation = Propagation.NOT_SUPPORTED)
 void on(OrderConfirmed event) {
-  notification.enqueue(confirmationFor(event));
+  notification.send("order.confirmation_email/" + event.orderId().value(), address, email);
 }
 ```
 
@@ -161,7 +161,7 @@ The `propagation` is for a listener that calls another service, as this one does
 **A listener can run twice for one event,** for example when the server dies just after the work was done. Twice must have one effect:
 
 - In your own tables, use a unique column and `ON CONFLICT DO NOTHING`.
-- For another service, pass a key made from the event, such as `"order-confirmed:" + event.orderId()`.
+- For another service, pass a key made from the event, such as `"order.confirmation_email/" + event.orderId().value()`.
 
 **Names last.** Stored events still carry the old ones after a release. So never change a listener's `id`, or the name or package of an event, and never remove a field. A new field may be null.
 
@@ -175,6 +175,12 @@ UPDATE platform.event_publication
 SET status = 'FAILED', completion_attempts = 1, completion_date = NULL
 WHERE id = 'the eventId';
 ```
+
+## Emails
+
+A service never sends an email itself. It calls `NotificationApi`, as in the example above, and a job sends it within seconds.
+To see the emails on your own computer, run `make up` and open the second address that it prints.
+How to add one is in [docs/services/notification/](../docs/services/notification/README.md), and what to do when they do not arrive is in the [runbook](../docs/platform/runbook.md).
 
 ## Is it working?
 
@@ -191,7 +197,7 @@ The two on port 8081 can be reached only from the same machine, or from inside t
 
 | Folder | What it holds |
 |---|---|
-| `shared-kernel/` | The few types that mean the same thing everywhere: money, three ids, the error types, `Secret`, and how to limit something or repeat it |
+| `shared-kernel/` | The few types that mean the same thing everywhere: money, three ids, `EmailAddress`, the error types, `Secret`, and how to limit something or repeat it |
 | `app/` | The program that wires the services together. It has no business rules |
 | every other folder | One service. Its own README links to its rules |
 

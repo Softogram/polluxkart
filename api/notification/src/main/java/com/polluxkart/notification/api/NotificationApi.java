@@ -1,0 +1,19 @@
+package com.polluxkart.notification.api;
+
+import com.polluxkart.shared.EmailAddress;
+
+/**
+ * Emails to shoppers. Each email has its own method, so that a caller cannot forget a value or write a
+ * text of its own.
+ *
+ * <p>A method returns as soon as the email is written down, and a job sends it within seconds. From then
+ * on neither a restart nor a mail service that is down loses it. In rare cases it arrives twice.
+ *
+ * <p>Every method starts with a key, such as {@code identity.confirm_address/0198f0a2}: who sends it, what
+ * it is, and the id of what it is about. A second call with the same key changes nothing. The key is
+ * logged and kept, so it never holds an address, a name or a link.
+ */
+public interface NotificationApi {
+
+  void send(String key, EmailAddress to, ConfirmAddressEmail email);
+}

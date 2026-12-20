@@ -1,0 +1,9 @@
+Subject: Confirm your email address for PolluxKart
+
+Please confirm that this email address is yours. Open this page:
+
+[(${email.link})]
+
+The link works until [(${format.moment(email.validUntil)})], Indian time.
+
+If you did not create an account at PolluxKart, ignore this email. Nothing happens without the link.

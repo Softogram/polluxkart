@@ -32,14 +32,17 @@ def free_port() -> int:
 class StackTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        port = free_port()
+        port, mail_port = free_port(), free_port()
         cls.shop = "http://localhost:%d" % port
+        cls.inbox = "http://localhost:%d" % mail_port
         cls.environment = {
             **os.environ,
             # Its own name and ports, so it never touches a stack that somebody works with.
             "COMPOSE_PROJECT_NAME": "polluxkart-test-%d" % os.getpid(),
             "POLLUXKART_PORT": str(port),
             "POLLUXKART_DB_PORT": str(free_port()),
+            "POLLUXKART_MAIL_PORT": str(mail_port),
+            "POLLUXKART_SMTP_PORT": str(free_port()),
             "POLLUXKART_LIMITS_REQUESTS_PER_MINUTE": str(LIMIT),
         }
         cls.addClassCleanup(cls.compose, "down", "--volumes", "--rmi", "local")
@@ -105,6 +108,19 @@ class StackTest(unittest.TestCase):
             ".then((answer) => console.log(answer.status))"
         )
         self.assertEqual(self.inside("web", "node", "-e", request).stdout.strip(), "204")
+
+    def test_the_api_reaches_the_fake_inbox_and_no_real_mail_service(self) -> None:
+        self.assertEqual(
+            self.inside("api", "printenv", "POLLUXKART_NOTIFICATION_TRANSPORT").stdout.strip(),
+            "smtp://mail:1025",
+        )
+        request = (
+            "require('net').connect(1025, 'mail')"
+            ".on('data', (hello) => { console.log(hello.toString().slice(0, 3)); process.exit() })"
+        )
+        self.assertEqual(self.inside("web", "node", "-e", request).stdout.strip(), "220")
+        with urllib.request.urlopen(self.inbox + "/api/v1/messages", timeout=30) as answer:
+            self.assertEqual(json.load(answer)["total"], 0)
 
     def test_the_detailed_health_checks_stay_inside_the_api(self) -> None:
         request = (

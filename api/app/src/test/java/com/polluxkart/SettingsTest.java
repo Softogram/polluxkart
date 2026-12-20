@@ -3,6 +3,7 @@ package com.polluxkart;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.polluxkart.notification.internal.NotificationSettings;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -52,6 +53,9 @@ class SettingsTest {
     settings.put("POLLUXKART_DATABASE_URL", TestDatabase.shared());
     settings.put("POLLUXKART_DATABASE_APP_PASSWORD", TestDatabase.APP_PASSWORD);
     settings.put("POLLUXKART_LIMITS_REQUESTS_PER_MINUTE", "600");
+    settings.put("POLLUXKART_NOTIFICATION_TRANSPORT", "ses://ap-south-1");
+    settings.put("POLLUXKART_NOTIFICATION_SENDER", "shop@polluxkart.test");
+    settings.put("POLLUXKART_NOTIFICATION_CONTENT_KEY", "made-up-key-of-more-than-32-characters");
   }
 
   @Test
@@ -117,7 +121,14 @@ class SettingsTest {
     "POLLUXKART_SITE_PUBLIC_URL,       https://pollux kart.com",
     "POLLUXKART_DATABASE_URL,          postgres://pk_app:hunter2@db.example/polluxkart",
     "POLLUXKART_DATABASE_URL,          jdbc:postgresql://db.example/polluxkart?password=hunter2",
-    "POLLUXKART_LIMITS_REQUESTS_PER_MINUTE, -987654321"
+    "POLLUXKART_LIMITS_REQUESTS_PER_MINUTE, -987654321",
+    "POLLUXKART_NOTIFICATION_TRANSPORT,    ses:ap-somewhere-9",
+    "POLLUXKART_NOTIFICATION_TRANSPORT,    ses://Mumbai",
+    "POLLUXKART_NOTIFICATION_TRANSPORT,    smtp://mail.example",
+    "POLLUXKART_NOTIFICATION_TRANSPORT,    smtp://shop:hunter2@mail.example:25",
+    "POLLUXKART_NOTIFICATION_TRANSPORT,    https://mail.example:443",
+    "POLLUXKART_NOTIFICATION_SENDER,       PolluxKart <shop@polluxkart.test>",
+    "POLLUXKART_NOTIFICATION_CONTENT_KEY,  hunter2-is-only-31-letters-long"
   })
   void doesNotStartWithAWrongValueAndNeverPrintsIt(
       String name, String value, CapturedOutput output) {
@@ -185,7 +196,10 @@ class SettingsTest {
         "POLLUXKART_SITE_PUBLIC_URL",
         "POLLUXKART_DATABASE_URL",
         "POLLUXKART_DATABASE_APP_PASSWORD",
-        "POLLUXKART_LIMITS_REQUESTS_PER_MINUTE");
+        "POLLUXKART_LIMITS_REQUESTS_PER_MINUTE",
+        "POLLUXKART_NOTIFICATION_TRANSPORT",
+        "POLLUXKART_NOTIFICATION_SENDER",
+        "POLLUXKART_NOTIFICATION_CONTENT_KEY");
   }
 
   private ConfigurableApplicationContext start() {
@@ -211,7 +225,8 @@ class SettingsTest {
     SiteSettings.class,
     LimitSettings.class,
     DatabaseSettings.class,
-    MigratorSettings.class
+    MigratorSettings.class,
+    NotificationSettings.class
   })
   static class EverySetting {}
 

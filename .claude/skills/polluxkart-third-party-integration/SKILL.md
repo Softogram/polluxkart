@@ -39,7 +39,7 @@ Security rules for keys and webhooks are summarised here and stated in full in `
 | SMS OTP provider | `identity` | `OtpSender` | stub | after launch, once DLT registration (India's mandatory registry for SMS senders and templates) is done |
 
 - Only the owning service calls its vendor; any other service asks the owner through the owner's `api` interface.
-- All stand-ins run in `infra/compose/compose.yml`, started by `make up`.
+- All stand-ins run in `infra/compose/compose.yml`, started by `make up`. Mailpit is there (#101). Each of the others comes with the first feature that needs it.
 
 ## Rule 1: the backend holds every key
 
@@ -106,7 +106,7 @@ RestClient razorpayRestClient(RestClient.Builder builder, RazorpayProperties pro
 | Razorpay fetch payment or order | yes, it only reads | retry |
 | Razorpay create order | no idempotency key documented | no retry; the timed-out attempt row is closed and the shopper's next try creates a new one, since a Razorpay order nobody pays costs nothing |
 | Razorpay refund | only with the idempotency mechanism Razorpay documents, confirmed when S6 is built | otherwise no retry; the reconciliation job checks refund status before trying again |
-| SES send email | no, a retry may send twice | the outbox job retries later; a rare duplicate email is better than a lost order email |
+| SES send email | no, a retry may send twice | the outbox job retries later, 30 times in 24 hours; a rare duplicate email is better than a lost order email |
 | S3 put, key named by the file's hash | yes, the same key gets the same bytes | retry |
 | Google sign-in code exchange | no, the code is single-use | no retry; the shopper signs in again |
 
@@ -169,7 +169,8 @@ Required tests: verify-then-webhook and webhook-then-verify end in identical row
 
 - Where the stub speaks the vendor's own protocol (Razorpay stub, S3 mock, mock OAuth server), the real adapter runs everywhere and only its base URL changes.
 - Google sign-in points Spring Security's issuer URI at the mock OAuth server locally and in CI.
-- Email is the one case with two adapters, SMTP to Mailpit locally and the SES API in staging and production, chosen by a required setting such as `polluxkart.notification.email.transport`, never by a key happening to be absent.
+- Email is the one case with two adapters, SMTP to Mailpit locally and the SES API in staging and production, chosen by the required setting `POLLUXKART_NOTIFICATION_TRANSPORT`, never by a key happening to be absent.
+- **An error from a vendor can repeat personal data.** SES answers "Address priya@example.com is not verified". So an adapter passes on the kind of error only, without the message or the cause. `SesEmailSender` shows how, and its test how to build a stand-in in a few lines.
 - The SES adapter is covered by an integration test against a local HTTP stub, and by the SES mailbox simulator in the nightly staging run.
 - GitHub Actions runs the whole suite with no vendor secret configured at all.
 

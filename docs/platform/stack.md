@@ -23,6 +23,7 @@ The E03-01 spike (#55) confirmed the backend library versions on 2026-12-19. The
 | Rate limiting | Bucket4j core, behind our own filter | 8.23.0 | In-memory limits for one instance. |
 | Scheduled jobs | Spring's scheduler with ShedLock, behind our own `Job` | 7.12.0 | A database lock keeps a job from running twice if a second instance is ever added. |
 | PDF invoices | Thymeleaf templates with OpenHTMLtoPDF | from Boot, 1.2.9 | HTML templates an accountant can review, rendered to PDF on the server. |
+| Emails | Thymeleaf templates, Amazon's library for SES | from Boot, 2.61.3 | The same template tool as the invoices. Of Amazon's library only the part for SES, with its smallest HTTP client. |
 | Tests | JUnit 5, Testcontainers, AssertJ | from Boot | Integration tests run against a real PostgreSQL in a container. |
 
 ### Confirmed backend versions (checked 2026-12-19)
@@ -43,7 +44,7 @@ Each library was started and used once in a single throwaway project on Java 25.
 | Testcontainers | `org.testcontainers:testcontainers-postgresql` | 2.0.5, from Boot | Works |
 | Jackson 3 | `tools.jackson.core:jackson-databind` | 3.1.9, from Boot | Works: paise stay whole numbers, decimals keep their scale |
 | Hibernate | `org.hibernate.orm:hibernate-core` | 7.4.18, from Boot | Starts; no entity was mapped in the spike |
-| Thymeleaf | `org.thymeleaf:thymeleaf-spring6` | 3.1.7, from Boot | Works for rendering the PDF page |
+| Thymeleaf | `org.thymeleaf:thymeleaf-spring6` | 3.1.7, from Boot | Works for rendering the PDF page, and for the emails since #101 |
 
 What each check did is in [the E03-01 design](../design/low-level/issue-55-backend-versions-spike.md), under "Results".
 A desk check on 2026-09-27 found eight of the nine ready and one not: the third-party Bucket4j Spring Boot starter has no Spring Boot 4.1 release, so **rate limiting uses Bucket4j's core library behind a filter this project writes** (owner decision, 2026-09-27).
@@ -80,7 +81,7 @@ Both are written up in [the E03-01 design](../design/low-level/issue-55-backend-
 | Reverse proxy | Caddy | Automatic HTTPS certificates and a short readable config. |
 | Infrastructure as code | Terraform | Staging and production built from one definition, rebuildable in minutes. |
 | Images | S3 behind CloudFront | Cheap storage, fast delivery. |
-| Email | AWS SES | Transactional email at very low cost. |
+| Email | AWS SES, and Mailpit on our own computers | Transactional email at very low cost, and a fake inbox that sends nothing on. |
 | Secrets | AWS SSM Parameter Store | Encrypted, readable only by the server, never in git. |
 | Payments | Razorpay | Indian cards, UPI, net banking; plus cash on delivery handled by the store. |
 | Sign-in | Google OAuth client | Sign in with Google without Firebase. |

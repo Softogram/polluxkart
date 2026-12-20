@@ -87,6 +87,7 @@ They are ordinary `*Test.java` classes and run in `./mvnw -B verify` with the re
   A count filtered to rows the test itself created is fine on the shared one.
 - **Controller tests send a real HTTP request** through the full filter chain (session cookie, CSRF token, rate limit).
   They assert the exact status and the exact Problem Details `code`, the stable error code in our standard JSON error body, and never the message text.
+- A test of one service lives in a package with that service's name, so it can build the service's private parts itself, with a `MovableClock` and a stand-in for a vendor. `EmailOutboxTest` shows how.
 - **Query counts are exact:** count the SQL statements a listing runs, so a loop running one query per product (the "N+1" problem) fails the build.
 
 ### Migrations from empty
@@ -170,7 +171,7 @@ Its answers have the types of the real API: a missing or invented field fails `p
 
 ## End-to-end tests (Playwright)
 
-- They run against the stack in `infra/compose/`: Caddy, api, web and PostgreSQL today. Mailpit (a fake inbox), an S3 mock, a Razorpay stub and a mock Google sign-in server join it with their features.
+- They run against the stack in `infra/compose/`: Caddy, api, web, PostgreSQL and Mailpit (a fake inbox) today. An S3 mock, a Razorpay stub and a mock Google sign-in server join it with their features.
 - `infra/compose/test_stack.py` tests the stack itself: closed addresses, passwords, and what a visitor may claim. A new rule of the front door gets its test there.
 - Every test runs as an Android phone and a laptop in Chromium, and as an iPhone in WebKit, the engine of Safari. `web/playwright.config.ts` says so, and no test has to.
 - **Import `test` from `web/e2e/shop.ts`, never from Playwright.** It looks at the page when the test ends: axe, targets below 44 pixels, a page that is too wide, and every error in the browser, also what the Content Security Policy stopped.

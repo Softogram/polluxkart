@@ -26,6 +26,7 @@ class SharedKernelStaysSmallTest {
           .as("a new type here needs a dated entry in docs/platform/decisions.md first")
           .containsExactlyInAnyOrder(
               "com.polluxkart.shared.Money",
+              "com.polluxkart.shared.EmailAddress",
               "com.polluxkart.shared.UserId",
               "com.polluxkart.shared.SkuId",
               "com.polluxkart.shared.OrderId",

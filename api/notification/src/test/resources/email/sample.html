@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <body>
+    <h1 th:text="${email.name}" th:title="${email.name}">Priya</h1>
+    <ul><li th:each="product : ${email.products}" th:text="${product}">A lamp</li></ul>
+  </body>
+</html>

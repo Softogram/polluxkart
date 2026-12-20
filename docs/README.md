@@ -67,7 +67,7 @@ Read [platform/development-process.md](platform/development-process.md) before s
 
 **The backend and the website have only their structure so far (as of 2026-12-20).**
 The first version lives in `legacy/` as reference only.
-`api/` holds one empty module per service, the shared types and a program that starts (ticket #56). `web/` holds one empty page for each group of addresses (ticket #69).
+`api/` holds one module per service, the shared types and a program that starts (ticket #56). The service that sends emails is the first with something in it (#101). `web/` holds one empty page for each group of addresses (ticket #69).
 Every other document describing them describes the plan, not built code, and says so in its status line.
 When code lands and disagrees with a document, the code wins, and the document gets fixed the same day.
 

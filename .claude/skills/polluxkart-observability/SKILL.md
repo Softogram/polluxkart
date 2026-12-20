@@ -175,7 +175,8 @@ Alarms send to an SNS topic (AWS's notification service) that reaches the owner 
 | Webhook signature failures | metric filter `event = "webhook_signature_failed"` | 1 or more in 5 minutes | a wrong secret silently stops payment confirmations, or someone is forging events |
 | Payments stuck | metric filter `event = "payments_stuck"`, summing `count` | any payment unresolved after 30 minutes | a shopper paid and has no confirmed order |
 | Job heartbeat missing | metric filter `event = "job_succeeded"` per job | no success in 3 schedule periods, missing data counted as failing | stock stays reserved, emails stop, or payments go unreconciled |
-| Email outbox backlog | metric filter `event = "outbox_backlog"` | oldest unsent email over 15 minutes | order emails are not reaching shoppers |
+| Email outbox backlog | metric filter `event = "outbox_backlog"` (the job `email_backlog`, #101) | oldest unsent email over 15 minutes | order emails are not reaching shoppers |
+| Email given up | metric filter `event = "email_given_up"` | 1 or more | a shopper did not get an email in 24 hours |
 | RDS | RDS metrics | CPU over 80% for 15 minutes, free storage under 20%, connections near the limit | the database is about to fail |
 | EC2 disk | CloudWatch agent `disk_used_percent` | over 80% | a full disk stops Docker and Postgres clients |
 | EC2 status | EC2 status check | failed | triggers auto-recover, and tells the owner it happened |
