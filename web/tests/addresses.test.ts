@@ -1,23 +1,36 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createServer, type IncomingHttpHeaders, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 
 const NEXT = 'node_modules/next/dist/bin/next'
-// Nothing listens there, so a build that needs the API fails.
-const env = { ...process.env, API_INTERNAL_URL: 'http://127.0.0.1:1', NEXT_TELEMETRY_DISABLED: '1' }
+const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1' }
 
-let server: ChildProcess
+let api: Server
+let received: IncomingHttpHeaders[] = []
+let website: ChildProcess
 let shop: string
 
 beforeAll(async () => {
-  execFileSync(process.execPath, [NEXT, 'build'], { env, stdio: 'pipe' })
-  server = spawn(process.execPath, [NEXT, 'start', '-H', '127.0.0.1', '-p', '0'], { env })
-  shop = await addressOf(server)
+  // Nothing listens on port 1, so a build that needs the API fails.
+  execFileSync(process.execPath, [NEXT, 'build'], {
+    env: { ...env, API_INTERNAL_URL: 'http://127.0.0.1:1' },
+    stdio: 'pipe',
+  })
+  api = createServer((request, response) => {
+    received.push(request.headers)
+    response.setHeader('Content-Type', 'application/json').end('{"status":"UP"}')
+  })
+  await once(api.listen(0, '127.0.0.1'), 'listening')
+  website = startWebsite(`http://127.0.0.1:${(api.address() as AddressInfo).port}`)
+  shop = await addressOf(website)
 }, 120_000)
 
 afterAll(async () => {
-  server.kill()
-  await once(server, 'exit')
+  website.kill()
+  await once(website, 'exit')
+  api.close()
 })
 
 describe('the addresses of the website', () => {
@@ -49,6 +62,45 @@ describe('the addresses of the website', () => {
     expect(answer.status).toBe(501)
   })
 })
+
+describe('a page that asks the API', () => {
+  it('asks on behalf of the visitor who opened it', async () => {
+    received = []
+
+    const html = await (await fetch(`${shop}/account`, { headers: { Cookie: 'a=1' } })).text()
+
+    expect(html).toContain('UP')
+    expect(received).toEqual([
+      expect.objectContaining({ cookie: 'a=1', 'x-request-id': expect.any(String) as string }),
+    ])
+  })
+
+  it('fails openly when the API is gone, and shows nothing made up', async () => {
+    api.closeAllConnections()
+    await new Promise((closed) => api.close(closed))
+
+    expect((await fetch(`${shop}/account`)).status).toBe(500)
+    expect((await fetch(shop)).status).toBe(200)
+  })
+})
+
+it.each(['', 'api:8080'])('does not start when the address of the API is "%s"', async (address) => {
+  const program = startWebsite(address)
+  onTestFinished(() => void program.kill())
+  let printed = ''
+  program.stderr!.on('data', (part) => (printed += part))
+
+  const [exitCode] = (await once(program, 'close')) as [number]
+
+  expect(exitCode).toBe(1)
+  expect(printed).toContain('API_INTERNAL_URL is missing')
+})
+
+function startWebsite(apiAddress: string): ChildProcess {
+  return spawn(process.execPath, [NEXT, 'start', '-H', '127.0.0.1', '-p', '0'], {
+    env: { ...env, API_INTERNAL_URL: apiAddress },
+  })
+}
 
 /** Next.js chooses a free port and prints it. */
 async function addressOf(program: ChildProcess): Promise<string> {

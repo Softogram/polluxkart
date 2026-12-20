@@ -315,6 +315,16 @@ Design: [../design/low-level/issue-68-durable-events.md](../design/low-level/iss
 
 Design: [../design/low-level/issue-69-nextjs-scaffold.md](../design/low-level/issue-69-nextjs-scaffold.md).
 
+## When the website cannot reach the API (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E04-02 (#70).**
+
+- **The page says so, and offers to try again.** It never shows sample products, stand-in prices or default ratings, as the first version did.
+- **It waits 10 seconds** for a page built on the server, and 20 seconds in the browser, where a payment may need longer.
+- **A change is never repeated by itself.** Nobody can tell whether an order that got no answer was placed, so the shopper decides. The one exception is a change that the API refused because of an old security token, because then nothing has happened yet.
+
+Design: [../design/low-level/issue-70-typed-api-client.md](../design/low-level/issue-70-typed-api-client.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

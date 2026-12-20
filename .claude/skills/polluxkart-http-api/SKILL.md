@@ -51,7 +51,7 @@ Do not add WebFlux, `Mono` or `Flux` to the API.
 Caddy serves `polluxkart.com` for both the pages and `/api/*`, so the browser sees one website.
 There is no CORS configuration and no `@CrossOrigin` anywhere; adding one is a bug, because it is the only way another site could read our responses. The build refuses it (`BoundaryRule.NO_OTHER_WEBSITE_IS_LET_IN`).
 The local stack (planned `infra/compose/compose.yml`) also goes through Caddy, so there is no development-only CORS either.
-The Next.js server calls `http://api:8080` directly inside the Docker network and forwards the customer's cookie, and on mutations the CSRF header too.
+The Next.js server calls `http://api:8080` directly inside the Docker network and forwards the customer's cookie. It only reads; every change comes from the browser (#70).
 
 ## The filter order is a contract
 
@@ -251,7 +251,7 @@ Built in #66. How to write the file again is in `api/README.md`, "The API's desc
 - State the status with `@ResponseStatus(HttpStatus.CREATED)`, because springdoc cannot see the status of a `ResponseEntity`.
 - Errors need nothing: every address gets them, with the codes of every `ErrorCode` enum.
 - `make ci` reports a change that breaks a website built against the old API. It never refuses one. Say in the pull request why it is safe.
-- `make gen-api` (planned, E05-04) will write this file and the frontend types (`openapi-typescript`) in one step.
+- After it changed, run `pnpm gen-api` in `web/`, which writes the website's types. `make gen-api` (planned, E05-04) will do both in one step.
 
 ## Health endpoints
 
@@ -276,6 +276,6 @@ Built in #66. How to write the file again is in `api/README.md`, "The API's desc
 - [ ] Lists follow the pagination convention, cap `size`, and sort from an enum with an id tiebreaker.
 - [ ] Money is integer paise ending in `Paise`, and moments are UTC ISO-8601 strings.
 - [ ] New rate limits have a test that the next request gets 429.
-- [ ] `api/openapi/openapi.json` and the generated frontend types were regenerated with `make gen-api` and committed.
+- [ ] `api/openapi/openapi.json` and the generated frontend types were regenerated and committed.
 - [ ] The change is backward-compatible with the currently deployed web app.
 - [ ] `make ci` passes locally.
