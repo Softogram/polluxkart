@@ -21,7 +21,7 @@ While the rebuild happens, polluxkart.com shows a maintenance page and takes no 
 
 The planned stack (owner decisions and proposals are marked in [`docs/platform/decisions.md`](docs/platform/decisions.md)):
 
-- **Backend:** Java 25 and Spring Boot 4.1 with PostgreSQL 18.
+- **Backend:** Java 25 and Spring Boot 4.2 with PostgreSQL 18.
   The backend is split into independent services (identity, catalog, inventory, orders, payments, invoices and more) that live in this one repository and run together at launch.
   Each service talks to the others only through a defined interface, so any one of them can later be moved to its own server.
 - **Frontend:** Next.js with TypeScript, rendered on the server so product pages load fast and show up well in search and link previews.

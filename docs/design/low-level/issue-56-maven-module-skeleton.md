@@ -2,7 +2,7 @@
 
 Parent: [low-level/](README.md) | Index: [docs/](../../README.md)
 
-**Status: DRAFT (2026-09-29)**
+**Status: DRAFT (2026-09-29, revised 2026-12-19 with the answers to every open question)**
 Ticket: #56 (E03-02), part of epic #13.
 Test plan: [../test/issue-56-maven-module-skeleton.md](../test/issue-56-maven-module-skeleton.md)
 Depends on: #55 (E03-01), which confirms the versions this build declares. The skeleton cannot be built before the spike says those versions work.
@@ -25,8 +25,8 @@ Depends on: #55 (E03-01), which confirms the versions this build declares. The s
 - **Services are genuinely independent, called through their interfaces in-process now and replaceable by a network call later** (owner decision, 2026-09-13, [decisions.md](../../platform/decisions.md)). The owner rejected calling this a "modular monolith" and chose to run every service together at launch.
 - **Frontend and backend share one repository and deploy as two images** (owner decision, 2026-09-13).
 - **The backend is Java with Spring Boot** (owner decision, 2026-09-13).
-- **Java 25 LTS, Spring Boot 4.1.x, PostgreSQL 18, and the library fallback order** (owner decision, 2026-09-27, while planning #55).
-- **Dependencies point one way**, the Rule 7 table in [service-boundaries.md](../high-level/service-boundaries.md). That entry is still marked Proposed in decisions.md, which is why question 2 below asks for it.
+- **Java 25 LTS, PostgreSQL 18 and the library fallback order** (owner decision, 2026-09-27, while planning #55), and **Spring Boot 4.2.x** (owner decision, 2026-12-19).
+- **Dependencies point one way**, the Rule 7 table in [service-boundaries.md](../high-level/service-boundaries.md). The owner confirmed it on 2026-12-19.
 
 ## The problem
 
@@ -55,7 +55,7 @@ Fifteen modules: thirteen services, plus `shared-kernel` and `app`.
 api/
   pom.xml              the parent: module list and every library version
   mvnw, mvnw.cmd       the Maven wrapper
-  shared-kernel/       Money, typed ids, ErrorCode, ServiceException. Nothing else
+  shared-kernel/       Money, three typed ids, ErrorCode, ErrorCategory, ServiceException. Nothing else
   identity/  catalog/  media/  inventory/  cart/  order/  payment/
   invoice/  shipping/  promotion/  review/  notification/  audit/
   app/                 the one program that wires every service together
@@ -104,12 +104,14 @@ Every service depends on it, so anything inside it couples all thirteen together
 
 | Type | Why it is shared |
 |---|---|
-| `Money` | A `long` count of paise, one hundredth of a rupee. Money has to mean the same number everywhere, and a floating point type would not |
-| Typed ids, such as `SkuId` and `OrderId` | So a method taking an order id cannot be passed a customer id by mistake |
-| `ErrorCode` | The catalogue of error codes every service reports through, which E03-07 fills in |
+| `Money` | A `long` count of paise, one hundredth of a rupee. Money has to mean the same number everywhere, and a floating point type would not. It is never negative: a refund or a discount is a positive amount with its own name |
+| `UserId`, `SkuId`, `OrderId` | So a method taking an order id cannot be passed a customer id by mistake. These three are here because a service needs each of them without being allowed to depend on its owner: audit records a user, inventory counts a SKU, and payment and invoice refer to an order |
+| `ErrorCode` | The contract every service's own list of error codes follows, which E03-07 builds on |
+| `ErrorCategory` | The kind of failure, such as not found. It decides the HTTP status now and the network status later |
 | `ServiceException` | The one exception type a service interface may throw |
 
-Adding anything else needs a dated entry in decisions.md, which is question 4.
+Any other id, such as a payment id, lives in its owner's `api` package.
+Adding anything else here needs a dated entry in decisions.md (delegated choice, 2026-12-19).
 
 ### The app module
 
@@ -150,6 +152,10 @@ That gap is deliberate and one ticket long.
 - **The OpenAPI document:** E03-12.
 
 ## Open questions for the owner
+
+**None are open.** Questions 1 to 3 were answered by the owner on 2026-12-19, each with the recommendation.
+Question 4 was settled the same day as a delegated choice, also with the recommendation.
+Both are in [decisions.md](../../platform/decisions.md), "The backend modules". The questions are kept as the record of what was asked.
 
 1. **Do you confirm the thirteen services and their names?**
 identity, catalog, media, inventory, cart, order, payment, invoice, shipping, promotion, review, notification, audit.
