@@ -50,7 +50,7 @@ test('a shopper finds a product, also with a spelling mistake', async ({ page, l
   await search(`${own}${own}`)
   await expect(title).toHaveText(`Nothing found for “${own}${own}”`)
   await look()
-  await page.getByRole('link', { name: category }).click()
+  await page.getByRole('main').getByRole('link', { name: category }).click()
   await expect(product).toBeVisible()
 })
 

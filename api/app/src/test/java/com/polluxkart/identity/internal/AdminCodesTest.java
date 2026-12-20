@@ -79,9 +79,11 @@ class AdminCodesTest extends IdentityIntegrationTest {
     Browser browser = signedIn(PRIYA);
     assertThat(browser.get(APP).body()).isEqualTo("{\"setUp\":true}");
     assertThat(browser.get(NO_SUCH_PAGE).code()).isEqualTo("totp_required");
+    assertThat(browser.get("/api/v1/auth/session").body()).contains("\"signedIn\":false");
 
     assertThat(enter(browser, codeOf(key)).status()).isEqualTo(204);
     assertThat(browser.get(NO_SUCH_PAGE).code()).isEqualTo("not_found");
+    assertThat(browser.get("/api/v1/auth/session").body()).contains("\"signedIn\":true");
   }
 
   @Test

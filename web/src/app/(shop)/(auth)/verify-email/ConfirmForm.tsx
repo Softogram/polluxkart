@@ -11,6 +11,7 @@ import { useForm } from '@/components/ui/useForm'
 import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
 import { useSecretOfTheLink } from '@/lib/secret-of-the-link'
+import { askWhoIsHere } from '@/lib/visitor'
 
 export function ConfirmForm() {
   const token = useSecretOfTheLink()
@@ -20,6 +21,7 @@ export function ConfirmForm() {
       browserApi.POST('/api/v1/auth/verify-email', { body: { token: token ?? '', password } }),
     )
     setDone(true)
+    await askWhoIsHere()
   })
 
   if (done) {

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 const eslint = new ESLint()
 
 /** What our own rules say, and not those that come with ESLint's plugins. */
-async function problemsIn(code: string, filePath = 'src/app/(store)/page.tsx') {
+async function problemsIn(code: string, filePath = 'src/app/(shop)/(store)/page.tsx') {
   const [result] = await eslint.lintText(code, { filePath })
   return result!.messages
     .filter(({ ruleId }) => ruleId?.startsWith('no-restricted-') ?? true)
@@ -114,7 +114,7 @@ describe('code that goes wrong without anybody noticing', () => {
     ['label-has-associated-control', 'export const A = () => <label>Pincode</label>'],
     ['no-img-element', 'export const A = () => <img src="/a.png" alt="A phone" />'],
   ])('is refused: %s', async (rule, code) => {
-    const [result] = await eslint.lintText(code, { filePath: 'src/app/(store)/page.tsx' })
+    const [result] = await eslint.lintText(code, { filePath: 'src/app/(shop)/(store)/page.tsx' })
 
     expect(result!.messages.map(({ ruleId }) => ruleId)).toContainEqual(
       expect.stringContaining(rule),

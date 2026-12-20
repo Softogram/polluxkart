@@ -1,7 +1,11 @@
 import type { Route } from 'next'
 
+/** Pages that nobody needs any more once they are signed in. */
+const ON_THE_WAY_IN = /^\/(login|register|verify-email|forgot-password|reset-password)(?![^?#])/
+
 /** The sign-in page, which leads back to the given page afterwards. */
 export function signInAddress(page: string): Route {
+  if (ON_THE_WAY_IN.test(page)) return '/login'
   return `/login?next=${encodeURIComponent(page)}` as Route
 }
 

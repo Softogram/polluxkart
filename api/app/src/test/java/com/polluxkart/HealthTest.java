@@ -2,7 +2,6 @@ package com.polluxkart;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assumptions.assumeThat;
 import static org.awaitility.Awaitility.await;
 
 import java.io.IOException;
@@ -156,7 +155,9 @@ class HealthTest {
             .flatMap(NetworkInterface::inetAddresses)
             .filter(found -> found instanceof Inet4Address && !found.isLoopbackAddress())
             .findFirst();
-    assumeThat(address).isPresent();
+    assertThat(address)
+        .as("an address of this computer in a network. Without Wi-Fi or a cable there is none to try")
+        .isPresent();
 
     try (var socket = new Socket()) {
       assertThatThrownBy(

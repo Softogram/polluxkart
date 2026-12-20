@@ -4,18 +4,11 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Address } from '@/lib/address'
 import { standInApi } from '@/test/api'
+import '@/test/dialog'
 import { AddressList } from './AddressList'
 
 const refresh = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
-
-// The test environment has no showModal.
-HTMLDialogElement.prototype.showModal = function () {
-  this.open = true
-}
-HTMLDialogElement.prototype.close = function () {
-  this.open = false
-}
 
 beforeEach(() => void refresh.mockClear())
 afterEach(cleanup)

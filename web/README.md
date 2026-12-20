@@ -93,13 +93,14 @@ Write the rules into the HTML of each field, such as `required` or `minLength={8
 ## Where a page belongs
 
 Each folder under `src/app/` is an address. A folder in brackets only groups pages, and is not part of the address.
+Every page for shoppers stands in `(shop)/`, which gives it the header and the footer (`ShopFrame`).
 
 | Folder | Addresses | Built so far |
 |---|---|---|
-| `(store)/` | `/`, `/c/<category>`, `/p/<product>`, `/brands/<brand>`, `/search`, `/compare`, `/cart`, `/checkout`, `/orders/<number>/confirmation` | `/` |
-| `(auth)/` | `/login`, `/register` and the pages for email links | `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` |
-| `(account)/` | `/account` and everything below it | `/account`, `/account/security` |
-| `(legal)/` | `/about`, `/contact`, `/terms`, `/privacy` and the others | `/about` |
+| `(shop)/(store)/` | `/`, `/c/<category>`, `/p/<product>`, `/brands/<brand>`, `/search`, `/compare`, `/cart`, `/checkout`, `/orders/<number>/confirmation` | `/`, `/search` |
+| `(shop)/(auth)/` | `/login`, `/register` and the pages for email links | `/login`, `/login/code`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` |
+| `(shop)/(account)/` | `/account` and everything below it | `/account`, `/account/addresses`, `/account/security` |
+| `(shop)/(legal)/` | `/about`, `/contact`, `/terms`, `/privacy` and the others | `/about` |
 | `admin/` | `/admin` and everything below it | `/admin` |
 | `internal/` | For our own API only, never for browsers | `/internal/revalidate` |
 

@@ -3,18 +3,11 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { standInApi } from '@/test/api'
+import '@/test/dialog'
 import { BrandForm, DeleteBrand, type Brand } from './BrandForm'
 
 const push = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
-
-// The test environment has no showModal.
-HTMLDialogElement.prototype.showModal = function () {
-  this.open = true
-}
-HTMLDialogElement.prototype.close = function () {
-  this.open = false
-}
 
 beforeEach(() => void push.mockClear())
 afterEach(cleanup)

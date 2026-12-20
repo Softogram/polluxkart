@@ -1279,6 +1279,18 @@
         },
         "required" : [ "email", "password" ],
         "type" : "object"
+      },
+      "SessionView" : {
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "signedIn" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "signedIn" ],
+        "type" : "object"
       }
     }
   },
@@ -2623,6 +2635,34 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
+      }
+    },
+    "/api/v1/auth/session" : {
+      "get" : {
+        "operationId" : "readSession",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description" : "OK"
           },
           "default" : {
             "content" : {

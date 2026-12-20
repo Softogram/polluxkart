@@ -2,7 +2,7 @@
 
 Parent: [low-level/](README.md) | Index: [docs/](../../README.md)
 
-**Status: BUILT (2026-12-20), in `api/identity/`, `api/notification/` and `web/src/app/(auth)/`. Waiting for review.**
+**Status: BUILT (2026-12-20), in `api/identity/`, `api/notification/` and `web/src/app/(shop)/(auth)/`. Waiting for review.**
 Ticket: #94 (E07-04), part of epic #17.
 Test plan: [../test/issue-94-password-reset.md](../test/issue-94-password-reset.md)
 

@@ -5,18 +5,11 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { SpecField } from '@/lib/category'
 import type { Product, Sku } from '@/lib/product'
 import { standInApi } from '@/test/api'
+import '@/test/dialog'
 import { SkuForm } from './SkuForm'
 
 const push = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
-
-// The test environment has no showModal.
-HTMLDialogElement.prototype.showModal = function () {
-  this.open = true
-}
-HTMLDialogElement.prototype.close = function () {
-  this.open = false
-}
 
 beforeEach(() => void push.mockClear())
 afterEach(cleanup)

@@ -37,7 +37,7 @@ The first version of the shop built a search pattern for its database out of wha
 |---|---|
 | `GET /api/v1/search?q=` | Finds products, and answers with the same list as a category: cards, filters with numbers, orders and pages |
 | `/search` | The page with the results. Everything that was chosen stands in its address |
-| `SearchBox` | The field with its button. The header takes it with #118. Until then it stands on `/search`, and on the page that says that an address does not exist |
+| `SearchBox` | The field with its button. It stands in the header of every page (#118) |
 | `ProductCard`, `ProductGrid`, `Pages` | One product, many of them side by side, and the way to the next page. Every list of the shop uses them |
 
 ### What the search looks at
@@ -118,7 +118,7 @@ There is a way to read rows one by one that keeps the connection until somebody 
 
 | Situation | What the page shows |
 |---|---|
-| Nothing was typed yet | The search box and the categories |
+| Nothing was typed yet | The categories |
 | Nothing was found | What was searched, a tip, and the categories |
 | The filters leave nothing | Which filters they are, and "Clear filters" |
 | The API has a problem | A sentence, "Try again" and the number for our support |
@@ -132,7 +132,7 @@ A product has no page before #113. Until then the name on a card is no link.
 |---|---|
 | `'`, `%`, `_`, `.*`, `\` and database commands | Are no letters, so they vanish. `'; DROP TABLE` looks for a product with "drop" and "table" |
 | Only signs, or Hindi letters | Nothing is found. Names in the shop are in English |
-| No text, or only spaces | The API answers 400 at `q`, and the page shows the search box |
+| No text, or only spaces | The API answers 400 at `q`, and the page shows the categories |
 | More than 100 letters | The box takes no more, and the page cuts a longer address. The API answers 400 |
 | A draft, a product off sale, a version that is not sold | Is not found, also not by its code |
 | A new name | Is found at once, and the old one no more |
@@ -153,7 +153,6 @@ Delegated choices (2026-12-20), in [decisions.md](../../platform/decisions.md), 
 
 ## What later tickets must do
 
-- **#118 (header):** put `SearchBox` into it, and take it off `/search` and the page for missing addresses.
 - **#112 and #114 (lists of categories and brands):** use `ProductGrid` and `Pages`. On `/search`, the categories lead to their pages then.
 - **#113 (the page of a product):** the name on a card becomes the link.
 - **#182 (load test):** include the search, also with words that nobody knows.

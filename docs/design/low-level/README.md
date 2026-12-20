@@ -86,6 +86,7 @@ No label is needed to build it (owner decision, 2026-12-20).
 - [issue-108-product-image-upload.md](issue-108-product-image-upload.md) - E09-04, pictures of products (BUILT, 2026-12-20)
 - [issue-109-product-listing-api.md](issue-109-product-listing-api.md) - E09-05, lists of products with filters (BUILT, 2026-12-20)
 - [issue-110-product-search.md](issue-110-product-search.md) - E09-06, the search (BUILT, 2026-12-20)
+- [issue-118-header-footer.md](issue-118-header-footer.md) - E09-14, the header and the footer (BUILT, 2026-12-20)
 - [issue-49-theme-tokens.md](issue-49-theme-tokens.md) - E02-02, the first version's theme, unchanged (BUILT, 2026-12-20)
 - [issue-51-logo.md](issue-51-logo.md) - E02-04, the logo and the icons (BUILT, 2026-12-20)
 - [issue-50-contrast-test.md](issue-50-contrast-test.md) - E02-03, which text is easy to read on which background (BUILT, 2026-12-20)

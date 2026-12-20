@@ -1,0 +1,132 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import type { ShownCategory } from '@/lib/shown-categories'
+import { standInApi } from '@/test/api'
+import { CategoryButtons } from './CategoryButtons'
+import { ShopFrame } from './ShopFrame'
+
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<object>()),
+  usePathname: () => '/',
+  useSearchParams: () => new URLSearchParams(),
+}))
+
+afterEach(cleanup)
+
+const SHELF: ShownCategory[] = [
+  { slug: 'audio', name: 'Audio', inside: [{ slug: 'earbuds', name: 'Earbuds' }] },
+  { slug: 'cables-chargers', name: 'Cables & chargers', inside: [] },
+]
+
+function shopWith(items: ShownCategory[]) {
+  const api = standInApi()
+  api.answers('get', '/api/v1/auth/session', { signedIn: false, name: null })
+  api.answers('get', '/api/v1/categories', { items })
+  return api
+}
+
+const open = async () => render(await ShopFrame({ children: <main>A page</main> }))
+
+const linksIn = (place: HTMLElement) =>
+  within(place)
+    .getAllByRole('link', { hidden: true })
+    .map((link) => [link.textContent, link.getAttribute('href')])
+
+it('leads from the menu to every category, and to those inside it', async () => {
+  shopWith(SHELF)
+  await open()
+
+  const menu = screen.getByRole('navigation', { name: 'All categories', hidden: true })
+  expect(linksIn(menu)).toEqual([
+    ['Audio', '/search?q=Audio'],
+    ['Earbuds', '/search?q=Earbuds'],
+    ['Cables & chargers', '/search?q=Cables+%26+chargers'],
+  ])
+  const audio = within(menu).getByText('Audio').closest('li')!
+  expect(within(audio).getByText('Earbuds')).toBeTruthy()
+})
+
+it('leads from the footer only to pages that exist', async () => {
+  shopWith(SHELF)
+  await open()
+
+  expect(linksIn(screen.getByRole('navigation', { name: 'Footer' }))).toEqual([
+    ['Audio', '/search?q=Audio'],
+    ['Cables & chargers', '/search?q=Cables+%26+chargers'],
+    ['My account', '/account'],
+    ['Your addresses', '/account/addresses'],
+  ])
+})
+
+it('shows the logo above and below the page, each with colours of its own', async () => {
+  shopWith(SHELF)
+  await open()
+
+  for (const place of ['banner', 'contentinfo'])
+    expect(within(screen.getByRole(place)).getByText('Kart')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'PolluxKart home' }).getAttribute('href')).toBe('/')
+  const ids = [...document.querySelectorAll('[id]')].map(({ id }) => id)
+  expect(ids.length).toBeGreaterThan(6)
+  expect(new Set(ids).size).toBe(ids.length)
+})
+
+it('leads past the header to the page itself', async () => {
+  shopWith(SHELF)
+  await open()
+
+  const [first] = screen.getAllByRole<HTMLAnchorElement>('link')
+  expect(first!.textContent).toBe('Skip to content')
+  expect(document.querySelector(first!.getAttribute('href')!)?.textContent).toBe('A page')
+})
+
+it('has no button for a menu that would be empty', async () => {
+  shopWith([])
+  await open()
+
+  expect(screen.queryByRole('button', { name: 'Categories' })).toBeNull()
+  expect(screen.queryByText('What we sell')).toBeNull()
+  expect(screen.getByRole('searchbox')).toBeTruthy()
+})
+
+it('shows the page without the menu when the API has a problem, and writes it down', async () => {
+  const written = vi.spyOn(console, 'error').mockImplementation(() => {})
+  shopWith(SHELF).refuses('get', '/api/v1/categories', 'internal_error', 500)
+  await open()
+
+  expect(screen.getByRole('main').textContent).toBe('A page')
+  expect(screen.getByRole('searchbox')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Categories' })).toBeNull()
+  expect(written).toHaveBeenCalledWith(expect.objectContaining({ code: 'internal_error' }))
+})
+
+it('asks the API as often for 20 categories as for 2', async () => {
+  for (const many of [2, 20]) {
+    const api = shopWith(
+      Array.from({ length: many }, (_, place) => ({
+        slug: `kind-${place}`,
+        name: `Kind ${place}`,
+        inside: [{ slug: `inside-${place}`, name: `Inside ${place}` }],
+      })),
+    )
+    await open()
+
+    const menu = screen.getByRole('navigation', { name: 'All categories', hidden: true })
+    expect(linksIn(menu)).toHaveLength(2 * many)
+    await vi.waitFor(() =>
+      expect(api.calls).toEqual(['GET /api/v1/categories', 'GET /api/v1/auth/session']),
+    )
+    cleanup()
+  }
+})
+
+it('offers what we sell to somebody who found nothing, if we sell anything', () => {
+  const { rerender } = render(<CategoryButtons categories={SHELF} />)
+  expect(linksIn(screen.getByRole('region', { name: 'Or look at what we sell' }))).toEqual([
+    ['Audio', '/search?q=Audio'],
+    ['Cables & chargers', '/search?q=Cables+%26+chargers'],
+  ])
+
+  rerender(<CategoryButtons categories={[]} />)
+  expect(screen.queryByRole('heading')).toBeNull()
+})

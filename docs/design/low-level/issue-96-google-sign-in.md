@@ -2,7 +2,7 @@
 
 Parent: [low-level/](README.md) | Index: [docs/](../../README.md)
 
-**Status: BUILT (2026-12-20), in `api/identity/` and `web/src/app/(auth)/`. Waiting for review. Never tried with the real Google, which needs the registration of E06-08 (#90).**
+**Status: BUILT (2026-12-20), in `api/identity/` and `web/src/app/(shop)/(auth)/`. Waiting for review. Never tried with the real Google, which needs the registration of E06-08 (#90).**
 Ticket: #96 (E07-06), part of epic #17.
 Test plan: [../test/issue-96-google-sign-in.md](../test/issue-96-google-sign-in.md)
 

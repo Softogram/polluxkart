@@ -15,7 +15,7 @@ test.describe('the address book', () => {
     await page.getByRole('button', { name: 'Save your name' }).click()
     await expect(page.getByText('Saved.')).toBeVisible()
     await look()
-    await page.getByRole('link', { name: 'Your addresses' }).click()
+    await page.getByRole('main').getByRole('link', { name: 'Your addresses' }).click()
     await expect(title).toHaveText('Your addresses')
     await look()
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { standInApi } from '@/test/api'
 import { ConfirmForm } from './ConfirmForm'
 
@@ -20,6 +20,7 @@ async function confirmWith(password: string) {
 function shop() {
   const api = standInApi()
   api.answers('post', CONFIRM, undefined)
+  api.answers('get', '/api/v1/auth/session', { signedIn: true, name: null })
   return api
 }
 
@@ -34,6 +35,8 @@ it('finishes the account with the link and the password', async () => {
   expect(screen.getByText(/You are signed in/)).toBeDefined()
   expect(screen.getByRole('link', { name: 'Go to the shop' }).getAttribute('href')).toBe('/')
   expect(api.sent).toEqual([{ token: 'secret-of-the-link', password: 'monsoon over Pune' }])
+  // For the header, which stays and still says "Sign in".
+  await vi.waitFor(() => expect(api.calls.at(-1)).toBe('GET /api/v1/auth/session'))
 })
 
 it('says at the password that it is the wrong one', async () => {
