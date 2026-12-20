@@ -61,7 +61,7 @@ The verified test run is `make ci` passing locally, pasted in that pull request.
 | Pure logic: tax, rounding, discount split, state transitions, financial year, signatures | `api/<service>/src/test/java/...` | JUnit 5, AssertJ | no |
 | Queries, constraints, controllers, authorization, concurrency, webhooks | `api/app/src/test/java/com/polluxkart/<service>/...` | `@IntegrationTest`: the whole program and Testcontainers PostgreSQL 18 | yes |
 | Whole-app guards: migrations from empty, admin sweep, module boundaries, API round trip, spec drift | `api/app/src/test/java/...` | Spring Boot test, Spring Modulith, ArchUnit | yes |
-| Components, hooks, API error mapping | `web/src/**/*.test.ts(x)`, next to the code | Vitest, Testing Library, MSW | no |
+| Components, hooks, API error mapping | `web/src/**/*.test.ts(x)`, next to the code | Vitest, Testing Library, `standInApi()` | no |
 | Shopper and admin journeys, accessibility, performance budgets | `e2e/` | Playwright, axe, Lighthouse CI | yes |
 
 Tests that need the database live in `app`, because only `app` can start the whole program the way a server does.
@@ -154,9 +154,10 @@ Then assert four things:
   A record whose own rules refuse the automatic sample fails the build until you write one in `ContractSamples`.
 - Generated files are never edited by hand: change the code, then write them again (`api/README.md`, "The API's description").
 
-## Frontend tests (Vitest, Testing Library, MSW)
+## Frontend tests (Vitest, Testing Library, `standInApi()`)
 
-MSW (Mock Service Worker) intercepts network requests in tests and answers with prepared responses, so components run unchanged.
+`standInApi()` in `web/src/test/api.ts` answers the calls of one test, so components run unchanged.
+Its answers have the types of the real API: a missing or invented field fails `pnpm typecheck`. A call without an answer makes the test fail.
 
 - **Fixtures are typed from the generated schema**, for example `satisfies components["schemas"]["ProductDetail"]` (the name is illustrative), so an API change stops the fixture compiling.
 - **Mock data never lives in app code.**
@@ -197,12 +198,11 @@ The first version's suite skipped every admin test when the admin login failed (
 If a test cannot run, it must fail loudly; restructure it so it always can.
 
 Banned: `@Disabled`, JUnit `Assumptions`, `@EnabledIf...` and `@DisabledIf...` conditions, `@Testcontainers(disabledWithoutDocker = true)`, `it.skip`, `test.skipIf`, `describe.skip`, `test.fixme`, `it.todo`, and `.only` (which silently skips everything else).
-Nothing in `make ci` blocks these yet (2026-09-13).
-Adding that check is welcome; until then, run these before every pull request and expect no output:
+`pnpm lint` refuses them in the website's tests (#75).
+Nothing checks the backend's yet, so run this before every pull request and expect no output:
 
 ```
 grep -rnE '@Disabled|@(En|Dis)abledIf|Assumptions\.|assume(True|False|That)\(|disabledWithoutDocker' api
-grep -rnE '(it|test|describe)\.(skip|skipIf|runIf|todo|fixme|only)\(' web/src e2e
 ```
 
 The other traps:
@@ -257,7 +257,7 @@ A plan with only happy paths is not finished.
 ## Checklist before you open a pull request
 
 - [ ] `make ci` passed locally, with Docker running, in this branch's own worktree.
-- [ ] No skipped, disabled, `.only` or self-skipping test (both greps above print nothing).
+- [ ] No skipped, disabled, `.only` or self-skipping test (`pnpm lint` passes, and the search above prints nothing).
 - [ ] Every assertion checks the thing that matters: decoded fields, exact paise, exact Problem Details code.
 - [ ] Every failing-then-fixed test has a passing partner, and the pull request shows it red before the fix.
 - [ ] Time comes from an injected `Clock`, and no test sleeps.

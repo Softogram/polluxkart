@@ -20,7 +20,7 @@ pnpm dev          # http://localhost:3000, and changes show at once
 | `pnpm dev` | Runs the website while you work |
 | `pnpm test` | Builds the website, starts it and asks for its pages |
 | `pnpm typecheck` | Checks the types, without building |
-| `pnpm lint` | Checks the rules in `eslint.config.mjs` |
+| `pnpm lint` | Checks the rules in `eslint.config.mjs`, also that no test is skipped |
 | `pnpm gen-api` | Writes the API's types again, after a change in `api/` |
 | `pnpm build`, then `pnpm start` | Builds and runs it the way the server does |
 

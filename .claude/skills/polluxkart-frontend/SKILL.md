@@ -27,7 +27,7 @@ If anything here disagrees with them, they win - update this skill, do not guess
   A nonce is a random value, new on every request, that marks our own inline scripts as allowed.
 - **JSON-LD:** structured data in a `<script type="application/ld+json">` tag that tells search engines what a page is about.
 - **LCP and CLS:** Largest Contentful Paint (how quickly the main content appears) and Cumulative Layout Shift (how much the page jumps while loading).
-- **MSW (Mock Service Worker):** a test library that answers HTTP requests with prepared fixtures.
+- **Stand-in API:** `standInApi()` in `web/src/test/api.ts`, which gives a test the API's answers without an API (#75).
 
 ## Stack (decided 2026-09-13)
 
@@ -41,7 +41,7 @@ If anything here disagrees with them, they win - update this skill, do not guess
   An unused component is dead code somebody later copies as a pattern.
 - Forms use react-hook-form with zod schemas.
 - Admin only: TanStack Query for server data in the browser, and TanStack Table for tables.
-- Tests use Vitest, Testing Library and MSW, plus Playwright with axe for end-to-end.
+- Tests use Vitest, Testing Library and our own stand-in for the API, plus Playwright with axe for end-to-end.
 
 Next.js caching APIs changed between versions 14, 15 and 16.
 We do not use its newer way, Cache Components (`cacheComponents`, `'use cache'`): a missing product would answer with status 200, and the website could not be built without the API (#72).
@@ -66,7 +66,7 @@ web/src/
 │   │                   errors.ts, keys.ts
 │   └── format.ts       formatPaise and paiseToDecimalString, the only money-to-text code
 ├── styles/globals.css
-└── test/               MSW handlers and fixtures typed from schema.d.ts
+└── test/               the stand-in for the API, and made-up data for tests
 ```
 
 The revalidate route lives under `/internal/`, not `/api/`, because Caddy sends every `/api/*` request to Spring Boot.
@@ -128,7 +128,7 @@ The API limits each visitor's address (600 requests a minute), so a page that as
 Calls that the web container makes for itself are not limited, so there a burst hits the database directly.
 
 **Test the request count, not just the rendering.**
-Run the page's data loader against MSW fixtures with 2 categories and with 20, count the requests, and assert the counts are equal.
+Run the page's data loader against `standInApi()` with 2 categories and with 20, and compare `api.calls.length`. `web/src/test/api.test.ts` shows how.
 
 ## Rendering and caching per route (#72)
 
@@ -293,7 +293,7 @@ That means server components unless interaction needs the browser, fonts through
 - Every storefront and admin list screen has a render test for each list state: loading, empty, no matches and error.
 - Every page that lists catalog data has a request-count test.
 - A test checks every sentence of `explain`: no code, no number, no technical word.
-- Async server components are awkward to render in Vitest, so test their data loaders with MSW and cover the rendered page in Playwright.
+- Async server components are awkward to render in Vitest, so test their data loaders with `standInApi()` and cover the rendered page in Playwright.
 - Playwright runs with `retries: 0` on the compose stack, so a flaky test gets fixed, not retried.
 
 ## Checklist before you open a pull request

@@ -425,6 +425,16 @@ Design: [../design/low-level/issue-73-content-security-policy.md](../design/low-
 
 Design: [../design/low-level/issue-74-seo-base.md](../design/low-level/issue-74-seo-base.md).
 
+## How the website is tested (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E04-07 (#75).**
+
+- **No minimum for test coverage** (the share of code lines that tests run). Such a number is easily reached with tests that check nothing. Instead, each ticket's test plan lists what must be tested.
+- **A skipped test fails the checks.** It looks like a test that passed, and the first version had many.
+- **A small stand-in of our own for the API, and not the library MSW.** Our website calls the API in one place only, so 70 lines are enough. In return its answers have exactly the types of the real API.
+
+Design: [../design/low-level/issue-75-website-tests.md](../design/low-level/issue-75-website-tests.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

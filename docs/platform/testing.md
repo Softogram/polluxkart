@@ -26,7 +26,7 @@ The bar a pull request has to clear, and the kinds of test that prove it.
 | Concurrency | 50 buyers for the last 5 units produce exactly 5 orders; coupon limits hold; invoice numbers have no gaps | Parallel threads against Testcontainers | per service |
 | Failure injection | A crash between reserving stock and saving an order leaks nothing; late payment capture after expiry is handled | Injected faults | `api/order`, `api/payment` |
 | Webhook | Replaying one event 10 times gives one transition and one email; out-of-order events converge; amount mismatch is flagged | Razorpay documented signature examples | `api/payment` |
-| Frontend component | Money formatting, URL filter state, error-code mapping, the four list states | Vitest, Testing Library, MSW with fixtures typed from the API schema | `web/src/**/*.test.tsx` |
+| Frontend component | Money formatting, URL filter state, error-code mapping, the four list states | Vitest, Testing Library, and a stand-in for the API with the types of its description | `web/src/**/*.test.tsx` |
 | End-to-end | The golden paths on the full stack at phone and desktop sizes | Playwright on Docker Compose with vendor stubs | `e2e/` |
 | Accessibility | Zero serious or critical violations on every page; keyboard-only checkout | axe in Playwright | `e2e/` |
 | Performance | Budgets below | Lighthouse CI, first-load JavaScript size check | `web/`, `e2e/` |

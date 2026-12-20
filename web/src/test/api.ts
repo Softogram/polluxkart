@@ -1,0 +1,81 @@
+import { expect, onTestFinished, vi } from 'vitest'
+import type { ErrorCode, FieldError } from '@/lib/api/errors'
+import type { components, paths } from '@/lib/api/schema'
+
+type Method = 'get' | 'post' | 'put' | 'patch' | 'delete'
+
+type PathWith<M extends Method> = {
+  [Path in keyof paths]: paths[Path] extends Record<M, object> ? Path : never
+}[keyof paths]
+
+/** What the API's own description promises. undefined stands for an answer without content. */
+type Answer<M extends Method, Path extends PathWith<M>> =
+  paths[Path] extends Record<M, { responses: infer All }>
+    ? BodyOf<All[Extract<keyof All, 200 | 201 | 204>]>
+    : never
+type BodyOf<Good> = Good extends { content: Record<string, infer Body> } ? Body : undefined
+
+/**
+ * Stands in for the API during one test. Its answers have the types of the real ones, so a test
+ * cannot invent a field, or forget one. A call that the test did not expect makes it fail.
+ */
+export function standInApi() {
+  const answers: { method: string; path: RegExp; answer: () => Response }[] = []
+  const calls: string[] = []
+  const surprises: string[] = []
+
+  vi.stubGlobal('fetch', (request: Request) => {
+    const { pathname, search } = new URL(request.url)
+    const call = `${request.method} ${pathname}${search}`
+    calls.push(call)
+    // The newest first, so that a test can change its mind.
+    const found = answers.findLast(
+      ({ method, path }) => method === request.method && path.test(pathname),
+    )
+    if (found) return Promise.resolve(found.answer())
+    surprises.push(call)
+    return Promise.reject(new TypeError(`the test has no answer for ${call}`))
+  })
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+    expect(surprises, 'calls that the test did not expect').toEqual([])
+  })
+
+  const add = (method: Method, path: string, answer: () => Response) =>
+    answers.push({
+      method: method.toUpperCase(),
+      path: new RegExp(`^${path.replace(/\{\w+\}/g, '[^/]+')}$`),
+      answer,
+    })
+
+  return {
+    /** Every call so far, such as "GET /api/v1/health". */
+    calls: calls as readonly string[],
+
+    answers<M extends Method, Path extends PathWith<M>>(
+      method: M,
+      path: Path,
+      body: Answer<M, Path>,
+    ) {
+      add(method, path, () =>
+        body === undefined ? new Response(null, { status: 204 }) : Response.json(body),
+      )
+    },
+
+    refuses<M extends Method>(
+      method: M,
+      path: PathWith<M>,
+      code: ErrorCode,
+      status: number,
+      errors: FieldError[] = [],
+    ) {
+      const problem = { type: 'about:blank', title: '', requestId: 'request-1', code, status, errors }
+      add(method, path, () =>
+        Response.json(problem as components['schemas']['Problem'], {
+          status,
+          headers: { 'Content-Type': 'application/problem+json' },
+        }),
+      )
+    },
+  }
+}

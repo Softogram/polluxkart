@@ -43,11 +43,40 @@ describe('a page', () => {
     expect(await problemsIn(`<p className="${classes}" />`)).toEqual([])
   })
 
+  it.each(["import { standInApi } from '@/test/api'", "import { standInApi } from '../../test/api'"])(
+    'is refused when it uses the made-up data of tests: %s',
+    async (code) => {
+      expect(await problemsIn(code)).toEqual([expect.stringContaining('never reaches a shopper')])
+    },
+  )
+
   it('may use a client', async () => {
     expect(await problemsIn("serverApi.GET('/api/v1/health')")).toEqual([])
   })
 
   it('may be a client itself', async () => {
     expect(await problemsIn("fetch('/api/v1/health')", 'src/lib/api/send.ts')).toEqual([])
+  })
+})
+
+describe('a test', () => {
+  it.each([
+    "it.only('a', () => {})",
+    "it.skip('a', () => {})",
+    "describe.skip('a', () => {})",
+    "test.todo('a')",
+    "it.skipIf(true)('a', () => {})",
+    "it.runIf(false)('a', () => {})",
+    "it.skip.each([1])('a', () => {})",
+  ])('is refused when it does not run: %s', async (code) => {
+    expect(await problemsIn(code, 'src/lib/a.test.ts')).toEqual([
+      expect.stringContaining('looks like one that passed'),
+    ])
+  })
+
+  it('may stand in for the API, and run for several values', async () => {
+    const code = "import { standInApi } from '@/test/api'\nit.each([1])('a', () => standInApi())"
+
+    expect(await problemsIn(code, 'src/lib/a.test.ts')).toEqual([])
   })
 })
