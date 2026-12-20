@@ -108,7 +108,7 @@ A stand-in believes whoever somebody says they are. So only `https://` is accept
 - **#87 (E06-05, the servers):** the same line in the server's Caddy file, the first two settings, and never the other four.
 - **#90 (E06-08, owner):** register the address `https://<name>/api/v1/auth/google/callback`, and ask for `openid` and `email` only. Staging and production do not start without the result.
 - **#97 (admins):** they sign in with email and password only.
-- **#104 (audit log):** a record when an account is linked. Until then the log has `google_linked`.
+- **#104 (audit log):** an entry when an account is linked. Done.
 - **E17 (legal):** the terms and the privacy notice have to be linked next to the button too, and name Google.
 - **E18-03 (alarms):** many `google_sign_in_refused` with `google_failed` mean that Google or our registration has a problem.
 

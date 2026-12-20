@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S1, used by every later slice.**
+**Status: writing entries is BUILT (#104, 2026-12-20). Reading them is planned (E16-06).**
 
 ## Owns
 
@@ -11,14 +11,15 @@ Schema: `audit`.
 
 ## Promises
 
-- Every admin change (catalog, stock, orders, refunds, coupons, settings, users) and every security event (sign-in failures past a threshold, password reset, session revocation, role change, first-admin creation) is recorded with actor, action, entity, before and after values, request id and time.
+- Every admin change (catalog, stock, orders, refunds, coupons, settings, users) and every security event is recorded with who, what, to what, the values before and after, request id and time. Each feature adds its own. Today: a changed or reset password, an account linked to Google, devices signed out, and a sign-in that was blocked.
 - The running application's database role can insert audit rows but never update or delete them.
-- Personal data in before and after values is limited to what an investigation needs.
+- An entry holds ids and no personal data. Only values from a fixed list, `AuditedField`, can be written down.
+- An entry exists exactly when its change was saved, also when the server stops in between.
 - Admins can search the log; nobody can edit it.
 
-## Interface (planned)
+## Interface
 
-`AuditApi`: record an entry with an idempotency key.
+Other services publish an `AuditEntry` in the transaction that makes the change. There is nothing to call.
 
 ## Endpoints (planned)
 
@@ -26,7 +27,7 @@ Admin: `GET /api/v1/admin/audit` with filters.
 
 ## Events
 
-None consumed. audit depends on no other service; the others call `AuditApi` from their own after-commit listeners, so every audit record is as durable as the change it describes.
+Listens to `AuditEntry`, which is its own. It depends on no other service and knows none of their events.
 
 ## Refuses
 

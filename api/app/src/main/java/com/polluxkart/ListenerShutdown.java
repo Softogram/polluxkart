@@ -39,6 +39,12 @@ class ListenerShutdown implements SmartLifecycle {
     return running;
   }
 
+  /** What is closed cannot open again, and during a pause nobody takes the database away. */
+  @Override
+  public boolean isPauseable() {
+    return false;
+  }
+
   /** After the web server, whose last requests may still publish something. Higher numbers stop first. */
   @Override
   public int getPhase() {

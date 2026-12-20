@@ -32,6 +32,7 @@ public final class Browser {
   private String userAgent = "a test";
   private List<String> cookiesOfLastAnswer = List.of();
   private String pageOfLastAnswer;
+  private String idOfLastAnswer;
 
   public Browser(int port) {
     this(port, null);
@@ -90,6 +91,11 @@ public final class Browser {
     return pageOfLastAnswer;
   }
 
+  /** The id that leads to the log lines of the last request. */
+  public String idOfLastAnswer() {
+    return idOfLastAnswer;
+  }
+
   private HttpRequest.Builder request(String path) {
     var request =
         HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
@@ -115,6 +121,7 @@ public final class Browser {
       int equals = cookie.indexOf('=');
       cookies.put(cookie.substring(0, equals), cookie.substring(equals + 1, cookie.indexOf(';')));
     }
+    idOfLastAnswer = answer.headers().firstValue("X-Request-Id").orElse(null);
     pageOfLastAnswer = answer.headers().firstValue("Location").orElse(null);
     String code =
         answer.statusCode() < 400 ? null : JSON.readTree(answer.body()).path("code").asString();

@@ -1,0 +1,18 @@
+package com.polluxkart.audit.api;
+
+/**
+ * Everything that is written down. A feature adds its own here. The name is kept for years, so it never
+ * changes. It begins with what the action was done to, which the subject of the entry names.
+ */
+public enum AuditedAction {
+  /** By somebody who is signed in and knows the old one. */
+  USER_PASSWORD_CHANGED,
+  /** With a link by email. */
+  USER_PASSWORD_RESET,
+  /** From now on somebody can open the account with Google. */
+  USER_LINKED_TO_GOOGLE,
+  /** One device or all others were signed out from another one. */
+  USER_DEVICES_SIGNED_OUT,
+  /** Too many wrong passwords. Without a subject, the address has no account. */
+  USER_SIGN_IN_BLOCKED
+}

@@ -65,7 +65,7 @@ api/                         (planned) Maven parent: versions, plugins, module l
 | order | identity, catalog, inventory, cart, promotion, payment, shipping, invoice, notification, audit |
 | review | order, catalog, notification, audit |
 
-- notification and audit are called, never listeners: a service reacts to its own committed event and calls `NotificationApi` or `AuditApi` with an idempotency key.
+- notification and audit never listen to other services: a service reacts to its own committed event and calls `NotificationApi` with an idempotency key, and publishes an `AuditEntry` for the audit log.
 - order orchestrates, and payment never calls order: payment publishes `PaymentCaptured`, `PaymentFailed` and `RefundProcessed`, and order listens.
 - `app` is the only module that depends on every service, and it holds wiring only, never business rules.
 - `shared-kernel` stays tiny, and adding a type to it needs a dated entry in `docs/platform/decisions.md`, because every service is coupled to everything inside it.
@@ -202,7 +202,8 @@ A side effect is work that should follow a change but that the caller does not w
 - Delivery is at-least-once, meaning a listener can see the same event twice, so every listener is idempotent.
 - Event records live in the publisher's `api` package and follow the wire-safe rules; they carry ids plus the facts listeners need, never entities.
 - Use a call, not an event, when the caller needs the answer now (reserving stock is a call).
-- Audit rows are written by the changing service's own listener calling `AuditApi`: the registry makes that call as durable as the change itself.
+- An audit record is one line in the transaction that makes the change: `events.publishEvent(AuditEntry.now(clock, actor, action, subject, changes))` (#104). Add the action to `AuditedAction`, and a value to `AuditedField` only if it can never be personal or secret.
+- An event that is published without a transaction would be lost, so `LostEventGuard` refuses it.
 - Events can be sent to a message broker later with `@Externalized`, once a listening service is extracted; there is no broker at launch.
 
 ```java

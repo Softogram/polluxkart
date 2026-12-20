@@ -177,6 +177,17 @@ SET status = 'FAILED', completion_attempts = 1, completion_date = NULL
 WHERE id = 'the eventId';
 ```
 
+## Audit log
+
+Every action of an admin, and everything that matters for the safety of an account, leaves an entry that nobody can change.
+Publish it in the transaction that makes the change:
+
+```java
+events.publishEvent(AuditEntry.now(clock, Actor.admin(admin), AuditedAction.USER_MADE_ADMIN, user));
+```
+
+Add a new action to `AuditedAction`. A value before and after needs a field in `AuditedField`, and never one that is personal or secret.
+
 ## Emails
 
 A service never sends an email itself. It calls `NotificationApi`, as in the example above, and a job sends it within seconds.

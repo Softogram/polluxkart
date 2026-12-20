@@ -71,6 +71,17 @@ class EventsAcrossRestartsTest {
     assertThat(status()).isEqualTo("COMPLETED");
   }
 
+  /** Spring pauses a program between two classes of tests, and then goes on with the same one. */
+  @Test
+  void afterAPauseListenersRunAsBefore() {
+    try (var shop = open()) {
+      shop.pause();
+      shop.restart();
+      publishIn(shop);
+      await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> assertThat(DELIVERED).hasValue(1));
+    }
+  }
+
   private ConfigurableApplicationContext open() {
     return new SpringApplicationBuilder(PolluxKartApplication.class, Shop.class)
         .run(

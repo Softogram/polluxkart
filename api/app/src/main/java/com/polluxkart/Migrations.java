@@ -11,7 +11,7 @@ import org.flywaydb.core.Flyway;
 final class Migrations {
 
   /** In the order they run. A service adds its schema here together with its first migration. */
-  static final List<String> SCHEMAS = List.of("platform", "notification", "identity");
+  static final List<String> SCHEMAS = List.of("platform", "notification", "audit", "identity");
 
   private final String folder;
   private final List<String> schemas;

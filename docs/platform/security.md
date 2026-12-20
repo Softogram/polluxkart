@@ -108,6 +108,13 @@ A key the pre-commit hook blocked before any commit existed does not need rotati
 The secret in a link of ours stands after a `#`, such as `/verify-email#...` (#91). A browser never sends that part to a server.
 So it is in no access log, and no other website learns it. The page reads it and sends it in the body of a request. The database holds only its SHA-256 hash.
 
+## Audit log
+
+Every action of an admin, and everything that matters for the safety of an account, leaves an entry: who, what, to what, when, and the values before and after (#104).
+The running shop may add entries and read them. The database refuses it to change or delete one, so a break-in there cannot hide its traces.
+Entries hold ids and no personal data. Only fields from a fixed list can be written down, and no secret is on it.
+Nothing is written for a plain sign-in. The log lines `signed_in` and `request_refused` have those.
+
 ## Personal data
 
 - Personal data (names, emails, phones, addresses) never appears in logs; request ids are logged instead.
@@ -139,7 +146,7 @@ It runs at release, weekly and by hand, not on every pull request, so it cannot 
 
 - No SSH port on servers; access through AWS Systems Manager.
 - The database sits in private subnets, reachable only from the application server.
-- Two database roles: one for migrations, one for the running app, which cannot alter tables or delete audit rows.
+- Two database roles: one for migrations, one for the running app, which cannot alter tables.
 - Root account protected with MFA; CI and servers use roles, not long-lived keys.
 
 ## Before launch

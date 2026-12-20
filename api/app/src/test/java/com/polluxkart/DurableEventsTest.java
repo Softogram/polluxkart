@@ -98,6 +98,14 @@ class DurableEventsTest {
     assertThat(SEEN).extracting(SamplePlaced::id).containsExactly("order-2");
   }
 
+  /** It would be lost without a trace, so the mistake shows in the first test of whoever makes it. */
+  @Test
+  void anEventWithoutATransactionIsRefused() {
+    assertThatThrownBy(() -> events.publishEvent(placed("order-4")))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageStartingWith("SamplePlaced was published without a transaction");
+  }
+
   @Test
   void aFailureIsTriedAgainAndEachPauseIsTwiceAsLong(CapturedOutput output) {
     broken = true;
