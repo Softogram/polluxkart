@@ -173,7 +173,7 @@ Required tests: verify-then-webhook and webhook-then-verify end in identical row
 - Email is the one case with two adapters, SMTP to Mailpit locally and the SES API in staging and production, chosen by the required setting `POLLUXKART_NOTIFICATION_TRANSPORT`, never by a key happening to be absent.
 - **An error from a vendor can repeat personal data.** SES answers "Address priya@example.com is not verified". So an adapter passes on the kind of error only, without the message or the cause. `SesEmailSender` shows how, and `AmazonStandIn` beside its test is a stand-in of a few lines.
 - The SES adapter is covered by an integration test against a local HTTP stub, and by the SES mailbox simulator in the nightly staging run.
-- GitHub Actions runs the whole suite with no vendor secret configured at all.
+- `make ci` runs the whole suite with no vendor secret configured at all.
 
 ## Rule 8: test keys, live keys, and where each lives (decided 2026-09-13)
 

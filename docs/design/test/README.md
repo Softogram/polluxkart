@@ -84,6 +84,7 @@ For each request flow the feature exposes:
 - [issue-50-contrast-test.md](issue-50-contrast-test.md) - E02-03, which text is easy to read on which background (RUN, 2026-12-20)
 - [issue-53-base-components.md](issue-53-base-components.md) - E02-06, buttons, links, badges and form fields (RUN, 2026-12-20)
 - [issue-52-list-states.md](issue-52-list-states.md) - E02-05, loading, empty, no matches and error (RUN, 2026-12-20)
+- [issue-309-actions-off.md](issue-309-actions-off.md) - E00-16, the repository says that GitHub Actions is off (RUN, 2026-12-20)
 
 ## See also (do not follow recursively)
 

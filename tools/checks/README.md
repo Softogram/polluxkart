@@ -83,5 +83,5 @@ A test fails if a folder exists without its language, or a language is listed wi
 ## How to add a check
 
 Add a row to `CHECKS` in `checks.py` with a group name.
-If the group is new, add a `ci-<group>` target in the `Makefile` and one workflow job that runs `make ci-<group>` at release.
+If the group is new, add a `ci-<group>` target in the `Makefile` and one workflow job that runs `make ci-<group>`. It does not run while GitHub Actions is off.
 `test_coverage.py` fails until all three exist.

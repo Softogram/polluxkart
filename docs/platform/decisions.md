@@ -80,15 +80,31 @@ Design: [../design/low-level/issue-305-merge-rules.md](../design/low-level/issue
 
 **Status: Owner decision, 2026-12-20, stated by the owner in a Claude Code session:** "please dont run CI on GHA, run in local only like we do for spicecraft". GHA is GitHub Actions, GitHub's machines that run checks.
 
-- **No check starts by itself on GitHub for a pull request or on a timetable.** It starts there only at a release, which is a push to `main`, or when a person starts it by hand.
+- **No check starts by itself on GitHub for a pull request or on a timetable.** It starts there only at a release, which is a push to `main`, or when a person starts it by hand. **Revised later that day:** nothing starts there at all, see "GitHub Actions is off".
 - **CodeQL no longer runs every Monday,** and the comparison of the branch rules no longer runs every night. Both run at release and by hand.
 - **The approval gate and the label guard are deleted.** The gate's rules about tickets and tests moved to `make pr-check PR=<number>`, which runs on the laptop before a merge.
-- **`board-sync` stays as it is.** It checks nothing, it moves the cards on the project board.
+- **`board-sync` stays as it is.** It checks nothing, it moves the cards on the project board. **Superseded later that day** by "GitHub Actions is off".
 
 This goes one step further than "Local `make ci` is the pull-request gate" (2026-09-16), which kept the gate, the label guard and the weekly CodeQL run.
 It supersedes the Dependabot workflow of "A Dependabot pull request runs `make ci` before merge" (2026-09-29): whoever merges such a pull request runs `make ci` on its branch by hand first.
 
 Design: [../design/low-level/issue-305-merge-rules.md](../design/low-level/issue-305-merge-rules.md).
+
+## GitHub Actions is off (2026-12-20)
+
+**Status: Owner decision, 2026-12-20, stated by the owner in a Claude Code session:** "I HAVE SAID THAT PLEASE DON'T RUN CI ON GHA FOR POLLUXKART [...] CAN YOU PLEASE STOP RUNNING IT AND MAKE SURE THE AGENTS RUNNING SHOULD FOLLOW IT", then "YES" to "Should I turn GitHub Actions off completely for the Softogram/polluxkart repository, accepting that Dependabot updates may stop?".
+The reason: the runs there failed, and the owner wants local checks only.
+
+- **Nothing runs on GitHub Actions.** It is switched off for the whole repository: nothing starts for a pull request, on a timetable, at a release or by hand.
+- **`make ci` on the laptop is the only check,** also before a release into `main`.
+- **The cards on the project board do not move by themselves,** because `board-sync` is off too. `make board-check` may report differences, and that is expected. A replacement is the owner's choice.
+- **CodeQL, the nightly or release comparison of branch rules, and the second secret scan at a release do not run.** `make rulesets-check` on the laptop still compares the rules.
+- **Dependabot's updates may stop,** which the owner accepted. Its settings file stays.
+- **The workflow files stay,** so that the owner can switch them on again. No agent switches one on, starts one or adds one unless the owner asks.
+
+This replaces the point about a release and the point about `board-sync` in "Checks run on the laptop only", and the points of "Local `make ci` is the pull-request gate" (2026-09-16) that start CI and CodeQL on GitHub.
+
+Design: [../design/low-level/issue-309-actions-off.md](../design/low-level/issue-309-actions-off.md).
 
 ## `main` is protected on GitHub (2026-12-20)
 
@@ -1038,6 +1054,7 @@ Design: [../design/low-level/issue-42-aws-security-review.md](../design/low-leve
 This revises "`make ci` and `make doctor`" (2026-09-14), "Branch rules for `development` and `main`" (2026-09-14), and "Dependabot and CodeQL" (2026-09-14).
 
 **Revised 2026-12-20:** the approval gate, the label guard and the weekly CodeQL run are gone too. See "Checks run on the laptop only".
+**Revised 2026-12-20, later:** nothing runs on GitHub Actions any more, also not at a release or by hand. See "GitHub Actions is off".
 
 Design updates: [../design/low-level/issue-34-makefile-ci-doctor.md](../design/low-level/issue-34-makefile-ci-doctor.md), [../design/low-level/issue-35-git-hooks.md](../design/low-level/issue-35-git-hooks.md), [../design/low-level/issue-36-branch-rulesets.md](../design/low-level/issue-36-branch-rulesets.md), [../design/low-level/issue-37-secret-scanning.md](../design/low-level/issue-37-secret-scanning.md), [../design/low-level/issue-38-dependabot-codeql.md](../design/low-level/issue-38-dependabot-codeql.md).
 

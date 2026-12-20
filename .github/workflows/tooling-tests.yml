@@ -3,8 +3,9 @@ name: tooling-tests
 # Unit tests for the repository's own tooling, run through make ci-tooling.
 # Standard library Python only.
 #
-# Owner decision, 2026-09-16: never per PR into development. Runs on a push
-# to main (a release) and when someone starts the workflow by hand.
+# Owner decision, 2026-12-20: GitHub Actions is off for the whole repository,
+# so this does not run. The file is kept for the day the owner switches
+# Actions on again: it would then start on a push to main and by hand.
 
 on:
   push:

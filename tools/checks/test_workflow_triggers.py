@@ -2,10 +2,10 @@
 
 Test plan: docs/design/test/issue-305-merge-rules.md
 
-Owner decision, 2026-12-20: checks run on the laptop only. On GitHub a check
-starts at a release, which is a push to main, or by hand, and never for a pull
-request or on a timetable. board-sync checks nothing, it moves the cards on the
-project board, so it is the one exception.
+Owner decisions, 2026-12-20: checks run on the laptop only, and GitHub Actions
+is off for the whole repository. The workflow files are kept. So that nothing
+runs by surprise if Actions is switched on again, each may start only at a
+release, which is a push to main, or by hand.
 """
 
 from __future__ import annotations
@@ -20,7 +20,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import miniyaml  # noqa: E402
 
 WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
-NOT_A_CHECK = {"board-sync.yml"}
 AT_RELEASE = {"branches": ["main"]}
 
 
@@ -47,13 +46,8 @@ class WorkflowTriggersTest(unittest.TestCase):
         self.assertTrue(files)
         found = []
         for path in files:
-            if path.name not in NOT_A_CHECK:
-                found.extend(problems(path.name, miniyaml.load_file(str(path))))
+            found.extend(problems(path.name, miniyaml.load_file(str(path))))
         self.assertEqual(found, [])
-
-    def test_the_exception_exists(self):
-        for name in NOT_A_CHECK:
-            self.assertTrue((WORKFLOWS / name).is_file(), name)
 
     def test_release_and_by_hand_pass(self):
         self.assertEqual(problems("t", read("on:\n  push:\n    branches: [main]\n  workflow_dispatch:\n")), [])

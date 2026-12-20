@@ -23,7 +23,8 @@ Source of truth: `docs/platform/development-process.md` and `docs/platform/decis
    That is the only gate. Do not wait for a label, a review or the owner.
    If a check fails, find the cause and fix it, also when your change did not cause it. Never merge around it.
 2. **Checks run on this laptop only, never on GitHub Actions.**
-   Do not start a workflow there, and do not give one a trigger for pull requests or a timetable. They run there at a release only.
+   GitHub Actions is off for the whole repository (owner decision, 2026-12-20), so nothing runs there, also not at a release.
+   Never switch it or a workflow on, start one or add one unless the owner asks.
 3. **Ask the owner only when something is very important:** money, the law, the owner's accounts, something that cannot be undone, or a choice that changes what the shop is.
    Ask with options and a recommendation, and explain every technical term.
 4. **Settle every smaller question with the recommended option** and record it in `docs/platform/decisions.md` as "Delegated choice, <date>", with the other options.

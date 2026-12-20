@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "checks"))
+
+import miniyaml  # noqa: E402
+
 WORKFLOW = ROOT / ".github" / "workflows" / "board-sync.yml"
 
 
@@ -13,20 +18,9 @@ class WorkflowFileTest(unittest.TestCase):
     def setUp(self) -> None:
         self.text = WORKFLOW.read_text()
 
-    def test_w4_1_triggers(self) -> None:
-        for needle in (
-            "opened",
-            "edited",
-            "labeled",
-            "unlabeled",
-            "closed",
-            "reopened",
-            "schedule:",
-            "workflow_dispatch:",
-        ):
-            self.assertIn(needle, self.text)
-        self.assertIn("issues:", self.text)
-        self.assertIn('cron: "15 21 * * *"', self.text)
+    def test_w4_1_starts_by_hand_only(self) -> None:
+        triggers = miniyaml.load_file(str(WORKFLOW))["on"]
+        self.assertEqual(list(triggers), ["workflow_dispatch"])
 
     def test_w4_2_contents_read_only(self) -> None:
         self.assertIn("contents: read", self.text)

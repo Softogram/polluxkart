@@ -88,7 +88,7 @@ Both are written up in [the E03-01 design](../design/low-level/issue-55-backend-
 | Sign-in | Google OAuth client | Sign in with Google without Firebase. |
 | Error monitoring | Sentry (free tier), personal data sending off | Errors with context, without shopper data. |
 | Analytics | Google Search Console at launch; Plausible optional | No cookie banner needed; business numbers come from our own database. |
-| CI | `make ci` locally before every pull request; GitHub Actions at release (push to `main`) and on hand dispatch | The same checks locally and on GitHub. GitHub does not re-run them on every pull request. |
+| CI | `make ci` on the laptop, before every pull request and every release. GitHub Actions is off (2026-12-20) | One gate, on the laptop. |
 
 ## Upgrade policy
 
