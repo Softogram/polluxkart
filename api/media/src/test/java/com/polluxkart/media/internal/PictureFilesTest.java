@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.Random;
 import java.util.stream.Stream;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -40,6 +41,53 @@ class PictureFilesTest {
     assertThat(files.stream().map(PictureFiles.File::longerSide))
         .containsExactlyElementsOf(PictureFiles.SIDES);
     assertThat(files.stream().map(file -> sizeOf(file.jpeg()))).containsExactly(sizes.split(" "));
+  }
+
+  /** An app cuts a picture of another shape, and then half of a phone is missing. */
+  @ParameterizedTest
+  @CsvSource({
+    "2000, 1050, 0, 0",
+    "1000, 1000, 285, 0",
+    "500, 2000, 521, 0",
+    "2000, 500, 0, 165",
+    // Never larger than it came.
+    "640, 480, 280, 75",
+  })
+  void thePreviewShowsAllOfItOnWhite(int width, int height, int left, int top) throws IOException {
+    byte[] file = PictureFiles.read(jpeg(width, height)).preview();
+
+    assertThat(sizeOf(file)).isEqualTo("1200x630");
+    var preview = ImageIO.read(new ByteArrayInputStream(file));
+    // It is red on the left and blue on the right. A JPEG mixes the colours a little at each edge.
+    assertThat(isNear(Color.RED, preview.getRGB(left + 8, top + 8))).isTrue();
+    assertThat(isNear(Color.BLUE, preview.getRGB(1200 - left - 8, 630 - top - 8))).isTrue();
+    if (left > 0) {
+      assertThat(isNear(Color.WHITE, preview.getRGB(left - 8, 315))).isTrue();
+      assertThat(isNear(Color.WHITE, preview.getRGB(1200 - left + 8, 315))).isTrue();
+    }
+    if (top > 0) {
+      assertThat(isNear(Color.WHITE, preview.getRGB(600, top - 8))).isTrue();
+      assertThat(isNear(Color.WHITE, preview.getRGB(600, 630 - top + 8))).isTrue();
+    }
+  }
+
+  /** No photo is as hard to make small as one where no dot is like the next one. */
+  @Test
+  void thePreviewIsSmallEnoughForWhatsApp() throws IOException {
+    var picture = new BufferedImage(1200, 630, BufferedImage.TYPE_INT_RGB);
+    var random = new Random(1);
+    for (int x = 0; x < 1200; x++) {
+      for (int y = 0; y < 630; y++) {
+        picture.setRGB(x, y, random.nextInt(0x1000000));
+      }
+    }
+    var upload = new ByteArrayOutputStream();
+    ImageIO.write(picture, "jpeg", upload);
+
+    var files = PictureFiles.read(upload.toByteArray());
+
+    assertThat(files.inOurSizes().getLast().jpeg()).hasSizeGreaterThan(300_000);
+    assertThat(files.preview()).hasSizeLessThanOrEqualTo(300_000);
   }
 
   @Test
@@ -73,6 +121,11 @@ class PictureFilesTest {
             file ->
                 assertThat(new String(file.jpeg(), StandardCharsets.ISO_8859_1))
                     .doesNotContain("taken", "script"));
+    assertThat(
+            new String(
+                PictureFiles.read(withSecret.toByteArray()).preview(),
+                StandardCharsets.ISO_8859_1))
+        .doesNotContain("taken", "script");
   }
 
   static Stream<Map.Entry<String, byte[]>> noPictures() throws IOException {
@@ -177,6 +230,13 @@ class PictureFilesTest {
     file.write(photo, 0, 20);
     file.writeBytes(text.getBytes(StandardCharsets.UTF_8));
     return file.toByteArray();
+  }
+
+  private static boolean isNear(Color wanted, int rgb) {
+    var seen = new Color(rgb);
+    return Math.abs(wanted.getRed() - seen.getRed()) < 20
+        && Math.abs(wanted.getGreen() - seen.getGreen()) < 20
+        && Math.abs(wanted.getBlue() - seen.getBlue()) < 20;
   }
 
   private static String sizeOf(byte[] jpeg) {

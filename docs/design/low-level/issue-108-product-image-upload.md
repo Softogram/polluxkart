@@ -134,5 +134,5 @@ Delegated choices (2026-12-20), in [decisions.md](../../platform/decisions.md), 
 
 - **E06-03 and E18-01 (the servers):** a private storage for pictures that only CloudFront may read, at `media.polluxkart.com` and an address of its own for staging. The server's role gets the right to put files there (`s3:PutObject`), and no right to delete. CloudFront sends `X-Content-Type-Options: nosniff`.
 - **E09-05 and E09-09 (#109, #113):** show pictures with `ProductPicture`. The one picture that a page is about gets `first`. When a shopper chooses a version, show the pictures of its choices and those of all versions.
-- **E09-12 (#116, preview pictures for WhatsApp):** the file with 1280 pixels is a JPEG already.
+- **E09-12 (#116, preview pictures for WhatsApp):** done. Each picture has a fourth file, in the shape that all apps want.
 - **E12 (orders):** copy the id of the picture into the order, if it should show what was bought. The files never go.

@@ -1187,6 +1187,7 @@ export interface components {
             alt: string;
             files: components["schemas"]["PictureFile"][];
             key?: string | null;
+            preview: components["schemas"]["PictureFile"];
             value?: string | null;
         };
         ProductView: {

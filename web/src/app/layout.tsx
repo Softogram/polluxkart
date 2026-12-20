@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { connection } from 'next/server'
+import { PREVIEW } from '@/lib/preview'
 import { fonts } from '@/styles/fonts'
 import '@/styles/globals.css'
 
@@ -16,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
       'PolluxKart is an electronics shop run by a family business in India. Every order comes with a GST invoice.',
     // "This page without anything that was added to its address", so copies count as one page.
     alternates: { canonical: './' },
-    openGraph: { siteName: 'PolluxKart', locale: 'en_IN', type: 'website' },
+    openGraph: PREVIEW,
   }
 }
 

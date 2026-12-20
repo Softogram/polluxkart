@@ -38,6 +38,12 @@ final class PictureFiles {
    */
   static final int MAX_PASSES = 20;
 
+  /** What every app has room for beside a link. Around a picture of another shape, the rest is white. */
+  static final Size PREVIEW = new Size(1200, 630);
+
+  /** WhatsApp shows no picture at all when its file is larger. */
+  static final int MAX_PREVIEW_BYTES = 300_000;
+
   /** How close the file comes to the picture, from 0 to 1. Above this, nobody sees a difference. */
   private static final float QUALITY = 0.85f;
 
@@ -48,13 +54,18 @@ final class PictureFiles {
 
     /** As large as it may be for this longer side. A picture is never made larger than it came. */
     Size within(int longerSide) {
-      int longer = Math.max(width, height);
-      if (longer <= longerSide) {
+      return within(new Size(longerSide, longerSide));
+    }
+
+    /** The same for a place that is no square. */
+    Size within(Size place) {
+      float smaller =
+          Math.min((float) place.width / width, (float) place.height / height);
+      if (smaller >= 1) {
         return this;
       }
       return new Size(
-          Math.max(1, Math.round((float) width * longerSide / longer)),
-          Math.max(1, Math.round((float) height * longerSide / longer)));
+          Math.max(1, Math.round(width * smaller)), Math.max(1, Math.round(height * smaller)));
     }
   }
 
@@ -111,7 +122,36 @@ final class PictureFiles {
 
   /** The smallest first. */
   List<File> inOurSizes() {
-    return SIDES.stream().map(side -> new File(side, jpeg(scaled(size().within(side))))).toList();
+    return SIDES.stream()
+        .map(side -> new File(side, jpeg(scaled(size().within(side)), QUALITY)))
+        .toList();
+  }
+
+  /** Whole, in the middle, and on white. */
+  byte[] preview() {
+    BufferedImage whole = scaled(size().within(PREVIEW));
+    var preview =
+        new BufferedImage(PREVIEW.width(), PREVIEW.height(), BufferedImage.TYPE_INT_RGB);
+    var painter = preview.createGraphics();
+    try {
+      painter.setColor(Color.WHITE);
+      painter.fillRect(0, 0, PREVIEW.width(), PREVIEW.height());
+      painter.drawImage(
+          whole,
+          (PREVIEW.width() - whole.getWidth()) / 2,
+          (PREVIEW.height() - whole.getHeight()) / 2,
+          null);
+    } finally {
+      painter.dispose();
+    }
+    // Only a picture full of tiny things, such as sand, needs more than one round.
+    float quality = QUALITY;
+    byte[] file = jpeg(preview, quality);
+    while (file.length > MAX_PREVIEW_BYTES && quality > 0.2f) {
+      quality -= 0.15f;
+      file = jpeg(preview, quality);
+    }
+    return file;
   }
 
   /** In steps of at most one half, because a larger step would skip some of the pixels. */
@@ -136,13 +176,13 @@ final class PictureFiles {
     }
   }
 
-  private static byte[] jpeg(BufferedImage picture) {
+  private static byte[] jpeg(BufferedImage picture, float quality) {
     ImageWriter writer = ImageIO.getImageWritersByFormatName("jpeg").next();
     var bytes = new ByteArrayOutputStream();
     try (var output = new MemoryCacheImageOutputStream(bytes)) {
       ImageWriteParam settings = writer.getDefaultWriteParam();
       settings.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
-      settings.setCompressionQuality(QUALITY);
+      settings.setCompressionQuality(quality);
       // On a slow connection, the whole picture appears at once and then becomes sharp.
       settings.setProgressiveMode(ImageWriteParam.MODE_DEFAULT);
       writer.setOutput(output);

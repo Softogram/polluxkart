@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { AMOUNT, amountOf, formatPaise, paiseOf } from './format'
+import { AMOUNT, amountOf, formatPaise, paiseOf, rupeesOf } from './format'
 
 it('writes an amount the way people in India read it', () => {
   expect(formatPaise(29_999_00)).toBe('₹29,999')
@@ -11,6 +11,13 @@ it('reads back what it wrote into a field', () => {
   for (const paise of [1, 10, 99, 100, 29_999_00, 1_29_999_50, 1_00_00_000_00]) {
     expect(paiseOf(amountOf(paise))).toBe(paise)
   }
+})
+
+it('writes every amount in the one form that programs read', () => {
+  const amounts = [5, 10, 100, 29_999_00, 1_29_999_50, 1_00_00_000_00]
+  expect(amounts.map(rupeesOf)).toEqual([
+    ...['0.05', '0.10', '1.00', '29999.00', '129999.50', '10000000.00'],
+  ])
 })
 
 it('reads an amount with commas, and never loses a paisa', () => {

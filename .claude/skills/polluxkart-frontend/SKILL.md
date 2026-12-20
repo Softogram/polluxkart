@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), the front page (#111), the pages of categories (#112) and brands (#114) with their filters, and the page of a product (#113). Everything else under `web/` is planned.
+Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), the front page (#111), the pages of categories (#112) and brands (#114) with their filters, the page of a product (#113), and what search engines and WhatsApp read of it (#116). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -276,11 +276,11 @@ For a page that uses TanStack Query one day:
 - Every page exports `metadata` (or `generateMetadata`) with its own `title` and a `description` of 40 to 160 characters. The root layout adds "| PolluxKart", the canonical address without anything that adverts added, and the preview picture.
   Add a new page to the test of titles in `web/tests/addresses.test.ts`. Never an em dash.
 - A page waits for its `metadata`, because `htmlLimitedBots` in `web/next.config.ts` matches everybody (#109). So `generateMetadata` asks for nothing that the page does not need as well.
-- Product pages get a 1200x630 Open Graph image, so WhatsApp and other apps show a preview.
-  Keep it a small JPEG, because WhatsApp often drops large preview images.
-- Product pages carry JSON-LD `Product` with `Offer` (price as a decimal string such as `"2999.00"`, `priceCurrency` `INR`, real availability) and `BreadcrumbList`.
-  `aggregateRating` appears only when real reviews exist, and the JSON-LD price must equal the visible price.
-- Escape JSON-LD before injecting it with `JSON.stringify(data).replace(/</g, '\\u003c')`, so a product name cannot close the script tag.
+- A page with a picture of its own for link previews says `openGraph: { ...PREVIEW, images }` (`web/src/lib/preview.ts`), because Next.js takes nothing from the layout when the page has an `openGraph`.
+  Each picture of a product has a `preview` for this (#116): the whole picture on white, 1200x630, at most 300 KB, because WhatsApp drops larger ones. Never put a price into a preview, because apps keep it for weeks.
+- Product pages carry JSON-LD `Product` with `Offer` (price from `rupeesOf`, such as `"2999.00"`, `priceCurrency` `INR`) and `BreadcrumbList`. `dataOf` in `web/src/lib/product-data.ts` makes it (#116).
+  `availability` joins with the stock (#121) and `aggregateRating` with real reviews (#160). Everything in it must stand on the page too, above all the price.
+- JSON-LD is always written by `ForSearchEngines`, never by hand. It writes every `<` as `\u003c`, so a product name cannot close the script tag.
 - `sitemap.ts` lists product, category, brand and legal pages only. Add each new one there.
 - Pages of one visitor, search and compare carry the header `X-Robots-Tag: noindex`, from one list in `web/next.config.ts`.
   They are not forbidden in `robots.ts`: a search engine that may not open a page never reads that header, and can still list its address.

@@ -87,6 +87,11 @@ const GALAXY = {
   pictures: [
     {
       files: [{ address: 'https://media.polluxkart.com/a-320.jpg', width: 320, height: 240 }],
+      preview: {
+        address: 'https://media.polluxkart.com/a-preview.jpg',
+        width: 1200,
+        height: 630,
+      },
       alt: 'Galaxy A56 from the front',
       key: null,
       value: null,
@@ -398,6 +403,7 @@ describe('what search engines and link previews see', () => {
       address: find(/<link rel="canonical" href="([^"]*)"/),
       previewTitle: find(/<meta property="og:title" content="([^"]*)"/),
       picture: find(/<meta property="og:image" content="([^"]*)"/),
+      site: find(/<meta property="og:site_name" content="([^"]*)"/),
       rule: answer.headers.get('X-Robots-Tag'),
     }
   }
@@ -512,6 +518,33 @@ describe('what search engines and link previews see', () => {
     expect((await answer.arrayBuffer()).byteLength).toBeLessThan(100_000)
   })
 
+  it('shows the product itself when somebody sends one to a friend', async () => {
+    const html = await (await fetch(`${shop}/p/samsung-galaxy-a56`)).text()
+
+    const tags = [...html.matchAll(/<meta property="(og:[^"]*)" content="([^"]*)"/g)]
+    expect(Object.fromEntries(tags.map(([, name, content]) => [name, content]))).toEqual({
+      'og:title': 'Samsung Galaxy A56 | PolluxKart',
+      'og:description':
+        'Samsung Galaxy A56 from PolluxKart, a family business in India. 5G: Yes. 12 months warranty. Country of origin: India.',
+      'og:site_name': 'PolluxKart',
+      'og:locale': 'en_IN',
+      'og:type': 'website',
+      'og:image': 'https://media.polluxkart.com/a-preview.jpg',
+      'og:image:width': '1200',
+      'og:image:height': '630',
+      'og:image:alt': 'Galaxy A56 from the front',
+    })
+    // Exactly one picture, so no app has to choose.
+    expect(tags.filter(([, name]) => name === 'og:image')).toHaveLength(1)
+    expect(html.match(/<script type="application\/ld\+json">/g)).toHaveLength(1)
+  })
+
+  it.each(['/', '/c/phones', '/brands/samsung'])('shows our own picture for %s', async (path) => {
+    const { picture, site } = await seenAt(path)
+    expect(site).toBe('PolluxKart')
+    expect(picture).toMatch(/^https:\/\/polluxkart\.com\/opengraph-image/)
+  })
+
   it.each([
     '/login',
     '/login/code',
@@ -592,7 +625,9 @@ describe('what the browser may do', () => {
 
     const inline = [...(await answer.text()).matchAll(/<script(?![^>]* src=)([^>]*)>/g)]
     expect(inline.length).toBeGreaterThan(0)
-    for (const [, attributes] of inline) expect(attributes).toContain(`nonce="${nonce}"`)
+    // No browser runs a block of this type. It is data for search engines.
+    const programs = inline.filter(([, attributes]) => attributes !== ' type="application/ld+json"')
+    for (const [, attributes] of programs) expect(attributes).toContain(`nonce="${nonce}"`)
   })
 
   // Somebody on a slow connection can press the button before our script runs. The browser then sends the

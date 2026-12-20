@@ -1,9 +1,15 @@
 import type { ShownProduct } from '@/lib/product-page'
 
-const file = (name: string) => [
-  { address: `https://media.polluxkart.com/${name}-320.jpg`, width: 320, height: 240 },
-  { address: `https://media.polluxkart.com/${name}-1280.jpg`, width: 1280, height: 960 },
-]
+const files = (name: string) => {
+  const address = (size: string) => `https://media.polluxkart.com/${name}-${size}.jpg`
+  return {
+    files: [
+      { address: address('320'), width: 320, height: 240 },
+      { address: address('1280'), width: 1280, height: 960 },
+    ],
+    preview: { address: address('preview'), width: 1200, height: 630 },
+  }
+}
 
 /** In two colours and two sizes, but nobody can buy the green one with 128 GB. The cheapest comes first. */
 export const GALAXY: ShownProduct = {
@@ -45,9 +51,9 @@ export const GALAXY: ShownProduct = {
     },
   ],
   pictures: [
-    { files: file('box'), alt: 'The box', key: null, value: null },
-    { files: file('green'), alt: 'In green', key: 'colour', value: 'Green, matte' },
-    { files: file('black'), alt: 'In black', key: 'colour', value: 'Black' },
+    { ...files('box'), alt: 'The box', key: null, value: null },
+    { ...files('green'), alt: 'In green', key: 'colour', value: 'Green, matte' },
+    { ...files('black'), alt: 'In black', key: 'colour', value: 'Black' },
   ],
   specifications: [
     { group: 'Display', label: 'Size', kind: 'NUMBER', unit: 'inches', value: '6.7' },

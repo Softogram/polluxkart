@@ -1330,11 +1330,14 @@
           "key" : {
             "type" : [ "string", "null" ]
           },
+          "preview" : {
+            "$ref" : "#/components/schemas/PictureFile"
+          },
           "value" : {
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "alt", "files" ],
+        "required" : [ "alt", "files", "preview" ],
         "type" : "object"
       },
       "ProductView" : {

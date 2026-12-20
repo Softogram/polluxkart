@@ -79,7 +79,14 @@ class PicturesTest {
             .map(file -> file.required("width") + "x" + file.required("height"))
             .toList();
     assertThat(sizes).containsExactly("320x240", "640x480", "1280x960");
-    assertThat(stored()).hasSize(3);
+    // One more for apps that show a picture beside a link.
+    List<String> previews =
+        stored().stream().filter(name -> name.endsWith("-preview.jpg")).toList();
+    assertThat(stored()).hasSize(4);
+    assertThat(previews).hasSize(1);
+    var preview = ImageIO.read(folder.resolve(previews.getFirst()).toFile());
+    assertThat(preview.getWidth()).isEqualTo(1200);
+    assertThat(preview.getHeight()).isEqualTo(630);
     for (JsonNode file : picture.required("files")) {
       String address = file.required("address").asString();
       assertThat(address).matches("https://media\\.shop\\.test/[0-9a-f]{64}-(320|640|1280)\\.jpg");
@@ -155,7 +162,7 @@ class PicturesTest {
       assertThat(accepted(answers.get(1))).isEqualTo(picture);
       assertThat(entriesAbout(picture)).hasSize(1);
     }
-    assertThat(stored()).hasSize(5 * 3);
+    assertThat(stored()).hasSize(5 * 4);
   }
 
   /** Our program may one day paint it differently, and what is at an address never changes. */
@@ -194,7 +201,7 @@ class PicturesTest {
       Files.delete(folder);
     }
     accepted(upload(photo));
-    assertThat(stored()).hasSize(3);
+    assertThat(stored()).hasSize(4);
   }
 
   /** The name of its files must never change, and an old page may still show them. */

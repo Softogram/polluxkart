@@ -73,7 +73,7 @@ class ProductAdminController {
   @GetMapping("/{id}")
   View readProductAsAdmin(@PathVariable UUID id) {
     Whole whole = products.read(id);
-    return View.of(whole, illustrate.filesOf(whole.pictures()));
+    return View.of(whole, illustrate.picturesOf(whole.pictures()));
   }
 
   @PostMapping
@@ -198,7 +198,7 @@ class ProductAdminController {
       List<SkuView> skus,
       List<PictureView> pictures) {
 
-    private static View of(Whole whole, Map<UUID, List<Picture.File>> files) {
+    private static View of(Whole whole, Map<UUID, Picture> pictures) {
       Product product = whole.product();
       var content = product.content();
       return new View(
@@ -222,7 +222,7 @@ class ProductAdminController {
           whole.specs().stream().map(SpecView::of).toList(),
           whole.skus().stream().map(SkuView::of).toList(),
           whole.pictures().stream()
-              .map(picture -> PictureView.of(picture, files.get(picture.picture())))
+              .map(shown -> PictureView.of(shown, pictures.get(shown.picture()).files()))
               .toList());
     }
   }

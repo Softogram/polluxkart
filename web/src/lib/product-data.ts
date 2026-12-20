@@ -1,0 +1,78 @@
+import { countryName } from './country'
+import { rupeesOf } from './format'
+import { choiceInWords, inMonths } from './product'
+import {
+  choicesOf,
+  fullName,
+  pageOfProduct,
+  picturesOf,
+  type ShownProduct,
+  type Version,
+} from './product-page'
+import { pageOf } from './api/product-list'
+
+/** As many facts as fit below a title in a search engine. No price, because others keep this text for weeks. */
+export function inShort(product: ShownProduct): string {
+  const { specifications, warrantyMonths, countryOfOrigin } = product
+  const facts = [
+    ...specifications.flatMap(({ label, value, ...kind }) =>
+      value == null ? [] : [`${label}: ${choiceInWords(kind, value)}.`],
+    ),
+    ...(warrantyMonths ? [`${inMonths(warrantyMonths)} warranty.`] : []),
+    `Country of origin: ${countryName(countryOfOrigin)}.`,
+  ]
+  const [from, most] = [' from PolluxKart, a family business in India.', 160]
+  const start = shortened(fullName(product), most - from.length) + from
+  return facts.reduce((text, fact) => {
+    const longer = `${text} ${fact}`
+    return longer.length <= most ? longer : text
+  }, start)
+}
+
+const shortened = (text: string, most: number) =>
+  text.length <= most ? text : `${text.slice(0, most - 1).trimEnd()}…`
+
+/**
+ * What the page shows, in the words of schema.org, which search engines agreed on. They compare it with the
+ * page, so it says nothing that is not there: no stock and no stars before the page has them.
+ *
+ * @param site where people reach the website, because every address here must be a whole one
+ */
+export function dataOf(product: ShownProduct, version: Version, site: string) {
+  const at = (address: string) => new URL(address, site).href
+  const { slug, brand, categories, modelNumber } = product
+  const path = [
+    ...categories.map((category) => ({
+      name: category.name,
+      item: at(pageOf({ category: category.slug })),
+    })),
+    { name: fullName(product), item: at(pageOfProduct(slug)) },
+  ]
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Product',
+        name: fullName(product),
+        description: inShort(product),
+        image: picturesOf(product, version).pictures.map(({ files }) => at(files.at(-1)!.address)),
+        brand: { '@type': 'Brand', name: brand.name },
+        ...(modelNumber && { mpn: modelNumber }),
+        offers: {
+          '@type': 'Offer',
+          url: at(pageOfProduct(slug, choicesOf(product, version))),
+          price: rupeesOf(version.pricePaise),
+          priceCurrency: 'INR',
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: path.map((step, place) => ({
+          '@type': 'ListItem',
+          position: place + 1,
+          ...step,
+        })),
+      },
+    ],
+  }
+}

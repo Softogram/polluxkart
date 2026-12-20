@@ -90,6 +90,7 @@ No label is needed to build it (owner decision, 2026-12-20).
 - [issue-112-category-listing-page.md](issue-112-category-listing-page.md) - E09-08, the page of a category, with filters (BUILT, 2026-12-20)
 - [issue-113-product-page.md](issue-113-product-page.md) - E09-09, the page of a product (BUILT, 2026-12-20)
 - [issue-114-brand-pages.md](issue-114-brand-pages.md) - E09-10, the page of a brand (BUILT, 2026-12-20)
+- [issue-116-product-structured-data.md](issue-116-product-structured-data.md) - E09-12, what search engines and WhatsApp read of a product (BUILT, 2026-12-20)
 - [issue-118-header-footer.md](issue-118-header-footer.md) - E09-14, the header and the footer (BUILT, 2026-12-20)
 - [issue-49-theme-tokens.md](issue-49-theme-tokens.md) - E02-02, the first version's theme, unchanged (BUILT, 2026-12-20)
 - [issue-51-logo.md](issue-51-logo.md) - E02-04, the logo and the icons (BUILT, 2026-12-20)
