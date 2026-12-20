@@ -49,6 +49,18 @@ The tables are created by numbered SQL files called migrations, which [Flyway](h
 - A migration that has been merged is never edited or undone. A mistake is corrected by a new one.
 - The version before yours must still work after your migration, because a failed release goes back to it. Remove a column only in a release after the one that stopped using it.
 
+## Errors
+
+Every error has the same shape, called Problem Details, with a `code` that never changes:
+
+```json
+{"type":"https://polluxkart.com/problems/not_found","title":"Not found","status":404,"code":"not_found","requestId":"..."}
+```
+
+- To refuse something, a service throws `ServiceException` with a code from its own enum. The message is for our logs and is never sent.
+- Use a code from `CommonErrorCode` when one fits. Each new code needs wording on the website too.
+- Do not log an exception that you throw on. `ApiExceptionHandler` logs each failure once.
+
 ## What is where
 
 | Folder | What it holds |

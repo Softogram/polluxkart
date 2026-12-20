@@ -214,6 +214,16 @@ Design: [../design/low-level/issue-59-validated-configuration.md](../design/low-
 
 Design: [../design/low-level/issue-60-flyway-and-roles.md](../design/low-level/issue-60-flyway-and-roles.md).
 
+## What an error tells a shopper (2026-12-19)
+
+**Status: Delegated choice, 2026-12-19, while building E03-07 (#61).**
+
+- **Asking for someone else's order, invoice or address answers "not found",** exactly as if it did not exist. "Not allowed" would tell a stranger that it exists.
+- **A failed sign-in always gives the same answer,** whether the email is unknown or the password is wrong. The cost is that a shopper who mistyped their email is not told so. The gain is that nobody can check which emails have accounts.
+- **The API sends codes and never sentences.** Every message a shopper reads is written in the website, so a new error needs its wording before it ships.
+
+Design: [../design/low-level/issue-61-problem-details.md](../design/low-level/issue-61-problem-details.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)
