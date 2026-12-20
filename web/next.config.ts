@@ -15,6 +15,12 @@ const config: NextConfig = {
         { key: 'Strict-Transport-Security', value: 'max-age=2592000' },
       ],
     },
+    {
+      // Pages of one visitor, and lists that exist in endless versions. Search engines skip them.
+      source:
+        '/:page(login|register|account|cart|checkout|orders|search|compare|admin)/:below*',
+      headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+    },
   ],
   // This repository has its own instructions for coding agents, so Next.js writes none into it.
   agentRules: false,

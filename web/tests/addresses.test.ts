@@ -7,7 +7,12 @@ import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vites
 
 const NEXT = 'node_modules/next/dist/bin/next'
 const SECRET = 'a-secret-that-only-this-test-knows'
-const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1', REVALIDATE_SECRET: SECRET }
+const env = {
+  ...process.env,
+  NEXT_TELEMETRY_DISABLED: '1',
+  REVALIDATE_SECRET: SECRET,
+  SITE_PUBLIC_URL: 'https://polluxkart.com',
+}
 
 let api: Server
 let received: IncomingHttpHeaders[] = []
@@ -94,6 +99,86 @@ describe('a page for everyone', () => {
     expect((await reportChange(SECRET)).status).toBe(204)
     await fetch(shop)
     expect(received).toHaveLength(2)
+  })
+})
+
+describe('what search engines and link previews see', () => {
+  const seenAt = async (path: string) => {
+    const answer = await fetch(shop + path)
+    const html = await answer.text()
+    const find = (pattern: RegExp) => pattern.exec(html)?.[1]
+    return {
+      title: find(/<title>([^<]*)<\/title>/),
+      description: find(/<meta name="description" content="([^"]*)"/),
+      address: find(/<link rel="canonical" href="([^"]*)"/),
+      previewTitle: find(/<meta property="og:title" content="([^"]*)"/),
+      picture: find(/<meta property="og:image" content="([^"]*)"/),
+      rule: answer.headers.get('X-Robots-Tag'),
+    }
+  }
+
+  it('gives each page its own title and text', async () => {
+    const pages = await Promise.all(['/', '/about', '/login', '/account', '/admin'].map(seenAt))
+
+    expect(pages.map(({ title }) => title)).toEqual([
+      'PolluxKart | Electronics online in India',
+      'About us | PolluxKart',
+      'Sign in | PolluxKart',
+      'My account | PolluxKart',
+      'Admin | PolluxKart',
+    ])
+    expect(new Set(pages.map(({ description }) => description)).size).toBe(pages.length)
+    for (const { title, description, previewTitle } of pages) {
+      expect(description).toMatch(/^.{40,160}$/)
+      expect(`${title} ${description}`).not.toMatch(/\u2014/)
+      expect(previewTitle).toBe(title)
+    }
+  })
+
+  it('names one address for a page, whatever an advert added to it', async () => {
+    expect((await seenAt('/')).address).toBe('https://polluxkart.com')
+    expect((await seenAt('/about?utm_source=whatsapp')).address).toBe('https://polluxkart.com/about')
+  })
+
+  it('shows a picture that WhatsApp accepts', async () => {
+    const { picture } = await seenAt('/about')
+    expect(picture).toMatch(/^https:\/\/polluxkart\.com\/opengraph-image/)
+
+    const answer = await fetch(picture!.replace('https://polluxkart.com', shop))
+    expect(answer.headers.get('content-type')).toBe('image/jpeg')
+    expect((await answer.arrayBuffer()).byteLength).toBeLessThan(100_000)
+  })
+
+  it.each(['/login', '/account', '/account/orders', '/cart', '/checkout', '/search', '/admin/orders'])(
+    '%s stays out of search engines',
+    async (path) => {
+      expect((await seenAt(path)).rule).toBe('noindex')
+    },
+  )
+
+  it('lists the others for search engines', async () => {
+    for (const path of ['/', '/about', '/c/phones', '/p/galaxy-a56', '/brands/samsung']) {
+      expect((await seenAt(path)).rule).toBeNull()
+    }
+    expect(await (await fetch(`${shop}/robots.txt`)).text()).toBe(
+      'User-Agent: *\nDisallow: /api/\n\nSitemap: https://polluxkart.com/sitemap.xml\n',
+    )
+    const sitemap = await (await fetch(`${shop}/sitemap.xml`)).text()
+    expect([...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, address]) => address)).toEqual([
+      'https://polluxkart.com/',
+      'https://polluxkart.com/about',
+    ])
+  })
+
+  it('keeps every copy that is not the real shop out of search engines', async () => {
+    const staging = startWebsite('http://127.0.0.1:1', {
+      SITE_PUBLIC_URL: 'https://staging.polluxkart.com',
+    })
+    onTestFinished(() => void staging.kill())
+
+    const rules = await fetch(`${await addressOf(staging)}/robots.txt`)
+
+    expect(await rules.text()).toBe('User-Agent: *\nDisallow: /\n\n')
   })
 })
 
@@ -228,6 +313,9 @@ it.each([
   { API_INTERNAL_URL: 'api:8080' },
   { REVALIDATE_SECRET: '' },
   { REVALIDATE_SECRET: 'short' },
+  { SITE_PUBLIC_URL: '' },
+  { SITE_PUBLIC_URL: 'http://polluxkart.com' },
+  { SITE_PUBLIC_URL: 'https://polluxkart.com/' },
 ])('does not start with %j', async (wrong) => {
   const program = startWebsite('http://127.0.0.1:1', wrong)
   onTestFinished(() => void program.kill())

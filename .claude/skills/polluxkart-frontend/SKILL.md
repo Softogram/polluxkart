@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), and the security policy (#73). Everything else under `web/` is planned.
+Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), and what search engines see (#74). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -232,16 +232,18 @@ Import them from `web/src/components/states/`, and never hand-roll them.
 
 ## SEO
 
-- `generateMetadata` gives every product, category and brand page its own title, description and canonical URL.
-  Titles use a plain hyphen or a pipe, never an em dash.
+- Every page exports `metadata` (or `generateMetadata`) with its own `title` and a `description` of 40 to 160 characters. The root layout adds "| PolluxKart", the canonical address without anything that adverts added, and the preview picture.
+  Add a new page to the test of titles in `web/tests/addresses.test.ts`. Never an em dash.
 - Product pages get a 1200x630 Open Graph image, so WhatsApp and other apps show a preview.
   Keep it a small JPEG, because WhatsApp often drops large preview images.
 - Product pages carry JSON-LD `Product` with `Offer` (price as a decimal string such as `"2999.00"`, `priceCurrency` `INR`, real availability) and `BreadcrumbList`.
   `aggregateRating` appears only when real reviews exist, and the JSON-LD price must equal the visible price.
 - Escape JSON-LD before injecting it with `JSON.stringify(data).replace(/</g, '\\u003c')`, so a product name cannot close the script tag.
-- `sitemap.ts` lists product, category, brand and legal pages only.
-- `robots.ts` disallows `/admin`, `/account`, `/cart`, `/checkout` and `/api/`.
-- Filtered and search URLs are `noindex, follow` with a canonical link to the unfiltered page, so crawlers do not index endless filter combinations.
+- `sitemap.ts` lists product, category, brand and legal pages only. Add each new one there.
+- Pages of one visitor, search and compare carry the header `X-Robots-Tag: noindex`, from one list in `web/next.config.ts`.
+  They are not forbidden in `robots.ts`: a search engine that may not open a page never reads that header, and can still list its address.
+- `robots.ts` lets search engines in only at `https://polluxkart.com`. Staging and other copies forbid everything.
+- A filtered category page is `noindex`, and its canonical address is the page without filters, so crawlers do not index endless combinations (E09-08).
 
 ## Images
 

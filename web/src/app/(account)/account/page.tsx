@@ -1,6 +1,12 @@
+import type { Metadata } from 'next'
 import { PageFailed } from '@/components/states/PageFailed'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
+
+export const metadata: Metadata = {
+  title: 'My account',
+  description: 'Your orders, addresses and invoices at PolluxKart, in one place.',
+}
 
 export default async function AccountPage() {
   let health
