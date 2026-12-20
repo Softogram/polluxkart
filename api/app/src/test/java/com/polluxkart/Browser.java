@@ -68,6 +68,15 @@ public final class Browser {
             .PUT(BodyPublishers.ofString(JSON.writeValueAsString(body))));
   }
 
+  /** With any method, and with a body that says nothing. */
+  public Answer call(String method, String path) {
+    return send(
+        request(path)
+            .header("X-XSRF-TOKEN", "same-in-both")
+            .header("Content-Type", "application/json")
+            .method(method, BodyPublishers.ofString("{}")));
+  }
+
   /** What the cookie holds now, or nothing. */
   public String session() {
     return cookies.getOrDefault(SESSION, "");
@@ -131,8 +140,11 @@ public final class Browser {
     }
     idOfLastAnswer = answer.headers().firstValue("X-Request-Id").orElse(null);
     pageOfLastAnswer = answer.headers().firstValue("Location").orElse(null);
+    // The server itself refuses some addresses before our program sees them, with a page of its own.
     String code =
-        answer.statusCode() < 400 ? null : JSON.readTree(answer.body()).path("code").asString();
+        answer.statusCode() < 400 || answer.body().startsWith("<")
+            ? null
+            : JSON.readTree(answer.body()).path("code").asString();
     return new Answer(
         answer.statusCode(),
         code,

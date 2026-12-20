@@ -99,9 +99,10 @@ Anything production needs after a deploy must be created by a migration, not by 
 
 ### Admin authorization sweep
 
-Read every route under `/api/v1/admin/**` from Spring's route registry, so a new admin route is covered without anyone remembering to add it.
-Call each one with no session (expect 401) and as a verified customer (expect 403).
-Assert the route list is not empty and contains one known route, so a broken enumeration cannot pass by testing nothing.
+Built in `WhoMayCallWhatTest` (#100). It reads every route from Spring's route registry, and calls each one as a stranger, a shopper, an admin without the code and an admin with it.
+A new admin route is covered by itself, because it begins with `/api/v1/admin/`. Any other new route fails the build until you put it into one of the lists there.
+The list for whoever is signed in is for their own account only. If an admin should do it, the route is in the wrong place.
+It asserts that it found admin routes and one that it knows, so a broken enumeration cannot pass by testing nothing.
 
 ### IDOR tests
 

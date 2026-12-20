@@ -640,6 +640,16 @@ Design: [../design/low-level/issue-97-admin-codes.md](../design/low-level/issue-
 
 Design: [../design/low-level/issue-99-address-book.md](../design/low-level/issue-99-address-book.md).
 
+## What somebody reads where they may not go (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E07-10 (#100).**
+
+- **The API says "not allowed" (403)** to a shopper at an address for admins, and not "not found". The code is public, so the addresses are no secret.
+- **The website says "We could not find this page".** A shopper who comes there by chance needs no lesson about admins.
+- **For every address, somebody writes down who may call it.** An address for admins begins with `/api/v1/admin/`, and all others stand in a list. One that is in neither place fails the build.
+
+Design: [../design/low-level/issue-100-admin-authorization-sweep.md](../design/low-level/issue-100-admin-authorization-sweep.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

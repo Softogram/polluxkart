@@ -78,7 +78,7 @@ http.authorizeHttpRequests(auth -> auth
 ```
 
 - Every admin route lives under `/api/v1/admin/`, with no exceptions.
-- A generated test reads every `/api/v1/admin/**` route from Spring's route registry, calls each with no session (expects 401) and as a verified customer (expects 403), and fails if it finds no routes (see `polluxkart-testing`).
+- `WhoMayCallWhatTest` (#100) calls every address of the program as every kind of visitor, and fails for a new one until somebody says who may call it (see `polluxkart-testing`).
 - Every by-id read or write of an owned resource puts the owner in the query itself.
 
 ```java
