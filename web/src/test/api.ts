@@ -29,6 +29,7 @@ export function standInApi() {
   }[] = []
   const calls: string[] = []
   const sent: unknown[] = []
+  const keys: (string | null)[] = []
   const surprises: string[] = []
 
   vi.stubGlobal('fetch', async (request: Request) => {
@@ -46,6 +47,7 @@ export function standInApi() {
     const body = await request.text()
     const isJson = request.headers.get('Content-Type')?.startsWith('application/json')
     if (body) sent.push(isJson ? JSON.parse(body) : body)
+    if (request.method !== 'GET') keys.push(request.headers.get('Idempotency-Key'))
     return found.answer(searchParams)
   })
   onTestFinished(() => {
@@ -67,6 +69,8 @@ export function standInApi() {
     calls: calls as readonly string[],
     /** The bodies of those that had one, and a text for what is no JSON. */
     sent: sent as readonly unknown[],
+    /** The Idempotency-Key of each call that changes something, or null. */
+    keys: keys as readonly (string | null)[],
 
     answers<M extends Method, Path extends PathWith<M>>(
       method: M,

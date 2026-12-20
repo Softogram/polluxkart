@@ -1,4 +1,4 @@
-package com.polluxkart.catalog;
+package com.polluxkart;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -9,7 +9,7 @@ import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /** Reads what an admin did to one thing. */
-final class AuditLog {
+public final class AuditLog {
 
   private AuditLog() {}
 
@@ -18,7 +18,7 @@ final class AuditLog {
    * happened. It waits until there are this many entries, because they are written shortly after the
    * change.
    */
-  static List<String> of(JdbcTemplate database, Person admin, String subject, int expected) {
+  public static List<String> of(JdbcTemplate database, Person admin, String subject, int expected) {
     var entries =
         await()
             .atMost(Duration.ofSeconds(10))

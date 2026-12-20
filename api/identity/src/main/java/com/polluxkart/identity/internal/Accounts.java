@@ -11,8 +11,13 @@ import com.polluxkart.shared.Secret;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
 import java.time.Duration;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
@@ -44,6 +49,16 @@ public class Accounts {
     this.limiter = limiter;
     this.guesses = guesses;
     this.otherHash = passwords.hash(Token.create().secret());
+  }
+
+  /**
+   * For the pages of admins, which show who did what: the name of each account, or else its email address.
+   * Only those that exist, each once.
+   */
+  public Map<UUID, String> namesOf(Collection<UUID> ids) {
+    var names = new LinkedHashMap<UUID, String>();
+    users.namesOf(new LinkedHashSet<>(ids)).forEach(named -> names.put(named.id(), named.name()));
+    return names;
   }
 
   /**

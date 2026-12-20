@@ -42,5 +42,9 @@ public enum AuditedAction {
   PRODUCT_DELETED,
   SKU_ADDED,
   SKU_CHANGED,
-  SKU_DELETED
+  SKU_DELETED,
+  /** New units of a version arrived. The subject is the version. */
+  STOCK_RECEIVED,
+  /** An admin corrected the number of a version, with a cause. */
+  STOCK_ADJUSTED
 }

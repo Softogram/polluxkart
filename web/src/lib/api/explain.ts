@@ -15,6 +15,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   brand_not_found: 'This brand does not exist any more.',
   brand_in_use:
     'A product has this brand, so it cannot be deleted. Give its products another brand first.',
+  cause_does_not_fit:
+    'Damage and loss only take units away. For units that turned up, choose a counting correction.',
   category_exists: 'There is such a category already. Please choose another name.',
   category_in_use: 'Products or other categories stand in this one. Move or delete them first.',
   category_not_found: 'This category does not exist any more.',
@@ -29,6 +31,8 @@ const SENTENCES: Record<ErrorCode, string> = {
     'Signing in with Google did not work. Please try again, or use your email address and password.',
   google_not_linked:
     'This email address has an account here already. Please sign in with your password. If you have none or forgot it, we send you a link to choose one.',
+  idempotency_key_reused:
+    'This change was saved already. Please load the page again, and look at the history before you repeat it.',
   internal_error: GENERAL,
   // It must not tell whether the address has an account.
   invalid_credentials:
@@ -38,6 +42,7 @@ const SENTENCES: Record<ErrorCode, string> = {
   method_not_allowed: GENERAL,
   name_without_letters:
     'Please use at least one letter from A to Z, because the web address is made from the name.',
+  note_needed: 'Please say in the note what happened.',
   not_acceptable: GENERAL,
   not_found: 'We could not find what you were looking for.',
   password_too_common: 'This password is easy to guess. Please choose another one.',
@@ -76,6 +81,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   spec_field_not_found: 'This specification does not exist any more.',
   spec_value_wrong:
     'The specifications of the category have changed. Please load the page again and fill them in once more.',
+  stock_too_low:
+    'There are not that many units in the shop that are free. Units held for orders cannot be taken away.',
   too_many_addresses:
     'You have as many addresses as we can keep. Please delete one that you no longer need.',
   totp_required: 'Please enter the code from your authenticator app first.',
@@ -95,6 +102,8 @@ const FIELD_OF: Partial<Record<ErrorCode, string>> = {
   brand_exists: 'name',
   category_exists: 'name',
   category_too_deep: 'parent',
+  cause_does_not_fit: 'cause',
+  note_needed: 'note',
   name_without_letters: 'name',
   password_too_common: 'password',
   spec_field_exists: 'label',

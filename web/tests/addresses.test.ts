@@ -181,6 +181,77 @@ const ANSWERS: Record<string, object> = {
       },
     ],
   },
+  '/api/v1/admin/inventory/stock?sku=1': {
+    items: [{ sku: '1', onHand: 10, reserved: 2, available: 8 }],
+  },
+  '/api/v1/admin/inventory/stock/1/movements': {
+    items: [
+      {
+        id: 'm3',
+        at: '2026-12-21T06:00:00Z',
+        reason: 'ADJUSTMENT',
+        cause: 'DAMAGED',
+        changeOnHand: -1,
+        changeReserved: 0,
+        onHandAfter: 10,
+        reservedAfter: 2,
+        admin: 'a2',
+        order: null,
+        note: null,
+      },
+      {
+        id: 'm2',
+        at: '2026-12-21T05:30:00Z',
+        reason: 'RESERVE',
+        cause: null,
+        changeOnHand: 0,
+        changeReserved: 2,
+        onHandAfter: 10,
+        reservedAfter: 2,
+        admin: null,
+        order: 'o1',
+        note: null,
+      },
+      {
+        id: 'm1',
+        at: '2026-12-21T05:00:00Z',
+        reason: 'RECEIPT',
+        cause: null,
+        changeOnHand: 10,
+        changeReserved: 0,
+        onHandAfter: 10,
+        reservedAfter: 0,
+        admin: 'a1',
+        order: null,
+        note: 'Bill 42 from Acme',
+      },
+    ],
+    nextCursor: 'm1',
+  },
+  '/api/v1/admin/inventory/stock/1/movements?cursor=m1': {
+    items: [
+      {
+        id: 'm0',
+        at: '2026-12-20T05:00:00Z',
+        reason: 'ADJUSTMENT',
+        cause: 'COUNT_CORRECTION',
+        changeOnHand: 1,
+        changeReserved: 0,
+        onHandAfter: 1,
+        reservedAfter: 0,
+        admin: null,
+        order: null,
+        note: 'Found behind the shelf',
+      },
+    ],
+    nextCursor: null,
+  },
+  '/api/v1/admin/users/names?id=a2&id=a1': {
+    items: [
+      { id: 'a1', name: 'Ramesh Gupta' },
+      { id: 'a2', name: 'Sunita Rao' },
+    ],
+  },
   '/api/v1/admin/catalog/brands': { items: [{ id: '1', version: 0, slug: 'boat', name: 'boAt' }] },
   '/api/v1/admin/catalog/categories': { items: [PHONES] },
   '/api/v1/admin/catalog/categories/1': { category: PHONES, fields: [COLOUR] },
@@ -292,6 +363,7 @@ describe('the addresses of the website', () => {
     ['/admin/products/1/specifications', 'Specifications of Galaxy A56'],
     ['/admin/products/1/versions/new', 'Add a version of Galaxy A56'],
     ['/admin/products/1/versions/1', 'Change A56 of Galaxy A56'],
+    ['/admin/products/1/versions/1/stock', 'Stock of Galaxy A56 (code A56)'],
     ['/admin/brands', 'Brands'],
     ['/admin/brands/new', 'Add a brand'],
     ['/admin/brands/1', 'boAt'],
@@ -322,6 +394,7 @@ describe('the addresses of the website', () => {
     '/admin/categories/1/specifications/2',
     '/admin/brands/2',
     '/admin/products/1/versions/2',
+    '/admin/products/1/versions/2/stock',
   ])('%s is not found, and says so to search engines too', async (path) => {
     const answer = await fetch(shop + path)
 
@@ -458,6 +531,7 @@ describe('what search engines and link previews see', () => {
         '/admin/products/1/specifications',
         '/admin/products/1/versions/new',
         '/admin/products/1/versions/1',
+        '/admin/products/1/versions/1/stock',
         '/admin/brands',
         '/admin/brands/new',
         '/admin/brands/1',
@@ -497,6 +571,7 @@ describe('what search engines and link previews see', () => {
       'Specifications of a product | PolluxKart',
       'Add a version | PolluxKart',
       'Change a version | PolluxKart',
+      'Stock of a version | PolluxKart',
       'Brands | PolluxKart',
       'Add a brand | PolluxKart',
       'Change a brand | PolluxKart',
@@ -855,6 +930,42 @@ describe('a page that asks the API', () => {
       expect(answer.headers.get('location')).toBe(`/login?next=${encodeURIComponent(page)}`)
     },
   )
+
+  it('shows the stock of each version as inventory counts it, and who changed it', async () => {
+    received = []
+
+    const product = await (await fetch(`${shop}/admin/products/1`)).text()
+    const stock = await (await fetch(`${shop}/admin/products/1/versions/1/stock`)).text()
+
+    expect(product).toContain('10 in the shop, 2 held for orders, 8 can be sold.')
+    expect(stock).toContain('Bill 42 from Acme')
+    expect(stock).toContain('21 December 2026 at 10:30 am, Ramesh Gupta')
+    expect(stock).toContain('the shop, for an order')
+    expect(stock).toContain('21 December 2026 at 11:30 am, Sunita Rao')
+    expect(stock).toContain('+2 held')
+    // The names of a whole page in one question.
+    expect(received.filter(({ call }) => call.startsWith('/api/v1/admin/users'))).toHaveLength(1)
+  })
+
+  it('leads through the history of a version page by page', async () => {
+    received = []
+    const page = `${shop}/admin/products/1/versions/1/stock`
+
+    const newest = await (await fetch(page)).text()
+    const older = await (await fetch(`${page}?older=m1`)).text()
+
+    expect(newest).toContain('href="/admin/products/1/versions/1/stock?older=m1"')
+    expect(newest).not.toContain('Newest changes')
+    expect(older).toContain('>Older changes</h2>')
+    expect(older).toContain('Found behind the shelf')
+    expect(older).not.toContain('Bill 42 from Acme')
+    expect(older).toContain('href="/admin/products/1/versions/1/stock"')
+    // The last page leads to no older one.
+    expect(older).not.toMatch(/href="[^"]*\?older=/)
+    expect(received.map(({ call }) => call)).toContain(
+      '/api/v1/admin/inventory/stock/1/movements?cursor=m1',
+    )
+  })
 
   it('writes a time as people in India read it, and has a word for a browser without a name', async () => {
     const html = await (await fetch(`${shop}/account/security`)).text()

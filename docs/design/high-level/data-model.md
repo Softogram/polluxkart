@@ -56,25 +56,26 @@ GST rates are stored per product rather than as a fixed list of slabs, because t
 
 | Table | Key columns and constraints |
 |---|---|
-| `stock` | `sku_id PRIMARY KEY` (id from catalog), `on_hand`, `reserved`, `CHECK (on_hand >= 0 AND reserved >= 0 AND reserved <= on_hand)`, `version` |
+| `stock` | **Built (#119).** `sku_id PRIMARY KEY` (id from catalog), `on_hand`, `reserved`, `CHECK (on_hand >= 0 AND reserved >= 0 AND reserved <= on_hand)`, `version`. The running shop may only read it: every change comes from a movement |
 | `stock_reservations` | `order_id`, `sku_id`, `quantity CHECK (quantity > 0)`, `status CHECK IN ('ACTIVE','COMMITTED','RELEASED','CONSUMED')`, `expires_at`, `idempotency_key`, `UNIQUE (order_id, sku_id)` |
-| `stock_movements` | append-only: `sku_id`, `delta_on_hand`, `delta_reserved`, `reason CHECK IN ('RECEIPT','ADJUSTMENT','RESERVE','RELEASE','SALE','RETURN','RTO')`, `order_id`, `actor`, `note`, `created_at` |
+| `stock_movements` | **Built (#119).** Append-only: `sku_id`, `reason CHECK IN ('RECEIPT','ADJUSTMENT','RESERVE','RELEASE','SALE','RETURN','RTO')`, `delta_on_hand`, `delta_reserved`, `on_hand_after`, `reserved_after`, `cause` (adjustments only), `actor_id` (admin changes) or `order_id` (the others), `note` (1 to 500 letters), `idempotency_key UNIQUE`, `created_at`. A check for each reason says what it may change. A trigger applies each new row to `stock` in the same statement |
 | `pincodes` | `pincode PRIMARY KEY`, district, `state_code`, imported from the India Post directory |
 | `shipping_zones` | zone rules: `min_days`, `max_days`, `cod_available`, `serviceable` |
 
 ### The reservation rule
 
-Reserving stock is one conditional update per SKU:
+Reserving stock is one new movement per SKU, built in #119:
 
 ```sql
-UPDATE inventory.stock
-   SET reserved = reserved + :quantity, version = version + 1
- WHERE sku_id = :sku_id
-   AND on_hand - reserved >= :quantity;
+INSERT INTO inventory.stock_movements (sku_id, reason, delta_on_hand, delta_reserved, order_id)
+VALUES (:sku_id, 'RESERVE', 0, :quantity, :order_id);
 ```
 
-If it changes zero rows, that SKU is out of stock and the whole reservation is rolled back.
+The trigger `stock_movements_apply` adds the change to the `stock` row, which takes the lock of that row.
+When `reserved` would grow above `on_hand`, the check of `stock` refuses, and neither the movement nor the change is saved.
+That SKU is then out of stock and the whole reservation is rolled back.
 SKUs are always processed in sorted id order, so two orders can never lock each other.
+The design of #119 says why a trigger, and not an `UPDATE` in Java: [issue-119-stock-receipts-adjustments.md](../low-level/issue-119-stock-receipts-adjustments.md).
 
 | Event | `on_hand` | `reserved` | Reservation status |
 |---|---|---|---|

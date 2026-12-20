@@ -37,5 +37,9 @@ public enum AuditedField {
   PRICE_PAISE,
   WEIGHT_GRAMS,
   SKU_ACTIVE,
-  SKU_OPTIONS
+  SKU_OPTIONS,
+  /** Units of a version in the shop. */
+  STOCK_ON_HAND,
+  /** Why an admin adjusted it, such as DAMAGED. Never the note, which an admin typed. */
+  STOCK_CAUSE
 }

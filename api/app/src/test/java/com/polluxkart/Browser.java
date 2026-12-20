@@ -66,6 +66,16 @@ public final class Browser {
             .POST(BodyPublishers.ofString(JSON.writeValueAsString(body))));
   }
 
+  /** Counts once, however often it is sent with the same key. */
+  public Answer postOnce(String path, String idempotencyKey, Map<String, ?> body) {
+    return send(
+        request(path)
+            .header("X-XSRF-TOKEN", "same-in-both")
+            .header("Content-Type", "application/json")
+            .header("Idempotency-Key", idempotencyKey)
+            .POST(BodyPublishers.ofString(JSON.writeValueAsString(body))));
+  }
+
   public Answer put(String path, Map<String, ?> body) {
     return send(
         request(path)

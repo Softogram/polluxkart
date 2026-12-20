@@ -21,9 +21,10 @@ import {
   type Product,
   type Sku,
 } from '@/lib/product'
+import type { StockNumbers } from '@/lib/stock'
 import { AdminFrame } from '../../AdminFrame'
 import { DeleteProduct, SaleButton } from '../ProductActions'
-import { readCategoriesAndBrands, readProduct } from '../read'
+import { readCategoriesAndBrands, readProduct, readStock } from '../read'
 
 export const metadata: Metadata = {
   title: 'A product',
@@ -33,9 +34,10 @@ export const metadata: Metadata = {
 /** All about one product. Each part is changed on a page of its own. */
 export default async function ProductPage({ params }: PageProps<'/admin/products/[id]'>) {
   const { id } = await params
-  let found, brands
+  let found, brands, stock
   try {
     ;[found, { brands }] = await Promise.all([readProduct(id), readCategoriesAndBrands()])
+    stock = await readStock(found.product.skus.map((sku) => sku.id))
   } catch (error) {
     return <PageFailed error={error} page={`/admin/products/${id}`} />
   }
@@ -52,7 +54,7 @@ export default async function ProductPage({ params }: PageProps<'/admin/products
       <SaleButton product={product} />
 
       <Part title="Versions">
-        <Versions product={product} choices={choices} />
+        <Versions product={product} choices={choices} stock={stock} />
         <Link
           href={`/admin/products/${id}/versions/new`}
           className={buttonStyle({ kind: 'outline' })}
@@ -136,7 +138,14 @@ function Missing({ missing }: { missing: Product['missing'] }) {
   )
 }
 
-function Versions({ product, choices }: { product: Product; choices: SpecField[] }) {
+interface VersionsProps {
+  product: Product
+  choices: SpecField[]
+  /** In the order of the versions. */
+  stock: StockNumbers[]
+}
+
+function Versions({ product, choices, stock }: VersionsProps) {
   if (product.skus.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
@@ -146,7 +155,7 @@ function Versions({ product, choices }: { product: Product; choices: SpecField[]
   }
   return (
     <ul className="divide-y divide-border">
-      {product.skus.map((sku) => (
+      {product.skus.map((sku, place) => (
         <li key={sku.id} className="space-y-1 py-3 text-sm break-words">
           <p>
             <TextLink href={`/admin/products/${product.id}/versions/${sku.id}`}>
@@ -154,6 +163,12 @@ function Versions({ product, choices }: { product: Product; choices: SpecField[]
             </TextLink>
           </p>
           <p className="text-muted-foreground">{aboutSku(sku)}</p>
+          <p>
+            {inStock(stock[place]!)}{' '}
+            <TextLink href={`/admin/products/${product.id}/versions/${sku.id}/stock`}>
+              Stock and history
+            </TextLink>
+          </p>
         </li>
       ))}
     </ul>
@@ -163,6 +178,13 @@ function Versions({ product, choices }: { product: Product; choices: SpecField[]
 function aboutSku({ code, pricePaise, mrpPaise, active }: Sku): string {
   const price = `${formatPaise(pricePaise)}, MRP ${formatPaise(mrpPaise)}`
   return [code, price, !active && 'not sold'].filter(Boolean).join(' · ')
+}
+
+/** Such as "10 in the shop, 2 held for orders, 8 can be sold." */
+function inStock({ onHand, reserved, available }: StockNumbers): string {
+  if (onHand === 0) return 'None in the shop.'
+  const held = reserved === 0 ? '' : `, ${reserved} held for orders`
+  return `${onHand} in the shop${held}, ${available} can be sold.`
 }
 
 function Pictures({ product: { pictures } }: { product: Product }) {

@@ -266,7 +266,7 @@ public PaymentAttempt start(StartPayment cmd) {
 
 | Problem | Tool |
 |---|---|
-| A counter must never cross a limit (stock) | Conditional `UPDATE`, then check the affected row count |
+| A counter must never cross a limit (stock) | Conditional `UPDATE`, then check the affected row count. Stock itself goes one step further, below |
 | Several rows must change together consistently (coupon and its redemptions, invoice sequence) | `SELECT ... FOR UPDATE`, locks taken in sorted id order |
 | Two admins may edit the same record (product, store settings) | Optimistic `@Version`, answered with 409 on conflict |
 | Several workers drain one queue (email outbox, expiry jobs) | `FOR UPDATE SKIP LOCKED`, inside a `Job`, which only one server runs at a time |
@@ -292,6 +292,13 @@ for (var line : Ids.inLockOrder(command.lines(), Line::skuId)) {
 ```
 
 The read-modify-write version (load the row, check `onHand - reserved` in Java, save) oversells: two threads read the same number and both pass the check.
+
+**Stock is changed by a trigger, built in #119.**
+Code never updates `inventory.stock`; `pk_app` has no right to.
+It adds a row to `inventory.stock_movements`, and the trigger `stock_movements_apply` adds the change to the stock row in the same statement, with the same lock and the same checks as the conditional `UPDATE` above.
+A refusal comes back as the name of a check of `inventory.stock`, which `StockBook.write` turns into an empty answer.
+The example above shows the pattern for other counters, and the reservations of #123 use a `RESERVE` movement instead.
+Never add a movement with `ON CONFLICT DO NOTHING`: the trigger runs before the conflict is found, so the counter would change for a movement that is not saved.
 
 **Locks in sorted order.**
 If one transaction locks SKU A then B while another locks B then A, each waits for the other forever (a deadlock).

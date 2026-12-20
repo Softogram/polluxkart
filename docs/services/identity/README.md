@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: registration (#91) and signing in and out (#92), the list of devices (#93), password reset (#94), changing the password (#95), signing in with Google (#96), the first admin (#98), the codes of the admins (#97), and the name and addresses of a shopper (#99) are BUILT (2026-12-20). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
+**Status: registration (#91) and signing in and out (#92), the list of devices (#93), password reset (#94), changing the password (#95), signing in with Google (#96), the first admin (#98), the codes of the admins (#97), and the name and addresses of a shopper (#99) are BUILT (2026-12-20), and so are the names of accounts for the history of stock (#119, 2026-12-21). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
 
 ## Owns
 
@@ -40,7 +40,7 @@ Planned: record consent.
 
 ## Endpoints
 
-Built: `POST /api/v1/auth/register`, `/verify-email`, `/login`, `/password-reset/request`, `/password-reset/confirm` and `/logout`, `GET /api/v1/auth/google/start` and `/google/callback`, and `GET /api/v1/auth/session`, which says whether somebody is signed in, open to everybody. All but `/logout` and `/session` have their own limits. For whoever is signed in: `GET /api/v1/me`, `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{id}`, `POST /api/v1/auth/logout-others` `POST /api/v1/me/password`, `PUT /api/v1/me/name`, and `/api/v1/me/addresses` to read, add, change, delete and choose one. For admins only: `GET` and `POST /api/v1/me/authenticator`, and `POST /api/v1/auth/code`.
+Built: `POST /api/v1/auth/register`, `/verify-email`, `/login`, `/password-reset/request`, `/password-reset/confirm` and `/logout`, `GET /api/v1/auth/google/start` and `/google/callback`, and `GET /api/v1/auth/session`, which says whether somebody is signed in, open to everybody. All but `/logout` and `/session` have their own limits. For whoever is signed in: `GET /api/v1/me`, `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{id}`, `POST /api/v1/auth/logout-others` `POST /api/v1/me/password`, `PUT /api/v1/me/name`, and `/api/v1/me/addresses` to read, add, change, delete and choose one. For admins only: `GET` and `POST /api/v1/me/authenticator`, `POST /api/v1/auth/code`, and `GET /api/v1/admin/users/names?id=` with the name, or else the email address, of up to 100 accounts at once, also of somebody who is no longer an admin, so that a history can say who did what.
 
 Planned: `/api/v1/me/data-export`, `/api/v1/me/delete`; admin users list under `/api/v1/admin/users`.
 
