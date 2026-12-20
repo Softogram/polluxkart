@@ -1,13 +1,11 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useRef, useState, useTransition } from 'react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { FormAlert } from '@/components/ui/Field'
+import { useListChange } from '@/components/ui/useListChange'
 import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
-import { explain } from '@/lib/api/explain'
 
 interface Device {
   id: string
@@ -23,22 +21,7 @@ const signOut = (id: string) =>
 const signOutOthers = () => unwrap(browserApi.POST('/api/v1/auth/logout-others'))
 
 export function DeviceList({ devices }: { devices: Device[] }) {
-  const router = useRouter()
-  const heading = useRef<HTMLHeadingElement>(null)
-  const [news, setNews] = useState('')
-  const [mistake, setMistake] = useState('')
-  const [pending, startTransition] = useTransition()
-
-  const end = (work: () => Promise<unknown>, done: string) =>
-    startTransition(async () => {
-      const failed = await work().then(() => '', explain)
-      setMistake(failed)
-      setNews(failed ? '' : done)
-      // The button that was pressed is about to go, and the keyboard must not start at the top again.
-      if (!failed) heading.current?.focus()
-      // Also after a mistake: the list may be older than what happened on another device.
-      router.refresh()
-    })
+  const { change, heading, mistake, news, pending } = useListChange()
 
   return (
     <section className="space-y-4">
@@ -60,7 +43,7 @@ export function DeviceList({ devices }: { devices: Device[] }) {
               <Button
                 kind="outline"
                 disabled={pending}
-                onClick={() => end(() => signOut(id), `${name} is signed out.`)}
+                onClick={() => change(() => signOut(id), `${name} is signed out.`)}
               >
                 Sign out <span className="sr-only">{name}</span>
               </Button>
@@ -72,7 +55,7 @@ export function DeviceList({ devices }: { devices: Device[] }) {
         <Button
           kind="outline"
           disabled={pending}
-          onClick={() => end(signOutOthers, 'All other devices are signed out.')}
+          onClick={() => change(signOutOthers, 'All other devices are signed out.')}
         >
           Sign out everywhere else
         </Button>

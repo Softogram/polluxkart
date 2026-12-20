@@ -24,7 +24,6 @@ async function signIn({ email, password } = PRIYA) {
 
 function shop() {
   const api = standInApi()
-  api.answers('get', '/api/v1/csrf', undefined)
   api.answers('post', LOGIN, undefined)
   return api
 }

@@ -9,6 +9,8 @@ public enum IdentityErrorCode implements ErrorCode {
   INVALID_CREDENTIALS(ErrorCategory.UNAUTHENTICATED, "The email address or the password is wrong"),
   PASSWORD_TOO_COMMON(ErrorCategory.INVALID_ARGUMENT, "This password is easy to guess"),
   WRONG_PASSWORD(ErrorCategory.INVALID_ARGUMENT, "The password is wrong"),
+  ADDRESS_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no such address, or no longer"),
+  TOO_MANY_ADDRESSES(ErrorCategory.FAILED_PRECONDITION, "There are as many addresses as allowed"),
   SESSION_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no such session, or no longer"),
   WRONG_CURRENT_PASSWORD(ErrorCategory.INVALID_ARGUMENT, "This is not the current password"),
   WRONG_CODE(ErrorCategory.INVALID_ARGUMENT, "The code is wrong, too old or was used before"),

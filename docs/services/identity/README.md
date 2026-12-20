@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: registration (#91) and signing in and out (#92), the list of devices (#93), password reset (#94), changing the password (#95), signing in with Google (#96), the first admin (#98) and the codes of the admins (#97) are BUILT (2026-12-20). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
+**Status: registration (#91) and signing in and out (#92), the list of devices (#93), password reset (#94), changing the password (#95), signing in with Google (#96), the first admin (#98), the codes of the admins (#97), and the name and addresses of a shopper (#99) are BUILT (2026-12-20). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
 
 ## Owns
 
@@ -25,6 +25,7 @@ Schema: `identity`.
 - When Google cannot be reached, only this way is closed. Email and password work.
 - Every admin enters a code from an authenticator app each time they sign in. Until then they can do nothing else. Why: [the design of #97](../../design/low-level/issue-97-admin-codes.md).
 - Somebody with an account becomes an admin only by a command on the server, recorded in audit. Later also by another admin (E16-05).
+- A shopper keeps up to 20 addresses, and always exactly one is the default, as soon as there is any. Nobody reaches the address of somebody else. Why there are never two: [the design of #99](../../design/low-level/issue-99-address-book.md).
 - Phone sign-in is reserved in the data model for after DLT registration.
 
 ## Interface
@@ -33,13 +34,15 @@ Schema: `identity`.
 
 `AdminsApi`: makes an admin, and removes the app of one who lost their phone. Only for the commands on the server.
 
-Planned: get a user's contact details and default address as a snapshot; record consent.
+`ShoppersApi`: a shopper's email address and name, and one of their own addresses. Both are copies, so an order keeps what was true when it was placed.
+
+Planned: record consent.
 
 ## Endpoints
 
-Built: `POST /api/v1/auth/register`, `/verify-email`, `/login`, `/password-reset/request`, `/password-reset/confirm` and `/logout`, and `GET /api/v1/auth/google/start` and `/google/callback`, open to everybody. All but `/logout` have their own limits. For whoever is signed in: `GET /api/v1/me`, `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{id}`, `POST /api/v1/auth/logout-others` and `POST /api/v1/me/password`. For admins only: `GET` and `POST /api/v1/me/authenticator`, and `POST /api/v1/auth/code`.
+Built: `POST /api/v1/auth/register`, `/verify-email`, `/login`, `/password-reset/request`, `/password-reset/confirm` and `/logout`, and `GET /api/v1/auth/google/start` and `/google/callback`, open to everybody. All but `/logout` have their own limits. For whoever is signed in: `GET /api/v1/me`, `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{id}`, `POST /api/v1/auth/logout-others` `POST /api/v1/me/password`, `PUT /api/v1/me/name`, and `/api/v1/me/addresses` to read, add, change, delete and choose one. For admins only: `GET` and `POST /api/v1/me/authenticator`, and `POST /api/v1/auth/code`.
 
-Planned: `PATCH /api/v1/me`, `/me/addresses`, `/me/data-export`, `/me/delete`; admin users list under `/api/v1/admin/users`.
+Planned: `/api/v1/me/data-export`, `/api/v1/me/delete`; admin users list under `/api/v1/admin/users`.
 
 ## Events
 

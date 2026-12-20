@@ -34,6 +34,7 @@ class SharedKernelStaysSmallTest {
               "com.polluxkart.shared.ErrorCategory",
               "com.polluxkart.shared.ServiceException",
               "com.polluxkart.shared.Secret",
+              "com.polluxkart.shared.IndianState",
               "com.polluxkart.shared.EncryptionKey",
               "com.polluxkart.shared.Limit",
               "com.polluxkart.shared.RateLimiter",

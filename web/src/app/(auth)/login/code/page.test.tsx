@@ -33,7 +33,6 @@ const open = async (next?: string) =>
 
 function shop(setUp: boolean) {
   const api = standInApi()
-  api.answers('get', '/api/v1/csrf', undefined)
   api.answers('get', APP, { setUp })
   api.answers('post', APP, { key: KEY, address: ADDRESS })
   api.answers('post', CODE, undefined)

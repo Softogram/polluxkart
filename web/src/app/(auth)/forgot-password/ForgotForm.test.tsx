@@ -16,7 +16,6 @@ async function askFor(email: string) {
 
 function shop() {
   const api = standInApi()
-  api.answers('get', '/api/v1/csrf', undefined)
   api.answers('post', ASK, undefined)
   return api
 }

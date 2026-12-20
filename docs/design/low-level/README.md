@@ -75,6 +75,7 @@ Only a ticket labelled `stage: implementation-ready` by the owner may be impleme
 - [issue-96-google-sign-in.md](issue-96-google-sign-in.md) - E07-06, signing in with Google (BUILT, 2026-12-20)
 - [issue-97-admin-codes.md](issue-97-admin-codes.md) - E07-07, admins enter a code from their phone (BUILT, 2026-12-20)
 - [issue-98-first-admin.md](issue-98-first-admin.md) - E07-08, how somebody becomes an admin (BUILT, 2026-12-20)
+- [issue-99-address-book.md](issue-99-address-book.md) - E07-09, the shopper's name and addresses (BUILT, 2026-12-20)
 - [issue-104-audit-log.md](issue-104-audit-log.md) - E08-04, the audit log (BUILT, 2026-12-20)
 - [issue-49-theme-tokens.md](issue-49-theme-tokens.md) - E02-02, the first version's theme, unchanged (BUILT, 2026-12-20)
 - [issue-51-logo.md](issue-51-logo.md) - E02-04, the logo and the icons (BUILT, 2026-12-20)

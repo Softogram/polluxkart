@@ -396,6 +396,7 @@ class AdminCodesTest extends IdentityIntegrationTest {
     return switch (method) {
       case GET -> browser.get(path);
       case POST -> browser.post(path, Map.of());
+      case PUT -> browser.put(path, Map.of());
       case DELETE -> browser.delete(path);
       default -> throw new IllegalStateException("teach Browser to send " + method);
     };

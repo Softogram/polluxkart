@@ -108,9 +108,10 @@ The admin rule comes first and everything not listed as public requires a signed
 
 ## CSRF on top of SameSite=Lax (decided 2026-09-13)
 
-- `GET /api/v1/csrf` sets a readable `__Host-XSRF-TOKEN` cookie; the frontend copies it into an `X-XSRF-TOKEN` header on every `POST`, `PUT`, `PATCH` and `DELETE`.
+- `GET /api/v1/csrf` sets a readable `__Host-XSRF-TOKEN` cookie and answers with the same value; the frontend copies it into an `X-XSRF-TOKEN` header on every `POST`, `PUT`, `PATCH` and `DELETE`.
 - The `__Host-` prefix matters: without it a page on any subdomain could plant a token it knows, and the comparison would pass.
-- A refusal with `csrf_invalid` brings a new cookie, so the frontend can try once more.
+- After a refusal with `csrf_invalid`, the frontend asks for the token again and tries once more.
+- Never read a cookie in a script right after the answer that set it: Safari shows it up to 10 milliseconds later. Put the value into the answer.
 - `SameSite=Lax` alone is not enough: browsers treat `media.polluxkart.com` and `staging.polluxkart.com` as the same site, so a flaw on any subdomain could still send the cookie.
 - Use the cookie token repository with the plain (non-XOR) request handler, as Spring Security's single-page-app guide shows.
 - Keep `NullAuthenticatedSessionStrategy` there. Without it, Spring Security deletes this cookie with every answer to somebody who is signed in.

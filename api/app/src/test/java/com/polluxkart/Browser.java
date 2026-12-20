@@ -60,6 +60,14 @@ public final class Browser {
             .POST(BodyPublishers.ofString(JSON.writeValueAsString(body))));
   }
 
+  public Answer put(String path, Map<String, ?> body) {
+    return send(
+        request(path)
+            .header("X-XSRF-TOKEN", "same-in-both")
+            .header("Content-Type", "application/json")
+            .PUT(BodyPublishers.ofString(JSON.writeValueAsString(body))));
+  }
+
   /** What the cookie holds now, or nothing. */
   public String session() {
     return cookies.getOrDefault(SESSION, "");

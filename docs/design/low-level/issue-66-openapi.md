@@ -43,7 +43,7 @@ Here it is a test dependency, so the program that we ship does not contain it.
 | Methods with one name become `get_1`, `get_2`, and swap when one is added | A name may be used once. A second one fails the build |
 | What Spring hands to a method is shown as something the client sends | Left out |
 
-Three small changes in the program make it say what is true: `GET /api/v1/csrf` states its 204, the field codes are an enum (`FieldCode`), and the list of wrong fields is marked as sometimes missing.
+Three small changes in the program make it say what is true: `GET /api/v1/csrf` states its 204 (until #99), the field codes are an enum (`FieldCode`), and the list of wrong fields is marked as sometimes missing.
 
 ### Reporting a change that breaks the website
 

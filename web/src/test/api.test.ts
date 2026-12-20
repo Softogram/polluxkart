@@ -17,7 +17,7 @@ describe('the stand-in for the API', () => {
   // "pnpm typecheck" fails when one of these lines is no longer wrong.
   it('cannot give an answer that the API never gives', () => {
     const api = standInApi()
-    api.answers('get', '/api/v1/csrf', undefined)
+    api.answers('post', '/api/v1/auth/logout', undefined)
     // @ts-expect-error A field is missing.
     api.answers('get', '/api/v1/health', {})
     // @ts-expect-error A field is invented.

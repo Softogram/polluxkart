@@ -20,7 +20,6 @@ async function choose(password: string) {
 
 function shop() {
   const api = standInApi()
-  api.answers('get', '/api/v1/csrf', undefined)
   api.answers('post', CHOOSE, undefined)
   return api
 }

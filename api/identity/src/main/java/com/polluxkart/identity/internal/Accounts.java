@@ -13,6 +13,7 @@ import com.polluxkart.shared.UserId;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /** The accounts that exist, and who may use them. */
@@ -26,7 +27,8 @@ public class Accounts {
       new Limit("sign_ins_per_connection", 100, Duration.ofMinutes(15));
 
   /** What somebody sees about their own account. */
-  public record Profile(EmailAddress email, Role role, boolean hasPassword) {}
+  public record Profile(
+      EmailAddress email, @Nullable String name, Role role, boolean hasPassword) {}
 
   private final Users users;
   private final Passwords passwords;
@@ -71,7 +73,12 @@ public class Accounts {
 
   public Profile profile(UserId user) {
     Account account = users.account(user);
-    return new Profile(account.email(), account.role(), account.passwordHash() != null);
+    return new Profile(
+        account.email(), account.name(), account.role(), account.passwordHash() != null);
+  }
+
+  public void rename(UserId user, @Nullable String name) {
+    users.rename(user, name);
   }
 
   private static ServiceException refused(String reason) {
