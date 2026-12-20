@@ -18,6 +18,7 @@ From the repository root:
 make up          # start, and print the address
 make down        # stop, and keep the data
 make db-reset    # delete the data, and start again with empty tables
+make admin EMAIL=priya@example.com   # make an admin of somebody who has an account in this shop
 ```
 
 The address is http://localhost:8000, and the emails that the shop sends are at http://localhost:8025.
@@ -80,7 +81,7 @@ This starts a second shop with a name and ports of its own, uses it in real brow
 | [compose.yml](compose.yml) | Which containers there are, their settings, and the order in which they start |
 | [Caddyfile](Caddyfile) | The door: `/api/` goes to the API, `/internal` to nobody, and everything else to the website |
 | [google-sign-in.html](google-sign-in.html) | The page that plays Google |
-| [commands.py](commands.py) | What `make up`, `make down` and `make db-reset` do |
+| [commands.py](commands.py) | What `make up`, `make down`, `make db-reset` and `make admin` do |
 | [test_stack.py](test_stack.py), [test_commands.py](test_commands.py) | The tests |
 | [../../api/Dockerfile](../../api/Dockerfile), [../../web/Dockerfile](../../web/Dockerfile) | How the two images are built. The servers will use the same ones |
 

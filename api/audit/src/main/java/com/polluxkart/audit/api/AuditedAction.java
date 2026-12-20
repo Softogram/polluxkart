@@ -13,6 +13,8 @@ public enum AuditedAction {
   USER_LINKED_TO_GOOGLE,
   /** One device or all others were signed out from another one. */
   USER_DEVICES_SIGNED_OUT,
+  /** Their role changed, and from now on they may use the admin area. */
+  USER_MADE_ADMIN,
   /** Too many wrong passwords. Without a subject, the address has no account. */
   USER_SIGN_IN_BLOCKED
 }

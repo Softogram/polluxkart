@@ -1,4 +1,4 @@
-"""Tests of make up, make down and make db-reset. They start no container."""
+"""Tests of make up, make down, make db-reset and make admin. They start no container."""
 
 from __future__ import annotations
 
@@ -27,10 +27,10 @@ class FakeDocker:
         return SimpleNamespace(returncode=1 if argv[4] in self.fails else 0)
 
 
-def run(name, docker, root=Path("/code/polluxkart"), environ=None):
+def run(command, docker, root=Path("/code/polluxkart"), environ=None):
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
-        code = commands.main([name], root=root, environ=environ or {}, run=docker)
+        code = commands.main(command.split(" "), root=root, environ=environ or {}, run=docker)
     return code, out.getvalue() + err.getvalue()
 
 
@@ -123,6 +123,23 @@ class CommandsTest(unittest.TestCase):
                 self.assertEqual(code, 1)
                 self.assertEqual(docker.calls, [])
                 self.assertIn("another computer", said)
+
+    def test_admin_runs_the_command_next_to_the_api(self) -> None:
+        docker = FakeDocker()
+        self.assertEqual(run("admin priya@example.com", docker)[0], 0)
+        self.assertEqual(
+            [call for call, _ in docker.calls],
+            ["run --rm --no-deps --no-TTY api make-admin priya@example.com"],
+        )
+
+    def test_admin_asks_who(self) -> None:
+        # This is what make gives on without an EMAIL.
+        for command in ("admin", "admin "):
+            with self.subTest(command):
+                docker = FakeDocker()
+                code, said = run(command, docker)
+                self.assertEqual((code, docker.calls), (2, []))
+                self.assertIn("make admin EMAIL=", said)
 
 
 if __name__ == "__main__":

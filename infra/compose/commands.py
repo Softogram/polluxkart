@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What make up, make down and make db-reset do.
+"""What make up, make down, make db-reset and make admin do.
 
 They are docker compose with a name and ports for this working copy, so that
 two copies of the repository never share a database.
@@ -78,7 +78,15 @@ def main(argv, root=HERE.parents[1], environ=os.environ, run=subprocess.run) -> 
             return 1
         return compose("down", "--volumes") or up()
 
-    return {"up": up, "down": down, "db-reset": db_reset}[argv[0]]()
+    def admin() -> int:
+        email = argv[1] if len(argv) == 2 else ""
+        if not email:
+            sys.stderr.write("Say who, for example: make admin EMAIL=priya@example.com\n")
+            return 2
+        # A second copy of the API next to the one that runs, as on a server.
+        return compose("run", "--rm", "--no-deps", "--no-TTY", "api", "make-admin", email)
+
+    return {"up": up, "down": down, "db-reset": db_reset, "admin": admin}[argv[0]]()
 
 
 if __name__ == "__main__":

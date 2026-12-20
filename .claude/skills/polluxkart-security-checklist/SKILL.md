@@ -98,8 +98,8 @@ Order order = orders.findByIdAndCustomerId(orderId, caller.userId()).orElseThrow
 - Every admin route requires TOTP verified in the current session, or returns 403 `totp_required` (decided 2026-09-13).
 - TOTP secrets are encrypted at rest with a key from SSM, the last used time step is stored so a code cannot be reused, and attempts are rate limited.
 - No debug, setup, seed or data-wipe endpoint exists in any environment, staging included.
-- The first admin is created by a one-off CLI command run on the server through SSM Session Manager, never over HTTP (decided 2026-09-13).
-- That command creates the user with no password and sends a reset email, so no password lands in shell history, and it writes an audit log row.
+- Somebody becomes an admin with `make-admin <address>`, run on the server through SSM Session Manager, never over HTTP (#98). They need an account first, so a typing mistake never invites a stranger.
+- Only `MakeAdminCommand` and the service `Admins` can do it, and a test fails for a third class. A page for it (E16-05) goes through `Admins`.
 - Every admin write publishes an `AuditEntry` in its transaction (#104): who, what, when, and values from the closed list `AuditedField`. The app's database role cannot update or delete entries.
 
 ## Passwords, reset and Google sign-in
@@ -243,7 +243,7 @@ A key the pre-commit hook blocked before any commit existed only needs removing 
 | Authorization | Deny by default, whole admin tree guarded | Generated admin sweep: 401 anonymous, 403 customer |
 | IDOR | Owner is part of every by-id query | Customer B test against each of A's resources |
 | Second door | Every path to guarded data has the same guard | One test per path, named in the pull request |
-| Admin | TOTP required, first admin by CLI, audit row per write | Sweep with TOTP unverified returns 403 |
+| Admin | TOTP required, first admin by a command, audit row per write | Sweep with TOTP unverified returns 403 |
 | No debug routes | No setup, seed, wipe or debug endpoint | Every new route shows up in the committed OpenAPI spec diff, reviewed in the pull request |
 | Password reset | Single-use hashed token, 30 minutes, revokes sessions, identical responses | E2E reset via Mailpit, old session dead |
 | Google sign-in | PKCE, `email_verified`, keyed by `sub`, linked only where Google handles the emails | `GoogleSignInTest` and `GoogleTest`, with a stand-in for Google |

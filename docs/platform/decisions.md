@@ -600,6 +600,18 @@ Design: [../design/low-level/issue-96-google-sign-in.md](../design/low-level/iss
 
 Design: [../design/low-level/issue-104-audit-log.md](../design/low-level/issue-104-audit-log.md).
 
+## How somebody becomes an admin (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E07-08 (#98).**
+
+- **They create an account on the website first, and a command on the server then gives them the right.** The proposal was that the command creates the account and sends a link to choose a password. With that, a typing mistake would give a stranger the admin area.
+- **The command works at any time,** also when there is an admin already, because it is the way back in when all are locked out. It works on staging too.
+- **Whoever becomes an admin is signed out everywhere.**
+- **The audit log says that somebody on the server did it,** and not who, because the command cannot know.
+
+Who the admins at launch are is for the owner to say, and never stands in this repository.
+Design: [../design/low-level/issue-98-first-admin.md](../design/low-level/issue-98-first-admin.md).
+
 ---
 
 ## Sessions: opaque cookies, not JWTs (2026-09-13)

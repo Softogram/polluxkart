@@ -139,6 +139,15 @@ public class Users {
         .update();
   }
 
+  /** Returns false when they were one already. */
+  public boolean makeAdmin(UserId id) {
+    return database
+            .sql("UPDATE identity.users SET role = 'ADMIN' WHERE id = :id AND role <> 'ADMIN'")
+            .param("id", id.value())
+            .update()
+        == 1;
+  }
+
   private static Account account(ResultSet row, int number) throws SQLException {
     return new Account(
         new UserId(row.getObject("id", UUID.class)),

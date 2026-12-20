@@ -85,7 +85,7 @@ So `LostEventGuard` refuses it at once, for every event of ours and not only for
 ## What later tickets must do
 
 - **Every ticket with an action of an admin:** its own `AuditedAction`, the fields worth knowing, and a test that the entry is there.
-- **#98 (first admin):** `USER_MADE_ADMIN`, by `OPERATOR`.
+- **#98 (first admin):** `USER_MADE_ADMIN`, by `OPERATOR`. Done.
 - **E16-05 (users):** roles and disabled accounts.
 - **E16-06 (the page for admins):** the way to read it, with its filters and an index. Nothing reads it before, so nothing is built for that yet.
 - **E18-03 (alarms):** `event_given_up` with the listener `audit.write`.

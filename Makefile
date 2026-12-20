@@ -21,6 +21,9 @@ down: ## stop the shop and keep its data
 db-reset: ## delete the local database, create it again and start the shop
 	@$(PYTHON) infra/compose/commands.py db-reset
 
+admin: ## make an admin of somebody with an account in the local shop: make admin EMAIL=priya@example.com
+	@$(PYTHON) infra/compose/commands.py admin "$(EMAIL)"
+
 gen-api: ## write the API's description and the website's types again, after a change in api/
 	cd api && ./mvnw -B -q test -pl app -am -Dtest=ApiDescriptionTest -Dsurefire.failIfNoSpecifiedTests=false -Dapi.description=write
 	cd web && pnpm install --frozen-lockfile --prefer-offline && pnpm gen-api

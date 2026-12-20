@@ -17,7 +17,7 @@ Every rule here answers a real failure found in the first version, listed in [..
 | New accounts | An account begins only with the link in our email and the password from the form. So nobody can register somebody else's address and wait | Prevents a pre-registered attacker keeping access |
 | Sign in with Google | Our own checks of `state`, `nonce` and PKCE through Spring Security; the address must be confirmed; an account belongs to Google's number for a person, and not to the address; an account that exists is linked only if Google handles the emails of its address (built in #96) | Not applicable before |
 | Passwords | Stored with Argon2id; 8 to 128 characters; the most common ones are refused | Any 6 characters were accepted, checked only on the website at sign-up |
-| Setup and debug | No setup, debug or data-wiping endpoints; the first admin is created by a one-off command on the server, recorded in the audit log | Public OTP debug endpoint; default admin setup key; seed wipe endpoint |
+| Setup and debug | No setup, debug or data-wiping endpoints; somebody becomes an admin with a command on the server, recorded in the audit log, and with no web address (built in #98) | Public OTP debug endpoint; default admin setup key; seed wipe endpoint |
 | Rate limits | Sign-in by IP and email; reset and verification by email and IP; order creation by user; a global per-IP limit; 429 responses | No rate limiting |
 | CSRF | Cookie-based CSRF token checked on every state-changing request, webhooks exempt because they are signature-verified | Not applicable before; required with cookies |
 | Responses | Built from explicit response records listing allowed fields; entities never serialized | Password hashes leaked by removing the wrong field name |
