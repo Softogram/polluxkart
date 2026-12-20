@@ -157,7 +157,7 @@ const ANSWERS: Record<string, object> = {
 }
 
 let api: Server
-let received: IncomingHttpHeaders[] = []
+let received: { call: string; headers: IncomingHttpHeaders }[] = []
 let website: ChildProcess
 let shop: string
 
@@ -168,7 +168,7 @@ beforeAll(async () => {
     stdio: 'pipe',
   })
   api = createServer((request, response) => {
-    received.push(request.headers)
+    received.push({ call: request.url!, headers: request.headers })
     if (request.headers.cookie === 'session=old') {
       const problem = { code: 'unauthenticated', status: 401, requestId: 'r', title: '', type: '' }
       response.writeHead(401, { 'Content-Type': 'application/problem+json' })
@@ -262,18 +262,21 @@ describe('a page for everyone', () => {
   it('asks the API once for all visitors, and again after a change', async () => {
     await reportChange(SECRET)
     received = []
+    // The menu, and the page itself.
+    const once = ['/api/v1/categories', '/api/v1/health']
+    const calls = () => received.map(({ call }) => call).sort()
 
     for (const visitor of ['a=1', 'a=2']) await fetch(shop, { headers: { Cookie: visitor } })
-    expect(received).toHaveLength(1)
-    expect(received[0]).not.toHaveProperty('cookie')
+    expect(calls()).toEqual(once)
+    for (const { headers } of received) expect(headers).not.toHaveProperty('cookie')
 
     expect((await reportChange('wrong')).status).toBe(401)
     await fetch(shop)
-    expect(received).toHaveLength(1)
+    expect(calls()).toEqual(once)
 
     expect((await reportChange(SECRET)).status).toBe(204)
     await fetch(shop)
-    expect(received).toHaveLength(2)
+    expect(calls()).toEqual([...once, ...once].sort())
   })
 })
 
@@ -468,7 +471,7 @@ describe('what the browser may do', () => {
     '%s never writes a password into the address',
     async (path) => {
       const html = await (await fetch(shop + path)).text()
-      const forms = html.match(/<form[^>]*>/g) ?? []
+      const forms = (html.match(/<form[^>]*>/g) ?? []).filter((form) => !form.includes('"search"'))
       expect(forms).toHaveLength(1)
       expect(forms[0]).toContain('method="post"')
 
@@ -509,28 +512,51 @@ describe('what the browser may do', () => {
   })
 })
 
+// An address with a changing part, such as /p/[slug], needs an example.
+const EXAMPLES: Record<string, string> = {
+  '/account/addresses/[id]': '/account/addresses/1',
+}
+
+/** Every page except admin, also one that somebody adds tomorrow. */
+const PAGES_FOR_SHOPPERS = globSync('**/page.tsx', { cwd: 'src/app', exclude: ['admin/**'] })
+  .map(
+    (file) =>
+      `/${file
+        .split('/')
+        .slice(0, -1)
+        .filter((part) => !part.startsWith('('))
+        .join('/')}`,
+  )
+  .map((address) => EXAMPLES[address] ?? address)
+
+describe('the header and the footer', () => {
+  const framed = async (path: string) => {
+    const html = await (await fetch(shop + path)).text()
+    // What the browser shows, without the copy for our script.
+    const page = html.replace(/<script[^]*?<\/script>/g, '')
+    return {
+      headers: page.match(/<header/g)?.length ?? 0,
+      footers: page.match(/<footer/g)?.length ?? 0,
+      menu: page.includes('aria-label="All categories"'),
+    }
+  }
+
+  it.each([...PAGES_FOR_SHOPPERS, '/nothing-here'])('stand on %s once', async (path) => {
+    expect(await framed(path)).toEqual({ headers: 1, footers: 1, menu: true })
+  })
+
+  it('do not stand in the admin area, which has its own', async () => {
+    expect(await framed('/admin')).toEqual({ headers: 1, footers: 0, menu: false })
+  })
+})
+
 describe('the size of the website', () => {
   // Most shoppers use a phone, and the first version sent them 775 KB in one piece.
   // React and Next.js alone take about 130 KB. The rest is for everything that we add.
   // Raising this number needs a dated decision of the owner.
   const LIMIT = 180
 
-  // Every page except admin. An address with a changing part, such as /p/[slug], needs an example.
-  const examples: Record<string, string> = {
-    '/account/addresses/[id]': '/account/addresses/1',
-  }
-  const pages = globSync('**/page.tsx', { cwd: 'src/app', exclude: ['admin/**'] })
-    .map(
-      (file) =>
-        `/${file
-          .split('/')
-          .slice(0, -1)
-          .filter((part) => !part.startsWith('('))
-          .join('/')}`,
-    )
-    .map((address) => examples[address] ?? address)
-
-  it.each(pages)(`%s brings at most ${LIMIT} KB of scripts`, async (path) => {
+  it.each(PAGES_FOR_SHOPPERS)(`%s brings at most ${LIMIT} KB of scripts`, async (path) => {
     const page = await fetch(shop + path)
     expect(page.status).toBe(200)
     const html = await page.text()
@@ -588,8 +614,14 @@ describe('a page that asks the API', () => {
     const html = await (await fetch(`${shop}/account`, { headers: { Cookie: 'a=1' } })).text()
 
     expect(html).toContain('priya@example.com')
-    expect(received).toEqual([
-      expect.objectContaining({ cookie: 'a=1', 'x-request-id': expect.any(String) as string }),
+    expect(received.filter(({ call }) => call !== '/api/v1/categories')).toEqual([
+      {
+        call: '/api/v1/me',
+        headers: expect.objectContaining({
+          cookie: 'a=1',
+          'x-request-id': expect.any(String) as string,
+        }) as object,
+      },
     ])
   })
 
@@ -621,6 +653,8 @@ describe('a page that asks the API', () => {
     expect(html).toContain('PolluxKart is not available for a moment.')
     expect(html).toMatch(/Reference: .*[0-9a-f-]{36}/)
     expect(html).not.toContain('signed in as')
+    // The menu was kept.
+    expect(html).toContain('aria-label="All categories"')
 
     // What everyone sees is kept, until a change is reported: never an old price.
     expect((await fetch(shop)).status).toBe(200)
@@ -631,6 +665,10 @@ describe('a page that asks the API', () => {
     })
     const broken = await fetch(shop)
     expect(broken.status).toBe(500)
+    // Without the menu, the other pages go on.
+    const about = await fetch(`${shop}/about`)
+    expect(about.status).toBe(200)
+    expect(await about.text()).not.toContain('aria-label="All categories"')
     expect(broken.headers.get('Content-Security-Policy')).toContain("'nonce-")
   })
 })

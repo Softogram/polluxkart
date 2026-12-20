@@ -4,19 +4,12 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Category, SpecField } from '@/lib/category'
 import { standInApi } from '@/test/api'
+import '@/test/dialog'
 import { DeleteCategory } from './DeleteCategory'
 import { SpecFieldList } from './SpecFieldList'
 
 const { push, refresh } = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh }) }))
-
-// The test environment has no showModal.
-HTMLDialogElement.prototype.showModal = function () {
-  this.open = true
-}
-HTMLDialogElement.prototype.close = function () {
-  this.open = false
-}
 
 beforeEach(() => void vi.clearAllMocks())
 afterEach(cleanup)

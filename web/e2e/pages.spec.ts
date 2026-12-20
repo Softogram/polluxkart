@@ -16,6 +16,8 @@ for (const [address, heading] of [
     await page.goto(address)
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
+    await expect(page.getByRole('banner').getByRole('searchbox')).toBeVisible()
+    await expect(page.getByRole('contentinfo')).toBeVisible()
   })
 }
 
@@ -24,6 +26,11 @@ test.describe('an address that does not exist', () => {
 
   test('leads back to the shop', async ({ page, look }) => {
     await page.goto('/nothing-here')
+    await look()
+    // This one is found missing by the page itself, and not by the list of addresses.
+    await page.goto('/search?q=phone&page=0')
+    await expect(page.getByText('We could not find this page')).toBeVisible()
+    await expect(page.getByRole('banner')).toBeVisible()
     await look()
 
     await page.getByRole('link', { name: 'Go to the shop' }).click()

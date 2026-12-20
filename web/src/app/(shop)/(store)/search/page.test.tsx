@@ -82,20 +82,6 @@ it('shows what was found, with every number from the API', async () => {
   expect(api.calls).toEqual(['GET /api/v1/search?q=galaxy&page=1'])
 })
 
-it('has a box with what was typed, for the next search', async () => {
-  standInApi().answers('get', '/api/v1/search', found([PHONE]))
-
-  await open({ q: 'galaxy', brand: 'samsung' })
-
-  const box = screen.getByRole<HTMLInputElement>('searchbox', { name: /^Search for a product/ })
-  expect(box.value).toBe('galaxy')
-  // A browser stops there, and the API refuses more.
-  expect(box.maxLength).toBe(100)
-  const form = screen.getByRole<HTMLFormElement>('search')
-  expect(form.getAttribute('action')).toBe('/search')
-  expect([...new FormData(form).keys()]).toEqual(['q'])
-})
-
 it.each([
   [1, ['Next page']],
   [2, ['Previous page', 'Next page']],

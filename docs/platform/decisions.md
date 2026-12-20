@@ -451,7 +451,7 @@ Design: [../design/low-level/issue-52-list-states.md](../design/low-level/issue-
 **Status: Delegated choice, 2026-12-20, while building E04-03 (#71).**
 
 - **Every sentence is in the design below,** so that the owner can read and change them in one place. They are in English, as the whole website is for now.
-- **"Page not found" offers the way to the shop,** and since #110 a search box. The main categories join it with the header (#118).
+- **"Page not found" offers the way to the shop,** and since #118 the categories, with the search in the header above it.
 - **Somebody who is not signed in goes to the sign-in page and comes back afterwards.** The way back only leads to pages of ours.
 
 Design: [../design/low-level/issue-71-api-error-mapping-and-screens.md](../design/low-level/issue-71-api-error-mapping-and-screens.md).
@@ -814,6 +814,21 @@ Design: [../design/low-level/issue-109-product-listing-api.md](../design/low-lev
 - **The website does not keep results for other visitors.** What people type has no end, and the API's limit for each visitor must hold.
 
 Design: [../design/low-level/issue-110-product-search.md](../design/low-level/issue-110-product-search.md).
+
+## Header and footer (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E09-14 (#118).**
+
+- **The menu has every category with something on sale, from A to Z,** with the ones inside it. Also possible: a list that an admin arranges.
+- **It is a panel at the side, on phones and on laptops.** No bar at the bottom, and no row of categories across the top.
+- **The search is always in sight.** On a phone it has a row of its own.
+- **The header stays while scrolling on a laptop, and not on a phone,** where it would cover a sixth of the page.
+- **Signing in leads back to the page where somebody was.**
+- **The header says the name of whoever is signed in,** and the browser asks for it after the page has arrived. So pages of the catalog stay the same for everybody.
+- **The footer leads only to pages that exist, and says only what is true.** The seller's legal name, address, GSTIN and contact come with #171, and the pages about the law with #170. Both must be there before the shop opens.
+- **No sign for a cart before there is a cart (#125), no bar with news, and no social media, phone number or WhatsApp** until the owner names some.
+
+Design: [../design/low-level/issue-118-header-footer.md](../design/low-level/issue-118-header-footer.md).
 
 ## When an email bounces or is called spam (2026-12-20)
 

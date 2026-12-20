@@ -132,7 +132,7 @@ test.describe('a shopper with an account', () => {
     await expect(stranger.getByRole('heading', { level: 1 })).toHaveText('Sign in')
     await stranger.close()
 
-    await page.getByRole('link', { name: 'Sign in' }).click()
+    await page.getByRole('main').getByRole('link', { name: 'Sign in' }).click()
     await page.getByLabel('Email address').fill(address)
     await page.getByLabel('Password', { exact: true }).fill('monsoon over Mumbai')
     await page.keyboard.press('Enter')
@@ -149,13 +149,13 @@ test.describe('a shopper with an account', () => {
 
     await page.goto('/account')
     await page.getByRole('link', { name: 'Your password and your devices' }).click()
-    await expect(page.getByRole('listitem')).toHaveCount(2)
-    await expect(page.getByRole('listitem').first()).toContainText('This device')
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(2)
+    await expect(page.getByRole('main').getByRole('listitem').first()).toContainText('This device')
     await look()
 
     await page.getByRole('button', { name: 'Sign out everywhere else' }).click()
     await expect(page.getByText('All other devices are signed out.')).toBeVisible()
-    await expect(page.getByRole('listitem')).toHaveCount(1)
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1)
 
     await phone.reload()
     await expect(phone.getByRole('heading', { level: 1 })).toHaveText('Sign in')
@@ -166,7 +166,7 @@ test.describe('a shopper with an account', () => {
     const address = await becomeShopper(page)
     const phone = await signInElsewhere(browser, address)
     await page.goto('/account/security')
-    await expect(page.getByRole('listitem')).toHaveCount(2)
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(2)
     await page.getByLabel('Current password').fill('monsoon over Delhi')
     await page.getByLabel('New password').fill('monsoon over Mumbai')
     await page.keyboard.press('Enter')
@@ -177,7 +177,7 @@ test.describe('a shopper with an account', () => {
     await page.getByLabel('Current password').fill(PASSWORD)
     await page.keyboard.press('Enter')
     await expect(page.getByText('Your password is changed.')).toBeVisible()
-    await expect(page.getByRole('listitem')).toHaveCount(1)
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1)
     await phone.reload()
     await expect(phone.getByRole('heading', { level: 1 })).toHaveText('Sign in')
     await phone.close()

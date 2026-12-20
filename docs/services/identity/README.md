@@ -40,7 +40,7 @@ Planned: record consent.
 
 ## Endpoints
 
-Built: `POST /api/v1/auth/register`, `/verify-email`, `/login`, `/password-reset/request`, `/password-reset/confirm` and `/logout`, and `GET /api/v1/auth/google/start` and `/google/callback`, open to everybody. All but `/logout` have their own limits. For whoever is signed in: `GET /api/v1/me`, `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{id}`, `POST /api/v1/auth/logout-others` `POST /api/v1/me/password`, `PUT /api/v1/me/name`, and `/api/v1/me/addresses` to read, add, change, delete and choose one. For admins only: `GET` and `POST /api/v1/me/authenticator`, and `POST /api/v1/auth/code`.
+Built: `POST /api/v1/auth/register`, `/verify-email`, `/login`, `/password-reset/request`, `/password-reset/confirm` and `/logout`, `GET /api/v1/auth/google/start` and `/google/callback`, and `GET /api/v1/auth/session`, which says whether somebody is signed in, open to everybody. All but `/logout` and `/session` have their own limits. For whoever is signed in: `GET /api/v1/me`, `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{id}`, `POST /api/v1/auth/logout-others` `POST /api/v1/me/password`, `PUT /api/v1/me/name`, and `/api/v1/me/addresses` to read, add, change, delete and choose one. For admins only: `GET` and `POST /api/v1/me/authenticator`, and `POST /api/v1/auth/code`.
 
 Planned: `/api/v1/me/data-export`, `/api/v1/me/delete`; admin users list under `/api/v1/admin/users`.
 

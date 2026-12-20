@@ -2,7 +2,7 @@
 
 Parent: [low-level/](README.md) | Index: [docs/](../../README.md)
 
-**Status: BUILT (2026-12-20), in `api/identity/` and `web/src/app/(auth)/`. Waiting for review.**
+**Status: BUILT (2026-12-20), in `api/identity/` and `web/src/app/(shop)/(auth)/`. Waiting for review.**
 Ticket: #91 (E07-01), part of epic #17.
 Test plan: [../test/issue-91-registration-email-verification.md](../test/issue-91-registration-email-verification.md)
 

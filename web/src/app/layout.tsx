@@ -26,7 +26,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   await connection()
 
   return (
-    <html lang="en-IN" className={fonts}>
+    // Behind an open panel or question, the page stays where it is. And what the keyboard or a link leads to
+    // does not end up below the header.
+    <html lang="en-IN" className={`${fonts} has-[:modal]:overflow-hidden lg:scroll-pt-20`}>
       <body>{children}</body>
     </html>
   )

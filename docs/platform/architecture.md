@@ -153,7 +153,8 @@ api/                         Spring Boot, Maven multi-module
   app/                       the single deployable that wires every service
   openapi/openapi.json       generated, committed, checked for drift
 web/                         Next.js App Router, TypeScript
-  src/app/(store) (auth) (account) (legal) admin/
+  src/app/(shop)/            (store) (auth) (account) (legal), with one header and footer
+  src/app/admin/
   src/lib/api/               generated types and the only code that calls the API
   e2e/                       tests of the whole shop in real browsers
 infra/                       compose/ holds the whole shop for one computer; Terraform comes later

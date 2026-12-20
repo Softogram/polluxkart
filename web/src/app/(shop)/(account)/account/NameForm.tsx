@@ -7,6 +7,7 @@ import { Field, FormAlert, Input } from '@/components/ui/Field'
 import { useForm } from '@/components/ui/useForm'
 import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
+import { askWhoIsHere } from '@/lib/visitor'
 
 export function NameForm({ name }: { name: string | null }) {
   const router = useRouter()
@@ -16,6 +17,7 @@ export function NameForm({ name }: { name: string | null }) {
     await unwrap(browserApi.PUT('/api/v1/me/name', { body }))
     setSaved(true)
     router.refresh()
+    await askWhoIsHere()
   })
 
   return (

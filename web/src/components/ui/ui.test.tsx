@@ -2,19 +2,12 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import '@/test/dialog'
 import { Badge } from './Badge'
 import { Button } from './Button'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Checkbox, Field, FormAlert, Input, Radio, Select, Textarea } from './Field'
 import { TextLink } from './TextLink'
-
-// The test environment has no showModal. In a browser it also keeps the focus inside.
-HTMLDialogElement.prototype.showModal = function () {
-  this.open = true
-}
-HTMLDialogElement.prototype.close = function () {
-  this.open = false
-}
 
 afterEach(cleanup)
 

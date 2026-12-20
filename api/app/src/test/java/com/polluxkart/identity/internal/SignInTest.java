@@ -24,6 +24,8 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 /** Who is signed in, for how long, and what a stranger can find out. */
 class SignInTest extends IdentityIntegrationTest {
 
+  private static final String WHO = "/api/v1/auth/session";
+
   @Autowired private SessionCleanup cleanup;
 
   private UUID priya;
@@ -51,6 +53,30 @@ class SignInTest extends IdentityIntegrationTest {
     assertThat(Logs.withEvent(output, "signed_in"))
         .singleElement()
         .satisfies(line -> assertThat(line.path("userId").asString()).isEqualTo(priya.toString()));
+  }
+
+  /** The header of the shop asks on every page, so strangers must not get an error. */
+  @Test
+  void everybodyMayAskWhetherTheyAreSignedIn() {
+    Browser browser = browser();
+    String stranger = "{\"signedIn\":false,\"name\":null}";
+    assertThat(browser.get(WHO).body()).isEqualTo(stranger);
+    assertThat(browser().with("made-up").get(WHO).body()).isEqualTo(stranger);
+
+    assertThat(signIn(browser, PRIYA, PASSWORD).status()).isEqualTo(204);
+    assertThat(browser.get(WHO).body()).isEqualTo("{\"signedIn\":true,\"name\":null}");
+    assertThat(browser.put("/api/v1/me/name", Map.of("name", "Priya Sharma")).status())
+        .isEqualTo(204);
+    assertThat(browser.get(WHO).body())
+        .isEqualTo("{\"signedIn\":true,\"name\":\"Priya Sharma\"}");
+
+    assertThat(browser.post("/api/v1/auth/logout", Map.of()).status()).isEqualTo(204);
+    assertThat(browser.get(WHO).body()).isEqualTo(stranger);
+
+    // With the password of an admin alone nobody learns whose account it is.
+    database.update("UPDATE identity.users SET role = 'ADMIN'");
+    assertThat(signIn(browser, PRIYA, PASSWORD).status()).isEqualTo(204);
+    assertThat(browser.get(WHO).body()).isEqualTo(stranger);
   }
 
   /** Spring Security would delete the cookie for forms, and the next form would be refused. */

@@ -40,6 +40,7 @@ class WhoMayCallWhatTest extends IdentityIntegrationTest {
           "GET /api/v1/brands/{slug}",
           "GET /api/v1/brands/{slug}/products",
           "GET /api/v1/search",
+          "GET /api/v1/auth/session",
           "GET /api/v1/auth/google/start",
           "GET /api/v1/auth/google/callback",
           "POST /api/v1/auth/register",

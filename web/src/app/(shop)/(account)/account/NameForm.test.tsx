@@ -15,6 +15,7 @@ const save = () => userEvent.click(screen.getByRole('button', { name: 'Save your
 it('saves the name and says so, and a later mistake takes that away', async () => {
   const api = standInApi()
   api.answers('put', '/api/v1/me/name', undefined)
+  api.answers('get', '/api/v1/auth/session', { signedIn: true, name: 'Priya Sharma' })
   render(<NameForm name="Priya" />)
   const field = screen.getByLabelText<HTMLInputElement>('Your name (optional)')
   expect(field.value).toBe('Priya')
@@ -25,6 +26,8 @@ it('saves the name and says so, and a later mistake takes that away', async () =
   expect((await screen.findByText('Saved.')).getAttribute('role')).toBe('status')
   expect(api.sent).toEqual([{ name: 'Priya Sharma' }])
   expect(refresh).toHaveBeenCalledOnce()
+  // For the header, which shows the name.
+  await vi.waitFor(() => expect(api.calls.at(-1)).toBe('GET /api/v1/auth/session'))
 
   api.refuses('put', '/api/v1/me/name', 'validation_failed', 400, [
     { field: 'name', code: 'invalid_length' },
