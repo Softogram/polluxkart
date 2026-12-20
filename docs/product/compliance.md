@@ -60,7 +60,7 @@ The lawyer who reviews the legal pages should confirm this table.
 
 **Imported goods need a filter by country of origin, and shoppers must be able to sort by it** (rule 6(10-A), in force since 2026-07-01).
 That is why the country is a choice from a list: with free text, "China" and "Made in china" would be two countries.
-The lists of products (#109, #112) must offer this filter at launch.
+The API has both since #109. The pages of categories (#112) and brands (#114) must offer them at launch.
 
 ## 4. CCPA guidelines on dark patterns, 2023
 

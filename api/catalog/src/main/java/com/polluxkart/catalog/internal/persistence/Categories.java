@@ -13,6 +13,13 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class Categories {
 
+  /** Something is on sale in it, or in one that stands inside it. */
+  private static final String SHOWN =
+      """
+      EXISTS (SELECT FROM catalog.products product
+                JOIN catalog.categories own ON own.id = product.category_id
+               WHERE product.status = 'PUBLISHED' AND category.id IN (own.id, own.parent_id))""";
+
   private final JdbcClient database;
 
   Categories(JdbcClient database) {
@@ -76,16 +83,20 @@ public class Categories {
   public List<Category> shown() {
     return database
         .sql(
-            """
-            SELECT * FROM catalog.categories category
-             WHERE EXISTS (SELECT FROM catalog.products product
-                             JOIN catalog.categories own ON own.id = product.category_id
-                            WHERE product.status = 'PUBLISHED'
-                              AND category.id IN (own.id, own.parent_id))
-             ORDER BY lower(name), id
-            """)
+            "SELECT * FROM catalog.categories category WHERE "
+                + SHOWN
+                + " ORDER BY lower(name), id")
         .query(Categories::category)
         .list();
+  }
+
+  /** Only if something is on sale in it or inside it. */
+  public Optional<Category> findShown(String slug) {
+    return database
+        .sql("SELECT * FROM catalog.categories category WHERE slug = :slug AND " + SHOWN)
+        .param("slug", slug)
+        .query(Categories::category)
+        .optional();
   }
 
   public boolean holdsOthers(UUID id) {

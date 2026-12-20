@@ -30,7 +30,7 @@ Depends on: #61 (E03-07).
 | 1 | Request id | | `RequestIdFilter`, #62 |
 | | Catches a failure in any later filter | 500 | `UnexpectedErrorFilter`, #62 |
 | 2 | Security headers | | `SecurityConfiguration` |
-| 3 | Body size, at most 128 KB | 413 `payload_too_large` | `BodyLimitFilter` |
+| 3 | Body size, at most 128 KB, and 4 MB for a picture that an admin uploads (#108) | 413 `payload_too_large` | `BodyLimitFilter` |
 | 4 | Rate limit | 429 | #65 |
 | 5 | Who is calling | | E07-02 |
 | 6 | CSRF, for every change | 403 `csrf_invalid` | `SecurityConfiguration` |
@@ -96,5 +96,5 @@ Left alone, Spring Boot invents a user at startup and writes the password into t
 
 Both are delegated choices (2026-12-19), recorded in [decisions.md](../../platform/decisions.md), "What the API accepts, and from whom". The owner can change them.
 
-1. **The largest request?** 128 KB.
+1. **The largest request?** 128 KB, and 4 MB for a picture that an admin uploads (#108).
 2. **HSTS?** On whenever the visitor came by HTTPS, for 30 days. No subdomains, and not on the browsers' built-in list.

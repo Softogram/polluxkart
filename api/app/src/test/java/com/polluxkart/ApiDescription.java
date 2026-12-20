@@ -1,6 +1,7 @@
 package com.polluxkart;
 
 import com.polluxkart.shared.ErrorCode;
+import com.polluxkart.shared.UserId;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.converter.ModelConverterContext;
@@ -46,7 +47,9 @@ class ApiDescription {
 
   static {
     // Spring hands these to a controller. No client sends them.
-    SpringDocUtils.getConfig().addRequestWrapperToIgnore(CsrfToken.class);
+    SpringDocUtils.getConfig()
+        .addRequestWrapperToIgnore(CsrfToken.class)
+        .addSimpleTypesForParameterObject(UserId.class);
   }
 
   /** Sorted, so that a change in the file is always a change in the API. */

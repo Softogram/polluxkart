@@ -452,6 +452,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/brands/{slug}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readProductsOfBrand"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories": {
         parameters: {
             query?: never;
@@ -460,6 +476,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["readCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/categories/{slug}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readProductsOfCategory"];
         put?: never;
         post?: never;
         delete?: never;
@@ -975,6 +1007,68 @@ export interface components {
             /** Format: int32 */
             warrantyMonths?: number | null;
             wasShown: boolean;
+        };
+        ProductListCard: {
+            brand: string;
+            countryOfOrigin: string;
+            /** Format: int32 */
+            discountPercent: number;
+            /** Format: int64 */
+            mrpPaise: number;
+            name: string;
+            picture: components["schemas"]["ProductListCardPicture"];
+            /** Format: int64 */
+            pricePaise: number;
+            severalPrices: boolean;
+            slug: string;
+        };
+        ProductListCardPicture: {
+            alt: string;
+            files: components["schemas"]["PictureFile"][];
+        };
+        ProductListChoice: {
+            /** Format: int64 */
+            products: number;
+            value: string;
+        };
+        ProductListFiltersView: {
+            brands: components["schemas"]["ProductListNamed"][];
+            categories: components["schemas"]["ProductListNamed"][];
+            countries: components["schemas"]["ProductListChoice"][];
+            price?: components["schemas"]["ProductListPriceRange"] | null;
+            specs: components["schemas"]["ProductListSpec"][];
+        };
+        ProductListNamed: {
+            name: string;
+            /** Format: int64 */
+            products: number;
+            slug: string;
+        };
+        ProductListPriceRange: {
+            /** Format: int64 */
+            highestPaise: number;
+            /** Format: int64 */
+            lowestPaise: number;
+        };
+        ProductListSpec: {
+            choices: components["schemas"]["ProductListChoice"][];
+            key: string;
+            /** @enum {string} */
+            kind: "TEXT" | "NUMBER" | "YES_NO" | "CHOICE";
+            label: string;
+            unit?: string | null;
+        };
+        ProductListView: {
+            filters: components["schemas"]["ProductListFiltersView"];
+            items: components["schemas"]["ProductListCard"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
         };
         ProductSummary: {
             brand: string;
@@ -2217,6 +2311,47 @@ export interface operations {
             };
         };
     };
+    readProductsOfBrand: {
+        parameters: {
+            query?: {
+                brand?: string[] | null;
+                category?: string[] | null;
+                country?: string[] | null;
+                spec?: string[] | null;
+                minPricePaise?: number | null;
+                maxPricePaise?: number | null;
+                sort?: "newest" | "price_asc" | "price_desc" | "country" | null;
+                page?: number | null;
+                size?: number | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductListView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     readCategories: {
         parameters: {
             query?: never;
@@ -2233,6 +2368,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CategoryListView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readProductsOfCategory: {
+        parameters: {
+            query?: {
+                brand?: string[] | null;
+                category?: string[] | null;
+                country?: string[] | null;
+                spec?: string[] | null;
+                minPricePaise?: number | null;
+                maxPricePaise?: number | null;
+                sort?: "newest" | "price_asc" | "price_desc" | "country" | null;
+                page?: number | null;
+                size?: number | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductListView"];
                 };
             };
             /** @description Every error */

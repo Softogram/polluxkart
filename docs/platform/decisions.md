@@ -783,6 +783,21 @@ Design: [../design/low-level/issue-107-products-skus-admin.md](../design/low-lev
 
 Design: [../design/low-level/issue-108-product-image-upload.md](../design/low-level/issue-108-product-image-upload.md).
 
+## Lists of products (2026-12-20)
+
+**Status: Delegated choice, 2026-12-20, while building E09-05 (#109).**
+
+- **A page has 24 products,** which fills rows of two, three and four.
+- **The newest stand first.** Shoppers can also sort by price and by country of origin. There is no order by popularity, because we have no sales to count yet.
+- **A card shows the lowest price that fits the filters,** with "from" when other versions cost more. Also possible: the price of one version that an admin picks, or a range.
+- **Two brands and one size mean "either brand, with that size",** and one and the same version must have all that was chosen.
+- **The number beside a choice is what a shopper sees after choosing it.** A choice that leads to nothing is left out, unless it is chosen.
+- **A category also lists what stands in the categories inside it.**
+- **What is out of stock stays in the list,** and is marked as soon as the shop counts its stock (#119).
+- **A link with a filter that nobody fits any more opens an empty list** and not an error.
+
+Design: [../design/low-level/issue-109-product-listing-api.md](../design/low-level/issue-109-product-listing-api.md).
+
 ## When an email bounces or is called spam (2026-12-20)
 
 **Status: Delegated choice, 2026-12-20, while building E08-02 (#102).**

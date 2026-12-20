@@ -55,3 +55,5 @@ springdoc:
     enabled: false
   paths-to-match: /api/**
   default-produces-media-type: application/json
+  # A record that holds what stands behind the question mark is described as single parameters.
+  default-flat-param-object: true

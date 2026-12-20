@@ -36,6 +36,36 @@ describe('catalogApi', () => {
       revalidate: 300,
     })
   })
+
+  // The API reads two values of one filter from two parameters. A comma belongs to the value.
+  it('writes filters as the API reads them', async () => {
+    const { catalogApi } = await import('./catalog')
+
+    await catalogApi('category:phones').GET('/api/v1/categories/{slug}/products', {
+      params: {
+        path: { slug: 'phones' },
+        query: {
+          brand: ['samsung', 'oneplus'],
+          spec: ['colour:Green, matte', 'storage:128 GB'],
+          country: [],
+          maxPricePaise: 2_000_000,
+          sort: 'price_asc',
+          page: undefined,
+        },
+      },
+    })
+
+    const address = new URL(sent[0]!.request.url)
+    expect(address.pathname).toBe('/api/v1/categories/phones/products')
+    expect([...address.searchParams]).toEqual([
+      ['brand', 'samsung'],
+      ['brand', 'oneplus'],
+      ['spec', 'colour:Green, matte'],
+      ['spec', 'storage:128 GB'],
+      ['maxPricePaise', '2000000'],
+      ['sort', 'price_asc'],
+    ])
+  })
 })
 
 describe('isTag', () => {

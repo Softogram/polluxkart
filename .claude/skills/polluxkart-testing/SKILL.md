@@ -89,7 +89,7 @@ They are ordinary `*Test.java` classes and run in `./mvnw -B verify` with the re
   They assert the exact status and the exact Problem Details `code`, the stable error code in our standard JSON error body, and never the message text.
 - A test of one service lives in a package with that service's name, so it can build the service's private parts itself, with a `MovableClock` and a stand-in for a vendor. `EmailOutboxTest` shows how.
 - A test of identity extends `IdentityIntegrationTest`. All of them share one start of the program, with a clock, an inbox, and helpers to sign in. Where an email follows from an event, call `awaitListeners()` before you look into the inbox.
-- **Query counts are exact:** count the SQL statements a listing runs, so a loop running one query per product (the "N+1" problem) fails the build.
+- **Query counts are exact:** count the SQL statements a listing runs, so a loop running one query per product (the "N+1" problem) fails the build. `Statements` in the tests of `api/app` counts them, and `ProductListsTest` shows how (#109).
 
 ### Migrations from empty
 
