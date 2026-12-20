@@ -14,6 +14,7 @@ const PAIRS: [text: string, background: string, kind?: 'large' | 'outline'][] = 
   ['accent-foreground', 'accent'],
   ['destructive-foreground', 'destructive'],
   ['warning-foreground', 'warning'],
+  ['destructive', 'background'],
   ['primary-foreground', 'primary-dark', 'large'],
 ]
 
@@ -79,6 +80,7 @@ describe('the calculation', () => {
       'accent-foreground on accent',
     ])
     expect(pairsIn('<b className="text-primary" /><i className="bg-muted" />')).toEqual([])
+    expect(pairsIn('<b className="text-foreground before:bg-success" />')).toEqual([])
   })
 })
 
@@ -87,6 +89,8 @@ function pairsIn(code: string): string[] {
   return [...code.matchAll(/(["'`])((?:(?!\1)[^\\])*)\1/g)].flatMap(([, , classes]) => {
     const colours = [...classes!.matchAll(/(?<![\w-])((?:[\w-]+:)*)(bg|text)-([a-z][\w-]*)/g)]
       .filter(([, , , name]) => theme.includes(`  --${name}: `))
+      // These draw something of their own next to the text, and not behind it.
+      .filter(([, state]) => !/\b(before|after|backdrop):/.test(state!))
       .map(([, state, kind, name]) => ({ state, kind, name }))
     const texts = colours.filter(({ kind }) => kind === 'text')
     return colours

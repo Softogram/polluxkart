@@ -6,7 +6,7 @@ description: Use before writing or changing any visual markup, Tailwind class, c
 # PolluxKart: design system and UI writing
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the theme in `web/src/styles/globals.css` and the fonts (#49), the logo and icons (#51), and the contrast test (#50).
+Built so far (2026-12-20): the theme in `web/src/styles/globals.css` and the fonts (#49), the logo and icons (#51), the contrast test (#50), and buttons, links, badges and form fields in `web/src/components/ui/` (#53).
 
 ## Rule one: the theme is fixed (decided 2026-09-13)
 
@@ -121,8 +121,8 @@ It is built (#49, 2026-12-20): read `web/src/styles/globals.css`.
   The legacy dialog overlay was `bg-black/80`, and is now `bg-scrim`.
 - **The one exception is the logo artwork**, whose SVG gradients carry their own colour stops.
 
-**shadcn's `accent` is lime here.**
-shadcn components use `bg-accent` for ghost and outline button hovers and for focused menu items, so on this theme they turn lime, exactly as on the live site today.
+**The `accent` is lime here.**
+Ghost and outline buttons turn lime under the mouse pointer, exactly as on the live site today, and so does a focused menu item of shadcn/ui.
 Keep that.
 Do not quietly repoint those hovers to `secondary` or `muted`, because that would change the theme.
 
@@ -204,11 +204,11 @@ If only one tab or filter is empty, say which.
   This is built: every animation and transition ends at once, and `hover-lift` does not move.
   This is a behaviour rule, not a token change.
 - Never remove the focus outline.
-  Every interactive element shows a visible focus ring from one shared style, whose colour is part of the owner's contrast question.
+  `globals.css` gives every interactive element the same ring, whose colour is part of the owner's contrast question. Components add nothing.
 - Anything interactive is a real `<button>` or `<a>`, a clickable `<div>` is a bug, and a button is never nested inside a link.
 - Do not disable a control that answers a question.
   An out-of-stock variant chip stays selectable and shows "Out of stock", rather than being greyed out with no reason.
-- Tap targets are at least 44px (`min-h-11 min-w-11`).
+- Tap targets are at least 44px (`min-h-11 min-w-11`). `Button` and the form fields are.
 
 ## Electronics storefront patterns
 

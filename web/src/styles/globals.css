@@ -219,6 +219,11 @@
   h1, h2, h3, h4, h5, h6 {
     @apply font-heading;
   }
+  /* Where the keyboard is. One style for everything, so that no component can forget it. */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
   /* As in the first version. Newer versions of Tailwind show an arrow instead of a hand. */
   button:not(:disabled), [role='button']:not(:disabled) {
     cursor: pointer;

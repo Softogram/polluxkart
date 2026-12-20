@@ -67,7 +67,7 @@ Both are written up in [the E03-01 design](../design/low-level/issue-55-backend-
 | Package manager | pnpm, lockfile committed | Fast, strict, reproducible installs. |
 | Runtime | Node.js 26 LTS, fetched by pnpm | The newest long-term version, with security fixes about a year longer than 24. |
 | Styling | Tailwind CSS v4 | Carries the existing theme tokens unchanged. |
-| Components | shadcn/ui on Radix, only the ones used | Accessible building blocks already familiar from the first version. |
+| Components | Our own, on the browser's own form fields and dialog. shadcn/ui on Radix only where the browser has nothing that fits | Phones show the lists their owners know, and shoppers download less. |
 | Data and forms | openapi-fetch, TanStack Query and Table (admin), react-hook-form, zod | A typed client generated from the API, and forms that show server errors on the right field. |
 | Tests | Vitest, Testing Library, MSW, Playwright, axe, Lighthouse CI | Unit, component, end-to-end, accessibility and performance checks. |
 

@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), and the API clients in `web/src/lib/api/` (#70). Everything else under `web/` is planned.
+Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), and the basic components in `web/src/components/ui/` (#53). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -36,7 +36,8 @@ If anything here disagrees with them, they win - update this skill, do not guess
 - pnpm with the lockfile committed, on Node 26. pnpm fetches that Node itself (`devEngines` in `package.json`), so run everything through `pnpm`, never `npm` or a bare `node`.
 - TypeScript stays on 6 until `typescript-eslint` supports 7.
 - Tailwind CSS v4 with the fixed tokens from polluxkart-design.
-- shadcn/ui, copying in only the components a screen actually uses.
+- Basic components of our own in `web/src/components/ui/`, on the browser's own elements: `<select>`, `<input type="checkbox">`, `<dialog>` (#53).
+  Use shadcn/ui on Radix only where the browser has nothing that fits, such as a menu, and copy in only what a screen uses.
   An unused component is dead code somebody later copies as a pattern.
 - Forms use react-hook-form with zod schemas.
 - Admin only: TanStack Query for server data in the browser, and TanStack Table for tables.
@@ -58,7 +59,7 @@ web/src/
 │   ├── admin/
 │   ├── internal/revalidate/route.ts
 │   └── sitemap.ts, robots.ts, not-found.tsx, error.tsx, global-error.tsx
-├── components/         ui/ (shadcn), brand/, states/, store/, admin/
+├── components/         ui/, brand/, states/, store/, admin/
 ├── lib/
 │   ├── api/            schema.d.ts (generated), browser.ts, server.ts, catalog.ts,
 │   │                   errors.ts, keys.ts
@@ -187,8 +188,9 @@ A missing product (`product_not_found`) calls `notFound()`, which renders `not-f
 - The zod output type must be assignable to the generated request body type, checked at compile time, so a renamed API field breaks the build instead of the form.
 - On a validation failure, map each `errors[]` entry onto its field with `setError`, using the API's dotted paths (`address.pincode`) as field names.
   An entry with no matching field shows in a form-level alert and is never dropped.
-- Every input has a visible `<label>`, because placeholders are not labels.
-- Submit is disabled while pending and shows progress.
+- Every input sits in a `Field`, which gives it a visible label and connects the hint and the error: `<Field label="Pincode" error={...}>{(field) => <Input {...field} />}</Field>`. Placeholders are not labels.
+- The submit button is `<Button type="submit" pending={...}>`. It takes no second press and shows progress.
+- `ConfirmDialog` asks before something that cannot be undone or that moves money. Name the order and the amount.
 - Order placement sends an `Idempotency-Key` created once per attempt and reused on retry, plus `expectedTotalPaise` from the quote on screen.
   After a `price_changed` response, show the new quote and create a new key when the shopper confirms.
   Details are in polluxkart-commerce.
