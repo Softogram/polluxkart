@@ -11,10 +11,8 @@ import com.polluxkart.notification.api.AuthenticatorSetUpEmail;
 import com.polluxkart.shared.UserId;
 import java.net.URI;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,11 +20,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -36,10 +31,6 @@ class AdminCodesTest extends IdentityIntegrationTest {
 
   private static final String APP = "/api/v1/me/authenticator";
   private static final String NO_SUCH_PAGE = "/api/v1/admin/nothing-is-here";
-
-  @Autowired
-  @Qualifier("requestMappingHandlerMapping")
-  private RequestMappingHandlerMapping routes;
 
   @Autowired private SessionCleanup cleanup;
   @Autowired private Authenticators authenticators;
@@ -90,37 +81,6 @@ class AdminCodesTest extends IdentityIntegrationTest {
 
     assertThat(enter(browser, codeOf(key)).status()).isEqualTo(204);
     assertThat(browser.get(NO_SUCH_PAGE).code()).isEqualTo("not_found");
-  }
-
-  /** Reads the real list of addresses, so one that is added later is closed without anyone's help. */
-  @Test
-  void withoutTheCodeNothingElseIsOpen() {
-    setUpAnApp();
-    Browser browser = signedIn(PRIYA);
-    var forEverybody = Set.of("/api/v1/health", "/api/v1/csrf");
-    var open = new ArrayList<String>();
-
-    int tried = 0;
-    for (var mapping : routes.getHandlerMethods().keySet()) {
-      for (String pattern : mapping.getPatternValues()) {
-        if (forEverybody.contains(pattern)
-            || pattern.matches("/api/v1/(test|webhooks)/.*")
-            || pattern.matches("/api/v1/auth/(?!logout-others|code).*")
-            || !pattern.startsWith("/api/")) {
-          continue;
-        }
-        for (RequestMethod method : mapping.getMethodsCondition().getMethods()) {
-          tried++;
-          if (!"totp_required".equals(call(browser, method, pattern).code())) {
-            open.add(method + " " + pattern);
-          }
-        }
-      }
-    }
-
-    assertThat(tried).isGreaterThan(5);
-    assertThat(open)
-        .containsExactlyInAnyOrder("GET " + APP, "POST " + APP, "POST /api/v1/auth/code");
   }
 
   @Test
@@ -389,17 +349,6 @@ class AdminCodesTest extends IdentityIntegrationTest {
 
   private static Answer enter(Browser browser, String code) {
     return browser.post("/api/v1/auth/code", Map.of("code", code));
-  }
-
-  private static Answer call(Browser browser, RequestMethod method, String pattern) {
-    String path = pattern.replaceAll("\\{[^}]+}", "1");
-    return switch (method) {
-      case GET -> browser.get(path);
-      case POST -> browser.post(path, Map.of());
-      case PUT -> browser.put(path, Map.of());
-      case DELETE -> browser.delete(path);
-      default -> throw new IllegalStateException("teach Browser to send " + method);
-    };
   }
 
   private static String codeOf(String key) {

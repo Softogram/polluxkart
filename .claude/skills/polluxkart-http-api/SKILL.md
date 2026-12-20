@@ -74,7 +74,7 @@ The Next.js server calls `http://api:8080` directly inside the Docker network an
 The rules are in `SecurityConfiguration`. The order of filters 1 to 4 comes from their `@Order`, in steps of 10 from `HIGHEST_PRECEDENCE`.
 The rules cover every address, not only `/api`, so a controller mapped to the wrong place is closed too.
 
-- **To open an endpoint to strangers,** add it to the list in `SecurityConfiguration` and to `PUBLIC` in `RequestRulesTest`. That test calls every address the program has, and fails when one is open and not on the list.
+- **Every new address says who may call it.** One for admins begins with `/api/v1/admin/`. Any other goes into one of the lists in `WhoMayCallWhatTest` (#100), which calls every address the program has as every kind of visitor. To open one to strangers, also name it in `SecurityConfiguration`.
 - **Admin addresses** need the role `ADMIN`. An admin who has entered only the password has the role `NEEDS_CODE` instead (#97), so everything that does not name that role answers them 403 `totp_required`. Never name it for a new address.
 - An endpoint whose answer may be kept, such as a product page's data, sets its own `Cache-Control`. Otherwise it is `no-store`.
 

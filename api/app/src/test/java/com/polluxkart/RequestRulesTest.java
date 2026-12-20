@@ -15,7 +15,6 @@ import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -23,8 +22,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -36,9 +33,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import tools.jackson.databind.json.JsonMapper;
 
 /** What every request must pass before a controller sees it, tried from outside as a browser would. */
@@ -50,26 +45,7 @@ class RequestRulesTest {
   private static final int LIMIT = 128 * 1024;
   private static final String COOKIE = "__Host-XSRF-TOKEN";
 
-  /** Everything a stranger may call. An address that is missing here and not refused fails the build. */
-  private static final Set<String> PUBLIC =
-      Set.of(
-          "GET /api/v1/health",
-          "GET /api/v1/csrf",
-          "GET /api/v1/auth/google/start",
-          "GET /api/v1/auth/google/callback",
-          "POST /api/v1/auth/register",
-          "POST /api/v1/auth/verify-email",
-          "POST /api/v1/auth/password-reset/request",
-          "POST /api/v1/auth/password-reset/confirm",
-          "POST /api/v1/auth/login",
-          "POST /api/v1/auth/logout",
-          "POST /api/v1/webhooks/test");
-
   @LocalServerPort private int port;
-
-  @Autowired
-  @Qualifier("requestMappingHandlerMapping")
-  private RequestMappingHandlerMapping routes;
 
   @Value("${server.tomcat.remoteip.internal-proxies}")
   private String proxies;
@@ -165,37 +141,11 @@ class RequestRulesTest {
     assertThat(send("POST", path, BodyPublishers.ofString("{}")).statusCode()).isEqualTo(status);
   }
 
-  /** Reads the real list of addresses, so one that is added later is covered without anyone's help. */
-  @Test
-  void aStrangerGetsNowhereExceptWhereWeSay() throws Exception {
-    String token = token();
-    var open = new ArrayList<String>();
-    int admin = 0;
-    for (var mapping : routes.getHandlerMethods().keySet()) {
-      Set<RequestMethod> methods = mapping.getMethodsCondition().getMethods();
-      for (String pattern : mapping.getPatternValues()) {
-        String method = methods.isEmpty() ? "GET" : methods.iterator().next().name();
-        if (pattern.startsWith("/api/v1/test/")) {
-          continue;
-        }
-        var answer =
-            send(
-                method,
-                pattern.replaceAll("\\{[^}]+}", "1"),
-                BodyPublishers.ofString("{}"),
-                "Cookie",
-                COOKIE + "=" + token,
-                "X-XSRF-TOKEN",
-                token);
-        admin += pattern.startsWith("/api/v1/admin/") ? 1 : 0;
-        if (answer.statusCode() != 401) {
-          open.add(method + " " + pattern);
-        }
-      }
-    }
-
-    assertThat(open).containsExactlyInAnyOrderElementsOf(PUBLIC);
-    assertThat(admin).as("admin addresses tried").isPositive();
+  /** {@code WhoMayCallWhatTest} tries every real address. */
+  @ParameterizedTest
+  @ValueSource(strings = {"/api/v1/forgotten", "/misplaced"})
+  void anAddressThatNobodyOpenedIsClosed(String path) throws Exception {
+    assertCode(send("GET", path, BodyPublishers.noBody()), 401, "unauthenticated");
   }
 
   /** A rule inside a controller is refused like one in front of it, and is not a bug of ours. */
@@ -390,9 +340,6 @@ class RequestRulesTest {
     /** Outside /api, where nothing should be, and still not open. */
     @GetMapping("/misplaced")
     void misplaced() {}
-
-    @GetMapping("/api/v1/admin/test/{id}")
-    void admin() {}
 
     @PostMapping("/api/v1/webhooks/refused-inside")
     void refusedInside() {

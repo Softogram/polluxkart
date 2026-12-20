@@ -73,6 +73,7 @@ For each request flow the feature exposes:
 - [issue-97-admin-codes.md](issue-97-admin-codes.md) - E07-07, admins enter a code from their phone (RUN, 2026-12-20)
 - [issue-98-first-admin.md](issue-98-first-admin.md) - E07-08, how somebody becomes an admin (RUN, 2026-12-20)
 - [issue-99-address-book.md](issue-99-address-book.md) - E07-09, the shopper's name and addresses (RUN, 2026-12-20)
+- [issue-100-admin-authorization-sweep.md](issue-100-admin-authorization-sweep.md) - E07-10, a test that asks who may call what (RUN, 2026-12-20)
 - [issue-104-audit-log.md](issue-104-audit-log.md) - E08-04, the audit log (RUN, 2026-12-20)
 - [issue-49-theme-tokens.md](issue-49-theme-tokens.md) - E02-02, the first version's theme, unchanged (RUN, 2026-12-20)
 - [issue-51-logo.md](issue-51-logo.md) - E02-04, the logo and the icons (RUN, 2026-12-20)

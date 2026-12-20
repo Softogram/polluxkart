@@ -22,7 +22,7 @@ The bar a pull request has to clear, and the kinds of test that prove it.
 | Integration | Repositories, controllers and migrations against a real database | Testcontainers PostgreSQL 18 | `api/<service>/src/test/java` |
 | Boundary | No service reaches into another's internals; entities never leave a service | Spring Modulith verify, ArchUnit | `api/app/src/test/java` |
 | Contract | Every service interface call survives serialization; committed OpenAPI equals generated; frontend types are current; no breaking API change unnoticed | Round-trip test, spec drift test, `oasdiff` | `api/app`, `web/` |
-| Authorization | Every admin endpoint refuses customers; no user reads another user's order, invoice or address | Generated sweep, IDOR tests | `api/app/src/test/java` |
+| Authorization | Every admin endpoint refuses customers; no user reads another user's order, invoice or address | `WhoMayCallWhatTest` calls every address as every kind of visitor (#100), IDOR tests | `api/app/src/test/java` |
 | Concurrency | 50 buyers for the last 5 units produce exactly 5 orders; coupon limits hold; invoice numbers have no gaps | Parallel threads against Testcontainers | per service |
 | Failure injection | A crash between reserving stock and saving an order leaks nothing; late payment capture after expiry is handled | Injected faults | `api/order`, `api/payment` |
 | Webhook | Replaying one event 10 times gives one transition and one email; out-of-order events converge; amount mismatch is flagged | Razorpay documented signature examples | `api/payment` |

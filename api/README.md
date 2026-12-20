@@ -58,7 +58,9 @@ The tables are created by numbered SQL files called migrations, which [Flyway](h
 ## Who may call what
 
 Every address is closed to strangers unless it is named in `SecurityConfiguration`.
-To open one, add it there and to `PUBLIC` in `RequestRulesTest`. Leave out the second and the build fails, so nothing opens by accident.
+To open one to them, name it there.
+
+An address for admins begins with `/api/v1/admin/`. For every other one, say in `WhoMayCallWhatTest` who may call it, or the build fails. So nothing opens by accident, neither to strangers nor to shoppers.
 
 Every change (`POST`, `PUT`, `PATCH`, `DELETE`) must prove that it comes from our own pages:
 
