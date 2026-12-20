@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), and forms with the two pages for a new account (#91). Everything else under `web/` is planned.
+Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), and the first admin pages, for categories (#105). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -40,7 +40,7 @@ If anything here disagrees with them, they win - update this skill, do not guess
   Use shadcn/ui on Radix only where the browser has nothing that fits, such as a menu, and copy in only what a screen uses.
   An unused component is dead code somebody later copies as a pattern.
 - Forms use our own `useForm` and the browser's own checks (#91). react-hook-form and zod are not installed. Bring them in only for a form that cannot do without, such as a product with many variants in admin.
-- Admin only: TanStack Query for server data in the browser, and TanStack Table for tables.
+- TanStack Query (server data in the browser) and TanStack Table are not installed. Bring them in only for an admin page that cannot do without, such as a large table that changes while somebody looks at it (#105).
 - Tests use Vitest, Testing Library and our own stand-in for the API, plus Playwright with axe for end-to-end.
 
 Next.js caching APIs changed between versions 14, 15 and 16.
@@ -142,7 +142,7 @@ Never make a page static or keep a finished one.
 | `/search`, `/compare` | Kept, via `catalog.ts` | Never | `noindex, follow` |
 | `(legal)` pages | None | Never | Yes |
 | `/cart`, `/checkout`, `/orders/.../confirmation`, `/account/*`, `(auth)` | Asked every time, via `server.ts` | Yes | `noindex` |
-| `/admin/*` | In the browser, with TanStack Query and Table | Browser only | `noindex` plus `X-Robots-Tag` |
+| `/admin/*` | Asked every time, via `server.ts` | Yes | `noindex` plus `X-Robots-Tag` |
 
 - **Catalog pages never read cookies.**
   They are the same for everyone, and wait for nothing that belongs to one visitor.
@@ -158,7 +158,7 @@ Never make a page static or keep a finished one.
   `tests/addresses.test.ts` builds the website with an address where nothing answers.
 - **One image for staging and production.**
   Anything that differs between them (Razorpay key id, media host) is read on the server at runtime and passed down as props, never baked in through a `NEXT_PUBLIC_*` variable.
-- **Admin** checks the session in its server layout and redirects non-admins, but that is only a convenience.
+- **Admin** pages ask the API first, and `PageFailed` leads everybody to where they belong. That is only a convenience.
   The real guard is the API, which refuses every `/api/v1/admin/**` call from a customer.
 - A `next` redirect parameter after login is accepted only when it is a relative path on our own site, so the login page cannot send people to another website.
 
@@ -231,11 +231,19 @@ Import them from `web/src/components/states/`, and never hand-roll them.
 
 ## Admin screens
 
+Built in #105: `web/src/app/admin/categories/` is the example to follow.
+
+- Every page stands in `AdminFrame`, and a new area joins `AREAS` in the same file.
+- The page reads with `serverApi`. A small client component changes something with `browserApi`, and then calls `router.refresh()` or goes to another page with `router.push()`. A list whose buttons change it uses `useListChange`.
+- **A form sends the `version` that it shows** as `?version=`. After 409 `concurrent_update` it keeps what was typed and says that somebody else was faster.
+- Anything with no undo (cancel with refund, stock write-off) uses the shared confirm dialog, never a bare button.
+
+For a page that uses TanStack Query one day:
+
 - Query keys come from the `keys` factory in `web/src/lib/api/keys.ts`, never inline arrays, so related screens invalidate together.
 - After a mutation, invalidate every prefix whose data changed.
   Shipping an order changes the order list, the order detail, stock and invoices.
 - Paginated lists use `placeholderData: keepPreviousData`, so paging does not flash a skeleton.
-- Anything with no undo (cancel with refund, stock write-off) uses the shared confirm dialog, never a bare button.
 
 ## SEO
 
@@ -291,7 +299,7 @@ Import them from `web/src/components/states/`, and never hand-roll them.
 - A file with `'use client'` brings everything that it imports. So put a small part that every page needs, such as `Failed.tsx`, in its own file.
 
 Keep them by default rather than by tuning later.
-That means server components unless interaction needs the browser, fonts through `next/font`, sized skeletons and images, TanStack Query only in admin, and Checkout.js only on `/checkout`.
+That means server components unless interaction needs the browser, fonts through `next/font`, sized skeletons and images, no TanStack Query outside admin, and Checkout.js only on `/checkout`.
 
 ## Tests
 

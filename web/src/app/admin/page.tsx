@@ -1,8 +1,10 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PageFailed } from '@/components/states/PageFailed'
+import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
+import { AdminFrame, AREAS } from './AdminFrame'
 
 export const metadata: Metadata = {
   title: 'Admin',
@@ -20,12 +22,21 @@ export default async function AdminPage() {
   if (account.role !== 'ADMIN') notFound()
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 px-4 py-12">
+    <AdminFrame>
       <h1 className="text-2xl font-bold">Admin</h1>
       <p>
-        You are signed in as <strong className="break-words">{account.email}</strong>. There is
-        nothing to do here yet.
+        You are signed in as <strong className="break-words">{account.email}</strong>.
       </p>
-    </main>
+      <ul className="grid gap-4 md:grid-cols-2">
+        {AREAS.map(({ href, name, about }) => (
+          <li key={href} className="space-y-2 rounded-lg border border-border p-4">
+            <p className="font-medium">
+              <TextLink href={href}>{name}</TextLink>
+            </p>
+            <p className="text-sm">{about}</p>
+          </li>
+        ))}
+      </ul>
+    </AdminFrame>
   )
 }

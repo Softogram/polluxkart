@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { standInApi } from '@/test/api'
 import AdminPage from './page'
@@ -25,7 +25,9 @@ it('opens for an admin', async () => {
 
   await open()
 
-  expect(screen.getByRole('main').textContent).toContain('priya@example.com')
+  const page = within(screen.getByRole('main'))
+  expect(page.getByText('priya@example.com')).toBeTruthy()
+  expect(page.getByRole('link', { name: 'Categories' })).toBeTruthy()
 })
 
 it('does not exist for a shopper', async () => {

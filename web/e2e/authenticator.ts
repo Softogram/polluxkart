@@ -1,12 +1,24 @@
 import { execFileSync } from 'node:child_process'
 import { createHmac } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import type { Page } from '@playwright/test'
+import { becomeShopper, PASSWORD, post } from './shopper'
 
 const COMMANDS = fileURLToPath(new URL('../../infra/compose/commands.py', import.meta.url))
 
 /** Runs `make admin` against the shop that the tests use. It takes some seconds. */
 export function makeAdmin(email: string) {
   execFileSync('python3', [COMMANDS, 'admin', email], { stdio: ['ignore', 'pipe', 'pipe'] })
+}
+
+/** Signs this browser in as an admin who has entered a code, without the pages. */
+export async function becomeAdmin(page: Page) {
+  const email = await becomeShopper(page)
+  // This signs them out.
+  makeAdmin(email)
+  await post(page, '/api/v1/auth/login', { email, password: PASSWORD })
+  const { key } = (await (await post(page, '/api/v1/me/authenticator')).json()) as { key: string }
+  await post(page, '/api/v1/auth/code', { code: codeOf(key) })
 }
 
 /** What an authenticator app shows for this key, now or some seconds later (RFC 6238). */

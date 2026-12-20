@@ -1,5 +1,6 @@
 package com.polluxkart.identity.internal;
 
+import static com.polluxkart.Browser.atOnce;
 import static com.polluxkart.identity.internal.AdminCodes.CODES_PER_USER;
 import static org.assertj.core.api.Assertions.assertThat;
 

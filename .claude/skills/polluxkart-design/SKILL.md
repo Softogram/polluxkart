@@ -240,7 +240,7 @@ If only one tab or filter is empty, say which.
 ## Admin screens
 
 - Admin uses the same tokens, the same fonts and light mode only, because admin is not a second theme.
-- Tables use TanStack Table with compact rows, a sticky header, and money and counts right-aligned with `tabular-nums`.
+- Tables have compact rows, a sticky header, and money and counts right-aligned with `tabular-nums`.
 - Status badges always carry the word, never colour alone.
 - Filters and page number live in the URL, as on the storefront.
 - Destructive or money-moving actions (cancel with refund, stock write-off) use the danger treatment plus a confirm dialog that names the order and the amount.

@@ -87,11 +87,14 @@ function awkwardForAThumb(): string[] {
   if (scrollWidth > clientWidth)
     problems.push(`the page is ${scrollWidth - clientWidth}px too wide`)
 
-  for (const target of document.querySelectorAll('a[href], button, input, select, textarea')) {
+  for (const element of document.querySelectorAll('a[href], button, input, select, textarea')) {
+    // Whoever presses the label of a box ticks it too, so the whole label is what a thumb must hit.
+    const label = element.matches('[type=checkbox], [type=radio]') ? element.closest('label') : null
+    const target = label ?? element
     const { width, height } = target.getBoundingClientRect()
-    const hidden = !target.checkVisibility({ visibilityProperty: true }) || width * height <= 1
+    const hidden = !element.checkVisibility({ visibilityProperty: true }) || width * height <= 1
     // A link inside a sentence is as high as the sentence.
-    const inText = getComputedStyle(target).display === 'inline'
+    const inText = getComputedStyle(element).display === 'inline'
     if (!hidden && !inText && (width < 43.5 || height < 43.5)) {
       const name = target.textContent.trim() || target.getAttribute('aria-label') || target.tagName
       problems.push(`"${name}" is ${Math.round(width)} by ${Math.round(height)}px, and needs 44`)

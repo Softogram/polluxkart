@@ -1,5 +1,6 @@
 package com.polluxkart.identity.internal;
 
+import static com.polluxkart.Browser.atOnce;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 

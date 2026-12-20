@@ -10,6 +10,10 @@ const NOT_AVAILABLE = 'PolluxKart is not available for a moment. Please try agai
 const SENTENCES: Record<ErrorCode, string> = {
   address_not_found: 'This address does not exist any more.',
   authenticator_exists: 'You have set up an app already. Please load this page again.',
+  category_exists: 'There is such a category already. Please choose another name.',
+  category_in_use: 'Other categories stand inside this one. Move or delete them first.',
+  category_not_found: 'This category does not exist any more.',
+  category_too_deep: 'A category that stands inside another one cannot hold categories itself.',
   concurrent_update:
     'Somebody changed this at the same time. Please load the page again and repeat your change.',
   csrf_invalid: 'This page was open for too long. Please load it again and repeat your last step.',
@@ -27,6 +31,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   link_expired: 'This link no longer works. It is too old, or you have used it already.',
   malformed_body: GENERAL,
   method_not_allowed: GENERAL,
+  name_without_letters:
+    'Please use at least one letter from A to Z, because the web address is made from the name.',
   not_acceptable: GENERAL,
   not_found: 'We could not find what you were looking for.',
   password_too_common: 'This password is easy to guess. Please choose another one.',
@@ -34,6 +40,10 @@ const SENTENCES: Record<ErrorCode, string> = {
   rate_limited: 'That was a lot in a short time. Please wait a minute and try again.',
   service_unavailable: NOT_AVAILABLE,
   session_not_found: 'This device is signed out already.',
+  spec_field_contradiction:
+    'These answers do not fit together. In a list, each line must be different.',
+  spec_field_exists: 'This category has a specification with this name already.',
+  spec_field_not_found: 'This specification does not exist any more.',
   too_many_addresses:
     'You have as many addresses as we can keep. Please delete one that you no longer need.',
   totp_required: 'Please enter the code from your authenticator app first.',
@@ -50,7 +60,11 @@ const SENTENCES: Record<ErrorCode, string> = {
 
 /** Errors that are about one field, although the API checks it only after all the others. */
 const FIELD_OF: Partial<Record<ErrorCode, string>> = {
+  category_exists: 'name',
+  category_too_deep: 'parent',
+  name_without_letters: 'name',
   password_too_common: 'password',
+  spec_field_exists: 'label',
   wrong_code: 'code',
   wrong_current_password: 'currentPassword',
   wrong_password: 'password',

@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S2.**
+**Status: categories and their specification fields are BUILT (#105, 2026-12-20). The rest is PROPOSED (2026-09-13), confirmed ticket by ticket.**
 
 ## Owns
 
@@ -13,7 +13,8 @@ Schema: `catalog`.
 
 - The selling price of a SKU is never above its MRP; the database enforces it.
 - Every product has an HSN code, a GST rate in basis points, country of origin and manufacturer or importer before it can be published.
-- Specification fields are defined per category, with a type, unit and group, and flags for filterable, comparable and variant axis.
+- A category can stand inside another one, and not deeper. Its web address never changes.
+- Specification fields are defined per category, with a kind, unit and group, and flags for filterable, comparable and variant.
 - Listing with filters (brand, price, filterable specifications) runs a fixed number of queries no matter how many products or categories exist.
 - Search uses PostgreSQL full-text search plus trigram similarity, always with bound parameters.
 - Changing a published product publishes an event so cached storefront pages refresh.
@@ -25,7 +26,9 @@ Schema: `catalog`.
 ## Endpoints (planned)
 
 Public: `GET /api/v1/categories`, `/categories/{slug}/products` with filters, `/products/{slug}`, `/brands`, `/brands/{slug}`, `/search`, `/compare?skus=`.
-Admin: categories, specification fields, brands, products, SKUs and publishing under `/api/v1/admin/catalog/**`.
+Admin: brands, products, SKUs and publishing under `/api/v1/admin/catalog/**`.
+
+Built: `GET /api/v1/categories` for everybody, and all of `/api/v1/admin/catalog/categories/**` for admins.
 
 ## Events
 

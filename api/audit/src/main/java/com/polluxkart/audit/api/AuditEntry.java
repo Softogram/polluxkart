@@ -9,7 +9,7 @@ import org.slf4j.MDC;
 
 /**
  * Who did what, and when. It is kept for years and can never be changed or deleted, so it holds ids and
- * never a name, an address, a phone number or anything that somebody typed.
+ * never the name, the address or the phone number of a person, or anything that a shopper typed.
  *
  * <p>Publish it as an event, in the transaction that makes the change:
  *
