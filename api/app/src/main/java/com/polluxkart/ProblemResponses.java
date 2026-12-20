@@ -24,6 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
 class ProblemResponses {
 
   private static final Logger LOG = LoggerFactory.getLogger(ProblemResponses.class);
+  private static final String LOGGED = ProblemResponses.class.getName() + ".logged";
   private static final String TYPE = "https://polluxkart.com/problems/";
 
   private final JsonMapper json;
@@ -56,6 +57,11 @@ class ProblemResponses {
   }
 
   private static void log(HttpServletRequest request, ErrorCode error, Throwable cause) {
+    if (request.getAttribute(LOGGED) != null) {
+      // The web server adds its error page to some answers, such as when the caller broke off.
+      return;
+    }
+    request.setAttribute(LOGGED, true);
     boolean ours = statusOf(error).is5xxServerError();
     var line =
         (ours ? LOG.atError().setCause(cause) : LOG.atInfo())

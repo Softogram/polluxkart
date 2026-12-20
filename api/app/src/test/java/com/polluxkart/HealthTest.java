@@ -127,8 +127,8 @@ class HealthTest {
         "/shutdown"
       })
   void nothingButHealthIsOffered(String endpoint) throws Exception {
-    assertThat(internal("/actuator" + endpoint)).startsWith("404");
-    assertThat(store("/actuator" + endpoint)).startsWith("404");
+    assertThat(internal("/actuator" + endpoint)).startsWith("401");
+    assertThat(store("/actuator" + endpoint)).startsWith("401");
   }
 
   @ParameterizedTest

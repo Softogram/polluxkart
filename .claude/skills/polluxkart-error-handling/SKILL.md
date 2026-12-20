@@ -133,11 +133,11 @@ Each must use `ProblemResponses`, or clients get a second error format.
 
 - `FallbackErrorController` answers when some code only set an error status. It replaces Spring Boot's `/error` page.
 - `UnexpectedErrorFilter` answers when a filter fails, and the failure is logged with its request id.
-- Spring Security's `AuthenticationEntryPoint` (planned) writes 401 `unauthenticated`.
-- Spring Security's `AccessDeniedHandler` (planned) writes 403 `forbidden`, or `csrf_invalid` for a CSRF token failure.
+- `SecurityConfiguration` writes 401 `unauthenticated`, 403 `forbidden`, and 403 `csrf_invalid` for a wrong token.
+- `BodyLimitFilter` writes 413 `payload_too_large`.
 - The rate-limit filter (planned) writes 429 `rate_limited` with `Retry-After`.
 
-When Spring Security arrives, `ApiExceptionHandler` also needs a branch for `AccessDeniedException`, which `@PreAuthorize` throws inside a controller and which would otherwise become a 500.
+`ApiExceptionHandler` hands an `AccessDeniedException` on to Spring Security, which knows whether to say "sign in first" or "not allowed".
 
 ### Validation errors map to fields
 

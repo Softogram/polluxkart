@@ -70,6 +70,7 @@ Never cache the user between requests; one indexed query per request is cheap, a
 ## Authorization
 
 Deny by default, and guard the whole admin tree with one rule.
+Built in `SecurityConfiguration` (#64). The example shows where it is heading:
 
 ```java
 http.authorizeHttpRequests(auth -> auth
@@ -137,13 +138,13 @@ Values live in `docs/platform/security.md`; every refusal is 429 `rate_limited` 
 | Order creation | user and IP | stock hoarding, COD abuse |
 | Everything | IP | scraping and floods |
 
-- The client IP comes from `X-Forwarded-For`, which Caddy (our HTTPS web server) overwrites, and Spring trusts it only from Caddy's network via `server.tomcat.remoteip.internal-proxies`.
+- The client IP comes from `X-Forwarded-For`, which Caddy (our HTTPS web server) overwrites, and Spring trusts it only from Docker's networks and the machine itself, via `server.tomcat.remoteip.internal-proxies`.
 - In-memory buckets are correct for one instance only; adding a second instance requires a shared store first, recorded in the ADR.
 
 ## Browser protections
 
-- **CSRF:** Spring Security's cookie token plus request header on every POST, PUT, PATCH and DELETE, on top of `SameSite=Lax`; the exact setup is confirmed in the API foundation pull request.
-- The Next.js server forwards the CSRF header when it calls the API for the shopper, and the only exempt route is the webhook, matched by exact path.
+- **CSRF:** Spring Security's cookie token (`__Host-XSRF-TOKEN`) plus request header on every POST, PUT, PATCH and DELETE, on top of `SameSite=Lax`; details in `polluxkart-http-api`.
+- The Next.js server forwards the CSRF header when it calls the API for the shopper, and the only exempt routes are the webhooks, `/api/v1/webhooks/**`.
 - **CSP (decided 2026-09-13):** static on catalog pages, nonce-based on checkout, account and admin, where a nonce is a random value per response that marks which inline scripts are ours.
 - CSP always includes `default-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'` and `img-src 'self' https://media.polluxkart.com`.
 - Razorpay's Checkout.js script and frame hosts are allowed on `/checkout` only, and only first-party scripts load anywhere else.

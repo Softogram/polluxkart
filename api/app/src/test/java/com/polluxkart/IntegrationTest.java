@@ -5,6 +5,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
 
 /** Starts the whole program on a free port, connected to a real database as {@code pk_app}. */
@@ -14,4 +15,5 @@ import org.springframework.test.context.ContextConfiguration;
     classes = PolluxKartApplication.class,
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ContextConfiguration(initializers = TestDatabase.Connect.class)
+@Import(TestRoutes.class)
 public @interface IntegrationTest {}

@@ -27,6 +27,21 @@ Every rule here answers a real failure found in the first version, listed in [..
 | Headers | HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, no server version headers | None set |
 | Documentation | Public API docs are not exposed in production | Public Swagger UI in production |
 
+## What every answer of the API carries
+
+Built in #64 (2026-12-19), and checked by `RequestRulesTest`.
+
+| Header | Value | What it prevents |
+|---|---|---|
+| `X-Content-Type-Options` | `nosniff` | The browser guessing that data is a script |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | Other sites learning which page a visitor came from |
+| `Content-Security-Policy` | `default-src 'none'; frame-ancestors 'none'` | An answer opened as a page from loading or doing anything |
+| `Cache-Control` | `no-store`, unless the endpoint sets its own | Personal answers staying in a browser or cache |
+| `Strict-Transport-Security` | 30 days, this address only, and only over HTTPS | A visit without encryption after the first one |
+
+The website's pages get their own policy in E04-05.
+A request may be at most 128 KB. Pictures never pass through the API.
+
 ## Secrets
 
 - Secrets never enter git, in three layers.

@@ -26,7 +26,7 @@ class PolluxKartApplicationTest {
   void startsAndServesRequestsOnVirtualThreads() throws Exception {
     try (var client = HttpClient.newHttpClient()) {
       var request =
-          HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/test/virtual")).build();
+          HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/v1/test/virtual")).build();
       var response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
       assertThat(response.statusCode()).isEqualTo(200);
@@ -46,7 +46,7 @@ class PolluxKartApplicationTest {
 
   @RestController
   static class ThreadProbe {
-    @GetMapping("/test/virtual")
+    @GetMapping("/api/v1/test/virtual")
     boolean virtual() {
       return Thread.currentThread().isVirtual();
     }

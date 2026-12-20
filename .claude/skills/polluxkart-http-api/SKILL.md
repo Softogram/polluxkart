@@ -7,7 +7,7 @@ description: Use when adding or changing a REST endpoint, controller, request or
 
 Source of truth this skill summarizes: `docs/platform/architecture.md` (API section), `docs/platform/security.md` and `docs/platform/decisions.md`.
 If this skill and those documents disagree, the documents win - update this skill to match, do not guess.
-No backend code exists yet, so every path under `api/` and `web/` below is planned.
+Built so far, in `api/app` (2026-12-19): filters 1, 2, 3 and 6 below, the access rules, the error format and the health checks. The rate limit (#65), sessions (E07) and everything under `web/` are planned.
 Where controllers sit inside a service is in `polluxkart-architecture`; the error code catalogue is in `polluxkart-error-handling`; the security review list is in `polluxkart-security-checklist`.
 
 ## Words used here
@@ -49,7 +49,7 @@ Do not add WebFlux, `Mono` or `Flux` to the API.
 ## Same origin, so no CORS (decided 2026-09-13)
 
 Caddy serves `polluxkart.com` for both the pages and `/api/*`, so the browser sees one website.
-There is no CORS configuration and no `@CrossOrigin` anywhere; adding one is a bug, because it is the only way another site could read our responses.
+There is no CORS configuration and no `@CrossOrigin` anywhere; adding one is a bug, because it is the only way another site could read our responses. The build refuses it (`BoundaryRule.NO_OTHER_WEBSITE_IS_LET_IN`).
 The local stack (planned `infra/compose/compose.yml`) also goes through Caddy, so there is no development-only CORS either.
 The Next.js server calls `http://api:8080` directly inside the Docker network and forwards the customer's cookie, and on mutations the CSRF header too.
 
@@ -68,31 +68,15 @@ The Next.js server calls `http://api:8080` directly inside the Docker network an
 - Filters 5 and 6 live inside the security chain, with the session filter added before `CsrfFilter`.
 - The exact header set and size cap are in `docs/platform/security.md`.
 - Uploads never pass through the API: images go straight to S3 through a presigned POST, so the body cap stays small.
-- The client IP comes from Tomcat's trusted-proxy handling (`server.forward-headers-strategy: native`), which believes `X-Forwarded-For` only from Caddy and the `web` container.
+- The client IP comes from Tomcat's trusted-proxy handling (`server.forward-headers-strategy: native`), which believes `X-Forwarded-For` only from the machine itself and from Docker's networks (172.16.0.0 to 172.31.255.255). So the compose file must give its network an address in that range, and Caddy must replace the header and not pass on what a visitor sent.
   Server-rendered pages would otherwise all share the `web` container's IP and one rate-limit bucket.
 
-```java
-@Bean
-SecurityFilterChain api(HttpSecurity http, SessionAuthenticationFilter sessions, AdminAccess adminAccess,
-                        ProblemResponses problems) throws Exception {
-    return http
-            .securityMatcher("/api/**")
-            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))   // no JSESSIONID
-            .addFilterBefore(sessions, CsrfFilter.class)
-            .csrf(csrf -> csrf
-                    .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-                    .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
-                    .ignoringRequestMatchers("/api/v1/webhooks/**"))
-            .authorizeHttpRequests(auth -> auth
-                    .requestMatchers("/api/v1/admin/**").access(adminAccess)       // ADMIN role and TOTP passed
-                    .requestMatchers(PublicEndpoints.MATCHERS).permitAll()
-                    .anyRequest().authenticated())
-            .exceptionHandling(e -> e
-                    .authenticationEntryPoint(problems::unauthorized)
-                    .accessDeniedHandler(problems::forbidden))
-            .build();
-}
-```
+The rules are in `SecurityConfiguration`. The order of filters 1 to 4 comes from their `@Order`, in steps of 10 from `HIGHEST_PRECEDENCE`.
+The rules cover every address, not only `/api`, so a controller mapped to the wrong place is closed too.
+
+- **To open an endpoint to strangers,** add it to the list in `SecurityConfiguration` and to `PUBLIC` in `RequestRulesTest`. That test calls every address the program has, and fails when one is open and not on the list.
+- **Admin addresses** are closed to everyone until E07-07 puts the ADMIN role and the TOTP check there.
+- An endpoint whose answer may be kept, such as a product page's data, sets its own `Cache-Control`. Otherwise it is `no-store`.
 
 The admin rule comes first and everything not listed as public requires a signed-in user, so a new endpoint is private by default.
 
@@ -129,10 +113,12 @@ response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
 
 ## CSRF on top of SameSite=Lax (decided 2026-09-13)
 
-- Spring Security writes a readable `XSRF-TOKEN` cookie; the frontend copies it into an `X-XSRF-TOKEN` header on every `POST`, `PUT`, `PATCH` and `DELETE`.
+- `GET /api/v1/csrf` sets a readable `__Host-XSRF-TOKEN` cookie; the frontend copies it into an `X-XSRF-TOKEN` header on every `POST`, `PUT`, `PATCH` and `DELETE`.
+- The `__Host-` prefix matters: without it a page on any subdomain could plant a token it knows, and the comparison would pass.
+- A refusal with `csrf_invalid` brings a new cookie, so the frontend can try once more.
 - `SameSite=Lax` alone is not enough: browsers treat `media.polluxkart.com` and `staging.polluxkart.com` as the same site, so a flaw on any subdomain could still send the cookie.
 - Use the cookie token repository with the plain (non-XOR) request handler, as Spring Security's single-page-app guide shows.
-- Spring Security creates the token lazily, so the cookie appears only once something reads it; a small filter or a `GET` token endpoint (planned) forces it.
+- Do not switch to the ready-made `csrf.spa()`: it sets the cookie on every answer, and an answer kept by a cache would hand one visitor's token to others.
 - Login and registration are CSRF-protected too, so another site cannot sign a customer into an attacker's account.
 - Only `/api/v1/webhooks/**` is exempt: webhooks carry no cookie and prove who sent them with an HMAC signature (a keyed hash of the raw body), covered in `polluxkart-third-party-integration`.
 

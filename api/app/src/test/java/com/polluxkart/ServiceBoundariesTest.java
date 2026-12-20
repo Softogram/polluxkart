@@ -1,5 +1,6 @@
 package com.polluxkart;
 
+import static java.util.Map.entry;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
@@ -24,20 +25,28 @@ class ServiceBoundariesTest {
 
   /** For each rule, the fixtures that break it. */
   private static final Map<BoundaryRule, List<String>> BROKEN_BY =
-      Map.of(
-          BoundaryRule.CONTRACTS_USE_NO_FRAMEWORK, List.of("ExposesTheFramework"),
-          BoundaryRule.CONTRACTS_HIDE_INTERNALS, List.of("ExposesAnEntity"),
-          BoundaryRule.SHARED_DEPENDS_ON_NO_SERVICE, List.of("KnowsAService"),
-          BoundaryRule.ENTITIES_LIVE_IN_PERSISTENCE, List.of("EntityInTheWrongPlace"),
-          BoundaryRule.CONTROLLERS_LIVE_IN_WEB, List.of("ControllerInTheWrongPlace"),
-          BoundaryRule.CONTROLLERS_DO_NOT_TOUCH_PERSISTENCE, List.of("SkipsTheService"),
-          BoundaryRule.CONTROLLERS_DO_NOT_EXPOSE_ENTITIES,
-              List.of("ReturnsAnEntity", "AcceptsAnEntity"),
-          BoundaryRule.SETTINGS_ARE_CHECKED_AT_STARTUP,
-              List.of("SettingsWithoutValidation", "SettingsWithAnotherName"),
-          BoundaryRule.CONTROLLERS_OPEN_NO_TRANSACTION,
-              List.of("OpensATransaction", "IsATransaction"),
-          BoundaryRule.NOTHING_PRINTS_PAST_THE_LOGGER, List.of("PrintsALine", "PrintsAStackTrace"));
+      Map.ofEntries(
+          entry(BoundaryRule.CONTRACTS_USE_NO_FRAMEWORK, List.of("ExposesTheFramework")),
+          entry(BoundaryRule.CONTRACTS_HIDE_INTERNALS, List.of("ExposesAnEntity")),
+          entry(BoundaryRule.SHARED_DEPENDS_ON_NO_SERVICE, List.of("KnowsAService")),
+          entry(BoundaryRule.ENTITIES_LIVE_IN_PERSISTENCE, List.of("EntityInTheWrongPlace")),
+          entry(BoundaryRule.CONTROLLERS_LIVE_IN_WEB, List.of("ControllerInTheWrongPlace")),
+          entry(BoundaryRule.CONTROLLERS_DO_NOT_TOUCH_PERSISTENCE, List.of("SkipsTheService")),
+          entry(
+              BoundaryRule.CONTROLLERS_DO_NOT_EXPOSE_ENTITIES,
+              List.of("ReturnsAnEntity", "AcceptsAnEntity")),
+          entry(
+              BoundaryRule.SETTINGS_ARE_CHECKED_AT_STARTUP,
+              List.of("SettingsWithoutValidation", "SettingsWithAnotherName")),
+          entry(
+              BoundaryRule.CONTROLLERS_OPEN_NO_TRANSACTION,
+              List.of("OpensATransaction", "IsATransaction")),
+          entry(
+              BoundaryRule.NOTHING_PRINTS_PAST_THE_LOGGER,
+              List.of("PrintsALine", "PrintsAStackTrace")),
+          entry(
+              BoundaryRule.NO_OTHER_WEBSITE_IS_LET_IN,
+              List.of("LetsAnotherWebsiteIn", "LetsEveryWebsiteIn")));
 
   @Test
   void theRealServicesUseOnlyWhatTheyMay() {
