@@ -3,6 +3,7 @@ package com.polluxkart;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -16,11 +17,17 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.library.GeneralCodingRules;
 import jakarta.persistence.Entity;
 import java.time.Clock;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.context.event.EventListener;
+import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.validation.annotation.Validated;
 
 /**
@@ -161,7 +168,33 @@ enum BoundaryRule {
               .resideInAPackage(root + "..")
               .should()
               .callMethodWhere(asksTheComputerForTheTime())
-              .because("a test can move the Clock bean, and cannot move the computer's time"));
+              .because("a test can move the Clock bean, and cannot move the computer's time")),
+
+  WORK_THAT_FOLLOWS_IS_NEVER_LOST(
+      root ->
+          noMethods()
+              .that()
+              .areDeclaredInClassesThat()
+              .resideInAPackage(root + "..")
+              .should()
+              .beAnnotatedWith(EventListener.class)
+              .orShould()
+              .beAnnotatedWith(TransactionalEventListener.class)
+              .orShould()
+              .beAnnotatedWith(Async.class)
+              .because(
+                  "a restart would lose it, so publish an event and listen with"
+                      + " @ApplicationModuleListener")),
+
+  LISTENERS_HAVE_A_LASTING_ID(
+      root ->
+          methods()
+              .that()
+              .areAnnotatedWith(ApplicationModuleListener.class)
+              .should(haveAnIdOfTheirOwn())
+              .because(
+                  "an event that waits finds its listener by this id, also after a release that renames"
+                      + " the class"));
 
   private final Function<String, ArchRule> rule;
 
@@ -185,6 +218,30 @@ enum BoundaryRule {
 
   ArchRule in(String rootPackage) {
     return rule.apply(rootPackage);
+  }
+
+  private static ArchCondition<JavaMethod> haveAnIdOfTheirOwn() {
+    return new ArchCondition<>("have an id of their own, such as order.confirmation_email") {
+      private final Map<String, JavaMethod> taken = new HashMap<>();
+
+      @Override
+      public void check(JavaMethod method, ConditionEvents events) {
+        String id = method.getAnnotationOfType(ApplicationModuleListener.class).id();
+        if (!id.matches("[a-z]+\\.[a-z0-9_]+")) {
+          events.add(
+              SimpleConditionEvent.violated(
+                  method, "%s has the id '%s'".formatted(method.getFullName(), id)));
+        }
+        JavaMethod other = taken.putIfAbsent(id, method);
+        if (other != null) {
+          events.add(
+              SimpleConditionEvent.violated(
+                  method,
+                  "%s has the same id as %s"
+                      .formatted(method.getFullName(), other.getFullName())));
+        }
+      }
+    };
   }
 
   private static ArchCondition<JavaMethod> haveNoEntityInTheirSignature() {

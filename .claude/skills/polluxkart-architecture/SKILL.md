@@ -154,7 +154,7 @@ public enum ReservationOutcome { RESERVED, INSUFFICIENT_STOCK }
   An order line snapshots name, price, HSN code (the tax classification number for goods) and tax, which the GST invoice legally needs anyway.
 - Because the database cannot check a cross-service id, the owner of a row archives it instead of deleting it once anything may reference it: a sold SKU (one buyable variant, such as "128 GB, black") is archived, never deleted.
 - Flyway migrations live inside the owning module, and every storage rule is in `polluxkart-postgres-jpa`.
-- Process-wide tables (`event_publication`, `shedlock`) go in the small `platform` schema owned by `app`, which exists and has no tables yet; `data-model.md` is the authority.
+- Process-wide tables (`event_publication`, `shedlock`) go in the small `platform` schema owned by `app`; `data-model.md` is the authority.
 
 ## Calls must be remote-ready
 
@@ -193,9 +193,12 @@ A side effect is work that should follow a change but that the caller does not w
 
 - Publish with `ApplicationEventPublisher.publishEvent(...)` inside the transaction that made the change.
 - Spring Modulith's event publication registry writes the event to the `event_publication` table in that same transaction, so a committed change always has its event recorded, and a rolled-back change never does.
-- Listen with `@ApplicationModuleListener`, which runs after the commit, on another thread, in its own new transaction.
+- Listen with `@ApplicationModuleListener`, which runs after the commit, on another thread, in its own new transaction. The build refuses `@EventListener`, `@TransactionalEventListener` and `@Async`, which a restart would lose.
+- Give every listener an `id` of its own, `<service>.<what_it_does>`, and never change it. A waiting event finds its listener by that id. The build refuses a listener without one.
 - **A listener that calls another service sets `propagation = Propagation.NOT_SUPPORTED`**, so it has no transaction open, because `ServiceCallGuard` refuses the call otherwise. The event is still marked complete only on success and still retried on failure (checked against PostgreSQL, 2026-12-19).
-- The registry marks the event complete only when the listener succeeds; unfinished events are resubmitted on restart and by a scheduled retry (`FailedEventPublications`; the older `IncompleteEventPublications` is deprecated for removal in Spring Modulith 2.2).
+- The registry marks the event complete only when the listener succeeds. `EventRetry` (#68) tries again after 1, 2, 4, up to 64 minutes, and picks up what a dead server left after 5. After eight tries it logs `event=event_given_up` at `ERROR`, and the event stays until a person acts (`api/README.md`, "Events").
+- A listener throws when it fails. It is logged once as a warning, so do not catch and log.
+- Waiting events outlive a release, so never rename an event or its package, and only ever add fields that may be null. Finished events are kept 30 days, so they carry ids and facts, and no personal data.
 - Delivery is at-least-once, meaning a listener can see the same event twice, so every listener is idempotent.
 - Event records live in the publisher's `api` package and follow the wire-safe rules; they carry ids plus the facts listeners need, never entities.
 - Use a call, not an event, when the caller needs the answer now (reserving stock is a call).
@@ -212,7 +215,7 @@ public Order confirm(ConfirmOrder command) {
 }
 
 // order.internal: order reacts to its own event, because notification may not depend on order (Rule 7)
-@ApplicationModuleListener(propagation = Propagation.NOT_SUPPORTED)                // it calls other services
+@ApplicationModuleListener(id = "order.confirmation_email", propagation = Propagation.NOT_SUPPORTED) // it calls other services
 void on(OrderConfirmed event) {
     var contact = identity.contact(event.userId());                              // order may call identity
     notification.enqueue(new EnqueueEmail("order-confirmed:" + event.orderId(),   // dedupe key absorbs duplicates

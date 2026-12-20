@@ -95,7 +95,8 @@ Prose and enforcement drift apart silently, and prose is what the next reader tr
 - [ ] No SQL touches another service's schema: no cross-schema join, foreign key, view or native query; references across services are ids only.
 - [ ] Calls to another service go through its `api` interface and are batched, one call for a list of SKUs rather than one call per item in a loop.
 - [ ] No call relies on the caller's transaction, because the callee may run in another process one day and a rollback here would not undo its write.
-- [ ] Side effects in other services (emails, audit rows, stock commit at shipment) travel as events through Spring Modulith's durable event publication registry.
+- [ ] Side effects in other services (emails, audit rows, stock commit at shipment) travel as events through Spring Modulith's durable event publication registry, and each listener may run twice.
+- [ ] No event, listener id or event field was renamed or removed, because stored events still use the old name.
 - [ ] Controllers sit in the service that owns the data, under `/api/v1/...`, never touch repositories directly, and never return JPA entities.
 - [ ] Flyway migrations live inside the owning service's module.
 

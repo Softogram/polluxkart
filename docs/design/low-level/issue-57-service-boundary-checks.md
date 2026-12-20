@@ -72,7 +72,7 @@ That annotation opens a transaction for the listener by default, so the guard wo
 A listener that calls another service is therefore written like this:
 
 ```java
-@ApplicationModuleListener(propagation = Propagation.NOT_SUPPORTED)
+@ApplicationModuleListener(id = "order.confirmation_email", propagation = Propagation.NOT_SUPPORTED)
 void on(OrderConfirmed event) { ... }
 ```
 

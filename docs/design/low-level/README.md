@@ -53,6 +53,7 @@ Only a ticket labelled `stage: implementation-ready` by the owner may be impleme
 - [issue-65-rate-limiting.md](issue-65-rate-limiting.md) - E03-11, refusing whoever asks too often (BUILT, 2026-12-19)
 - [issue-66-openapi.md](issue-66-openapi.md) - E03-12, the API's description (BUILT, 2026-12-19)
 - [issue-67-scheduled-jobs.md](issue-67-scheduled-jobs.md) - E03-13, work the program does by itself (BUILT, 2026-12-19)
+- [issue-68-durable-events.md](issue-68-durable-events.md) - E03-14, events that a restart cannot lose (BUILT, 2026-12-19)
 
 ## See also (do not follow recursively)
 
