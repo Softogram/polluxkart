@@ -106,6 +106,20 @@ public class Products {
         .list();
   }
 
+  /** Of those on sale, from A to Z. */
+  public List<String> slugsShownAfter(String slug, int most) {
+    return database
+        .sql(
+            """
+            SELECT slug FROM catalog.products
+             WHERE slug > :slug AND status = 'PUBLISHED' ORDER BY slug LIMIT :most
+            """)
+        .param("slug", slug)
+        .param("most", most)
+        .query(String.class)
+        .list();
+  }
+
   /**
    * The row stays as it is until the end of the transaction. Whoever changes a product or anything that
    * belongs to it takes this first, so two changes always happen one after the other.

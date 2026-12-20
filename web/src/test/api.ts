@@ -22,13 +22,17 @@ type BodyOf<Good> = Good extends { content: Record<string, infer Body> } ? Body 
  * one for the token that every change needs.
  */
 export function standInApi() {
-  const answers: { method: string; path: RegExp; answer: () => Response }[] = []
+  const answers: {
+    method: string
+    path: RegExp
+    answer: (asked: URLSearchParams) => Response
+  }[] = []
   const calls: string[] = []
   const sent: unknown[] = []
   const surprises: string[] = []
 
   vi.stubGlobal('fetch', async (request: Request) => {
-    const { pathname, search } = new URL(request.url)
+    const { pathname, search, searchParams } = new URL(request.url)
     const call = `${request.method} ${pathname}${search}`
     calls.push(call)
     // The newest first, so that a test can change its mind.
@@ -42,14 +46,14 @@ export function standInApi() {
     const body = await request.text()
     const isJson = request.headers.get('Content-Type')?.startsWith('application/json')
     if (body) sent.push(isJson ? JSON.parse(body) : body)
-    return found.answer()
+    return found.answer(searchParams)
   })
   onTestFinished(() => {
     vi.unstubAllGlobals()
     expect(surprises, 'calls that the test did not expect').toEqual([])
   })
 
-  const add = (method: Method, path: string, answer: () => Response) =>
+  const add = (method: Method, path: string, answer: (asked: URLSearchParams) => Response) =>
     answers.push({
       method: method.toUpperCase(),
       path: new RegExp(`^${path.replace(/\{\w+\}/g, '[^/]+')}$`),
@@ -67,11 +71,13 @@ export function standInApi() {
     answers<M extends Method, Path extends PathWith<M>>(
       method: M,
       path: Path,
-      body: Answer<M, Path>,
+      /** Or what makes it from the part of the address behind the question mark. */
+      body: Answer<M, Path> | ((asked: URLSearchParams) => Answer<M, Path>),
     ) {
-      add(method, path, () =>
-        body === undefined ? new Response(null, { status: 204 }) : Response.json(body),
-      )
+      add(method, path, (asked) => {
+        const answer: unknown = typeof body === 'function' ? body(asked) : body
+        return answer === undefined ? new Response(null, { status: 204 }) : Response.json(answer)
+      })
     },
 
     refuses<M extends Method>(

@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: categories with their specification fields (#105), brands (#106), products with their versions (#107) and their pictures (#108), the lists for shoppers (#109), the search (#110), the list for the front page (#111) and the product for its own page (#113) are BUILT (2026-12-20), and so is the comparison (#115, 2026-12-21). The rest is PROPOSED (2026-09-13), confirmed ticket by ticket.**
+**Status: categories with their specification fields (#105), brands (#106), products with their versions (#107) and their pictures (#108), the lists for shoppers (#109), the search (#110), the list for the front page (#111) and the product for its own page (#113) are BUILT (2026-12-20), and so are the comparison (#115) and the list for search engines (#117, 2026-12-21). The rest is PROPOSED (2026-09-13), confirmed ticket by ticket.**
 
 ## Owns
 
@@ -24,11 +24,11 @@ Schema: `catalog`.
 
 ## Interface (planned)
 
-`CatalogApi`: get SKUs by ids (batch) with current price, MRP, tax details and product snapshot fields; check a product is published; list products for the sitemap.
+`CatalogApi`: get SKUs by ids (batch) with current price, MRP, tax details and product snapshot fields; check a product is published.
 
 ## Endpoints
 
-Built: `GET /api/v1/products` with everything on sale, `/products/{slug}` with all that a shopper may know about one, `/categories`, `/categories/{slug}/products`, `/brands`, `/brands/{slug}`, `/brands/{slug}/products`, `/search` and `/compare?product={slug}&product={slug}` with up to four of one category for everybody, and all of `/api/v1/admin/catalog/categories/**`, `/brands/**` and `/products/**` for admins.
+Built: `GET /api/v1/products` with everything on sale, `/products/{slug}` with all that a shopper may know about one, `/categories`, `/categories/{slug}/products`, `/brands`, `/brands/{slug}`, `/brands/{slug}/products`, `/search` and `/compare?product={slug}&product={slug}` with up to four of one category, and `/product-addresses` with all that search engines may list, for everybody, and all of `/api/v1/admin/catalog/categories/**`, `/brands/**` and `/products/**` for admins.
 
 ## Events
 

@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), the front page (#111), the pages of categories (#112) and brands (#114) with their filters, the page of a product (#113), what search engines and WhatsApp read of it (#116), and the comparison (#115). Everything else under `web/` is planned.
+Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), the front page (#111), the pages of categories (#112) and brands (#114) with their filters, the page of a product (#113), what search engines and WhatsApp read of it (#116), the comparison (#115), and the sitemap (#117). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -124,7 +124,7 @@ The number of API calls a page makes must stay the same whether the shop has 3 c
 - A listing returns its facets (filter options with counts) in the same response as the products.
 - A product card never fetches its own price, stock or rating.
 - Compare reads up to 4 products in one batch call, and the cart reads all its lines in one call.
-- `sitemap.ts` pages through products sequentially, never firing every page at once.
+- `sitemap.ts` asks for one part of the products after another, never for all at once (#117).
 
 The API limits each visitor's address (600 requests a minute), so a page that asks too much can lock its own shopper out.
 Calls that the web container makes for itself are not limited, so there a burst hits the database directly.
@@ -283,7 +283,7 @@ For a page that uses TanStack Query one day:
 - Product pages carry JSON-LD `Product` with `Offer` (price from `rupeesOf`, such as `"2999.00"`, `priceCurrency` `INR`) and `BreadcrumbList`. `dataOf` in `web/src/lib/product-data.ts` makes it (#116).
   `availability` joins with the stock (#121) and `aggregateRating` with real reviews (#160). Everything in it must stand on the page too, above all the price.
 - JSON-LD is always written by `ForSearchEngines`, never by hand. It writes every `<` as `\u003c`, so a product name cannot close the script tag.
-- `sitemap.ts` lists product, category, brand and legal pages only. Add each new one there.
+- `sitemap.ts` lists every product, category and brand on sale by itself (#117). Any other page for everybody joins `PAGES` there.
 - Pages of one visitor, search and compare carry the header `X-Robots-Tag: noindex`, from one list in `web/next.config.ts`.
   They are not forbidden in `robots.ts`: a search engine that may not open a page never reads that header, and can still list its address.
 - `robots.ts` lets search engines in only at `https://polluxkart.com`. Staging and other copies forbid everything.
