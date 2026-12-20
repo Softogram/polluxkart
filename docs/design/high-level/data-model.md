@@ -38,10 +38,10 @@ Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 | `categories` | **Built (#105).** `parent_id` (within schema, and the parent has none itself), `slug UNIQUE` (never changes), `name`, `hsn_code` and `gst_rate_bps` (what a new product begins with), `version` |
 | `spec_fields` | **Built (#105).** `category_id`, `key` (never changes), `label`, `kind CHECK IN ('TEXT','NUMBER','YES_NO','CHOICE')` (never changes), `unit` (only for a number), `group_name`, `choices` (only for a choice, in order), `filterable` (not for a text), `comparable`, `is_variant` (only for a choice), `position`, `version`, `UNIQUE (category_id, key)` |
 | `brands` | **Built (#106).** `slug UNIQUE` (never changes), `name` (unique in any letters, `UNIQUE (lower(name))`), `version` |
-| `products` | `slug UNIQUE`, `brand_id`, `category_id`, `name`, `model_number`, `description_md`, `hsn_code CHECK (hsn_code ~ '^[0-9]{4,8}$')`, `gst_rate_bps CHECK (gst_rate_bps BETWEEN 0 AND 4000)`, `warranty_months`, `country_of_origin NOT NULL`, `manufacturer_or_importer NOT NULL`, `status CHECK IN ('DRAFT','PUBLISHED','ARCHIVED')`, generated `search tsvector`, `version` |
-| `skus` | `product_id`, `sku_code UNIQUE`, `mrp_paise`, `price_paise`, `CHECK (price_paise > 0 AND price_paise <= mrp_paise)`, `weight_grams`, `is_active` |
-| `sku_option_values` | `sku_id`, `field_id`, `value`, one value per axis per SKU |
-| `product_specs` | `product_id`, `field_id`, `value_text`, `value_number`, `value_bool` |
+| `products` | **Built (#107).** `slug UNIQUE` (never changes), `brand_id`, `category_id`, `name` (unique in any letters for each brand), `model_number`, `description` (as it was typed), `hsn_code` (4, 6 or 8 digits), `gst_rate_bps CHECK (gst_rate_bps BETWEEN 0 AND 4000)`, `warranty_months`, `country_of_origin` (two letters, such as `IN`), `maker` (manufacturer or importer), `status CHECK IN ('DRAFT','PUBLISHED','ARCHIVED')`, `published_at` (the first time; from then on it is never deleted), `version`. What the law asks for may be missing only as long as it is not `PUBLISHED`. E09-11 adds a generated `search tsvector` |
+| `skus` | **Built (#107).** `product_id`, `code UNIQUE`, `mrp_paise`, `price_paise`, `CHECK (price_paise > 0 AND price_paise <= mrp_paise)`, `weight_grams`, `is_active`, `position` |
+| `sku_option_values` | **Built (#107),** named `sku_options`. `sku_id`, `field_id`, `value`, one for each specification that makes versions |
+| `product_specs` | **Built (#107).** `product_id`, `field_id`, and exactly one of `text`, `number` and `yes_no` |
 | `product_images` | `product_id`, `sku_id` (nullable, for colour-specific images), `media_asset_id` (id from media), `alt_text NOT NULL`, `position` |
 
 GST rates are stored per product rather than as a fixed list of slabs, because the slabs were rationalized in 2025 and can change again.

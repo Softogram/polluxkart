@@ -1,0 +1,179 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import type { ReactNode } from 'react'
+import { Description } from '@/components/product/Description'
+import { PageFailed } from '@/components/states/PageFailed'
+import { Badge } from '@/components/ui/Badge'
+import { buttonStyle } from '@/components/ui/Button'
+import { TextLink } from '@/components/ui/TextLink'
+import { percentOf, type SpecField } from '@/lib/category'
+import { countryName } from '@/lib/country'
+import { formatPaise } from '@/lib/format'
+import { choicesOf, inMonths, NEEDS, STATUS, textOf, type Product, type Sku } from '@/lib/product'
+import { AdminFrame } from '../../AdminFrame'
+import { DeleteProduct, SaleButton } from '../ProductActions'
+import { readCategoriesAndBrands, readProduct } from '../read'
+
+export const metadata: Metadata = {
+  title: 'A product',
+  description: 'A product of PolluxKart, for the people who run it.',
+}
+
+/** All about one product. Each part is changed on a page of its own. */
+export default async function ProductPage({ params }: PageProps<'/admin/products/[id]'>) {
+  const { id } = await params
+  let found, brands
+  try {
+    ;[found, { brands }] = await Promise.all([readProduct(id), readCategoriesAndBrands()])
+  } catch (error) {
+    return <PageFailed error={error} page={`/admin/products/${id}`} />
+  }
+  const { product, category, choices, facts } = found
+  const { text, badge } = STATUS[product.status]
+
+  return (
+    <AdminFrame>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-bold break-words">{product.name}</h1>
+        <Badge kind={badge}>{text}</Badge>
+      </div>
+      {product.missing.length > 0 && <Missing missing={product.missing} />}
+      <SaleButton product={product} />
+
+      <Part title="Versions">
+        <Versions product={product} choices={choices} />
+        <Link
+          href={`/admin/products/${id}/versions/new`}
+          className={buttonStyle({ kind: 'outline' })}
+        >
+          Add a version
+        </Link>
+      </Part>
+
+      <Part title="The product">
+        <Facts
+          facts={[
+            ['Brand', brands.find((brand) => brand.id === product.brand)?.name],
+            ['Category', category.name],
+            ['Model number', product.modelNumber],
+            ['Warranty', product.warrantyMonths && inMonths(product.warrantyMonths)],
+            ['HSN code', product.hsnCode],
+            ['GST rate', product.gstRateBps != null && `${percentOf(product.gstRateBps)}%`],
+            [
+              'Country where it was made',
+              product.countryOfOrigin && countryName(product.countryOfOrigin),
+            ],
+            ['Manufacturer or importer', product.maker],
+            ['Web address', `/p/${product.slug}`],
+          ]}
+        />
+        {product.description && <Description text={product.description} />}
+        <p className="text-sm">
+          <TextLink href={`/admin/products/${id}/edit`}>Change the product</TextLink>
+        </p>
+      </Part>
+
+      <Part title="Specifications">
+        <Specifications product={product} facts={facts} />
+      </Part>
+
+      {!product.wasShown && <DeleteProduct product={product} />}
+      <p className="text-sm">
+        <TextLink href="/admin/products">Back to the products</TextLink>
+      </p>
+    </AdminFrame>
+  )
+}
+
+function Part({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-4 rounded-lg border border-border p-4">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function Missing({ missing }: { missing: Product['missing'] }) {
+  return (
+    <div className="space-y-2 text-sm">
+      <p>Before shoppers can see it, it needs:</p>
+      <ul className="list-disc pl-5">
+        {missing.map((what) => (
+          <li key={what}>{NEEDS[what]}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function Versions({ product, choices }: { product: Product; choices: SpecField[] }) {
+  if (product.skus.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        None yet. A version is what a shopper buys, such as the black one, and it has the price.
+      </p>
+    )
+  }
+  return (
+    <ul className="divide-y divide-border">
+      {product.skus.map((sku) => (
+        <li key={sku.id} className="space-y-1 py-3 text-sm break-words">
+          <p>
+            <TextLink href={`/admin/products/${product.id}/versions/${sku.id}`}>
+              {choicesOf(sku, choices) || sku.code}
+            </TextLink>
+          </p>
+          <p className="text-muted-foreground">{aboutSku(sku)}</p>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function aboutSku({ code, pricePaise, mrpPaise, active }: Sku): string {
+  const price = `${formatPaise(pricePaise)}, MRP ${formatPaise(mrpPaise)}`
+  return [code, price, !active && 'not sold'].filter(Boolean).join(' · ')
+}
+
+function Specifications({ product, facts }: { product: Product; facts: SpecField[] }) {
+  if (facts.length === 0) {
+    return (
+      <p className="text-sm">
+        Its category has none yet.{' '}
+        <TextLink href={`/admin/categories/${product.category}`}>Add them there</TextLink>
+      </p>
+    )
+  }
+  return (
+    <>
+      <Facts
+        facts={product.specifications.map((value) => {
+          const field = facts.find(({ id }) => id === value.field)
+          return [field?.label ?? '', textOf(value, field?.unit ?? null)]
+        })}
+      />
+      <p className="text-sm">
+        <TextLink href={`/admin/products/${product.id}/specifications`}>
+          Change the specifications
+        </TextLink>
+      </p>
+    </>
+  )
+}
+
+/** What is not known is left out. */
+function Facts({ facts }: { facts: [string, string | number | false | null | undefined][] }) {
+  const known = facts.filter(([, value]) => value)
+  if (known.length === 0) return <p className="text-sm text-muted-foreground">None known yet.</p>
+  return (
+    <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+      {known.map(([name, value]) => (
+        <div key={name} className="sm:contents">
+          <dt className="text-muted-foreground">{name}</dt>
+          <dd className="break-words sm:col-span-2">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}

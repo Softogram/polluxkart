@@ -116,6 +116,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/catalog/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["searchProductsAsAdmin"];
+        put?: never;
+        post: operations["addProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readProductAsAdmin"];
+        put: operations["changeProduct"];
+        post?: never;
+        delete: operations["deleteProduct"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/products/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["archiveProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/products/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["publishProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/products/{id}/skus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addSku"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/products/{id}/skus/{sku}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changeSku"];
+        post?: never;
+        delete: operations["deleteSku"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/products/{id}/specifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["describeProduct"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/code": {
         parameters: {
             query?: never;
@@ -683,7 +795,7 @@ export interface components {
         };
         Problem: {
             /** @enum {string} */
-            code: "address_not_found" | "authenticator_exists" | "brand_exists" | "brand_not_found" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "concurrent_update" | "csrf_invalid" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "name_without_letters" | "not_acceptable" | "not_found" | "password_too_common" | "payload_too_large" | "rate_limited" | "service_unavailable" | "session_not_found" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_not_found" | "too_many_addresses" | "totp_required" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_code" | "wrong_current_password" | "wrong_password";
+            code: "address_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "concurrent_update" | "csrf_invalid" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "name_without_letters" | "not_acceptable" | "not_found" | "password_too_common" | "payload_too_large" | "price_above_mrp" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_published" | "product_was_shown" | "rate_limited" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "too_many_addresses" | "totp_required" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_code" | "wrong_current_password" | "wrong_password";
             errors?: components["schemas"]["ProblemField"][] | null;
             requestId: string;
             /** Format: int32 */
@@ -695,6 +807,122 @@ export interface components {
             /** @enum {string} */
             code: "required" | "invalid_length" | "invalid_format" | "out_of_range" | "invalid";
             field: string;
+        };
+        ProductAdminAdded: {
+            /** Format: uuid */
+            id: string;
+        };
+        ProductAdminForm: {
+            /** Format: uuid */
+            brand: string;
+            /** Format: uuid */
+            category: string;
+            countryOfOrigin?: string | null;
+            description?: string | null;
+            /** Format: int32 */
+            gstRateBps?: number | null;
+            hsnCode?: string | null;
+            maker?: string | null;
+            modelNumber?: string | null;
+            name: string;
+            /** Format: int32 */
+            warrantyMonths?: number | null;
+        };
+        ProductAdminListView: {
+            items: components["schemas"]["ProductSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        ProductAdminSkuForm: {
+            active: boolean;
+            code: string;
+            /** Format: int64 */
+            mrpPaise: number;
+            options: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            pricePaise: number;
+            /** Format: int32 */
+            weightGrams?: number | null;
+        };
+        ProductAdminSkuView: {
+            active: boolean;
+            code: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            mrpPaise: number;
+            options: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            pricePaise: number;
+            /** Format: int32 */
+            weightGrams?: number | null;
+        };
+        ProductAdminSpecForm: {
+            items: components["schemas"]["ProductAdminSpecItem"][];
+        };
+        ProductAdminSpecItem: {
+            /** Format: uuid */
+            field: string;
+            number?: number | null;
+            text?: string | null;
+            yesNo?: boolean | null;
+        };
+        ProductAdminSpecView: {
+            /** Format: uuid */
+            field: string;
+            number?: number | null;
+            text?: string | null;
+            yesNo?: boolean | null;
+        };
+        ProductAdminView: {
+            /** Format: uuid */
+            brand: string;
+            /** Format: uuid */
+            category: string;
+            countryOfOrigin?: string | null;
+            description?: string | null;
+            /** Format: int32 */
+            gstRateBps?: number | null;
+            hsnCode?: string | null;
+            /** Format: uuid */
+            id: string;
+            maker?: string | null;
+            missing: ("HSN_CODE" | "GST_RATE" | "COUNTRY_OF_ORIGIN" | "MAKER" | "VERSION")[];
+            modelNumber?: string | null;
+            name: string;
+            skus: components["schemas"]["ProductAdminSkuView"][];
+            slug: string;
+            specifications: components["schemas"]["ProductAdminSpecView"][];
+            /** @enum {string} */
+            status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+            /** Format: int64 */
+            version: number;
+            /** Format: int32 */
+            warrantyMonths?: number | null;
+            wasShown: boolean;
+        };
+        ProductSummary: {
+            brand: string;
+            category: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            lowestPricePaise?: number | null;
+            name: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+            /** Format: int32 */
+            versions: number;
         };
         RegistrationConfirmation: {
             password: string;
@@ -1112,6 +1340,372 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    searchProductsAsAdmin: {
+        parameters: {
+            query?: {
+                text?: string | null;
+                status?: "DRAFT" | "PUBLISHED" | "ARCHIVED" | null;
+                category?: string | null;
+                brand?: string | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductAdminListView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    addProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductAdminForm"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductAdminAdded"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readProductAsAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductAdminView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeProduct: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductAdminForm"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteProduct: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    archiveProduct: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    publishProduct: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    addSku: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductAdminSkuForm"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeSku: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                sku: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductAdminSkuForm"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteSku: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                sku: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    describeProduct: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductAdminSpecForm"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {

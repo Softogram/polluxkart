@@ -1,0 +1,39 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { PageFailed } from '@/components/states/PageFailed'
+import { TextLink } from '@/components/ui/TextLink'
+import { AdminFrame } from '../../../../AdminFrame'
+import { DeleteSku } from '../../../ProductActions'
+import { readProduct } from '../../../read'
+import { SkuForm } from '../../../SkuForm'
+
+export const metadata: Metadata = {
+  title: 'Change a version',
+  description: 'Change a version of a product of PolluxKart, for the people who run it.',
+}
+
+export default async function SkuPage({
+  params,
+}: PageProps<'/admin/products/[id]/versions/[sku]'>) {
+  const { id, sku: skuId } = await params
+  let found
+  try {
+    found = await readProduct(id)
+  } catch (error) {
+    return <PageFailed error={error} page={`/admin/products/${id}/versions/${skuId}`} />
+  }
+  const { product, choices } = found
+  const sku = product.skus.find((one) => one.id === skuId)
+  if (!sku) notFound()
+
+  return (
+    <AdminFrame>
+      <h1 className="text-2xl font-bold break-words">{`Change ${sku.code} of ${product.name}`}</h1>
+      <SkuForm product={product} sku={sku} fields={choices} />
+      {!product.wasShown && <DeleteSku product={product} sku={sku} />}
+      <p className="text-sm">
+        <TextLink href={`/admin/products/${id}`}>Back to the product</TextLink>
+      </p>
+    </AdminFrame>
+  )
+}

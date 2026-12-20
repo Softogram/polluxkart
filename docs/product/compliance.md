@@ -46,8 +46,21 @@ The footer of every page shows the seller's legal name, address, GSTIN and conta
 
 ## 3. Legal Metrology (Packaged Commodities) Rules
 
-- MRP, manufacturer or importer name and address, and country of origin are required fields when an admin creates a product.
-- The selling price never exceeds MRP; the database enforces it.
+These rules say what must stand on a box. Since 2018 an online shop must show nearly the same (rule 6(10)), and only the month of manufacture may be left out.
+Read on 2026-12-20 in [a law firm's copy of the rules with all changes up to February 2026](https://www.khaitanco.com/sites/default/files/2026-03/Legal%20Metrology%20%28Packaged%20Commodities%29%20Rules%202011.pdf).
+The lawyer who reviews the legal pages should confirm this table.
+
+| What shoppers must see | Where the shop has it from | State |
+|---|---|---|
+| MRP, with all taxes | Each version of a product. The selling price never exceeds it, and the database enforces that | Built (#107) |
+| Name and address of the manufacturer or importer | A field of the product. Without it, the product cannot be on sale | Built (#107) |
+| Country of origin | A field of the product, chosen from a list. Without it, the product cannot be on sale | Built (#107) |
+| What kind of thing it is | The name of the category, which every product has | Built (#105) |
+| How many pieces are in the box, and their size where it matters | Specifications of the category, such as "Pieces in the box" | To settle with the product page (#113) |
+
+**Imported goods need a filter by country of origin, and shoppers must be able to sort by it** (rule 6(10-A), in force since 2026-07-01).
+That is why the country is a choice from a list: with free text, "China" and "Made in china" would be two countries.
+The lists of products (#109, #112) must offer this filter at launch.
 
 ## 4. CCPA guidelines on dark patterns, 2023
 

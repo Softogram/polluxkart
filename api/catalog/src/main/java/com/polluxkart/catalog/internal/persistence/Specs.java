@@ -1,0 +1,88 @@
+package com.polluxkart.catalog.internal.persistence;
+
+import com.polluxkart.catalog.internal.SpecField;
+import com.polluxkart.catalog.internal.SpecValue;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** What is known about products. */
+@Repository
+public class Specs {
+
+  private final JdbcClient database;
+
+  Specs(JdbcClient database) {
+    this.database = database;
+  }
+
+  /** In the order of the fields, which shoppers see. */
+  public List<SpecValue> of(UUID product) {
+    return database
+        .sql(
+            """
+            SELECT spec.field_id AS field, spec.text, spec.number, spec.yes_no
+              FROM catalog.product_specs spec JOIN catalog.spec_fields field ON field.id = spec.field_id
+             WHERE spec.product_id = :product
+             ORDER BY field.position
+            """)
+        .param("product", product)
+        .query(SpecValue.class)
+        .list();
+  }
+
+  /** In place of all that were known before. */
+  public void replace(UUID product, List<SpecValue> values) {
+    database
+        .sql("DELETE FROM catalog.product_specs WHERE product_id = :product")
+        .param("product", product)
+        .update();
+    for (SpecValue value : values) {
+      database
+          .sql(
+              """
+              INSERT INTO catalog.product_specs (product_id, field_id, text, number, yes_no)
+              VALUES (:product, :field, :text, :number, :yesNo)
+              """)
+          .param("product", product)
+          .param("field", value.field())
+          .param("text", value.text())
+          .param("number", value.number())
+          .param("yesNo", value.yesNo())
+          .update();
+    }
+  }
+
+  /** Whether any product or any of its versions says something about this. */
+  public boolean areKnownFor(UUID field) {
+    return database
+        .sql(
+            """
+            SELECT EXISTS (SELECT FROM catalog.product_specs WHERE field_id = :field)
+                OR EXISTS (SELECT FROM catalog.sku_options WHERE field_id = :field)
+            """)
+        .param("field", field)
+        .query(Boolean.class)
+        .single();
+  }
+
+  /** The answers from its list that products or their versions have. */
+  public Set<String> choicesInUse(SpecField field) {
+    if (field.kind() != SpecField.Kind.CHOICE) {
+      return Set.of();
+    }
+    return Set.copyOf(
+        database
+            .sql(
+                """
+                SELECT text FROM catalog.product_specs WHERE field_id = :field
+                UNION
+                SELECT value FROM catalog.sku_options WHERE field_id = :field
+                """)
+            .param("field", field.id())
+            .query(String.class)
+            .list());
+  }
+}

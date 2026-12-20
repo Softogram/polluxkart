@@ -19,12 +19,12 @@ class BrandController {
 
   @GetMapping("/api/v1/brands")
   ListView readBrands() {
-    return new ListView(brands.all().stream().map(View::of).toList());
+    return new ListView(brands.shown().stream().map(View::of).toList());
   }
 
   @GetMapping("/api/v1/brands/{slug}")
   View readBrand(@PathVariable String slug) {
-    return View.of(brands.read(slug));
+    return View.of(brands.readShown(slug));
   }
 
   record ListView(List<View> items) {}

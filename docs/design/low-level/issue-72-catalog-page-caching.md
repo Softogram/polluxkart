@@ -87,7 +87,7 @@ The part of an address has small letters, digits and single hyphens.
 ## What later tickets must do
 
 - **E05-01 (#77):** Caddy refuses `/internal/*` from the internet. The secret is the second lock.
-- **E09-01 to E09-03:** report each change after it was saved, through a durable event (#68), so that a report is repeated until the website answers 204. The API needs the same secret as a setting.
+- **E09-01 to E09-03:** report each change after it was saved, through a durable event (#68), so that a report is repeated until the website answers 204. The API needs the same secret as a setting. **Done in #107:** `WebsiteNews` finds the tags, and `TellWebsite` sends them.
 - **E09-07 to E09-10:** the real pages. The front page shows a test sentence until then.
 
 ## Questions on the ticket, and how they were settled

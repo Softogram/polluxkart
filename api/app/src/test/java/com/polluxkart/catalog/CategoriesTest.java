@@ -50,8 +50,7 @@ class CategoriesTest {
 
   @BeforeEach
   void anEmptyShop() {
-    database.update("DELETE FROM catalog.categories WHERE parent_id IS NOT NULL");
-    database.update("DELETE FROM catalog.categories");
+    Shelf.empty(database);
     admin = people.admin(port);
     browser = admin.browser();
   }
@@ -379,9 +378,14 @@ class CategoriesTest {
   @Test
   void everybodySeesTheCategoriesInOrder() {
     String phones = add(Map.of("name", "phones"));
-    add(Map.of("name", "Tablets"));
-    add(Map.of("name", "Covers", "parent", phones));
-    add(Map.of("name", "Chargers", "parent", phones));
+    String tablets = add(Map.of("name", "Tablets"));
+    String covers = add(Map.of("name", "Covers", "parent", phones));
+    String chargers = add(Map.of("name", "Chargers", "parent", phones));
+    var shelf = new Shelf(browser);
+    String acme = shelf.brand("Acme");
+    for (String category : List.of(tablets, covers, chargers)) {
+      shelf.publishedProduct("Product " + category.substring(24), category, acme);
+    }
 
     Answer answer = new Browser(port).get("/api/v1/categories");
 

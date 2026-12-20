@@ -45,6 +45,8 @@ You still open http://localhost:8000, and sign-in cookies behave as they do on a
 
 `host.docker.internal` is the name that containers have for your computer.
 
+The API tells the website when a product has changed. When only the API runs on your computer, it does not reach the website in the container. Shopper pages then show a change after five minutes at the latest. To see it at once, run the website yourself too.
+
 ## When it does not start
 
 The last line that Docker prints names the part, and `make up` prints the command that reads its log.

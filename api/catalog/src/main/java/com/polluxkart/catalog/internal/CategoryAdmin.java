@@ -3,7 +3,9 @@ package com.polluxkart.catalog.internal;
 import com.polluxkart.audit.api.AuditedAction;
 import com.polluxkart.audit.api.AuditedField;
 import com.polluxkart.catalog.internal.persistence.Categories;
+import com.polluxkart.catalog.internal.persistence.Products;
 import com.polluxkart.catalog.internal.persistence.SpecFields;
+import com.polluxkart.catalog.internal.persistence.Specs;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
 import java.util.HashSet;
@@ -38,16 +40,33 @@ public class CategoryAdmin {
 
   private final Categories categories;
   private final SpecFields fields;
+  private final Products products;
+  private final Specs specs;
   private final AdminLog log;
+  private final WebsiteNews news;
 
-  CategoryAdmin(Categories categories, SpecFields fields, AdminLog log) {
+  CategoryAdmin(
+      Categories categories,
+      SpecFields fields,
+      Products products,
+      Specs specs,
+      AdminLog log,
+      WebsiteNews news) {
     this.categories = categories;
     this.fields = fields;
+    this.products = products;
+    this.specs = specs;
     this.log = log;
+    this.news = news;
   }
 
   public List<Category> all() {
     return categories.all();
+  }
+
+  /** What shoppers see: only categories with something on sale. */
+  public List<Category> shown() {
+    return categories.shown();
   }
 
   public Category read(UUID id) {
@@ -85,6 +104,7 @@ public class CategoryAdmin {
     if (!changes.isEmpty()) {
       categories.change(id, content);
       log.write(admin, AuditedAction.CATEGORY_CHANGED, id, changes);
+      news.aboutCategory(id, before.content().parent());
     }
   }
 
@@ -94,6 +114,10 @@ public class CategoryAdmin {
     if (categories.holdsOthers(id)) {
       throw new ServiceException(
           CatalogErrorCode.CATEGORY_IN_USE, "category " + id + " holds others");
+    }
+    if (products.countIn(id) > 0) {
+      throw new ServiceException(
+          CatalogErrorCode.CATEGORY_IN_USE, "category " + id + " has products");
     }
     categories.delete(id);
     log.write(admin, AuditedAction.CATEGORY_DELETED, id, CATEGORY.between(before.content(), null));
@@ -131,10 +155,12 @@ public class CategoryAdmin {
           CatalogErrorCode.SPEC_FIELD_CONTRADICTION, "the kind of a specification stays");
     }
     mustFit(kind, content);
+    mustKeepWhatProductsHave(before, content);
     var changes = FIELD.between(before.content(), content);
     if (!changes.isEmpty()) {
       fields.change(id, content);
       log.write(admin, AuditedAction.SPEC_FIELD_CHANGED, id, changes);
+      news.aboutCategory(category, null);
     }
   }
 
@@ -144,14 +170,32 @@ public class CategoryAdmin {
     hold(category);
     field(category, id);
     fields.moveUp(category, id);
+    news.aboutCategory(category, null);
   }
 
   @Transactional
   public void deleteField(UserId admin, UUID category, UUID id) {
     hold(category);
     SpecField before = field(category, id);
+    if (specs.areKnownFor(id)) {
+      throw inUse(id);
+    }
     fields.delete(id);
     log.write(admin, AuditedAction.SPEC_FIELD_DELETED, id, FIELD.between(before.content(), null));
+  }
+
+  /** An answer that a product gives stays possible, and so does the place where it stands. */
+  private void mustKeepWhatProductsHave(SpecField before, SpecField.Content after) {
+    boolean movesValues =
+        before.content().variant() != after.variant() && specs.areKnownFor(before.id());
+    if (movesValues || !after.choices().containsAll(specs.choicesInUse(before))) {
+      throw inUse(before.id());
+    }
+  }
+
+  private static ServiceException inUse(UUID field) {
+    return new ServiceException(
+        CatalogErrorCode.SPEC_FIELD_IN_USE, "a product has a value for " + field);
   }
 
   /** Whoever changes a category or its fields does it one after the other. */

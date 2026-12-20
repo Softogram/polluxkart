@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), and the first admin pages, for categories (#105) and brands (#106). Everything else under `web/` is planned.
+Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), and the first admin pages, for categories (#105), brands (#106) and products (#107). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -64,7 +64,8 @@ web/src/
 ├── lib/
 │   ├── api/            schema.d.ts (generated), browser.ts, server.ts, catalog.ts,
 │   │                   errors.ts, keys.ts
-│   └── format.ts       formatPaise and paiseToDecimalString, the only money-to-text code
+│   ├── country.ts      countryName, which turns IN into India, only on the server
+│   └── format.ts       formatPaise, paiseOf for forms, and paiseToDecimalString, the only money-to-text code
 ├── styles/globals.css
 └── test/               the stand-in for the API, and made-up data for tests
 ```
@@ -111,7 +112,7 @@ The legacy site showed a default 4.5, which Indian consumer rules treat as a fak
 **The UI never computes money.**
 Line totals, discounts, delivery, GST and the grand total come from `POST /api/v1/checkout/quote` and are displayed as returned.
 The frontend does no arithmetic on any `*Paise` field.
-The only code that touches a paise value is `web/src/lib/format.ts`, which turns it into text for display (`formatPaise`) or for JSON-LD (`paiseToDecimalString`).
+The only code that touches a paise value is `web/src/lib/format.ts`, which turns it into text for display (`formatPaise`) or for JSON-LD (`paiseToDecimalString`), and reads the amount that an admin typed (`paiseOf`).
 The discount percentage next to an MRP also comes from the API, and the rules are in polluxkart-commerce.
 
 ## A screen's request count must not grow with the catalog

@@ -39,6 +39,8 @@ export function errorsOf(page: Page): string[] {
 /** What makes the page hard to use as it stands now. */
 export async function problemsOf(page: Page): Promise<string[]> {
   await page.waitForLoadState()
+  // The mouse stays where it clicked last, and a button that comes to lie there gets its hover colour.
+  await page.mouse.move(0, 0)
   await page.evaluate(untilNothingMoves)
   return [...(await barriersOn(page)), ...(await page.evaluate(awkwardForAThumb))]
 }

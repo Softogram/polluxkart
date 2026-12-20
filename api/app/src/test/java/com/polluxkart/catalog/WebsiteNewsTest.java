@@ -1,0 +1,213 @@
+package com.polluxkart.catalog;
+
+import static com.polluxkart.catalog.Shelf.BRANDS;
+import static com.polluxkart.catalog.Shelf.CATEGORIES;
+import static com.polluxkart.catalog.Shelf.done;
+import static com.polluxkart.catalog.Shelf.form;
+import static com.polluxkart.catalog.Shelf.sku;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import com.polluxkart.Browser;
+import com.polluxkart.IntegrationTest;
+import com.polluxkart.People;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** What the website hears about changes, so that nobody sees an old price. */
+@IntegrationTest
+class WebsiteNewsTest {
+
+  /** One call that the website got. */
+  private record Call(String request, String secret, String body) {}
+
+  private static final BlockingQueue<Call> CALLS = new LinkedBlockingQueue<>();
+  private static final HttpServer WEBSITE = startWebsite();
+  private static volatile int answer;
+
+  @LocalServerPort private int port;
+  @Autowired private People people;
+  @Autowired private JdbcTemplate database;
+
+  private Browser browser;
+  private Shelf shelf;
+  private String phones;
+  private String samsung;
+
+  private static HttpServer startWebsite() {
+    try {
+      var server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+      server.createContext(
+          "/",
+          exchange -> {
+            CALLS.add(
+                new Call(
+                    exchange.getRequestMethod() + " " + exchange.getRequestURI(),
+                    exchange.getRequestHeaders().getFirst("Authorization"),
+                    new String(exchange.getRequestBody().readAllBytes())));
+            exchange.sendResponseHeaders(answer, -1);
+            exchange.close();
+          });
+      server.start();
+      return server;
+    } catch (IOException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  @DynamicPropertySource
+  static void useTheStandIn(DynamicPropertyRegistry settings) {
+    settings.add("polluxkart.website.address", () -> "http://127.0.0.1:" + WEBSITE.getAddress().getPort());
+  }
+
+  @AfterAll
+  static void stopTheWebsite() {
+    WEBSITE.stop(0);
+  }
+
+  @BeforeEach
+  void anEmptyShop() {
+    Shelf.empty(database);
+    database.update("DELETE FROM platform.event_publication WHERE listener_id = 'catalog.tell_website'");
+    CALLS.clear();
+    answer = 204;
+    browser = people.admin(port).browser();
+    shelf = new Shelf(browser);
+    phones = shelf.category("Phones");
+    samsung = shelf.brand("Samsung");
+  }
+
+  @Test
+  void itHearsWhatShoppersSeeAndNothingElse() throws Exception {
+    String id = shelf.product(form("Galaxy A56", phones, samsung));
+    done(browser.post(shelf.change(id, "/skus"), sku("A56", 200_00, Map.of())));
+    done(browser.put(shelf.change(id, "/specifications"), Map.of("items", List.of())));
+
+    done(browser.post(shelf.change(id, "/publish"), Map.of()));
+
+    Call first = CALLS.poll(10, TimeUnit.SECONDS);
+    assertThat(first.request()).isEqualTo("POST /internal/revalidate");
+    assertThat(first.secret()).isEqualTo("Bearer made-up-secret-of-the-website-32");
+    assertThat(tagsIn(first))
+        .containsExactlyInAnyOrder(
+            "home", "search", "product:samsung-galaxy-a56", "category:phones", "brand:samsung");
+
+    String sku = shelf.read(id).required("skus").get(0).required("id").asString();
+    done(browser.put(shelf.change(id, "/skus/" + sku), sku("A56", 100_00, Map.of())));
+    assertThat(nextTags()).contains("product:samsung-galaxy-a56");
+    done(browser.post(shelf.change(id, "/archive"), Map.of()));
+    assertThat(nextTags()).contains("product:samsung-galaxy-a56");
+
+    done(browser.put(shelf.change(id, ""), form("Galaxy A56 5G", phones, samsung)));
+    done(browser.post(shelf.change(id, "/publish"), Map.of()));
+    assertThat(nextTags()).contains("product:samsung-galaxy-a56");
+    assertThat(CALLS).as("nobody saw the change before").isEmpty();
+  }
+
+  @Test
+  void itHearsOfBothPlacesWhenAProductMoves() throws Exception {
+    String audio = shelf.category("Audio");
+    String earbuds = shelf.categoryInside(audio, "Earbuds");
+    String boat = shelf.brand("boAt");
+    String id = shelf.publishedProduct("Airdopes 141", phones, samsung);
+    nextTags();
+
+    done(browser.put(shelf.change(id, ""), form("Airdopes 141", earbuds, boat)));
+
+    assertThat(nextTags())
+        .contains("category:phones", "category:earbuds", "category:audio")
+        .contains("brand:samsung", "brand:boat");
+  }
+
+  @Test
+  void itHearsOfAnotherNameForACategoryOrABrand() throws Exception {
+    done(browser.put(BRANDS + "/" + samsung + "?version=0", Map.of("name", "Samsung India")));
+    assertThat(nextTags()).containsExactlyInAnyOrder("home", "search", "brand:samsung");
+
+    done(browser.put(CATEGORIES + "/" + phones + "?version=0", Map.of("name", "Mobile phones")));
+    assertThat(nextTags()).containsExactlyInAnyOrder("home", "search", "category:phones");
+  }
+
+  /** Shoppers see them on the page of each product, in this order. */
+  @Test
+  void itHearsOfSpecificationsThatChangeTheirLabelOrTheirPlace() throws Exception {
+    shelf.field(phones, "TEXT", "Chip", Map.of());
+    String size = shelf.field(phones, "TEXT", "Size", Map.of());
+    String address = CATEGORIES + "/" + phones + "/fields/" + size;
+    assertThat(CALLS).as("no product has a value yet").isEmpty();
+
+    done(browser.post(address + "/move-up", Map.of()));
+    assertThat(nextTags()).contains("category:phones");
+
+    var form = new HashMap<String, Object>();
+    form.putAll(Map.of("kind", "TEXT", "label", "Weight", "group", "General", "choices", List.of()));
+    form.putAll(Map.of("filterable", false, "comparable", false, "variant", false));
+    done(browser.put(address + "?version=0", form));
+    assertThat(nextTags()).contains("category:phones");
+  }
+
+  @Test
+  void itHearsNothingOfASaveWithoutAChange() {
+    String id = shelf.publishedProduct("Galaxy A56", phones, samsung);
+    assertThat(states()).hasSize(1);
+
+    done(browser.put(shelf.change(id, ""), form("Galaxy A56", phones, samsung)));
+    assertThat(states()).hasSize(1);
+
+    done(browser.post(shelf.change(id, "/archive"), Map.of()));
+    assertThat(states()).hasSize(2);
+  }
+
+  @Test
+  void whileItIsGoneTheChangeIsSavedAndTheNewsWaits() throws Exception {
+    answer = 503;
+
+    String id = shelf.publishedProduct("Galaxy A56", phones, samsung);
+
+    nextTags();
+    assertThat(shelf.read(id).required("status").asString()).isEqualTo("PUBLISHED");
+    await()
+        .atMost(10, TimeUnit.SECONDS)
+        .untilAsserted(() -> assertThat(states()).containsExactly("FAILED"));
+  }
+
+  /** One for each report. It is stored together with the change, so it is there when the change is. */
+  private List<String> states() {
+    return database.queryForList(
+        "SELECT status FROM platform.event_publication WHERE listener_id = 'catalog.tell_website'",
+        String.class);
+  }
+
+  private static List<String> nextTags() throws InterruptedException {
+    Call call = CALLS.poll(10, TimeUnit.SECONDS);
+    assertThat(call).as("the website heard nothing").isNotNull();
+    return tagsIn(call);
+  }
+
+  private static List<String> tagsIn(Call call) {
+    return new JsonMapper()
+        .readTree(call.body())
+        .required("tags")
+        .valueStream()
+        .map(JsonNode::asString)
+        .toList();
+  }
+}

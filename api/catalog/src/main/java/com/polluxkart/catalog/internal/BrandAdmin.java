@@ -4,6 +4,7 @@ import com.polluxkart.audit.api.AuditEntry.Change;
 import com.polluxkart.audit.api.AuditedAction;
 import com.polluxkart.audit.api.AuditedField;
 import com.polluxkart.catalog.internal.persistence.Brands;
+import com.polluxkart.catalog.internal.persistence.Products;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
 import java.util.List;
@@ -17,19 +18,28 @@ import org.springframework.transaction.annotation.Transactional;
 public class BrandAdmin {
 
   private final Brands brands;
+  private final Products products;
   private final AdminLog log;
+  private final WebsiteNews news;
 
-  BrandAdmin(Brands brands, AdminLog log) {
+  BrandAdmin(Brands brands, Products products, AdminLog log, WebsiteNews news) {
     this.brands = brands;
+    this.products = products;
     this.log = log;
+    this.news = news;
   }
 
   public List<Brand> all() {
     return brands.all();
   }
 
-  public Brand read(String slug) {
-    return brands.find(slug).orElseThrow(() -> noBrand(slug));
+  /** What shoppers see: only brands with something on sale. */
+  public List<Brand> shown() {
+    return brands.shown();
+  }
+
+  public Brand readShown(String slug) {
+    return brands.findShown(slug).orElseThrow(() -> noBrand(slug));
   }
 
   @Transactional
@@ -48,12 +58,16 @@ public class BrandAdmin {
         throw nameTaken();
       }
       log.write(admin, AuditedAction.BRAND_RENAMED, id, nameChange(before.name(), name));
+      news.aboutBrand(before);
     }
   }
 
   @Transactional
   public void delete(UserId admin, UUID id) {
     Brand before = hold(id);
+    if (products.countOf(id) > 0) {
+      throw new ServiceException(CatalogErrorCode.BRAND_IN_USE, "brand " + id + " has products");
+    }
     brands.delete(id);
     log.write(admin, AuditedAction.BRAND_DELETED, id, nameChange(before.name(), null));
   }

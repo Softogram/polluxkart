@@ -13,8 +13,10 @@ const SENTENCES: Record<ErrorCode, string> = {
   brand_exists:
     'There is a brand with this name or web address already. Please choose another name, or go back and change that one.',
   brand_not_found: 'This brand does not exist any more.',
+  brand_in_use:
+    'A product has this brand, so it cannot be deleted. Give its products another brand first.',
   category_exists: 'There is such a category already. Please choose another name.',
-  category_in_use: 'Other categories stand inside this one. Move or delete them first.',
+  category_in_use: 'Products or other categories stand in this one. Move or delete them first.',
   category_not_found: 'This category does not exist any more.',
   category_too_deep: 'A category that stands inside another one cannot hold categories itself.',
   concurrent_update:
@@ -40,13 +42,32 @@ const SENTENCES: Record<ErrorCode, string> = {
   not_found: 'We could not find what you were looking for.',
   password_too_common: 'This password is easy to guess. Please choose another one.',
   payload_too_large: 'This is too large to send. Please shorten it, or choose a smaller file.',
+  price_above_mrp: 'Nobody may sell above the MRP. Please check both amounts.',
+  product_category_fixed:
+    'Its specifications belong to the category that it is in. Please remove them first, and then choose another category.',
+  product_exists:
+    'There is a product with this name or web address already. Please choose another name, or go back and change that one.',
+  product_incomplete: 'Something that shoppers must see would be missing. Please fill it in first.',
+  product_not_found: 'This product does not exist any more.',
+  product_not_published: 'Shoppers have never seen this product, so you can delete it.',
+  product_was_shown:
+    'Shoppers have seen this product, and an order may name it, so it stays. You can take it off sale.',
   rate_limited: 'That was a lot in a short time. Please wait a minute and try again.',
   service_unavailable: NOT_AVAILABLE,
   session_not_found: 'This device is signed out already.',
+  sku_code_exists: 'Another version has this code already. Please choose another one.',
+  sku_exists: 'There is a version with the same choices already. Please change that one.',
+  sku_not_found: 'This version does not exist any more.',
+  sku_options_wrong:
+    'The specifications of the category have changed. Please load the page again and choose once more.',
   spec_field_contradiction:
     'These answers do not fit together. In a list, each line must be different.',
   spec_field_exists: 'This category has a specification with this name already.',
+  spec_field_in_use:
+    'A product has a value for this specification, so it stays. Remove the value there first.',
   spec_field_not_found: 'This specification does not exist any more.',
+  spec_value_wrong:
+    'The specifications of the category have changed. Please load the page again and fill them in once more.',
   too_many_addresses:
     'You have as many addresses as we can keep. Please delete one that you no longer need.',
   totp_required: 'Please enter the code from your authenticator app first.',
@@ -69,6 +90,10 @@ const FIELD_OF: Partial<Record<ErrorCode, string>> = {
   name_without_letters: 'name',
   password_too_common: 'password',
   spec_field_exists: 'label',
+  price_above_mrp: 'pricePaise',
+  product_category_fixed: 'category',
+  product_exists: 'name',
+  sku_code_exists: 'code',
   wrong_code: 'code',
   wrong_current_password: 'currentPassword',
   wrong_password: 'password',
