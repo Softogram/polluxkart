@@ -27,6 +27,7 @@ public final class Browser {
   private final int port;
   private final String connection;
   private String session = "";
+  private String userAgent = "a test";
   private List<String> cookiesOfLastAnswer = List.of();
 
   public Browser(int port) {
@@ -41,6 +42,10 @@ public final class Browser {
 
   public Answer get(String path) {
     return send(request(path).GET());
+  }
+
+  public Answer delete(String path) {
+    return send(request(path).header("X-XSRF-TOKEN", "same-in-both").DELETE());
   }
 
   public Answer post(String path, Map<String, ?> body) {
@@ -61,6 +66,12 @@ public final class Browser {
     return this;
   }
 
+  /** What it says about itself with every request. */
+  public Browser calling(String itself) {
+    this.userAgent = itself;
+    return this;
+  }
+
   public List<String> cookiesOfLastAnswer() {
     return cookiesOfLastAnswer;
   }
@@ -69,6 +80,7 @@ public final class Browser {
     var request =
         HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
             .timeout(Duration.ofSeconds(20))
+            .header("User-Agent", userAgent)
             .header("Cookie", "__Host-XSRF-TOKEN=same-in-both; " + SESSION + session);
     return connection == null ? request : request.header("X-Forwarded-For", connection);
   }

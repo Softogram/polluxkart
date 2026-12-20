@@ -14,7 +14,8 @@ export function RetryButton({ onRetry }: { onRetry?: () => unknown }) {
       pending={pending}
       onClick={() =>
         startTransition(async () => {
-          await (onRetry ?? router.refresh)()
+          if (onRetry) await onRetry()
+          else router.refresh()
         })
       }
     >

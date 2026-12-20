@@ -15,6 +15,21 @@ const env = {
   SITE_PUBLIC_URL: 'https://polluxkart.com',
 }
 
+const ANSWERS: Record<string, object> = {
+  '/api/v1/me': { email: 'priya@example.com', role: 'CUSTOMER' },
+  '/api/v1/me/sessions': {
+    items: [
+      {
+        id: '1',
+        browser: null,
+        signedInAt: '2026-12-20T09:35:00Z',
+        lastUsedAt: '2026-12-20T09:35:00Z',
+        current: true,
+      },
+    ],
+  },
+}
+
 let api: Server
 let received: IncomingHttpHeaders[] = []
 let website: ChildProcess
@@ -34,8 +49,7 @@ beforeAll(async () => {
       response.end(JSON.stringify(problem))
       return
     }
-    const account = { email: 'priya@example.com', role: 'CUSTOMER' }
-    const answer = request.url === '/api/v1/me' ? account : { status: 'UP' }
+    const answer = ANSWERS[request.url!] ?? { status: 'UP' }
     response.setHeader('Content-Type', 'application/json').end(JSON.stringify(answer))
   })
   await once(api.listen(0, '127.0.0.1'), 'listening')
@@ -56,6 +70,7 @@ describe('the addresses of the website', () => {
     ['/register', 'Create your account'],
     ['/verify-email', 'Confirm your email address'],
     ['/account', 'My account'],
+    ['/account/security', 'Security'],
     ['/about', 'About PolluxKart'],
     ['/admin', 'Admin'],
   ])('%s answers with a page built on the server', async (path, heading) => {
@@ -123,7 +138,16 @@ describe('what search engines and link previews see', () => {
 
   it('gives each page its own title and text', async () => {
     const pages = await Promise.all(
-      ['/', '/about', '/login', '/register', '/verify-email', '/account', '/admin'].map(seenAt),
+      [
+        '/',
+        '/about',
+        '/login',
+        '/register',
+        '/verify-email',
+        '/account',
+        '/account/security',
+        '/admin',
+      ].map(seenAt),
     )
 
     expect(pages.map(({ title }) => title)).toEqual([
@@ -133,6 +157,7 @@ describe('what search engines and link previews see', () => {
       'Create your account | PolluxKart',
       'Confirm your email address | PolluxKart',
       'My account | PolluxKart',
+      'Security | PolluxKart',
       'Admin | PolluxKart',
     ])
     expect(new Set(pages.map(({ description }) => description)).size).toBe(pages.length)
@@ -351,13 +376,23 @@ describe('a page that asks the API', () => {
     ])
   })
 
-  it('sends a visitor who is signed out to the sign-in page, and back', async () => {
-    const headers = { Cookie: 'session=old' }
+  it.each(['/account', '/account/security'])(
+    'sends a visitor who is signed out from %s to the sign-in page, and back',
+    async (page) => {
+      const headers = { Cookie: 'session=old' }
 
-    const answer = await fetch(`${shop}/account`, { headers, redirect: 'manual' })
+      const answer = await fetch(shop + page, { headers, redirect: 'manual' })
 
-    expect(answer.status).toBe(307)
-    expect(answer.headers.get('location')).toBe('/login?next=%2Faccount')
+      expect(answer.status).toBe(307)
+      expect(answer.headers.get('location')).toBe(`/login?next=${encodeURIComponent(page)}`)
+    },
+  )
+
+  it('writes a time as people in India read it, and has a word for a browser without a name', async () => {
+    const html = await (await fetch(`${shop}/account/security`)).text()
+
+    expect(html).toContain('Unknown browser')
+    expect(html).toContain('20 December 2026 at 3:05 pm')
   })
 
   it('says so when the API is gone, and shows nothing made up', async () => {

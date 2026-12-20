@@ -4,72 +4,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.polluxkart.Browser;
 import com.polluxkart.Browser.Answer;
-import com.polluxkart.IntegrationTest;
 import com.polluxkart.Logs;
-import com.polluxkart.MovableClock;
-import com.polluxkart.shared.Secret;
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 /** Who is signed in, for how long, and what a stranger can find out. */
-@IntegrationTest
-@Import({SignInTest.Time.class, CountedPasswords.class})
-@ExtendWith(OutputCaptureExtension.class)
-class SignInTest {
+class SignInTest extends IdentityIntegrationTest {
 
-  private static final String PRIYA = "priya.sharma@example.com";
-  private static final String PASSWORD = "monsoon over Pune";
-  private static final String HASH = new Passwords().hash(new Secret(PASSWORD));
-
-  private static final MovableClock CLOCK = new MovableClock();
-
-  @LocalServerPort private int port;
-  @Autowired private JdbcTemplate database;
   @Autowired private SessionCleanup cleanup;
 
-  private final List<Browser> browsers = new ArrayList<>();
   private UUID priya;
 
   @BeforeEach
   void priyaHasAnAccount() {
-    database.update("DELETE FROM identity.users");
     priya = addAccount(PRIYA);
-    // What an earlier test used up of a limit is forgotten by then.
-    CLOCK.advance(Duration.ofHours(1));
-  }
-
-  @AfterEach
-  void nothingSecretIsInTheLogs(CapturedOutput output) {
-    Logs.assertNeverMention(output, PRIYA, PASSWORD);
-    for (Browser browser : browsers) {
-      // Shorter ones are the made-up cookies of a test.
-      if (browser.session().length() == 43) {
-        Logs.assertNeverMention(output, browser.session());
-      }
-    }
   }
 
   @Test
@@ -94,7 +55,7 @@ class SignInTest {
   /** Spring Security would delete the cookie for forms, and the next form would be refused. */
   @Test
   void anAnswerToWhoIsSignedInLeavesTheOtherCookiesAlone() {
-    Browser browser = signedIn();
+    Browser browser = signedIn(PRIYA);
 
     assertThat(browser.get("/api/v1/me").status()).isEqualTo(200);
 
@@ -103,7 +64,7 @@ class SignInTest {
 
   @Test
   void theDatabaseDoesNotHoldWhatTheBrowserHolds() {
-    Browser browser = signedIn();
+    Browser browser = signedIn(PRIYA);
 
     Map<String, Object> row = database.queryForMap("SELECT * FROM identity.user_sessions");
     assertThat((byte[]) row.get("token_hash")).hasSize(32);
@@ -116,14 +77,14 @@ class SignInTest {
   void aWrongPasswordAndAnUnknownAddressLookTheSame() {
     var answers = new ArrayList<List<Object>>();
     for (String email : List.of(PRIYA, "nobody@example.com")) {
-      CountedPasswords.SLOW_WORK.set(0);
+      SLOW_WORK.set(0);
       Answer answer = signIn(browser(), email, "monsoon over Mumbai");
       answers.add(
           List.<Object>of(
               answer.status(),
               answer.code(),
               answer.body().replaceAll("\"requestId\":\"[^\"]+\"", ""),
-              CountedPasswords.SLOW_WORK.get()));
+              SLOW_WORK.get()));
     }
 
     assertThat(answers.get(0)).isEqualTo(answers.get(1));
@@ -138,7 +99,7 @@ class SignInTest {
 
   @Test
   void aSessionThatIsNotUsedEndsAfter30Days() {
-    Browser browser = signedIn();
+    Browser browser = signedIn(PRIYA);
 
     CLOCK.advance(Duration.ofDays(30).minusSeconds(1));
     assertThat(browser.get("/api/v1/me").status()).isEqualTo(200);
@@ -148,7 +109,7 @@ class SignInTest {
 
   @Test
   void aSessionThatIsUsedEndsAfter180Days() {
-    Browser browser = signedIn();
+    Browser browser = signedIn(PRIYA);
 
     for (int day = 20; day < 180; day += 20) {
       CLOCK.advance(Duration.ofDays(20));
@@ -161,7 +122,7 @@ class SignInTest {
   /** A page asks several times at once, and each of them would otherwise write to the database. */
   @Test
   void theLastUseIsWrittenDownOnceAMinute() {
-    Browser browser = signedIn();
+    Browser browser = signedIn(PRIYA);
     Instant start = CLOCK.instant();
 
     CLOCK.advance(Duration.ofSeconds(59));
@@ -176,7 +137,7 @@ class SignInTest {
   /** The first version believed for a whole day what it had once written into the browser. */
   @Test
   void aChangeOfTheAccountCountsFromTheNextRequestOn() {
-    Browser browser = signedIn();
+    Browser browser = signedIn(PRIYA);
 
     database.update("UPDATE identity.users SET role = 'ADMIN'");
     assertThat(browser.get("/api/v1/me").body()).contains("\"role\":\"ADMIN\"");
@@ -188,8 +149,8 @@ class SignInTest {
 
   @Test
   void signingOutEndsThisSessionAndNoOther(CapturedOutput output) {
-    Browser phone = signedIn();
-    Browser laptop = signedIn();
+    Browser phone = signedIn(PRIYA);
+    Browser laptop = signedIn(PRIYA);
     String old = phone.session();
 
     assertThat(phone.post("/api/v1/auth/logout", Map.of()).status()).isEqualTo(204);
@@ -235,7 +196,7 @@ class SignInTest {
   @Test
   void aShopperIsNotLetIntoTheAdminArea(CapturedOutput output) {
     assertThat(browser().get("/api/v1/admin/anything").code()).isEqualTo("unauthenticated");
-    assertThat(signedIn().get("/api/v1/admin/anything").code()).isEqualTo("forbidden");
+    assertThat(signedIn(PRIYA).get("/api/v1/admin/anything").code()).isEqualTo("forbidden");
 
     assertThat(Logs.withEvent(output, "request_refused"))
         .filteredOn(line -> line.path("code").asString().equals("forbidden"))
@@ -264,14 +225,14 @@ class SignInTest {
   /** One password tried on many addresses. */
   @Test
   void oneConnectionCanTryAHundredTimes() {
-    var connection = new Browser(port, "203.0.113.9");
+    var connection = browserFrom("203.0.113.9");
     for (int i = 0; i < 100; i++) {
       assertThat(signIn(connection, "shopper" + i + "@example.com", "password").status())
           .isEqualTo(401);
     }
 
     assertThat(signIn(connection, PRIYA, PASSWORD).code()).isEqualTo("rate_limited");
-    assertThat(signIn(new Browser(port, "203.0.113.10"), PRIYA, PASSWORD).status()).isEqualTo(204);
+    assertThat(signIn(browserFrom("203.0.113.10"), PRIYA, PASSWORD).status()).isEqualTo(204);
   }
 
   @ParameterizedTest
@@ -307,9 +268,9 @@ class SignInTest {
 
   @Test
   void sessionsThatAreOverAreDeleted() {
-    signedIn();
+    signedIn(PRIYA);
     CLOCK.advance(Duration.ofDays(29));
-    Browser used = signedIn();
+    Browser used = signedIn(PRIYA);
     CLOCK.advance(Duration.ofDays(1));
 
     assertThat(cleanup.run()).isEqualTo(1);
@@ -320,7 +281,7 @@ class SignInTest {
 
   @Test
   void aSessionThatWasUsedUntilTheEndIsDeletedToo() {
-    Browser browser = signedIn();
+    Browser browser = signedIn(PRIYA);
     for (int day = 20; day < 180; day += 20) {
       CLOCK.advance(Duration.ofDays(20));
       browser.get("/api/v1/me");
@@ -332,30 +293,6 @@ class SignInTest {
     assertThat(cleanup.run()).isEqualTo(1);
   }
 
-  private UUID addAccount(String email) {
-    return database.queryForObject(
-        "INSERT INTO identity.users (email, password_hash, created_at) VALUES (?, ?, now()) RETURNING id",
-        UUID.class,
-        email,
-        HASH);
-  }
-
-  private Browser browser() {
-    var browser = new Browser(port);
-    browsers.add(browser);
-    return browser;
-  }
-
-  private Browser signedIn() {
-    Browser browser = browser();
-    assertThat(signIn(browser, PRIYA, PASSWORD).status()).isEqualTo(204);
-    return browser;
-  }
-
-  private static Answer signIn(Browser browser, String email, String password) {
-    return browser.post("/api/v1/auth/login", Map.of("email", email, "password", password));
-  }
-
   private int sessions() {
     return database.queryForObject("SELECT count(*) FROM identity.user_sessions", Integer.class);
   }
@@ -364,15 +301,5 @@ class SignInTest {
     return database
         .queryForObject("SELECT last_used_at FROM identity.user_sessions", java.sql.Timestamp.class)
         .toInstant();
-  }
-
-  @TestConfiguration(proxyBeanMethods = false)
-  static class Time {
-
-    @Bean
-    @Primary
-    Clock testClock() {
-      return CLOCK;
-    }
   }
 }

@@ -65,6 +65,30 @@ test.describe('a shopper with an account', () => {
     await expect(page).toHaveURL('/account')
     await expect(page.getByText(address)).toBeVisible()
   })
+
+  test('signs out a phone that they lost', async ({ page, browser, look }) => {
+    const address = await becomeShopper(page)
+    const phone = await browser.newPage()
+    await phone.goto('/login?next=/account')
+    await phone.getByLabel('Email address').fill(address)
+    await phone.getByLabel('Password', { exact: true }).fill(PASSWORD)
+    await phone.keyboard.press('Enter')
+    await expect(phone.getByText(address)).toBeVisible()
+
+    await page.goto('/account')
+    await page.getByRole('link', { name: 'See where you are signed in' }).click()
+    await expect(page.getByRole('listitem')).toHaveCount(2)
+    await expect(page.getByRole('listitem').first()).toContainText('This device')
+    await look()
+
+    await page.getByRole('button', { name: 'Sign out everywhere else' }).click()
+    await expect(page.getByRole('status')).toHaveText('All other devices are signed out.')
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+
+    await phone.reload()
+    await expect(phone.getByRole('heading', { level: 1 })).toHaveText('Sign in')
+    await phone.close()
+  })
 })
 
 test.describe('a form with mistakes', () => {
