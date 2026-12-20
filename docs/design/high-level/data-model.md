@@ -42,7 +42,7 @@ Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 | `skus` | **Built (#107).** `product_id`, `code UNIQUE`, `mrp_paise`, `price_paise`, `CHECK (price_paise > 0 AND price_paise <= mrp_paise)`, `weight_grams`, `is_active`, `position` |
 | `sku_option_values` | **Built (#107),** named `sku_options`. `sku_id`, `field_id`, `value`, one for each specification that makes versions |
 | `product_specs` | **Built (#107).** `product_id`, `field_id`, and exactly one of `text`, `number` and `yes_no` |
-| `product_images` | `product_id`, `sku_id` (nullable, for colour-specific images), `media_asset_id` (id from media), `alt_text NOT NULL`, `position` |
+| `product_images` | **Built (#108),** named `product_pictures`. `product_id`, `position` (1 to 12), `picture_id` (id from media, once for each product), `alt` (1 to 200 letters), and for a picture of some versions only `field_id` and `value`, such as the colour and "Blue" |
 
 GST rates are stored per product rather than as a fixed list of slabs, because the slabs were rationalized in 2025 and can change again.
 
@@ -50,7 +50,7 @@ GST rates are stored per product rather than as a fixed list of slabs, because t
 
 | Table | Key columns and constraints |
 |---|---|
-| `media_assets` | `s3_key UNIQUE` (content-addressed), `content_type CHECK IN ('image/jpeg','image/png','image/webp','image/avif')`, `sha256`, `width`, `height`, `bytes`, `status CHECK IN ('PENDING','READY','REJECTED')`, `uploaded_by` |
+| `media_assets` | **Built (#108),** named `pictures`. `sha256 UNIQUE` (the names of the files begin with it), `width` and `height` of what was sent, `uploaded_at`. The running shop may add rows, and never change or delete one. Who uploaded it is in the audit log |
 
 ## inventory
 

@@ -4,6 +4,7 @@ Parent: [docs/](../../docs/README.md)
 
 One command starts everything that a server runs: the database, the API, the website, and Caddy in front of them.
 Instead of a real mail service there is a fake inbox, Mailpit, which shows every email and sends none of them on.
+Instead of Amazon's storage, the pictures of products are in a folder, and Caddy shows them.
 "Continue with Google" leads to a page that plays Google, and lets you be whoever you want.
 Each part runs in a container, a packaged program that brings along what it needs. Docker Compose starts them together.
 
@@ -41,9 +42,10 @@ You still open http://localhost:8000, and sign-in cookies behave as they do on a
 | You work on | Put this in front of `make up` | Then start your part |
 |---|---|---|
 | The website | `POLLUXKART_WEB_AT=host.docker.internal:3000` | `pnpm dev`, see [web/README.md](../../web/README.md) |
-| The API | `POLLUXKART_API_AT=host.docker.internal:8080` | As in [api/README.md](../../api/README.md), "Run it" |
+| The API | `POLLUXKART_API_AT=host.docker.internal:8080 POLLUXKART_PICTURES=/tmp/polluxkart-pictures` | As in [api/README.md](../../api/README.md), "Run it" |
 
 `host.docker.internal` is the name that containers have for your computer.
+`POLLUXKART_PICTURES` is the folder where your API puts the pictures of products, as `.env.example` says, so that the front door finds them. Create it first.
 
 The API tells the website when a product has changed. When only the API runs on your computer, it does not reach the website in the container. Shopper pages then show a change after five minutes at the latest. To see it at once, run the website yourself too.
 
@@ -81,7 +83,7 @@ This starts a second shop with a name and ports of its own, uses it in real brow
 | File | What it does |
 |---|---|
 | [compose.yml](compose.yml) | Which containers there are, their settings, and the order in which they start |
-| [Caddyfile](Caddyfile) | The door: `/api/` goes to the API, `/internal` to nobody, and everything else to the website |
+| [Caddyfile](Caddyfile) | The door: `/api/` goes to the API, `/pictures/` to the folder with the pictures of products, `/internal` to nobody, and everything else to the website |
 | [google-sign-in.html](google-sign-in.html) | The page that plays Google |
 | [commands.py](commands.py) | What `make up`, `make down`, `make db-reset` and `make admin` do |
 | [test_stack.py](test_stack.py), [test_commands.py](test_commands.py) | The tests |

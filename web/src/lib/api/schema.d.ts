@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/catalog/products/{id}/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["illustrateProduct"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/catalog/products/{id}/publish": {
         parameters: {
             query?: never;
@@ -222,6 +238,22 @@ export interface paths {
         get?: never;
         put: operations["describeProduct"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["uploadPicture"];
         delete?: never;
         options?: never;
         head?: never;
@@ -793,9 +825,21 @@ export interface components {
             password: string;
             token: string;
         };
+        PictureAdminView: {
+            files: components["schemas"]["PictureFile"][];
+            /** Format: uuid */
+            id: string;
+        };
+        PictureFile: {
+            address: string;
+            /** Format: int32 */
+            height: number;
+            /** Format: int32 */
+            width: number;
+        };
         Problem: {
             /** @enum {string} */
-            code: "address_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "concurrent_update" | "csrf_invalid" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "name_without_letters" | "not_acceptable" | "not_found" | "password_too_common" | "payload_too_large" | "price_above_mrp" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_published" | "product_was_shown" | "rate_limited" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "too_many_addresses" | "totp_required" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_code" | "wrong_current_password" | "wrong_password";
+            code: "address_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "concurrent_update" | "csrf_invalid" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "name_without_letters" | "not_acceptable" | "not_found" | "password_too_common" | "payload_too_large" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "rate_limited" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "too_many_addresses" | "totp_required" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_code" | "wrong_current_password" | "wrong_password";
             errors?: components["schemas"]["ProblemField"][] | null;
             requestId: string;
             /** Format: int32 */
@@ -838,6 +882,26 @@ export interface components {
             totalItems: number;
             /** Format: int32 */
             totalPages: number;
+        };
+        ProductAdminPictureItem: {
+            alt: string;
+            /** Format: uuid */
+            field?: string | null;
+            /** Format: uuid */
+            picture: string;
+            value?: string | null;
+        };
+        ProductAdminPictureView: {
+            alt: string;
+            /** Format: uuid */
+            field?: string | null;
+            files: components["schemas"]["PictureFile"][];
+            /** Format: uuid */
+            picture: string;
+            value?: string | null;
+        };
+        ProductAdminPicturesForm: {
+            items: components["schemas"]["ProductAdminPictureItem"][];
         };
         ProductAdminSkuForm: {
             active: boolean;
@@ -897,9 +961,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             maker?: string | null;
-            missing: ("HSN_CODE" | "GST_RATE" | "COUNTRY_OF_ORIGIN" | "MAKER" | "VERSION")[];
+            missing: ("HSN_CODE" | "GST_RATE" | "COUNTRY_OF_ORIGIN" | "MAKER" | "VERSION" | "PICTURE")[];
             modelNumber?: string | null;
             name: string;
+            pictures: components["schemas"]["ProductAdminPictureView"][];
             skus: components["schemas"]["ProductAdminSkuView"][];
             slug: string;
             specifications: components["schemas"]["ProductAdminSpecView"][];
@@ -1556,6 +1621,41 @@ export interface operations {
             };
         };
     };
+    illustrateProduct: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductAdminPicturesForm"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     publishProduct: {
         parameters: {
             query: {
@@ -1713,6 +1813,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    uploadPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PictureAdminView"];
+                };
             };
             /** @description Every error */
             default: {

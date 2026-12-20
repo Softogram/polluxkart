@@ -32,14 +32,14 @@ Security rules for keys and webhooks are summarised here and stated in full in `
 |---|---|---|---|---|
 | Razorpay | `payment` | `PaymentGateway` | Razorpay stub container | launch |
 | AWS SES (email) | `notification` | `EmailSender` | Mailpit, a fake inbox with a web page | launch |
-| AWS S3 (product images) | `media` | `MediaStore` | S3 mock container | launch |
-| AWS S3 (invoice PDFs) | `invoice` | `InvoiceStore` | S3 mock container | launch |
+| AWS S3 (product images) | `media` | `PictureStore` (built in #108) | a folder, which Caddy shows | launch |
+| AWS S3 (invoice PDFs) | `invoice` | `InvoiceStore` | a folder | launch |
 | Google sign-in (OAuth) | `identity` | `Google` (built in #96) | `mock-oauth2-server` container, also in the Java tests (`GoogleStandIn`) | launch |
 | Shiprocket | `shipping` | `ShippingProvider` (a manual implementation at launch) | stub | after launch |
 | SMS OTP provider | `identity` | `OtpSender` | stub | after launch, once DLT registration (India's mandatory registry for SMS senders and templates) is done |
 
 - Only the owning service calls its vendor; any other service asks the owner through the owner's `api` interface.
-- All stand-ins run in `infra/compose/compose.yml`, started by `make up`. Mailpit (#101) and the one for Google (#96) are there. Each of the others comes with the first feature that needs it.
+- All stand-ins run in `infra/compose/compose.yml`, started by `make up`. Mailpit (#101), the one for Google (#96) and the folder for pictures (#108) are there. Each of the others comes with the first feature that needs it.
 
 ## Rule 1: the backend holds every key
 
@@ -93,7 +93,7 @@ RestClient razorpayRestClient(RestClient.Builder builder, RazorpayProperties pro
 
 - `RazorpayProperties` is a `@Validated` `@ConfigurationProperties` record, so a missing key, secret, URL or timeout stops the app at boot.
 - The record holds secrets as `Secret`, which prints as a mask, because a record prints every field by default.
-- AWS SDK clients set `apiCallTimeout` and `apiCallAttemptTimeout` through `ClientOverrideConfiguration`, and use `endpointOverride` to point at the S3 mock locally.
+- AWS SDK clients set `apiCallTimeout` and `apiCallAttemptTimeout` through `ClientOverrideConfiguration`, and take an address in the constructor, so that their test can use a small stand-in of its own (`S3PictureStoreTest`).
 - Starting values (tuned from real latency later): connect 2 seconds, read 10 seconds for Razorpay, 5 seconds for SES and S3.
 
 ## Rule 4: retry only what is safe to repeat
@@ -168,9 +168,9 @@ Required tests: verify-then-webhook and webhook-then-verify end in identical row
 
 ## Rule 7: stubs everywhere, so tests and CI need no secrets
 
-- Where the stub speaks the vendor's own protocol (Razorpay stub, S3 mock, mock OAuth server), the real adapter runs everywhere and only its base URL changes.
+- Where the stub speaks the vendor's own protocol (Razorpay stub, mock OAuth server), the real adapter runs everywhere and only its base URL changes.
 - Google's four addresses are settings. Their real values are in `application.yml`, and only the stand-in has others.
-- Email is the one case with two adapters, SMTP to Mailpit locally and the SES API in staging and production, chosen by the required setting `POLLUXKART_NOTIFICATION_TRANSPORT`, never by a key happening to be absent.
+- Two have two adapters, each chosen by a required setting and never by a key happening to be absent: email (SMTP to Mailpit or the SES API, `POLLUXKART_NOTIFICATION_TRANSPORT`) and pictures (a folder or S3, `POLLUXKART_MEDIA_STORE`).
 - **An error from a vendor can repeat personal data.** SES answers "Address priya@example.com is not verified". So an adapter passes on the kind of error only, without the message or the cause. `SesEmailSender` shows how, and `AmazonStandIn` beside its test is a stand-in of a few lines.
 - The SES adapter is covered by an integration test against a local HTTP stub, and by the SES mailbox simulator in the nightly staging run.
 - `make ci` runs the whole suite with no vendor secret configured at all.
@@ -179,7 +179,7 @@ Required tests: verify-then-webhook and webhook-then-verify end in identical row
 
 | Environment | Razorpay | Other vendors | Where the values live |
 |---|---|---|---|
-| Local | stub by default; your own test-mode keys only when testing real Razorpay | Mailpit, S3 mock, mock OAuth server | your gitignored `.env` |
+| Local | stub by default; your own test-mode keys only when testing real Razorpay | Mailpit, a folder for S3, mock OAuth server | your gitignored `.env` |
 | CI | stub | stubs | nothing secret needed |
 | Staging | test-mode keys | real SES and S3, a staging Google OAuth client | SSM `/polluxkart/staging/` |
 | Production | live keys | real services | SSM `/polluxkart/production/` only |

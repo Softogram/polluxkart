@@ -50,6 +50,7 @@ const GALAXY: Product = {
   maker: 'Acme, Pune',
   specifications: [],
   skus: [],
+  pictures: [],
 }
 
 function shop() {

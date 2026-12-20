@@ -23,7 +23,7 @@ Every rule here answers a real failure found in the first version, listed in [..
 | Responses | Built from explicit response records listing allowed fields; entities never serialized | Password hashes leaked by removing the wrong field name |
 | Money | Totals always recomputed on the server; the client's expected total is only compared | Client-computed totals |
 | Payments | Signature checked in constant time; payment fetched from Razorpay to confirm amount and capture; webhook signature over the raw bytes; events deduplicated by id; missing keys stop the app from starting | Webhook check broken; checks skipped when keys missing |
-| Uploads | Presigned S3 upload with size and type limits; server reads the first bytes to confirm JPEG, PNG, WebP or AVIF; never SVG; served only from `media.polluxkart.com` | Stored XSS through uploads served from the API origin |
+| Uploads | Admins only, at one address, up to 4 MB. The server checks the size that a picture claims, then paints it anew and stores only its own painting, never the file itself; never SVG; served only from `media.polluxkart.com` (built in #108) | Stored XSS through uploads served from the API origin |
 | Search | PostgreSQL full-text search with bound parameters, never string-built queries | Raw user input in database regular expressions |
 | Browser | Content Security Policy on every page; only first-party scripts plus Razorpay on checkout; `frame-ancestors 'none'` | Third-party builder scripts that forwarded logs to framing pages |
 | Headers | HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, no server version headers | None set |
@@ -42,7 +42,7 @@ Built in #64 (2026-12-19), and checked by `RequestRulesTest`.
 | `Strict-Transport-Security` | 30 days, this address only, and only over HTTPS | A visit without encryption after the first one |
 
 The website's pages carry the same, with a policy of their own, see below.
-A request may be at most 128 KB. Pictures never pass through the API.
+A request may be at most 128 KB, and 4 MB at the one address where admins upload pictures (#108).
 
 ## What a browser may do on our pages
 
@@ -52,6 +52,7 @@ The policy is in `web/src/proxy.ts`, and covers every page.
 | Rule | Value | What it prevents |
 |---|---|---|
 | Scripts | Files of ours, and scripts in the page that carry a number which is new for every answer | A script that somebody smuggled into a page, for example through a product text |
+| Pictures | Our own address, and the one of the pictures of products | A picture from elsewhere, whose address can carry data away |
 | Everything else that is loaded or called | Our own address only | Sending data to somebody else |
 | Looks | Files of ours, and looks written on a single element | A smuggled style sheet that hides or fakes things |
 | Forms | Send to our own address only | A form that sends a password elsewhere |

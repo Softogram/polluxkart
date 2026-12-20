@@ -182,6 +182,31 @@ class RequestRulesTest {
     assertThat(Shop.received).isEqualTo(before);
   }
 
+  /**
+   * Only the head of the request is sent, and the answer comes all the same. So whoever may not send a
+   * picture cannot make the server read one.
+   */
+  @ParameterizedTest
+  @CsvSource({
+    "/api/v1/admin/media/pictures,     4194304, 403",
+    "/api/v1/admin/media/pictures,     4194305, 413",
+    "/api/v1/admin/media/pictures/all, 131073,  413",
+    "/api/v1/admin/media,              131073,  413"
+  })
+  void onlyAPictureMayBeLarger(String path, int length, int status) throws Exception {
+    try (var socket = new Socket("127.0.0.1", port)) {
+      socket.setSoTimeout(10_000);
+      socket
+          .getOutputStream()
+          .write(
+              "POST %s HTTP/1.1\r\nHost: shop\r\nContent-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n"
+                  .formatted(path, length)
+                  .getBytes());
+
+      assertThat(new String(socket.getInputStream().readNBytes(12))).isEqualTo("HTTP/1.1 " + status);
+    }
+  }
+
   /** There is no arrangement with any other website, so none may read our answers. */
   @ParameterizedTest
   @ValueSource(strings = {"GET", "OPTIONS"})

@@ -65,8 +65,12 @@ services:
       POLLUXKART_NOTIFICATION_SENDER: shop@polluxkart.test
       POLLUXKART_NOTIFICATION_CONTENT_KEY: only-for-your-own-machine-0123456789
       POLLUXKART_IDENTITY_AUTHENTICATOR_KEY: only-for-your-own-machine-9876543210
+      # A folder of the image that every user may write to.
+      POLLUXKART_MEDIA_STORE: file:///var/tmp
+      POLLUXKART_MEDIA_ADDRESS: &pictures /pictures
       POLLUXKART_WEBSITE_ADDRESS: http://${POLLUXKART_WEB_AT:-web:3000}
       POLLUXKART_WEBSITE_SECRET: &website-secret only-for-your-own-machine-0123456789
+    volumes: ["pictures:/var/tmp"]
     extra_hosts: &your-machine ["host.docker.internal:host-gateway"]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -77,6 +81,7 @@ services:
       API_INTERNAL_URL: http://${POLLUXKART_API_AT:-api:8080}
       REVALIDATE_SECRET: *website-secret
       SITE_PUBLIC_URL: *site
+      MEDIA_ADDRESS: *pictures
     extra_hosts: *your-machine
     depends_on:
       api: { condition: service_healthy }
@@ -91,9 +96,12 @@ services:
       - "127.0.0.1:${POLLUXKART_HTTPS_PORT:-8443}:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Or a folder of your machine, when the API runs there.
+      - ${POLLUXKART_PICTURES:-pictures}:/srv/pictures:ro
     extra_hosts: *your-machine
     depends_on:
       web: { condition: service_healthy }
 
 volumes:
   db:
+  pictures:

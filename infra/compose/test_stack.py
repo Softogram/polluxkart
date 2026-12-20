@@ -176,6 +176,22 @@ class StackTest(unittest.TestCase):
         )
         self.assertEqual(self.inside("web", "node", "-e", request).stdout.strip(), "204")
 
+    def test_a_browser_gets_pictures_from_the_shop_and_never_runs_what_is_in_them(self) -> None:
+        made = self.inside("api", "sh", "-c", "printf '<script>1</script>' > /var/tmp/made-up.jpg")
+        self.assertEqual(made.returncode, 0, made.stderr)
+        with urllib.request.urlopen(self.shop + "/pictures/made-up.jpg", timeout=30) as answer:
+            self.assertEqual(answer.headers["Content-Type"], "image/jpeg")
+            self.assertEqual(answer.headers["X-Content-Type-Options"], "nosniff")
+            self.assertIn("immutable", answer.headers["Cache-Control"])
+
+        # No list of all pictures, and a picture that comes later is not missing for a year.
+        for path in ("/pictures/", "/pictures/unknown.jpg"):
+            with self.subTest(path), self.assertRaises(urllib.error.HTTPError) as refused:
+                urllib.request.urlopen(self.shop + path, timeout=30)
+            with refused.exception as answer:
+                self.assertEqual(answer.code, 404)
+                self.assertIsNone(answer.headers["Cache-Control"])
+
     def test_the_detailed_health_checks_stay_inside_the_api(self) -> None:
         request = (
             "fetch(new URL('/actuator/health', 'http://api:8081'))"

@@ -53,7 +53,7 @@ Next.js writes a small style on each picture, so a style on a single element is 
 ## What later tickets must do
 
 - **E13-01:** add Razorpay's addresses, on `/checkout` only.
-- **E09-04 (#108):** add the address of product pictures, if they do not come through `/_next/image`. Uploads in admin go straight to the storage, so `/admin` needs its address.
+- **E09-04 (#108):** done. `img-src` names the address of the product pictures. Uploads go through our own API, so `/admin` needs nothing more.
 - **E07:** Google sign-in starts with a link and not with a form. Pages with a secret in their address send `Referrer-Policy: no-referrer`.
 - **E05-06:** the browser tests fail when the policy stops anything.
 
@@ -64,4 +64,4 @@ The first three are delegated choices (2026-12-20), in [decisions.md](../../plat
 1. **A weaker policy for catalog pages, or no kept pages?** Neither: the strict policy everywhere, and the API's answers are kept.
 2. **Analytics at launch?** None.
 3. **Collect reports?** No.
-4. **`media.polluxkart.com` for pictures?** Not needed yet. It stays a proposal until the ticket that stores pictures (E09-04).
+4. **`media.polluxkart.com` for pictures?** Yes, since #108.

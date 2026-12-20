@@ -55,20 +55,21 @@ public class Specs {
     }
   }
 
-  /** Whether any product or any of its versions says something about this. */
+  /** Whether any product, one of its versions or one of its pictures says something about this. */
   public boolean areKnownFor(UUID field) {
     return database
         .sql(
             """
             SELECT EXISTS (SELECT FROM catalog.product_specs WHERE field_id = :field)
                 OR EXISTS (SELECT FROM catalog.sku_options WHERE field_id = :field)
+                OR EXISTS (SELECT FROM catalog.product_pictures WHERE field_id = :field)
             """)
         .param("field", field)
         .query(Boolean.class)
         .single();
   }
 
-  /** The answers from its list that products or their versions have. */
+  /** The answers from its list that products, their versions or their pictures have. */
   public Set<String> choicesInUse(SpecField field) {
     if (field.kind() != SpecField.Kind.CHOICE) {
       return Set.of();
@@ -80,6 +81,8 @@ public class Specs {
                 SELECT text FROM catalog.product_specs WHERE field_id = :field
                 UNION
                 SELECT value FROM catalog.sku_options WHERE field_id = :field
+                UNION
+                SELECT value FROM catalog.product_pictures WHERE field_id = :field
                 """)
             .param("field", field.id())
             .query(String.class)

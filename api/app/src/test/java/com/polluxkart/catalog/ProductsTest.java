@@ -4,6 +4,7 @@ import static com.polluxkart.Browser.atOnce;
 import static com.polluxkart.catalog.Shelf.PRODUCTS;
 import static com.polluxkart.catalog.Shelf.done;
 import static com.polluxkart.catalog.Shelf.form;
+import static com.polluxkart.catalog.Shelf.shown;
 import static com.polluxkart.catalog.Shelf.sku;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -147,47 +148,57 @@ class ProductsTest {
       delimiter = '|',
       textBlock =
           """
-          products_slug_uq               | products SET slug = 'same'
-          products_slug_form             | products SET slug = 'A 56'
-          products_name_uq               | products SET name = 'GALAXY A56' WHERE slug = 'samsung-galaxy-a36'
-          products_name_length           | products SET name = ''
-          products_name_length           | products SET name = repeat('a', 121)
-          products_model_number_length   | products SET model_number = ''
-          products_model_number_length   | products SET model_number = repeat('a', 61)
-          products_description_length    | products SET description = ''
-          products_description_length    | products SET description = repeat('a', 10001)
-          products_country_form          | products SET country_of_origin = 'India'
-          products_country_form          | products SET country_of_origin = 'in'
-          products_maker_length          | products SET maker = ''
-          products_maker_length          | products SET maker = repeat('a', 301)
-          products_warranty_range        | products SET warranty_months = 0
-          products_warranty_range        | products SET warranty_months = 241
-          products_hsn_code_form         | products SET hsn_code = '85171'
-          products_gst_rate_range        | products SET gst_rate_bps = -1
-          products_gst_rate_range        | products SET gst_rate_bps = 4001
-          products_category_fk           | products SET category_id = uuidv7()
-          products_brand_fk              | products SET brand_id = uuidv7()
-          products_status_known          | products SET status = 'SOLD' WHERE status = 'PUBLISHED'
-          products_published_once        | products SET status = 'ARCHIVED' WHERE status = 'DRAFT'
-          products_published_is_complete | products SET hsn_code = NULL WHERE status = 'PUBLISHED'
-          products_published_is_complete | products SET gst_rate_bps = NULL WHERE status = 'PUBLISHED'
-          products_published_is_complete | products SET country_of_origin = NULL WHERE status = 'PUBLISHED'
-          products_published_is_complete | products SET maker = NULL WHERE status = 'PUBLISHED'
-          skus_code_uq                   | skus SET code = 'A56'
-          skus_code_form                 | skus SET code = 'a56'
-          skus_code_length               | skus SET code = repeat('A', 41)
-          skus_price_range               | skus SET price_paise = 0
-          skus_price_range               | skus SET price_paise = mrp_paise + 1
-          skus_weight_range              | skus SET weight_grams = 0
-          skus_weight_range              | skus SET weight_grams = 100001
-          skus_position_uq               | skus SET position = 1
-          skus_product_fk                | skus SET product_id = uuidv7()
-          sku_options_field_fk           | sku_options SET field_id = uuidv7()
-          product_specs_field_fk         | product_specs SET field_id = uuidv7()
-          product_specs_one_value        | product_specs SET text = NULL
-          product_specs_one_value        | product_specs SET number = 1
-          product_specs_text_length      | product_specs SET text = ''
-          product_specs_text_length      | product_specs SET text = repeat('a', 201)
+          products_slug_uq                | products SET slug = 'same'
+          products_slug_form              | products SET slug = 'A 56'
+          products_name_uq                | products SET name = 'GALAXY A56' WHERE slug = 'samsung-galaxy-a36'
+          products_name_length            | products SET name = ''
+          products_name_length            | products SET name = repeat('a', 121)
+          products_model_number_length    | products SET model_number = ''
+          products_model_number_length    | products SET model_number = repeat('a', 61)
+          products_description_length     | products SET description = ''
+          products_description_length     | products SET description = repeat('a', 10001)
+          products_country_form           | products SET country_of_origin = 'India'
+          products_country_form           | products SET country_of_origin = 'in'
+          products_maker_length           | products SET maker = ''
+          products_maker_length           | products SET maker = repeat('a', 301)
+          products_warranty_range         | products SET warranty_months = 0
+          products_warranty_range         | products SET warranty_months = 241
+          products_hsn_code_form          | products SET hsn_code = '85171'
+          products_gst_rate_range         | products SET gst_rate_bps = -1
+          products_gst_rate_range         | products SET gst_rate_bps = 4001
+          products_category_fk            | products SET category_id = uuidv7()
+          products_brand_fk               | products SET brand_id = uuidv7()
+          products_status_known           | products SET status = 'SOLD' WHERE status = 'PUBLISHED'
+          products_published_once         | products SET status = 'ARCHIVED' WHERE status = 'DRAFT'
+          products_published_is_complete  | products SET hsn_code = NULL WHERE status = 'PUBLISHED'
+          products_published_is_complete  | products SET gst_rate_bps = NULL WHERE status = 'PUBLISHED'
+          products_published_is_complete  | products SET country_of_origin = NULL WHERE status = 'PUBLISHED'
+          products_published_is_complete  | products SET maker = NULL WHERE status = 'PUBLISHED'
+          skus_code_uq                    | skus SET code = 'A56'
+          skus_code_form                  | skus SET code = 'a56'
+          skus_code_length                | skus SET code = repeat('A', 41)
+          skus_price_range                | skus SET price_paise = 0
+          skus_price_range                | skus SET price_paise = mrp_paise + 1
+          skus_weight_range               | skus SET weight_grams = 0
+          skus_weight_range               | skus SET weight_grams = 100001
+          skus_position_uq                | skus SET position = 1
+          skus_product_fk                 | skus SET product_id = uuidv7()
+          sku_options_field_fk            | sku_options SET field_id = uuidv7()
+          product_specs_field_fk          | product_specs SET field_id = uuidv7()
+          product_specs_one_value         | product_specs SET text = NULL
+          product_specs_one_value         | product_specs SET number = 1
+          product_specs_text_length       | product_specs SET text = ''
+          product_specs_text_length       | product_specs SET text = repeat('a', 201)
+          product_pictures_product_fk     | product_pictures SET product_id = uuidv7()
+          product_pictures_pkey           | product_pictures SET position = 1
+          product_pictures_position_range | product_pictures SET position = 0 WHERE position = 1
+          product_pictures_position_range | product_pictures SET position = 13 WHERE position = 1
+          product_pictures_once           | product_pictures SET picture_id = '00000000-0000-7000-8000-000000000000'
+          product_pictures_alt_length     | product_pictures SET alt = ''
+          product_pictures_alt_length     | product_pictures SET alt = repeat('a', 201)
+          product_pictures_field_fk       | product_pictures SET field_id = uuidv7(), value = 'Blue'
+          product_pictures_some_versions  | product_pictures SET value = 'Blue'
+          product_pictures_some_versions  | product_pictures SET field_id = uuidv7()
           """,
       quoteCharacter = '"')
   void theDatabaseRefusesWhatOurCodeMustNotSend(String rule, String change) {
@@ -196,6 +207,7 @@ class ProductsTest {
     done(describe(id, Map.of("field", chip, "text", "Exynos 1580")));
     String colour = variantField("Black", "Blue");
     done(addSku(id, sku("A56-BLUE", 100, Map.of(colour, "Blue"))));
+    done(shelf.illustrate(id, shown(shelf.picture(), "Front"), shown(shelf.picture(), "Back")));
     shelf.product(form("Galaxy A36", phones, samsung));
 
     assertThatThrownBy(() -> database.update("UPDATE catalog." + change))
@@ -368,12 +380,16 @@ class ProductsTest {
     assertThat(browser.post(shelf.change(id, "/publish"), Map.of()).code())
         .isEqualTo("product_incomplete");
     assertThat(shelf.read(id).required("missing").toString())
-        .isEqualTo("[\"HSN_CODE\",\"GST_RATE\",\"COUNTRY_OF_ORIGIN\",\"MAKER\",\"VERSION\"]");
+        .isEqualTo(
+            "[\"HSN_CODE\",\"GST_RATE\",\"COUNTRY_OF_ORIGIN\",\"MAKER\",\"VERSION\",\"PICTURE\"]");
 
     done(browser.put(shelf.change(id, ""), form("Galaxy A56", phones, samsung)));
     var notSold = sku("A56", 100, Map.of());
     notSold.put("active", false);
     done(addSku(id, notSold));
+    assertThat(shelf.read(id).required("missing").toString())
+        .isEqualTo("[\"VERSION\",\"PICTURE\"]");
+    done(shelf.illustrate(id, shown(shelf.picture(), "Galaxy A56")));
     assertThat(shelf.read(id).required("missing").toString()).isEqualTo("[\"VERSION\"]");
     assertThat(browser.post(shelf.change(id, "/publish"), Map.of()).status()).isEqualTo(409);
     assertThat(shelf.read(id).required("status").asString()).isEqualTo("DRAFT");
@@ -397,11 +413,14 @@ class ProductsTest {
           .isEqualTo("product_incomplete");
       assertThat(shelf.read(id).required(field).isNull()).as(field).isFalse();
     }
+    assertThat(shelf.illustrate(id).code()).isEqualTo("product_incomplete");
+    assertThat(shelf.read(id).required("pictures")).hasSize(1);
     assertThat(changeSku(id, 0, notSold).code()).isEqualTo("product_incomplete");
     assertThat(shelf.read(id).required("skus").get(0).required("active").asBoolean()).isTrue();
 
     // Off sale, it may become a draft's equal again.
     done(browser.post(shelf.change(id, "/archive"), Map.of()));
+    done(shelf.illustrate(id));
     done(changeSku(id, 0, notSold));
     assertThat(browser.post(shelf.change(id, "/publish"), Map.of()).code())
         .isEqualTo("product_incomplete");
@@ -451,6 +470,7 @@ class ProductsTest {
         List.of(
             browser.put(address + old, form("Galaxy", phones, samsung)),
             browser.put(address + "/specifications" + old, Map.of("items", List.of())),
+            browser.put(address + "/pictures" + old, Map.of("items", List.of())),
             browser.post(address + "/skus" + old, sku("A57", 100, Map.of())),
             browser.put(address + sku + old, sku("A56", 100, Map.of())),
             browser.delete(address + sku + old),
@@ -474,11 +494,15 @@ class ProductsTest {
     var size = Map.<String, Object>of("field", chip, "number", 6.7);
     String id = shelf.publishedProduct("Galaxy A56", phones, samsung);
     done(describe(id, size));
+    var front = shown(shelf.picture(), "Front");
+    var back = shown(shelf.picture(), "Back");
+    done(shelf.illustrate(id, front, back));
     JsonNode before = shelf.read(id);
 
     done(browser.put(shelf.change(id, ""), form("Galaxy A56", phones, samsung)));
     done(changeSku(id, 0, sku("GALAXY-A56", 29_999_00, Map.of())));
     done(describe(id, size));
+    done(shelf.illustrate(id, front, back));
     done(browser.post(shelf.change(id, "/publish"), Map.of()));
 
     assertThat(shelf.read(id)).isEqualTo(before);
@@ -594,6 +618,13 @@ class ProductsTest {
     assertThat(browser.put(shelf.change(id, ""), form("Galaxy A56", tablets, samsung)).code())
         .isEqualTo("product_category_fixed");
     done(browser.delete(shelf.change(id, "/skus/" + shelf.skuOf(id, 0))));
+    var front = shown(shelf.picture(), "Galaxy A56");
+    var black = new HashMap<>(front);
+    black.putAll(Map.of("field", colour, "value", "Black"));
+    done(shelf.illustrate(id, black));
+    assertThat(browser.put(shelf.change(id, ""), form("Galaxy A56", tablets, samsung)).code())
+        .isEqualTo("product_category_fixed");
+    done(shelf.illustrate(id, front));
     done(browser.put(shelf.change(id, ""), form("Galaxy A56", tablets, samsung)));
     assertThat(shelf.read(id).required("category").asString()).isEqualTo(tablets);
   }
@@ -761,7 +792,7 @@ class ProductsTest {
     done(browser.post(shelf.change(id, "/archive"), Map.of()));
     done(browser.post(shelf.change(id, "/publish"), Map.of()));
 
-    assertThat(AuditLog.of(database, admin, id, 4).subList(1, 4))
+    assertThat(AuditLog.of(database, admin, id, 5).subList(2, 5))
         .containsExactly("PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_PUBLISHED");
   }
 
