@@ -114,6 +114,11 @@ const ANSWERS: Record<string, object> = {
   '/api/v1/products/samsung-galaxy-a56': GALAXY,
   '/api/v1/search?q=galaxy&page=1': { correctedTo: null, list: LIST },
   '/api/v1/compare?product=a56&product=a17': COMPARISON,
+  '/api/v1/product-addresses': { items: ['samsung-galaxy-a56'], nextCursor: 'samsung-galaxy-a56' },
+  '/api/v1/product-addresses?cursor=samsung-galaxy-a56': {
+    items: ['zorvex-pocket'],
+    nextCursor: null,
+  },
   '/api/v1/brands': { items: [{ slug: 'samsung', name: 'Samsung' }] },
   '/api/v1/brands/samsung/products?page=1': LIST,
   '/api/v1/categories/phones/products?page=1': LIST,
@@ -246,6 +251,14 @@ afterAll(async () => {
   api.close()
 })
 
+/** What our API does after a change in the catalog. */
+const reportChange = (secret: string, tag: string) =>
+  fetch(`${shop}/internal/revalidate`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${secret}` },
+    body: JSON.stringify({ tags: [tag] }),
+  })
+
 describe('the addresses of the website', () => {
   it.each([
     ['/', 'Electronics online in India'],
@@ -320,13 +333,6 @@ describe('the addresses of the website', () => {
 })
 
 describe('a page for everyone', () => {
-  const reportChange = (secret: string, tag: string) =>
-    fetch(`${shop}/internal/revalidate`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${secret}` },
-      body: JSON.stringify({ tags: [tag] }),
-    })
-
   // The menu, and the page itself.
   it.each([
     ['/', 'home', ['/api/v1/categories', '/api/v1/products?size=12']],
@@ -586,11 +592,38 @@ describe('what search engines and link previews see', () => {
     expect(await (await fetch(`${shop}/robots.txt`)).text()).toBe(
       'User-Agent: *\nDisallow: /api/\n\nSitemap: https://polluxkart.com/sitemap.xml\n',
     )
-    const sitemap = await (await fetch(`${shop}/sitemap.xml`)).text()
-    expect([...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, address]) => address)).toEqual([
-      'https://polluxkart.com/',
-      'https://polluxkart.com/about',
+  })
+
+  it('names every page for everyone once in the sitemap, and asks the API only after a change', async () => {
+    const read = async () => {
+      const sitemap = await (await fetch(`${shop}/sitemap.xml`)).text()
+      return [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, address]) => address)
+    }
+    await reportChange(SECRET, 'home')
+    received = []
+
+    // Two search engines.
+    for (let visit = 0; visit < 2; visit++) {
+      expect(await read()).toEqual([
+        'https://polluxkart.com/',
+        'https://polluxkart.com/about',
+        'https://polluxkart.com/c/phones',
+        'https://polluxkart.com/brands/samsung',
+        'https://polluxkart.com/p/samsung-galaxy-a56',
+        'https://polluxkart.com/p/zorvex-pocket',
+      ])
+    }
+    const asked = () => received.map(({ call }) => call)
+    expect(asked()).toEqual([
+      '/api/v1/categories',
+      '/api/v1/brands',
+      '/api/v1/product-addresses',
+      '/api/v1/product-addresses?cursor=samsung-galaxy-a56',
     ])
+
+    await reportChange(SECRET, 'home')
+    await read()
+    expect(asked()).toHaveLength(8)
   })
 
   it('keeps every copy that is not the real shop out of search engines', async () => {

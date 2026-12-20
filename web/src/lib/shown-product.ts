@@ -6,6 +6,23 @@ import { ApiError, unwrap } from './api/errors'
 import type { ShownProduct } from './product-page'
 
 /**
+ * The last part of the web address of every product on sale. One part after another, so that a large shop
+ * never sends us all of them at once. Every change in the shop reports "home".
+ */
+export async function allProductSlugs(): Promise<string[]> {
+  const slugs: string[] = []
+  let cursor: string | undefined
+  do {
+    const part = await unwrap(
+      catalogApi('home').GET('/api/v1/product-addresses', { params: { query: { cursor } } }),
+    )
+    slugs.push(...part.items)
+    cursor = part.nextCursor ?? undefined
+  } while (cursor !== undefined)
+  return slugs
+}
+
+/**
  * A product with all its versions, so one kept answer is enough, whichever version somebody looks at. Its
  * title and its page need it, and share it. What is not on sale is not found.
  */

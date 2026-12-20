@@ -681,6 +681,21 @@
         "required" : [ "code", "field" ],
         "type" : "object"
       },
+      "ProductAddressView" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
       "ProductAdminAdded" : {
         "properties" : {
           "id" : {
@@ -3789,6 +3804,53 @@
           }
         },
         "tags" : [ "identity" ]
+      }
+    },
+    "/api/v1/product-addresses" : {
+      "get" : {
+        "operationId" : "readProductAddresses",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "pattern" : "[a-z0-9-]{1,250}",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "maximum" : 1000,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductAddressView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "catalog" ]
       }
     },
     "/api/v1/products" : {

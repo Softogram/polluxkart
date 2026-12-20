@@ -917,6 +917,18 @@ Design: [../design/low-level/issue-116-product-structured-data.md](../design/low
 
 Design: [../design/low-level/issue-115-compare-products.md](../design/low-level/issue-115-compare-products.md).
 
+## The list for search engines (2026-12-21)
+
+**Status: Delegated choice, 2026-12-21, while building E09-13 (#117).**
+
+- **A product that is not sold any more leaves the list at once,** because its page answers "not found". Also possible: it stays for a while, and its page says what there is in its place.
+- **The list names no pictures.** The page of each product names its own.
+- **It names no time of the last change.** The database does not know one for products, and search engines stop believing a wrong one.
+- **It is one file.** 50,000 addresses fit, and an error in the log says from 40,000 on that it must be split.
+- **When the API does not answer, there is no list.** Half of one would say that the other products are gone.
+
+Design: [../design/low-level/issue-117-catalog-sitemap.md](../design/low-level/issue-117-catalog-sitemap.md).
+
 ## When an email bounces or is called spam (2026-12-20)
 
 **Status: Delegated choice, 2026-12-20, while building E08-02 (#102).**
