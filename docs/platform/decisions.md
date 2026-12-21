@@ -663,6 +663,7 @@ Design: [../design/low-level/issue-96-google-sign-in.md](../design/low-level/iss
 - **Too many wrong passwords for one address are written down** when the limit stops them, after 10 in 15 minutes, and at most once an hour.
 - **A service writes an entry with one line, as an event in the transaction that makes the change.** The plan had been that each service listens to its own events and calls `audit`. Which service may depend on which stays as the owner confirmed it.
 - **Every later feature adds its own actions.** The page for reading the log comes with E16-06.
+  Revised 2026-12-21: it came, see "The history of changes".
 
 Design: [../design/low-level/issue-104-audit-log.md](../design/low-level/issue-104-audit-log.md).
 
@@ -1054,6 +1055,20 @@ Where a question changed who can be an admin, or how much personal data an admin
 - **Two admins who change one account at once get one entry,** without a version number, because both ask for the same end state.
 
 Design: [../design/low-level/issue-164-admin-users-list.md](../design/low-level/issue-164-admin-users-list.md).
+
+## The history of changes (2026-12-21)
+
+**Status: Delegated choice, 2026-12-21, while building E16-06 (#165).**
+Where a question changed how much personal data an admin sees, the narrower option was taken.
+
+- **Every admin may read the audit log, and nobody can change it,** on the page or anywhere else. There is one kind of admin, and the page shows no personal data that an admin cannot see already. Also possible: only the owner, which needs a second kind of admin first (E20-11).
+- **The filters are what happened, who, one thing, and a range of days in India time.** "One thing" comes from a link on an entry or on the page of an account. Also possible: a filter for one value, such as every change of a price, which can come later beside them.
+- **The newest first, 50 a page, and each page goes on from the last entry of the one before,** so an entry that arrives meanwhile never shows one twice or pushes one onto the next page.
+- **Admins are named, and a shopper is "A shopper"** with a link to the page of their account. Also possible: the shopper's name or address in each entry, which shows personal data where no task needs it.
+- **No internet address and no download.** The log keeps no address (#104), and a download would be one more door to the same data.
+- **Entries are kept as long as the invoices,** as decided with #104. Nothing deletes one today.
+
+Design: [../design/low-level/issue-165-audit-log-viewer.md](../design/low-level/issue-165-audit-log-viewer.md).
 
 ## When an email bounces or is called spam (2026-12-20)
 

@@ -26,6 +26,11 @@ export const AREAS = [
     name: 'Accounts',
     about: 'Find the account of a shopper who needs help, and close one that is misused.',
   },
+  {
+    href: '/admin/audit',
+    name: 'History of changes',
+    about: 'Who changed what in the shop, and when. Nobody can change or delete what it says.',
+  },
 ] as const
 
 /**

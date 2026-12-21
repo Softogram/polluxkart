@@ -146,6 +146,7 @@ Where a question changes who can be an admin, or how much personal data an admin
 
 - **E14 (orders in admin):** the number of orders can join the page of an account, and an order can link to its account.
 - **#165 (the audit log viewer):** the page of an account can link to its history.
+  Revised 2026-12-21: it does, "Everything done to this account".
 - **#86, #175 (servers):** any log of requests leaves out the part after the `?` of the addresses above.
 - **#166, #167 (export and deletion):** a deleted account leaves the list; its audit entries keep only its id.
 - **E20-11 (staff roles):** a role that may look but not disable needs its own rule, both here and in `WhoMayCallWhatTest`.

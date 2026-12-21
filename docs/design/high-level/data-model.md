@@ -190,7 +190,7 @@ The next number is taken by locking the financial year's row in `invoice_sequenc
 
 | Table | Key columns and constraints |
 |---|---|
-| `audit_log` | **Built (#104).** Append-only: `happened_at`, `actor CHECK IN ('ADMIN','CUSTOMER','STRANGER','SHOP','OPERATOR')`, `actor_id` (for the first two), `action`, `subject` (an id), `changes jsonb` (a list of fields, each with its value before and after), `request_id` |
+| `audit_log` | **Built (#104).** Append-only: `happened_at`, `actor CHECK IN ('ADMIN','CUSTOMER','STRANGER','SHOP','OPERATOR')`, `actor_id` (for the first two), `action`, `subject` (an id), `changes jsonb` (a list of fields, each with its value before and after), `request_id`. Indexes for reading the newest first, by subject and by actor (#165) |
 
 ## Framework tables
 
