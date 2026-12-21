@@ -34,6 +34,13 @@ payment never calls order; it publishes events that order listens to.
 The shopper-facing payment endpoints belong to order, which checks ownership and status before calling payment.
 Admin: payment and refund details under `/api/v1/admin/payments/**`.
 
+## On your own computer and in tests
+
+A stand-in for Razorpay answers in Razorpay's own words, takes no money and needs no account ([infra/razorpay-stand-in/](../../../infra/razorpay-stand-in/README.md), built in #78).
+The adapter of #138 runs against it unchanged, with only its address and its made-up test keys.
+The API's tests start it with `RazorpayStandIn`, the local shop with `make up`.
+It can also do what Razorpay does rarely: answer late, fail, send one message ten times, or two in the other order.
+
 ## Events
 
 Publishes `PaymentCaptured`, `PaymentFailed`, `RefundProcessed`, `PaymentAmountMismatch`.
@@ -47,3 +54,4 @@ Publishes `PaymentCaptured`, `PaymentFailed`, `RefundProcessed`, `PaymentAmountM
 ## See also (do not follow recursively)
 
 - [../../design/high-level/order-lifecycle.md](../../design/high-level/order-lifecycle.md) - payment status and order status together
+- [../../design/low-level/issue-78-razorpay-stub.md](../../design/low-level/issue-78-razorpay-stub.md) - the stand-in for Razorpay

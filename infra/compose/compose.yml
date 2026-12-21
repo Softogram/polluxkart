@@ -75,6 +75,27 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
 
+  # Plays Razorpay, and takes payments that nobody makes: its API, its window in the browser, and its
+  # messages to the API. Node alone runs it, on the image of the website, so it needs nothing more.
+  razorpay:
+    image: node:26-slim
+    command: ["node", "/stand-in/stand-in.mjs"]
+    user: node
+    environment:
+      # Made up, and a test key: a live configuration refuses it. The API takes the same three (#138).
+      RAZORPAY_KEY_ID: &razorpay-key-id rzp_test_StandInOnly000
+      RAZORPAY_KEY_SECRET: &razorpay-key-secret only-for-the-stand-in-of-razorpay
+      RAZORPAY_WEBHOOK_SECRET: &razorpay-webhook-secret only-for-the-stand-in-webhooks
+      RAZORPAY_WEBHOOK_ADDRESS: http://${POLLUXKART_API_AT:-api:8080}/api/v1/webhooks/razorpay
+    ports: ["127.0.0.1:${POLLUXKART_RAZORPAY_PORT:-8070}:8070"]
+    volumes: ["../razorpay-stand-in:/stand-in:ro"]
+    extra_hosts: *your-machine
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8070/_stub/health').then((a) => process.exit(a.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   web:
     build: ../../web
     environment:
@@ -91,9 +112,11 @@ services:
     environment:
       API_AT: ${POLLUXKART_API_AT:-api:8080}
       WEB_AT: ${POLLUXKART_WEB_AT:-web:3000}
+      RAZORPAY_AT: razorpay:8070
     ports:
       - "127.0.0.1:${POLLUXKART_PORT:-8000}:80"
       - "127.0.0.1:${POLLUXKART_HTTPS_PORT:-8443}:443"
+      - "127.0.0.1:${POLLUXKART_RAZORPAY_HTTPS_PORT:-8444}:8444"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # Or a folder of your machine, when the API runs there.
@@ -101,6 +124,7 @@ services:
     extra_hosts: *your-machine
     depends_on:
       web: { condition: service_healthy }
+      razorpay: { condition: service_healthy }
 
 volumes:
   db:

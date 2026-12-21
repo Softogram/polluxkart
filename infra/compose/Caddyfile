@@ -42,3 +42,11 @@ https://localhost {
 	header -Strict-Transport-Security
 	import shop
 }
+
+# The stand-in for Razorpay over HTTPS, as Razorpay's own script and window are. Safari loads no script
+# over plain HTTP into a page that came over HTTPS, so the shop's checkout needs this door.
+https://localhost:8444 {
+	tls internal
+	header -Strict-Transport-Security
+	reverse_proxy {$RAZORPAY_AT}
+}
