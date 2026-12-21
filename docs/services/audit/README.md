@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: writing entries is BUILT (#104, 2026-12-20). Reading them is planned (E16-06).**
+**Status: writing entries is BUILT (#104, 2026-12-20). Reading them is BUILT (#165, 2026-12-21).**
 
 ## Owns
 
@@ -21,9 +21,11 @@ Schema: `audit`.
 
 Other services publish an `AuditEntry` in the transaction that makes the change. There is nothing to call.
 
-## Endpoints (planned)
+## Endpoints
 
-Admin: `GET /api/v1/admin/audit` with filters.
+Admin: `GET /api/v1/admin/audit`, the newest first, with filters for the action, the actor, the subject and the days in India time, and a cursor for the next page.
+The page for it is "History of changes" in the admin area.
+Design: [../../design/low-level/issue-165-audit-log-viewer.md](../../design/low-level/issue-165-audit-log-viewer.md).
 
 ## Events
 

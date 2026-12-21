@@ -32,6 +32,15 @@
       <artifactId>spring-jdbc</artifactId>
     </dependency>
     <dependency>
+      <!-- The page of the log for admins. -->
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-web</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.validation</groupId>
+      <artifactId>jakarta.validation-api</artifactId>
+    </dependency>
+    <dependency>
       <groupId>tools.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
     </dependency>

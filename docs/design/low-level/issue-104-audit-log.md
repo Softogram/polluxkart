@@ -88,6 +88,7 @@ So `LostEventGuard` refuses it at once, for every event of ours and not only for
 - **#98 (first admin):** `USER_MADE_ADMIN`, by `OPERATOR`. Done.
 - **E16-05 (users):** roles and disabled accounts.
 - **E16-06 (the page for admins):** the way to read it, with its filters and an index. Nothing reads it before, so nothing is built for that yet.
+  Revised 2026-12-21: built in #165, see [issue-165-audit-log-viewer.md](issue-165-audit-log-viewer.md).
 - **E18-03 (alarms):** `event_given_up` with the listener `audit.write`.
 
 ## Questions on the ticket, and how they were settled

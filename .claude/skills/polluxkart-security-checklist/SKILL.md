@@ -103,6 +103,7 @@ Order order = orders.findByIdAndCustomerId(orderId, caller.userId()).orElseThrow
 - `remove-admin <address>` takes the right away again, also from a disabled account (#164). No page makes or removes an admin, disables one, or removes their app: one stolen admin session must not shut the others out.
 - Only `AdminCommand` and the service `Admins` can change a role, and a test fails for a third class.
 - Every admin write publishes an `AuditEntry` in its transaction (#104): who, what, when, and values from the closed list `AuditedField`. The app's database role cannot update or delete entries.
+- Every admin reads the log on "History of changes" (#165), through `GET /api/v1/admin/audit` only. It names admins, says "A shopper" for a shopper, and has no download, because a download would be a second door to the same data.
 
 ## Passwords, reset and Google sign-in
 

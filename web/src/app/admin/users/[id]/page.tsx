@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Route } from 'next'
 import type { ReactNode } from 'react'
 import { PageFailed } from '@/components/states/PageFailed'
 import { Badge } from '@/components/ui/Badge'
@@ -71,8 +71,16 @@ export default async function AccountPage({ params }: PageProps<'/admin/users/[i
         )}
       </section>
 
-      <p className="text-sm">
-        <TextLink href="/admin/users">Back to the accounts</TextLink>
+      <p className="flex flex-wrap gap-x-6 text-sm">
+        <TextLink
+          href={`/admin/audit?${new URLSearchParams({ subject: account.id })}` as Route}
+          standsAlone
+        >
+          Everything done to this account
+        </TextLink>
+        <TextLink href="/admin/users" standsAlone>
+          Back to the accounts
+        </TextLink>
       </p>
     </AdminFrame>
   )
