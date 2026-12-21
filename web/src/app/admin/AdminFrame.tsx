@@ -22,6 +22,11 @@ export const AREAS = [
       'Where the shop delivers, in how many days, and where shoppers may pay in cash, area by area.',
   },
   {
+    href: '/admin/couriers',
+    name: 'Couriers',
+    about: 'Who carries the parcels, and the page where shoppers follow each one.',
+  },
+  {
     href: '/admin/users',
     name: 'Accounts',
     about: 'Find the account of a shopper who needs help, and close one that is misused.',

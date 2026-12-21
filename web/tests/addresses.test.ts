@@ -130,6 +130,14 @@ const COMPARISON = {
   ],
 }
 
+const SWIFT = {
+  id: '1',
+  version: 0,
+  name: 'Swift Parcels',
+  trackingPage: 'https://courier.example/track/{number}',
+  status: 'OFFERED',
+}
+
 const ANSWERS: Record<string, object> = {
   '/api/v1/categories': { items: [{ slug: 'phones', name: 'Phones', inside: [] }] },
   '/api/v1/products?size=12': LIST,
@@ -353,6 +361,8 @@ const ANSWERS: Record<string, object> = {
     ],
   },
   '/api/v1/admin/catalog/brands': { items: [{ id: '1', version: 0, slug: 'boat', name: 'boAt' }] },
+  '/api/v1/admin/shipping/couriers': { items: [SWIFT] },
+  '/api/v1/admin/shipping/couriers/1': SWIFT,
   '/api/v1/admin/catalog/categories': { items: [PHONES] },
   '/api/v1/admin/catalog/categories/1': { category: PHONES, fields: [COLOUR] },
   '/api/v1/admin/inventory/delivery-areas': {
@@ -446,6 +456,8 @@ beforeAll(async () => {
       return refuse(404, 'product_not_found')
     if (!answer && request.url!.startsWith('/api/v1/admin/users/'))
       return refuse(404, 'account_not_found')
+    if (!answer && request.url!.startsWith('/api/v1/admin/shipping/couriers/'))
+      return refuse(404, 'courier_not_found')
     response
       .setHeader('Content-Type', 'application/json')
       .end(JSON.stringify(answer ?? { status: 'UP' }))
@@ -519,6 +531,9 @@ describe('the addresses of the website', () => {
     ['/admin/delivery-areas', 'Delivery areas'],
     ['/admin/delivery-areas/new', 'Add a delivery area'],
     ['/admin/delivery-areas/1', 'Everywhere else'],
+    ['/admin/couriers', 'Couriers'],
+    ['/admin/couriers/new', 'Add a courier'],
+    ['/admin/couriers/1', 'Swift Parcels'],
   ])('%s answers with a page built on the server', async (path, heading) => {
     const answer = await fetch(shop + path)
 
@@ -540,6 +555,8 @@ describe('the addresses of the website', () => {
     '/account/addresses/2',
     '/admin/categories/1/specifications/2',
     '/admin/brands/2',
+    '/admin/couriers/2',
+    '/admin/couriers/not-an-id',
     '/admin/users/2',
     '/admin/users/not-an-id',
     '/admin/products/1/versions/2',
@@ -735,6 +752,9 @@ describe('what search engines and link previews see', () => {
         '/admin/categories/1',
         '/admin/categories/1/specifications/new',
         '/admin/categories/1/specifications/1',
+        '/admin/couriers',
+        '/admin/couriers/new',
+        '/admin/couriers/1',
       ].map(seenAt),
     )
 
@@ -779,6 +799,9 @@ describe('what search engines and link previews see', () => {
       'Change a category | PolluxKart',
       'Add a specification | PolluxKart',
       'Change a specification | PolluxKart',
+      'Couriers | PolluxKart',
+      'Add a courier | PolluxKart',
+      'A courier | PolluxKart',
     ])
     expect(new Set(pages.map(({ description }) => description)).size).toBe(pages.length)
     for (const { title, description, previewTitle } of pages) {

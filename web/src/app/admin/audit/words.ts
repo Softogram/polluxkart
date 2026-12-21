@@ -13,7 +13,7 @@ export type Difference = components['schemas']['AuditAdminDifference']
 type Field = Difference['field']
 
 /** Where in the shop an action happened, for the groups of the list to choose from. */
-export const GROUPS = ['Accounts', 'Catalog', 'Stock', 'Delivery'] as const
+export const GROUPS = ['Accounts', 'Catalog', 'Stock', 'Delivery', 'Shipping'] as const
 type Group = (typeof GROUPS)[number]
 
 /**
@@ -60,6 +60,10 @@ export const ACTIONS: Record<Action, { text: string; group: Group }> = {
   DELIVERY_AREA_REMOVED: { text: 'Delivery area removed', group: 'Delivery' },
   DELIVERY_AREAS_REORDERED: { text: 'Order of the delivery areas changed', group: 'Delivery' },
   PINCODES_IMPORTED: { text: 'Pincodes imported', group: 'Delivery' },
+  COURIER_ADDED: { text: 'Courier added', group: 'Shipping' },
+  COURIER_CHANGED: { text: 'Courier changed', group: 'Shipping' },
+  COURIER_HIDDEN: { text: 'Courier hidden from new parcels', group: 'Shipping' },
+  COURIER_OFFERED: { text: 'Courier offered for new parcels again', group: 'Shipping' },
 }
 
 export const isAction = (text: string): text is Action => Object.hasOwn(ACTIONS, text)
@@ -221,6 +225,15 @@ export const FIELDS: Record<Field, FieldWords> = {
     text: (count) => counted(count, number),
     alone: true,
   },
+  COURIER_NAME: { label: 'Name' },
+  TRACKING_PAGE: { label: 'Tracking page', none: 'none' },
+  COURIER_STATUS: {
+    label: 'State',
+    text: (status) =>
+      (({ OFFERED: 'Offered for new parcels', HIDDEN: 'Hidden' }) as Record<string, string>)[
+        status
+      ] ?? status,
+  },
 }
 
 /** A part of a sentence: text, or a link to the page of what a value names. */
@@ -304,6 +317,9 @@ export function subjectOf({ action, subject }: Entry): { text: string; href?: Ro
   }
   if (action.startsWith('DELIVERY_AREA_')) {
     return { text: 'The delivery area', href: `/admin/delivery-areas/${subject}` as Route }
+  }
+  if (action.startsWith('COURIER_')) {
+    return { text: 'The courier', href: `/admin/couriers/${subject}` as Route }
   }
   // The zones of the states had pages until delivery areas replaced them (#327).
   if (action === 'DELIVERY_ZONE_CHANGED' && Object.hasOwn(STATES, subject)) {

@@ -61,5 +61,11 @@ public enum AuditedField {
   /** How many pincodes the shop knows. */
   PINCODES,
   /** How many pincodes an import gave another district or state. */
-  PINCODES_CHANGED
+  PINCODES_CHANGED,
+  /** The name of a courier, which shoppers read. */
+  COURIER_NAME,
+  /** A courier's tracking page, with {number} where the tracking number goes. */
+  TRACKING_PAGE,
+  /** OFFERED, or HIDDEN when a courier is not offered for new parcels. */
+  COURIER_STATUS
 }

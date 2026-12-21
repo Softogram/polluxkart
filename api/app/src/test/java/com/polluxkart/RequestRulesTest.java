@@ -196,7 +196,8 @@ class RequestRulesTest {
     "/api/v1/admin/inventory/delivery-areas,                 524289,  413",
     "/api/v1/admin/inventory/delivery-areas/preview,         524288,  403",
     "/api/v1/admin/inventory/delivery-areas-and-more,        131073,  413",
-    "/api/v1/admin/inventory,                                131073,  413"
+    "/api/v1/admin/inventory,                                131073,  413",
+    "/api/v1/admin/shipping/couriers,                        131073,  413"
   })
   void onlyAPictureOrADeliveryAreaMayBeLarger(String path, int length, int status) throws Exception {
     try (var socket = new Socket("127.0.0.1", port)) {

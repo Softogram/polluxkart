@@ -59,6 +59,9 @@ test.describe('the history of changes', () => {
     await page.getByRole('link', { name: admin }).click()
     await page.getByRole('link', { name: 'Everything done to this account' }).click()
     await expect(page).toHaveURL(/\/admin\/audit\?subject=/)
+    // The address changes before the page has come. A reload before then breaks off its loading,
+    // and WebKit writes "Load failed" (#148).
+    await expect(page.getByText('Only what was done to one thing.')).toBeVisible()
 
     const made = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Made an admin' })
     await expect(async () => {

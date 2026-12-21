@@ -69,5 +69,13 @@ public enum AuditedAction {
   /** The order of the delivery areas, which decides which one answers for a pincode. It has no subject. */
   DELIVERY_AREAS_REORDERED,
   /** Somebody imported the India Post directory, and it changed something. It has no subject. */
-  PINCODES_IMPORTED
+  PINCODES_IMPORTED,
+  /** An admin added a courier. The subject is its id. */
+  COURIER_ADDED,
+  /** Its name or its tracking page. The subject is its id. */
+  COURIER_CHANGED,
+  /** It is no longer offered for new parcels. Those that it carried keep their links. */
+  COURIER_HIDDEN,
+  /** It is offered for new parcels again. */
+  COURIER_OFFERED
 }

@@ -150,6 +150,7 @@ it('groups the actions to choose from by where they happen in the shop', async (
     'Catalog',
     'Stock',
     'Delivery',
+    'Shipping',
   ])
   expect(
     within(groups[2]!)

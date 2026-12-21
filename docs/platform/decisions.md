@@ -1160,6 +1160,23 @@ The answer is a setting in the owner's Razorpay account, so the stand-in plays a
 
 Design: [../design/low-level/issue-78-razorpay-stub.md](../design/low-level/issue-78-razorpay-stub.md).
 
+## Couriers and their tracking links (2026-12-21)
+
+**Status: Delegated choice, 2026-12-21, while building E14-03 (#148).**
+Which couriers the shop uses at launch, and each one's tracking page, was asked on #148 on 2026-12-21.
+Nobody waits for the answer: admins enter the couriers on `/admin/couriers` before launch.
+The first four choices below were named in that comment.
+
+- **A courier is never deleted, only hidden.** A hidden courier is not offered for new parcels, keeps the tracking links of parcels that it carried, and can be offered again. The shop's database login may not delete a courier at all.
+  Also possible: deleting a courier that carried nothing. One rule is easier to trust than two.
+- **Shoppers see the courier's name as well as the link,** on the order page and in the "your order has shipped" email (#149).
+- **A courier without a tracking page is allowed.** Shoppers then see its name and the tracking number, without a link.
+  This is also how a courier is entered whose tracking page has no place for the number in its address, where a shopper types the number into a box.
+- **A tracking page must begin with `https://`,** so a typing mistake cannot send shoppers to an unsafe page. It also holds `{number}` exactly once, after the name of the website, and nothing else in curly brackets.
+- **Admins can try a tracking number on a courier's page,** and see the link that a shopper would get before the first parcel. It changes nothing and writes nothing.
+
+Design: [../design/low-level/issue-148-couriers-and-tracking-links.md](../design/low-level/issue-148-couriers-and-tracking-links.md).
+
 ## When an email bounces or is called spam (2026-12-20)
 
 **Status: Delegated choice, 2026-12-20, while building E08-02 (#102).**
@@ -1236,6 +1253,8 @@ The details (email verification, reset links, admin two-step sign-in) are propos
 **Status: Owner decision, 2026-09-13, answering the shipping question.**
 
 The shop books couriers itself and records courier and tracking number in admin; a provider seam leaves room for Shiprocket later.
+
+**2026-12-21:** admins keep the couriers and their tracking pages, and the provider seam exists as `ShippingProvider`, with the rules of "Couriers and their tracking links (2026-12-21)".
 
 ---
 
