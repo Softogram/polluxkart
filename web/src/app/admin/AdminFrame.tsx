@@ -20,6 +20,11 @@ export const AREAS = [
     name: 'Delivery areas',
     about: 'How many days delivery takes in each state, and where the shop does not deliver yet.',
   },
+  {
+    href: '/admin/users',
+    name: 'Accounts',
+    about: 'Find the account of a shopper who needs help, and close one that is misused.',
+  },
 ] as const
 
 /**

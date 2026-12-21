@@ -161,6 +161,52 @@ class AdminCommandTest {
   }
 
   @Test
+  void anAdminWhoLeavesIsAShopperAgain(CapturedOutput output) {
+    database.update("UPDATE identity.users SET role = 'ADMIN'");
+    database.update(
+        "INSERT INTO identity.authenticators (user_id, app_key, last_step, created_at)"
+            + " VALUES (?::uuid, 'encrypted', 1, now())",
+        priya);
+    database.update(
+        "INSERT INTO identity.users (email, role, created_at) VALUES ('rahul@example.com', 'ADMIN', now())");
+
+    run("remove-admin", "Priya.Sharma@example.com");
+    run("remove-admin", PRIYA);
+
+    assertThat(output)
+        .containsOnlyOnce("Done. They are signed out everywhere, and a shopper when they sign in again.");
+    assertThat(output).containsOnlyOnce("Nothing has changed, because they are no admin.");
+    assertThat(user()).containsEntry("role", "CUSTOMER").containsEntry("password_hash", "a hash");
+    assertThat(count("identity.users WHERE role = 'ADMIN'")).as("the other admin stays").isOne();
+    assertThat(count("identity.user_sessions")).isZero();
+    assertThat(count("identity.authenticators")).isZero();
+    assertThat(
+            database.queryForList(
+                "SELECT actor, action, changes::text FROM audit.audit_log WHERE subject = ?",
+                priya))
+        .singleElement()
+        .isEqualTo(
+            Map.of(
+                "actor", "OPERATOR",
+                "action", "USER_ADMIN_REMOVED",
+                "changes",
+                "[{\"after\": \"CUSTOMER\", \"field\": \"USER_ROLE\", \"before\": \"ADMIN\"}]"));
+  }
+
+  /** Taking a right away is always safe, also from an account that an admin closed. */
+  @Test
+  void aDisabledAdminLosesTheRightToo() {
+    database.update("UPDATE identity.users SET role = 'ADMIN', status = 'DISABLED'");
+
+    run("remove-admin", PRIYA);
+
+    assertThat(user()).containsEntry("role", "CUSTOMER").containsEntry("status", "DISABLED");
+    assertThatThrownBy(() -> run("remove-admin", "pria.sharma@example.com"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("No account has this address.");
+  }
+
+  @Test
   void anAddressThatBouncedGetsEmailsAgain(CapturedOutput output) {
     database.update(
         "INSERT INTO notification.email_suppressions (email, reason, created_at)"
@@ -188,19 +234,24 @@ class AdminCommandTest {
         .hasMessageNotContaining("@");
   }
 
-  /** The first version had a web address for this, and its key stood in the code. */
-  @Test
-  void nothingElseMakesAnAdmin() {
+  /**
+   * The first version had a web address for this, and its key stood in the code. The page for accounts
+   * (#164) changes no admin either, so that one stolen session cannot shut the other admins out.
+   */
+  @ParameterizedTest
+  @ValueSource(strings = {"makeAdmin", "removeAdmin", "makeShopper"})
+  void nothingElseChangesWhoIsAnAdmin(String change) {
     var callers =
         new ClassFileImporter()
             .withImportOption(new ImportOption.DoNotIncludeTests())
             .importPackages("com.polluxkart").stream()
                 .flatMap(type -> type.getMethods().stream())
-                .filter(method -> method.getName().equals("makeAdmin"))
+                .filter(method -> method.getName().equals(change))
                 .flatMap(method -> method.getAccessesToSelf().stream())
-                .map(access -> access.getOriginOwner().getSimpleName());
+                .map(access -> access.getOriginOwner().getSimpleName())
+                .toList();
 
-    assertThat(callers).containsOnly("AdminCommand", "Admins");
+    assertThat(callers).isNotEmpty().isSubsetOf("AdminCommand", "Admins");
   }
 
   private static void makeAdmin(String email, String... settings) {

@@ -130,6 +130,109 @@
         "required" : [ "city", "id", "line1", "name", "phone", "pincode", "state" ],
         "type" : "object"
       },
+      "AdminAccountListView" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AdminAccountSummary"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ],
+        "type" : "object"
+      },
+      "AdminAccountStatusForm" : {
+        "properties" : {
+          "status" : {
+            "enum" : [ "ACTIVE", "DISABLED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
+        "type" : "object"
+      },
+      "AdminAccountSummary" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "joinedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "role" : {
+            "enum" : [ "CUSTOMER", "ADMIN" ],
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "DISABLED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "id", "joinedAt", "role", "status" ],
+        "type" : "object"
+      },
+      "AdminAccountView" : {
+        "properties" : {
+          "authenticatorSetUp" : {
+            "type" : "boolean"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "joinedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "role" : {
+            "enum" : [ "CUSTOMER", "ADMIN" ],
+            "type" : "string"
+          },
+          "signsInWithGoogle" : {
+            "type" : "boolean"
+          },
+          "signsInWithPassword" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "DISABLED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "authenticatorSetUp", "email", "id", "joinedAt", "role", "signsInWithGoogle", "signsInWithPassword", "status" ],
+        "type" : "object"
+      },
       "AdminCodeAuthenticator" : {
         "properties" : {
           "setUp" : {
@@ -806,7 +909,7 @@
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "address_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "concurrent_update", "csrf_invalid", "days_do_not_fit", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "idempotency_key_reused", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "note_needed", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "rate_limited", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "stock_too_low", "too_many_addresses", "totp_required", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
+            "enum" : [ "account_is_admin", "account_not_found", "address_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "concurrent_update", "csrf_invalid", "days_do_not_fit", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "idempotency_key_reused", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "note_needed", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "rate_limited", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "stock_too_low", "too_many_addresses", "totp_required", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -3388,6 +3491,82 @@
         "tags" : [ "media" ]
       }
     },
+    "/api/v1/admin/users" : {
+      "get" : {
+        "operationId" : "searchAccountsAsAdmin",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "text",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "role",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "CUSTOMER", "ADMIN" ],
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "ACTIVE", "DISABLED" ],
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminAccountListView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
+      }
+    },
     "/api/v1/admin/users/names" : {
       "get" : {
         "operationId" : "readNamesAsAdmin",
@@ -3415,6 +3594,83 @@
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
+      }
+    },
+    "/api/v1/admin/users/{id}" : {
+      "get" : {
+        "operationId" : "readAccountAsAdmin",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminAccountView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
+      }
+    },
+    "/api/v1/admin/users/{id}/status" : {
+      "put" : {
+        "operationId" : "changeAccountStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminAccountStatusForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           },
           "default" : {
             "content" : {

@@ -6,6 +6,8 @@ package com.polluxkart.audit.api;
  */
 public enum AuditedField {
   USER_ROLE,
+  /** ACTIVE, or DISABLED when nobody can sign in with the account. */
+  USER_STATUS,
   CATEGORY_NAME,
   /** The id of the category that it stands in. */
   CATEGORY_PARENT,

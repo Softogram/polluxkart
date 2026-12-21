@@ -134,6 +134,20 @@ docker compose run --rm --no-deps api make-admin their@address
 - On your own computer, it is `make admin EMAIL=their@address`.
 
 The addresses of the admins never go into this repository.
+No page of the shop makes or removes an admin, so that nobody who gets into one admin's account can let a stranger in or shut the others out.
+
+## Somebody stops being an admin
+
+When somebody leaves the shop, or their account may be in the wrong hands, in the same folder on the server:
+
+```
+docker compose run --rm --no-deps api remove-admin their@address
+```
+
+- "Done" means that they are signed out everywhere, their app for codes is forgotten, and they are a shopper when they sign in again. Their orders and addresses stay.
+- "Nothing has changed, because they are no admin." means that the address belongs to a shopper already.
+- If their password may be known to somebody else, also ask them to choose a new one with "Forgot your password?".
+- To close the account completely, an admin then disables it on the page "Accounts" in the admin area.
 
 ## An admin lost their phone
 
