@@ -27,6 +27,8 @@ def settings(root: Path, environ) -> dict:
         "POLLUXKART_MAIL_PORT": "8025",
         "POLLUXKART_SMTP_PORT": "1025",
         "POLLUXKART_GOOGLE_PORT": "8090",
+        "POLLUXKART_RAZORPAY_PORT": "8070",
+        "POLLUXKART_RAZORPAY_HTTPS_PORT": "8444",
     }
     # In a git worktree, .git is a file. Its name gives the same ports every time.
     if (root / ".git").is_file():
@@ -40,6 +42,8 @@ def settings(root: Path, environ) -> dict:
             "POLLUXKART_MAIL_PORT": str(19000 + number),
             "POLLUXKART_SMTP_PORT": str(29000 + number),
             "POLLUXKART_GOOGLE_PORT": str(16000 + number),
+            "POLLUXKART_RAZORPAY_PORT": str(15000 + number),
+            "POLLUXKART_RAZORPAY_HTTPS_PORT": str(14000 + number),
         }
     return {**ours, **environ}
 
@@ -65,6 +69,10 @@ def main(argv, root=HERE.parents[1], environ=os.environ, run=subprocess.run) -> 
         print("\nThe shop:     http://localhost:%s" % environment["POLLUXKART_PORT"])
         print("For Safari:   https://localhost:%s" % environment["POLLUXKART_HTTPS_PORT"])
         print("Its emails:   http://localhost:%s" % environment["POLLUXKART_MAIL_PORT"])
+        print(
+            "Razorpay:     http://localhost:%s, and https://localhost:%s for browsers, a stand-in"
+            % (environment["POLLUXKART_RAZORPAY_PORT"], environment["POLLUXKART_RAZORPAY_HTTPS_PORT"])
+        )
         print("The database: localhost:%s" % environment["POLLUXKART_DB_PORT"])
         return 0
 

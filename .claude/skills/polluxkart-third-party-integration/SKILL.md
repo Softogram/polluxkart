@@ -30,7 +30,7 @@ Security rules for keys and webhooks are summarised here and stated in full in `
 
 | Vendor | Owning service | Our interface (planned) | Local stand-in | When |
 |---|---|---|---|---|
-| Razorpay | `payment` | `PaymentGateway` | Razorpay stub container | launch |
+| Razorpay | `payment` | `PaymentGateway` | the stand-in of #78, `infra/razorpay-stand-in/`: `RazorpayStandIn` in the API's tests, `razorpay` in `compose.yml` | launch |
 | AWS SES (email) | `notification` | `EmailSender` | Mailpit, a fake inbox with a web page | launch |
 | AWS S3 (product images) | `media` | `PictureStore` (built in #108) | a folder, which Caddy shows | launch |
 | AWS S3 (invoice PDFs) | `invoice` | `InvoiceStore` | a folder | launch |
@@ -105,7 +105,7 @@ RestClient razorpayRestClient(RestClient.Builder builder, RazorpayProperties pro
 |---|---|---|
 | Razorpay fetch payment or order | yes, it only reads | retry |
 | Razorpay create order | no idempotency key documented | no retry; the timed-out attempt row is closed and the shopper's next try creates a new one, since a Razorpay order nobody pays costs nothing |
-| Razorpay refund | only with the idempotency mechanism Razorpay documents, confirmed when S6 is built | otherwise no retry; the reconciliation job checks refund status before trying again |
+| Razorpay refund | yes, with the header `X-Refund-Idempotency` that Razorpay documents (found in #78, 2026-12-21): the same key and body give back the same refund, another body gives 409. The stand-in imitates it | retry with the same key; the reconciliation job still checks refund status before a refund with a new key |
 | SES send email | no, a retry may send twice | the outbox job retries later, 30 times in 24 hours; a rare duplicate email is better than a lost order email |
 | S3 put, key named by the file's hash | yes, the same key gets the same bytes | retry |
 | Google sign-in code exchange | no, the code is single-use | no retry; the shopper signs in again |
@@ -168,7 +168,8 @@ Required tests: verify-then-webhook and webhook-then-verify end in identical row
 
 ## Rule 7: stubs everywhere, so tests and CI need no secrets
 
-- Where the stub speaks the vendor's own protocol (Razorpay stub, mock OAuth server), the real adapter runs everywhere and only its base URL changes.
+- Where the stub speaks the vendor's own protocol (the stand-in for Razorpay, the mock Google sign-in), the real adapter runs everywhere and only its base URL changes.
+- The stand-in for Razorpay also plays what Razorpay does rarely: failures, late answers, lost connections, a message ten times or out of order. Its README lists how a test asks for each.
 - Google's four addresses are settings. Their real values are in `application.yml`, and only the stand-in has others.
 - Two have two adapters, each chosen by a required setting and never by a key happening to be absent: email (SMTP to Mailpit or the SES API, `POLLUXKART_NOTIFICATION_TRANSPORT`) and pictures (a folder or S3, `POLLUXKART_MEDIA_STORE`).
 - **An error from a vendor can repeat personal data.** SES answers "Address priya@example.com is not verified". So an adapter passes on the kind of error only, without the message or the cause. `SesEmailSender` shows how, and `AmazonStandIn` beside its test is a stand-in of a few lines.
@@ -186,6 +187,7 @@ Required tests: verify-then-webhook and webhook-then-verify end in identical row
 
 - The owner is setting up a new Razorpay merchant account (2026-09-13), and until its test keys exist, all payment work runs against the stub.
 - Settings include an explicit mode, and boot fails if the key id does not match it: a `live` environment requires `rzp_live_`, and every other environment refuses `rzp_live_`.
+- The stand-in's keys are made up and public (`rzp_test_StandInOnly000`), so a live configuration refuses them, and the stand-in refuses to start with a key id that is not a test one.
 - Keys are never pasted into issues, pull requests, chat, logs or test files.
 
 ## How to add a new vendor
