@@ -9,7 +9,6 @@ import com.polluxkart.Logs;
 import com.polluxkart.identity.internal.google.Google;
 import java.net.URI;
 import java.net.URLDecoder;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Arrays;
@@ -275,7 +274,10 @@ class GoogleSignInTest extends IdentityIntegrationTest {
 
   @Test
   void aRegistrationThatWaitsForItsLinkIsOver() {
-    browser().post("/api/v1/auth/register", Map.of("email", RAHUL, "password", OTHER_PASSWORD));
+    browser()
+        .post(
+            "/api/v1/auth/register",
+            Map.of("email", RAHUL, "password", OTHER_PASSWORD, "acceptsTerms", true));
     String secret = INBOX.getFirst().secret();
 
     withGoogle(browser(), RAHUL_AT_GOOGLE, RAHUL);
@@ -340,27 +342,6 @@ class GoogleSignInTest extends IdentityIntegrationTest {
         .isEqualTo("/login?next=%2F&problem=rate_limited");
     CLOCK.advance(Duration.ofMinutes(15));
     assertThat(withGoogle(browser, RAHUL_AT_GOOGLE, RAHUL)).isEqualTo("/");
-  }
-
-  private static Map<String, ?> confirmed(String email) {
-    return Map.of("email", email, "email_verified", true);
-  }
-
-  private static String withGoogle(Browser browser, String subject, String email) {
-    return withGoogle(browser, subject, confirmed(email), "");
-  }
-
-  /** The whole way, and returns the page where it ends. */
-  private static String withGoogle(
-      Browser browser, String subject, Map<String, ?> claims, String next) {
-    String wish = next.isEmpty() ? "" : "?next=" + URLEncoder.encode(next, StandardCharsets.UTF_8);
-    assertThat(browser.get("/api/v1/auth/google/start" + wish).status()).isEqualTo(302);
-    comeBack(browser, GoogleStandIn.signIn(browser.pageOfLastAnswer(), subject, claims));
-    return browser.pageOfLastAnswer();
-  }
-
-  private static void comeBack(Browser browser, URI back) {
-    assertThat(browser.get(back.getRawPath() + "?" + back.getRawQuery()).status()).isEqualTo(302);
   }
 
   private static Map<String, String> valuesIn(URI address) {

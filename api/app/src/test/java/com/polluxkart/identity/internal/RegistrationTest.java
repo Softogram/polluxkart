@@ -46,7 +46,7 @@ class RegistrationTest extends IdentityIntegrationTest {
 
   @Test
   void nobodyRegistersAsAnAdmin() {
-    var form = Map.of("email", PRIYA, "password", PASSWORD, "role", "ADMIN");
+    var form = Map.of("email", PRIYA, "password", PASSWORD, "acceptsTerms", true, "role", "ADMIN");
     assertThat(browser().post("/api/v1/auth/register", form).status()).isEqualTo(204);
     confirm(onlySecret(), PASSWORD);
 
@@ -337,11 +337,12 @@ class RegistrationTest extends IdentityIntegrationTest {
   }
 
   private Answer register(String email, String password) {
-    return post("register", Map.of("email", email, "password", password), null);
+    return post("register", Map.of("email", email, "password", password, "acceptsTerms", true), null);
   }
 
   private Answer registerFrom(String connection, String email) {
-    return post("register", Map.of("email", email, "password", PASSWORD), connection);
+    return post(
+        "register", Map.of("email", email, "password", PASSWORD, "acceptsTerms", true), connection);
   }
 
   private Answer confirm(String secret, String password) {
@@ -352,7 +353,7 @@ class RegistrationTest extends IdentityIntegrationTest {
     return post("verify-email", Map.of("token", secret, "password", PASSWORD), connection);
   }
 
-  private Answer post(String address, Map<String, String> form, String connection) {
+  private Answer post(String address, Map<String, ?> form, String connection) {
     return browserFrom(connection).post("/api/v1/auth/" + address, form);
   }
 }

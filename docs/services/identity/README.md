@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: registration (#91) and signing in and out (#92), the list of devices (#93), password reset (#94), changing the password (#95), signing in with Google (#96), the first admin (#98), the codes of the admins (#97), and the name and addresses of a shopper (#99) are BUILT (2026-12-20), and so are the names of accounts for the history of stock (#119, 2026-12-21) and the accounts for admins (#164, 2026-12-21). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
+**Status: registration (#91) and signing in and out (#92), the list of devices (#93), password reset (#94), changing the password (#95), signing in with Google (#96), the first admin (#98), the codes of the admins (#97), and the name and addresses of a shopper (#99) are BUILT (2026-12-20), and so are the names of accounts for the history of stock (#119, 2026-12-21) and the accounts for admins (#164, 2026-12-21), and the records of consent with the marketing preference (#168, 2026-12-22). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
 
 ## Owns
 
@@ -27,6 +27,8 @@ Schema: `identity`.
 - Somebody with an account becomes an admin only by a command on the server, and stops being one only by another command there, both recorded in audit. No page changes an admin's account. Why: [the design of #164](../../design/low-level/issue-164-admin-users-list.md).
 - An admin can disable a shopper's account, which signs them out everywhere at once, and enable it again. Each change is recorded in audit.
 - A shopper keeps up to 20 addresses, and always exactly one is the default, as soon as there is any. Nobody reaches the address of somebody else. Why there are never two: [the design of #99](../../design/low-level/issue-99-address-book.md).
+- Every account records that its owner agreed to the terms and the privacy policy, with the version and the time, by email and password or with Google.
+- Offers and news by email only after the shopper asked for them, in an empty box or with a button. One press stops them, and the earlier yes stays written down with its end. Why: [the design of #168](../../design/low-level/issue-168-consents-marketing-preferences.md).
 - Phone sign-in is reserved in the data model for after DLT registration.
 
 ## Interface
@@ -37,11 +39,11 @@ Schema: `identity`.
 
 `ShoppersApi`: a shopper's email address and name, and one of their own addresses. Both are copies, so an order keeps what was true when it was placed.
 
-Planned: record consent.
+`ConsentsApi.holds(user, purpose)`: whether a shopper agrees to a purpose now, such as offers and news by email.
 
 ## Endpoints
 
-Built: `POST /api/v1/auth/register`, `/verify-email`, `/login`, `/password-reset/request`, `/password-reset/confirm` and `/logout`, `GET /api/v1/auth/google/start` and `/google/callback`, and `GET /api/v1/auth/session`, which says whether somebody is signed in, open to everybody. All but `/logout` and `/session` have their own limits. For whoever is signed in: `GET /api/v1/me`, `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{id}`, `POST /api/v1/auth/logout-others` `POST /api/v1/me/password`, `PUT /api/v1/me/name`, and `/api/v1/me/addresses` to read, add, change, delete and choose one. For admins only: `GET` and `POST /api/v1/me/authenticator`, `POST /api/v1/auth/code`, and `GET /api/v1/admin/users/names?id=` with the name, or else the email address, of up to 100 accounts at once, also of somebody who is no longer an admin, so that a history can say who did what. `GET /api/v1/admin/users` finds accounts by a part of the address or name, with filters, 50 a page; `GET /api/v1/admin/users/{id}` shows one, and how its owner signs in; `PUT /api/v1/admin/users/{id}/status` disables or enables a shopper's account.
+Built: `POST /api/v1/auth/register`, `/verify-email`, `/login`, `/password-reset/request`, `/password-reset/confirm` and `/logout`, `GET /api/v1/auth/google/start` and `/google/callback`, and `GET /api/v1/auth/session`, which says whether somebody is signed in, open to everybody. All but `/logout` and `/session` have their own limits. For whoever is signed in: `GET /api/v1/me`, `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{id}`, `POST /api/v1/auth/logout-others` `POST /api/v1/me/password`, `PUT /api/v1/me/name`, `/api/v1/me/addresses` to read, add, change, delete and choose one, and `GET /api/v1/me/consents` with `PUT /api/v1/me/consents/marketing-emails`. For admins only: `GET` and `POST /api/v1/me/authenticator`, `POST /api/v1/auth/code`, and `GET /api/v1/admin/users/names?id=` with the name, or else the email address, of up to 100 accounts at once, also of somebody who is no longer an admin, so that a history can say who did what. `GET /api/v1/admin/users` finds accounts by a part of the address or name, with filters, 50 a page; `GET /api/v1/admin/users/{id}` shows one, and how its owner signs in; `PUT /api/v1/admin/users/{id}/status` disables or enables a shopper's account.
 
 Planned: `/api/v1/me/data-export`, `/api/v1/me/delete`.
 
@@ -51,7 +53,7 @@ Publishes `UserRegistered` when an account begins, with a confirmed address, `Pa
 
 ## Audit log
 
-A changed or reset password, an account linked to Google, devices signed out, a new admin and one who is no longer an admin, a shopper's account disabled or enabled, an app for codes that was set up or removed, and a sign-in or codes that were blocked because of too many tries.
+A changed or reset password, an account linked to Google, devices signed out, a new admin and one who is no longer an admin, a shopper's account disabled or enabled, offers and news by email asked for or stopped, an app for codes that was set up or removed, and a sign-in or codes that were blocked because of too many tries.
 
 ## Refuses
 

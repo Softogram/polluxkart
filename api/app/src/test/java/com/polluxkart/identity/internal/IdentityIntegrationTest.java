@@ -16,6 +16,9 @@ import com.polluxkart.notification.api.ResetPasswordEmail;
 import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.Secret;
 import java.lang.reflect.Proxy;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -174,6 +177,26 @@ abstract class IdentityIntegrationTest {
 
   static boolean isSignedIn(Browser browser) {
     return browser.get("/api/v1/me").status() == 200;
+  }
+
+  static Map<String, ?> confirmed(String email) {
+    return Map.of("email", email, "email_verified", true);
+  }
+
+  static String withGoogle(Browser browser, String subject, String email) {
+    return withGoogle(browser, subject, confirmed(email), "");
+  }
+
+  /** The whole way, and returns the page where it ends. */
+  static String withGoogle(Browser browser, String subject, Map<String, ?> claims, String next) {
+    String wish = next.isEmpty() ? "" : "?next=" + URLEncoder.encode(next, StandardCharsets.UTF_8);
+    assertThat(browser.get("/api/v1/auth/google/start" + wish).status()).isEqualTo(302);
+    comeBack(browser, GoogleStandIn.signIn(browser.pageOfLastAnswer(), subject, claims));
+    return browser.pageOfLastAnswer();
+  }
+
+  static void comeBack(Browser browser, URI back) {
+    assertThat(browser.get(back.getRawPath() + "?" + back.getRawQuery()).status()).isEqualTo(302);
   }
 
   @TestConfiguration(proxyBeanMethods = false)

@@ -3,6 +3,9 @@ import { PageFailed } from '@/components/states/PageFailed'
 import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
+import { TermsAndPrivacy } from '@/components/TermsAndPrivacy'
+import { readableDay } from '@/lib/dates'
+import { MarketingChoice } from './MarketingChoice'
 import { NameForm } from './NameForm'
 import { SignOutButton } from './SignOutButton'
 
@@ -12,12 +15,16 @@ export const metadata: Metadata = {
 }
 
 export default async function AccountPage() {
-  let account
+  let account, consents
   try {
-    account = await unwrap(serverApi.GET('/api/v1/me'))
+    ;[account, consents] = await Promise.all([
+      unwrap(serverApi.GET('/api/v1/me')),
+      unwrap(serverApi.GET('/api/v1/me/consents')),
+    ])
   } catch (error) {
     return <PageFailed error={error} page="/account" />
   }
+  const { terms, marketingEmails } = consents
 
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-4 py-12">
@@ -34,6 +41,20 @@ export default async function AccountPage() {
           <TextLink href="/account/security">Your password and your devices</TextLink>
         </li>
       </ul>
+      <section aria-labelledby="your-choices" className="space-y-3">
+        <h2 id="your-choices" className="text-lg font-semibold">
+          Your choices
+        </h2>
+        <MarketingChoice
+          given={marketingEmails.given}
+          since={marketingEmails.since == null ? null : readableDay(marketingEmails.since)}
+        />
+        {terms != null && (
+          <p className="text-sm">
+            You agreed to <TermsAndPrivacy /> on {readableDay(terms.acceptedAt)}.
+          </p>
+        )}
+      </section>
       <SignOutButton />
     </main>
   )

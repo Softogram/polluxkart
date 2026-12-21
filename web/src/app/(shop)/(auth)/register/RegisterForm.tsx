@@ -2,26 +2,38 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
-import { Field, FormAlert, Input } from '@/components/ui/Field'
+import { Checkbox, Field, FormAlert, Input } from '@/components/ui/Field'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { TextLink } from '@/components/ui/TextLink'
 import { useForm } from '@/components/ui/useForm'
 import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
+import { AgreeToTerms } from '../AgreeToTerms'
 import { ContinueWithGoogle } from '../ContinueWithGoogle'
 import { LookIntoYourInbox } from '../LookIntoYourInbox'
 
 interface Account {
   email: string
   password: string
+  /** Only when they ticked the box, which is empty when the page opens. */
+  marketingEmails: boolean
 }
 
+/** They pressed the button under the sentence that says what it means, which is the agreement. */
 const ask = (account: Account) =>
-  unwrap(browserApi.POST('/api/v1/auth/register', { body: account }))
+  unwrap(browserApi.POST('/api/v1/auth/register', { body: { ...account, acceptsTerms: true } }))
+
+const OFFERS = 'marketingEmails'
 
 export function RegisterForm() {
   const [asked, setAsked] = useState<Account | null>(null)
-  const { form, mistakes, pending } = useForm(['email', 'password'], async (account) => {
+  const { form, mistakes, pending } = useForm(['email', 'password'], async (values) => {
+    // A box that is not ticked is not in the form's values at all.
+    const account = {
+      email: values.email,
+      password: values.password,
+      marketingEmails: OFFERS in values,
+    }
     await ask(account)
     setAsked(account)
   })
@@ -60,6 +72,18 @@ export function RegisterForm() {
             />
           )}
         </Field>
+        <div className="space-y-1">
+          <Checkbox
+            name={OFFERS}
+            value="yes"
+            label="Send me offers and news by email"
+            aria-describedby="offers-hint"
+          />
+          <p id="offers-hint" className="text-sm text-muted-foreground">
+            You can stop them at any time on your account page.
+          </p>
+        </div>
+        <AgreeToTerms by="creating an account" />
         <Button type="submit" pending={pending}>
           Create account
         </Button>

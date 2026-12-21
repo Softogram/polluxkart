@@ -8,10 +8,12 @@ import com.polluxkart.shared.Secret;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,7 +34,10 @@ class RegistrationController {
   @PostMapping("/api/v1/auth/register")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void register(@Valid @RequestBody NewAccount form) {
-    accounts.ask(new EmailAddress(form.email()), new Secret(form.password()));
+    accounts.ask(
+        new EmailAddress(form.email()),
+        new Secret(form.password()),
+        Boolean.TRUE.equals(form.marketingEmails()));
   }
 
   @PostMapping("/api/v1/auth/verify-email")
@@ -46,9 +51,16 @@ class RegistrationController {
     cookies.signIn(user, request, response);
   }
 
+  /**
+   * @param acceptsTerms the form says that its sender agrees to the terms and the privacy policy. The shop
+   *     never writes down an agreement that the request did not state
+   * @param marketingEmails true only when the box for offers and news was ticked. Nothing means no
+   */
   record NewAccount(
       @NotNull @Size(max = EmailAddress.LONGEST) @Pattern(regexp = EmailAddress.FORM) String email,
-      @NotBlank @Size(min = Passwords.SHORTEST, max = Passwords.LONGEST) String password) {
+      @NotBlank @Size(min = Passwords.SHORTEST, max = Passwords.LONGEST) String password,
+      @NotNull @AssertTrue Boolean acceptsTerms,
+      @Nullable Boolean marketingEmails) {
 
     @Override
     public String toString() {
