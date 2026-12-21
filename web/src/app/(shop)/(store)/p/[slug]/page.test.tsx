@@ -354,7 +354,12 @@ describe('putting it into the cart', () => {
 
   it('adds the version of the address', async () => {
     const api = shopWith()
-    api.answers('post', '/api/v1/cart/items', { lines: [], units: 1, subtotalPaise: 3199950 })
+    api.answers('post', '/api/v1/cart/items', {
+      lines: [],
+      units: 1,
+      subtotalPaise: 3199950,
+      leftOut: 0,
+    })
 
     await open(['colour:Green, matte', 'storage:256 GB'])
     await userEvent.click(button()!)

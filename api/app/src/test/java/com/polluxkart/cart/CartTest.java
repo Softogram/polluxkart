@@ -267,7 +267,7 @@ class CartTest {
     Answer answer = guest.get(CART);
 
     assertThat(answer.status()).isEqualTo(200);
-    assertThat(answer.body()).isEqualTo("{\"lines\":[],\"units\":0,\"subtotalPaise\":0}");
+    assertThat(answer.body()).isEqualTo("{\"lines\":[],\"units\":0,\"subtotalPaise\":0,\"leftOut\":0}");
     assertThat(guest.cookiesOfLastAnswer()).noneMatch(cookie -> cookie.startsWith(COOKIE));
     assertThat(count("cart.carts")).isZero();
   }

@@ -4,6 +4,7 @@ Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
 **Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S4.**
 The guest cart is BUILT (#125, 2026-12-21): [../../design/low-level/issue-125-guest-cart.md](../../design/low-level/issue-125-guest-cart.md).
+The signed-in cart and the merge on sign-in are BUILT (#126, 2026-12-22): [../../design/low-level/issue-126-signed-in-cart-merge.md](../../design/low-level/issue-126-signed-in-cart-merge.md).
 
 ## Owns
 
@@ -13,7 +14,9 @@ Schema: `cart`.
 ## Promises
 
 - A guest cart is identified by a random token in an httpOnly cookie; only its hash is stored.
-- On sign-in, the guest cart merges into the account's cart, with quantities capped by stock and the per-item limit.
+- A signed-in shopper's cart belongs to the account, so it is the same on every device.
+- After sign-in, the guest cart merges into the account's cart once, on the first cart request that carries both: both quantities of a version are added, at most 10, and at most the 50 newest versions stay. The line, or the cart, says what the merge changed.
+- Signing out leaves that browser with no cart, and never copies the account's cart into a guest cart.
 - The cart never stores a price it will charge. It remembers the price the shopper last saw only to show "price changed" notices.
 - Each cart line shows current price, and flags for changed price, out of stock and archived product.
 - Quantity per SKU is between 1 and 10, and a cart holds at most 50 SKUs.
@@ -35,6 +38,7 @@ Planned: `GET/POST/DELETE /api/v1/wishlist`.
 
 - `CatalogApi.versions`: what each version in the cart is now, with its price, and whether it is on sale.
 - `InventoryApi.available`: whether a version can be bought now, before it goes in.
+- Who is signed in: the account that `SessionFilter` found for the request, with its role from `identity.api.Role`.
 
 ## Jobs
 
@@ -42,8 +46,8 @@ Planned: `GET/POST/DELETE /api/v1/wishlist`.
 
 ## Events
 
-Listens to identity's sign-in event to merge carts.
-order calls cart to clear the ordered lines.
+None. The merge happens on the cart's own request after sign-in, because only the browser knows its guest cart (#126).
+order will call cart to clear the ordered lines.
 
 ## Refuses
 

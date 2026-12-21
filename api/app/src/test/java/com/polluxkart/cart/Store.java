@@ -15,10 +15,10 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /** A shop with a phone in two colours and a cover, as an admin fills it, for the tests of the cart. */
-final class Store {
+public final class Store {
 
-  static final String CART = "/api/v1/cart";
-  static final String ITEMS = "/api/v1/cart/items";
+  public static final String CART = "/api/v1/cart";
+  public static final String ITEMS = "/api/v1/cart/items";
 
   private final Browser admin;
   private final Shelf shelf;
@@ -26,7 +26,7 @@ final class Store {
   final String samsung;
   final String colour;
 
-  Store(Browser admin, JdbcTemplate database) {
+  public Store(Browser admin, JdbcTemplate database) {
     this.admin = admin;
     Shelf.empty(database);
     database.update("DELETE FROM cart.carts");
@@ -46,7 +46,7 @@ final class Store {
    * On sale in black for 29,999 rupees and in blue for 31,999, with a picture of the box and one of the blue one.
    * Returns the ids of the black and the blue one.
    */
-  List<String> phone(String name) {
+  public List<String> phone(String name) {
     String id = shelf.product(form(name, phones, samsung));
     String code = name.toUpperCase(java.util.Locale.ROOT).replace(' ', '-');
     done(admin.post(shelf.change(id, "/skus"), sku(code + "-BK", 29_999_00, Map.of(colour, "Black"))));
@@ -77,7 +77,7 @@ final class Store {
         "SELECT cast(product_id AS text) FROM catalog.skus WHERE id = ?::uuid", String.class, sku);
   }
 
-  void receive(String sku, int units) {
+  public void receive(String sku, int units) {
     Answer answer =
         admin.postOnce(
             "/api/v1/admin/inventory/stock/" + sku + "/receipts",
