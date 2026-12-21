@@ -18,6 +18,8 @@ Schema: `inventory`.
 - A reservation call carries an idempotency key; repeating it returns the same result.
   Built (#123): commit, release and consume name the reservation, which moves one way only, so a repeat changes nothing without a key of its own.
 - Online-payment reservations hold for 30 minutes (delegated choice, 2026-12-21). The order service says how long, from 1 to 60 minutes. order's expiry job decides what happens to its own orders; inventory's sweeper only releases `ACTIVE` reservations past their hold time plus a grace period, which catches reservations that never got an order.
+  Built (#124): the job `reservation_expiry` runs every minute and gives back an active reservation 15 minutes after its hold ended (delegated choices, 2026-12-21). It locks each reservation and looks again before it moves it, so a commit at the same moment, or a second copy of the job, never gives units back twice.
+  Design: [../../design/low-level/issue-124-reservation-sweeper.md](../../design/low-level/issue-124-reservation-sweeper.md).
 - Every change to stock writes a movement row with a reason and actor.
   Built (#119): a trigger of the database applies each new movement to its stock row, and the shop's database login may not change a stock row in any other way, nor change or delete a movement.
   So a stock number always equals the sum of its movements.
@@ -83,7 +85,7 @@ Running it again with the same file, or a newer one, is always safe.
 
 ## Events
 
-Publishes `StockLow` (built, #120: the version, its numbers after the movement, the limit and the movement) and `ReservationExpired`.
+Publishes `StockLow` (built, #120: the version, its numbers after the movement, the limit and the movement) and `ReservationExpired` (built, #124: the reservation, its order and when its hold ended, only when the sweeper gave it back). Nobody listens to it yet; order will (E13-05).
 Its own listener `inventory.note_stock_low` writes each `StockLow` into the log, so every event is kept in the registry until it is handled.
 Consumes none: the order service calls inventory's interface at each order transition, so order stays the single owner of order state.
 

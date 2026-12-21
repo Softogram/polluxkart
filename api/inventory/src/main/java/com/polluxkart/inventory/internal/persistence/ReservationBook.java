@@ -35,7 +35,7 @@ public class ReservationBook {
   public record Line(UUID skuId, int quantity) {}
 
   /** Where a reservation stands, read while this transaction holds its row. */
-  public record Held(ReservationStatus status, UUID orderId) {}
+  public record Held(ReservationStatus status, UUID orderId, Instant heldUntil) {}
 
   public Optional<StoredReservation> findByKey(UUID idempotencyKey) {
     return database
@@ -96,13 +96,18 @@ public class ReservationBook {
    */
   public Optional<Held> hold(UUID reservation) {
     return database
-        .sql("SELECT status, order_id FROM inventory.stock_reservations WHERE id = :id FOR UPDATE")
+        .sql(
+            """
+            SELECT status, order_id, held_until FROM inventory.stock_reservations
+             WHERE id = :id FOR UPDATE
+            """)
         .param("id", reservation)
         .query(
             (row, number) ->
                 new Held(
                     ReservationStatus.valueOf(row.getString("status")),
-                    row.getObject("order_id", UUID.class)))
+                    row.getObject("order_id", UUID.class),
+                    row.getTimestamp("held_until").toInstant()))
         .optional();
   }
 
@@ -116,6 +121,25 @@ public class ReservationBook {
         .param("to", to.name())
         .param("id", reservation)
         .update();
+  }
+
+  /**
+   * Active reservations whose hold ended before {@code before}, the oldest first. It takes no lock: each is
+   * looked at again under its own lock before anything changes.
+   */
+  public List<UUID> activeHeldUntilBefore(Instant before, int most) {
+    return database
+        .sql(
+            """
+            SELECT id FROM inventory.stock_reservations
+             WHERE status = 'ACTIVE' AND held_until < :before
+             ORDER BY held_until, id
+             LIMIT :most
+            """)
+        .param("before", Timestamp.from(before))
+        .param("most", most)
+        .query(UUID.class)
+        .list();
   }
 
   /** In the order of their versions, as PostgreSQL sorts them, which is the order of the locks. */

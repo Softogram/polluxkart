@@ -1,7 +1,14 @@
 import { ESLint } from 'eslint'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 const eslint = new ESLint()
+
+// The first lint loads the whole setup: 2 seconds on a quiet laptop, and 17 during a full check, when it
+// counted against the 5 seconds of whichever test came first and failed it (2026-12-21). It happens here,
+// with time of its own, so that every test measures only its own lint.
+beforeAll(async () => {
+  await eslint.lintText('export {}', { filePath: 'src/app/(shop)/(store)/page.tsx' })
+}, 120_000)
 
 /** What our own rules say, and not those that come with ESLint's plugins. */
 async function problemsIn(code: string, filePath = 'src/app/(shop)/(store)/page.tsx') {

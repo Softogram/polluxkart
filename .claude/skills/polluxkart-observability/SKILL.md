@@ -210,11 +210,11 @@ Built in #67. A service provides a bean of the type `Job` from `shared-kernel`, 
 
 ```java
 @Component
-class ExpireReservations implements Job {
+class ReservationExpiry implements Job {               // built in #124, in inventory
     public String name() { return "reservation_expiry"; }
     public Duration every() { return Duration.ofMinutes(1); }
     public Duration atMost() { return Duration.ofMinutes(5); }   // after this, another server may start one
-    public int run() { return reservations.releaseExpired(clock.instant()); }
+    public int run() { /* gives back active reservations 15 minutes past their hold, and says how many */ }
 }
 ```
 
