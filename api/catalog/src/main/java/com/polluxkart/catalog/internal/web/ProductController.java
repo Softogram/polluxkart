@@ -132,16 +132,18 @@ class ProductController {
   }
 
   /**
+   * @param id what inventory knows it by, to say whether it is in stock, and what a cart will hold
    * @param options its choice for each key. One that the category asks for only since a while ago can be missing
    * @param mrpPaise the highest price that the law allows, with all taxes
    * @param discountPercent how much less than the MRP the price is, rounded down
    */
   record Version(
-      Map<String, String> options, long pricePaise, long mrpPaise, int discountPercent) {
+      UUID id, Map<String, String> options, long pricePaise, long mrpPaise, int discountPercent) {
 
     private static Version of(Sku sku, Map<UUID, String> keys) {
       var content = sku.content();
       return new Version(
+          sku.id(),
           content.options().entrySet().stream()
               .collect(Collectors.toMap(option -> keys.get(option.getKey()), Map.Entry::getValue)),
           content.price().paise(),

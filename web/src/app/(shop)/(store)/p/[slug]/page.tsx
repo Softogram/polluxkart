@@ -1,6 +1,7 @@
 import { ChevronRight, ReceiptText, ShieldCheck } from 'lucide-react'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
+import { Availability } from '@/components/product/Availability'
 import { CompareBox } from '@/components/product/CompareBox'
 import { Description } from '@/components/product/Description'
 import { Facts } from '@/components/product/Facts'
@@ -12,6 +13,7 @@ import { ForSearchEngines } from '@/components/store/ForSearchEngines'
 import { Badge } from '@/components/ui/Badge'
 import { TextLink } from '@/components/ui/TextLink'
 import { pageOf } from '@/lib/api/product-list'
+import { isInStock, stockOf } from '@/lib/availability'
 import { countryName } from '@/lib/country'
 import { formatPaise } from '@/lib/format'
 import { PREVIEW } from '@/lib/preview'
@@ -53,12 +55,15 @@ const chosenIn = async (product: ShownProduct, searchParams: Props['searchParams
 export default async function ProductPage({ params, searchParams }: Props) {
   const product = await shownProduct((await params).slug)
   const version = await chosenIn(product, searchParams)
+  // Asked anew for every visit, never kept: it changes with every sale.
+  const stock = await stockOf(product)
+  const inStock = isInStock(stock, version)
   const { pictures, areOfOthers } = picturesOf(product, version)
   const { name, brand, description, specifications } = product
 
   return (
     <main className="mx-auto max-w-5xl space-y-10 px-4 py-4">
-      <ForSearchEngines data={dataOf(product, version, process.env.SITE_PUBLIC_URL!)} />
+      <ForSearchEngines data={dataOf(product, version, process.env.SITE_PUBLIC_URL!, inStock)} />
       <div className="space-y-2">
         <Path categories={product.categories} />
         <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-8">
@@ -77,8 +82,11 @@ export default async function ProductPage({ params, searchParams }: Props) {
               </TextLink>
               <h1 className="text-2xl font-bold break-words sm:text-3xl">{name}</h1>
             </div>
-            <Price version={version} />
-            <VersionChoices product={product} version={version} />
+            <div className="space-y-3">
+              <Price version={version} />
+              <Availability inStock={inStock} />
+            </div>
+            <VersionChoices product={product} version={version} stock={stock} />
             <CompareBox slug={product.slug} name={name} category={product.categories.at(-1)!} />
             <Promises product={product} />
           </div>

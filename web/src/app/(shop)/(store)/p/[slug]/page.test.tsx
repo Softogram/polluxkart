@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readAgain } from '@/lib/chosen-to-compare'
 import { standInApi } from '@/test/api'
-import { GALAXY } from '@/test/product'
+import { BLACK_128, BLACK_256, GALAXY, GREEN_256 } from '@/test/product'
 import ProductPage, { generateMetadata } from './page'
 
 vi.mock('next/navigation', async (original) => ({
@@ -12,6 +12,10 @@ vi.mock('next/navigation', async (original) => ({
   notFound: () => {
     throw new Error('is not found')
   },
+}))
+// The page passes on who is asking, and never a cookie.
+vi.mock('next/headers', () => ({
+  headers: () => Promise.resolve(new Headers({ cookie: 'a=1', 'x-forwarded-for': '203.0.113.7' })),
 }))
 
 beforeEach(() => void vi.stubEnv('SITE_PUBLIC_URL', 'https://polluxkart.com'))
@@ -21,10 +25,15 @@ afterEach(() => {
 })
 
 const PRODUCT = '/api/v1/products/{slug}'
+const AVAILABILITY = '/api/v1/availability'
 
-function shopWith(changes: Partial<typeof GALAXY> = {}) {
+/** Every version in stock, unless the test says otherwise. */
+function shopWith(changes: Partial<typeof GALAXY> = {}, outOfStock: string[] = []) {
   const api = standInApi()
   api.answers('get', PRODUCT, { ...GALAXY, ...changes })
+  api.answers('get', AVAILABILITY, (asked) => ({
+    items: asked.getAll('sku').map((sku) => ({ sku, inStock: !outOfStock.includes(sku) })),
+  }))
   return api
 }
 
@@ -39,7 +48,9 @@ const open = async (spec?: string | string[]) => render(await ProductPage(at(spe
 const dataIn = (script: Element) =>
   (JSON.parse(script.textContent) as { '@graph': object[] })['@graph'][0]
 
-const price = () => screen.getByRole('status').textContent
+// The price comes first, and then whether it is in stock. A screen reader says both again for another version.
+const price = () => screen.getAllByRole('status')[0]!.textContent
+const stock = () => screen.getAllByRole('status')[1]!.textContent
 const alts = () => screen.getAllByRole('img').map((picture) => picture.getAttribute('alt'))
 const details = () =>
   Object.fromEntries(
@@ -58,7 +69,10 @@ describe('the page of a product', () => {
     expect(price()).toBe('₹29,999MRP ₹34,99914% offInclusive of all taxes')
     expect(screen.getByText('₹34,999').tagName).toBe('S')
     expect(alts()).toEqual(['In black', 'The box'])
-    expect(api.calls).toEqual(['GET /api/v1/products/samsung-galaxy-a56'])
+    expect(api.calls).toEqual([
+      'GET /api/v1/products/samsung-galaxy-a56',
+      `GET /api/v1/availability?sku=${BLACK_128}&sku=${GREEN_256}&sku=${BLACK_256}`,
+    ])
   })
 
   // Only products of one category can be compared, and it is not the one around it.
@@ -245,6 +259,96 @@ describe('the page of a product', () => {
   })
 })
 
+describe('whether it is in stock', () => {
+  it('says so for the version of the address, and never how many', async () => {
+    shopWith({}, [GREEN_256])
+
+    await open()
+    expect(stock()).toBe('In stock')
+    cleanup()
+
+    await open(['colour:Green, matte', 'storage:256 GB'])
+    expect(stock()).toBe('Out of stock')
+    expect(price()).toContain('₹31,999.50')
+    expect(document.body.textContent).not.toMatch(/left|only|hurry/i)
+  })
+
+  // There is no cart yet, so nothing to grey out. A chip that says nothing would not say why.
+  it('lets everybody choose a version that is out of stock, and says why', async () => {
+    shopWith({}, [GREEN_256, BLACK_256])
+
+    await open()
+
+    const colours = within(screen.getByRole('group', { name: 'Colour' })).getAllByRole('link')
+    expect(colours.map((link) => link.textContent)).toEqual([
+      'Black',
+      'Green, mattewith 256 GBOut of stock',
+    ])
+    const sizes = within(screen.getByRole('group', { name: 'Storage' })).getAllByRole('link')
+    expect(sizes.map((link) => link.textContent)).toEqual(['128 GB', '256 GBOut of stock'])
+    expect(sizes[1]!.getAttribute('href')).toBe(
+      '/p/samsung-galaxy-a56?spec=colour%3ABlack&spec=storage%3A256+GB',
+    )
+    expect(sizes[1]!.hasAttribute('aria-disabled')).toBe(false)
+  })
+
+  it('says it on the chosen chip too', async () => {
+    shopWith({}, [BLACK_128])
+
+    await open()
+
+    const [black] = within(screen.getByRole('group', { name: 'Colour' })).getAllByRole('link')
+    expect(black!.getAttribute('aria-current')).toBe('true')
+    expect(black!.textContent).toBe('BlackOut of stock')
+    expect(stock()).toBe('Out of stock')
+  })
+
+  // A product with many versions still asks once for each hundred.
+  it('asks once for all versions', async () => {
+    const versions = Array.from({ length: 30 }, (_, number) => ({
+      ...GALAXY.versions[0]!,
+      id: `version-${number}`,
+      options: { colour: 'Black', storage: `${number} GB` },
+    }))
+    const api = shopWith({ versions })
+
+    await open()
+
+    expect(api.calls.filter((call) => call.startsWith('GET /api/v1/availability'))).toHaveLength(1)
+  })
+
+  it.each([
+    ['internal_error', 500],
+    ['rate_limited', 429],
+  ] as const)('never claims stock when the API cannot say (%s)', async (code, status) => {
+    const api = standInApi()
+    api.answers('get', PRODUCT, GALAXY)
+    api.refuses('get', AVAILABILITY, code, status)
+
+    await open()
+
+    expect(stock()).toBe(
+      'We could not check the stock just now. Open the page again in a moment to see it.',
+    )
+    expect(price()).toContain('₹29,999')
+    expect(document.body.textContent).not.toMatch(/in stock/i)
+    expect(dataIn(document.querySelector('script')!)).not.toHaveProperty('offers.availability')
+  })
+
+  // Somebody may have added a version since the product was kept, and the API knows nothing of it yet.
+  it('claims nothing for a version that the answer leaves out', async () => {
+    const api = standInApi()
+    api.answers('get', PRODUCT, GALAXY)
+    api.answers('get', AVAILABILITY, { items: [{ sku: GREEN_256, inStock: true }] })
+
+    await open()
+
+    expect(stock()).toMatch(/^We could not check the stock just now/)
+    const colours = within(screen.getByRole('group', { name: 'Colour' })).getAllByRole('link')
+    expect(colours.map((link) => link.textContent)).toEqual(['Black', 'Green, mattewith 256 GB'])
+  })
+})
+
 describe('a product that nobody can buy', () => {
   it('is not found', async () => {
     standInApi().refuses('get', PRODUCT, 'product_not_found', 404)
@@ -314,6 +418,20 @@ describe('what search engines read', () => {
       offers: { price: inData, priceCurrency: 'INR' },
     })
     expect(price()).toContain(onThePage)
+  })
+
+  it.each([
+    [undefined, 'https://schema.org/InStock', 'In stock'],
+    ['colour:Green, matte', 'https://schema.org/OutOfStock', 'Out of stock'],
+  ])('is the same stock as on the page (%s)', async (spec, inData, onThePage) => {
+    shopWith({}, [GREEN_256])
+
+    await open(spec)
+
+    expect(dataIn(document.querySelector('script')!)).toMatchObject({
+      offers: { availability: inData },
+    })
+    expect(stock()).toBe(onThePage)
   })
 
   it.each([

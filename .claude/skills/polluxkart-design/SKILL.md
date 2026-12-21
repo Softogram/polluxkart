@@ -193,6 +193,7 @@ If only one tab or filter is empty, say which.
 
 - No invented social proof: no "50K+ happy customers", no "Trusted by thousands", and no rating unless it comes from real data.
 - No fake urgency: no countdown timers that reset, no "12 people are viewing this", and no "Only 2 left" unless it is real stock at that moment.
+  The page of a product says only "In stock" or "Out of stock", and "We could not check the stock just now" when nobody could say (`Availability`, #121).
 - A product with no reviews shows no stars and no rating.
   "No reviews yet" is fine, while five empty stars or "0.0" is not.
 - A count that covers only a page or a partial read says so on screen.
@@ -207,7 +208,7 @@ If only one tab or filter is empty, say which.
   `globals.css` gives every interactive element the same ring, whose colour is part of the owner's contrast question. Components add nothing.
 - Anything interactive is a real `<button>` or `<a>`, a clickable `<div>` is a bug, and a button is never nested inside a link.
 - Do not disable a control that answers a question.
-  An out-of-stock variant chip stays selectable and shows "Out of stock", rather than being greyed out with no reason.
+  An out-of-stock variant chip stays selectable and shows "Out of stock", rather than being greyed out with no reason (built in #121, `VersionChoices`).
 - Tap targets are at least 44px (`min-h-11 min-w-11`). `Button` and the form fields are.
 
 ## Electronics storefront patterns

@@ -8,12 +8,8 @@ import com.polluxkart.inventory.internal.persistence.StockBook;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -49,11 +45,7 @@ public class StockAdmin {
 
   /** One for each version, in the order asked, also for one that has never had a movement. */
   public List<Stock> stockOf(List<UUID> skus) {
-    var asked = new LinkedHashSet<>(skus);
-    Map<UUID, Stock> found =
-        book.stockOf(asked).stream()
-            .collect(Collectors.toMap(Stock::skuId, Function.identity()));
-    return asked.stream().map(sku -> found.getOrDefault(sku, Stock.none(sku))).toList();
+    return Stock.ofEach(skus, book.stockOf(skus));
   }
 
   /** New units arrived. */

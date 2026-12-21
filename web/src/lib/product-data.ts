@@ -34,11 +34,18 @@ const shortened = (text: string, most: number) =>
 
 /**
  * What the page shows, in the words of schema.org, which search engines agreed on. They compare it with the
- * page, so it says nothing that is not there: no stock and no stars before the page has them.
+ * page, so it says nothing that is not there: no stars before the page has them, and no word about stock when
+ * nobody could say.
  *
  * @param site where people reach the website, because every address here must be a whole one
+ * @param inStock what the page says about the stock of this version, from the same answer
  */
-export function dataOf(product: ShownProduct, version: Version, site: string) {
+export function dataOf(
+  product: ShownProduct,
+  version: Version,
+  site: string,
+  inStock: boolean | undefined,
+) {
   const at = (address: string) => new URL(address, site).href
   const { slug, brand, categories, modelNumber } = product
   const path = [
@@ -63,6 +70,9 @@ export function dataOf(product: ShownProduct, version: Version, site: string) {
           url: at(pageOfProduct(slug, choicesOf(product, version))),
           price: rupeesOf(version.pricePaise),
           priceCurrency: 'INR',
+          ...(inStock !== undefined && {
+            availability: `https://schema.org/${inStock ? 'InStock' : 'OutOfStock'}`,
+          }),
         },
       },
       {

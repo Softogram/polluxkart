@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { expect, type APIResponse, type Browser, type Page } from '@playwright/test'
 import { emailsTo, newAddress, pageIn } from './inbox'
 
@@ -10,17 +11,22 @@ export const post = (page: Page, address: string, data: object = {}, type = 'app
 export const put = (page: Page, address: string, data: object) =>
   send(page, 'PUT', address, data, 'application/json')
 
+/** A change that the shop counts once, such as a receipt of stock: with a new Idempotency-Key. */
+export const postOnce = (page: Page, address: string, data: object) =>
+  send(page, 'POST', address, data, 'application/json', { 'Idempotency-Key': randomUUID() })
+
 async function send(
   page: Page,
   method: string,
   address: string,
   data: object,
   type: string,
+  more: Record<string, string> = {},
 ): Promise<APIResponse> {
   await page.request.get('/api/v1/csrf')
   const cookies = await page.context().cookies()
   const token = cookies.find(({ name }) => name === '__Host-XSRF-TOKEN')!.value
-  const headers = { 'X-XSRF-TOKEN': token, 'Content-Type': type }
+  const headers = { 'X-XSRF-TOKEN': token, 'Content-Type': type, ...more }
   const answer = await page.request.fetch(address, { method, data, headers })
   expect(answer.ok(), address).toBe(true)
   return answer

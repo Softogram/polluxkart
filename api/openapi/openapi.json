@@ -186,6 +186,31 @@
         "required" : [ "items" ],
         "type" : "object"
       },
+      "AvailabilityAnswer" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AvailabilityVersion"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "AvailabilityVersion" : {
+        "properties" : {
+          "inStock" : {
+            "type" : "boolean"
+          },
+          "sku" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "inStock", "sku" ],
+        "type" : "object"
+      },
       "BrandAdminAdded" : {
         "properties" : {
           "id" : {
@@ -1425,6 +1450,10 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
           "mrpPaise" : {
             "format" : "int64",
             "type" : "integer"
@@ -1440,7 +1469,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "discountPercent", "mrpPaise", "options", "pricePaise" ],
+        "required" : [ "discountPercent", "id", "mrpPaise", "options", "pricePaise" ],
         "type" : "object"
       },
       "ProductVersionPicture" : {
@@ -3556,6 +3585,48 @@
           }
         },
         "tags" : [ "identity" ]
+      }
+    },
+    "/api/v1/availability" : {
+      "get" : {
+        "operationId" : "readAvailability",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "sku",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 100,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvailabilityAnswer"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "inventory" ]
       }
     },
     "/api/v1/brands" : {

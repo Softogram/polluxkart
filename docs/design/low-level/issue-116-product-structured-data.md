@@ -32,7 +32,8 @@ Each page of a product has one block with two things in it:
 
 - **The block and the page are made from one and the same answer of the API,** and for the same version. So the two prices cannot differ. An address that opens the blue one has the price of the blue one in its block.
 - **The price always has two digits for the paise,** such as `31999.50` or `29999.00`, and no sign and no comma. That is the form that programs of others read.
-- **There is no word about stock and none about stars,** because the page shows neither yet. Saying "in stock" without knowing it would be a lie to the search engine and to the shopper. Both join with #121 and #160.
+- **There is no word about stars,** because the page shows none yet. They join with #160.
+- **The stock joined with #121,** as `availability`, from the same answer as the page, and only when the page knows it. Saying "in stock" without knowing it would be a lie to the search engine and to the shopper.
 
 ### A name can hold anything
 
