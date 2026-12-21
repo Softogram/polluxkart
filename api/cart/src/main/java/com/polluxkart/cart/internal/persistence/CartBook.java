@@ -21,8 +21,10 @@ public class CartBook {
    * One version in a cart.
    *
    * @param mergedQuantity how many both carts held of it together at a merge, until the shopper changes the line
+   * @param priceSeenPaise the price of one that the shopper last chose it at, only to say when it changed. Empty for
+   *     a line from before #127
    */
-  public record Line(UUID sku, int quantity, @Nullable Integer mergedQuantity) {}
+  public record Line(UUID sku, int quantity, @Nullable Integer mergedQuantity, @Nullable Long priceSeenPaise) {}
 
   /**
    * What a cart holds.
@@ -36,7 +38,12 @@ public class CartBook {
   }
 
   /** A line, and what its cart says about the last merge, which every row repeats. */
-  private record Row(UUID sku, int quantity, @Nullable Integer mergedQuantity, @Nullable Integer leftOut) {}
+  private record Row(
+      UUID sku,
+      int quantity,
+      @Nullable Integer mergedQuantity,
+      @Nullable Long priceSeenPaise,
+      @Nullable Integer leftOut) {}
 
   private final JdbcClient database;
 
@@ -50,7 +57,7 @@ public class CartBook {
         database
             .sql(
                 """
-                SELECT item.sku_id AS sku, item.quantity, item.merged_quantity, cart.left_out
+                SELECT item.sku_id AS sku, item.quantity, item.merged_quantity, item.price_seen_paise, cart.left_out
                   FROM cart.carts cart JOIN cart.cart_items item ON item.cart_id = cart.id
                  WHERE cart.token_hash = :hash AND cart.changed_at > :after
                  ORDER BY item.added_at DESC, item.sku_id
@@ -67,7 +74,7 @@ public class CartBook {
         database
             .sql(
                 """
-                SELECT item.sku_id AS sku, item.quantity, item.merged_quantity, cart.left_out
+                SELECT item.sku_id AS sku, item.quantity, item.merged_quantity, item.price_seen_paise, cart.left_out
                   FROM cart.carts cart JOIN cart.cart_items item ON item.cart_id = cart.id
                  WHERE cart.user_id = :user
                  ORDER BY item.added_at DESC, item.sku_id
@@ -83,7 +90,9 @@ public class CartBook {
     }
     Integer leftOut = rows.getFirst().leftOut();
     return new Contents(
-        rows.stream().map(row -> new Line(row.sku(), row.quantity(), row.mergedQuantity())).toList(),
+        rows.stream()
+            .map(row -> new Line(row.sku(), row.quantity(), row.mergedQuantity(), row.priceSeenPaise()))
+            .toList(),
         leftOut == null ? 0 : leftOut);
   }
 
@@ -158,7 +167,9 @@ public class CartBook {
 
   /**
    * Moves every line of one cart into another, with one statement. A version that both hold gets both quantities, at
-   * most {@code mostOfOne}, the newer time, and the sum before the limit as its note. Both carts must be held.
+   * most {@code mostOfOne}, the newer time, the sum before the limit as its note, and the lower of the two prices that
+   * the shopper chose it at, so that a rise above either shows. {@code least} leaves an empty one out. Both carts must
+   * be held.
    *
    * @return how many lines moved
    */
@@ -166,12 +177,13 @@ public class CartBook {
     return database
         .sql(
             """
-            INSERT INTO cart.cart_items (cart_id, sku_id, quantity, added_at)
-            SELECT :into, sku_id, quantity, added_at FROM cart.cart_items WHERE cart_id = :from
+            INSERT INTO cart.cart_items (cart_id, sku_id, quantity, added_at, price_seen_paise)
+            SELECT :into, sku_id, quantity, added_at, price_seen_paise FROM cart.cart_items WHERE cart_id = :from
             ON CONFLICT ON CONSTRAINT cart_items_pk DO UPDATE
                SET quantity = least(:most, cart_items.quantity + excluded.quantity),
                    merged_quantity = cart_items.quantity + excluded.quantity,
-                   added_at = greatest(cart_items.added_at, excluded.added_at)
+                   added_at = greatest(cart_items.added_at, excluded.added_at),
+                   price_seen_paise = least(cart_items.price_seen_paise, excluded.price_seen_paise)
             """)
         .param("from", from)
         .param("into", into)
@@ -230,18 +242,38 @@ public class CartBook {
         .single();
   }
 
-  public void addLine(UUID cart, UUID sku, int quantity, Instant now) {
+  /** @param priceSeenPaise the price of one that the shopper chose it at */
+  public void addLine(UUID cart, UUID sku, int quantity, long priceSeenPaise, Instant now) {
     database
         .sql(
             """
-            INSERT INTO cart.cart_items (cart_id, sku_id, quantity, added_at)
-            VALUES (:cart, :sku, :quantity, :now)
+            INSERT INTO cart.cart_items (cart_id, sku_id, quantity, added_at, price_seen_paise)
+            VALUES (:cart, :sku, :quantity, :now, :seen)
             """)
         .param("cart", cart)
         .param("sku", sku)
         .param("quantity", quantity)
         .param("now", Timestamp.from(now))
+        .param("seen", priceSeenPaise)
         .update();
+  }
+
+  /**
+   * The price of one that the shopper has now chosen this line at. It changes nothing else of the line. Returns false
+   * when the cart has no such line.
+   */
+  public boolean seePrice(UUID cart, UUID sku, long priceSeenPaise) {
+    return database
+            .sql(
+                """
+                UPDATE cart.cart_items SET price_seen_paise = :seen
+                 WHERE cart_id = :cart AND sku_id = :sku
+                """)
+            .param("cart", cart)
+            .param("sku", sku)
+            .param("seen", priceSeenPaise)
+            .update()
+        == 1;
   }
 
   /**

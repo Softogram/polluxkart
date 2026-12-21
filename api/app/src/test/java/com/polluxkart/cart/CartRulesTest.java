@@ -106,6 +106,7 @@ class CartRulesTest {
         List.of(
             guest.post(ITEMS, Map.of("sku", blue, "quantity", 1)),
             guest.patch(ITEMS + "/" + black, Map.of("quantity", 5)),
+            guest.put(ITEMS + "/" + black + "/price-seen", Map.of("priceSeenPaise", 1_00)),
             guest.delete(ITEMS + "/" + black));
 
     assertThat(answers).extracting(Answer::status).containsOnly(403);
@@ -115,6 +116,10 @@ class CartRulesTest {
             database.queryForObject(
                 "SELECT quantity FROM cart.cart_items WHERE sku_id = ?::uuid", Integer.class, black))
         .isEqualTo(2);
+    assertThat(
+            database.queryForObject(
+                "SELECT price_seen_paise FROM cart.cart_items WHERE sku_id = ?::uuid", Long.class, black))
+        .isEqualTo(29_999_00);
   }
 
   @Test
@@ -184,6 +189,15 @@ class CartRulesTest {
     }
     assertThat(database.update(line, cart, black, 1, now)).isOne();
     assertThat(database.update(line, cart, blue, 10, now)).isOne();
+    String seen = "UPDATE cart.cart_items SET price_seen_paise = ? WHERE cart_id = ? AND sku_id = ?::uuid";
+    for (long price : new long[] {0, -1, 1_000_000_001}) {
+      assertThatThrownBy(() -> database.update(seen, price, cart, black))
+          .as("a price seen of " + price + " paise, which catalog never shows")
+          .isInstanceOf(DataIntegrityViolationException.class)
+          .hasMessageContaining("cart_items_price_seen_range");
+    }
+    assertThat(database.update(seen, 1, cart, black)).isOne();
+    assertThat(database.update(seen, 1_000_000_000, cart, blue)).isOne();
     assertThatThrownBy(
             () -> database.update("INSERT INTO cart.carts (created_at, changed_at) VALUES (?, ?)", now, now))
         .isInstanceOf(DataIntegrityViolationException.class)

@@ -900,6 +900,22 @@ export interface paths {
         patch: operations["changeCartItem"];
         trace?: never;
     };
+    "/api/v1/cart/items/{sku}/price-seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["seeCartPrice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories": {
         parameters: {
             query?: never;
@@ -1401,6 +1417,8 @@ export interface components {
             slug: string;
         };
         CartAddition: {
+            /** Format: int64 */
+            priceSeenPaise?: number | null;
             /** Format: int32 */
             quantity: number;
             /** Format: uuid */
@@ -1427,13 +1445,19 @@ export interface components {
                 [key: string]: string;
             };
             picture?: components["schemas"]["CartPicture"] | null;
+            /** @enum {string|null} */
+            priceChange?: "UP" | "DOWN" | null;
             /** Format: int64 */
             pricePaise?: number | null;
+            /** Format: int64 */
+            priceSeenPaise?: number | null;
             /** Format: int32 */
             quantity: number;
             /** Format: uuid */
             sku: string;
             slug: string;
+            /** @enum {string|null} */
+            stock?: "IN_STOCK" | "SHORT_OF_STOCK" | "OUT_OF_STOCK" | "NOT_CHECKED" | null;
         };
         CartPicture: {
             alt: string;
@@ -1445,6 +1469,10 @@ export interface components {
             height: number;
             /** Format: int32 */
             width: number;
+        };
+        CartSeen: {
+            /** Format: int64 */
+            priceSeenPaise: number;
         };
         CartView: {
             /** Format: int32 */
@@ -4554,6 +4582,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CartChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    seeCartPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sku: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CartSeen"];
             };
         };
         responses: {

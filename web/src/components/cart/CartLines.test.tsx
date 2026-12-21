@@ -217,7 +217,12 @@ describe('after the cart from before sign-in joined', () => {
     render(<CartLines cart={cartOf([BLACK], 3, 6099700, leftOut)} />)
 
     const note = screen.getByText(said)
-    expect(note.previousElementSibling).toBe(screen.getByRole('heading', { name: 'Your cart' }))
+    expect(note.compareDocumentPosition(screen.getByRole('list'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    expect(screen.getByRole('heading', { name: 'Your cart' }).compareDocumentPosition(note)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
   })
 
   it('says nothing of the kind when nothing was left out, and leaves no empty paragraph', () => {
@@ -240,5 +245,165 @@ describe('after the cart from before sign-in joined', () => {
 
     await vi.waitFor(() => expect(screen.queryByText(ADDED)).toBeNull())
     expect(screen.queryByText(/did not fit/)).toBeNull()
+  })
+})
+
+describe('the notices of price and stock', () => {
+  const SEEN = '/api/v1/cart/items/{sku}/price-seen'
+  const UP = { ...BLACK, priceChange: 'UP', priceSeenPaise: 2799900 } as const
+  const RISE = 'The price went up from ₹27,999 to ₹29,999 since you chose it.'
+
+  it('a higher price shows both prices of the API, and "OK" of 44 pixels', () => {
+    render(<CartLines cart={cartOf([UP, CASE])} />)
+
+    const black = lineOf('Galaxy A56')
+    expect(black.getByText(RISE)).toBeDefined()
+    const ok = black.getByRole('button', { name: 'OK, keep Galaxy A56 at the new price' })
+    expect(ok.className).toContain('h-11')
+    expect(lineOf('Clear Case').queryByText(/The price went/)).toBeNull()
+    expect(lineOf('Clear Case').queryByRole('button', { name: /^OK/ })).toBeNull()
+  })
+
+  it('a lower price is told too', () => {
+    render(
+      <CartLines cart={cartOf([{ ...BLACK, priceChange: 'DOWN', priceSeenPaise: 3199900 }])} />,
+    )
+
+    expect(
+      lineOf('Galaxy A56').getByText(
+        'The price went down from ₹31,999 to ₹29,999 since you chose it.',
+      ),
+    ).toBeDefined()
+  })
+
+  it('"OK" sends the price that the line shows, and the keyboard stays on the line', async () => {
+    const api = standInApi()
+    api.answers('put', SEEN, cartOf([BLACK, CASE]))
+    render(<CartLines cart={cartOf([UP, CASE])} />)
+
+    await userEvent.click(screen.getByRole('button', { name: /^OK/ }))
+
+    await vi.waitFor(() => expect(screen.queryByText(RISE)).toBeNull())
+    expect(api.calls.filter((call) => call.startsWith('PUT'))).toEqual([
+      'PUT /api/v1/cart/items/v-black/price-seen',
+    ])
+    expect(api.sent).toEqual([{ priceSeenPaise: 2999900 }])
+    expect(document.activeElement?.textContent).toBe('₹29,999 each')
+    expect(screen.getByRole('status').textContent).toBe(
+      'Galaxy A56 stays in your cart at ₹29,999 each.',
+    )
+  })
+
+  it('"OK" that is refused says why on its line, and the notice stays', async () => {
+    const api = standInApi()
+    api.refuses('put', SEEN, 'not_in_cart', 404)
+    render(<CartLines cart={cartOf([UP])} />)
+
+    await userEvent.click(screen.getByRole('button', { name: /^OK/ }))
+
+    await vi.waitFor(() =>
+      expect(lineOf('Galaxy A56').getByRole('alert').textContent).toBe(
+        'This is not in your cart any more. Please load the page again.',
+      ),
+    )
+    expect(screen.getByText(RISE)).toBeDefined()
+  })
+
+  it('a line out of stock, and one short of stock, say what to do', () => {
+    render(
+      <CartLines
+        cart={cartOf([
+          { ...BLACK, quantity: 3, stock: 'SHORT_OF_STOCK' },
+          { ...CASE, stock: 'OUT_OF_STOCK' },
+        ])}
+      />,
+    )
+
+    expect(
+      lineOf('Galaxy A56').getByText(
+        'We do not have 3 of this in stock just now. Choose fewer, or remove it.',
+      ),
+    ).toBeDefined()
+    expect(
+      lineOf('Clear Case').getByText(
+        'Out of stock just now. It cannot be ordered until it is back.',
+      ),
+    ).toBeDefined()
+    // It stays where it was, and can be changed and removed.
+    expect(lines().map((line) => line.textContent.includes('Clear Case'))).toEqual([false, true])
+    expect(lineOf('Clear Case').getByRole('button', { name: 'Remove Clear Case' })).toBeDefined()
+  })
+
+  it('a line that is fine says nothing about stock, and nothing above the lines', () => {
+    render(<CartLines cart={cartOf([BLACK, CASE])} />)
+
+    expect(screen.queryByText(/stock|changed/)).toBeNull()
+    // Not even an empty box, which the grid would give a gap of its own.
+    expect(screen.getByRole('heading', { name: 'Your cart' }).nextElementSibling).toBe(
+      screen.getByRole('list'),
+    )
+  })
+
+  it('above the lines, the cart counts what changed', () => {
+    render(<CartLines cart={cartOf([UP, { ...CASE, stock: 'OUT_OF_STOCK' }, GONE])} />)
+
+    const note = screen.getByText(
+      '3 things in your cart have changed since you chose them. Their lines say how.',
+    )
+    expect(note.compareDocumentPosition(screen.getByRole('list'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+  })
+
+  it('when nobody could check the stock, the cart says so once and claims nothing', () => {
+    render(
+      <CartLines
+        cart={cartOf([
+          { ...BLACK, stock: 'NOT_CHECKED' },
+          { ...CASE, stock: 'NOT_CHECKED' },
+        ])}
+      />,
+    )
+
+    expect(
+      screen.getAllByText(
+        'We could not check the stock just now, so your cart does not say what is out of stock. Open it again in a moment.',
+      ),
+    ).toHaveLength(1)
+    expect(screen.queryByText(/\bin stock\b/i)).toBeNull()
+    for (const name of ['Galaxy A56', 'Clear Case']) {
+      expect(lineOf(name).queryByText(/stock/)).toBeNull()
+    }
+  })
+
+  it('a line says its price, then its stock, then what the merge did', () => {
+    render(
+      <CartLines
+        cart={cartOf([{ ...UP, quantity: 3, stock: 'SHORT_OF_STOCK', mergedQuantity: 3 }])}
+      />,
+    )
+
+    const said = lines()[0]!.textContent
+    const price = said.indexOf('The price went up')
+    const stock = said.indexOf('We do not have 3')
+    const merge = said.indexOf('This was also in your cart')
+    expect(price).toBeGreaterThan(said.indexOf('₹29,999 each'))
+    expect(stock).toBeGreaterThan(price)
+    expect(merge).toBeGreaterThan(stock)
+  })
+
+  it('after a press, a screen reader hears what it did, then only what is new', async () => {
+    const api = standInApi()
+    const upCase = { ...CASE, priceChange: 'UP', priceSeenPaise: 89900 } as const
+    api.answers('patch', LINE, cartOf([{ ...BLACK, quantity: 3, stock: 'SHORT_OF_STOCK' }, upCase]))
+    render(<CartLines cart={cartOf([BLACK, upCase])} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'One more Galaxy A56' }))
+
+    await vi.waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe(
+        'Galaxy A56: 3 in your cart. Galaxy A56: We do not have 3 of this in stock just now. Choose fewer, or remove it.',
+      ),
+    )
   })
 })

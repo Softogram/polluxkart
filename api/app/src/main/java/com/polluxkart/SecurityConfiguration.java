@@ -70,7 +70,11 @@ class SecurityConfiguration {
                         "/api/v1/auth/google/callback")
                     .permitAll()
                     // The cart of the browser that asks, which the cart finds by its own cookie.
-                    .requestMatchers("/api/v1/cart", "/api/v1/cart/items", "/api/v1/cart/items/{sku}")
+                    .requestMatchers(
+                        "/api/v1/cart",
+                        "/api/v1/cart/items",
+                        "/api/v1/cart/items/{sku}",
+                        "/api/v1/cart/items/{sku}/price-seen")
                     .permitAll()
                     .requestMatchers(
                         HttpMethod.POST,

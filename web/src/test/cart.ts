@@ -18,6 +18,9 @@ export const BLACK: CartLine = {
   mrpPaise: 3499900,
   discountPercent: 14,
   amountPaise: 5999800,
+  priceChange: null,
+  priceSeenPaise: null,
+  stock: 'IN_STOCK',
 }
 
 export const CASE: CartLine = {
@@ -48,6 +51,7 @@ export const GONE: CartLine = {
   mrpPaise: null,
   discountPercent: null,
   amountPaise: null,
+  stock: null,
 }
 
 /** The sums are made up too, and on purpose not those of the lines, so a page that adds itself is seen. */

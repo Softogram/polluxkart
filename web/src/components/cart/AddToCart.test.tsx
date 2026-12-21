@@ -15,18 +15,18 @@ const said = () => screen.getByRole('status').textContent
 it('adds one of the version, and stays on the page with a link to the cart', async () => {
   const api = standInApi()
   api.answers('post', ITEMS, cartOf([BLACK]))
-  render(<AddToCart sku="v-black" />)
+  render(<AddToCart sku="v-black" priceSeenPaise={2999900} />)
 
   await userEvent.click(button())
 
   await vi.waitFor(() => expect(said()).toBe('Added to your cart. Go to your cart'))
   expect(api.calls.filter((call) => call.startsWith('POST'))).toEqual([`POST ${ITEMS}`])
-  expect(api.sent).toEqual([{ sku: 'v-black', quantity: 1 }])
+  expect(api.sent).toEqual([{ sku: 'v-black', quantity: 1, priceSeenPaise: 2999900 }])
   expect(screen.getByRole('link', { name: 'Go to your cart' }).getAttribute('href')).toBe('/cart')
 })
 
 it('is a real button of 44 pixels with the name of the product for a screen reader', () => {
-  render(<AddToCart sku="v-black" name="Galaxy A56" />)
+  render(<AddToCart sku="v-black" priceSeenPaise={2999900} name="Galaxy A56" />)
 
   expect(button().tagName).toBe('BUTTON')
   expect(button().textContent).toBe('Add to cart Galaxy A56')
@@ -46,7 +46,7 @@ it.each([
 ] as const)('says in plain words why %s', async (code, status, sentence) => {
   const api = standInApi()
   api.refuses('post', ITEMS, code, status)
-  render(<AddToCart sku="v-black" />)
+  render(<AddToCart sku="v-black" priceSeenPaise={2999900} />)
 
   await userEvent.click(button())
 
@@ -56,7 +56,7 @@ it.each([
 
 it('says so when the shop does not answer', async () => {
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')))
-  render(<AddToCart sku="v-black" />)
+  render(<AddToCart sku="v-black" priceSeenPaise={2999900} />)
 
   await userEvent.click(button())
 
@@ -76,7 +76,7 @@ it('sends one request however quickly somebody presses twice', async () => {
     if (request.method === 'POST') await came
     return real(request)
   })
-  render(<AddToCart sku="v-black" />)
+  render(<AddToCart sku="v-black" priceSeenPaise={2999900} />)
 
   await userEvent.click(button())
   expect((button() as HTMLButtonElement).disabled).toBe(true)
