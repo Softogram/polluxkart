@@ -1,5 +1,7 @@
 import Link from 'next/link'
+import { AddToCart } from '@/components/cart/AddToCart'
 import { Badge } from '@/components/ui/Badge'
+import { buttonStyle } from '@/components/ui/Button'
 import type { components } from '@/lib/api/schema'
 import { countryName } from '@/lib/country'
 import { formatPaise } from '@/lib/format'
@@ -54,7 +56,7 @@ interface CardProps extends Pick<GridProps, 'choices' | 'heading' | 'first'> {
 
 /** One product in a list. Every number comes from the API. */
 export function ProductCard({ product, choices, heading: Name = 'h2', first }: CardProps) {
-  const { slug, name, brand, category, picture, countryOfOrigin } = product
+  const { slug, name, brand, category, picture, countryOfOrigin, onlyVersion } = product
   return (
     <article className="relative flex h-full flex-col gap-3 rounded-lg border border-border bg-card p-3 hover-lift sm:p-4">
       <ProductPicture
@@ -80,7 +82,19 @@ export function ProductCard({ product, choices, heading: Name = 'h2', first }: C
         <p className="text-xs text-muted-foreground">Origin: {countryName(countryOfOrigin)}</p>
       </div>
       {/* Above the link, which fills the whole card. */}
-      <div className="relative mt-auto self-start">
+      <div className="relative mt-auto space-y-2 self-start">
+        {onlyVersion ? (
+          <AddToCart sku={onlyVersion} name={name} isSmall />
+        ) : (
+          // A card cannot know which of several versions the shopper wants.
+          <Link
+            href={pageOfProduct(slug, choices)}
+            prefetch={false}
+            className={buttonStyle({ kind: 'outline' })}
+          >
+            Choose a version <span className="sr-only">of {name}</span>
+          </Link>
+        )}
         <CompareBox slug={slug} name={name} category={category} />
       </div>
     </article>

@@ -1,0 +1,26 @@
+import type { Metadata } from 'next'
+import { CartLines } from '@/components/cart/CartLines'
+import { PageFailed } from '@/components/states/PageFailed'
+import { unwrap } from '@/lib/api/errors'
+import { serverApi } from '@/lib/api/server'
+
+export const metadata: Metadata = {
+  title: 'Your cart',
+  description: 'What you have chosen at PolluxKart, at the prices of today.',
+}
+
+/** Built for every visit with the visitor's own cookie, so it is always this browser's cart, at today's prices. */
+export default async function CartPage() {
+  let cart
+  try {
+    cart = await unwrap(serverApi.GET('/api/v1/cart'))
+  } catch (error) {
+    return <PageFailed error={error} page="/cart" />
+  }
+
+  return (
+    <main className="mx-auto max-w-5xl px-4 py-8">
+      <CartLines cart={cart} />
+    </main>
+  )
+}

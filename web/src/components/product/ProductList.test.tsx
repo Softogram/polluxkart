@@ -399,17 +399,35 @@ it('leads from a page that is no longer there to the first one', () => {
 it('leads to the version that somebody is looking for', () => {
   show('spec=colour:Blue%3A+dark&maxPrice=40000', { list: WITH_SPECS })
 
+  // Several versions fit, so the card cannot add one, and leads to the one that fits best.
   const card = within(screen.getByRole('article'))
-  expect(card.getAllByRole('link').map((link) => link.textContent)).toEqual(['Galaxy A56'])
-  expect(card.getByRole('link').getAttribute('href')).toBe(
+  const links = card.getAllByRole('link')
+  expect(links.map((link) => link.textContent)).toEqual([
+    'Galaxy A56',
+    'Choose a version of Galaxy A56',
+  ])
+  expect(links.map((link) => link.getAttribute('href'))).toEqual([
     '/p/samsung-galaxy-a56?spec=colour%3ABlue%3A+dark',
-  )
+    '/p/samsung-galaxy-a56?spec=colour%3ABlue%3A+dark',
+  ])
   cleanup()
 
   show('')
-  expect(within(screen.getByRole('article')).getByRole('link').getAttribute('href')).toBe(
-    '/p/samsung-galaxy-a56',
-  )
+  expect(
+    within(screen.getByRole('article'))
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href')),
+  ).toEqual(['/p/samsung-galaxy-a56', '/p/samsung-galaxy-a56'])
+})
+
+it('adds a product to the cart from its card when one version fits, and only then', () => {
+  show('', { list: listOf([{ ...PHONE, slug: 'one', onlyVersion: 'v-one' }, PHONE]) })
+
+  const [single, several] = screen.getAllByRole('article').map((card) => within(card))
+  expect(single!.getByRole('button', { name: 'Add to cart Galaxy A56' })).toBeDefined()
+  expect(single!.queryByRole('link', { name: /Choose a version/ })).toBeNull()
+  expect(several!.queryByRole('button', { name: /Add to cart/ })).toBeNull()
+  expect(several!.getByRole('link', { name: 'Choose a version of Galaxy A56' })).toBeDefined()
 })
 
 it('loads at once only the picture that a shopper sees first', () => {

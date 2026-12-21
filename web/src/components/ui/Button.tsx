@@ -18,7 +18,7 @@ interface Look {
 
 /** The look of a button, for a link that should look like one. */
 export function buttonStyle({ kind = 'primary', size = 'default' }: Look = {}) {
-  return `inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 ${KINDS[kind]} ${SIZES[size]}`
+  return `inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 [&_svg]:size-4 ${KINDS[kind]} ${SIZES[size]}`
 }
 
 interface Props extends Look, Omit<ComponentProps<'button'>, 'className'> {

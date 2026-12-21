@@ -26,6 +26,8 @@ const SENTENCES: Record<ErrorCode, string> = {
     'Damage and loss only take units away. For units that turned up, choose a counting correction.',
   cash_needs_delivery:
     'Cash on Delivery can only be offered where the shop delivers in a number of days.',
+  cart_full:
+    'Your cart holds as many different products as it can. Please remove one that you no longer want.',
   category_exists: 'There is such a category already. Please choose another name.',
   category_in_use: 'Products or other categories stand in this one. Move or delete them first.',
   category_not_found: 'This category does not exist any more.',
@@ -55,6 +57,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   method_not_allowed: GENERAL,
   name_without_letters:
     'Please use at least one letter from A to Z, because the web address is made from the name.',
+  not_in_cart: 'This is not in your cart any more. Please load the page again.',
+  not_on_sale: 'This is not on sale any more, so it cannot go into your cart.',
   note_needed: 'Please say in the note what happened.',
   not_acceptable: GENERAL,
   not_found: 'We could not find what you were looking for.',
@@ -62,6 +66,7 @@ const SENTENCES: Record<ErrorCode, string> = {
     'The list of areas changed while you looked at it. Please load the page again and move the area once more.',
   // Only a mistake between our own services causes these two, when an order holds stock.
   order_holds_stock: GENERAL,
+  out_of_stock: 'This is out of stock just now, so it cannot go into your cart.',
   password_too_common: 'This password is easy to guess. Please choose another one.',
   payload_too_large: 'This is too large to send. Please shorten it, or choose a smaller file.',
   picture_store_unavailable: 'The picture could not be saved. Please try again in a moment.',
@@ -82,6 +87,7 @@ const SENTENCES: Record<ErrorCode, string> = {
     'Shoppers have seen this product, and an order may name it, so it stays. You can take it off sale.',
   products_not_comparable:
     'Only products of one category can be compared. Others have no specifications in common.',
+  quantity_limit: 'Your cart holds at most ten of one product. Please choose fewer.',
   rate_limited: 'That was a lot in a short time. Please wait a minute and try again.',
   reservation_not_found: GENERAL,
   service_unavailable: NOT_AVAILABLE,

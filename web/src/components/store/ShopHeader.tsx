@@ -1,6 +1,7 @@
-import { Menu as MenuIcon } from 'lucide-react'
+import { Menu as MenuIcon, ShoppingCart } from 'lucide-react'
 import Link from 'next/link'
 import { Logo } from '@/components/brand/Logo'
+import { buttonStyle } from '@/components/ui/Button'
 import type { ShownCategory } from '@/lib/shown-categories'
 import { AccountLink } from './AccountLink'
 import { CategoryLink } from './CategoryLink'
@@ -27,11 +28,24 @@ export function ShopHeader({ categories }: { categories: ShownCategory[] }) {
           <SearchBox />
         </div>
         {/* As wide as its longest text, so that nothing moves when the name arrives. */}
-        <div className="-mr-4 ml-auto flex justify-end lg:w-38">
-          <AccountLink />
+        <div className="-mr-4 ml-auto flex justify-end gap-1 lg:w-auto">
+          <div className="flex justify-end lg:w-38">
+            <AccountLink />
+          </div>
+          <CartLink />
         </div>
       </div>
     </header>
+  )
+}
+
+/** The number of things in it comes with the drawer of the cart (#128). */
+function CartLink() {
+  return (
+    <Link href="/cart" prefetch={false} className={buttonStyle({ kind: 'ghost' })}>
+      <ShoppingCart aria-hidden />
+      <span className="sr-only sm:not-sr-only">Cart</span>
+    </Link>
   )
 }
 

@@ -1,6 +1,7 @@
 import { ChevronRight, ReceiptText, ShieldCheck } from 'lucide-react'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
+import { AddToCart } from '@/components/cart/AddToCart'
 import { Availability } from '@/components/product/Availability'
 import { CompareBox } from '@/components/product/CompareBox'
 import { DeliveryCheck } from '@/components/product/DeliveryCheck'
@@ -87,6 +88,15 @@ export default async function ProductPage({ params, searchParams }: Props) {
               <Price version={version} />
               <Availability inStock={inStock} />
             </div>
+            {/* When nobody could check the stock, the button stands there, and the server decides. */}
+            {inStock === false ? (
+              <p className="text-sm">
+                This version cannot go into your cart while it is out of stock. Another one may be
+                in stock.
+              </p>
+            ) : (
+              <AddToCart sku={version.id} />
+            )}
             <DeliveryCheck />
             <VersionChoices product={product} version={version} stock={stock} />
             <CompareBox slug={product.slug} name={name} category={product.categories.at(-1)!} />
