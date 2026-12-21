@@ -1009,6 +1009,25 @@ Design: [../design/low-level/issue-124-reservation-sweeper.md](../design/low-lev
 
 Design: [../design/low-level/issue-123-stock-reservations.md](../design/low-level/issue-123-stock-reservations.md).
 
+## The guest cart (2026-12-21)
+
+**Status: Delegated choice, 2026-12-21, while building E11-01 (#125).** The six questions of the ticket were not very important in the sense of the owner's rule, so each took the recommended option.
+
+- **At most 10 of one version in a cart, for every product.** Also possible: a lower limit for some products, such as phones, as a field of the product later.
+- **A guest cart is kept 30 days after its last change,** and its cookie lasts as long. A job deletes older ones every hour. Also possible: 7 or 90 days.
+- **The cart shows each line's amount and a subtotal before sign-in,** all worked out by the server from today's prices, with "Inclusive of all taxes." and "Delivery is worked out at checkout." The total of an order comes only from checkout (#131). Also possible: only the price of each line, and every sum at checkout.
+- **After "Add to cart" the shopper stays on the page,** and a short message beside the button says "Added to your cart." with a link to the cart. Also possible: going to the cart page, or the cart drawer (#128), which may change this.
+- **At most 50 different versions in one cart.** Also possible: no limit, which leaves a cart that nobody can read in one call.
+- **An empty cart says "Your cart is empty" and leads to the front page.** Also possible: links to the categories.
+- **Adding a version that is out of stock is refused,** and the page of that version shows a sentence in place of the button. A quantity above what is in stock is not checked when adding: #127 decides that, and placing the order checks again.
+- **An add that would make more than 10 is refused,** and the cart stays as it was. Also possible: lowering it to 10 without asking.
+- **A card adds its product only when exactly one version fits the list,** and says "Choose a version" when several do, because a card cannot know which one the shopper wants.
+- **A line of a product that is not sold any more stays in the cart, marked "No longer sold", without a price, and out of the subtotal,** until the shopper removes it. #127 may decide more.
+- **At most 100 new carts an hour for each internet connection,** so that one computer cannot fill the database with empty carts. A browser that has a cart is never counted.
+- **The newest line stands first.**
+
+Design: [../design/low-level/issue-125-guest-cart.md](../design/low-level/issue-125-guest-cart.md).
+
 ## In stock on the page of a product (2026-12-21)
 
 **Status: Delegated choice, 2026-12-21, while building E10-03 (#121).**

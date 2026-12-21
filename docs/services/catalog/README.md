@@ -22,13 +22,16 @@ Schema: `catalog`.
 - The search compares the words that somebody typed with those of a product: its name, brand, model number, category, and the codes and choices of its versions. It forgives spelling only when nothing fits. The words stand in columns that the database fills in by itself (`words`, `model_words`).
 - Changing a published product publishes an event so cached storefront pages refresh. A new name of a brand, a category or a specification makes all pages of products old, under the one tag `products`.
 
-## Interface (planned)
+## Interface
 
-`CatalogApi`: get SKUs by ids (batch) with current price, MRP, tax details and product snapshot fields; check a product is published.
+Built (#125): `CatalogApi.versions(skus)`, for up to 100 versions, each once and in the order asked: whether it is on sale, its product's address, name and brand, its choices, its price, MRP and discount, and its picture. Two queries and one question to media, however many versions. A version that catalog does not know is left out.
+
+Planned: the tax details and the snapshot of a product that an order keeps.
 
 ## Endpoints
 
 Built: `GET /api/v1/products` with everything on sale, `/products/{slug}` with all that a shopper may know about one, `/categories`, `/categories/{slug}/products`, `/brands`, `/brands/{slug}`, `/brands/{slug}/products`, `/search` and `/compare?product={slug}&product={slug}` with up to four of one category, and `/product-addresses` with all that search engines may list, for everybody, and all of `/api/v1/admin/catalog/categories/**`, `/brands/**` and `/products/**` for admins.
+Built (#125): each card of a list says `onlyVersion`, the id of its version when exactly one fits the list, so that the card can put it into a cart.
 Built (#120), for admins: `GET /api/v1/admin/catalog/skus/on-sale` with every version that shoppers can buy, its product and its choices, 100 at a time in the order of the ids, in one query each.
 
 ## Events

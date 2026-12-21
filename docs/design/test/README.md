@@ -99,6 +99,7 @@ For each request flow the feature exposes:
 - [issue-122-pincode-delivery-estimate.md](issue-122-pincode-delivery-estimate.md) - E10-04, the India Post pincode directory, the days of each state that admins give, and the delivery estimate on the page of a product (RUN, 2026-12-21)
 - [issue-123-stock-reservations.md](issue-123-stock-reservations.md) - E10-05, holding stock for orders: races for the last units, repeats, every move, and the database guards (RUN, 2026-12-21)
 - [issue-124-reservation-sweeper.md](issue-124-reservation-sweeper.md) - E10-06, the sweeper: which reservations, the edge of the grace period, two sweepers and a commit at once, and its log lines (RUN, 2026-12-21)
+- [issue-125-guest-cart.md](issue-125-guest-cart.md) - E11-01, the guest cart: adding, limits, refusals, whose cart, how long it is kept, and a guest's cart in real browsers (RUN, 2026-12-21)
 - [issue-130-gst-tax-engine.md](issue-130-gst-tax-engine.md) - E12-01, the GST engine: every worked example, every rate from 0 to 4000, the split of a discount, and nothing but whole numbers (RUN, 2026-12-21)
 - [issue-164-admin-users-list.md](issue-164-admin-users-list.md) - E16-05, the accounts for admins: find one, see how its owner signs in, disable a shopper's; admins only on the server (RUN, 2026-12-21)
 - [issue-165-audit-log-viewer.md](issue-165-audit-log-viewer.md) - E16-06, the history of changes for admins: filters, days in India, pages while entries arrive, plain words for every value (RUN, 2026-12-21)

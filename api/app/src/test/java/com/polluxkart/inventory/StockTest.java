@@ -224,6 +224,17 @@ class StockTest {
     assertThat(numbers(sku)).isEqualTo("no row");
   }
 
+  /** Before the cart (#125) found it, 1.5 units counted as 1 and "2" as 2, and nobody saw it. */
+  @ParameterizedTest
+  @ValueSource(strings = {"{\"quantity\": 1.5}", "{\"quantity\": \"2\"}", "{\"quantity\": 2.0}"})
+  void aNumberOfUnitsIsAWholeNumber(String body) {
+    Answer answer = send("receipts", UUID.randomUUID().toString(), body);
+
+    assertThat(answer.status()).as(answer.body()).isEqualTo(400);
+    assertThat(answer.code()).isEqualTo("malformed_body");
+    assertThat(numbers(sku)).isEqualTo("no row");
+  }
+
   @Test
   void anUnknownCauseIsRefused() {
     Answer answer = send("adjustments", UUID.randomUUID().toString(), "{\"change\": -1, \"cause\": \"BROKEN\"}");

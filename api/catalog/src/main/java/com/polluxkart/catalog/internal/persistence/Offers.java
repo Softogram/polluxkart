@@ -154,7 +154,8 @@ public class Offers {
             , card AS (
               SELECT product, min(price_paise) AS price_paise,
                      min(price_paise) < max(price_paise) AS several_prices,
-                     (array_agg(mrp_paise ORDER BY price_paise, position))[1] AS mrp_paise
+                     (array_agg(mrp_paise ORDER BY price_paise, position))[1] AS mrp_paise,
+                     CASE WHEN count(*) = 1 THEN (array_agg(sku))[1] END AS only_version
                 FROM offer WHERE missed = '{}' GROUP BY product
             ), page AS (
               SELECT card.*, product.slug, product.name, product.brand_id, product.category_id,
@@ -196,6 +197,7 @@ public class Offers {
                     new Price(
                         new Money(row.getLong("price_paise")), new Money(row.getLong("mrp_paise"))),
                     row.getBoolean("several_prices"),
+                    row.getObject("only_version", UUID.class),
                     row.getObject("picture_id", UUID.class),
                     row.getString("alt")))
         .list();

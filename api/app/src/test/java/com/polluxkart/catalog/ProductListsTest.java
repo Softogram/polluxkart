@@ -117,6 +117,7 @@ class ProductListsTest {
             "picture",
             "pricePaise",
             "severalPrices",
+            "onlyVersion",
             "mrpPaise",
             "discountPercent");
     assertThat(card.required("slug").asString()).isEqualTo("samsung-galaxy-a56");

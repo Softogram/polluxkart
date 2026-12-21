@@ -18,6 +18,7 @@ import com.polluxkart.People.Person;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -131,7 +132,7 @@ class ProductsTest {
   void aValueThatCannotBeIsRefusedAtItsField(String field, String value, String code) {
     String id = shelf.product(form("Galaxy A56", phones, samsung));
     var form = form("Galaxy A36", phones, samsung);
-    form.put(field, value.isEmpty() ? null : value);
+    form.put(field, value.isEmpty() ? null : asSent(field, value));
 
     for (Answer answer :
         List.of(browser.post(PRODUCTS, form), browser.put(shelf.change(id, ""), form))) {
@@ -267,7 +268,7 @@ class ProductsTest {
   void aVersionThatCannotBeIsRefusedAtItsField(String field, String value, String code) {
     String id = shelf.product(form("Galaxy A56", phones, samsung));
     var sku = sku("A56", 100, Map.of());
-    sku.put(field, value);
+    sku.put(field, asSent(field, value));
 
     assertRefusedAt(field, code, addSku(id, sku));
   }
@@ -886,5 +887,13 @@ class ProductsTest {
         .valueStream()
         .map(item -> item.required("id").asString())
         .toList();
+  }
+
+  /** The fields that hold a whole number. The website sends them as numbers, and the API refuses one in quotes. */
+  private static final Set<String> WHOLE_NUMBERS =
+      Set.of("gstRateBps", "warrantyMonths", "pieces", "mrpPaise", "weightGrams");
+
+  private static Object asSent(String field, String value) {
+    return WHOLE_NUMBERS.contains(field) ? (Object) Long.valueOf(value) : value;
   }
 }

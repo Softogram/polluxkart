@@ -1,5 +1,8 @@
 package com.polluxkart.inventory.api;
 
+import com.polluxkart.shared.SkuId;
+import java.util.List;
+
 /**
  * What other services may ask inventory.
  *
@@ -15,6 +18,17 @@ public interface InventoryApi {
    * not have, or whose area nobody decided, is an answer too.
    */
   DeliveryEstimate deliveryEstimate(Pincode pincode);
+
+  /** The most versions of one question about stock. */
+  int MOST_VERSIONS = 100;
+
+  /**
+   * How many units of each version can be bought now, each once and in the order asked, with one query. A version
+   * that was never received has 0. A cart asks before it takes a version.
+   *
+   * @param skus at most {@link #MOST_VERSIONS}
+   */
+  List<Available> available(List<SkuId> skus);
 
   /**
    * Holds the units of every line, or of none. Two orders can never get the same last unit. Sent again with

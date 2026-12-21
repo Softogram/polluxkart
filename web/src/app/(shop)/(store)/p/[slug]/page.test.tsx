@@ -273,7 +273,7 @@ describe('whether it is in stock', () => {
     expect(document.body.textContent).not.toMatch(/left|only|hurry/i)
   })
 
-  // There is no cart yet, so nothing to grey out. A chip that says nothing would not say why.
+  // A chip that is greyed out would not say why, and its page says what else changes with it.
   it('lets everybody choose a version that is out of stock, and says why', async () => {
     shopWith({}, [GREEN_256, BLACK_256])
 
@@ -346,6 +346,44 @@ describe('whether it is in stock', () => {
     expect(stock()).toMatch(/^We could not check the stock just now/)
     const colours = within(screen.getByRole('group', { name: 'Colour' })).getAllByRole('link')
     expect(colours.map((link) => link.textContent)).toEqual(['Black', 'Green, mattewith 256 GB'])
+  })
+})
+
+describe('putting it into the cart', () => {
+  const button = () => screen.queryByRole('button', { name: 'Add to cart' })
+
+  it('adds the version of the address', async () => {
+    const api = shopWith()
+    api.answers('post', '/api/v1/cart/items', { lines: [], units: 1, subtotalPaise: 3199950 })
+
+    await open(['colour:Green, matte', 'storage:256 GB'])
+    await userEvent.click(button()!)
+
+    await vi.waitFor(() => expect(api.sent).toEqual([{ sku: GREEN_256, quantity: 1 }]))
+  })
+
+  it('says why a version that is out of stock cannot go in', async () => {
+    shopWith({}, [BLACK_128])
+
+    await open()
+
+    expect(button()).toBeNull()
+    expect(
+      screen.getByText(
+        'This version cannot go into your cart while it is out of stock. Another one may be in stock.',
+      ),
+    ).toBeDefined()
+  })
+
+  // The server decides then, and says why when it cannot.
+  it('offers the button when nobody could check the stock', async () => {
+    const api = standInApi()
+    api.answers('get', PRODUCT, GALAXY)
+    api.refuses('get', AVAILABILITY, 'internal_error', 500)
+
+    await open()
+
+    expect(button()).not.toBeNull()
   })
 })
 

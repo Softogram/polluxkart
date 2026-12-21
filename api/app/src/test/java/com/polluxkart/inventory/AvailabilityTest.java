@@ -7,6 +7,9 @@ import com.polluxkart.Browser.Answer;
 import com.polluxkart.IntegrationTest;
 import com.polluxkart.People;
 import com.polluxkart.Statements;
+import com.polluxkart.inventory.api.Available;
+import com.polluxkart.inventory.api.InventoryApi;
+import com.polluxkart.shared.SkuId;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -35,6 +38,7 @@ class AvailabilityTest {
   @Autowired private People people;
   @Autowired private JdbcTemplate database;
   @Autowired private Statements statements;
+  @Autowired private InventoryApi inventory;
 
   private Browser admin;
   private Browser stranger;
@@ -106,6 +110,29 @@ class AvailabilityTest {
         .isEqualTo(
             "{\"items\":[{\"sku\":\"%s\",\"inStock\":false},{\"sku\":\"%s\",\"inStock\":true},{\"sku\":\"%s\",\"inStock\":false}]}"
                 .formatted(sku, other, third));
+  }
+
+  /** Another service, such as the cart, learns the number. It never shows it to a shopper. */
+  @Test
+  void otherServicesLearnHowManyCanBeBought() {
+    String other = UUID.randomUUID().toString();
+    receive(sku, 7);
+    receive(other, 2);
+    hold(other, 2);
+    List<SkuId> asked =
+        List.of(sku, other, UUID.randomUUID().toString(), sku).stream()
+            .map(id -> new SkuId(UUID.fromString(id)))
+            .toList();
+
+    long[] queries = new long[1];
+    List<Available> available = new java.util.ArrayList<>();
+    queries[0] = statements.causedBy(() -> available.addAll(inventory.available(asked)), "inventory");
+
+    assertThat(available)
+        .containsExactly(
+            new Available(asked.get(0), 7), new Available(asked.get(1), 0), new Available(asked.get(2), 0));
+    assertThat(queries[0]).isEqualTo(1);
+    assertThat(inventory.available(List.of())).isEmpty();
   }
 
   @Test

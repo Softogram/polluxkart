@@ -48,7 +48,9 @@ Built (#122, cash on delivery since #327): `InventoryApi.deliveryEstimate(Pincod
 Built (#123): `reserve(ReserveStock)` with an idempotency key, the order, the lines and the hold in minutes, which answers `RESERVED`, `OUT_OF_STOCK` with the versions that have too few, or `RELEASED` for a key whose reservation was given back since; and `commit`, `release` and `consume` of a `ReservationId`, which answer `DONE` or `NOT_ALLOWED` with the status.
 Design: [../../design/low-level/issue-123-stock-reservations.md](../../design/low-level/issue-123-stock-reservations.md).
 
-Planned: `restock(orderId, lines, reason)` for returns; `availability(skuIds)` (batch, its logic is `Availability.of` since #121).
+Built (#125): `available(skus)`, how many units of up to 100 versions can be bought now, each once and in the order asked, with one query. The cart asks it before a version goes in. The number stays between the services: shoppers only learn whether there is one.
+
+Planned: `restock(orderId, lines, reason)` for returns.
 
 ## Endpoints
 
