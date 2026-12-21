@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-21): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), the front page (#111), the pages of categories (#112) and brands (#114) with their filters, the page of a product (#113), what search engines and WhatsApp read of it (#116), the comparison (#115), the sitemap (#117), the stock of each version with its receipts, adjustments and history (#119), and the page of the versions that run low (#120). Everything else under `web/` is planned.
+Built so far (2026-12-21): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), the front page (#111), the pages of categories (#112) and brands (#114) with their filters, the page of a product (#113), what search engines and WhatsApp read of it (#116), the comparison (#115), the sitemap (#117), the stock of each version with its receipts, adjustments and history (#119), the page of the versions that run low (#120), and whether each version is in stock on the page of a product (#121). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -88,7 +88,10 @@ A page or component that calls `fetch`, or builds an API URL by hand, is a bug. 
   It can only read. It forwards the visitor's `Cookie`, address and request id to `API_INTERNAL_URL` (`http://api:8080` inside Docker), and only dynamic routes may use it.
 - `catalog.ts` also starts with `import 'server-only'`. It can only read, and it never reads or forwards cookies.
   Its answers are kept and shown to everyone, so each call names what the answer shows: `catalogApi('category:phones').GET(...)`.
-  Catalog pages use only this client, so a personalised answer can never reach another visitor.
+  Catalog pages use only this client and `live.ts`, so a personalised answer can never reach another visitor.
+- `live.ts` (#121) is for an answer that is the same for everybody but changes too often to be kept, such as whether a version is in stock: `liveApi.GET('/api/v1/availability', ...)`.
+  It is asked anew for every page, never sends a cookie, passes on the visitor's address and request id so the API's rate limit counts it, and gives up after 3 seconds.
+  A page that uses it must still open when it fails, and say what it could not check.
 - `errors.ts` turns every failure into one `ApiError` shape, described below.
 
 `openapi-fetch` returns `{ data, error, response }` instead of throwing.
@@ -124,6 +127,7 @@ The number of API calls a page makes must stay the same whether the shop has 3 c
 - A listing returns its facets (filter options with counts) in the same response as the products.
 - A product card never fetches its own price, stock or rating.
 - Compare reads up to 4 products in one batch call, and the cart reads all its lines in one call.
+- The page of a product asks for the stock of all its versions in one call, up to 100 versions (`stockOf` in `web/src/lib/availability.ts`, #121).
 - `sitemap.ts` asks for one part of the products after another, never for all at once (#117).
 - The low-stock page asks catalog for the versions on sale and inventory for their numbers, 100 at a time, because neither service may ask the other. It stops after 5,000 versions and says so (#120). This is the only admin page whose calls grow with the shop.
 
@@ -141,7 +145,7 @@ Never make a page static or keep a finished one.
 
 | Routes | Data | Reads cookies | Indexed |
 | --- | --- | --- | --- |
-| `/`, `/c/[slug]`, `/p/[slug]`, `/brands/[slug]` | Kept, via `catalog.ts` | Never | Yes |
+| `/`, `/c/[slug]`, `/p/[slug]`, `/brands/[slug]` | Kept, via `catalog.ts`. The stock on `/p/[slug]` is asked every time, via `live.ts` (#121) | Never | Yes |
 | `/c/[slug]` and `/brands/[slug]` with a filter, an order or a page | Asked every time, via `server.ts`: there is no end to such addresses (#112) | Passed on, changes nothing | Only with `page` alone |
 | `/search` | Asked every time, via `server.ts`: what people type has no end, and the API must limit each visitor (#110) | Passed on, changes nothing | `noindex, follow` |
 | `/compare` | Asked every time, via `server.ts`: there is no end to such addresses (#115) | Passed on, changes nothing | `noindex` |
@@ -282,7 +286,7 @@ For a page that uses TanStack Query one day:
 - A page with a picture of its own for link previews says `openGraph: { ...PREVIEW, images }` (`web/src/lib/preview.ts`), because Next.js takes nothing from the layout when the page has an `openGraph`.
   Each picture of a product has a `preview` for this (#116): the whole picture on white, 1200x630, at most 300 KB, because WhatsApp drops larger ones. Never put a price into a preview, because apps keep it for weeks.
 - Product pages carry JSON-LD `Product` with `Offer` (price from `rupeesOf`, such as `"2999.00"`, `priceCurrency` `INR`) and `BreadcrumbList`. `dataOf` in `web/src/lib/product-data.ts` makes it (#116).
-  `availability` joins with the stock (#121) and `aggregateRating` with real reviews (#160). Everything in it must stand on the page too, above all the price.
+  `availability` comes from the same answer as the line under the price, and is left out when nobody could say (#121). `aggregateRating` joins with real reviews (#160). Everything in it must stand on the page too, above all the price.
 - JSON-LD is always written by `ForSearchEngines`, never by hand. It writes every `<` as `\u003c`, so a product name cannot close the script tag.
 - `sitemap.ts` lists every product, category and brand on sale by itself (#117). Any other page for everybody joins `PAGES` there.
 - Pages of one visitor, search and compare carry the header `X-Robots-Tag: noindex`, from one list in `web/next.config.ts`.

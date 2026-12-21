@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react'
 import Link from 'next/link'
+import { isInStock, type Stock } from '@/lib/availability'
 import {
   choicesOf,
   otherVersions,
@@ -13,9 +14,18 @@ const OTHER = 'Other'
 
 /**
  * What somebody can choose, such as the colour. Each choice is a link to a version that we sell, so it works
- * without our script, and others can be sent there.
+ * without our script, and others can be sent there. One that is out of stock can still be chosen, and says so,
+ * because greyed out it would not say why.
  */
-export function VersionChoices({ product, version }: { product: ShownProduct; version: Version }) {
+export function VersionChoices({
+  product,
+  version,
+  stock,
+}: {
+  product: ShownProduct
+  version: Version
+  stock: Stock
+}) {
   return product.options.map(({ key, label }) => {
     const now = version.options[key]
     const others = otherVersions(product, version, key)
@@ -47,6 +57,9 @@ export function VersionChoices({ product, version }: { product: ShownProduct; ve
                       <span className="font-medium">{value ?? OTHER}</span>
                       {changed.length > 0 && (
                         <span className="block text-xs">with {changed.join(', ')}</span>
+                      )}
+                      {isInStock(stock, other) === false && (
+                        <span className="block text-xs">Out of stock</span>
                       )}
                     </span>
                   </Link>

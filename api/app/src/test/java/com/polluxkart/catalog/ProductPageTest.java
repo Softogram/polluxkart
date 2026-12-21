@@ -94,11 +94,15 @@ class ProductPageTest {
     assertThat(page.required("countryOfOrigin").asString()).isEqualTo("IN");
     assertThat(page.required("maker").asString())
         .isEqualTo("Acme Electronics, 1 Example Road, Pune 411001");
-    // 14.28%, rounded down. Neither the code of the version nor its tax is anybody's business.
+    // 14.28%, rounded down. Neither the code of the version nor its tax is anybody's business. Its id is
+    // what inventory knows it by, to say whether it is in stock.
+    String version =
+        database.queryForObject("SELECT id FROM catalog.skus WHERE code = 'A56'", String.class);
     assertThat(page.required("versions").toString())
         .isEqualTo(
             """
-            [{"options":{"colour":"Black"},"pricePaise":3000000,"mrpPaise":3499900,"discountPercent":14}]""");
+            [{"id":"%s","options":{"colour":"Black"},"pricePaise":3000000,"mrpPaise":3499900,"discountPercent":14}]"""
+                .formatted(version));
   }
 
   @Test

@@ -78,12 +78,19 @@ const GALAXY = {
   options: [{ key: 'colour', label: 'Colour', values: ['Black', 'Blue'] }],
   versions: [
     {
+      id: 'v-black',
       options: { colour: 'Black' },
       pricePaise: 2999900,
       mrpPaise: 3499900,
       discountPercent: 14,
     },
-    { options: { colour: 'Blue' }, pricePaise: 3099900, mrpPaise: 3499900, discountPercent: 11 },
+    {
+      id: 'v-blue',
+      options: { colour: 'Blue' },
+      pricePaise: 3099900,
+      mrpPaise: 3499900,
+      discountPercent: 11,
+    },
   ],
   pictures: [
     {
@@ -266,6 +273,12 @@ const ANSWERS: Record<string, object> = {
       { id: 'a2', name: 'Sunita Rao' },
     ],
   },
+  '/api/v1/availability?sku=v-black&sku=v-blue': {
+    items: [
+      { sku: 'v-black', inStock: true },
+      { sku: 'v-blue', inStock: false },
+    ],
+  },
   '/api/v1/admin/catalog/brands': { items: [{ id: '1', version: 0, slug: 'boat', name: 'boAt' }] },
   '/api/v1/admin/catalog/categories': { items: [PHONES] },
   '/api/v1/admin/catalog/categories/1': { category: PHONES, fields: [COLOUR] },
@@ -446,7 +459,12 @@ describe('a page for everyone', () => {
       ['/api/v1/categories', '/api/v1/products/samsung-galaxy-a56'],
     ],
   ])('%s asks the API once for all visitors, and again after a change', async (path, tag, once) => {
-    const calls = () => received.map(({ call }) => call).sort()
+    // The stock is asked anew for each visit, see below.
+    const calls = () =>
+      received
+        .map(({ call }) => call)
+        .filter((call) => !call.startsWith('/api/v1/availability'))
+        .sort()
     // Everything that stands in the menu.
     await reportChange(SECRET, 'home')
     await reportChange(SECRET, tag)
@@ -468,6 +486,43 @@ describe('a page for everyone', () => {
     await fetch(shop + path)
     const products = once.find((call) => /\/products[?/]/.test(call))
     expect(calls().filter((call) => call === products)).toHaveLength(2)
+  })
+
+  // It changes with every sale. Kept, it could claim stock that was sold an hour ago.
+  it('asks for the stock of all versions anew for every visit, without a cookie', async () => {
+    await fetch(shop + '/p/samsung-galaxy-a56')
+    received = []
+
+    const stock = []
+    for (const [visitor, colour] of [
+      ['203.0.113.1', 'Black'],
+      ['203.0.113.2', 'Blue'],
+    ] as const) {
+      const html = await (
+        await fetch(`${shop}/p/samsung-galaxy-a56?spec=colour:${colour}`, {
+          headers: { Cookie: 'a=1', 'X-Forwarded-For': visitor, 'X-Request-Id': `visit-${colour}` },
+        })
+      ).text()
+      stock.push(/role="status"[^>]*>(In stock|Out of stock)</.exec(html)?.[1])
+    }
+
+    expect(stock).toEqual(['In stock', 'Out of stock'])
+    const asked = received.filter(({ call }) => call.startsWith('/api/v1/availability'))
+    expect(asked.map(({ call }) => call)).toEqual([
+      '/api/v1/availability?sku=v-black&sku=v-blue',
+      '/api/v1/availability?sku=v-black&sku=v-blue',
+    ])
+    // So the API limits a flood of pages, and both logs name the same visit.
+    expect(asked.map(({ headers }) => headers['x-forwarded-for'])).toEqual([
+      '203.0.113.1',
+      '203.0.113.2',
+    ])
+    expect(asked.map(({ headers }) => headers['x-request-id'])).toEqual([
+      'visit-Black',
+      'visit-Blue',
+    ])
+    for (const { headers } of asked) expect(headers).not.toHaveProperty('cookie')
+    expect(received.filter(({ call }) => call.includes('galaxy'))).toHaveLength(0)
   })
 
   // Otherwise every version, and every address that somebody makes up, would be an answer of its own.

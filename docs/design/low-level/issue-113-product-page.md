@@ -85,7 +85,8 @@ The price, the MRP and the percentage are shown as the API says them. The page c
 
 ### What is not there yet
 
-There is no button to buy (#125), no stock (#121), no delivery estimate (#122) and no stars (#160), and no empty place for them either. The policy links join the page when their pages exist (#170). Until then the page makes no promise about returns or delivery.
+There is no button to buy (#125), no delivery estimate (#122) and no stars (#160), and no empty place for them either.
+Whether each version is in stock joined with #121 ([issue-121-product-availability.md](issue-121-product-availability.md)). The policy links join the page when their pages exist (#170). Until then the page makes no promise about returns or delivery.
 
 ## Edge cases and failure behaviour
 

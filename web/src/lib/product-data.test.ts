@@ -8,7 +8,7 @@ const SITE = 'https://polluxkart.com'
 it('says in the words of search engines what the page shows', () => {
   const version = versionFor(GALAXY, ['colour:Green, matte'])
 
-  expect(dataOf(GALAXY, version, SITE)).toEqual({
+  expect(dataOf(GALAXY, version, SITE, true)).toEqual({
     '@context': 'https://schema.org',
     '@graph': [
       {
@@ -28,6 +28,7 @@ it('says in the words of search engines what the page shows', () => {
           url: `${SITE}/p/samsung-galaxy-a56?spec=colour%3AGreen%2C+matte&spec=storage%3A256+GB`,
           price: '31999.50',
           priceCurrency: 'INR',
+          availability: 'https://schema.org/InStock',
         },
       },
       {
@@ -63,11 +64,30 @@ it('names whole addresses, and leaves out what is not known', () => {
     pictures: [{ ...GALAXY.pictures[0]!, files }],
   }
 
-  const [data] = dataOf(product, { ...version!, options: {} }, 'https://localhost:8443')['@graph']
+  const [data] = dataOf(product, { ...version!, options: {} }, 'https://localhost:8443', undefined)[
+    '@graph'
+  ]
 
   expect(data).toMatchObject({
     image: ['https://localhost:8443/pictures/a-1280.jpg'],
     offers: { url: 'https://localhost:8443/p/samsung-galaxy-a56', price: '29999.00' },
   })
   expect(data).not.toHaveProperty('mpn')
+})
+
+// Search engines compare it with the page, and the page says nothing when nobody could tell.
+it.each([
+  [true, 'https://schema.org/InStock'],
+  [false, 'https://schema.org/OutOfStock'],
+  [undefined, undefined],
+])('says about the stock what the page says (%s)', (inStock, availability) => {
+  const [data] = dataOf(GALAXY, GALAXY.versions[0]!, SITE, inStock)['@graph']
+
+  expect((data as { offers: object }).offers).toEqual({
+    '@type': 'Offer',
+    url: `${SITE}/p/samsung-galaxy-a56?spec=colour%3ABlack&spec=storage%3A128+GB`,
+    price: '29999.00',
+    priceCurrency: 'INR',
+    ...(availability && { availability }),
+  })
 })

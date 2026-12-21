@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: stock records with receipts, adjustments and their history (#119), and low stock with `StockLow` (#120), are BUILT (2026-12-21). The rest is PROPOSED (2026-09-13), confirmed ticket by ticket, and comes in slices S3 and S5.**
+**Status: stock records with receipts, adjustments and their history (#119), low stock with `StockLow` (#120), and whether each version is in stock, for everybody (#121), are BUILT (2026-12-21). The rest is PROPOSED (2026-09-13), confirmed ticket by ticket, and comes in slices S3 and S5.**
 
 ## Owns
 
@@ -28,7 +28,7 @@ The full rule and state table: [../../design/high-level/data-model.md](../../des
 
 ## Interface (planned)
 
-`InventoryApi`: `reserve(orderId, lines, idempotencyKey, expiresAt)`; `commit(orderId)`; `release(orderId, idempotencyKey)`; `consume(orderId)` at shipping; `restock(orderId, lines, reason)` for returns; `availability(skuIds)` (batch); `deliveryEstimate(pincode)`.
+`InventoryApi`: `reserve(orderId, lines, idempotencyKey, expiresAt)`; `commit(orderId)`; `release(orderId, idempotencyKey)`; `consume(orderId)` at shipping; `restock(orderId, lines, reason)` for returns; `availability(skuIds)` (batch, its logic is `Availability.of` since #121); `deliveryEstimate(pincode)`.
 
 ## Endpoints
 
@@ -38,7 +38,10 @@ The website takes the names of the admins in the history from identity.
 Built (#120), for admins: `GET /api/v1/admin/inventory/low-stock-limit`, and `PUT` with `?version=` to change it.
 The page of the versions that run low joins these numbers with catalog's versions on sale, on the website's server.
 
-Planned: `GET /api/v1/delivery-estimate?pincode=` and availability on product pages for everybody.
+Built (#121), for everybody: `GET /api/v1/availability?sku=` says for up to 100 versions whether a shopper can buy one now, in one query, and never a number.
+The page of a product asks for all its versions anew for every visit, and keeps the answer nowhere.
+
+Planned: `GET /api/v1/delivery-estimate?pincode=`.
 
 ## Events
 

@@ -929,6 +929,19 @@ Design: [../design/low-level/issue-115-compare-products.md](../design/low-level/
 
 Design: [../design/low-level/issue-117-catalog-sitemap.md](../design/low-level/issue-117-catalog-sitemap.md).
 
+## In stock on the page of a product (2026-12-21)
+
+**Status: Delegated choice, 2026-12-21, while building E10-03 (#121).**
+
+- **Shoppers see only "In stock" and "Out of stock".** No "Only 2 left": it would have to be true at the moment somebody reads it, and the law calls false urgency a dark pattern. So there is no limit below which such a message appears. Also possible: a low-stock message from live stock, which the owner can still ask for.
+- **Only on the page of a product,** not on cards in lists. A card would need the stock of every product of a list. Also possible: cards later, from one call for a whole list.
+- **A version that is out of stock stays a choice,** and its chip says "Out of stock". There is no cart yet (#125), so there is no button to replace.
+- **When the stock cannot be read, the page says "We could not check the stock just now. Open the page again in a moment to see it.",** and never "In stock". The price and the rest of the page stay.
+- **The address for everybody, `GET /api/v1/availability`, says in stock or not, never a number,** for up to 100 versions in one query.
+- **The page asks for the stock anew for every visit and keeps it nowhere,** with the visitor's address so the rate limit covers it, and without a cookie. Also possible: keep it under a tag of its own that inventory reports when a version goes in or out of stock. That needs inventory to tell the website, which Rule 7 does not allow with catalog's way, and every later writer of stock to remember it.
+
+Design: [../design/low-level/issue-121-product-availability.md](../design/low-level/issue-121-product-availability.md).
+
 ## Low stock (2026-12-21)
 
 **Status: Delegated choice, 2026-12-21, while building E10-02 (#120).**

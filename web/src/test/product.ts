@@ -11,6 +11,13 @@ const files = (name: string) => {
   }
 }
 
+/** The ids of its versions, which inventory knows them by. */
+export const [BLACK_128, GREEN_256, BLACK_256] = [
+  '0b1ac0de-0000-4000-8000-000000000128',
+  '06ee0000-0000-4000-8000-000000000256',
+  '0b1ac0de-0000-4000-8000-000000000256',
+] as const
+
 /** In two colours and two sizes, but nobody can buy the green one with 128 GB. The cheapest comes first. */
 export const GALAXY: ShownProduct = {
   slug: 'samsung-galaxy-a56',
@@ -32,18 +39,21 @@ export const GALAXY: ShownProduct = {
   ],
   versions: [
     {
+      id: BLACK_128,
       options: { colour: 'Black', storage: '128 GB' },
       pricePaise: 2999900,
       mrpPaise: 3499900,
       discountPercent: 14,
     },
     {
+      id: GREEN_256,
       options: { colour: 'Green, matte', storage: '256 GB' },
       pricePaise: 3199950,
       mrpPaise: 3499900,
       discountPercent: 8,
     },
     {
+      id: BLACK_256,
       options: { colour: 'Black', storage: '256 GB' },
       pricePaise: 3299900,
       mrpPaise: 3299900,
