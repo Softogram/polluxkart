@@ -58,7 +58,7 @@ class ReservationsByHandTest {
             return super.write(change);
           }
         };
-    var reservations = new Reservations(reservationBook, stockBook, failsSecond, clock, transactions);
+    var reservations = new Reservations(reservationBook, stockBook, failsSecond, clock, transactions, events);
     var command =
         new ReserveStock(
             UUID.randomUUID(),
@@ -84,7 +84,7 @@ class ReservationsByHandTest {
 
     // Its partner: the same request without the failure holds both lines.
     var working = new StockMovements(stockBook, limits, events);
-    var held = new Reservations(reservationBook, stockBook, working, clock, transactions).reserve(command);
+    var held = new Reservations(reservationBook, stockBook, working, clock, transactions, events).reserve(command);
     assertThat(held.outcome()).isEqualTo(ReservationOutcome.RESERVED);
     assertThat(numbers(a)).isEqualTo("5 on hand, 2 held");
     assertThat(numbers(b)).isEqualTo("5 on hand, 2 held");
@@ -100,7 +100,7 @@ class ReservationsByHandTest {
     receive(sku, 5);
     Clock fine = Clock.fixed(Instant.parse("2026-12-21T10:00:00.123456789Z"), ZoneOffset.UTC);
     var reservations =
-        new Reservations(reservationBook, stockBook, new StockMovements(stockBook, limits, events), fine, transactions);
+        new Reservations(reservationBook, stockBook, new StockMovements(stockBook, limits, events), fine, transactions, events);
     var command =
         new ReserveStock(
             UUID.randomUUID(), new OrderId(UUID.randomUUID()), List.of(new ReserveStock.Line(sku, 1)), 30);

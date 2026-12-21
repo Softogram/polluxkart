@@ -2,12 +2,15 @@ package com.polluxkart.inventory.internal;
 
 import com.polluxkart.inventory.api.MoveOutcome;
 import com.polluxkart.inventory.api.Reservation;
+import com.polluxkart.inventory.api.ReservationExpired;
 import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.inventory.api.ReservationMove;
+import com.polluxkart.inventory.api.ReservationStatus;
 import com.polluxkart.inventory.api.ReserveStock;
 import com.polluxkart.inventory.internal.persistence.ReservationBook;
 import com.polluxkart.inventory.internal.persistence.ReservationBook.Held;
 import com.polluxkart.inventory.internal.persistence.StockBook;
+import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.SkuId;
 import java.time.Clock;
@@ -21,6 +24,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -38,18 +42,21 @@ public class Reservations {
   private final StockMovements movements;
   private final Clock clock;
   private final TransactionTemplate transaction;
+  private final ApplicationEventPublisher events;
 
   Reservations(
       ReservationBook book,
       StockBook stock,
       StockMovements movements,
       Clock clock,
-      PlatformTransactionManager transactions) {
+      PlatformTransactionManager transactions,
+      ApplicationEventPublisher events) {
     this.book = book;
     this.stock = stock;
     this.movements = movements;
     this.clock = clock;
     this.transaction = new TransactionTemplate(transactions);
+    this.events = events;
   }
 
   /** All lines or none. The same request sent again with its key holds nothing a second time. */
@@ -160,17 +167,53 @@ public class Reservations {
           if (!move.from().contains(held.status())) {
             return move.answerAt(held.status());
           }
-          book.move(id, move.to());
-          for (ReservationBook.Line line : book.linesOf(id)) {
-            var change = stockChange(move, line, held.orderId());
-            if (change != null && movements.write(change).isEmpty()) {
-              throw new IllegalStateException(
-                  "the numbers of %s do not hold the %d units of reservation %s"
-                      .formatted(line.skuId(), line.quantity(), id));
-            }
-          }
+          moveHeld(id, move, held);
           return new ReservationMove(MoveOutcome.DONE, move.to());
         });
+  }
+
+  /** For the sweeper: active reservations whose hold ended before {@code before}, at most {@code most}. */
+  List<UUID> activeHeldUntilBefore(Instant before, int most) {
+    return book.activeHeldUntilBefore(before, most);
+  }
+
+  /**
+   * For the sweeper: gives back a reservation that it found, when it is still active and its hold still ended
+   * before {@code before}, which it looks at again under the reservation's lock. A commit or a release that
+   * came first wins, and then this changes nothing.
+   *
+   * @return whether it gave the reservation back
+   */
+  boolean expire(UUID reservation, Instant before) {
+    return transaction.execute(
+        status -> {
+          var found = book.hold(reservation);
+          if (found.isEmpty()) {
+            return false;
+          }
+          Held held = found.get();
+          if (held.status() != ReservationStatus.ACTIVE || !held.heldUntil().isBefore(before)) {
+            return false;
+          }
+          moveHeld(reservation, Move.RELEASE, held);
+          events.publishEvent(
+              new ReservationExpired(
+                  new ReservationId(reservation), new OrderId(held.orderId()), held.heldUntil()));
+          return true;
+        });
+  }
+
+  /** Moves a reservation whose lock this transaction holds, with the movement of each line. */
+  private void moveHeld(UUID id, Move move, Held held) {
+    book.move(id, move.to());
+    for (ReservationBook.Line line : book.linesOf(id)) {
+      var change = stockChange(move, line, held.orderId());
+      if (change != null && movements.write(change).isEmpty()) {
+        throw new IllegalStateException(
+            "the numbers of %s do not hold the %d units of reservation %s"
+                .formatted(line.skuId(), line.quantity(), id));
+      }
+    }
   }
 
   /** What a move does to the numbers of one line. A commit keeps them as they are. */

@@ -984,6 +984,18 @@ Design: [../design/low-level/issue-115-compare-products.md](../design/low-level/
 
 Design: [../design/low-level/issue-117-catalog-sitemap.md](../design/low-level/issue-117-catalog-sitemap.md).
 
+## Reservation expiry (2026-12-21)
+
+**Status: Delegated choice, 2026-12-21, while building E10-06 (#124).**
+
+- **The sweeper gives back an active reservation 15 minutes after its hold ended.** The order service's own expiry job, which first asks whether the shopper paid, has those 15 minutes to act first. Also possible: 5 minutes, which frees stuck stock sooner but gives back a paid order's stock more often when Razorpay is slow; or an hour, which blocks the stock of a crashed order for longer.
+- **The sweeper runs every minute.** A run that finds nothing reads one small index. Also possible: every 5 minutes, which saves very little.
+- **No alert when the sweeper gives stock back, only a log line** `reservations_expired` at `WARN` with the count. Each release fixes itself, and an alert for something already fixed teaches people to ignore alerts. The alarm for a sweeper that stopped comes with the alarms (E18-03). Also possible: an alarm on `reservations_expired`, one more line of Terraform in E18-03.
+- **The grace period and the schedule are constants in the code, not settings,** so that two copies of the program never disagree about when a reservation has expired.
+- **The job is called `reservation_expiry`,** the name that the code and the skills already gave it.
+
+Design: [../design/low-level/issue-124-reservation-sweeper.md](../design/low-level/issue-124-reservation-sweeper.md).
+
 ## Reserving stock (2026-12-21)
 
 **Status: Delegated choice, 2026-12-21, while building E10-05 (#123).**

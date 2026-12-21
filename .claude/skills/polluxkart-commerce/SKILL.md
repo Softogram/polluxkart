@@ -160,7 +160,7 @@ Available to sell is `on_hand - reserved`.
 
 | Reservation status | Meaning | Counter change |
 | --- | --- | --- |
-| `ACTIVE` | Held for an order not yet confirmed, with `expires_at` 30 minutes ahead for online payment | `reserved += n` when created |
+| `ACTIVE` | Held for an order not yet confirmed, with `held_until` 30 minutes ahead for online payment | `reserved += n` when created |
 | `COMMITTED` | Held for a confirmed order (COD placed, or payment verified), with no expiry | none |
 | `RELEASED` | Given back after cancellation, expiry or failed placement | `reserved -= n` |
 | `CONSUMED` | Shipped: the stock has left the shop | `on_hand -= n` and `reserved -= n` |
@@ -209,6 +209,7 @@ Design: `docs/design/low-level/issue-123-stock-reservations.md`.
 5. Two safety nets, because `inventory` may never read order state (docs Rule 7):
    `order`'s expiry job takes `PENDING_PAYMENT` orders past their hold, asks `payment` for the latest status (payment asks Razorpay), then confirms and commits, or cancels and releases;
    `inventory`'s sweeper releases only `ACTIVE` reservations past their hold time plus a grace period, which catches reservations that never got an order.
+   Built (#124): the job `reservation_expiry`, every minute, 15 minutes of grace, which publishes `ReservationExpired`. The order service's expiry job must act within those 15 minutes. Design: `docs/design/low-level/issue-124-reservation-sweeper.md`.
 
 Required tests: 50 threads buying the last 5 units create exactly 5 orders; a crash between any two steps leaks no stock once the job runs; concurrent admin adjustments never break the CHECK constraints.
 
