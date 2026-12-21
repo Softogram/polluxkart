@@ -49,6 +49,8 @@ class SettingsTest(unittest.TestCase):
                     "POLLUXKART_MAIL_PORT": "8025",
                     "POLLUXKART_SMTP_PORT": "1025",
                     "POLLUXKART_GOOGLE_PORT": "8090",
+                    "POLLUXKART_RAZORPAY_PORT": "8070",
+                    "POLLUXKART_RAZORPAY_HTTPS_PORT": "8444",
                 },
             )
 
@@ -67,8 +69,10 @@ class SettingsTest(unittest.TestCase):
                 ["polluxkart-implements-91-registration", "polluxkart-plan_92--sign-in-"],
             )
             ports = [each[key] for each in found for key in each if key.endswith("_PORT")]
-            self.assertEqual(len(set(ports)), 12)
-            self.assertFalse({"8000", "8443", "5433", "8025", "1025", "8090"} & set(ports))
+            self.assertEqual(len(set(ports)), 16)
+            self.assertFalse({"8000", "8443", "5433", "8025", "1025", "8090", "8070", "8444"} & set(ports))
+            # Never where the tests of the whole shop take theirs, nor where the system lends its own.
+            self.assertTrue(all(14000 <= int(port) < 20000 or 28000 <= int(port) < 30000 for port in ports))
 
     def test_what_a_person_sets_wins(self) -> None:
         mine = {"COMPOSE_PROJECT_NAME": "mine", "POLLUXKART_PORT": "9000", "PATH": "/bin"}
@@ -81,6 +85,8 @@ class SettingsTest(unittest.TestCase):
                 "POLLUXKART_MAIL_PORT": "8025",
                 "POLLUXKART_SMTP_PORT": "1025",
                 "POLLUXKART_GOOGLE_PORT": "8090",
+                "POLLUXKART_RAZORPAY_PORT": "8070",
+                "POLLUXKART_RAZORPAY_HTTPS_PORT": "8444",
             },
         )
 

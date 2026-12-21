@@ -61,6 +61,7 @@ For each request flow the feature exposes:
 - [issue-75-website-tests.md](issue-75-website-tests.md) - E04-07, how the website is tested (RUN, 2026-12-20)
 - [issue-76-frontend-checks-and-bundle-budget.md](issue-76-frontend-checks-and-bundle-budget.md) - E04-08, what the website's checks refuse (RUN, 2026-12-20)
 - [issue-77-docker-compose-local-stack.md](issue-77-docker-compose-local-stack.md) - E05-01, the whole shop on one computer (RUN, 2026-12-20)
+- [issue-78-razorpay-stub.md](issue-78-razorpay-stub.md) - E05-02, the stand-in for Razorpay (RUN, 2026-12-21)
 - [issue-80-make-targets.md](issue-80-make-targets.md) - E05-04, short commands for the local shop (RUN, 2026-12-20)
 - [issue-81-ci-api-and-web.md](issue-81-ci-api-and-web.md) - E05-05, the backend and the whole shop in `make ci` (RUN, 2026-12-20)
 - [issue-82-playwright-axe-lighthouse-harness.md](issue-82-playwright-axe-lighthouse-harness.md) - E05-06, the shop in real browsers (RUN, 2026-12-20)

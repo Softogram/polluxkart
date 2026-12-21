@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Not the real Razorpay</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        margin: 0;
+        padding: 1rem;
+        font: 1rem/1.5 sans-serif;
+        color: #111;
+        background: #fff;
+      }
+      h1 {
+        margin-top: 0;
+        font-size: 1.25rem;
+      }
+      fieldset {
+        margin: 0 0 1rem;
+        padding: 0.5rem;
+        border: 1px solid #555;
+      }
+      label {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        min-height: 2.75rem;
+      }
+      button {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 2.75rem;
+        margin: 0 0 0.5rem;
+        font: inherit;
+        color: #fff;
+        background: #1a3d8f;
+        border: 0;
+        border-radius: 0.25rem;
+      }
+      button.quiet {
+        color: #111;
+        background: #e8e8e8;
+      }
+      button:disabled {
+        color: #444;
+        background: #ccc;
+      }
+    </style>
+  </head>
+  <body>
+    <main aria-label="Razorpay">
+      <h1>Not the real Razorpay</h1>
+      <p id="asked">Looking for the order.</p>
+      <form>
+        <fieldset>
+          <legend>Pay with</legend>
+          <label><input type="radio" name="method" value="upi" checked /> UPI</label>
+          <label><input type="radio" name="method" value="card" /> Card</label>
+          <label><input type="radio" name="method" value="netbanking" /> Net banking</label>
+          <label><input type="radio" name="method" value="wallet" /> Wallet</label>
+        </fieldset>
+        <button name="outcome" value="captured" disabled>Pay</button>
+        <button name="outcome" value="failed" class="quiet" disabled>Let the bank decline it</button>
+        <button name="outcome" value="pending" class="quiet" disabled>Leave it waiting for approval</button>
+        <button type="button" id="close" class="quiet">Close</button>
+      </form>
+      <p id="said" role="status"></p>
+    </main>
+    <script>
+      const asked = new URLSearchParams(location.search)
+      const parentAt = asked.get('parent')
+      const form = document.forms[0]
+      const choices = form.querySelectorAll('button[name=outcome]')
+      const say = (text) => (document.getElementById('said').textContent = text)
+      const tell = (kind, response) => parent.postMessage({ kind, response }, parentAt)
+      const dismiss = () => tell('dismissed')
+
+      async function ask(path, init) {
+        const answer = await fetch(path, init)
+        const body = await answer.json()
+        if (!answer.ok) throw new Error(body.error?.description ?? 'The stand-in refused')
+        return body
+      }
+
+      ask('/_stub/checkout/order?' + new URLSearchParams({ key: asked.get('key'), order_id: asked.get('order_id') }))
+        .then((order) => {
+          const amount = new Intl.NumberFormat('en-IN', { style: 'currency', currency: order.currency })
+          const who = asked.get('name') || 'The shop'
+          document.getElementById('asked').textContent = `${who} asks for ${amount.format(order.amount / 100)}.`
+          for (const button of choices) button.disabled = order.status === 'paid'
+          if (order.status === 'paid') say('This order is paid already.')
+        })
+        .catch((problem) => (document.getElementById('asked').textContent = problem.message))
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault()
+        const outcome = event.submitter.value
+        const chosen = {
+          key: asked.get('key'),
+          order_id: asked.get('order_id'),
+          method: form.method.value,
+          outcome,
+          email: asked.get('email') || undefined,
+          contact: asked.get('contact') || undefined,
+          description: asked.get('description') || undefined,
+        }
+        try {
+          const paid = await ask('/_stub/checkout/pay', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(chosen),
+          })
+          if (paid.checkout) return tell('paid', paid.checkout)
+          if (paid.error) {
+            say(`${paid.error.error.description} Choose again, or close this window.`)
+            return tell('failed', paid.error)
+          }
+          for (const button of choices) button.disabled = true
+          say('Waiting for your approval in your UPI app. You may close this window.')
+        } catch (problem) {
+          say(problem.message)
+        }
+      })
+
+      document.getElementById('close').addEventListener('click', dismiss)
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && asked.get('escape') !== '0') dismiss()
+      })
+    </script>
+  </body>
+</html>

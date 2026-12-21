@@ -9,6 +9,7 @@ The first run takes a few minutes, because it builds the two images.
 
 from __future__ import annotations
 
+import base64
 import errno
 import http.client
 import json
@@ -31,7 +32,7 @@ LIMIT = 40
 
 # The system lends ports from 49152 up (on Linux from 32768) to every connection that goes out. A port
 # chosen there could be taken by one while the images are built, which happened on 2026-12-21. The ports
-# of `make up`, 16000 to 19999 and 28000 to 29999, stay clear too.
+# of `make up`, 14000 to 19999 and 28000 to 29999, stay clear too.
 CHOICES = range(20000, 28000)
 
 
@@ -71,10 +72,14 @@ def knock(host: str, port: int) -> str:
 class StackTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        port, https_port, mail_port, db_port, smtp_port, google_port = free_ports(6)
+        port, https_port, mail_port, db_port, smtp_port, google_port, razorpay_port, razorpay_https_port = (
+            free_ports(8)
+        )
         cls.shop = "http://localhost:%d" % port
         cls.shop_with_https = "https://localhost:%d" % https_port
         cls.inbox = "http://localhost:%d" % mail_port
+        cls.razorpay = "http://localhost:%d" % razorpay_port
+        cls.razorpay_with_https = "https://localhost:%d" % razorpay_https_port
         cls.environment = {
             **os.environ,
             # Its own name and ports, so it never touches a stack that somebody works with.
@@ -85,6 +90,8 @@ class StackTest(unittest.TestCase):
             "POLLUXKART_MAIL_PORT": str(mail_port),
             "POLLUXKART_SMTP_PORT": str(smtp_port),
             "POLLUXKART_GOOGLE_PORT": str(google_port),
+            "POLLUXKART_RAZORPAY_PORT": str(razorpay_port),
+            "POLLUXKART_RAZORPAY_HTTPS_PORT": str(razorpay_https_port),
             "POLLUXKART_LIMITS_REQUESTS_PER_MINUTE": str(LIMIT),
         }
         cls.addClassCleanup(cls.compose, "down", "--volumes", "--rmi", "local")
@@ -233,7 +240,7 @@ class StackTest(unittest.TestCase):
         )
 
     def test_our_programs_are_not_the_administrator_of_their_container(self) -> None:
-        for service in ("api", "web"):
+        for service in ("api", "web", "razorpay"):
             with self.subTest(service):
                 self.assertNotIn(self.inside(service, "id", "-u").stdout.strip(), ("", "0"))
 
@@ -243,6 +250,8 @@ class StackTest(unittest.TestCase):
             # Safari refuses our cookies without HTTPS.
             "POLLUXKART_SHOP": self.shop_with_https,
             "POLLUXKART_MAIL": self.inbox,
+            "POLLUXKART_RAZORPAY": self.razorpay,
+            "POLLUXKART_RAZORPAY_HTTPS": self.razorpay_with_https,
         }
         for command in ("install --frozen-lockfile --prefer-offline", "browsers", "e2e"):
             # pnpm takes its own version from the folder that it is started in.
@@ -263,6 +272,47 @@ class StackTest(unittest.TestCase):
         while self.sql(states) != "COMPLETED" and time.monotonic() < until:
             time.sleep(1)
         self.assertEqual(self.sql(states), "COMPLETED", self.compose("logs", "--tail", "20", "api").stdout)
+
+    def test_the_stand_in_for_razorpay_takes_payments_and_tells_the_api(self) -> None:
+        key = base64.b64encode(b"rzp_test_StandInOnly000:only-for-the-stand-in-of-razorpay").decode()
+
+        def razorpay(path: str, body=None, method="POST", headers=None):
+            request = urllib.request.Request(
+                self.razorpay + path, method=method, data=json.dumps(body).encode() if body else None,
+                headers={"Content-Type": "application/json", **(headers or {})},
+            )
+            with urllib.request.urlopen(request, timeout=30) as answer:
+                return json.loads(answer.read())
+
+        order = razorpay("/v1/orders", {"amount": 129900, "currency": "INR"}, headers={"Authorization": "Basic " + key})
+        payment = razorpay("/_stub/orders/%s/payments" % order["id"], {"outcome": "captured"})["payment"]
+
+        # Each message goes to the API's address in the stack by itself, and the API answers it. That it has
+        # no door for them yet is #140's work, and the stand-in sends them again later. A connection that
+        # fails would show here.
+        def first_tries():
+            events = razorpay("/_stub/events?payment_id=" + payment["id"], method="GET")
+            return [event["deliveries"][0] for event in events if event["deliveries"]]
+
+        until = time.monotonic() + 20
+        while len(first_tries()) < 3 and time.monotonic() < until:
+            time.sleep(0.5)
+        tries = first_tries()
+        self.assertEqual(len(tries), 3, tries)
+        for delivery in tries:
+            self.assertIsNone(delivery["error"], delivery)
+            self.assertIsInstance(delivery["status"], int)
+
+        # The API will call it by the name that it has inside Docker's network.
+        asked = "fetch('http://razorpay:8070/_stub/health').then((answer) => console.log(answer.status))"
+        self.assertEqual(self.inside("web", "node", "-e", asked).stdout.strip(), "200")
+
+        # Browsers get its script and window over HTTPS, as they get Razorpay's.
+        anybody = ssl._create_unverified_context()
+        with urllib.request.urlopen(self.razorpay_with_https + "/v1/checkout.js", timeout=30, context=anybody) as answer:
+            self.assertEqual(answer.status, 200)
+            self.assertTrue(answer.headers["Content-Type"].startswith("application/javascript"))
+            self.assertIsNone(answer.headers["Strict-Transport-Security"])
 
     def test_a_visitor_cannot_claim_another_address(self) -> None:
         # Somebody who could would lock others out, and never be locked out. The API counts per address,

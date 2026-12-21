@@ -1137,6 +1137,29 @@ Where the docs said nothing, the narrower option was taken.
 
 Design: [../design/low-level/issue-130-gst-tax-engine.md](../design/low-level/issue-130-gst-tax-engine.md).
 
+## The stand-in for Razorpay (2026-12-21)
+
+**Status: Delegated choice, 2026-12-21, while building E05-02 (#78).**
+Which ways to pay the shop offers at launch was asked on #78 on 2026-12-21, because it is a choice of what the shop is.
+Recommended there: UPI, cards and net banking, with wallets off.
+The answer is a setting in the owner's Razorpay account, so the stand-in plays all four and changes with no answer.
+
+- **The stand-in is a small program for Node in `infra/razorpay-stand-in/`, with nothing to install, on the image `node:26-slim` that the website is built on.**
+  It adds no image to Docker's disk, which was nearly full.
+  The local shop, the API's tests (with Testcontainers) and the browser tests use the same files.
+  Also possible: a stand-in in Java inside the API's tests, which the browser could not use, or WireMock, which is one more image of about 400 MB.
+- **It imitates every failure that Razorpay's docs name, and more:** a declined payment for four reasons, a UPI payment left waiting, a capture after a failure, a payment for another amount or currency, a forged signature, a refund that waits or fails, one message ten times or out of order, server errors, slow answers and lost connections.
+  Also possible: only the ones the docs name. More costs nothing, and each test picks its own.
+- **Its webhooks go by themselves in the local shop, and are held in the API's tests,** where a test sends each one to the shop under test as often and in the order it wants.
+  It tries an unanswered one again for half a minute, where Razorpay tries for 24 hours.
+- **Its keys are made up, public and plainly a test's** (`rzp_test_StandInOnly000`), so a live configuration refuses them, and it refuses to start with a key id that is not a test one.
+- **Browsers get its script and window over HTTPS, through Caddy on port 8444,** as they get Razorpay's, because Safari's engine loads no plain-HTTP script into an HTTPS page.
+- **Only rupees, at least ₹1, JSON only,** as the shop's own account will be.
+- **The descriptions of its errors are its own words,** because Razorpay's are not all documented, so code reads codes and reasons, never descriptions.
+- **Refunds use Razorpay's documented `X-Refund-Idempotency` header,** which the skill `polluxkart-third-party-integration` had left to be confirmed.
+
+Design: [../design/low-level/issue-78-razorpay-stub.md](../design/low-level/issue-78-razorpay-stub.md).
+
 ## When an email bounces or is called spam (2026-12-20)
 
 **Status: Delegated choice, 2026-12-20, while building E08-02 (#102).**
@@ -1198,6 +1221,8 @@ The details (email verification, reset links, admin two-step sign-in) are propos
 ## Payments: Razorpay (2026-09-13)
 
 **Status: Owner decision, 2026-09-13:** the owner is setting up a new Razorpay merchant account for the relaunch, and its keys are kept only locally and, on servers, in a secrets store; never in git, documents or chat.
+
+**2026-12-21:** a stand-in for Razorpay lets local work and every test run without that account or its keys, with the rules of "The stand-in for Razorpay (2026-12-21)".
 
 ## Cash on delivery (2026-09-13)
 
