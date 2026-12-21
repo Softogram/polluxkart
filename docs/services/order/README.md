@@ -17,6 +17,7 @@ Schema: `orders` (`order` is a reserved word in SQL).
 - **Stock before saving.** The order service asks inventory to reserve, then saves the order; if saving fails, it releases the reservation, and expiry is the safety net.
 - **Snapshots.** Each order item keeps the product name, variant, HSN code, GST rate, MRP and price it was sold at, and the order keeps the delivery address as it was.
 - **Tax engine.** A pure function: prices include GST; taxable value and tax per line; CGST and SGST for same-state delivery, IGST otherwise; deterministic paisa rounding. Rules and worked examples: [../../design/high-level/data-model.md](../../design/high-level/data-model.md).
+  **Built (#130, 2026-12-21)** as `TaxEngine` in `order.internal`: [../../design/low-level/issue-130-gst-tax-engine.md](../../design/low-level/issue-130-gst-tax-engine.md).
 - **State machine.** Every status change goes through one transition table; illegal moves are refused with `409 illegal_transition`; every accepted change writes history and audit. See [../../design/high-level/order-lifecycle.md](../../design/high-level/order-lifecycle.md).
 - **Cash on delivery rules.** Maximum order value, serviceable pincode, cap on open cash on delivery orders.
 - **Ownership.** A shopper can see and act only on their own orders.
