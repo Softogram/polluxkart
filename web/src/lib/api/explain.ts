@@ -32,6 +32,9 @@ const SENTENCES: Record<ErrorCode, string> = {
   category_in_use: 'Products or other categories stand in this one. Move or delete them first.',
   category_not_found: 'This category does not exist any more.',
   category_too_deep: 'A category that stands inside another one cannot hold categories itself.',
+  courier_exists:
+    'There is a courier with this name already. Please choose another name, or go back and change that one.',
+  courier_not_found: 'We could not find this courier. Please go back to the list of couriers.',
   concurrent_update:
     'Somebody changed this at the same time. Please load the page again and repeat your change.',
   days_do_not_fit:
@@ -110,6 +113,15 @@ const SENTENCES: Record<ErrorCode, string> = {
   too_many_addresses:
     'You have as many addresses as we can keep. Please delete one that you no longer need.',
   totp_required: 'Please enter the code from your authenticator app first.',
+  tracking_number_invalid: 'A tracking number has one to forty letters, digits or signs.',
+  tracking_page_invalid:
+    "This is not a web address that a browser can open. Please copy it from the courier's website, without spaces.",
+  tracking_page_not_https:
+    "A tracking page begins with https://, so that shoppers never land on an unsafe page. Please copy the address from the courier's website.",
+  tracking_page_number_too_early:
+    'Please write {number} after the name of the website, such as https://courier.example/track/{number}.',
+  tracking_page_without_number:
+    'Please write {number} once, where the tracking number of a parcel goes, and no other curly brackets.',
   unauthenticated: 'Please sign in to go on.',
   unreachable: 'We could not reach PolluxKart. Check your connection and try again.',
   unreadable_answer: GENERAL,
@@ -127,6 +139,7 @@ const FIELD_OF: Partial<Record<ErrorCode, string>> = {
   brand_exists: 'name',
   cash_needs_delivery: 'cashOnDelivery',
   category_exists: 'name',
+  courier_exists: 'name',
   category_too_deep: 'parent',
   cause_does_not_fit: 'cause',
   days_do_not_fit: 'mostDays',
@@ -138,6 +151,11 @@ const FIELD_OF: Partial<Record<ErrorCode, string>> = {
   product_category_fixed: 'category',
   product_exists: 'name',
   sku_code_exists: 'code',
+  tracking_number_invalid: 'number',
+  tracking_page_invalid: 'trackingPage',
+  tracking_page_not_https: 'trackingPage',
+  tracking_page_number_too_early: 'trackingPage',
+  tracking_page_without_number: 'trackingPage',
   wrong_code: 'code',
   wrong_current_password: 'currentPassword',
   wrong_password: 'password',

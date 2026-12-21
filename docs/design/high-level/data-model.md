@@ -166,7 +166,7 @@ The next number is taken by locking the financial year's row in `invoice_sequenc
 
 | Table | Key columns and constraints |
 |---|---|
-| `couriers` | `name UNIQUE`, `tracking_url_template` |
+| `couriers` | `name` unique without regard to case, `tracking_page` (the template with `{number}`, `https://` only, or empty), `status CHECK IN ('OFFERED','HIDDEN')`, `version`; never deleted (#148) |
 | `shipments` | `order_id`, `provider CHECK IN ('MANUAL','SHIPROCKET')`, `courier_id`, `tracking_number`, `packed_at`, `shipped_at`, `delivered_at`, `status` |
 
 ## promotion

@@ -298,7 +298,7 @@
             "type" : [ "string", "null" ]
           },
           "field" : {
-            "enum" : [ "USER_ROLE", "USER_STATUS", "CATEGORY_NAME", "CATEGORY_PARENT", "HSN_CODE", "GST_RATE", "SPEC_LABEL", "SPEC_GROUP", "SPEC_UNIT", "SPEC_CHOICES", "SPEC_FILTERABLE", "SPEC_COMPARABLE", "SPEC_VARIANT", "BRAND_NAME", "PRODUCT_NAME", "PRODUCT_CATEGORY", "PRODUCT_BRAND", "MODEL_NUMBER", "DESCRIPTION", "WARRANTY_MONTHS", "COUNTRY_OF_ORIGIN", "MAKER", "PIECES", "PICTURES", "SPEC_VALUES", "SKU_CODE", "MRP_PAISE", "PRICE_PAISE", "WEIGHT_GRAMS", "SKU_ACTIVE", "SKU_OPTIONS", "STOCK_ON_HAND", "STOCK_CAUSE", "LOW_STOCK_LIMIT", "DELIVERY_RULE", "DELIVERY_DAYS", "CASH_ON_DELIVERY", "AREA_NAME", "AREA_COVERS", "AREA_ORDER", "PINCODES", "PINCODES_CHANGED" ],
+            "enum" : [ "USER_ROLE", "USER_STATUS", "CATEGORY_NAME", "CATEGORY_PARENT", "HSN_CODE", "GST_RATE", "SPEC_LABEL", "SPEC_GROUP", "SPEC_UNIT", "SPEC_CHOICES", "SPEC_FILTERABLE", "SPEC_COMPARABLE", "SPEC_VARIANT", "BRAND_NAME", "PRODUCT_NAME", "PRODUCT_CATEGORY", "PRODUCT_BRAND", "MODEL_NUMBER", "DESCRIPTION", "WARRANTY_MONTHS", "COUNTRY_OF_ORIGIN", "MAKER", "PIECES", "PICTURES", "SPEC_VALUES", "SKU_CODE", "MRP_PAISE", "PRICE_PAISE", "WEIGHT_GRAMS", "SKU_ACTIVE", "SKU_OPTIONS", "STOCK_ON_HAND", "STOCK_CAUSE", "LOW_STOCK_LIMIT", "DELIVERY_RULE", "DELIVERY_DAYS", "CASH_ON_DELIVERY", "AREA_NAME", "AREA_COVERS", "AREA_ORDER", "PINCODES", "PINCODES_CHANGED", "COURIER_NAME", "TRACKING_PAGE", "COURIER_STATUS" ],
             "type" : "string"
           }
         },
@@ -308,7 +308,7 @@
       "AuditAdminEntry" : {
         "properties" : {
           "action" : {
-            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED" ],
+            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED" ],
             "type" : "string"
           },
           "actor" : {
@@ -875,6 +875,93 @@
           }
         },
         "required" : [ "products", "specifications" ],
+        "type" : "object"
+      },
+      "CourierAdminAdded" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id" ],
+        "type" : "object"
+      },
+      "CourierAdminForm" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "trackingPage" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name" ],
+        "type" : "object"
+      },
+      "CourierAdminListView" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CourierAdminView"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "CourierAdminStatusForm" : {
+        "properties" : {
+          "status" : {
+            "enum" : [ "OFFERED", "HIDDEN" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
+        "type" : "object"
+      },
+      "CourierAdminTrackingView" : {
+        "properties" : {
+          "courier" : {
+            "type" : "string"
+          },
+          "link" : {
+            "type" : [ "string", "null" ]
+          },
+          "trackingNumber" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "courier", "trackingNumber" ],
+        "type" : "object"
+      },
+      "CourierAdminView" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "OFFERED", "HIDDEN" ],
+            "type" : "string"
+          },
+          "trackingPage" : {
+            "type" : [ "string", "null" ]
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "id", "name", "status", "version" ],
         "type" : "object"
       },
       "CsrfView" : {
@@ -1625,7 +1712,7 @@
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "account_is_admin", "account_not_found", "address_not_found", "area_covers_nothing", "area_name_taken", "area_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "cart_full", "cash_needs_delivery", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "concurrent_update", "csrf_invalid", "days_do_not_fit", "everywhere_else_stays", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "idempotency_key_reused", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "not_in_cart", "not_on_sale", "note_needed", "order_does_not_fit", "order_holds_stock", "out_of_stock", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "quantity_limit", "rate_limited", "reservation_not_found", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "stock_too_low", "too_many_addresses", "totp_required", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
+            "enum" : [ "account_is_admin", "account_not_found", "address_not_found", "area_covers_nothing", "area_name_taken", "area_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "cart_full", "cash_needs_delivery", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "concurrent_update", "courier_exists", "courier_not_found", "csrf_invalid", "days_do_not_fit", "everywhere_else_stays", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "idempotency_key_reused", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "not_in_cart", "not_on_sale", "note_needed", "order_does_not_fit", "order_holds_stock", "out_of_stock", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "quantity_limit", "rate_limited", "reservation_not_found", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "stock_too_low", "too_many_addresses", "totp_required", "tracking_number_invalid", "tracking_page_invalid", "tracking_page_not_https", "tracking_page_number_too_early", "tracking_page_without_number", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -2735,7 +2822,7 @@
           "name" : "action",
           "required" : false,
           "schema" : {
-            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED" ],
+            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED" ],
             "type" : [ "string", "null" ]
           }
         }, {
@@ -4603,6 +4690,237 @@
           }
         },
         "tags" : [ "media" ]
+      }
+    },
+    "/api/v1/admin/shipping/couriers" : {
+      "get" : {
+        "operationId" : "readCouriers",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CourierAdminListView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "shipping" ]
+      },
+      "post" : {
+        "operationId" : "addCourier",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CourierAdminForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CourierAdminAdded"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "shipping" ]
+      }
+    },
+    "/api/v1/admin/shipping/couriers/{id}" : {
+      "get" : {
+        "operationId" : "readCourier",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CourierAdminView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "shipping" ]
+      },
+      "put" : {
+        "operationId" : "changeCourier",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CourierAdminForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "shipping" ]
+      }
+    },
+    "/api/v1/admin/shipping/couriers/{id}/status" : {
+      "put" : {
+        "operationId" : "changeCourierStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CourierAdminStatusForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "shipping" ]
+      }
+    },
+    "/api/v1/admin/shipping/couriers/{id}/tracking" : {
+      "get" : {
+        "operationId" : "tryCourierTracking",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "number",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CourierAdminTrackingView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "shipping" ]
       }
     },
     "/api/v1/admin/users" : {

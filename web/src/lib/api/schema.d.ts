@@ -484,6 +484,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/shipping/couriers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readCouriers"];
+        put?: never;
+        post: operations["addCourier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shipping/couriers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readCourier"];
+        put: operations["changeCourier"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shipping/couriers/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changeCourierStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shipping/couriers/{id}/tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tryCourierTracking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users": {
         parameters: {
             query?: never;
@@ -1249,11 +1313,11 @@ export interface components {
             after?: string | null;
             before?: string | null;
             /** @enum {string} */
-            field: "USER_ROLE" | "USER_STATUS" | "CATEGORY_NAME" | "CATEGORY_PARENT" | "HSN_CODE" | "GST_RATE" | "SPEC_LABEL" | "SPEC_GROUP" | "SPEC_UNIT" | "SPEC_CHOICES" | "SPEC_FILTERABLE" | "SPEC_COMPARABLE" | "SPEC_VARIANT" | "BRAND_NAME" | "PRODUCT_NAME" | "PRODUCT_CATEGORY" | "PRODUCT_BRAND" | "MODEL_NUMBER" | "DESCRIPTION" | "WARRANTY_MONTHS" | "COUNTRY_OF_ORIGIN" | "MAKER" | "PIECES" | "PICTURES" | "SPEC_VALUES" | "SKU_CODE" | "MRP_PAISE" | "PRICE_PAISE" | "WEIGHT_GRAMS" | "SKU_ACTIVE" | "SKU_OPTIONS" | "STOCK_ON_HAND" | "STOCK_CAUSE" | "LOW_STOCK_LIMIT" | "DELIVERY_RULE" | "DELIVERY_DAYS" | "CASH_ON_DELIVERY" | "AREA_NAME" | "AREA_COVERS" | "AREA_ORDER" | "PINCODES" | "PINCODES_CHANGED";
+            field: "USER_ROLE" | "USER_STATUS" | "CATEGORY_NAME" | "CATEGORY_PARENT" | "HSN_CODE" | "GST_RATE" | "SPEC_LABEL" | "SPEC_GROUP" | "SPEC_UNIT" | "SPEC_CHOICES" | "SPEC_FILTERABLE" | "SPEC_COMPARABLE" | "SPEC_VARIANT" | "BRAND_NAME" | "PRODUCT_NAME" | "PRODUCT_CATEGORY" | "PRODUCT_BRAND" | "MODEL_NUMBER" | "DESCRIPTION" | "WARRANTY_MONTHS" | "COUNTRY_OF_ORIGIN" | "MAKER" | "PIECES" | "PICTURES" | "SPEC_VALUES" | "SKU_CODE" | "MRP_PAISE" | "PRICE_PAISE" | "WEIGHT_GRAMS" | "SKU_ACTIVE" | "SKU_OPTIONS" | "STOCK_ON_HAND" | "STOCK_CAUSE" | "LOW_STOCK_LIMIT" | "DELIVERY_RULE" | "DELIVERY_DAYS" | "CASH_ON_DELIVERY" | "AREA_NAME" | "AREA_COVERS" | "AREA_ORDER" | "PINCODES" | "PINCODES_CHANGED" | "COURIER_NAME" | "TRACKING_PAGE" | "COURIER_STATUS";
         };
         AuditAdminEntry: {
             /** @enum {string} */
-            action: "USER_PASSWORD_CHANGED" | "USER_PASSWORD_RESET" | "USER_LINKED_TO_GOOGLE" | "USER_DEVICES_SIGNED_OUT" | "USER_AUTHENTICATOR_SET_UP" | "USER_AUTHENTICATOR_REMOVED" | "USER_CODES_BLOCKED" | "USER_MADE_ADMIN" | "USER_SIGN_IN_BLOCKED" | "USER_DISABLED" | "USER_ENABLED" | "USER_ADMIN_REMOVED" | "CATEGORY_ADDED" | "CATEGORY_CHANGED" | "CATEGORY_DELETED" | "SPEC_FIELD_ADDED" | "SPEC_FIELD_CHANGED" | "SPEC_FIELD_DELETED" | "BRAND_ADDED" | "BRAND_RENAMED" | "BRAND_DELETED" | "PICTURE_UPLOADED" | "PRODUCT_ADDED" | "PRODUCT_CHANGED" | "PRODUCT_PUBLISHED" | "PRODUCT_ARCHIVED" | "PRODUCT_DELETED" | "SKU_ADDED" | "SKU_CHANGED" | "SKU_DELETED" | "STOCK_RECEIVED" | "STOCK_ADJUSTED" | "LOW_STOCK_LIMIT_CHANGED" | "DELIVERY_ZONE_CHANGED" | "DELIVERY_AREA_ADDED" | "DELIVERY_AREA_CHANGED" | "DELIVERY_AREA_REMOVED" | "DELIVERY_AREAS_REORDERED" | "PINCODES_IMPORTED";
+            action: "USER_PASSWORD_CHANGED" | "USER_PASSWORD_RESET" | "USER_LINKED_TO_GOOGLE" | "USER_DEVICES_SIGNED_OUT" | "USER_AUTHENTICATOR_SET_UP" | "USER_AUTHENTICATOR_REMOVED" | "USER_CODES_BLOCKED" | "USER_MADE_ADMIN" | "USER_SIGN_IN_BLOCKED" | "USER_DISABLED" | "USER_ENABLED" | "USER_ADMIN_REMOVED" | "CATEGORY_ADDED" | "CATEGORY_CHANGED" | "CATEGORY_DELETED" | "SPEC_FIELD_ADDED" | "SPEC_FIELD_CHANGED" | "SPEC_FIELD_DELETED" | "BRAND_ADDED" | "BRAND_RENAMED" | "BRAND_DELETED" | "PICTURE_UPLOADED" | "PRODUCT_ADDED" | "PRODUCT_CHANGED" | "PRODUCT_PUBLISHED" | "PRODUCT_ARCHIVED" | "PRODUCT_DELETED" | "SKU_ADDED" | "SKU_CHANGED" | "SKU_DELETED" | "STOCK_RECEIVED" | "STOCK_ADJUSTED" | "LOW_STOCK_LIMIT_CHANGED" | "DELIVERY_ZONE_CHANGED" | "DELIVERY_AREA_ADDED" | "DELIVERY_AREA_CHANGED" | "DELIVERY_AREA_REMOVED" | "DELIVERY_AREAS_REORDERED" | "PINCODES_IMPORTED" | "COURIER_ADDED" | "COURIER_CHANGED" | "COURIER_HIDDEN" | "COURIER_OFFERED";
             /** @enum {string} */
             actor: "ADMIN" | "CUSTOMER" | "STRANGER" | "SHOP" | "OPERATOR";
             /** Format: uuid */
@@ -1441,6 +1505,36 @@ export interface components {
         ComparisonView: {
             products: components["schemas"]["ProductListCard"][];
             specifications: components["schemas"]["ComparisonRow"][];
+        };
+        CourierAdminAdded: {
+            /** Format: uuid */
+            id: string;
+        };
+        CourierAdminForm: {
+            name: string;
+            trackingPage?: string | null;
+        };
+        CourierAdminListView: {
+            items: components["schemas"]["CourierAdminView"][];
+        };
+        CourierAdminStatusForm: {
+            /** @enum {string} */
+            status: "OFFERED" | "HIDDEN";
+        };
+        CourierAdminTrackingView: {
+            courier: string;
+            link?: string | null;
+            trackingNumber: string;
+        };
+        CourierAdminView: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            status: "OFFERED" | "HIDDEN";
+            trackingPage?: string | null;
+            /** Format: int64 */
+            version: number;
         };
         CsrfView: {
             token: string;
@@ -1699,7 +1793,7 @@ export interface components {
         };
         Problem: {
             /** @enum {string} */
-            code: "account_is_admin" | "account_not_found" | "address_not_found" | "area_covers_nothing" | "area_name_taken" | "area_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "cart_full" | "cash_needs_delivery" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "cause_does_not_fit" | "concurrent_update" | "csrf_invalid" | "days_do_not_fit" | "everywhere_else_stays" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "idempotency_key_reused" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "name_without_letters" | "not_acceptable" | "not_found" | "not_in_cart" | "not_on_sale" | "note_needed" | "order_does_not_fit" | "order_holds_stock" | "out_of_stock" | "password_too_common" | "payload_too_large" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "products_not_comparable" | "quantity_limit" | "rate_limited" | "reservation_not_found" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "stock_too_low" | "too_many_addresses" | "totp_required" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_code" | "wrong_current_password" | "wrong_password";
+            code: "account_is_admin" | "account_not_found" | "address_not_found" | "area_covers_nothing" | "area_name_taken" | "area_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "cart_full" | "cash_needs_delivery" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "cause_does_not_fit" | "concurrent_update" | "courier_exists" | "courier_not_found" | "csrf_invalid" | "days_do_not_fit" | "everywhere_else_stays" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "idempotency_key_reused" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "name_without_letters" | "not_acceptable" | "not_found" | "not_in_cart" | "not_on_sale" | "note_needed" | "order_does_not_fit" | "order_holds_stock" | "out_of_stock" | "password_too_common" | "payload_too_large" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "products_not_comparable" | "quantity_limit" | "rate_limited" | "reservation_not_found" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "stock_too_low" | "too_many_addresses" | "totp_required" | "tracking_number_invalid" | "tracking_page_invalid" | "tracking_page_not_https" | "tracking_page_number_too_early" | "tracking_page_without_number" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_code" | "wrong_current_password" | "wrong_password";
             errors?: components["schemas"]["ProblemField"][] | null;
             requestId: string;
             /** Format: int32 */
@@ -2083,7 +2177,7 @@ export interface operations {
     readAuditLog: {
         parameters: {
             query?: {
-                action?: "USER_PASSWORD_CHANGED" | "USER_PASSWORD_RESET" | "USER_LINKED_TO_GOOGLE" | "USER_DEVICES_SIGNED_OUT" | "USER_AUTHENTICATOR_SET_UP" | "USER_AUTHENTICATOR_REMOVED" | "USER_CODES_BLOCKED" | "USER_MADE_ADMIN" | "USER_SIGN_IN_BLOCKED" | "USER_DISABLED" | "USER_ENABLED" | "USER_ADMIN_REMOVED" | "CATEGORY_ADDED" | "CATEGORY_CHANGED" | "CATEGORY_DELETED" | "SPEC_FIELD_ADDED" | "SPEC_FIELD_CHANGED" | "SPEC_FIELD_DELETED" | "BRAND_ADDED" | "BRAND_RENAMED" | "BRAND_DELETED" | "PICTURE_UPLOADED" | "PRODUCT_ADDED" | "PRODUCT_CHANGED" | "PRODUCT_PUBLISHED" | "PRODUCT_ARCHIVED" | "PRODUCT_DELETED" | "SKU_ADDED" | "SKU_CHANGED" | "SKU_DELETED" | "STOCK_RECEIVED" | "STOCK_ADJUSTED" | "LOW_STOCK_LIMIT_CHANGED" | "DELIVERY_ZONE_CHANGED" | "DELIVERY_AREA_ADDED" | "DELIVERY_AREA_CHANGED" | "DELIVERY_AREA_REMOVED" | "DELIVERY_AREAS_REORDERED" | "PINCODES_IMPORTED" | null;
+                action?: "USER_PASSWORD_CHANGED" | "USER_PASSWORD_RESET" | "USER_LINKED_TO_GOOGLE" | "USER_DEVICES_SIGNED_OUT" | "USER_AUTHENTICATOR_SET_UP" | "USER_AUTHENTICATOR_REMOVED" | "USER_CODES_BLOCKED" | "USER_MADE_ADMIN" | "USER_SIGN_IN_BLOCKED" | "USER_DISABLED" | "USER_ENABLED" | "USER_ADMIN_REMOVED" | "CATEGORY_ADDED" | "CATEGORY_CHANGED" | "CATEGORY_DELETED" | "SPEC_FIELD_ADDED" | "SPEC_FIELD_CHANGED" | "SPEC_FIELD_DELETED" | "BRAND_ADDED" | "BRAND_RENAMED" | "BRAND_DELETED" | "PICTURE_UPLOADED" | "PRODUCT_ADDED" | "PRODUCT_CHANGED" | "PRODUCT_PUBLISHED" | "PRODUCT_ARCHIVED" | "PRODUCT_DELETED" | "SKU_ADDED" | "SKU_CHANGED" | "SKU_DELETED" | "STOCK_RECEIVED" | "STOCK_ADJUSTED" | "LOW_STOCK_LIMIT_CHANGED" | "DELIVERY_ZONE_CHANGED" | "DELIVERY_AREA_ADDED" | "DELIVERY_AREA_CHANGED" | "DELIVERY_AREA_REMOVED" | "DELIVERY_AREAS_REORDERED" | "PINCODES_IMPORTED" | "COURIER_ADDED" | "COURIER_CHANGED" | "COURIER_HIDDEN" | "COURIER_OFFERED" | null;
                 actor?: string | null;
                 subject?: string | null;
                 from?: string | null;
@@ -3507,6 +3601,200 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PictureAdminView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readCouriers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierAdminListView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    addCourier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourierAdminForm"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierAdminAdded"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readCourier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierAdminView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeCourier: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourierAdminForm"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeCourierStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourierAdminStatusForm"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    tryCourierTracking: {
+        parameters: {
+            query: {
+                number: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierAdminTrackingView"];
                 };
             };
             /** @description Every error */
