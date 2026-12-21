@@ -1028,6 +1028,22 @@ Design: [../design/low-level/issue-123-stock-reservations.md](../design/low-leve
 
 Design: [../design/low-level/issue-125-guest-cart.md](../design/low-level/issue-125-guest-cart.md).
 
+## Notices in the cart (2026-12-22)
+
+**Status: Delegated choice, 2026-12-22, while building E11-03 (#127).** The four questions of the ticket were not very important in the sense of the owner's rule, so each took the recommended option.
+
+- **When a price goes down, the cart says so too,** as when it goes up. Also possible: only rises. One rule for both is honest and easy to trust.
+- **A notice of a new price stays until the shopper presses "OK" on it, or adds more of the version from a page that shows the new price.** Also possible: it goes after the first read that shows it. A read cannot know whether a person saw it, because the count of the cart drawer (#128) reads the cart on every page.
+- **A line with more than can be bought now keeps its quantity and says so,** without the number of units. Placing the order refuses what is not there (#133). Also possible: lower the quantity by itself, which changes what the shopper chose, on a read, from a number that is old a minute later.
+- **A line that is out of stock or not sold any more stays where it was, marked,** and one sentence above the lines counts the lines that changed. Also possible: a section of its own, which moves lines while the shopper looks at them.
+- **The price seen is the price that the page showed,** sent by the browser with "Add to cart" and "OK". Also possible: today's price at each press, which hides a rise from a shopper whose tab is old. A wrong price sent by hand changes only the notice on that shopper's own cart, never what anybody pays.
+- **A change of the quantity does not end a notice of price,** because a press of plus is no answer to it.
+- **At a merge, a version that both carts held keeps the lower of the two prices seen,** so a rise above either shows. Also possible: the higher.
+- **The subtotal counts what is out of stock too,** as before. Also possible: leave such lines out, which makes the subtotal jump with the stock, and leaves it unknown when inventory does not answer.
+- **When inventory does not answer, the cart shows without any word about stock,** and says once that it could not check. "Add to cart" is still refused then, as since #125.
+
+Design: [../design/low-level/issue-127-cart-notices.md](../design/low-level/issue-127-cart-notices.md).
+
 ## The signed-in cart and the merge on sign-in (2026-12-22)
 
 **Status: Delegated choice, 2026-12-22, while building E11-02 (#126).** The four questions of the ticket were not very important in the sense of the owner's rule, so each took the recommended option.

@@ -19,6 +19,7 @@ import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
@@ -30,6 +31,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.WebUtils;
@@ -65,7 +67,7 @@ class CartController {
 
   /**
    * Puts a version into the cart, or raises how many of it the cart holds. The first one makes the cart, and its
-   * cookie.
+   * cookie. The price that the page showed beside the button lets the cart say later when the price changed.
    */
   @PostMapping("/api/v1/cart/items")
   View addToCart(
@@ -74,7 +76,11 @@ class CartController {
       HttpServletRequest request,
       HttpServletResponse response) {
     return answer(
-        carts.add(ownerOf(user, request), new SkuId(addition.sku()), addition.quantity()),
+        carts.add(
+            ownerOf(user, request),
+            new SkuId(addition.sku()),
+            addition.quantity(),
+            addition.priceSeenPaise() == null ? null : new Money(addition.priceSeenPaise())),
         response);
   }
 
@@ -88,6 +94,22 @@ class CartController {
       HttpServletResponse response) {
     return answer(
         carts.change(ownerOf(user, request), new SkuId(sku), change.quantity()), response);
+  }
+
+  /**
+   * "OK" on a notice of a new price: the shopper keeps the line at the price that the page showed, and the notice
+   * goes. Sent twice, it changes nothing more.
+   */
+  @PutMapping("/api/v1/cart/items/{sku}/price-seen")
+  View seeCartPrice(
+      @AuthenticationPrincipal @Nullable UserId user,
+      @PathVariable UUID sku,
+      @Valid @RequestBody Seen seen,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    return answer(
+        carts.seePrice(ownerOf(user, request), new SkuId(sku), new Money(seen.priceSeenPaise())),
+        response);
   }
 
   /** Takes a version out. One that is not there is fine, so pressing twice does no harm. */
@@ -137,14 +159,26 @@ class CartController {
     return new Carts.Owner(signedIn ? user : null, cookie == null ? null : CartToken.of(cookie.getValue()));
   }
 
+  /** The highest price that catalog allows, one crore rupees. A price seen above it cannot have been shown. */
+  static final long MOST_PAISE = 1_000_000_000L;
+
   /**
    * @param sku the id of the version
    * @param quantity how many to add, 1 to 10. A cart holds at most 10 of one version
+   * @param priceSeenPaise the price of one that the page showed beside the button, so the cart can say when it
+   *     changes. Without it, a new line takes today's price, and a line that is there keeps the one it has. It is
+   *     never charged
    */
-  record Addition(@NotNull UUID sku, @NotNull @Min(1) @Max(Carts.MOST_OF_ONE) Integer quantity) {}
+  record Addition(
+      @NotNull UUID sku,
+      @NotNull @Min(1) @Max(Carts.MOST_OF_ONE) Integer quantity,
+      @Nullable @Min(1) @Max(MOST_PAISE) Long priceSeenPaise) {}
 
   /** @param quantity how many the cart holds from now on, 1 to 10 */
   record Change(@NotNull @Min(1) @Max(Carts.MOST_OF_ONE) Integer quantity) {}
+
+  /** @param priceSeenPaise the price of one that the page showed on the line. It is never charged */
+  record Seen(@NotNull @Min(1) @Max(MOST_PAISE) Long priceSeenPaise) {}
 
   /**
    * @param lines the newest first
@@ -179,6 +213,12 @@ class CartController {
    * @param amountPaise the price times the quantity
    * @param mergedQuantity how many both carts held of it together when a guest cart joined this one at sign-in,
    *     before the limit of 10. Null when only one of them held it, and again after the shopper changes this line
+   * @param priceChange whether today's price is higher or lower than the price that the shopper chose the line at.
+   *     Null when it is the same, when the cart does not know that price, and for a line that is not on sale
+   * @param priceSeenPaise the price of one that the shopper chose the line at, only when {@code priceChange} says
+   *     that today's is another. It is never charged
+   * @param stock whether the line can be ordered as it is now, without saying how many units there are. Null for a
+   *     line that is not on sale
    */
   record Line(
       UUID sku,
@@ -194,12 +234,16 @@ class CartController {
       @Nullable Long mrpPaise,
       @Nullable Integer discountPercent,
       @Nullable Long amountPaise,
-      @Nullable Integer mergedQuantity) {
+      @Nullable Integer mergedQuantity,
+      ShownCart.@Nullable PriceChange priceChange,
+      @Nullable Long priceSeenPaise,
+      ShownCart.@Nullable Stock stock) {
 
     static Line of(ShownCart.Line line) {
       CatalogVersion version = line.version();
       Money amount = line.amount();
       boolean onSale = amount != null;
+      ShownCart.PriceChange change = line.priceChange();
       return new Line(
           version.sku().value(),
           version.slug(),
@@ -214,7 +258,10 @@ class CartController {
           onSale ? version.mrp().paise() : null,
           onSale ? version.discountPercent() : null,
           onSale ? amount.paise() : null,
-          line.mergedQuantity());
+          line.mergedQuantity(),
+          change,
+          change == null ? null : Objects.requireNonNull(line.priceSeen()).paise(),
+          line.stock());
     }
   }
 

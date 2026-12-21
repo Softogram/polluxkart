@@ -86,6 +86,27 @@ public final class Store {
     assertThat(answer.status()).as(answer.body()).isEqualTo(201);
   }
 
+  /** Units that went missing, as an admin writes them off. */
+  void lose(String sku, int units) {
+    Answer answer =
+        admin.postOnce(
+            "/api/v1/admin/inventory/stock/" + sku + "/adjustments",
+            UUID.randomUUID().toString(),
+            Map.of("change", -units, "cause", "LOST"));
+    assertThat(answer.status()).as(answer.body()).isEqualTo(201);
+  }
+
+  /** As an order holds units, until orders exist (#133). */
+  static void hold(JdbcTemplate database, String sku, int units) {
+    database.update(
+        """
+        INSERT INTO inventory.stock_movements (sku_id, reason, delta_on_hand, delta_reserved, order_id)
+        VALUES (?::uuid, 'RESERVE', 0, ?, gen_random_uuid())
+        """,
+        sku,
+        units);
+  }
+
   void archive(String product) {
     done(admin.post(shelf.change(product, "/archive"), Map.of()));
   }

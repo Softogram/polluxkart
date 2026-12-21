@@ -430,6 +430,23 @@ it('adds a product to the cart from its card when one version fits, and only the
   expect(several!.getByRole('link', { name: 'Choose a version of Galaxy A56' })).toBeDefined()
 })
 
+it('adds the one version with the price that the card shows, so the cart can say when it changes', async () => {
+  const api = standInApi()
+  api.answers('post', '/api/v1/cart/items', {
+    lines: [],
+    units: 1,
+    subtotalPaise: 2999900,
+    leftOut: 0,
+  })
+  show('', { list: listOf([{ ...PHONE, slug: 'one', onlyVersion: 'v-one', pricePaise: 2899900 }]) })
+
+  await userEvent.click(screen.getByRole('button', { name: 'Add to cart Galaxy A56' }))
+
+  await waitFor(() =>
+    expect(api.sent).toEqual([{ sku: 'v-one', quantity: 1, priceSeenPaise: 2899900 }]),
+  )
+})
+
 it('loads at once only the picture that a shopper sees first', () => {
   show('', { list: listOf(phones(3)) })
 

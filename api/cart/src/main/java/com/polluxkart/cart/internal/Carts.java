@@ -3,6 +3,7 @@ package com.polluxkart.cart.internal;
 import com.polluxkart.cart.internal.persistence.CartBook;
 import com.polluxkart.catalog.api.CatalogApi;
 import com.polluxkart.catalog.api.CatalogVersion;
+import com.polluxkart.inventory.api.Available;
 import com.polluxkart.inventory.api.InventoryApi;
 import com.polluxkart.shared.Limit;
 import com.polluxkart.shared.Money;
@@ -19,6 +20,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -28,8 +30,13 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The carts of guests and of accounts: which versions and how many, never a price. Catalog and inventory are asked
- * before a transaction opens, and every change of one cart holds its row, so two presses at the same moment add up.
+ * The carts of guests and of accounts: which versions and how many, never a price that anybody pays. Catalog and
+ * inventory are asked before a transaction opens or after it ended, and every change of one cart holds its row, so two
+ * presses at the same moment add up.
+ *
+ * <p>A line remembers the price that the shopper chose it at, only to say when today's price is another. It moves
+ * only to a price that the page says it showed: with "Add to cart", and with "OK" on such a notice. A read never
+ * moves it, so a notice cannot end on a page where nobody saw it.
  *
  * <p>A request of somebody who is signed in, with the cookie of a guest cart, first merges that guest cart into the
  * account's cart, in the same transaction as the change. The guest cart is deleted there, so it merges once. The
@@ -119,8 +126,10 @@ public class Carts {
    * with a new token, and an account without one gets its cart.
    *
    * @param quantity 1 to {@link #MOST_OF_ONE}
+   * @param priceSeen the price of one that the page showed beside the button, or null. A new line without it takes
+   *     today's price, and a line that is there keeps the one it has
    */
-  public Answer add(Owner owner, SkuId sku, int quantity) {
+  public Answer add(Owner owner, SkuId sku, int quantity, @Nullable Money priceSeen) {
     CatalogVersion version =
         catalog.versions(List.of(sku)).stream()
             .filter(CatalogVersion::onSale)
@@ -134,7 +143,7 @@ public class Carts {
           status -> {
             Instant now = clock.instant();
             Held held = Objects.requireNonNull(ofAccount(owner, true, now));
-            addTo(held.cart(), sku.value(), quantity, now);
+            addTo(held.cart(), version, quantity, priceSeen, now);
             book.touch(held.cart(), now);
             noted(held);
           });
@@ -149,7 +158,7 @@ public class Carts {
                   var held = token == null ? null : book.hold(token.hash(), oldest()).orElse(null);
                   CartToken kept = held == null ? CartToken.create() : token;
                   UUID cart = held == null ? newCart(kept, now) : held;
-                  addTo(cart, sku.value(), quantity, now);
+                  addTo(cart, version, quantity, priceSeen, now);
                   book.touch(cart, now);
                   return kept;
                 }));
@@ -162,11 +171,27 @@ public class Carts {
    * @param quantity 1 to {@link #MOST_OF_ONE}
    */
   public Answer change(Owner owner, SkuId sku, int quantity) {
+    return changeLine(owner, sku, cart -> book.setQuantity(cart, sku.value(), quantity));
+  }
+
+  /**
+   * The shopper has seen today's price of a line, which the page showed them, and keeps the line at it: its notice of
+   * a new price goes. The quantity stays.
+   *
+   * @param priceSeen the price of one that the page showed on the line. When today's price is another again, the
+   *     cart says so from this one
+   */
+  public Answer seePrice(Owner owner, SkuId sku, Money priceSeen) {
+    return changeLine(owner, sku, cart -> book.seePrice(cart, sku.value(), priceSeen.paise()));
+  }
+
+  /** A change of one line that the cart holds, which counts as a change of the cart. */
+  private Answer changeLine(Owner owner, SkuId sku, Predicate<UUID> changedIn) {
     transaction.executeWithoutResult(
         status -> {
           Instant now = clock.instant();
           Held held = heldOf(owner, now);
-          if (held == null || !book.setQuantity(held.cart(), sku.value(), quantity)) {
+          if (held == null || !changedIn.test(held.cart())) {
             throw new ServiceException(CartErrorCode.NOT_IN_CART, sku + " is not in this cart");
           }
           book.touch(held.cart(), now);
@@ -272,7 +297,9 @@ public class Carts {
   }
 
   /** The cart is held, so nothing changes its lines meanwhile. */
-  private void addTo(UUID cart, UUID sku, int quantity, Instant now) {
+  private void addTo(
+      UUID cart, CatalogVersion version, int quantity, @Nullable Money priceSeen, Instant now) {
+    UUID sku = version.sku().value();
     var before = book.quantityOf(cart, sku);
     if (before.isPresent()) {
       if (before.get() + quantity > MOST_OF_ONE) {
@@ -280,15 +307,18 @@ public class Carts {
             CartErrorCode.QUANTITY_LIMIT, "the line would hold " + (before.get() + quantity));
       }
       book.setQuantity(cart, sku, before.get() + quantity);
+      if (priceSeen != null) {
+        book.seePrice(cart, sku, priceSeen.paise());
+      }
       return;
     }
     if (book.lineCount(cart) >= MOST_LINES) {
       throw new ServiceException(CartErrorCode.CART_FULL, "the cart has " + MOST_LINES + " lines");
     }
-    book.addLine(cart, sku, quantity, now);
+    book.addLine(cart, sku, quantity, (priceSeen != null ? priceSeen : version.price()).paise(), now);
   }
 
-  /** One question to catalog for all lines. */
+  /** One question to catalog for all lines, and one to inventory for those on sale. */
   private ShownCart shown(CartBook.Contents contents) {
     List<CartBook.Line> lines = contents.lines();
     if (lines.isEmpty()) {
@@ -297,6 +327,9 @@ public class Carts {
     Map<SkuId, CatalogVersion> versions =
         catalog.versions(lines.stream().map(line -> new SkuId(line.sku())).toList()).stream()
             .collect(Collectors.toMap(CatalogVersion::sku, Function.identity()));
+    Map<SkuId, Integer> available =
+        availableOf(
+            versions.values().stream().filter(CatalogVersion::onSale).map(CatalogVersion::sku).toList());
     var shown = new ArrayList<ShownCart.Line>();
     int units = 0;
     Money subtotal = Money.ZERO;
@@ -306,14 +339,49 @@ public class Carts {
         // Only a version that was never on sale can be deleted, and no cart takes one. So this cannot happen.
         continue;
       }
-      Money amount = version.onSale() ? version.price().times(line.quantity()) : null;
-      if (amount != null) {
-        units += line.quantity();
-        subtotal = subtotal.plus(amount);
+      if (!version.onSale()) {
+        shown.add(new ShownCart.Line(version, line.quantity(), null, line.mergedQuantity(), null, null));
+        continue;
       }
-      shown.add(new ShownCart.Line(version, line.quantity(), amount, line.mergedQuantity()));
+      Money amount = version.price().times(line.quantity());
+      units += line.quantity();
+      subtotal = subtotal.plus(amount);
+      Long seen = line.priceSeenPaise();
+      ShownCart.Stock stock =
+          available == null
+              ? ShownCart.Stock.NOT_CHECKED
+              : ShownCart.Stock.of(available.get(version.sku()), line.quantity());
+      shown.add(
+          new ShownCart.Line(
+              version,
+              line.quantity(),
+              amount,
+              line.mergedQuantity(),
+              seen == null ? null : new Money(seen),
+              stock));
     }
     return new ShownCart(List.copyOf(shown), units, subtotal, contents.leftOut());
+  }
+
+  /**
+   * How many units of each version can be bought now, with one question, or null when inventory did not answer. The
+   * cart then shows every line without a word about stock: it never claims what nobody could check.
+   */
+  private @Nullable Map<SkuId, Integer> availableOf(List<SkuId> skus) {
+    if (skus.isEmpty()) {
+      return Map.of();
+    }
+    try {
+      return inventory.available(skus).stream()
+          .collect(Collectors.toMap(Available::sku, Available::units));
+    } catch (RuntimeException e) {
+      LOG.atWarn()
+          .setCause(e)
+          .addKeyValue("event", "cart_stock_not_checked")
+          .addKeyValue("lines", skus.size())
+          .log("inventory did not answer, so the cart says nothing about stock");
+      return null;
+    }
   }
 
   private Instant oldest() {
