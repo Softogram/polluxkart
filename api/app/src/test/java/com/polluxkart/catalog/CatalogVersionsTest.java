@@ -65,15 +65,18 @@ class CatalogVersionsTest {
     String storage =
         shelf.field(
             phones, "CHOICE", "Storage", Map.of("variant", true, "choices", List.of("128 GB", "256 GB")));
+    // A third, so that the order of the fields is neither that of the choices nor its reverse.
+    String finish =
+        shelf.field(phones, "CHOICE", "Finish", Map.of("variant", true, "choices", List.of("Matte", "Gloss")));
     String a56 = shelf.product(form("Galaxy A56", phones, samsung));
-    done(admin.post(shelf.change(a56, "/skus"), sku("A56-BK", 29_999_00, Map.of(colour, "Black", storage, "128 GB"))));
-    var off = sku("A56-BL", 31_999_00, Map.of(colour, "Blue", storage, "256 GB"));
+    done(admin.post(shelf.change(a56, "/skus"), sku("A56-BK", 29_999_00, Map.of(colour, "Black", storage, "128 GB", finish, "Matte"))));
+    var off = sku("A56-BL", 31_999_00, Map.of(colour, "Blue", storage, "256 GB", finish, "Gloss"));
     off.put("active", false);
     done(admin.post(shelf.change(a56, "/skus"), off));
     done(shelf.illustrate(a56, shown(shelf.picture(), "Galaxy A56, the box")));
     done(admin.post(shelf.change(a56, "/publish"), Map.of()));
     String draft = shelf.product(form("Galaxy A99", phones, samsung));
-    done(admin.post(shelf.change(draft, "/skus"), sku("A99", 10_000_00, Map.of(colour, "Black", storage, "128 GB"))));
+    done(admin.post(shelf.change(draft, "/skus"), sku("A99", 10_000_00, Map.of(colour, "Black", storage, "128 GB", finish, "Matte"))));
     String archived = shelf.publishedProduct("Galaxy A17", shelf.category("Old phones"), samsung);
     done(admin.post(shelf.change(archived, "/archive"), Map.of()));
     SkuId black = versionOf(a56, 0);
@@ -91,8 +94,8 @@ class CatalogVersionsTest {
     assertThat(one.slug()).isEqualTo("samsung-galaxy-a56");
     assertThat(one.name()).isEqualTo("Galaxy A56");
     assertThat(one.brand()).isEqualTo("Samsung");
-    assertThat(one.choices()).isEqualTo("Black, 128 GB");
-    assertThat(one.options()).isEqualTo(Map.of("colour", "Black", "storage", "128 GB"));
+    assertThat(one.choices()).isEqualTo("Black, 128 GB, Matte");
+    assertThat(one.options()).isEqualTo(Map.of("colour", "Black", "storage", "128 GB", "finish", "Matte"));
     assertThat(one.price()).isEqualTo(new Money(29_999_00));
     assertThat(one.mrp()).isEqualTo(new Money(34_999_00));
     assertThat(one.discountPercent()).isEqualTo(14);

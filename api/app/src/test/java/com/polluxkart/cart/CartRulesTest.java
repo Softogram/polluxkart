@@ -3,6 +3,7 @@ package com.polluxkart.cart;
 import static com.polluxkart.cart.Store.CART;
 import static com.polluxkart.cart.Store.ITEMS;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.polluxkart.Browser;
 import com.polluxkart.Browser.Answer;
@@ -11,9 +12,11 @@ import com.polluxkart.MovableClock;
 import com.polluxkart.People;
 import com.polluxkart.shared.Job;
 import java.time.Clock;
+import java.sql.Timestamp;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +25,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -149,16 +153,62 @@ class CartRulesTest {
     var newer = new Browser(port);
     newer.post(ITEMS, Map.of("sku", blue, "quantity", 1));
     CLOCK.advance(Duration.ofDays(29));
+    // The cart of somebody who signed in (#126) is theirs for as long as the account is, however old.
+    UUID signedIn = signedInCartUnchangedFor(Duration.ofDays(400));
     Job cleanup =
         jobs.stream().filter(job -> job.name().equals("guest_cart_cleanup")).findFirst().orElseThrow();
 
     assertThat(cleanup.run()).isEqualTo(1);
 
-    assertThat(database.queryForObject("SELECT count(*) FROM cart.carts", Integer.class)).isEqualTo(1);
+    assertThat(database.queryForObject("SELECT count(*) FROM cart.carts", Integer.class)).isEqualTo(2);
     assertThat(database.queryForObject("SELECT count(*) FROM cart.cart_items", Integer.class)).isEqualTo(1);
+    assertThat(database.queryForObject("SELECT count(*) FROM cart.carts WHERE id = ?", Integer.class, signedIn))
+        .isEqualTo(1);
     assertThat(newer.get(CART).body()).contains(blue);
     assertThat(cleanup.run()).as("nothing more").isZero();
     assertThat(cleanup.every()).isEqualTo(Duration.ofHours(1));
+  }
+
+  /** The database itself holds the rules, so no later mistake in the code can break them. */
+  @Test
+  void theDatabaseKeepsOneToTenOfAVersionAndAnOwnerForEachCart() {
+    UUID cart = signedInCartUnchangedFor(Duration.ZERO);
+    Timestamp now = Timestamp.from(CLOCK.instant());
+    String line = "INSERT INTO cart.cart_items (cart_id, sku_id, quantity, added_at) VALUES (?, ?::uuid, ?, ?)";
+
+    for (int quantity : new int[] {0, 11, -1}) {
+      assertThatThrownBy(() -> database.update(line, cart, black, quantity, now))
+          .as(quantity + " of one")
+          .isInstanceOf(DataIntegrityViolationException.class)
+          .hasMessageContaining("cart_items_quantity_range");
+    }
+    assertThat(database.update(line, cart, black, 1, now)).isOne();
+    assertThat(database.update(line, cart, blue, 10, now)).isOne();
+    assertThatThrownBy(
+            () -> database.update("INSERT INTO cart.carts (created_at, changed_at) VALUES (?, ?)", now, now))
+        .isInstanceOf(DataIntegrityViolationException.class)
+        .hasMessageContaining("carts_have_an_owner");
+    assertThatThrownBy(
+            () ->
+                database.update(
+                    "INSERT INTO cart.carts (token_hash, created_at, changed_at) VALUES (?, ?, ?)",
+                    new byte[31],
+                    now,
+                    now))
+        .as("a hash that is no SHA-256")
+        .isInstanceOf(DataIntegrityViolationException.class)
+        .hasMessageContaining("carts_token_hash_length");
+  }
+
+  /** As #126 will keep it: an account, and no token. */
+  private UUID signedInCartUnchangedFor(Duration age) {
+    Timestamp then = Timestamp.from(CLOCK.instant().minus(age));
+    return database.queryForObject(
+        "INSERT INTO cart.carts (user_id, created_at, changed_at) VALUES (?, ?, ?) RETURNING id",
+        UUID.class,
+        UUID.randomUUID(),
+        then,
+        then);
   }
 
   /** So one computer cannot fill the database with empty carts. A browser that has a cart is never counted. */

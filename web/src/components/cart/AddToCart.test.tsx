@@ -79,6 +79,7 @@ it('sends one request however quickly somebody presses twice', async () => {
   render(<AddToCart sku="v-black" />)
 
   await userEvent.click(button())
+  expect((button() as HTMLButtonElement).disabled).toBe(true)
   await userEvent.click(button())
   answer()
 

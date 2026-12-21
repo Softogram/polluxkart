@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/Button'
 import { TextLink } from '@/components/ui/TextLink'
 import { explain } from '@/lib/api/explain'
@@ -20,7 +20,6 @@ interface Props {
  * says what happened, also to a screen reader. The server decides whether it may go in, and says why not.
  */
 export function AddToCart({ sku, name, isSmall = false }: Props) {
-  const asked = useRef(false)
   const [pending, setPending] = useState(false)
   const [news, setNews] = useState<{ added: boolean; text: string } | null>(null)
   // Without our script, a press would do nothing.
@@ -31,9 +30,7 @@ export function AddToCart({ sku, name, isSmall = false }: Props) {
   )
 
   async function add() {
-    // One press, one request, however quickly somebody presses twice.
-    if (asked.current) return
-    asked.current = true
+    // One press, one request: the button is off from the press until the answer, so a second press does nothing.
     setPending(true)
     setNews(null)
     try {
@@ -42,7 +39,6 @@ export function AddToCart({ sku, name, isSmall = false }: Props) {
     } catch (error) {
       setNews({ added: false, text: explain(error) })
     } finally {
-      asked.current = false
       setPending(false)
     }
   }
