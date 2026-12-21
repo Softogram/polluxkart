@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What make up, make down, make db-reset and make admin do.
+"""What make up, make down, make db-reset, make admin and make pincodes do.
 
 They are docker compose with a name and ports for this working copy, so that
 two copies of the repository never share a database.
@@ -47,9 +47,11 @@ def settings(root: Path, environ) -> dict:
 def main(argv, root=HERE.parents[1], environ=os.environ, run=subprocess.run) -> int:
     environment = settings(root, environ)
 
-    def compose(*arguments: str) -> int:
+    def compose(*arguments: str, stdin=None) -> int:
         command = ["docker", "compose", "--file", str(HERE / "compose.yml"), *arguments]
-        return run(command, env=environment).returncode
+        if stdin is None:
+            return run(command, env=environment).returncode
+        return run(command, env=environment, stdin=stdin).returncode
 
     def up() -> int:
         if compose("up", "--build", "--wait") != 0:
@@ -86,7 +88,25 @@ def main(argv, root=HERE.parents[1], environ=os.environ, run=subprocess.run) -> 
         # A second copy of the API next to the one that runs, as on a server.
         return compose("run", "--rm", "--no-deps", "--no-TTY", "api", "make-admin", email)
 
-    return {"up": up, "down": down, "db-reset": db_reset, "admin": admin}[argv[0]]()
+    def pincodes() -> int:
+        file = Path(argv[1]) if len(argv) == 2 and argv[1] else None
+        if file is None:
+            sys.stderr.write(
+                "Say which file, for example: make pincodes FILE=infra/compose/sample-pincodes.csv\n"
+            )
+            return 2
+        if not file.is_file():
+            sys.stderr.write("There is no file %s, so nothing has changed.\n" % file)
+            return 2
+        # The file goes through a pipe, so the container needs no folder of the computer.
+        with file.open("rb") as content:
+            return compose(
+                "run", "--rm", "--no-deps", "--no-TTY", "api", "import-pincodes", "/dev/stdin",
+                stdin=content,
+            )
+
+    commands = {"up": up, "down": down, "db-reset": db_reset, "admin": admin, "pincodes": pincodes}
+    return commands[argv[0]]()
 
 
 if __name__ == "__main__":

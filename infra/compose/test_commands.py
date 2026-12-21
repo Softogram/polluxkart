@@ -1,4 +1,4 @@
-"""Tests of make up, make down, make db-reset and make admin. They start no container."""
+"""Tests of make up, make down, make db-reset, make admin and make pincodes. They start no container."""
 
 from __future__ import annotations
 
@@ -20,10 +20,11 @@ class FakeDocker:
         self.fails = fails
         self.calls = []
 
-    def __call__(self, argv, env=None, capture_output=False, text=False):
+    def __call__(self, argv, env=None, capture_output=False, text=False, stdin=None):
         if argv[1] == "context":
             return SimpleNamespace(returncode=0, stdout=self.host + "\n")
         self.calls.append((" ".join(argv[4:]), env))
+        self.given = None if stdin is None else stdin.read()
         return SimpleNamespace(returncode=1 if argv[4] in self.fails else 0)
 
 
@@ -140,6 +141,35 @@ class CommandsTest(unittest.TestCase):
                 code, said = run(command, docker)
                 self.assertEqual((code, docker.calls), (2, []))
                 self.assertIn("make admin EMAIL=", said)
+
+    def test_pincodes_sends_the_file_through_a_pipe_to_the_command(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "india-pincodes.csv"
+            file.write_bytes(b"pincode,district,statename\n999001,SAMPLE NORTH,GOA\n")
+            docker = FakeDocker()
+            self.assertEqual(run("pincodes " + str(file), docker)[0], 0)
+        self.assertEqual(
+            [call for call, _ in docker.calls],
+            ["run --rm --no-deps --no-TTY api import-pincodes /dev/stdin"],
+        )
+        self.assertEqual(docker.given, b"pincode,district,statename\n999001,SAMPLE NORTH,GOA\n")
+
+    def test_pincodes_passes_on_a_failure(self) -> None:
+        with tempfile.NamedTemporaryFile(suffix=".csv") as file:
+            self.assertEqual(run("pincodes " + file.name, FakeDocker(fails=("run",)))[0], 1)
+
+    def test_pincodes_asks_which_file_and_needs_one_that_exists(self) -> None:
+        # This is what make gives on without a FILE.
+        for command, says in (
+            ("pincodes", "make pincodes FILE="),
+            ("pincodes ", "make pincodes FILE="),
+            ("pincodes /nowhere/pincodes.csv", "There is no file /nowhere/pincodes.csv"),
+        ):
+            with self.subTest(command):
+                docker = FakeDocker()
+                code, said = run(command, docker)
+                self.assertEqual((code, docker.calls), (2, []))
+                self.assertIn(says, said)
 
 
 if __name__ == "__main__":

@@ -15,6 +15,11 @@ export const AREAS = [
     name: 'Low stock',
     about: 'Versions that run out soon, so that you can order more in time.',
   },
+  {
+    href: '/admin/delivery-areas',
+    name: 'Delivery areas',
+    about: 'How many days delivery takes in each state, and where the shop does not deliver yet.',
+  },
 ] as const
 
 /**

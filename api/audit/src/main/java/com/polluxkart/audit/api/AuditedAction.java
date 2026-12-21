@@ -48,5 +48,9 @@ public enum AuditedAction {
   /** An admin corrected the number of a version, with a cause. */
   STOCK_ADJUSTED,
   /** What "low" means for the whole shop. It has no subject. */
-  LOW_STOCK_LIMIT_CHANGED
+  LOW_STOCK_LIMIT_CHANGED,
+  /** Whether and in how many days the shop delivers to a zone. The subject is the state, such as GOA. */
+  DELIVERY_ZONE_CHANGED,
+  /** Somebody imported the India Post directory, and it changed something. It has no subject. */
+  PINCODES_IMPORTED
 }

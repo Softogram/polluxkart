@@ -567,6 +567,94 @@
         "required" : [ "token" ],
         "type" : "object"
       },
+      "DeliveryEstimateAnswer" : {
+        "properties" : {
+          "district" : {
+            "type" : [ "string", "null" ]
+          },
+          "fewestDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "mostDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "outcome" : {
+            "enum" : [ "IN_DAYS", "NOT_DELIVERED", "NOT_DECIDED", "UNKNOWN_PINCODE" ],
+            "type" : "string"
+          },
+          "pincode" : {
+            "type" : "string"
+          },
+          "state" : {
+            "enum" : [ "JAMMU_AND_KASHMIR", "HIMACHAL_PRADESH", "PUNJAB", "CHANDIGARH", "UTTARAKHAND", "HARYANA", "DELHI", "RAJASTHAN", "UTTAR_PRADESH", "BIHAR", "SIKKIM", "ARUNACHAL_PRADESH", "NAGALAND", "MANIPUR", "MIZORAM", "TRIPURA", "MEGHALAYA", "ASSAM", "WEST_BENGAL", "JHARKHAND", "ODISHA", "CHHATTISGARH", "MADHYA_PRADESH", "GUJARAT", "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU", "MAHARASHTRA", "KARNATAKA", "GOA", "LAKSHADWEEP", "KERALA", "TAMIL_NADU", "PUDUCHERRY", "ANDAMAN_AND_NICOBAR_ISLANDS", "TELANGANA", "ANDHRA_PRADESH", "LADAKH", null ],
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "outcome", "pincode" ],
+        "type" : "object"
+      },
+      "DeliveryZoneForm" : {
+        "properties" : {
+          "fewestDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "mostDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "rule" : {
+            "enum" : [ "NOT_DECIDED", "IN_DAYS", "NOT_DELIVERED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "rule" ],
+        "type" : "object"
+      },
+      "DeliveryZoneOverview" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DeliveryZoneView"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "DeliveryZoneView" : {
+        "properties" : {
+          "fewestDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "mostDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "pincodes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rule" : {
+            "enum" : [ "NOT_DECIDED", "IN_DAYS", "NOT_DELIVERED" ],
+            "type" : "string"
+          },
+          "state" : {
+            "enum" : [ "JAMMU_AND_KASHMIR", "HIMACHAL_PRADESH", "PUNJAB", "CHANDIGARH", "UTTARAKHAND", "HARYANA", "DELHI", "RAJASTHAN", "UTTAR_PRADESH", "BIHAR", "SIKKIM", "ARUNACHAL_PRADESH", "NAGALAND", "MANIPUR", "MIZORAM", "TRIPURA", "MEGHALAYA", "ASSAM", "WEST_BENGAL", "JHARKHAND", "ODISHA", "CHHATTISGARH", "MADHYA_PRADESH", "GUJARAT", "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU", "MAHARASHTRA", "KARNATAKA", "GOA", "LAKSHADWEEP", "KERALA", "TAMIL_NADU", "PUDUCHERRY", "ANDAMAN_AND_NICOBAR_ISLANDS", "TELANGANA", "ANDHRA_PRADESH", "LADAKH" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "pincodes", "rule", "state", "version" ],
+        "type" : "object"
+      },
       "Device" : {
         "properties" : {
           "browser" : {
@@ -718,7 +806,7 @@
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "address_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "concurrent_update", "csrf_invalid", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "idempotency_key_reused", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "note_needed", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "rate_limited", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "stock_too_low", "too_many_addresses", "totp_required", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
+            "enum" : [ "address_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "concurrent_update", "csrf_invalid", "days_do_not_fit", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "idempotency_key_reused", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "note_needed", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "rate_limited", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "stock_too_low", "too_many_addresses", "totp_required", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -2912,6 +3000,82 @@
         "tags" : [ "catalog" ]
       }
     },
+    "/api/v1/admin/inventory/delivery-zones" : {
+      "get" : {
+        "operationId" : "readDeliveryZones",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryZoneOverview"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "inventory" ]
+      }
+    },
+    "/api/v1/admin/inventory/delivery-zones/{state}" : {
+      "put" : {
+        "operationId" : "changeDeliveryZone",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "state",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "JAMMU_AND_KASHMIR", "HIMACHAL_PRADESH", "PUNJAB", "CHANDIGARH", "UTTARAKHAND", "HARYANA", "DELHI", "RAJASTHAN", "UTTAR_PRADESH", "BIHAR", "SIKKIM", "ARUNACHAL_PRADESH", "NAGALAND", "MANIPUR", "MIZORAM", "TRIPURA", "MEGHALAYA", "ASSAM", "WEST_BENGAL", "JHARKHAND", "ODISHA", "CHHATTISGARH", "MADHYA_PRADESH", "GUJARAT", "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU", "MAHARASHTRA", "KARNATAKA", "GOA", "LAKSHADWEEP", "KERALA", "TAMIL_NADU", "PUDUCHERRY", "ANDAMAN_AND_NICOBAR_ISLANDS", "TELANGANA", "ANDHRA_PRADESH", "LADAKH" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeliveryZoneForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "inventory" ]
+      }
+    },
     "/api/v1/admin/inventory/low-stock-limit" : {
       "get" : {
         "operationId" : "readLowStockLimit",
@@ -4071,6 +4235,43 @@
           }
         },
         "tags" : [ "app" ]
+      }
+    },
+    "/api/v1/delivery-estimate" : {
+      "get" : {
+        "operationId" : "readDeliveryEstimate",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "pincode",
+          "required" : true,
+          "schema" : {
+            "pattern" : "[1-9][0-9]{5}",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryEstimateAnswer"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "inventory" ]
       }
     },
     "/api/v1/health" : {

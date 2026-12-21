@@ -12,7 +12,10 @@ public enum InventoryErrorCode implements ErrorCode {
   CAUSE_DOES_NOT_FIT(ErrorCategory.INVALID_ARGUMENT, "Damage and loss only take units away"),
   NOTE_NEEDED(ErrorCategory.INVALID_ARGUMENT, "Say in the note what happened"),
   IDEMPOTENCY_KEY_REUSED(
-      ErrorCategory.INVALID_ARGUMENT, "This key was sent before, with another change");
+      ErrorCategory.INVALID_ARGUMENT, "This key was sent before, with another change"),
+  DAYS_DO_NOT_FIT(
+      ErrorCategory.INVALID_ARGUMENT,
+      "Days are 1 to 30, the fewest first, and only where the shop delivers");
 
   private final ErrorCategory category;
   private final String title;

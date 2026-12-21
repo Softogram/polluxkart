@@ -60,8 +60,8 @@ GST rates are stored per product rather than as a fixed list of slabs, because t
 | `stock_reservations` | `order_id`, `sku_id`, `quantity CHECK (quantity > 0)`, `status CHECK IN ('ACTIVE','COMMITTED','RELEASED','CONSUMED')`, `expires_at`, `idempotency_key`, `UNIQUE (order_id, sku_id)` |
 | `stock_movements` | **Built (#119).** Append-only: `sku_id`, `reason CHECK IN ('RECEIPT','ADJUSTMENT','RESERVE','RELEASE','SALE','RETURN','RTO')`, `delta_on_hand`, `delta_reserved`, `on_hand_after`, `reserved_after`, `cause` (adjustments only), `actor_id` (admin changes) or `order_id` (the others), `note` (1 to 500 letters), `idempotency_key UNIQUE`, `created_at`. A check for each reason says what it may change. A trigger applies each new row to `stock` in the same statement |
 | `low_stock_limit` | **Built (#120).** One row: `id boolean PRIMARY KEY CHECK (id)`, `units CHECK (units BETWEEN 0 AND 1000)`, 3 at the start, `version`. The running shop may read and change it, but not add or delete a row |
-| `pincodes` | `pincode PRIMARY KEY`, district, `state_code`, imported from the India Post directory |
-| `shipping_zones` | zone rules: `min_days`, `max_days`, `cod_available`, `serviceable` |
+| `delivery_zones` | **Built (#122).** One row for each of the 36 states and union territories: `state PRIMARY KEY`, `rule CHECK IN ('NOT_DECIDED','IN_DAYS','NOT_DELIVERED')`, `NOT_DECIDED` at the start, `fewest_days` and `most_days` (both with `IN_DAYS`, otherwise neither, `1 <= fewest_days <= most_days <= 30`), `version`. The running shop may read and change a row, but not add or delete one. Areas that admins add, each with a switch for cash on delivery, replace it in #327 |
+| `pincodes` | **Built (#122).** `pincode PRIMARY KEY CHECK (pincode ~ '^[1-9][0-9]{5}$')`, `district` (1 to 80 letters), `state REFERENCES delivery_zones`, imported from the India Post directory. The running shop may add and change a row, but never delete one |
 
 ### The reservation rule
 

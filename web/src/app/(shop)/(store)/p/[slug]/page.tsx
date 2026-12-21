@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { Availability } from '@/components/product/Availability'
 import { CompareBox } from '@/components/product/CompareBox'
+import { DeliveryCheck } from '@/components/product/DeliveryCheck'
 import { Description } from '@/components/product/Description'
 import { Facts } from '@/components/product/Facts'
 import { Gallery } from '@/components/product/Gallery'
@@ -86,6 +87,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
               <Price version={version} />
               <Availability inStock={inStock} />
             </div>
+            <DeliveryCheck />
             <VersionChoices product={product} version={version} stock={stock} />
             <CompareBox slug={product.slug} name={name} category={product.categories.at(-1)!} />
             <Promises product={product} />

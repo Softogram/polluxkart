@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url'
 import type { Page } from '@playwright/test'
 import { becomeShopper, PASSWORD, post } from './shopper'
 
-const COMMANDS = fileURLToPath(new URL('../../infra/compose/commands.py', import.meta.url))
+/** What `make admin` and `make pincodes` run. */
+export const COMMANDS = fileURLToPath(new URL('../../infra/compose/commands.py', import.meta.url))
 
 /** Runs `make admin` against the shop that the tests use. It takes some seconds. */
 export function makeAdmin(email: string) {
