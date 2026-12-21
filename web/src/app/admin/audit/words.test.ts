@@ -45,6 +45,18 @@ describe('the words of an action', () => {
     expect(new Set(texts).size).toBe(texts.length)
   })
 
+  it('put the couriers into a group of their own, Shipping', () => {
+    const shipping = Object.entries(ACTIONS)
+      .filter(([, { group }]) => group === 'Shipping')
+      .map(([action]) => action)
+    expect(shipping).toEqual([
+      'COURIER_ADDED',
+      'COURIER_CHANGED',
+      'COURIER_HIDDEN',
+      'COURIER_OFFERED',
+    ])
+  })
+
   it('know which texts are actions', () => {
     expect(isAction('SKU_CHANGED')).toBe(true)
     expect(isAction('USER_DELETED')).toBe(false)
@@ -137,6 +149,22 @@ describe('the words of a value', () => {
     expect(changeInWords('DELIVERY_AREA_CHANGED', change('CASH_ON_DELIVERY', null, 'yes'))).toEqual(
       ['from ', 'No', ' to ', 'Yes'],
     )
+  })
+
+  it('write the state of a courier and its tracking page, which may be none', () => {
+    expect(changeInWords('COURIER_HIDDEN', change('COURIER_STATUS', 'OFFERED', 'HIDDEN'))).toEqual([
+      'from ',
+      'Offered for new parcels',
+      ' to ',
+      'Hidden',
+    ])
+    expect(
+      changeInWords(
+        'COURIER_CHANGED',
+        change('TRACKING_PAGE', 'https://courier.example/t/{number}', null),
+      ),
+    ).toEqual(['from ', 'https://courier.example/t/{number}', ' to ', 'none'])
+    expect(changeInWords('COURIER_ADDED', change('COURIER_NAME', null, 'Swift'))).toEqual(['Swift'])
   })
 
   it('show what a removed delivery area covered', () => {
@@ -257,7 +285,7 @@ describe('who did it', () => {
 describe('what it was done to', () => {
   const about = (action: Action, subject: string | null) => subjectOf(entry({ action, subject }))
 
-  it('leads to the page of an account, a category, a brand, a product or a delivery area', () => {
+  it('leads to the page of an account, a category, a brand, a product, a delivery area or a courier', () => {
     expect(about('USER_DISABLED', 'priya')).toEqual({
       text: 'The account',
       href: '/admin/users/priya',
@@ -286,6 +314,9 @@ describe('what it was done to', () => {
       text: 'Delivery areas',
       href: '/admin/delivery-areas',
     })
+    for (const action of ['COURIER_ADDED', 'COURIER_CHANGED', 'COURIER_HIDDEN'] as const) {
+      expect(about(action, 'swift')).toEqual({ text: 'The courier', href: '/admin/couriers/swift' })
+    }
   })
 
   it('names the state of an entry from before delivery areas, whose page is gone', () => {

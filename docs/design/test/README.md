@@ -101,6 +101,7 @@ For each request flow the feature exposes:
 - [issue-124-reservation-sweeper.md](issue-124-reservation-sweeper.md) - E10-06, the sweeper: which reservations, the edge of the grace period, two sweepers and a commit at once, and its log lines (RUN, 2026-12-21)
 - [issue-125-guest-cart.md](issue-125-guest-cart.md) - E11-01, the guest cart: adding, limits, refusals, whose cart, how long it is kept, and a guest's cart in real browsers (RUN, 2026-12-21)
 - [issue-130-gst-tax-engine.md](issue-130-gst-tax-engine.md) - E12-01, the GST engine: every worked example, every rate from 0 to 4000, the split of a discount, and nothing but whole numbers (RUN, 2026-12-21)
+- [issue-148-couriers-and-tracking-links.md](issue-148-couriers-and-tracking-links.md) - E14-03, couriers and tracking links: every rule of a tracking page, every sign of a tracking number, hiding, races, and the screen (RUN, 2026-12-22)
 - [issue-164-admin-users-list.md](issue-164-admin-users-list.md) - E16-05, the accounts for admins: find one, see how its owner signs in, disable a shopper's; admins only on the server (RUN, 2026-12-21)
 - [issue-165-audit-log-viewer.md](issue-165-audit-log-viewer.md) - E16-06, the history of changes for admins: filters, days in India, pages while entries arrive, plain words for every value (RUN, 2026-12-21)
 - [issue-327-delivery-areas.md](issue-327-delivery-areas.md) - E10-07, delivery areas that admins add, the points of pincodes, the preview, and cash on delivery on the page of a product (RUN, 2026-12-21)
