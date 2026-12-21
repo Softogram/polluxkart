@@ -120,6 +120,31 @@ describe('the words of a value', () => {
     expect(pieceOf('DELIVERY_RULE', 'IN_DAYS')).toBe('How many days')
   })
 
+  it('write what a delivery area covers with the names of the states, and its place in the list', () => {
+    expect(
+      pieceOf(
+        'AREA_COVERS',
+        'states GOA, KERALA; districts UTTAR_PRADESH Lucknow, UTTAR_PRADESH Gautam Buddha Nagar; ' +
+          '12 pincodes: 226001, 226002, ...; circle 28.610000, 77.210000, 15000 m',
+      ),
+    ).toBe(
+      'states Goa, Kerala; districts Lucknow in Uttar Pradesh, Gautam Buddha Nagar in Uttar Pradesh; ' +
+        '12 pincodes: 226001, 226002, ...; circle 28.610000, 77.210000, 15000 m',
+    )
+    expect(pieceOf('AREA_ORDER', 'FIRST')).toBe('At the top')
+    expect(pieceOf('AREA_ORDER', 'LAST')).toBe('At the bottom')
+    expect(pieceOf('AREA_ORDER', 'North, South')).toBe('North, South')
+    expect(changeInWords('DELIVERY_AREA_CHANGED', change('CASH_ON_DELIVERY', null, 'yes'))).toEqual(
+      ['from ', 'No', ' to ', 'Yes'],
+    )
+  })
+
+  it('show what a removed delivery area covered', () => {
+    expect(changeInWords('DELIVERY_AREA_REMOVED', change('AREA_NAME', 'North', null))).toEqual([
+      'North',
+    ])
+  })
+
   it('write what the shop calls a role, a state, a cause and a country', () => {
     expect(changeInWords('USER_MADE_ADMIN', change('USER_ROLE', 'CUSTOMER', 'ADMIN'))).toEqual([
       'from ',
@@ -232,7 +257,7 @@ describe('who did it', () => {
 describe('what it was done to', () => {
   const about = (action: Action, subject: string | null) => subjectOf(entry({ action, subject }))
 
-  it('leads to the page of an account, a category, a brand, a product or a state', () => {
+  it('leads to the page of an account, a category, a brand, a product or a delivery area', () => {
     expect(about('USER_DISABLED', 'priya')).toEqual({
       text: 'The account',
       href: '/admin/users/priya',
@@ -249,9 +274,23 @@ describe('what it was done to', () => {
       text: 'The product',
       href: '/admin/products/galaxy',
     })
+    expect(about('DELIVERY_AREA_CHANGED', 'north')).toEqual({
+      text: 'The delivery area',
+      href: '/admin/delivery-areas/north',
+    })
+    expect(about('DELIVERY_AREA_ADDED', 'north')).toEqual({
+      text: 'The delivery area',
+      href: '/admin/delivery-areas/north',
+    })
+    expect(about('DELIVERY_AREAS_REORDERED', null)).toEqual({
+      text: 'Delivery areas',
+      href: '/admin/delivery-areas',
+    })
+  })
+
+  it('names the state of an entry from before delivery areas, whose page is gone', () => {
     expect(about('DELIVERY_ZONE_CHANGED', 'UTTAR_PRADESH')).toEqual({
       text: 'Delivery to Uttar Pradesh',
-      href: '/admin/delivery-areas/uttar-pradesh',
     })
   })
 
@@ -263,6 +302,7 @@ describe('what it was done to', () => {
     expect(about('SPEC_FIELD_CHANGED', 'field')).toBeNull()
     expect(about('PICTURE_UPLOADED', 'picture')).toBeNull()
     expect(about('DELIVERY_ZONE_CHANGED', 'ATLANTIS')).toBeNull()
+    expect(about('DELIVERY_AREA_REMOVED', 'north')).toBeNull()
   })
 
   it('leads to the page of the low stock limit, which is one for the whole shop', () => {

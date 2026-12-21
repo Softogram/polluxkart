@@ -6,16 +6,15 @@ type Schemas = components['schemas']
 /** What the shop says about delivery to one pincode. */
 export type Estimate = Schemas['DeliveryEstimateAnswer']
 
-/** What admins said about one state or union territory, with the version that a change sends back. */
-export type Zone = Schemas['DeliveryZoneView']
+export type State = NonNullable<Estimate['state']>
 
-export type State = Zone['state']
-export type Rule = Zone['rule']
+/** What admins said about a delivery area. */
+export type Rule = Schemas['DeliveryAreaListed']['rule']
 
 /** Six digits, and the first is not 0. The API checks the same (`Pincode` in `api/inventory`). */
 export const PINCODE = '[1-9][0-9]{5}'
 
-/** The days that the API takes (`DeliveryZone.MOST_DAYS` in `api/inventory`). */
+/** The days that the API takes (`AreaContent.MOST_DAYS` in `api/inventory`). */
 export const MOST_DAYS = 30
 
 export const isPincode = (text: string): boolean => new RegExp(`^${PINCODE}$`).test(text)
@@ -28,7 +27,7 @@ export function daysOf(fewest: number, most: number): string {
 
 /**
  * The one sentence that a shopper reads for a pincode. The district and the state stand in it, so that a
- * shopper sees at once when they typed a wrong digit. It never says anything about cash on delivery.
+ * shopper sees at once when they typed a wrong digit.
  */
 export function sentenceOf(estimate: Estimate): string {
   const { outcome, pincode, district, state, fewestDays, mostDays } = estimate
@@ -46,62 +45,25 @@ export function sentenceOf(estimate: Estimate): string {
   }
 }
 
-/** The part of the address of a zone's page, such as "uttar-pradesh". */
-export const slugOf = (state: State): string => state.toLowerCase().replaceAll('_', '-')
-
-/** The state of such a part, or null for one that is no state. */
-export function stateOf(slug: string): State | null {
-  const state = slug.toUpperCase().replaceAll('-', '_')
-  return Object.hasOwn(STATES, state) && slugOf(state as State) === slug ? (state as State) : null
+/** The second sentence, only where admins offer cash on delivery, and so only where the shop delivers. */
+export function cashOf(estimate: Estimate): string | null {
+  return estimate.outcome === 'IN_DAYS' && estimate.cashOnDelivery
+    ? 'Cash on Delivery is available.'
+    : null
 }
 
-/** In the order of their names, as people look for them. */
-export const byName = (zones: readonly Zone[]): Zone[] =>
-  zones.toSorted((one, other) => STATES[one.state].localeCompare(STATES[other.state], 'en-IN'))
-
 /** What shoppers read there, in a few words for a badge. */
-export function shortOf(zone: Pick<Zone, 'rule' | 'fewestDays' | 'mostDays'>): string {
-  switch (zone.rule) {
+export function shortOf(promise: {
+  rule: Rule
+  fewestDays?: number | null
+  mostDays?: number | null
+}): string {
+  switch (promise.rule) {
     case 'IN_DAYS':
-      return daysOf(zone.fewestDays!, zone.mostDays!)
+      return daysOf(promise.fewestDays!, promise.mostDays!)
     case 'NOT_DELIVERED':
       return 'Not delivered'
     case 'NOT_DECIDED':
       return 'Not decided'
   }
-}
-
-/** What shoppers there read after a save, for the admin who saved it. */
-export function savedOf(zone: Pick<Zone, 'state' | 'rule' | 'fewestDays' | 'mostDays'>): string {
-  const where = `Saved. Shoppers in ${STATES[zone.state]} now read`
-  switch (zone.rule) {
-    case 'IN_DAYS':
-      return `${where} that delivery takes ${daysOf(zone.fewestDays!, zone.mostDays!)}.`
-    case 'NOT_DELIVERED':
-      return `${where} that we do not deliver there yet.`
-    case 'NOT_DECIDED':
-      return `${where} that we cannot say yet how long delivery takes.`
-  }
-}
-
-/** Such as "Shoppers in 3 states read how many days delivery takes. 1 state is not delivered to." */
-export function summaryOf(zones: readonly Zone[]): string {
-  const count = (rule: Rule) => zones.filter((zone) => zone.rule === rule).length
-  const [inDays, notDelivered, notDecided] = [
-    count('IN_DAYS'),
-    count('NOT_DELIVERED'),
-    count('NOT_DECIDED'),
-  ]
-  const states = (number: number) => (number === 1 ? '1 state' : `${number} states`)
-  const is = (number: number) => (number === 1 ? 'is' : 'are')
-  return [
-    inDays === 0
-      ? 'No shopper reads yet how many days delivery takes.'
-      : `Shoppers in ${states(inDays)} read how many days delivery takes.`,
-    notDelivered > 0 && `${states(notDelivered)} ${is(notDelivered)} not delivered to.`,
-    notDecided > 0 &&
-      `${states(notDecided)} ${is(notDecided)} not decided yet, and ${notDecided === 1 ? 'its' : 'their'} shoppers read that we cannot say yet.`,
-  ]
-    .filter(Boolean)
-    .join(' ')
 }

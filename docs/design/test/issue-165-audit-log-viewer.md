@@ -81,8 +81,9 @@ The log is shared by every test and nothing can be deleted from it, so each test
 | T5.8 | Added, deleted, a value that appears, one that goes, and a cause | What it became; what it was; "from none to Acme"; "from Acme to none"; "Damaged" alone |
 | T5.9 | Values of 80 and 81 letters | Only the second is long |
 | T5.10 | Who: an admin, one whose account is gone, a shopper whose name is known, and the three without an account | The name; "An admin whose account no longer exists"; "A shopper"; the three sentences |
-| T5.11 | What it was done to, for each kind | Links for an account, a category, a brand, a product and a state; none for what was deleted, a version, stock, a specification, a picture, an unknown state, or no subject; a sentence for an address without an account; the Low stock page for the limit |
+| T5.11 | What it was done to, for each kind | Links for an account, a category, a brand, a product and a delivery area, and the list of delivery areas for their order; the delivery to a state named without a link; none for what was deleted, a version, stock, a specification, a picture, an unknown state, or no subject; a sentence for an address without an account; the Low stock page for the limit |
 | T5.12 | The pictures of a product | Named by what they show, without the ids of their files |
+| T5.13 | A delivery area: what it covers, its place, cash on delivery, and one that was removed | States and districts by their names; "At the top" or "At the bottom"; "from No to Yes"; a removed one shows what it was, without a link |
 | T6.1 | One entry of a price | What, "21 December 2026 at 2:05 am · Asha Mishra" in India time, "Price" and "from ₹1,299 to ₹1,199", "Everything done to it", the reference; no name of the API, no email address; exactly two calls |
 | T6.2 | Entries by an admin, a former admin twice, and a shopper | One call for the former admin's name only; "A shopper" for the shopper |
 | T6.3 | Filters in the address | The same in the call to the API and in the fields; admins in the order of their names |

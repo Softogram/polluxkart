@@ -11,10 +11,11 @@ import org.jspecify.annotations.Nullable;
  * @param rows the rows of the file below its line of column names
  * @param pincodes the different pincodes among the rows that could be read
  * @param added pincodes that the shop did not have
- * @param changed pincodes that now have another district or state
+ * @param changed pincodes that now have another district, state or point
  * @param unchanged pincodes that the shop had already, exactly as the file says
  * @param notInFile pincodes that the shop has and the file does not. They stay
  * @param inShop pincodes in the shop afterwards
+ * @param withoutPoint pincodes in the shop afterwards that have no point, so that no circle covers them
  * @param refused the first of the rows that were refused, in the order of the file
  * @param refusedCount all rows that were refused
  */
@@ -27,6 +28,7 @@ public record DirectoryImport(
     int unchanged,
     int notInFile,
     int inShop,
+    int withoutPoint,
     List<Refusal> refused,
     int refusedCount) {
 
@@ -38,8 +40,8 @@ public record DirectoryImport(
   }
 
   /** Nothing of the file was read, because a column is missing. */
-  public static DirectoryImport without(Column column, int inShop) {
-    return new DirectoryImport(column, 0, 0, 0, 0, 0, inShop, inShop, List.of(), 0);
+  public static DirectoryImport without(Column column, int inShop, int withoutPoint) {
+    return new DirectoryImport(column, 0, 0, 0, 0, 0, inShop, inShop, withoutPoint, List.of(), 0);
   }
 
   public boolean changedAnything() {

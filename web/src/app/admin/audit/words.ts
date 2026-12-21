@@ -2,7 +2,7 @@ import type { Route } from 'next'
 import { STATES } from '@/lib/address'
 import type { components } from '@/lib/api/schema'
 import { countryName } from '@/lib/country'
-import { daysOf, slugOf, type State } from '@/lib/delivery'
+import { daysOf, type State } from '@/lib/delivery'
 import { formatPaise } from '@/lib/format'
 import { CAUSES, inUnits, type Cause } from '@/lib/stock'
 import { ROLES, STATUSES, type Account } from '../users/words'
@@ -55,6 +55,10 @@ export const ACTIONS: Record<Action, { text: string; group: Group }> = {
   STOCK_ADJUSTED: { text: 'Stock adjusted', group: 'Stock' },
   LOW_STOCK_LIMIT_CHANGED: { text: 'Low stock limit changed', group: 'Stock' },
   DELIVERY_ZONE_CHANGED: { text: 'Delivery to a state changed', group: 'Delivery' },
+  DELIVERY_AREA_ADDED: { text: 'Delivery area added', group: 'Delivery' },
+  DELIVERY_AREA_CHANGED: { text: 'Delivery area changed', group: 'Delivery' },
+  DELIVERY_AREA_REMOVED: { text: 'Delivery area removed', group: 'Delivery' },
+  DELIVERY_AREAS_REORDERED: { text: 'Order of the delivery areas changed', group: 'Delivery' },
   PINCODES_IMPORTED: { text: 'Pincodes imported', group: 'Delivery' },
 }
 
@@ -90,6 +94,34 @@ function counted(value: string, inWords: (count: number) => string): string {
 }
 
 const number = (count: number): string => count.toLocaleString('en-IN')
+
+const stateName = (code: string): string =>
+  Object.hasOwn(STATES, code) ? STATES[code as State] : code
+
+/**
+ * What a delivery area covers as inventory writes it, such as "states GOA; districts UTTAR_PRADESH Lucknow;
+ * 3 pincodes: 226001, 226002, 226003", with the names of the states.
+ */
+function covers(value: string): string {
+  return value
+    .split('; ')
+    .map((part) => {
+      if (part.startsWith('states ')) {
+        return `states ${part.slice('states '.length).split(', ').map(stateName).join(', ')}`
+      }
+      if (part.startsWith('districts ')) {
+        const districts = part.slice('districts '.length).split(', ')
+        return `districts ${districts
+          .map((district) => {
+            const [state = '', ...name] = district.split(' ')
+            return `${name.join(' ')} in ${stateName(state)}`
+          })
+          .join(', ')}`
+      }
+      return part
+    })
+    .join('; ')
+}
 
 /** The pictures of a product as catalog writes them, each "<id> <description>", without the ids. */
 const PICTURE_ID = /(^|; )[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} /g
@@ -171,6 +203,18 @@ export const FIELDS: Record<Field, FieldWords> = {
     },
     none: 'none',
   },
+  CASH_ON_DELIVERY: {
+    label: 'Cash on delivery',
+    text: (value) => (value === 'yes' ? 'Yes' : value),
+    none: 'No',
+  },
+  AREA_NAME: { label: 'Name' },
+  AREA_COVERS: { label: 'Covers', text: covers },
+  AREA_ORDER: {
+    label: 'Place in the list',
+    text: (order) =>
+      (({ FIRST: 'At the top', LAST: 'At the bottom' }) as Record<string, string>)[order] ?? order,
+  },
   PINCODES: { label: 'Pincodes that the shop knows', text: (count) => counted(count, number) },
   PINCODES_CHANGED: {
     label: 'Pincodes that moved to another district or state',
@@ -182,6 +226,10 @@ export const FIELDS: Record<Field, FieldWords> = {
 /** A part of a sentence: text, or a link to the page of what a value names. */
 export type Piece = string | { text: string; href: Route }
 
+/** Something that is gone, so it has no page, and an entry shows what it was. */
+const isGone = (action: Action): boolean =>
+  action.endsWith('_DELETED') || action === 'DELIVERY_AREA_REMOVED'
+
 /** The label of a value, such as "Price". */
 export const labelOf = (field: Field): string => FIELDS[field].label
 
@@ -191,7 +239,7 @@ export const labelOf = (field: Field): string => FIELDS[field].label
  */
 export function changeInWords(action: Action, { field, before, after }: Difference): Piece[] {
   const words = FIELDS[field]
-  if (action.endsWith('_DELETED')) return [valueOf(words, before, 'the')]
+  if (isGone(action)) return [valueOf(words, before, 'the')]
   if (before === null && (action.endsWith('_ADDED') || words.alone)) {
     return [valueOf(words, after, 'the')]
   }
@@ -238,11 +286,14 @@ export function actorOf({ actor, actorId }: Entry, names: ReadonlyMap<string, st
 export function subjectOf({ action, subject }: Entry): { text: string; href?: Route } | null {
   if (subject === null || subject === undefined) {
     if (action === 'LOW_STOCK_LIMIT_CHANGED') return { text: 'Low stock', href: '/admin/low-stock' }
+    if (action === 'DELIVERY_AREAS_REORDERED') {
+      return { text: 'Delivery areas', href: '/admin/delivery-areas' }
+    }
     return action === 'USER_SIGN_IN_BLOCKED'
       ? { text: 'An email address without an account' }
       : null
   }
-  if (action.endsWith('_DELETED')) return null
+  if (isGone(action)) return null
   if (action.startsWith('USER_')) {
     return { text: 'The account', href: `/admin/users/${subject}` as Route }
   }
@@ -251,12 +302,12 @@ export function subjectOf({ action, subject }: Entry): { text: string; href?: Ro
   if (action.startsWith('PRODUCT_')) {
     return { text: 'The product', href: `/admin/products/${subject}` as Route }
   }
+  if (action.startsWith('DELIVERY_AREA_')) {
+    return { text: 'The delivery area', href: `/admin/delivery-areas/${subject}` as Route }
+  }
+  // The zones of the states had pages until delivery areas replaced them (#327).
   if (action === 'DELIVERY_ZONE_CHANGED' && Object.hasOwn(STATES, subject)) {
-    const state = subject as State
-    return {
-      text: `Delivery to ${STATES[state]}`,
-      href: `/admin/delivery-areas/${slugOf(state)}` as Route,
-    }
+    return { text: `Delivery to ${STATES[subject as State]}` }
   }
   return null
 }

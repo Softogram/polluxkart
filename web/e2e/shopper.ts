@@ -11,6 +11,10 @@ export const post = (page: Page, address: string, data: object = {}, type = 'app
 export const put = (page: Page, address: string, data: object) =>
   send(page, 'PUT', address, data, 'application/json')
 
+/** Deletes something, as an admin does on its page. */
+export const remove = (page: Page, address: string) =>
+  send(page, 'DELETE', address, {}, 'application/json')
+
 /** A change that the shop counts once, such as a receipt of stock: with a new Idempotency-Key. */
 export const postOnce = (page: Page, address: string, data: object) =>
   send(page, 'POST', address, data, 'application/json', { 'Idempotency-Key': randomUUID() })

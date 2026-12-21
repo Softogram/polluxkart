@@ -184,16 +184,21 @@ class RequestRulesTest {
 
   /**
    * Only the head of the request is sent, and the answer comes all the same. So whoever may not send a
-   * picture cannot make the server read one.
+   * picture or a delivery area cannot make the server read one.
    */
   @ParameterizedTest
   @CsvSource({
-    "/api/v1/admin/media/pictures,     4194304, 403",
-    "/api/v1/admin/media/pictures,     4194305, 413",
-    "/api/v1/admin/media/pictures/all, 131073,  413",
-    "/api/v1/admin/media,              131073,  413"
+    "/api/v1/admin/media/pictures,                           4194304, 403",
+    "/api/v1/admin/media/pictures,                           4194305, 413",
+    "/api/v1/admin/media/pictures/all,                       131073,  413",
+    "/api/v1/admin/media,                                    131073,  413",
+    "/api/v1/admin/inventory/delivery-areas,                 524288,  403",
+    "/api/v1/admin/inventory/delivery-areas,                 524289,  413",
+    "/api/v1/admin/inventory/delivery-areas/preview,         524288,  403",
+    "/api/v1/admin/inventory/delivery-areas-and-more,        131073,  413",
+    "/api/v1/admin/inventory,                                131073,  413"
   })
-  void onlyAPictureMayBeLarger(String path, int length, int status) throws Exception {
+  void onlyAPictureOrADeliveryAreaMayBeLarger(String path, int length, int status) throws Exception {
     try (var socket = new Socket("127.0.0.1", port)) {
       socket.setSoTimeout(10_000);
       socket

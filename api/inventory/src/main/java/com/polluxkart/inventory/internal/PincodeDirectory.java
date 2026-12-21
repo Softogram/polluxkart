@@ -43,7 +43,7 @@ class PincodeDirectory implements PincodeDirectoryApi {
   public DirectoryImport importDirectory(String file) {
     DirectoryFile.Read read = DirectoryFile.read(file);
     if (read.missingColumn() != null) {
-      return DirectoryImport.without(read.missingColumn(), pincodes.count());
+      return DirectoryImport.without(read.missingColumn(), pincodes.count(), pincodes.withoutPoint());
     }
     // In one transaction: the good rows come in completely, or not at all.
     return transaction.execute(
@@ -58,8 +58,12 @@ class PincodeDirectory implements PincodeDirectoryApi {
                     PincodePlace known = before.get(pincode);
                     if (known == null) {
                       added.put(pincode, place);
-                    } else if (!known.equals(place)) {
-                      changed.put(pincode, place);
+                      return;
+                    }
+                    // Without a point in the file, the pincode keeps its own.
+                    PincodePlace now = place.withPointOf(known);
+                    if (!known.equals(now)) {
+                      changed.put(pincode, now);
                     }
                   });
           pincodes.add(added);
@@ -76,6 +80,7 @@ class PincodeDirectory implements PincodeDirectoryApi {
                   unchanged,
                   before.size() - changed.size() - unchanged,
                   inShop,
+                  pincodes.withoutPoint(),
                   read.refused().stream().limit(DirectoryImport.NAMED).toList(),
                   read.refused().size());
           // A run that changes nothing leaves no trace.

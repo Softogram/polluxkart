@@ -11,7 +11,7 @@ Test plan: [../test/issue-165-audit-log-viewer.md](../test/issue-165-audit-log-v
 - **Audit log:** the record of every admin change and every security event, such as a new price or a password chosen with a link (#104). Nobody can change or delete an entry, not even the running shop.
 - **Entry:** one row of the audit log. It says who did what, to what, when, and the values before and after.
 - **Actor:** who did it. An admin, a shopper, somebody who was not signed in, the shop itself, or a person who ran a command on the server.
-- **Subject:** the id of what it was done to, such as an account, a product or a state.
+- **Subject:** the id of what it was done to, such as an account, a product or a delivery area.
 - **Cursor:** a bookmark. Each page of the log ends with the id of its last entry, and the next page goes on from there.
 - **India time:** the clock in India, five and a half hours ahead of London. 18:30 in London is already midnight in India.
 - **Index:** a sorted copy of some columns that the database keeps, so that it can find rows without reading the whole table.
@@ -35,7 +35,9 @@ Each entry says, in plain words:
 - **When**, in India time, such as "21 December 2026 at 2:05 pm".
 - **Who**: the name of an admin, or their email address when they gave no name. A shopper is "A shopper". The others are "Somebody who was not signed in", "The shop itself" and "A command on the shop's computer".
 - **What changed**, one line for each value: "Price from ₹1,299 to ₹1,199". Money is in rupees, the GST rate a percent, yes or no in words, a role "Shopper" or "Admin", a country its name, and the pictures of a product what they show, without the ids of their files. A value that names a category or a brand is a link to its page.
-- **What it was done to**, as a link where a page needs only its id: an account, a category, a brand, a product, or the delivery to a state. Something deleted has no page any more, and gets no link.
+- **What it was done to**, as a link where a page needs only its id: an account, a category, a brand, a product, or a delivery area. Something deleted or removed has no page any more, and gets no link.
+  The delivery to a state is named without a link: its entries come from before delivery areas replaced the zones of the states (#327), and their pages are gone.
+  What a delivery area covers names its states, such as "districts Lucknow in Uttar Pradesh".
 - **"Everything done to it"**, a link to the same page with only the entries of that thing.
 - **A reference**, the id of the request that made the change. It leads support to the lines of the server's log.
 
