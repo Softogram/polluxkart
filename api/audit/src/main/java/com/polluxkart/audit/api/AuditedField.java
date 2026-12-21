@@ -41,5 +41,7 @@ public enum AuditedField {
   /** Units of a version in the shop. */
   STOCK_ON_HAND,
   /** Why an admin adjusted it, such as DAMAGED. Never the note, which an admin typed. */
-  STOCK_CAUSE
+  STOCK_CAUSE,
+  /** A version runs low when this many or fewer can still be sold. */
+  LOW_STOCK_LIMIT
 }

@@ -587,6 +587,32 @@
         "required" : [ "status" ],
         "type" : "object"
       },
+      "LowStockLimitForm" : {
+        "properties" : {
+          "units" : {
+            "format" : "int32",
+            "maximum" : 1000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "units" ],
+        "type" : "object"
+      },
+      "LowStockLimitView" : {
+        "properties" : {
+          "units" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "units", "version" ],
+        "type" : "object"
+      },
       "PasswordChange" : {
         "properties" : {
           "currentPassword" : {
@@ -1566,6 +1592,45 @@
           }
         },
         "required" : [ "signedIn" ],
+        "type" : "object"
+      },
+      "SkuAdminOnSale" : {
+        "properties" : {
+          "choices" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "product" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "sku" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "choices", "code", "product", "productName", "sku" ],
+        "type" : "object"
+      },
+      "SkuAdminOnSalePage" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SkuAdminOnSale"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "items" ],
         "type" : "object"
       },
       "StockAdminAdjustment" : {
@@ -2769,6 +2834,119 @@
           }
         },
         "tags" : [ "catalog" ]
+      }
+    },
+    "/api/v1/admin/catalog/skus/on-sale" : {
+      "get" : {
+        "operationId" : "listSkusOnSale",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SkuAdminOnSalePage"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "catalog" ]
+      }
+    },
+    "/api/v1/admin/inventory/low-stock-limit" : {
+      "get" : {
+        "operationId" : "readLowStockLimit",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LowStockLimitView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "inventory" ]
+      },
+      "put" : {
+        "operationId" : "changeLowStockLimit",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LowStockLimitForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "inventory" ]
       }
     },
     "/api/v1/admin/inventory/stock" : {

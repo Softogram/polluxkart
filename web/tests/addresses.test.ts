@@ -184,6 +184,20 @@ const ANSWERS: Record<string, object> = {
   '/api/v1/admin/inventory/stock?sku=1': {
     items: [{ sku: '1', onHand: 10, reserved: 2, available: 8 }],
   },
+  '/api/v1/admin/inventory/low-stock-limit': { units: 3, version: 0 },
+  '/api/v1/admin/catalog/skus/on-sale?size=100': {
+    items: [
+      { sku: '1', code: 'A56', product: '1', productName: 'Galaxy A56', choices: 'Black' },
+      { sku: '2', code: 'A56-B', product: '1', productName: 'Galaxy A56', choices: 'Blue' },
+    ],
+    nextCursor: null,
+  },
+  '/api/v1/admin/inventory/stock?sku=1&sku=2': {
+    items: [
+      { sku: '1', onHand: 10, reserved: 2, available: 8 },
+      { sku: '2', onHand: 3, reserved: 2, available: 1 },
+    ],
+  },
   '/api/v1/admin/inventory/stock/1/movements': {
     items: [
       {
@@ -364,6 +378,7 @@ describe('the addresses of the website', () => {
     ['/admin/products/1/versions/new', 'Add a version of Galaxy A56'],
     ['/admin/products/1/versions/1', 'Change A56 of Galaxy A56'],
     ['/admin/products/1/versions/1/stock', 'Stock of Galaxy A56 (code A56)'],
+    ['/admin/low-stock', 'Low stock'],
     ['/admin/brands', 'Brands'],
     ['/admin/brands/new', 'Add a brand'],
     ['/admin/brands/1', 'boAt'],
@@ -965,6 +980,23 @@ describe('a page that asks the API', () => {
     expect(received.map(({ call }) => call)).toContain(
       '/api/v1/admin/inventory/stock/1/movements?cursor=m1',
     )
+  })
+
+  it('lists the versions on sale that run low, each with a link to receive more', async () => {
+    received = []
+
+    const html = await (await fetch(`${shop}/admin/low-stock`)).text()
+
+    expect(html).toContain('One version runs low.')
+    expect(html).toContain('href="/admin/products/1/versions/2/stock"')
+    expect(html).toContain('Galaxy A56 (Blue)')
+    expect(html).toContain('3 in the shop, 2 held for orders')
+    expect(html).not.toContain('Galaxy A56 (Black)')
+    expect(received.map(({ call }) => call)).toEqual([
+      '/api/v1/admin/inventory/low-stock-limit',
+      '/api/v1/admin/catalog/skus/on-sale?size=100',
+      '/api/v1/admin/inventory/stock?sku=1&sku=2',
+    ])
   })
 
   it('writes a time as people in India read it, and has a word for a browser without a name', async () => {

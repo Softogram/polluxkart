@@ -1,12 +1,14 @@
 package com.polluxkart.catalog.internal.persistence;
 
 import com.polluxkart.catalog.internal.Sku;
+import com.polluxkart.catalog.internal.SkuOnSale;
 import com.polluxkart.shared.Money;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -16,6 +18,24 @@ import org.springframework.stereotype.Repository;
 public class Skus {
 
   private record Option(UUID sku, UUID field, String value) {}
+
+  /**
+   * The choices as the page of a product names them. A version holds a choice only for a field that makes
+   * versions, and such a field cannot stop making them while a version uses it ({@code CategoryAdmin}).
+   */
+  private static final String ON_SALE =
+      """
+      SELECT sku.id, sku.code, product.id AS product, product.name AS product_name,
+             coalesce((SELECT string_agg(option.value, ', ' ORDER BY field.position)
+                         FROM catalog.sku_options option
+                         JOIN catalog.spec_fields field ON field.id = option.field_id
+                        WHERE option.sku_id = sku.id AND field.category_id = product.category_id),
+                      '') AS choices
+        FROM catalog.skus sku JOIN catalog.products product ON product.id = sku.product_id
+       WHERE product.status = 'PUBLISHED' AND sku.is_active AND %s
+       ORDER BY sku.id
+       LIMIT :limit
+      """;
 
   private final JdbcClient database;
 
@@ -58,6 +78,19 @@ public class Skus {
                       Map.copyOf(options.getOrDefault(id, Map.of()))));
             })
         .list();
+  }
+
+  /**
+   * Versions that shoppers can buy, in the order of their ids.
+   *
+   * @param after the id of the last one of the page before, or null for the first page
+   */
+  public List<SkuOnSale> onSale(@Nullable UUID after, int limit) {
+    var query =
+        after == null
+            ? database.sql(ON_SALE.formatted("TRUE"))
+            : database.sql(ON_SALE.formatted("sku.id > :after")).param("after", after);
+    return query.param("limit", limit).query(SkuOnSale.class).list();
   }
 
   /** As the last one. Returns nothing when any SKU of the shop has this code. */

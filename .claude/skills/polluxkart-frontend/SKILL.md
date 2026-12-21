@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), the front page (#111), the pages of categories (#112) and brands (#114) with their filters, the page of a product (#113), what search engines and WhatsApp read of it (#116), the comparison (#115), the sitemap (#117), and the stock of each version with its receipts, adjustments and history (#119). Everything else under `web/` is planned.
+Built so far (2026-12-21): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), the front page (#111), the pages of categories (#112) and brands (#114) with their filters, the page of a product (#113), what search engines and WhatsApp read of it (#116), the comparison (#115), the sitemap (#117), the stock of each version with its receipts, adjustments and history (#119), and the page of the versions that run low (#120). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -125,6 +125,7 @@ The number of API calls a page makes must stay the same whether the shop has 3 c
 - A product card never fetches its own price, stock or rating.
 - Compare reads up to 4 products in one batch call, and the cart reads all its lines in one call.
 - `sitemap.ts` asks for one part of the products after another, never for all at once (#117).
+- The low-stock page asks catalog for the versions on sale and inventory for their numbers, 100 at a time, because neither service may ask the other. It stops after 5,000 versions and says so (#120). This is the only admin page whose calls grow with the shop.
 
 The API limits each visitor's address (600 requests a minute), so a page that asks too much can lock its own shopper out.
 Calls that the web container makes for itself are not limited, so there a burst hits the database directly.

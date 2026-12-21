@@ -3,6 +3,7 @@ package com.polluxkart.inventory.internal;
 import com.polluxkart.audit.api.AuditEntry.Change;
 import com.polluxkart.audit.api.AuditedAction;
 import com.polluxkart.audit.api.AuditedField;
+import com.polluxkart.inventory.internal.persistence.LowStockLimits;
 import com.polluxkart.inventory.internal.persistence.StockBook;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
@@ -15,6 +16,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -27,11 +29,20 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class StockAdmin {
 
   private final StockBook book;
+  private final StockMovements movements;
+  private final LowStockLimits limits;
   private final StockLog log;
   private final TransactionTemplate transaction;
 
-  StockAdmin(StockBook book, StockLog log, PlatformTransactionManager transactions) {
+  StockAdmin(
+      StockBook book,
+      StockMovements movements,
+      LowStockLimits limits,
+      StockLog log,
+      PlatformTransactionManager transactions) {
     this.book = book;
+    this.movements = movements;
+    this.limits = limits;
     this.log = log;
     this.transaction = new TransactionTemplate(transactions);
   }
@@ -95,6 +106,40 @@ public class StockAdmin {
 
   public record Page(List<Movement> movements, boolean isLast) {}
 
+  public LowStockLimit lowStockLimit() {
+    return limits.read();
+  }
+
+  /**
+   * Versions run low, or stop running low, at once, and no {@code StockLow} is published for them: that
+   * event says that a movement made a version run low.
+   *
+   * @param version of the limit that the admin saw. Somebody else may have changed it since
+   * @param units 0 to {@link LowStockLimit#MOST}. The controller checks it, and the database refuses others
+   */
+  public void changeLowStockLimit(UserId admin, long version, int units) {
+    transaction.executeWithoutResult(
+        status -> {
+          LowStockLimit before = limits.hold();
+          if (before.version() != version) {
+            throw new OptimisticLockingFailureException(
+                "the form shows version " + version + ", and the newest is " + before.version());
+          }
+          // A save that changes nothing leaves no trace.
+          if (before.units() != units) {
+            limits.change(units);
+            log.write(
+                admin,
+                AuditedAction.LOW_STOCK_LIMIT_CHANGED,
+                null,
+                new Change(
+                    AuditedField.LOW_STOCK_LIMIT,
+                    String.valueOf(before.units()),
+                    String.valueOf(units)));
+          }
+        });
+  }
+
   /**
    * A form that is sent twice, because the network failed or somebody pressed twice, counts once: the
    * second time gets the movement of the first.
@@ -124,7 +169,8 @@ public class StockAdmin {
 
   private Movement writeNow(UserId admin, Movement.Change change) {
     Movement written =
-        book.write(change)
+        movements
+            .write(change)
             .orElseThrow(
                 () ->
                     new ServiceException(
