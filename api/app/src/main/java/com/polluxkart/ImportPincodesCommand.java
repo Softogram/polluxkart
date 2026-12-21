@@ -103,6 +103,15 @@ final class ImportPincodesCommand {
                   report.notInFile() == 1 ? "it is" : "they are"));
     }
     lines.append("%s in the shop now.".formatted(count(report.inShop(), "pincode") + verb(report.inShop())));
+    if (report.withoutPoint() > 0) {
+      lines.append(
+          "%nOf them, %s no point, so no circle covers %s. Add %s to an area by %s."
+              .formatted(
+                  report.withoutPoint() == 1 ? "1 pincode has" : number(report.withoutPoint()) + " have",
+                  report.withoutPoint() == 1 ? "it" : "them",
+                  report.withoutPoint() == 1 ? "it" : "them",
+                  report.withoutPoint() == 1 ? "its pincode" : "their pincodes"));
+    }
     return lines.toString();
   }
 

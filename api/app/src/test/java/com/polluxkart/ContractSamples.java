@@ -50,9 +50,9 @@ final class ContractSamples {
         .with(new Pincode("226001"))
         // Days only with IN_DAYS, and a place only for a known pincode, so one sample cannot fill every field.
         .with(
-            new DeliveryEstimate(DeliveryOutcome.IN_DAYS, "Lucknow", IndianState.UTTAR_PRADESH, 2, 4),
-            new DeliveryEstimate(DeliveryOutcome.NOT_DELIVERED, "Leh", IndianState.LADAKH, null, null),
-            new DeliveryEstimate(DeliveryOutcome.NOT_DECIDED, "North Goa", IndianState.GOA, null, null),
+            new DeliveryEstimate(DeliveryOutcome.IN_DAYS, "Lucknow", IndianState.UTTAR_PRADESH, 2, 4, true),
+            new DeliveryEstimate(DeliveryOutcome.NOT_DELIVERED, "Leh", IndianState.LADAKH, null, null, false),
+            new DeliveryEstimate(DeliveryOutcome.NOT_DECIDED, "North Goa", IndianState.GOA, null, null, false),
             DeliveryEstimate.unknown());
   }
 

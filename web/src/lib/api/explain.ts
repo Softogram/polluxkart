@@ -12,6 +12,10 @@ const SENTENCES: Record<ErrorCode, string> = {
     "An admin's account cannot be changed here. Admins are added and removed with a command on the shop's computer.",
   account_not_found: 'This account does not exist any more.',
   address_not_found: 'This address does not exist any more.',
+  area_covers_nothing:
+    'An area covers at least one state, district, pincode or circle. Please choose what it covers.',
+  area_name_taken: 'There is a delivery area with this name already. Please choose another name.',
+  area_not_found: 'This delivery area does not exist any more.',
   authenticator_exists: 'You have set up an app already. Please load this page again.',
   brand_exists:
     'There is a brand with this name or web address already. Please choose another name, or go back and change that one.',
@@ -20,6 +24,8 @@ const SENTENCES: Record<ErrorCode, string> = {
     'A product has this brand, so it cannot be deleted. Give its products another brand first.',
   cause_does_not_fit:
     'Damage and loss only take units away. For units that turned up, choose a counting correction.',
+  cash_needs_delivery:
+    'Cash on Delivery can only be offered where the shop delivers in a number of days.',
   category_exists: 'There is such a category already. Please choose another name.',
   category_in_use: 'Products or other categories stand in this one. Move or delete them first.',
   category_not_found: 'This category does not exist any more.',
@@ -29,6 +35,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   days_do_not_fit:
     'Days are whole numbers from one to thirty, and the first is not more than the second.',
   csrf_invalid: 'This page was open for too long. Please load it again and repeat your last step.',
+  everywhere_else_stays:
+    'Everywhere else always stands last and covers what no area covers, so it cannot be renamed, moved or deleted.',
   forbidden: 'Your account is not allowed to do this.',
   google_email_unconfirmed:
     'Google has not confirmed your email address yet. Confirm it there first, or use your email address and a password here.',
@@ -50,6 +58,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   note_needed: 'Please say in the note what happened.',
   not_acceptable: GENERAL,
   not_found: 'We could not find what you were looking for.',
+  order_does_not_fit:
+    'The list of areas changed while you looked at it. Please load the page again and move the area once more.',
   password_too_common: 'This password is easy to guess. Please choose another one.',
   payload_too_large: 'This is too large to send. Please shorten it, or choose a smaller file.',
   picture_store_unavailable: 'The picture could not be saved. Please try again in a moment.',
@@ -104,7 +114,9 @@ const SENTENCES: Record<ErrorCode, string> = {
 
 /** Errors that are about one field, although the API checks it only after all the others. */
 const FIELD_OF: Partial<Record<ErrorCode, string>> = {
+  area_name_taken: 'name',
   brand_exists: 'name',
+  cash_needs_delivery: 'cashOnDelivery',
   category_exists: 'name',
   category_too_deep: 'parent',
   cause_does_not_fit: 'cause',

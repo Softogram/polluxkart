@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * How long delivery to a pincode takes, for everybody. The page of a product asks it from the browser when a
  * shopper presses "Check", so the page itself stays the same for everybody. Never kept ({@code no-store}, as
- * every answer that does not say otherwise), so a change of a zone shows on the next question.
+ * every answer that does not say otherwise), so a change of a delivery area shows on the next question.
  */
 @RestController
 class DeliveryEstimateController {
@@ -36,7 +36,8 @@ class DeliveryEstimateController {
         estimate.district(),
         estimate.state(),
         estimate.fewestDays(),
-        estimate.mostDays());
+        estimate.mostDays(),
+        estimate.cashOnDelivery());
   }
 
   /** @param pincode six digits, and the first is not 0 */
@@ -45,9 +46,11 @@ class DeliveryEstimateController {
   /**
    * @param pincode as it was asked
    * @param district where it is, such as "Lucknow". Null when the shop does not know the pincode
-   * @param state its zone. Null when the shop does not know the pincode
+   * @param state where it is. Null when the shop does not know the pincode
    * @param fewestDays from the order to the door. Only when the outcome is IN_DAYS
    * @param mostDays never fewer than fewestDays. Only when the outcome is IN_DAYS
+   * @param cashOnDelivery whether the shopper may pay the courier in cash there. Only when the outcome is
+   *     IN_DAYS
    */
   record Answer(
       String pincode,
@@ -55,5 +58,6 @@ class DeliveryEstimateController {
       @Nullable String district,
       @Nullable IndianState state,
       @Nullable Integer fewestDays,
-      @Nullable Integer mostDays) {}
+      @Nullable Integer mostDays,
+      boolean cashOnDelivery) {}
 }

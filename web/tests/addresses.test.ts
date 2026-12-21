@@ -39,6 +39,21 @@ const COLOUR = {
   variant: true,
 }
 
+/** The one area that a new shop has. */
+const EVERYWHERE_ELSE = {
+  id: '1',
+  name: 'Everywhere else',
+  everywhereElse: true,
+  rule: 'NOT_DECIDED',
+  fewestDays: null,
+  mostDays: null,
+  cashOnDelivery: false,
+  version: 0,
+  covers: { states: 0, districts: 0, pincodes: 0, circles: 0 },
+  answersFor: 0,
+  coveredAbove: 0,
+}
+
 const LIST = {
   items: [
     {
@@ -309,6 +324,19 @@ const ANSWERS: Record<string, object> = {
   '/api/v1/admin/catalog/brands': { items: [{ id: '1', version: 0, slug: 'boat', name: 'boAt' }] },
   '/api/v1/admin/catalog/categories': { items: [PHONES] },
   '/api/v1/admin/catalog/categories/1': { category: PHONES, fields: [COLOUR] },
+  '/api/v1/admin/inventory/delivery-areas': {
+    version: 0,
+    pincodes: 0,
+    withoutPoint: 0,
+    items: [EVERYWHERE_ELSE],
+  },
+  '/api/v1/admin/inventory/delivery-areas/places': { items: [] },
+  '/api/v1/admin/inventory/delivery-areas/1': {
+    ...EVERYWHERE_ELSE,
+    parts: { states: [], districts: [], pincodes: [], circles: [] },
+    answered: [],
+    unknownPincodes: [],
+  },
   '/api/v1/me': { email: 'priya@example.com', role: 'ADMIN', hasPassword: true },
   '/api/v1/me/authenticator': { setUp: true },
   '/api/v1/me/addresses': {
@@ -431,6 +459,9 @@ describe('the addresses of the website', () => {
     ['/admin/categories/1', 'Phones'],
     ['/admin/categories/1/specifications/new', 'Add a specification to Phones'],
     ['/admin/categories/1/specifications/1', 'Change Colour'],
+    ['/admin/delivery-areas', 'Delivery areas'],
+    ['/admin/delivery-areas/new', 'Add a delivery area'],
+    ['/admin/delivery-areas/1', 'Everywhere else'],
   ])('%s answers with a page built on the server', async (path, heading) => {
     const answer = await fetch(shop + path)
 

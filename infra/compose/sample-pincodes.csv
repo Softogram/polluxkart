@@ -1,13 +1,13 @@
 circlename,regionname,divisionname,officename,pincode,officetype,delivery,district,statename,latitude,longitude
-Sample Circle,Sample Region,Sample Division,Sample Nagar S.O,999001,PO,Delivery,SAMPLE NORTH,UTTAR PRADESH,NA,NA
-Sample Circle,Sample Region,Sample Division,Sample Bagh B.O,999001,BO,Delivery,SAMPLE NORTH,UTTAR PRADESH,NA,NA
-Sample Circle,Sample Region,Sample Division,"Sample Ganj, Old Town B.O",999002,BO,Delivery,SAMPLE NORTH,UTTAR PRADESH,NA,NA
-Sample Circle,Sample Region,Sample Division,Sample Pur S.O,999003,PO,Delivery,SAMPLE SOUTH,UTTAR PRADESH,NA,NA
+Sample Circle,Sample Region,Sample Division,Sample Nagar S.O,999001,PO,Delivery,SAMPLE NORTH,UTTAR PRADESH,26.810000,80.910000
+Sample Circle,Sample Region,Sample Division,Sample Bagh B.O,999001,BO,Delivery,SAMPLE NORTH,UTTAR PRADESH,26.830000,80.930000
+Sample Circle,Sample Region,Sample Division,"Sample Ganj, Old Town B.O",999002,BO,Delivery,SAMPLE NORTH,UTTAR PRADESH,26.900000,80.950000
+Sample Circle,Sample Region,Sample Division,Sample Pur S.O,999003,PO,Delivery,SAMPLE SOUTH,UTTAR PRADESH,27.100000,81.200000
 Sample Circle,Sample Region,Sample Division,Sample Pur East B.O,999003,BO,Non Delivery,SAMPLE SOUTH,UTTAR PRADESH,NA,NA
-Sample Circle,Sample Region,Sample Hills Division,Sample Pass S.O,999011,PO,Delivery,SAMPLE HILLS,LADAKH,NA,NA
-Sample Circle,Sample Region,Sample Hills Division,Sample Lake B.O,999012,BO,Delivery,SAMPLE HILLS,LADAKH,NA,NA
-Sample Circle,Sample Region,Sample Coast Division,Sample Beach S.O,999021,PO,Delivery,SAMPLE COAST,GOA,NA,NA
-Sample Circle,Sample Region,Sample Coast Division,Sample Fort B.O,999022,BO,Delivery,SAMPLE COAST,GOA,NA,NA
-Sample Circle,Sample Region,Sample Island Division,Sample Bay S.O,999031,PO,Delivery,SAMPLE ISLAND,ANDAMAN & NICOBAR ISLANDS,NA,NA
-Sample Circle,Sample Region,Sample Valley Division,Sample Meadow S.O,999041,PO,Delivery,SAMPLE VALLEY,Jammu & Kashmir,NA,NA
+Sample Circle,Sample Region,Sample Hills Division,Sample Pass S.O,999011,PO,Delivery,SAMPLE HILLS,LADAKH,34.150000,77.580000
+Sample Circle,Sample Region,Sample Hills Division,Sample Lake B.O,999012,BO,Delivery,SAMPLE HILLS,LADAKH,34.200000,77.600000
+Sample Circle,Sample Region,Sample Coast Division,Sample Beach S.O,999021,PO,Delivery,SAMPLE COAST,GOA,15.490000,73.830000
+Sample Circle,Sample Region,Sample Coast Division,Sample Fort B.O,999022,BO,Delivery,SAMPLE COAST,GOA,15.500000,73.810000
+Sample Circle,Sample Region,Sample Island Division,Sample Bay S.O,999031,PO,Delivery,SAMPLE ISLAND,ANDAMAN & NICOBAR ISLANDS,11.620000,92.720000
+Sample Circle,Sample Region,Sample Valley Division,Sample Meadow S.O,999041,PO,Delivery,SAMPLE VALLEY,Jammu & Kashmir,34.080000,74.800000
 Sample Circle,Sample Region,Sample Valley Division,Sample Orchard B.O,999042,BO,Delivery,SAMPLE VALLEY,JAMMU AND KASHMIR,NA,NA

@@ -234,8 +234,8 @@ If only one tab or filter is empty, say which.
 - **Delivery estimate by pincode** (built in #122): a labelled 6-digit input (`inputMode="numeric"`, `autoComplete="postal-code"`) under the stock line, and one sentence with the district, the state and the days, such as "Delivery to Lucknow, Uttar Pradesh in 2 to 4 days."
   Days, not dates: a date needs the shop's holidays and a cut-off time for orders, and nobody has given them.
   It is a client island, so the product page never reads a cookie, and the pincode is kept nowhere.
-- **Cash on delivery** is offered where admins switch it on, area by area (owner decision, 2026-12-21). The switch comes with #327, so until then nothing shows it.
-  Then a badge may appear for a pincode, but only where it is actually available, and never a sentence such as "available in serviceable areas" before a pincode is entered.
+- **Cash on delivery** is offered where admins switch it on, area by area (owner decision, 2026-12-21; built in #327).
+  After a check, and only where the pincode's area offers it, a second line says "Cash on Delivery is available." in the same status region as the days (`cashOf` in `web/src/lib/delivery.ts`). Never a sentence such as "available in serviceable areas" before a pincode is entered.
 - **Trust row:** GST invoice, brand warranty (the real duration from the product), returns (the real window from store settings) and secure payment.
   Every claim must be true for that product.
 - **Seller details and country of origin** appear on the product page, as polluxkart-commerce requires.

@@ -16,17 +16,27 @@ afterEach(() => {
 
 const ESTIMATE = '/api/v1/delivery-estimate'
 
-const answerFor = (pincode: string, outcome: Estimate['outcome'] = 'IN_DAYS'): Estimate => ({
+const answerFor = (
+  pincode: string,
+  outcome: Estimate['outcome'] = 'IN_DAYS',
+  cashOnDelivery = false,
+): Estimate => ({
   pincode,
   outcome,
   district: outcome === 'UNKNOWN_PINCODE' ? null : 'Lucknow',
   state: outcome === 'UNKNOWN_PINCODE' ? null : 'UTTAR_PRADESH',
   fewestDays: outcome === 'IN_DAYS' ? 2 : null,
   mostDays: outcome === 'IN_DAYS' ? 4 : null,
+  cashOnDelivery,
 })
 
 const field = () => screen.getByLabelText<HTMLInputElement>('Delivery to your pincode')
 const said = () => screen.getByRole('status').textContent
+/** Each sentence of the status region. */
+const sentences = () =>
+  [...screen.getByRole('status').querySelectorAll('p')]
+    .map((line) => line.textContent)
+    .filter(Boolean)
 
 async function check(pincode: string) {
   await userEvent.clear(field())
@@ -201,4 +211,68 @@ it('cannot be pressed before the script runs, and says that checking needs it', 
   expect(place.querySelector('button')!.disabled).toBe(false)
   act(() => root.unmount())
   place.remove()
+})
+
+it('says that Cash on Delivery is available, in the same region, where admins offer it', async () => {
+  const api = standInApi()
+  api.answers('get', ESTIMATE, (asked) =>
+    answerFor(asked.get('pincode')!, 'IN_DAYS', asked.get('pincode') === '999001'),
+  )
+  render(<DeliveryCheck />)
+  expect(document.body.textContent).not.toMatch(/cash/i)
+
+  await check('999001')
+
+  await vi.waitFor(() =>
+    expect(sentences()).toEqual([
+      'Delivery to Lucknow, Uttar Pradesh in 2 to 4 days.',
+      'Cash on Delivery is available.',
+    ]),
+  )
+
+  await check('999002')
+
+  await vi.waitFor(() =>
+    expect(sentences()).toEqual(['Delivery to Lucknow, Uttar Pradesh in 2 to 4 days.']),
+  )
+  expect(document.body.textContent).not.toMatch(/cash/i)
+})
+
+it('takes the Cash on Delivery line away after a mistake, and while it checks', async () => {
+  const api = standInApi()
+  api.answers('get', ESTIMATE, (asked) => answerFor(asked.get('pincode')!, 'IN_DAYS', true))
+  render(<DeliveryCheck />)
+  await check('999001')
+  await vi.waitFor(() => expect(sentences()).toContain('Cash on Delivery is available.'))
+
+  await check('09999')
+
+  expect(sentences()).toEqual([])
+  await check('999001')
+  await vi.waitFor(() => expect(sentences()).toContain('Cash on Delivery is available.'))
+  let answer!: () => void
+  const came = new Promise<void>((resolve) => (answer = resolve))
+  vi.stubGlobal('fetch', async (request: Request) => {
+    await came
+    return Response.json(answerFor(new URL(request.url).searchParams.get('pincode')!, 'IN_DAYS'))
+  })
+
+  await check('999002')
+
+  expect(sentences()).toEqual(['Checking delivery to 999002...'])
+  answer()
+  await vi.waitFor(() =>
+    expect(sentences()).toEqual(['Delivery to Lucknow, Uttar Pradesh in 2 to 4 days.']),
+  )
+})
+
+it('never says Cash on Delivery where the shop does not deliver, even when the answer has it', async () => {
+  const api = standInApi()
+  api.answers('get', ESTIMATE, (asked) => answerFor(asked.get('pincode')!, 'NOT_DELIVERED', true))
+  render(<DeliveryCheck />)
+
+  await check('999001')
+
+  await vi.waitFor(() => expect(said()).toMatch(/We do not deliver/))
+  expect(document.body.textContent).not.toMatch(/cash/i)
 })

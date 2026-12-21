@@ -6,6 +6,7 @@ import com.polluxkart.inventory.api.DirectoryImport.Column;
 import com.polluxkart.inventory.api.DirectoryImport.Problem;
 import com.polluxkart.inventory.api.DirectoryImport.Refusal;
 import com.polluxkart.shared.IndianState;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -21,6 +22,9 @@ class DirectoryFileTest {
   /** The layout of the directory on data.gov.in since 2020. */
   private static final String NEWER =
       "circlename,regionname,divisionname,officename,pincode,officetype,delivery,district,statename,latitude,longitude\n";
+
+  /** The few columns that matter, and a point. */
+  private static final String POINTS = "pincode,district,statename,latitude,longitude\n";
 
   /** The layout of the older copies that circulate. */
   private static final String OLDER =
@@ -38,8 +42,8 @@ class DirectoryFileTest {
     assertThat(read.rows()).isEqualTo(2);
     assertThat(read.places())
         .containsExactly(
-            Map.entry("999001", new PincodePlace("Sample North", IndianState.UTTAR_PRADESH)),
-            Map.entry("999021", new PincodePlace("Sample Coast", IndianState.GOA)));
+            Map.entry("999001", new PincodePlace("Sample North", IndianState.UTTAR_PRADESH, null)),
+            Map.entry("999021", new PincodePlace("Sample Coast", IndianState.GOA, point("15.1", "73.9"))));
     assertThat(read.refused()).isEmpty();
   }
 
@@ -49,7 +53,7 @@ class DirectoryFileTest {
         DirectoryFile.read(OLDER + "Sample Pass S.O,999011,S.O,Delivery,D,R,C,Sample,SAMPLE HILLS,Ladakh\n");
 
     assertThat(read.places())
-        .containsExactly(Map.entry("999011", new PincodePlace("Sample Hills", IndianState.LADAKH)));
+        .containsExactly(Map.entry("999011", new PincodePlace("Sample Hills", IndianState.LADAKH, null)));
   }
 
   @Test
@@ -57,7 +61,7 @@ class DirectoryFileTest {
     var read = DirectoryFile.read(" STATE ,PinCode, District\nGoa,999021,North Goa\n");
 
     assertThat(read.places())
-        .containsExactly(Map.entry("999021", new PincodePlace("North Goa", IndianState.GOA)));
+        .containsExactly(Map.entry("999021", new PincodePlace("North Goa", IndianState.GOA, null)));
   }
 
   @ParameterizedTest
@@ -95,8 +99,8 @@ class DirectoryFileTest {
 
     assertThat(read.places())
         .containsExactly(
-            Map.entry("999002", new PincodePlace("Sample \"North\"", IndianState.UTTAR_PRADESH)),
-            Map.entry("999003", new PincodePlace("Sample South", IndianState.UTTAR_PRADESH)));
+            Map.entry("999002", new PincodePlace("Sample \"North\"", IndianState.UTTAR_PRADESH, null)),
+            Map.entry("999003", new PincodePlace("Sample South", IndianState.UTTAR_PRADESH, null)));
     // The name over two lines moves the next row to line 5.
     assertThat(read.refused()).containsExactly(new Refusal(5, Problem.NOT_A_PINCODE, "0999"));
   }
@@ -132,8 +136,8 @@ class DirectoryFileTest {
     assertThat(read.rows()).isEqualTo(10);
     assertThat(read.places())
         .containsExactly(
-            Map.entry("999021", new PincodePlace("Sample Coast", IndianState.GOA)),
-            Map.entry("999071", new PincodePlace("Sample Bay", IndianState.GOA)));
+            Map.entry("999021", new PincodePlace("Sample Coast", IndianState.GOA, null)),
+            Map.entry("999071", new PincodePlace("Sample Bay", IndianState.GOA, null)));
     assertThat(read.refused())
         .containsExactly(
             new Refusal(2, Problem.NOT_A_PINCODE, "99900"),
@@ -244,6 +248,126 @@ class DirectoryFileTest {
     assertThat(first.places().get("999002").district()).isEqualTo("Sample East");
   }
 
+  /** The median, so that one post office far away does not move its pincode. */
+  @Test
+  void aPincodeGetsTheMedianOfThePointsOfItsPostOffices() {
+    var read =
+        DirectoryFile.read(
+            POINTS
+                + "999001,SAMPLE,GOA,15.1,73.9\n"
+                + "999001,SAMPLE,GOA,15.2,74.2\n"
+                + "999001,SAMPLE,GOA,22.0,74.0\n");
+
+    assertThat(read.places().get("999001").point()).isEqualTo(point("15.2", "74.0"));
+  }
+
+  /** With an even number, the two in the middle are averaged, and the average keeps six decimals. */
+  @Test
+  void theTwoInTheMiddleAreAveraged() {
+    var read =
+        DirectoryFile.read(
+            POINTS
+                + "999001,SAMPLE,GOA,15.1,73.9\n"
+                + "999001,SAMPLE,GOA,15.4,74.3\n"
+                + "999001,SAMPLE,GOA,15.2,74.1\n"
+                + "999001,SAMPLE,GOA,15.3,74.2\n"
+                + "999002,SAMPLE,GOA,15.000001,74.000001\n"
+                + "999002,SAMPLE,GOA,15.000002,74.000004\n"
+                + "999003,SAMPLE,GOA,15.0000004,74.0000005\n");
+
+    assertThat(read.places().get("999001").point()).isEqualTo(point("15.25", "74.15"));
+    assertThat(read.places().get("999002").point())
+        .as("half a millionth rounds up")
+        .isEqualTo(point("15.000002", "74.000003"));
+    assertThat(read.places().get("999003").point())
+        .as("seven decimals are rounded to six")
+        .isEqualTo(point("15", "74.000001"));
+  }
+
+  /** Such a row still counts for its district and its state. */
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "NA,NA",
+        ",",
+        "north,east",
+        "15.6.1,74",
+        "15.1,",
+        ",74",
+        "-15.1,74",
+        "5.999999,74",
+        "38.000001,74",
+        "15.1,67.999999",
+        "15.1,98.000001",
+        "1e1,74",
+        "15.1 N,74"
+      })
+  void aPointThatCannotBeIsLeftOut(String point) {
+    var read =
+        DirectoryFile.read(
+            POINTS
+                + "999001,SAMPLE WEST,GOA,"
+                + point
+                + "\n999001,SAMPLE WEST,GOA,NA,NA\n999001,SAMPLE EAST,GOA,15.5,74.5\n");
+
+    assertThat(read.places().get("999001"))
+        .isEqualTo(new PincodePlace("Sample West", IndianState.GOA, point("15.5", "74.5")));
+    assertThat(read.refused()).isEmpty();
+  }
+
+  @Test
+  void theEdgesOfIndiaAreInside() {
+    var read =
+        DirectoryFile.read(
+            POINTS + "999001,SAMPLE,GOA,6,68\n999002,SAMPLE,GOA,38.000000,98\n999003,SAMPLE,GOA, 15.5 , 74.5 \n");
+
+    assertThat(read.places().get("999001").point()).isEqualTo(point("6", "68"));
+    assertThat(read.places().get("999002").point()).isEqualTo(point("38", "98"));
+    assertThat(read.places().get("999003").point()).isEqualTo(point("15.5", "74.5"));
+  }
+
+  @Test
+  void aPincodeWithoutAnyPointHasNone() {
+    var read = DirectoryFile.read(POINTS + "999001,SAMPLE,GOA,NA,NA\n999001,SAMPLE,GOA,,\n");
+
+    assertThat(read.places().get("999001")).isEqualTo(new PincodePlace("Sample", IndianState.GOA, null));
+  }
+
+  /** An older copy of the directory, or a file without one of the two columns. */
+  @ParameterizedTest
+  @ValueSource(strings = {"pincode,district,statename", "pincode,district,statename,latitude"})
+  void aFileWithoutPointsGivesNoPincodeAPoint(String names) {
+    var read = DirectoryFile.read(names + "\n999001,SAMPLE,GOA,15.1,73.9\n");
+
+    assertThat(read.places().get("999001")).isEqualTo(new PincodePlace("Sample", IndianState.GOA, null));
+  }
+
+  @Test
+  void theColumnsOfThePointInAnyCase() {
+    var read = DirectoryFile.read("pincode,district,statename, Latitude , LONGITUDE \n999001,SAMPLE,GOA,15.1,73.9\n");
+
+    assertThat(read.places().get("999001").point()).isEqualTo(point("15.1", "73.9"));
+  }
+
+  @Test
+  void theOrderOfTheRowsChangesNoPoint() {
+    List<String> rows =
+        new ArrayList<>(
+            List.of(
+                "999001,SAMPLE,GOA,15.1,73.9",
+                "999001,SAMPLE,GOA,15.4,74.4",
+                "999001,SAMPLE,GOA,15.2,74.0",
+                "999001,SAMPLE,GOA,15.3,74.2",
+                "999001,SAMPLE,GOA,NA,NA",
+                "999002,SAMPLE,GOA,15.8,74.8"));
+    var first = DirectoryFile.read(POINTS + String.join("\n", rows));
+    for (int turn = 0; turn < 20; turn++) {
+      Collections.shuffle(rows);
+      assertThat(DirectoryFile.read(POINTS + String.join("\n", rows)).places()).isEqualTo(first.places());
+    }
+    assertThat(first.places().get("999001").point()).isEqualTo(point("15.25", "74.1"));
+  }
+
   @ParameterizedTest
   @CsvSource(
       delimiter = '|',
@@ -259,5 +383,9 @@ class DirectoryFileTest {
           """)
   void districtsAreWrittenAsPeopleWriteThem(String written, String tidy) {
     assertThat(DirectoryFile.tidy(written)).isEqualTo(tidy);
+  }
+
+  private static Point point(String latitude, String longitude) {
+    return new Point(new BigDecimal(latitude), new BigDecimal(longitude));
   }
 }

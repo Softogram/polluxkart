@@ -934,6 +934,27 @@ Design: [../design/low-level/issue-122-pincode-delivery-estimate.md](../design/l
 
 This answers the open question of "Cash on delivery (2026-09-13)". Its limits, such as the largest order that may be paid in cash, stay with #134 (E12-05).
 
+## Delivery areas that admins add (2026-12-21)
+
+**Status: Delegated choice, 2026-12-21, while building E10-07 (#327).**
+It builds the owner's decision "Delivery areas and cash on delivery are set in admin" above, and replaces the 36 zones of "Delivery areas and the delivery estimate".
+
+- **An area is a name, what it covers, what shoppers read there, and a switch for cash on delivery,** with a version and an audit entry for each change.
+- **An area covers states, districts, lists of pincodes and circles around a point,** mixed as needed. A circle is a middle point, which admins paste from a map app, and a radius of 1 to 500 km.
+- **No shapes drawn on a map, and no PostGIS** (an add-on of PostgreSQL for maps). The directory gives points, not borders, so a drawn shape would be no more exact than circles with districts and lists. A map to pick the middle point may come later, if wanted.
+- **The first area of the list that covers a pincode answers,** and "Everywhere else" comes last, fixed, starting as not decided. Admins order the list with "Move up" and "Move down", which save at once.
+- **A new area goes first, unless the admin chooses last.** A new area is usually the more exact one, such as a city inside a state.
+- **The edge of a circle belongs to it,** measured to the nearest metre along the Earth.
+- **The point of a pincode is the median of its post offices,** without missing points and points outside India, so that one post office far away does not move it. A file without a point leaves the old one. A pincode without a point is in no circle, and the admin pages count such pincodes.
+- **Nothing is saved before admins see how many pincodes move,** in a preview that makes the change and undoes it. Any change after the preview asks again. "Check a pincode" names the area that answers and why.
+- **Which area answers is worked out when asked, not stored.** One query for one pincode, however many areas there are.
+- **Only decided states became areas in the migration.** "Everywhere else" answers "not decided" for the others, as their zones did, so no answer changed.
+- **Cash on delivery only where an area promises days,** and on the page of a product only after a pincode is checked. Its limits, such as the largest order, stay with #134.
+- **Limits:** names of 60 letters, 20,000 pincodes, 1,000 districts and 20 circles in one area.
+- **A request about areas may be up to 512 KB,** so that a courier's list of 20,000 pincodes fits in one save. Every other request stays at 128 KB, and pictures at 4 MB.
+
+Design: [../design/low-level/issue-327-delivery-areas.md](../design/low-level/issue-327-delivery-areas.md).
+
 ## Comparing products (2026-12-21)
 
 **Status: Delegated choice, 2026-12-21, while building E09-11 (#115).**

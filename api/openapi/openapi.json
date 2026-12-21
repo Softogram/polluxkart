@@ -670,8 +670,568 @@
         "required" : [ "token" ],
         "type" : "object"
       },
+      "DeliveryAreaAdded" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id" ],
+        "type" : "object"
+      },
+      "DeliveryAreaChangePreview" : {
+        "properties" : {
+          "form" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/DeliveryAreaForm"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "type" : "object"
+      },
+      "DeliveryAreaCheck" : {
+        "properties" : {
+          "alsoCoveredBy" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "area" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "areaName" : {
+            "type" : [ "string", "null" ]
+          },
+          "because" : {
+            "enum" : [ "PINCODE", "DISTRICT", "STATE", "CIRCLE", "EVERYWHERE_ELSE", null ],
+            "type" : [ "string", "null" ]
+          },
+          "cashOnDelivery" : {
+            "type" : "boolean"
+          },
+          "district" : {
+            "type" : [ "string", "null" ]
+          },
+          "fewestDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "latitude" : {
+            "type" : [ "number", "null" ]
+          },
+          "longitude" : {
+            "type" : [ "number", "null" ]
+          },
+          "metres" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "mostDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "outcome" : {
+            "enum" : [ "IN_DAYS", "NOT_DELIVERED", "NOT_DECIDED", "UNKNOWN_PINCODE" ],
+            "type" : "string"
+          },
+          "pincode" : {
+            "type" : "string"
+          },
+          "radiusMetres" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "state" : {
+            "enum" : [ "JAMMU_AND_KASHMIR", "HIMACHAL_PRADESH", "PUNJAB", "CHANDIGARH", "UTTARAKHAND", "HARYANA", "DELHI", "RAJASTHAN", "UTTAR_PRADESH", "BIHAR", "SIKKIM", "ARUNACHAL_PRADESH", "NAGALAND", "MANIPUR", "MIZORAM", "TRIPURA", "MEGHALAYA", "ASSAM", "WEST_BENGAL", "JHARKHAND", "ODISHA", "CHHATTISGARH", "MADHYA_PRADESH", "GUJARAT", "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU", "MAHARASHTRA", "KARNATAKA", "GOA", "LAKSHADWEEP", "KERALA", "TAMIL_NADU", "PUDUCHERRY", "ANDAMAN_AND_NICOBAR_ISLANDS", "TELANGANA", "ANDHRA_PRADESH", "LADAKH", null ],
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "alsoCoveredBy", "cashOnDelivery", "outcome", "pincode" ],
+        "type" : "object"
+      },
+      "DeliveryAreaCircleForm" : {
+        "properties" : {
+          "latitude" : {
+            "maximum" : 38,
+            "minimum" : 6,
+            "type" : "number"
+          },
+          "longitude" : {
+            "maximum" : 98,
+            "minimum" : 68,
+            "type" : "number"
+          },
+          "radiusMetres" : {
+            "format" : "int32",
+            "maximum" : 500000,
+            "minimum" : 1000,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "latitude", "longitude", "radiusMetres" ],
+        "type" : "object"
+      },
+      "DeliveryAreaCircleView" : {
+        "properties" : {
+          "latitude" : {
+            "type" : "number"
+          },
+          "longitude" : {
+            "type" : "number"
+          },
+          "pincodes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "radiusMetres" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "latitude", "longitude", "pincodes", "radiusMetres" ],
+        "type" : "object"
+      },
+      "DeliveryAreaCovers" : {
+        "properties" : {
+          "circles" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "districts" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "pincodes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "states" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "circles", "districts", "pincodes", "states" ],
+        "type" : "object"
+      },
+      "DeliveryAreaDetail" : {
+        "properties" : {
+          "answered" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DeliveryAreaPincodeView"
+            },
+            "type" : "array"
+          },
+          "answersFor" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "cashOnDelivery" : {
+            "type" : "boolean"
+          },
+          "everywhereElse" : {
+            "type" : "boolean"
+          },
+          "fewestDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mostDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "parts" : {
+            "$ref" : "#/components/schemas/DeliveryAreaPartsView"
+          },
+          "rule" : {
+            "enum" : [ "NOT_DECIDED", "IN_DAYS", "NOT_DELIVERED" ],
+            "type" : "string"
+          },
+          "unknownPincodes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "answered", "answersFor", "cashOnDelivery", "everywhereElse", "id", "name", "parts", "rule", "unknownPincodes", "version" ],
+        "type" : "object"
+      },
+      "DeliveryAreaDistrictForm" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 80,
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "state" : {
+            "enum" : [ "JAMMU_AND_KASHMIR", "HIMACHAL_PRADESH", "PUNJAB", "CHANDIGARH", "UTTARAKHAND", "HARYANA", "DELHI", "RAJASTHAN", "UTTAR_PRADESH", "BIHAR", "SIKKIM", "ARUNACHAL_PRADESH", "NAGALAND", "MANIPUR", "MIZORAM", "TRIPURA", "MEGHALAYA", "ASSAM", "WEST_BENGAL", "JHARKHAND", "ODISHA", "CHHATTISGARH", "MADHYA_PRADESH", "GUJARAT", "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU", "MAHARASHTRA", "KARNATAKA", "GOA", "LAKSHADWEEP", "KERALA", "TAMIL_NADU", "PUDUCHERRY", "ANDAMAN_AND_NICOBAR_ISLANDS", "TELANGANA", "ANDHRA_PRADESH", "LADAKH" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "state" ],
+        "type" : "object"
+      },
+      "DeliveryAreaDistrictPlace" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "pincodes" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "name", "pincodes" ],
+        "type" : "object"
+      },
+      "DeliveryAreaDistrictView" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "pincodes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "state" : {
+            "enum" : [ "JAMMU_AND_KASHMIR", "HIMACHAL_PRADESH", "PUNJAB", "CHANDIGARH", "UTTARAKHAND", "HARYANA", "DELHI", "RAJASTHAN", "UTTAR_PRADESH", "BIHAR", "SIKKIM", "ARUNACHAL_PRADESH", "NAGALAND", "MANIPUR", "MIZORAM", "TRIPURA", "MEGHALAYA", "ASSAM", "WEST_BENGAL", "JHARKHAND", "ODISHA", "CHHATTISGARH", "MADHYA_PRADESH", "GUJARAT", "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU", "MAHARASHTRA", "KARNATAKA", "GOA", "LAKSHADWEEP", "KERALA", "TAMIL_NADU", "PUDUCHERRY", "ANDAMAN_AND_NICOBAR_ISLANDS", "TELANGANA", "ANDHRA_PRADESH", "LADAKH" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "pincodes", "state" ],
+        "type" : "object"
+      },
+      "DeliveryAreaForm" : {
+        "properties" : {
+          "cashOnDelivery" : {
+            "type" : "boolean"
+          },
+          "fewestDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "mostDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "parts" : {
+            "$ref" : "#/components/schemas/DeliveryAreaPartsForm"
+          },
+          "place" : {
+            "enum" : [ "FIRST", "LAST", null ],
+            "type" : [ "string", "null" ]
+          },
+          "rule" : {
+            "enum" : [ "NOT_DECIDED", "IN_DAYS", "NOT_DELIVERED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "cashOnDelivery", "name", "parts", "rule" ],
+        "type" : "object"
+      },
+      "DeliveryAreaListed" : {
+        "properties" : {
+          "answersFor" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "cashOnDelivery" : {
+            "type" : "boolean"
+          },
+          "coveredAbove" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "covers" : {
+            "$ref" : "#/components/schemas/DeliveryAreaCovers"
+          },
+          "everywhereElse" : {
+            "type" : "boolean"
+          },
+          "fewestDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mostDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "rule" : {
+            "enum" : [ "NOT_DECIDED", "IN_DAYS", "NOT_DELIVERED" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "answersFor", "cashOnDelivery", "coveredAbove", "covers", "everywhereElse", "id", "name", "rule", "version" ],
+        "type" : "object"
+      },
+      "DeliveryAreaMove" : {
+        "properties" : {
+          "first" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "from" : {
+            "type" : "string"
+          },
+          "pincodes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "to" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "first", "from", "pincodes", "to" ],
+        "type" : "object"
+      },
+      "DeliveryAreaOrder" : {
+        "properties" : {
+          "areas" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 10000,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "areas" ],
+        "type" : "object"
+      },
+      "DeliveryAreaOverview" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DeliveryAreaListed"
+            },
+            "type" : "array"
+          },
+          "pincodes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "withoutPoint" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "pincodes", "version", "withoutPoint" ],
+        "type" : "object"
+      },
+      "DeliveryAreaPartsForm" : {
+        "properties" : {
+          "circles" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DeliveryAreaCircleForm"
+            },
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "districts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DeliveryAreaDistrictForm"
+            },
+            "maxItems" : 1000,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "pincodes" : {
+            "items" : {
+              "pattern" : "[1-9][0-9]{5}",
+              "type" : "string"
+            },
+            "maxItems" : 20000,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "states" : {
+            "items" : {
+              "enum" : [ "JAMMU_AND_KASHMIR", "HIMACHAL_PRADESH", "PUNJAB", "CHANDIGARH", "UTTARAKHAND", "HARYANA", "DELHI", "RAJASTHAN", "UTTAR_PRADESH", "BIHAR", "SIKKIM", "ARUNACHAL_PRADESH", "NAGALAND", "MANIPUR", "MIZORAM", "TRIPURA", "MEGHALAYA", "ASSAM", "WEST_BENGAL", "JHARKHAND", "ODISHA", "CHHATTISGARH", "MADHYA_PRADESH", "GUJARAT", "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU", "MAHARASHTRA", "KARNATAKA", "GOA", "LAKSHADWEEP", "KERALA", "TAMIL_NADU", "PUDUCHERRY", "ANDAMAN_AND_NICOBAR_ISLANDS", "TELANGANA", "ANDHRA_PRADESH", "LADAKH" ],
+              "type" : "string"
+            },
+            "maxItems" : 36,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "circles", "districts", "pincodes", "states" ],
+        "type" : "object"
+      },
+      "DeliveryAreaPartsView" : {
+        "properties" : {
+          "circles" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DeliveryAreaCircleView"
+            },
+            "type" : "array"
+          },
+          "districts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DeliveryAreaDistrictView"
+            },
+            "type" : "array"
+          },
+          "pincodes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "states" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DeliveryAreaStateView"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "circles", "districts", "pincodes", "states" ],
+        "type" : "object"
+      },
+      "DeliveryAreaPincodeView" : {
+        "properties" : {
+          "district" : {
+            "type" : "string"
+          },
+          "latitude" : {
+            "type" : [ "number", "null" ]
+          },
+          "longitude" : {
+            "type" : [ "number", "null" ]
+          },
+          "pincode" : {
+            "type" : "string"
+          },
+          "state" : {
+            "enum" : [ "JAMMU_AND_KASHMIR", "HIMACHAL_PRADESH", "PUNJAB", "CHANDIGARH", "UTTARAKHAND", "HARYANA", "DELHI", "RAJASTHAN", "UTTAR_PRADESH", "BIHAR", "SIKKIM", "ARUNACHAL_PRADESH", "NAGALAND", "MANIPUR", "MIZORAM", "TRIPURA", "MEGHALAYA", "ASSAM", "WEST_BENGAL", "JHARKHAND", "ODISHA", "CHHATTISGARH", "MADHYA_PRADESH", "GUJARAT", "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU", "MAHARASHTRA", "KARNATAKA", "GOA", "LAKSHADWEEP", "KERALA", "TAMIL_NADU", "PUDUCHERRY", "ANDAMAN_AND_NICOBAR_ISLANDS", "TELANGANA", "ANDHRA_PRADESH", "LADAKH" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "district", "pincode", "state" ],
+        "type" : "object"
+      },
+      "DeliveryAreaPlaces" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DeliveryAreaStatePlaces"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "DeliveryAreaPreview" : {
+        "properties" : {
+          "answersFor" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "moves" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DeliveryAreaMove"
+            },
+            "type" : "array"
+          },
+          "unknownPincodes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "withoutPoint" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DeliveryAreaPincodeView"
+            },
+            "type" : "array"
+          },
+          "withoutPointCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "answersFor", "moves", "unknownPincodes", "withoutPoint", "withoutPointCount" ],
+        "type" : "object"
+      },
+      "DeliveryAreaStatePlaces" : {
+        "properties" : {
+          "districts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DeliveryAreaDistrictPlace"
+            },
+            "type" : "array"
+          },
+          "pincodes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "state" : {
+            "enum" : [ "JAMMU_AND_KASHMIR", "HIMACHAL_PRADESH", "PUNJAB", "CHANDIGARH", "UTTARAKHAND", "HARYANA", "DELHI", "RAJASTHAN", "UTTAR_PRADESH", "BIHAR", "SIKKIM", "ARUNACHAL_PRADESH", "NAGALAND", "MANIPUR", "MIZORAM", "TRIPURA", "MEGHALAYA", "ASSAM", "WEST_BENGAL", "JHARKHAND", "ODISHA", "CHHATTISGARH", "MADHYA_PRADESH", "GUJARAT", "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU", "MAHARASHTRA", "KARNATAKA", "GOA", "LAKSHADWEEP", "KERALA", "TAMIL_NADU", "PUDUCHERRY", "ANDAMAN_AND_NICOBAR_ISLANDS", "TELANGANA", "ANDHRA_PRADESH", "LADAKH" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "districts", "pincodes", "state" ],
+        "type" : "object"
+      },
+      "DeliveryAreaStateView" : {
+        "properties" : {
+          "pincodes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "state" : {
+            "enum" : [ "JAMMU_AND_KASHMIR", "HIMACHAL_PRADESH", "PUNJAB", "CHANDIGARH", "UTTARAKHAND", "HARYANA", "DELHI", "RAJASTHAN", "UTTAR_PRADESH", "BIHAR", "SIKKIM", "ARUNACHAL_PRADESH", "NAGALAND", "MANIPUR", "MIZORAM", "TRIPURA", "MEGHALAYA", "ASSAM", "WEST_BENGAL", "JHARKHAND", "ODISHA", "CHHATTISGARH", "MADHYA_PRADESH", "GUJARAT", "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU", "MAHARASHTRA", "KARNATAKA", "GOA", "LAKSHADWEEP", "KERALA", "TAMIL_NADU", "PUDUCHERRY", "ANDAMAN_AND_NICOBAR_ISLANDS", "TELANGANA", "ANDHRA_PRADESH", "LADAKH" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "pincodes", "state" ],
+        "type" : "object"
+      },
       "DeliveryEstimateAnswer" : {
         "properties" : {
+          "cashOnDelivery" : {
+            "type" : "boolean"
+          },
           "district" : {
             "type" : [ "string", "null" ]
           },
@@ -695,67 +1255,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "outcome", "pincode" ],
-        "type" : "object"
-      },
-      "DeliveryZoneForm" : {
-        "properties" : {
-          "fewestDays" : {
-            "format" : "int32",
-            "type" : [ "integer", "null" ]
-          },
-          "mostDays" : {
-            "format" : "int32",
-            "type" : [ "integer", "null" ]
-          },
-          "rule" : {
-            "enum" : [ "NOT_DECIDED", "IN_DAYS", "NOT_DELIVERED" ],
-            "type" : "string"
-          }
-        },
-        "required" : [ "rule" ],
-        "type" : "object"
-      },
-      "DeliveryZoneOverview" : {
-        "properties" : {
-          "items" : {
-            "items" : {
-              "$ref" : "#/components/schemas/DeliveryZoneView"
-            },
-            "type" : "array"
-          }
-        },
-        "required" : [ "items" ],
-        "type" : "object"
-      },
-      "DeliveryZoneView" : {
-        "properties" : {
-          "fewestDays" : {
-            "format" : "int32",
-            "type" : [ "integer", "null" ]
-          },
-          "mostDays" : {
-            "format" : "int32",
-            "type" : [ "integer", "null" ]
-          },
-          "pincodes" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "rule" : {
-            "enum" : [ "NOT_DECIDED", "IN_DAYS", "NOT_DELIVERED" ],
-            "type" : "string"
-          },
-          "state" : {
-            "enum" : [ "JAMMU_AND_KASHMIR", "HIMACHAL_PRADESH", "PUNJAB", "CHANDIGARH", "UTTARAKHAND", "HARYANA", "DELHI", "RAJASTHAN", "UTTAR_PRADESH", "BIHAR", "SIKKIM", "ARUNACHAL_PRADESH", "NAGALAND", "MANIPUR", "MIZORAM", "TRIPURA", "MEGHALAYA", "ASSAM", "WEST_BENGAL", "JHARKHAND", "ODISHA", "CHHATTISGARH", "MADHYA_PRADESH", "GUJARAT", "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU", "MAHARASHTRA", "KARNATAKA", "GOA", "LAKSHADWEEP", "KERALA", "TAMIL_NADU", "PUDUCHERRY", "ANDAMAN_AND_NICOBAR_ISLANDS", "TELANGANA", "ANDHRA_PRADESH", "LADAKH" ],
-            "type" : "string"
-          },
-          "version" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "pincodes", "rule", "state", "version" ],
+        "required" : [ "cashOnDelivery", "outcome", "pincode" ],
         "type" : "object"
       },
       "Device" : {
@@ -909,7 +1409,7 @@
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "account_is_admin", "account_not_found", "address_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "concurrent_update", "csrf_invalid", "days_do_not_fit", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "idempotency_key_reused", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "note_needed", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "rate_limited", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "stock_too_low", "too_many_addresses", "totp_required", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
+            "enum" : [ "account_is_admin", "account_not_found", "address_not_found", "area_covers_nothing", "area_name_taken", "area_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "cash_needs_delivery", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "concurrent_update", "csrf_invalid", "days_do_not_fit", "everywhere_else_stays", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "idempotency_key_reused", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "note_needed", "order_does_not_fit", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "rate_limited", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "stock_too_low", "too_many_addresses", "totp_required", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -3103,15 +3603,88 @@
         "tags" : [ "catalog" ]
       }
     },
-    "/api/v1/admin/inventory/delivery-zones" : {
+    "/api/v1/admin/inventory/delivery-areas" : {
       "get" : {
-        "operationId" : "readDeliveryZones",
+        "operationId" : "readDeliveryAreas",
         "responses" : {
           "200" : {
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/DeliveryZoneOverview"
+                  "$ref" : "#/components/schemas/DeliveryAreaOverview"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "inventory" ]
+      },
+      "post" : {
+        "operationId" : "addDeliveryArea",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeliveryAreaForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryAreaAdded"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "inventory" ]
+      }
+    },
+    "/api/v1/admin/inventory/delivery-areas/check" : {
+      "get" : {
+        "operationId" : "checkDeliveryPincode",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "pincode",
+          "required" : true,
+          "schema" : {
+            "pattern" : "[1-9][0-9]{5}",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryAreaCheck"
                 }
               }
             },
@@ -3131,15 +3704,192 @@
         "tags" : [ "inventory" ]
       }
     },
-    "/api/v1/admin/inventory/delivery-zones/{state}" : {
+    "/api/v1/admin/inventory/delivery-areas/order" : {
       "put" : {
-        "operationId" : "changeDeliveryZone",
+        "operationId" : "reorderDeliveryAreas",
         "parameters" : [ {
-          "in" : "path",
-          "name" : "state",
+          "in" : "query",
+          "name" : "version",
           "required" : true,
           "schema" : {
-            "enum" : [ "JAMMU_AND_KASHMIR", "HIMACHAL_PRADESH", "PUNJAB", "CHANDIGARH", "UTTARAKHAND", "HARYANA", "DELHI", "RAJASTHAN", "UTTAR_PRADESH", "BIHAR", "SIKKIM", "ARUNACHAL_PRADESH", "NAGALAND", "MANIPUR", "MIZORAM", "TRIPURA", "MEGHALAYA", "ASSAM", "WEST_BENGAL", "JHARKHAND", "ODISHA", "CHHATTISGARH", "MADHYA_PRADESH", "GUJARAT", "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU", "MAHARASHTRA", "KARNATAKA", "GOA", "LAKSHADWEEP", "KERALA", "TAMIL_NADU", "PUDUCHERRY", "ANDAMAN_AND_NICOBAR_ISLANDS", "TELANGANA", "ANDHRA_PRADESH", "LADAKH" ],
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeliveryAreaOrder"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "inventory" ]
+      }
+    },
+    "/api/v1/admin/inventory/delivery-areas/places" : {
+      "get" : {
+        "operationId" : "readDeliveryPlaces",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryAreaPlaces"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "inventory" ]
+      }
+    },
+    "/api/v1/admin/inventory/delivery-areas/preview" : {
+      "post" : {
+        "operationId" : "previewNewDeliveryArea",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeliveryAreaForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryAreaPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "inventory" ]
+      }
+    },
+    "/api/v1/admin/inventory/delivery-areas/{id}" : {
+      "delete" : {
+        "operationId" : "removeDeliveryArea",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "inventory" ]
+      },
+      "get" : {
+        "operationId" : "readDeliveryArea",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryAreaDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "inventory" ]
+      },
+      "put" : {
+        "operationId" : "changeDeliveryArea",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
             "type" : "string"
           }
         }, {
@@ -3155,7 +3905,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/DeliveryZoneForm"
+                "$ref" : "#/components/schemas/DeliveryAreaForm"
               }
             }
           },
@@ -3164,6 +3914,61 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "inventory" ]
+      }
+    },
+    "/api/v1/admin/inventory/delivery-areas/{id}/preview" : {
+      "post" : {
+        "operationId" : "previewDeliveryAreaChange",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeliveryAreaChangePreview"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryAreaPreview"
+                }
+              }
+            },
+            "description" : "OK"
           },
           "default" : {
             "content" : {
