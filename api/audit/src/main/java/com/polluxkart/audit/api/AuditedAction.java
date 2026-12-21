@@ -29,6 +29,10 @@ public enum AuditedAction {
   USER_ENABLED,
   /** Their role changed back, and from now on they may not use the admin area. */
   USER_ADMIN_REMOVED,
+  /** The shopper asked for offers and news by email, on their account page. */
+  USER_MARKETING_EMAILS_ALLOWED,
+  /** The shopper stopped offers and news by email. The earlier yes stays recorded with its end. */
+  USER_MARKETING_EMAILS_STOPPED,
   CATEGORY_ADDED,
   CATEGORY_CHANGED,
   /** With all its specifications, which have no entries of their own. */

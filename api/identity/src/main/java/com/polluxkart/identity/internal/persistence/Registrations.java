@@ -13,7 +13,14 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class Registrations {
 
-  public record Registration(UUID id, EmailAddress email, String passwordHash) {}
+  /** With what the form said besides: when it was sent, the version of the texts then, and the box for offers. */
+  public record Registration(
+      UUID id,
+      EmailAddress email,
+      String passwordHash,
+      Instant askedAt,
+      String policyVersion,
+      boolean marketingEmails) {}
 
   private final JdbcClient database;
   private final Clock clock;
@@ -23,18 +30,28 @@ public class Registrations {
     this.clock = clock;
   }
 
-  public UUID add(EmailAddress email, String passwordHash, byte[] tokenHash, Instant expiresAt) {
+  public UUID add(
+      EmailAddress email,
+      String passwordHash,
+      byte[] tokenHash,
+      Instant expiresAt,
+      String policyVersion,
+      boolean marketingEmails) {
     return database
         .sql(
             """
-            INSERT INTO identity.registrations (email, password_hash, token_hash, expires_at)
-            VALUES (:email, :passwordHash, :tokenHash, :expiresAt)
+            INSERT INTO identity.registrations
+                   (email, password_hash, token_hash, expires_at, asked_at, policy_version, marketing_emails)
+            VALUES (:email, :passwordHash, :tokenHash, :expiresAt, :now, :version, :marketing)
             RETURNING id
             """)
         .param("email", email.value())
         .param("passwordHash", passwordHash)
         .param("tokenHash", tokenHash)
         .param("expiresAt", Timestamp.from(expiresAt))
+        .param("now", now())
+        .param("version", policyVersion)
+        .param("marketing", marketingEmails)
         .query(UUID.class)
         .single();
   }
@@ -44,7 +61,8 @@ public class Registrations {
     return database
         .sql(
             """
-            SELECT id, email, password_hash FROM identity.registrations
+            SELECT id, email, password_hash, asked_at, policy_version, marketing_emails
+              FROM identity.registrations
              WHERE token_hash = :tokenHash AND expires_at > :now
             """)
         .param("tokenHash", tokenHash)
@@ -54,7 +72,10 @@ public class Registrations {
                 new Registration(
                     row.getObject("id", UUID.class),
                     new EmailAddress(row.getString("email")),
-                    row.getString("password_hash")))
+                    row.getString("password_hash"),
+                    row.getTimestamp("asked_at").toInstant(),
+                    row.getString("policy_version"),
+                    row.getBoolean("marketing_emails")))
         .optional();
   }
 

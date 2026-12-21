@@ -33,6 +33,8 @@ export const ACTIONS: Record<Action, { text: string; group: Group }> = {
   USER_DISABLED: { text: 'Account disabled', group: 'Accounts' },
   USER_ENABLED: { text: 'Account enabled again', group: 'Accounts' },
   USER_ADMIN_REMOVED: { text: 'No longer an admin', group: 'Accounts' },
+  USER_MARKETING_EMAILS_ALLOWED: { text: 'Asked for offers and news by email', group: 'Accounts' },
+  USER_MARKETING_EMAILS_STOPPED: { text: 'Stopped offers and news by email', group: 'Accounts' },
   CATEGORY_ADDED: { text: 'Category added', group: 'Catalog' },
   CATEGORY_CHANGED: { text: 'Category changed', group: 'Catalog' },
   CATEGORY_DELETED: { text: 'Category deleted', group: 'Catalog' },

@@ -308,7 +308,7 @@
       "AuditAdminEntry" : {
         "properties" : {
           "action" : {
-            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED" ],
+            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "USER_MARKETING_EMAILS_ALLOWED", "USER_MARKETING_EMAILS_STOPPED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED" ],
             "type" : "string"
           },
           "actor" : {
@@ -867,6 +867,57 @@
           }
         },
         "required" : [ "products", "specifications" ],
+        "type" : "object"
+      },
+      "ConsentConsentsView" : {
+        "properties" : {
+          "marketingEmails" : {
+            "$ref" : "#/components/schemas/ConsentMarketingEmailsChoice"
+          },
+          "terms" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ConsentTermsAccepted"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "marketingEmails" ],
+        "type" : "object"
+      },
+      "ConsentMarketingEmailsChoice" : {
+        "properties" : {
+          "given" : {
+            "type" : "boolean"
+          },
+          "since" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "given" ],
+        "type" : "object"
+      },
+      "ConsentMarketingEmailsForm" : {
+        "properties" : {
+          "given" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "given" ],
+        "type" : "object"
+      },
+      "ConsentTermsAccepted" : {
+        "properties" : {
+          "acceptedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "acceptedAt", "version" ],
         "type" : "object"
       },
       "CourierAdminAdded" : {
@@ -2569,11 +2620,17 @@
       },
       "RegistrationNewAccount" : {
         "properties" : {
+          "acceptsTerms" : {
+            "type" : "boolean"
+          },
           "email" : {
             "maxLength" : 254,
             "minLength" : 0,
             "pattern" : "[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9-]{1,63}(\\.[A-Za-z0-9-]{1,63})+",
             "type" : "string"
+          },
+          "marketingEmails" : {
+            "type" : [ "boolean", "null" ]
           },
           "password" : {
             "maxLength" : 128,
@@ -2581,7 +2638,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "email", "password" ],
+        "required" : [ "acceptsTerms", "email", "password" ],
         "type" : "object"
       },
       "SessionCredentials" : {
@@ -2814,7 +2871,7 @@
           "name" : "action",
           "required" : false,
           "schema" : {
-            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED" ],
+            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "USER_MARKETING_EMAILS_ALLOWED", "USER_MARKETING_EMAILS_STOPPED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED" ],
             "type" : [ "string", "null" ]
           }
         }, {
@@ -6369,6 +6426,65 @@
               }
             },
             "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
+      }
+    },
+    "/api/v1/me/consents" : {
+      "get" : {
+        "operationId" : "readConsents",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConsentConsentsView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "identity" ]
+      }
+    },
+    "/api/v1/me/consents/marketing-emails" : {
+      "put" : {
+        "operationId" : "chooseMarketingEmails",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConsentMarketingEmailsForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           },
           "default" : {
             "content" : {

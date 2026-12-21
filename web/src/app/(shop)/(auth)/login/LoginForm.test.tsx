@@ -58,3 +58,14 @@ it('asks for a password before it sends anything', async () => {
   expect(document.activeElement).toBe(screen.getByLabelText('Password'))
   expect(api.calls).toEqual([])
 })
+
+/** The first sign-in with Google makes an account, also from this page. */
+it('says what continuing with Google means, right under its button', () => {
+  render(<LoginForm next={ACCOUNT} />)
+
+  const google = screen.getByRole('link', { name: 'Continue with Google' })
+  expect(google.nextElementSibling?.textContent).toBe(
+    'By continuing with Google, you agree to our Terms and conditions and our Privacy policy.',
+  )
+  expect(screen.queryAllByRole('checkbox')).toEqual([])
+})

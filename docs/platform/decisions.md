@@ -582,6 +582,7 @@ Design: [../design/low-level/issue-101-email-outbox.md](../design/low-level/issu
 - **A password has 8 to 128 characters.** About 38,000 that people use most are refused, and so is the email address itself. There is no rule about capitals or digits, because such rules lead to `Password1!`.
 - **The form asks for the email address and a password only.** The name comes with the first delivery address.
 - **No checkbox for terms.** The form says what we use the address for. Links to the terms and the privacy policy join it when those pages exist (E17).
+  **Revised 2026-12-22:** a sentence with the links stands above the button, and the agreement is recorded. See "Consents and the marketing preference".
 - **Somebody who registers an address that has an account** sees the same page as everybody. Only the email tells its owner, so nobody can find out who shops here.
 - **Limits:** three emails an hour to one address, 20 an hour from one internet connection, and 10 passwords in 15 minutes for one link.
 - **Passwords are stored with Argon2id,** and not with bcrypt. bcrypt ignores everything after 72 bytes, which is only 24 letters in Hindi.
@@ -645,6 +646,7 @@ Design: [../design/low-level/issue-95-password-change.md](../design/low-level/is
 **Status: Delegated choice, 2026-12-20, while building E07-06 (#96).**
 
 - **The first time, they get an account at once,** without a password and without another page. The terms and the privacy notice are linked next to the button once they exist (E17).
+  **Revised 2026-12-22:** the sentence and its links stand under the button, and the first sign-in records the agreement. See "Consents and the marketing preference".
 - **An account that is there already is linked only if Google handles the emails of its address:** at `@gmail.com`, or for an organisation that uses Google's mail. For every other address Google only knows that it belonged to somebody at some time, and says so in its documentation. Then we ask for the password. The plan had been to link always.
 - **A new password by email removes the link to Google.** Whoever reads the emails of the address today owns the account, and nobody else keeps a way in.
 - **No button to disconnect Google at launch.** Too few people would use it, and the link by email does the same.
@@ -1176,6 +1178,29 @@ The first four choices below were named in that comment.
 - **Admins can try a tracking number on a courier's page,** and see the link that a shopper would get before the first parcel. It changes nothing and writes nothing.
 
 Design: [../design/low-level/issue-148-couriers-and-tracking-links.md](../design/low-level/issue-148-couriers-and-tracking-links.md).
+
+## Consents and the marketing preference (2026-12-22)
+
+**Status: Delegated choice, 2026-12-22, while building E16-09 (#168).**
+Whether a sentence above the button is enough to agree to the terms and the privacy policy, or a box must be ticked, is a question of the law and was asked on #168 on 2026-12-22.
+Nobody waits for the answer: the sentence is built until it comes, and the box is a small change (the design says how).
+The other choices below were named in that comment.
+
+- **What is recorded at launch:** the terms and the privacy policy for every new account, and offers and news by email only when the shopper asks for them. Each record keeps the version of the texts, when it began, and when it ended.
+  Also possible: WhatsApp and SMS as well. They come later, with phone numbers to send to.
+- **The form to make an account has an empty box for offers and news,** although the shop sends none at launch. So the shop has honest answers when it begins.
+  Also possible: asking only on the account page, or only when the first offer is planned.
+- **Somebody who signs in with Google reads the same sentence under the button,** on the page to sign in and the page to make an account, and their first sign-in records the agreement. They say yes to offers on their account page.
+- **One press says yes and one press stops,** with two buttons of the same look on `/account` itself, and no box there. A choice that is so already writes nothing.
+- **The version is a constant in the code,** `draft` until the texts exist (#170), then the day they take effect. A change of the texts after the launch asks every shopper to accept the new version at their next sign-in, built with the first such change.
+  Also possible: a setting, which could claim a version that the pages do not show.
+- **Admins do not see a shopper's choices on the page of an account.** "History of changes" shows when a shopper said yes or stopped, as for every other change of an account.
+  Also possible: the current choice on the admin page of the account, for answering a complaint.
+- **The links lead to `/terms` and `/privacy`,** the addresses that [../product/compliance.md](../product/compliance.md) plans. They answer "not found" until #170 builds the pages, before the launch.
+- **At most 20 changes of the choice in an hour for one account,** because each one is kept for years.
+- **The whole API takes only `true` or `false` where it expects one of them,** and refuses `"yes"`, `1` or `""` with 400 `malformed_body`. Before, it also read the text `"true"` and the number `1` as true. A consent must be a clear yes, and one rule for every form is simpler than an exception for one.
+
+Design: [../design/low-level/issue-168-consents-marketing-preferences.md](../design/low-level/issue-168-consents-marketing-preferences.md).
 
 ## When an email bounces or is called spam (2026-12-20)
 

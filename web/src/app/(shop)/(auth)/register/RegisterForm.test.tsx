@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { readFileSync } from 'node:fs'
 import { afterEach, expect, it } from 'vitest'
@@ -10,6 +10,8 @@ afterEach(cleanup)
 
 const REGISTER = '/api/v1/auth/register'
 const PRIYA = { email: 'priya@example.com', password: 'monsoon over Pune' }
+/** What the form sends for Priya, who did not touch the box. */
+const SENT = { ...PRIYA, marketingEmails: false, acceptsTerms: true }
 
 const password = () => screen.getByLabelText<HTMLInputElement>('Password')
 
@@ -34,7 +36,7 @@ it('asks for an account and says where to go on', async () => {
   const title = await screen.findByRole('heading', { name: 'Look into your inbox' })
   expect(document.activeElement).toBe(title)
   expect(screen.getByText(PRIYA.email)).toBeDefined()
-  expect(api.sent).toEqual([PRIYA])
+  expect(api.sent).toEqual([SENT])
 })
 
 it('sends the email again, and says when that was too often', async () => {
@@ -44,7 +46,7 @@ it('sends the email again, and says when that was too often', async () => {
 
   await userEvent.click(await screen.findByRole('button', { name: 'Send it again' }))
   expect(await screen.findByText('We sent it again.')).toBeDefined()
-  expect(api.sent).toEqual([PRIYA, PRIYA])
+  expect(api.sent).toEqual([SENT, SENT])
 
   api.refuses('post', REGISTER, 'rate_limited', 429)
   await userEvent.click(screen.getByRole('button', { name: 'Send it again' }))
@@ -95,4 +97,62 @@ it('asks for a password as long as the API wants it', () => {
 
   expect(password().minLength).toBe(minLength)
   expect(screen.getByText(`At least ${minLength} characters.`)).toBeDefined()
+})
+
+const offers = () =>
+  screen.getByRole<HTMLInputElement>('checkbox', { name: 'Send me offers and news by email' })
+
+it('opens with every box empty', () => {
+  render(<RegisterForm />)
+
+  expect(offers().checked).toBe(false)
+  expect(screen.getAllByRole<HTMLInputElement>('checkbox').filter((box) => box.checked)).toEqual([])
+  expect(offers().getAttribute('aria-describedby')).toBe('offers-hint')
+  expect(document.getElementById('offers-hint')?.textContent).toBe(
+    'You can stop them at any time on your account page.',
+  )
+})
+
+it('asks for offers only when the box was ticked, and again with the same choice', async () => {
+  const api = shop()
+  render(<RegisterForm />)
+
+  await userEvent.click(offers())
+  await fillIn(PRIYA)
+  await userEvent.click(await screen.findByRole('button', { name: 'Send it again' }))
+  await screen.findByText('We sent it again.')
+
+  const ticked = { ...SENT, marketingEmails: true }
+  expect(api.sent).toEqual([ticked, ticked])
+})
+
+it('says above the button what creating an account means, with both texts', () => {
+  render(<RegisterForm />)
+
+  const sentence = screen.getByText(/By creating an account/)
+  expect(sentence.textContent).toBe(
+    'By creating an account, you agree to our Terms and conditions and our Privacy policy.',
+  )
+  expect(
+    within(sentence)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href')),
+  ).toEqual(['/terms', '/privacy'])
+  // Nothing stands between the sentence and the button that it is about.
+  expect(sentence.nextElementSibling).toBe(screen.getByRole('button', { name: 'Create account' }))
+})
+
+it('says what continuing with Google means, right under its button', () => {
+  render(<RegisterForm />)
+
+  const google = screen.getByRole('link', { name: 'Continue with Google' })
+  const sentence = google.nextElementSibling as HTMLElement
+  expect(sentence.textContent).toBe(
+    'By continuing with Google, you agree to our Terms and conditions and our Privacy policy.',
+  )
+  expect(
+    within(sentence)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href')),
+  ).toEqual(['/terms', '/privacy'])
 })

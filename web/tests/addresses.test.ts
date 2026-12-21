@@ -404,6 +404,10 @@ const ANSWERS: Record<string, object> = {
   },
   '/api/v1/me': { email: 'priya@example.com', role: 'ADMIN', hasPassword: true },
   '/api/v1/me/authenticator': { setUp: true },
+  '/api/v1/me/consents': {
+    terms: { version: 'draft', acceptedAt: '2026-12-22T09:35:00Z' },
+    marketingEmails: { given: false, since: null },
+  },
   '/api/v1/me/addresses': {
     items: [
       {
