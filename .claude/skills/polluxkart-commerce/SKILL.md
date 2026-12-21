@@ -71,7 +71,10 @@ Anything marked "CA confirms" is not settled.
 ## 3. The tax engine is one pure function
 
 It takes numbers and returns numbers: no database, no clock, no Spring.
-It lives in the `order` service (planned) and runs when the quote is built.
+**Built (#130, 2026-12-21)** as `TaxEngine` in `order.internal`, with `GstRate`, `Supply`, `PricedLine`, `TaxedLine` and `TaxedOrder`, and it runs when the quote is built.
+Its rules are delegated choices until the owner and the CA answer on #130 (`decisions.md`, "The GST engine").
+`TaxEngineStaysPureTest` fails the build when it uses a clock, a framework, a `double`, a `float` or a `BigDecimal`.
+Design: `docs/design/low-level/issue-130-gst-tax-engine.md`.
 Order lines store its output, and the invoice prints those stored values, so the checkout and the invoice can never disagree.
 
 ```java
@@ -120,7 +123,7 @@ Delivery to Bengaluru, Karnataka (29) is IGST.
 A coupon's discount reduces taxable value, so it is split across the eligible lines first, and each line is then taxed on its net value.
 The invoice shows the discount (CA confirms the presentation).
 
-Allocation uses the largest remainder method:
+Allocation uses the largest remainder method, `TaxEngine.discountShares` (a fee uses `TaxEngine.split`, which does not cap):
 1. Each line's share is `floor(D * v_i / V)`, where `D` is the discount, `v_i` the line value and `V` the eligible total.
 2. The leftover paise, always fewer than the number of lines, go one each to the lines with the largest remainder `D * v_i mod V`, ties to the lowest line number.
 3. The discount is capped at `V`.
