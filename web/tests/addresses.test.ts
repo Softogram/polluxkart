@@ -1134,15 +1134,14 @@ describe('a page that asks the API', () => {
     const html = await (await fetch(`${shop}/account`, { headers: { Cookie: 'a=1' } })).text()
 
     expect(html).toContain('priya@example.com')
-    expect(received.filter(({ call }) => call !== '/api/v1/categories')).toEqual([
-      {
-        call: '/api/v1/me',
-        headers: expect.objectContaining({
-          cookie: 'a=1',
-          'x-request-id': expect.any(String) as string,
-        }) as object,
-      },
-    ])
+    // Both at the same time, so in either order.
+    const asked = received.filter(({ call }) => call !== '/api/v1/categories')
+    expect(asked.map(({ call }) => call).sort()).toEqual(['/api/v1/me', '/api/v1/me/consents'])
+    for (const { headers } of asked) {
+      expect(headers).toEqual(
+        expect.objectContaining({ cookie: 'a=1', 'x-request-id': expect.any(String) as string }),
+      )
+    }
   })
 
   it.each(['/account', '/account/security'])(

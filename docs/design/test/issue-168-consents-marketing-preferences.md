@@ -112,7 +112,7 @@ Component tests with Vitest and the stand-in API.
 | W2.4 | Both buttons | The same kind of button, so neither answer stands out |
 | W2.5 | The API refuses or cannot be reached | The reason in words in an alert, and the choice as it was |
 | W2.6 | The terms on `/account` | The date and both links. Nothing about the terms when `terms` is `null` |
-| W2.7 | The page `/account` in `addresses.test.ts` | Still answers with its title, with the stand-in answering `/api/v1/me/consents` |
+| W2.7 | The page `/account` in `addresses.test.ts` | Still answers with its title, and asks for `/api/v1/me` and `/api/v1/me/consents` with the visitor's cookie |
 | W2.8 | A press that works, then one that the API refuses | "Saved." goes away, and a stop never names a day |
 
 ## In real browsers (`make ci-e2e`)
