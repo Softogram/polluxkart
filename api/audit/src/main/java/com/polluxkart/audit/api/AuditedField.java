@@ -44,10 +44,18 @@ public enum AuditedField {
   STOCK_CAUSE,
   /** A version runs low when this many or fewer can still be sold. */
   LOW_STOCK_LIMIT,
-  /** What shoppers of a zone read, such as IN_DAYS or NOT_DELIVERED. */
+  /** What shoppers of a delivery area read, such as IN_DAYS or NOT_DELIVERED. */
   DELIVERY_RULE,
-  /** The days of a zone, such as "2 to 4". */
+  /** The days of a delivery area, such as "2 to 4". */
   DELIVERY_DAYS,
+  /** "yes" where shoppers may pay the courier in cash, and nothing where they may not. */
+  CASH_ON_DELIVERY,
+  /** The name of a delivery area. */
+  AREA_NAME,
+  /** What a delivery area covers, such as "states GOA; 3 pincodes: 226001, 226002, 226003". */
+  AREA_COVERS,
+  /** The names of the delivery areas in their order, or FIRST or LAST for where a new one went. */
+  AREA_ORDER,
   /** How many pincodes the shop knows. */
   PINCODES,
   /** How many pincodes an import gave another district or state. */

@@ -18,7 +18,8 @@ export const AREAS = [
   {
     href: '/admin/delivery-areas',
     name: 'Delivery areas',
-    about: 'How many days delivery takes in each state, and where the shop does not deliver yet.',
+    about:
+      'Where the shop delivers, in how many days, and where shoppers may pay in cash, area by area.',
   },
 ] as const
 

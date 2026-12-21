@@ -87,7 +87,7 @@ This starts a second shop with a name and ports of its own, uses it in real brow
 | [Caddyfile](Caddyfile) | The door: `/api/` goes to the API, `/pictures/` to the folder with the pictures of products, `/internal` to nobody, and everything else to the website |
 | [google-sign-in.html](google-sign-in.html) | The page that plays Google |
 | [commands.py](commands.py) | What `make up`, `make down`, `make db-reset`, `make admin` and `make pincodes` do |
-| [sample-pincodes.csv](sample-pincodes.csv) | Twelve made-up rows in the layout of the India Post directory, with places that exist nowhere, for the local shop and the browser tests |
+| [sample-pincodes.csv](sample-pincodes.csv) | Twelve made-up rows in the layout of the India Post directory, with places that exist nowhere and made-up points, for the local shop and the browser tests |
 | [test_stack.py](test_stack.py), [test_commands.py](test_commands.py) | The tests |
 | [../../api/Dockerfile](../../api/Dockerfile), [../../web/Dockerfile](../../web/Dockerfile) | How the two images are built. The servers will use the same ones |
 

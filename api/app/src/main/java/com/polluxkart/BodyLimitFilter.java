@@ -19,8 +19,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Refuses a request that is too large before anything else looks at it. Except for a picture, the largest
- * honest request is a long product description.
+ * Refuses a request that is too large before anything else looks at it. Except for a picture and a delivery
+ * area, the largest honest request is a long product description.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 30)
@@ -33,6 +33,14 @@ class BodyLimitFilter extends OncePerRequestFilter {
 
   static final String PICTURES = "/api/v1/admin/media/pictures";
 
+  /**
+   * A delivery area may name 20,000 pincodes, as many as a courier's list of where it delivers, and 1,000
+   * districts: about 350 KB as JSON.
+   */
+  static final int MAX_DELIVERY_AREA_BYTES = 512 * 1024;
+
+  static final String DELIVERY_AREAS = "/api/v1/admin/inventory/delivery-areas";
+
   private final ProblemResponses problems;
 
   BodyLimitFilter(ProblemResponses problems) {
@@ -44,7 +52,7 @@ class BodyLimitFilter extends OncePerRequestFilter {
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
     long announced = request.getContentLengthLong();
-    if (announced > (PICTURES.equals(request.getServletPath()) ? MAX_PICTURE_BYTES : MAX_BYTES)) {
+    if (announced > largestFor(request.getServletPath())) {
       problems.write(request, response, CommonErrorCode.PAYLOAD_TOO_LARGE, null);
     } else if (announced >= 0) {
       // The web server reads no further than what was announced.
@@ -54,9 +62,19 @@ class BodyLimitFilter extends OncePerRequestFilter {
     }
   }
 
+  private static int largestFor(String path) {
+    if (PICTURES.equals(path)) {
+      return MAX_PICTURE_BYTES;
+    }
+    if (DELIVERY_AREAS.equals(path) || path.startsWith(DELIVERY_AREAS + "/")) {
+      return MAX_DELIVERY_AREA_BYTES;
+    }
+    return MAX_BYTES;
+  }
+
   /**
    * A request may leave out how long it is, and then only reading it tells. Nobody knows here yet who
-   * sends it, so even a picture may then be no larger than any other request.
+   * sends it, so even a picture or a delivery area may then be no larger than any other request.
    */
   private void withoutLength(
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)

@@ -49,8 +49,19 @@ public enum AuditedAction {
   STOCK_ADJUSTED,
   /** What "low" means for the whole shop. It has no subject. */
   LOW_STOCK_LIMIT_CHANGED,
-  /** Whether and in how many days the shop delivers to a zone. The subject is the state, such as GOA. */
+  /**
+   * Whether and in how many days the shop delivered to a state. The subject is the state, such as GOA. Only
+   * entries from before #327 have it: delivery areas replaced the zones of the states.
+   */
   DELIVERY_ZONE_CHANGED,
+  /** An admin added a delivery area. The subject is its id. */
+  DELIVERY_AREA_ADDED,
+  /** Its name, what it covers, or what shoppers there read. The subject is its id. */
+  DELIVERY_AREA_CHANGED,
+  /** Its pincodes answer to the next area that covers them. The subject is its id. */
+  DELIVERY_AREA_REMOVED,
+  /** The order of the delivery areas, which decides which one answers for a pincode. It has no subject. */
+  DELIVERY_AREAS_REORDERED,
   /** Somebody imported the India Post directory, and it changed something. It has no subject. */
   PINCODES_IMPORTED
 }

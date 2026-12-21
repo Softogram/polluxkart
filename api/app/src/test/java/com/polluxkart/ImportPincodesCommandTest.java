@@ -52,7 +52,14 @@ class ImportPincodesCommandTest {
         .containsSubsequence(
             "Read 12 rows of 10 pincodes from the file.",
             "Added 10 pincodes, changed 0, and 0 were in the shop already as the file says.",
-            "10 pincodes are in the shop now.");
+            "10 pincodes are in the shop now.",
+            "Of them, 1 pincode has no point, so no circle covers it. Add it to an area by its pincode.");
+    assertThat(
+            database.queryForList(
+                "SELECT pincode || ' ' || coalesce(latitude || ', ' || longitude, 'no point') FROM inventory.pincodes WHERE pincode IN ('999001', '999003', '999042') ORDER BY pincode",
+                String.class))
+        .as("the median of its post offices, without the one that has none")
+        .containsExactly("999001 26.820000, 80.920000", "999003 27.100000, 81.200000", "999042 no point");
     assertThat(database.queryForList("SELECT pincode || ' ' || district || ' ' || state FROM inventory.pincodes ORDER BY pincode", String.class))
         .containsExactly(
             "999001 Sample North UTTAR_PRADESH",
@@ -114,6 +121,7 @@ class ImportPincodesCommandTest {
             0,
             5,
             19_306,
+            0,
             List.of(
                 new Refusal(4_512, Problem.NOT_A_PINCODE, "0123"),
                 new Refusal(8_890, Problem.UNKNOWN_STATE, "XYZ"),
@@ -144,7 +152,7 @@ class ImportPincodesCommandTest {
   void theReportOfOneOfEach() {
     var report =
         new DirectoryImport(
-            null, 1, 1, 0, 0, 1, 1, 2, List.of(new Refusal(2, Problem.NOT_A_PINCODE, "1")), 1);
+            null, 1, 1, 0, 0, 1, 1, 2, 1, List.of(new Refusal(2, Problem.NOT_A_PINCODE, "1")), 1);
 
     assertThat(ImportPincodesCommand.describe(report))
         .isEqualTo(
@@ -154,14 +162,26 @@ class ImportPincodesCommandTest {
             Refused 1 row. They are:
               line 2: "1" is no pincode
             1 pincode of the shop is not in this file, and stays as it is.
-            2 pincodes are in the shop now.""");
+            2 pincodes are in the shop now.
+            Of them, 1 pincode has no point, so no circle covers it. Add it to an area by its pincode.""");
+  }
+
+  @Test
+  void theReportCountsThePincodesWithoutAPoint() {
+    var report = new DirectoryImport(null, 2, 2, 2, 0, 0, 0, 1_20_000, 12_345, List.of(), 0);
+
+    assertThat(ImportPincodesCommand.describe(report))
+        .endsWith(
+            """
+            1,20,000 pincodes are in the shop now.
+            Of them, 12,345 have no point, so no circle covers them. Add them to an area by their pincodes.""");
   }
 
   @Test
   void eachMissingColumnIsNamed() {
-    assertThat(ImportPincodesCommand.describe(DirectoryImport.without(Column.PINCODE, 0)))
+    assertThat(ImportPincodesCommand.describe(DirectoryImport.without(Column.PINCODE, 0, 0)))
         .endsWith("no column for the pincode, named pincode.");
-    assertThat(ImportPincodesCommand.describe(DirectoryImport.without(Column.STATE, 0)))
+    assertThat(ImportPincodesCommand.describe(DirectoryImport.without(Column.STATE, 0, 0)))
         .endsWith("no column for the state, named statename or state.");
   }
 

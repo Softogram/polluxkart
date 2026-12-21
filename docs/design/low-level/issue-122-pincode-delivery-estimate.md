@@ -6,6 +6,8 @@ Parent: [low-level/](README.md) | Index: [docs/](../../README.md)
 Ticket: #122 (E10-04), part of epic #20.
 Test plan: [../test/issue-122-pincode-delivery-estimate.md](../test/issue-122-pincode-delivery-estimate.md)
 
+**Since #327 (2026-12-21), the 36 zones are replaced by the areas that admins add,** with cash on delivery area by area: [issue-327-delivery-areas.md](issue-327-delivery-areas.md). The directory, the import, the estimate and the form on the page of a product stay as this page describes them.
+
 ## Words used below
 
 - **Pincode:** the six-digit postal code of an address in India, such as 226001. The first digit is never 0.

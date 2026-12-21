@@ -260,14 +260,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/inventory/delivery-zones": {
+    "/api/v1/admin/inventory/delivery-areas": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["readDeliveryZones"];
+        get: operations["readDeliveryAreas"];
+        put?: never;
+        post: operations["addDeliveryArea"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/delivery-areas/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["checkDeliveryPincode"];
         put?: never;
         post?: never;
         delete?: never;
@@ -276,7 +292,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/inventory/delivery-zones/{state}": {
+    "/api/v1/admin/inventory/delivery-areas/order": {
         parameters: {
             query?: never;
             header?: never;
@@ -284,8 +300,72 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["changeDeliveryZone"];
+        put: operations["reorderDeliveryAreas"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/delivery-areas/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readDeliveryPlaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/delivery-areas/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previewNewDeliveryArea"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/delivery-areas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readDeliveryArea"];
+        put: operations["changeDeliveryArea"];
+        post?: never;
+        delete: operations["removeDeliveryArea"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/delivery-areas/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previewDeliveryAreaChange"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1130,7 +1210,198 @@ export interface components {
         CsrfView: {
             token: string;
         };
+        DeliveryAreaAdded: {
+            /** Format: uuid */
+            id: string;
+        };
+        DeliveryAreaChangePreview: {
+            form?: components["schemas"]["DeliveryAreaForm"] | null;
+        };
+        DeliveryAreaCheck: {
+            alsoCoveredBy: string[];
+            /** Format: uuid */
+            area?: string | null;
+            areaName?: string | null;
+            /** @enum {string|null} */
+            because?: "PINCODE" | "DISTRICT" | "STATE" | "CIRCLE" | "EVERYWHERE_ELSE" | null;
+            cashOnDelivery: boolean;
+            district?: string | null;
+            /** Format: int32 */
+            fewestDays?: number | null;
+            latitude?: number | null;
+            longitude?: number | null;
+            /** Format: int32 */
+            metres?: number | null;
+            /** Format: int32 */
+            mostDays?: number | null;
+            /** @enum {string} */
+            outcome: "IN_DAYS" | "NOT_DELIVERED" | "NOT_DECIDED" | "UNKNOWN_PINCODE";
+            pincode: string;
+            /** Format: int32 */
+            radiusMetres?: number | null;
+            /** @enum {string|null} */
+            state?: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH" | null;
+        };
+        DeliveryAreaCircleForm: {
+            latitude: number;
+            longitude: number;
+            /** Format: int32 */
+            radiusMetres: number;
+        };
+        DeliveryAreaCircleView: {
+            latitude: number;
+            longitude: number;
+            /** Format: int32 */
+            pincodes: number;
+            /** Format: int32 */
+            radiusMetres: number;
+        };
+        DeliveryAreaCovers: {
+            /** Format: int32 */
+            circles: number;
+            /** Format: int32 */
+            districts: number;
+            /** Format: int32 */
+            pincodes: number;
+            /** Format: int32 */
+            states: number;
+        };
+        DeliveryAreaDetail: {
+            answered: components["schemas"]["DeliveryAreaPincodeView"][];
+            /** Format: int32 */
+            answersFor: number;
+            cashOnDelivery: boolean;
+            everywhereElse: boolean;
+            /** Format: int32 */
+            fewestDays?: number | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            mostDays?: number | null;
+            name: string;
+            parts: components["schemas"]["DeliveryAreaPartsView"];
+            /** @enum {string} */
+            rule: "NOT_DECIDED" | "IN_DAYS" | "NOT_DELIVERED";
+            unknownPincodes: string[];
+            /** Format: int64 */
+            version: number;
+        };
+        DeliveryAreaDistrictForm: {
+            name: string;
+            /** @enum {string} */
+            state: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH";
+        };
+        DeliveryAreaDistrictPlace: {
+            name: string;
+            /** Format: int32 */
+            pincodes: number;
+        };
+        DeliveryAreaDistrictView: {
+            name: string;
+            /** Format: int32 */
+            pincodes: number;
+            /** @enum {string} */
+            state: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH";
+        };
+        DeliveryAreaForm: {
+            cashOnDelivery: boolean;
+            /** Format: int32 */
+            fewestDays?: number | null;
+            /** Format: int32 */
+            mostDays?: number | null;
+            name: string;
+            parts: components["schemas"]["DeliveryAreaPartsForm"];
+            /** @enum {string|null} */
+            place?: "FIRST" | "LAST" | null;
+            /** @enum {string} */
+            rule: "NOT_DECIDED" | "IN_DAYS" | "NOT_DELIVERED";
+        };
+        DeliveryAreaListed: {
+            /** Format: int32 */
+            answersFor: number;
+            cashOnDelivery: boolean;
+            /** Format: int32 */
+            coveredAbove: number;
+            covers: components["schemas"]["DeliveryAreaCovers"];
+            everywhereElse: boolean;
+            /** Format: int32 */
+            fewestDays?: number | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            mostDays?: number | null;
+            name: string;
+            /** @enum {string} */
+            rule: "NOT_DECIDED" | "IN_DAYS" | "NOT_DELIVERED";
+            /** Format: int64 */
+            version: number;
+        };
+        DeliveryAreaMove: {
+            first: string[];
+            from: string;
+            /** Format: int32 */
+            pincodes: number;
+            to: string;
+        };
+        DeliveryAreaOrder: {
+            areas: string[];
+        };
+        DeliveryAreaOverview: {
+            items: components["schemas"]["DeliveryAreaListed"][];
+            /** Format: int32 */
+            pincodes: number;
+            /** Format: int64 */
+            version: number;
+            /** Format: int32 */
+            withoutPoint: number;
+        };
+        DeliveryAreaPartsForm: {
+            circles: components["schemas"]["DeliveryAreaCircleForm"][];
+            districts: components["schemas"]["DeliveryAreaDistrictForm"][];
+            pincodes: string[];
+            states: ("JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH")[];
+        };
+        DeliveryAreaPartsView: {
+            circles: components["schemas"]["DeliveryAreaCircleView"][];
+            districts: components["schemas"]["DeliveryAreaDistrictView"][];
+            pincodes: string[];
+            states: components["schemas"]["DeliveryAreaStateView"][];
+        };
+        DeliveryAreaPincodeView: {
+            district: string;
+            latitude?: number | null;
+            longitude?: number | null;
+            pincode: string;
+            /** @enum {string} */
+            state: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH";
+        };
+        DeliveryAreaPlaces: {
+            items: components["schemas"]["DeliveryAreaStatePlaces"][];
+        };
+        DeliveryAreaPreview: {
+            /** Format: int32 */
+            answersFor: number;
+            moves: components["schemas"]["DeliveryAreaMove"][];
+            unknownPincodes: string[];
+            withoutPoint: components["schemas"]["DeliveryAreaPincodeView"][];
+            /** Format: int32 */
+            withoutPointCount: number;
+        };
+        DeliveryAreaStatePlaces: {
+            districts: components["schemas"]["DeliveryAreaDistrictPlace"][];
+            /** Format: int32 */
+            pincodes: number;
+            /** @enum {string} */
+            state: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH";
+        };
+        DeliveryAreaStateView: {
+            /** Format: int32 */
+            pincodes: number;
+            /** @enum {string} */
+            state: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH";
+        };
         DeliveryEstimateAnswer: {
+            cashOnDelivery: boolean;
             district?: string | null;
             /** Format: int32 */
             fewestDays?: number | null;
@@ -1141,31 +1412,6 @@ export interface components {
             pincode: string;
             /** @enum {string|null} */
             state?: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH" | null;
-        };
-        DeliveryZoneForm: {
-            /** Format: int32 */
-            fewestDays?: number | null;
-            /** Format: int32 */
-            mostDays?: number | null;
-            /** @enum {string} */
-            rule: "NOT_DECIDED" | "IN_DAYS" | "NOT_DELIVERED";
-        };
-        DeliveryZoneOverview: {
-            items: components["schemas"]["DeliveryZoneView"][];
-        };
-        DeliveryZoneView: {
-            /** Format: int32 */
-            fewestDays?: number | null;
-            /** Format: int32 */
-            mostDays?: number | null;
-            /** Format: int32 */
-            pincodes: number;
-            /** @enum {string} */
-            rule: "NOT_DECIDED" | "IN_DAYS" | "NOT_DELIVERED";
-            /** @enum {string} */
-            state: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH";
-            /** Format: int64 */
-            version: number;
         };
         Device: {
             browser?: string | null;
@@ -1218,7 +1464,7 @@ export interface components {
         };
         Problem: {
             /** @enum {string} */
-            code: "address_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "cause_does_not_fit" | "concurrent_update" | "csrf_invalid" | "days_do_not_fit" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "idempotency_key_reused" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "name_without_letters" | "not_acceptable" | "not_found" | "note_needed" | "password_too_common" | "payload_too_large" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "products_not_comparable" | "rate_limited" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "stock_too_low" | "too_many_addresses" | "totp_required" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_code" | "wrong_current_password" | "wrong_password";
+            code: "address_not_found" | "area_covers_nothing" | "area_name_taken" | "area_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "cash_needs_delivery" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "cause_does_not_fit" | "concurrent_update" | "csrf_invalid" | "days_do_not_fit" | "everywhere_else_stays" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "idempotency_key_reused" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "name_without_letters" | "not_acceptable" | "not_found" | "note_needed" | "order_does_not_fit" | "password_too_common" | "payload_too_large" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "products_not_comparable" | "rate_limited" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "stock_too_low" | "too_many_addresses" | "totp_required" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_code" | "wrong_current_password" | "wrong_password";
             errors?: components["schemas"]["ProblemField"][] | null;
             requestId: string;
             /** Format: int32 */
@@ -2444,7 +2690,7 @@ export interface operations {
             };
         };
     };
-    readDeliveryZones: {
+    readDeliveryAreas: {
         parameters: {
             query?: never;
             header?: never;
@@ -2459,7 +2705,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DeliveryZoneOverview"];
+                    "application/json": components["schemas"]["DeliveryAreaOverview"];
                 };
             };
             /** @description Every error */
@@ -2473,20 +2719,82 @@ export interface operations {
             };
         };
     };
-    changeDeliveryZone: {
+    addDeliveryArea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryAreaForm"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryAreaAdded"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    checkDeliveryPincode: {
+        parameters: {
+            query: {
+                pincode: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryAreaCheck"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reorderDeliveryAreas: {
         parameters: {
             query: {
                 version: number;
             };
             header?: never;
-            path: {
-                state: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH";
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DeliveryZoneForm"];
+                "application/json": components["schemas"]["DeliveryAreaOrder"];
             };
         };
         responses: {
@@ -2496,6 +2804,202 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readDeliveryPlaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryAreaPlaces"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    previewNewDeliveryArea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryAreaForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryAreaPreview"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readDeliveryArea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryAreaDetail"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeDeliveryArea: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryAreaForm"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removeDeliveryArea: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    previewDeliveryAreaChange: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryAreaChangePreview"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryAreaPreview"];
+                };
             };
             /** @description Every error */
             default: {
