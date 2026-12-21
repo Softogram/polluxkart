@@ -23,7 +23,9 @@ test.beforeAll(async ({ browser }) => {
 
 const earbuds = () => `/c/earbuds-${own}`
 const products = (page: Page) => page.getByRole('article')
-const count = (page: Page) => page.getByRole('main').getByRole('status')
+// The count of products, not the news of a card's "Add to cart", which is a status too.
+const count = (page: Page) =>
+  page.getByRole('main').getByRole('status').filter({ hasText: 'Prices include all taxes.' })
 const form = (page: Page) => page.getByRole('form', { name: 'Filter and sort' })
 const choice = (page: Page, name: string) => form(page).getByRole('checkbox', { name })
 const folded = (page: Page, name: string) => form(page).getByText(name, { exact: true })

@@ -10,13 +10,16 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Two services that use one name would share one description, and it would be wrong for one of them. */
+/**
+ * Two services that use one name would share one description, and it would be wrong for one of them. The two
+ * made-up services here have names that no real service will take, so that their beans never meet a real one.
+ */
 @IntegrationTest
 @TestPropertySource(properties = "springdoc.api-docs.enabled=true")
 @Import({
   ApiDescription.class,
-  ApiDescriptionClashTest.Orders.CartController.class,
-  ApiDescriptionClashTest.Carts.CartController.class
+  ApiDescriptionClashTest.Kites.SampleController.class,
+  ApiDescriptionClashTest.Boats.SampleController.class
 })
 class ApiDescriptionClashTest {
 
@@ -26,32 +29,32 @@ class ApiDescriptionClashTest {
   void twoTypesOrTwoAddressesMayNotShareAName() {
     assertThatThrownBy(() -> ApiDescription.of(springdoc))
         .hasMessageContaining("GET /api/v1/test/")
-        .hasMessageContaining("are both readCart")
-        .hasMessageContaining("Orders$CartController$View")
-        .hasMessageContaining("are both CartView");
+        .hasMessageContaining("are both readSample")
+        .hasMessageContaining("Kites$SampleController$View")
+        .hasMessageContaining("are both SampleView");
   }
 
-  static class Orders {
-    @RestController("orders")
-    static class CartController {
-      @GetMapping("/api/v1/test/orders")
-      View readCart() {
+  static class Kites {
+    @RestController("kitesOfThisTest")
+    static class SampleController {
+      @GetMapping("/api/v1/test/kites")
+      View readSample() {
         throw new UnsupportedOperationException();
       }
 
-      record View(String order) {}
+      record View(String kite) {}
     }
   }
 
-  static class Carts {
-    @RestController("carts")
-    static class CartController {
-      @GetMapping("/api/v1/test/carts")
-      View readCart() {
+  static class Boats {
+    @RestController("boatsOfThisTest")
+    static class SampleController {
+      @GetMapping("/api/v1/test/boats")
+      View readSample() {
         throw new UnsupportedOperationException();
       }
 
-      record View(String cart) {}
+      record View(String boat) {}
     }
   }
 }
