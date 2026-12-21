@@ -289,6 +289,76 @@
         "required" : [ "items" ],
         "type" : "object"
       },
+      "AuditAdminDifference" : {
+        "properties" : {
+          "after" : {
+            "type" : [ "string", "null" ]
+          },
+          "before" : {
+            "type" : [ "string", "null" ]
+          },
+          "field" : {
+            "enum" : [ "USER_ROLE", "USER_STATUS", "CATEGORY_NAME", "CATEGORY_PARENT", "HSN_CODE", "GST_RATE", "SPEC_LABEL", "SPEC_GROUP", "SPEC_UNIT", "SPEC_CHOICES", "SPEC_FILTERABLE", "SPEC_COMPARABLE", "SPEC_VARIANT", "BRAND_NAME", "PRODUCT_NAME", "PRODUCT_CATEGORY", "PRODUCT_BRAND", "MODEL_NUMBER", "DESCRIPTION", "WARRANTY_MONTHS", "COUNTRY_OF_ORIGIN", "MAKER", "PIECES", "PICTURES", "SPEC_VALUES", "SKU_CODE", "MRP_PAISE", "PRICE_PAISE", "WEIGHT_GRAMS", "SKU_ACTIVE", "SKU_OPTIONS", "STOCK_ON_HAND", "STOCK_CAUSE", "LOW_STOCK_LIMIT", "DELIVERY_RULE", "DELIVERY_DAYS", "PINCODES", "PINCODES_CHANGED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "field" ],
+        "type" : "object"
+      },
+      "AuditAdminEntry" : {
+        "properties" : {
+          "action" : {
+            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "PINCODES_IMPORTED" ],
+            "type" : "string"
+          },
+          "actor" : {
+            "enum" : [ "ADMIN", "CUSTOMER", "STRANGER", "SHOP", "OPERATOR" ],
+            "type" : "string"
+          },
+          "actorId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "changes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AuditAdminDifference"
+            },
+            "type" : "array"
+          },
+          "happenedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : [ "string", "null" ]
+          },
+          "subject" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "action", "actor", "changes", "happenedAt", "id" ],
+        "type" : "object"
+      },
+      "AuditAdminPage" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AuditAdminEntry"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
       "AvailabilityAnswer" : {
         "properties" : {
           "items" : {
@@ -2007,6 +2077,95 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/admin/audit" : {
+      "get" : {
+        "operationId" : "readAuditLog",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "action",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "PINCODES_IMPORTED" ],
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "actor",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "subject",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuditAdminPage"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "audit" ]
+      }
+    },
     "/api/v1/admin/catalog/brands" : {
       "get" : {
         "operationId" : "readBrandsAsAdmin",

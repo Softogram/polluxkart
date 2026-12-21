@@ -65,6 +65,9 @@ it('shows a shopper in plain words, and offers to disable the account', async ()
     'Signs in with': 'A password and Google',
   })
   expect(screen.getByRole('button', { name: 'Disable this account' })).toBeTruthy()
+  expect(
+    screen.getByRole('link', { name: 'Everything done to this account' }).getAttribute('href'),
+  ).toBe('/admin/audit?subject=priya')
   expect(api.calls).toEqual(['GET /api/v1/admin/users/priya'])
 })
 

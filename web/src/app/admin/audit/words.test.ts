@@ -1,0 +1,284 @@
+import { describe, expect, it } from 'vitest'
+import {
+  ACTIONS,
+  FIELDS,
+  GROUPS,
+  actorOf,
+  changeInWords,
+  isAction,
+  isLong,
+  pieceOf,
+  subjectOf,
+  type Action,
+  type Difference,
+  type Entry,
+} from './words'
+
+const change = (
+  field: Difference['field'],
+  before: string | null,
+  after: string | null,
+): Difference => ({ field, before, after })
+
+const entry = (overrides: Partial<Entry>): Entry => ({
+  id: 'entry',
+  happenedAt: '2026-12-21T06:30:00Z',
+  actor: 'ADMIN',
+  actorId: 'asha',
+  action: 'PRODUCT_CHANGED',
+  subject: 'phone',
+  changes: [],
+  requestId: null,
+  ...overrides,
+})
+
+describe('the words of an action', () => {
+  it('are plain words, never the name that the API uses', () => {
+    for (const [action, { text, group }] of Object.entries(ACTIONS)) {
+      expect(text, action).not.toMatch(/_|[A-Z]{2}/)
+      expect(GROUPS).toContain(group)
+    }
+  })
+
+  it('differ from one action to the next, so the list to choose from has no twins', () => {
+    const texts = Object.values(ACTIONS).map(({ text }) => text)
+    expect(new Set(texts).size).toBe(texts.length)
+  })
+
+  it('know which texts are actions', () => {
+    expect(isAction('SKU_CHANGED')).toBe(true)
+    expect(isAction('USER_DELETED')).toBe(false)
+    expect(isAction('toString')).toBe(false)
+  })
+})
+
+describe('the words of a value', () => {
+  it('have a label in plain words for every field', () => {
+    for (const [field, { label }] of Object.entries(FIELDS)) {
+      expect(label, field).not.toMatch(/_|PAISE|BPS/)
+    }
+  })
+
+  it('name pictures by what they show, without the ids of their files', () => {
+    const two =
+      '01a297e4-4b21-7613-b3a5-47cf81e005a2 Ledger from the front; ' +
+      '01a297e4-4b21-7613-b3a5-47cf81e005a3 Ledger from the back (Colour: Blue)'
+    expect(pieceOf('PICTURES', two)).toBe(
+      'Ledger from the front; Ledger from the back (Colour: Blue)',
+    )
+    expect(pieceOf('PICTURES', null)).toBe('none')
+  })
+
+  it('write money in rupees, as people in India write it', () => {
+    expect(changeInWords('SKU_CHANGED', change('PRICE_PAISE', '12999900', '11999950'))).toEqual([
+      'from ',
+      '₹1,29,999',
+      ' to ',
+      '₹1,19,999.50',
+    ])
+    expect(changeInWords('SKU_CHANGED', change('MRP_PAISE', '0', '100'))).toEqual([
+      'from ',
+      '₹0',
+      ' to ',
+      '₹1',
+    ])
+  })
+
+  it('write GST as a percent, from hundredths of one', () => {
+    expect(changeInWords('CATEGORY_CHANGED', change('GST_RATE', '1800', '25'))).toEqual([
+      'from ',
+      '18%',
+      ' to ',
+      '0.25%',
+    ])
+    expect(changeInWords('PRODUCT_CHANGED', change('GST_RATE', null, '1200'))).toEqual([
+      'from ',
+      'that of the category',
+      ' to ',
+      '12%',
+    ])
+  })
+
+  it('write yes and no, units and counts in words', () => {
+    expect(changeInWords('SKU_CHANGED', change('SKU_ACTIVE', 'true', 'false'))).toEqual([
+      'from ',
+      'Yes',
+      ' to ',
+      'No',
+    ])
+    expect(pieceOf('WARRANTY_MONTHS', '1')).toBe('1 month')
+    expect(pieceOf('WARRANTY_MONTHS', '24')).toBe('24 months')
+    expect(pieceOf('WEIGHT_GRAMS', '1250')).toBe('1,250 g')
+    expect(pieceOf('PIECES', '2')).toBe('2')
+    expect(pieceOf('STOCK_ON_HAND', '100000')).toBe('1,00,000')
+    expect(pieceOf('LOW_STOCK_LIMIT', '1')).toBe('1 unit')
+    expect(pieceOf('LOW_STOCK_LIMIT', '3')).toBe('3 units')
+    expect(pieceOf('PINCODES', '19300')).toBe('19,300')
+    expect(pieceOf('DELIVERY_DAYS', '2 to 4')).toBe('2 to 4 days')
+    expect(pieceOf('DELIVERY_DAYS', '1 to 1')).toBe('1 day')
+    expect(pieceOf('DELIVERY_RULE', 'NOT_DELIVERED')).toBe('Not delivered')
+    expect(pieceOf('DELIVERY_RULE', 'IN_DAYS')).toBe('How many days')
+  })
+
+  it('write what the shop calls a role, a state, a cause and a country', () => {
+    expect(changeInWords('USER_MADE_ADMIN', change('USER_ROLE', 'CUSTOMER', 'ADMIN'))).toEqual([
+      'from ',
+      'Shopper',
+      ' to ',
+      'Admin',
+    ])
+    expect(changeInWords('USER_DISABLED', change('USER_STATUS', 'ACTIVE', 'DISABLED'))).toEqual([
+      'from ',
+      'Active',
+      ' to ',
+      'Disabled',
+    ])
+    expect(pieceOf('STOCK_CAUSE', 'COUNT_CORRECTION')).toBe('Counting correction')
+    expect(pieceOf('COUNTRY_OF_ORIGIN', 'IN')).toBe('India')
+  })
+
+  it('write a list as Java wrote it without its brackets', () => {
+    expect(pieceOf('SPEC_CHOICES', '[Black, Blue]')).toBe('Black, Blue')
+    expect(pieceOf('SKU_OPTIONS', '[]')).toBe('none')
+  })
+
+  /** A value that nobody expected is still shown, rather than hidden or turned into a wrong word. */
+  it('show a value without words as it was written', () => {
+    expect(pieceOf('USER_ROLE', 'OWNER')).toBe('OWNER')
+    expect(pieceOf('PRICE_PAISE', 'a lot')).toBe('a lot')
+    expect(pieceOf('DELIVERY_DAYS', '4 to 2')).toBe('4 to 2')
+    expect(pieceOf('SKU_ACTIVE', 'maybe')).toBe('maybe')
+    expect(pieceOf('CATEGORY_NAME', 'Phones')).toBe('Phones')
+  })
+
+  it('say what an empty value means', () => {
+    expect(pieceOf('SPEC_UNIT', null)).toBe('none')
+    expect(pieceOf('CATEGORY_PARENT', null)).toBe('the top of the list')
+    expect(pieceOf('CATEGORY_NAME', null)).toBe('nothing')
+  })
+
+  it('lead to the page of a category or a brand that a value names', () => {
+    expect(
+      changeInWords('PRODUCT_CHANGED', change('PRODUCT_CATEGORY', 'phones', 'tablets')),
+    ).toEqual([
+      'from ',
+      { text: 'the old category', href: '/admin/categories/phones' },
+      ' to ',
+      { text: 'the new category', href: '/admin/categories/tablets' },
+    ])
+    expect(changeInWords('PRODUCT_ADDED', change('PRODUCT_BRAND', null, 'acme'))).toEqual([
+      { text: 'the brand', href: '/admin/brands/acme' },
+    ])
+  })
+
+  it('show what something became when it was added, and what it was when it was deleted', () => {
+    expect(changeInWords('BRAND_ADDED', change('BRAND_NAME', null, 'Acme'))).toEqual(['Acme'])
+    expect(changeInWords('BRAND_DELETED', change('BRAND_NAME', 'Acme', null))).toEqual(['Acme'])
+    expect(changeInWords('PRODUCT_CHANGED', change('MAKER', null, 'Acme'))).toEqual([
+      'from ',
+      'none',
+      ' to ',
+      'Acme',
+    ])
+    expect(changeInWords('PRODUCT_CHANGED', change('MAKER', 'Acme', null))).toEqual([
+      'from ',
+      'Acme',
+      ' to ',
+      'none',
+    ])
+  })
+
+  it('show a value that has no before alone, such as the cause of an adjustment', () => {
+    expect(changeInWords('STOCK_ADJUSTED', change('STOCK_CAUSE', null, 'DAMAGED'))).toEqual([
+      'Damaged',
+    ])
+    expect(changeInWords('PINCODES_IMPORTED', change('PINCODES_CHANGED', null, '12'))).toEqual([
+      '12',
+    ])
+  })
+
+  it('find a value long when it does not fit a line of a phone', () => {
+    expect(isLong(change('DESCRIPTION', 'x'.repeat(80), 'y'))).toBe(false)
+    expect(isLong(change('DESCRIPTION', 'x'.repeat(81), 'y'))).toBe(true)
+    expect(isLong(change('DESCRIPTION', null, 'y'.repeat(81)))).toBe(true)
+  })
+})
+
+describe('who did it', () => {
+  const names = new Map([['asha', 'Asha Mishra']])
+
+  it('names an admin, and says so when their account is gone', () => {
+    expect(actorOf(entry({ actor: 'ADMIN', actorId: 'asha' }), names)).toBe('Asha Mishra')
+    expect(actorOf(entry({ actor: 'ADMIN', actorId: 'gone' }), names)).toBe(
+      'An admin whose account no longer exists',
+    )
+  })
+
+  it('never names a shopper, even one whose name is known', () => {
+    expect(actorOf(entry({ actor: 'CUSTOMER', actorId: 'asha' }), names)).toBe('A shopper')
+  })
+
+  it('says who it was when nobody signed in did it', () => {
+    expect(actorOf(entry({ actor: 'STRANGER', actorId: null }), names)).toBe(
+      'Somebody who was not signed in',
+    )
+    expect(actorOf(entry({ actor: 'SHOP', actorId: null }), names)).toBe('The shop itself')
+    expect(actorOf(entry({ actor: 'OPERATOR', actorId: null }), names)).toBe(
+      "A command on the shop's computer",
+    )
+  })
+})
+
+describe('what it was done to', () => {
+  const about = (action: Action, subject: string | null) => subjectOf(entry({ action, subject }))
+
+  it('leads to the page of an account, a category, a brand, a product or a state', () => {
+    expect(about('USER_DISABLED', 'priya')).toEqual({
+      text: 'The account',
+      href: '/admin/users/priya',
+    })
+    expect(about('CATEGORY_CHANGED', 'phones')).toEqual({
+      text: 'The category',
+      href: '/admin/categories/phones',
+    })
+    expect(about('BRAND_RENAMED', 'acme')).toEqual({
+      text: 'The brand',
+      href: '/admin/brands/acme',
+    })
+    expect(about('PRODUCT_PUBLISHED', 'galaxy')).toEqual({
+      text: 'The product',
+      href: '/admin/products/galaxy',
+    })
+    expect(about('DELIVERY_ZONE_CHANGED', 'UTTAR_PRADESH')).toEqual({
+      text: 'Delivery to Uttar Pradesh',
+      href: '/admin/delivery-areas/uttar-pradesh',
+    })
+  })
+
+  it('leads nowhere for what was deleted, or has no page of its own', () => {
+    expect(about('PRODUCT_DELETED', 'galaxy')).toBeNull()
+    expect(about('CATEGORY_DELETED', 'phones')).toBeNull()
+    expect(about('SKU_CHANGED', 'version')).toBeNull()
+    expect(about('STOCK_RECEIVED', 'version')).toBeNull()
+    expect(about('SPEC_FIELD_CHANGED', 'field')).toBeNull()
+    expect(about('PICTURE_UPLOADED', 'picture')).toBeNull()
+    expect(about('DELIVERY_ZONE_CHANGED', 'ATLANTIS')).toBeNull()
+  })
+
+  it('leads to the page of the low stock limit, which is one for the whole shop', () => {
+    expect(about('LOW_STOCK_LIMIT_CHANGED', null)).toEqual({
+      text: 'Low stock',
+      href: '/admin/low-stock',
+    })
+  })
+
+  it('says when too many wrong passwords were for an address without an account', () => {
+    expect(about('USER_SIGN_IN_BLOCKED', null)).toEqual({
+      text: 'An email address without an account',
+    })
+    expect(about('USER_SIGN_IN_BLOCKED', 'priya')).toEqual({
+      text: 'The account',
+      href: '/admin/users/priya',
+    })
+  })
+})

@@ -99,6 +99,7 @@ No label is needed to build it (owner decision, 2026-12-20).
 - [issue-121-product-availability.md](issue-121-product-availability.md) - E10-03, "In stock" or "Out of stock" for each version on the page of a product, asked anew for every visit (BUILT, 2026-12-21)
 - [issue-122-pincode-delivery-estimate.md](issue-122-pincode-delivery-estimate.md) - E10-04, the India Post pincode directory, the days of each state that admins give, and the delivery estimate on the page of a product (BUILT, 2026-12-21)
 - [issue-164-admin-users-list.md](issue-164-admin-users-list.md) - E16-05, the accounts for admins: find one, see how its owner signs in, disable a shopper's; admins only on the server (BUILT, 2026-12-21)
+- [issue-165-audit-log-viewer.md](issue-165-audit-log-viewer.md) - E16-06, the history of changes for admins: who did what, when, and what it was before, with filters and pages that neither repeat nor skip (BUILT, 2026-12-21)
 - [issue-49-theme-tokens.md](issue-49-theme-tokens.md) - E02-02, the first version's theme, unchanged (BUILT, 2026-12-20)
 - [issue-51-logo.md](issue-51-logo.md) - E02-04, the logo and the icons (BUILT, 2026-12-20)
 - [issue-50-contrast-test.md](issue-50-contrast-test.md) - E02-03, which text is easy to read on which background (BUILT, 2026-12-20)

@@ -1,0 +1,262 @@
+import type { Route } from 'next'
+import { STATES } from '@/lib/address'
+import type { components } from '@/lib/api/schema'
+import { countryName } from '@/lib/country'
+import { daysOf, slugOf, type State } from '@/lib/delivery'
+import { formatPaise } from '@/lib/format'
+import { CAUSES, inUnits, type Cause } from '@/lib/stock'
+import { ROLES, STATUSES, type Account } from '../users/words'
+
+export type Entry = components['schemas']['AuditAdminEntry']
+export type Action = Entry['action']
+export type Difference = components['schemas']['AuditAdminDifference']
+type Field = Difference['field']
+
+/** Where in the shop an action happened, for the groups of the list to choose from. */
+export const GROUPS = ['Accounts', 'Catalog', 'Stock', 'Delivery'] as const
+type Group = (typeof GROUPS)[number]
+
+/**
+ * Every action, in the words of the shop. A new one in the API fails the type check until it has words
+ * here, so no entry ever shows a name such as SKU_CHANGED.
+ */
+export const ACTIONS: Record<Action, { text: string; group: Group }> = {
+  USER_PASSWORD_CHANGED: { text: 'Password changed', group: 'Accounts' },
+  USER_PASSWORD_RESET: { text: 'Password chosen with a link by email', group: 'Accounts' },
+  USER_LINKED_TO_GOOGLE: { text: 'Linked to Google', group: 'Accounts' },
+  USER_DEVICES_SIGNED_OUT: { text: 'Signed out on other devices', group: 'Accounts' },
+  USER_AUTHENTICATOR_SET_UP: { text: 'Authenticator app set up', group: 'Accounts' },
+  USER_AUTHENTICATOR_REMOVED: { text: 'Authenticator app removed', group: 'Accounts' },
+  USER_CODES_BLOCKED: { text: 'Stopped after too many wrong codes', group: 'Accounts' },
+  USER_MADE_ADMIN: { text: 'Made an admin', group: 'Accounts' },
+  USER_SIGN_IN_BLOCKED: { text: 'Stopped after too many wrong passwords', group: 'Accounts' },
+  USER_DISABLED: { text: 'Account disabled', group: 'Accounts' },
+  USER_ENABLED: { text: 'Account enabled again', group: 'Accounts' },
+  USER_ADMIN_REMOVED: { text: 'No longer an admin', group: 'Accounts' },
+  CATEGORY_ADDED: { text: 'Category added', group: 'Catalog' },
+  CATEGORY_CHANGED: { text: 'Category changed', group: 'Catalog' },
+  CATEGORY_DELETED: { text: 'Category deleted', group: 'Catalog' },
+  SPEC_FIELD_ADDED: { text: 'Specification added to a category', group: 'Catalog' },
+  SPEC_FIELD_CHANGED: { text: 'Specification of a category changed', group: 'Catalog' },
+  SPEC_FIELD_DELETED: { text: 'Specification of a category deleted', group: 'Catalog' },
+  BRAND_ADDED: { text: 'Brand added', group: 'Catalog' },
+  BRAND_RENAMED: { text: 'Brand renamed', group: 'Catalog' },
+  BRAND_DELETED: { text: 'Brand deleted', group: 'Catalog' },
+  PICTURE_UPLOADED: { text: 'Picture uploaded', group: 'Catalog' },
+  PRODUCT_ADDED: { text: 'Product added', group: 'Catalog' },
+  PRODUCT_CHANGED: { text: 'Product changed', group: 'Catalog' },
+  PRODUCT_PUBLISHED: { text: 'Product put on sale', group: 'Catalog' },
+  PRODUCT_ARCHIVED: { text: 'Product taken off sale', group: 'Catalog' },
+  PRODUCT_DELETED: { text: 'Product deleted', group: 'Catalog' },
+  SKU_ADDED: { text: 'Version of a product added', group: 'Catalog' },
+  SKU_CHANGED: { text: 'Version of a product changed', group: 'Catalog' },
+  SKU_DELETED: { text: 'Version of a product deleted', group: 'Catalog' },
+  STOCK_RECEIVED: { text: 'Stock received', group: 'Stock' },
+  STOCK_ADJUSTED: { text: 'Stock adjusted', group: 'Stock' },
+  LOW_STOCK_LIMIT_CHANGED: { text: 'Low stock limit changed', group: 'Stock' },
+  DELIVERY_ZONE_CHANGED: { text: 'Delivery to a state changed', group: 'Delivery' },
+  PINCODES_IMPORTED: { text: 'Pincodes imported', group: 'Delivery' },
+}
+
+export const isAction = (text: string): text is Action => Object.hasOwn(ACTIONS, text)
+
+/** A value that is the id of something with a page of its own. */
+interface Link {
+  /** Such as "category", in "the old category". */
+  noun: string
+  page: (id: string) => Route
+}
+
+interface FieldWords {
+  label: string
+  /** The value in words. Without it, the value is shown as it was written. */
+  text?: (value: string) => string
+  link?: Link
+  /** What an empty value means. Without it, "nothing". */
+  none?: string
+  /** A value that has no before, such as the cause of an adjustment: it is shown alone. */
+  alone?: true
+}
+
+const yesOrNo = (value: string): string =>
+  value === 'true' ? 'Yes' : value === 'false' ? 'No' : value
+
+/** Java writes a list as "[Black, 128 GB]". */
+const list = (value: string): string => value.replace(/^\[(.*)\]$/, '$1') || 'none'
+
+/** A whole number in the way people in India write it, or the value as it was written. */
+function counted(value: string, inWords: (count: number) => string): string {
+  return /^-?[0-9]+$/.test(value) ? inWords(Number(value)) : value
+}
+
+const number = (count: number): string => count.toLocaleString('en-IN')
+
+/** The pictures of a product as catalog writes them, each "<id> <description>", without the ids. */
+const PICTURE_ID = /(^|; )[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} /g
+const pictures = (value: string): string => value.replace(PICTURE_ID, '$1')
+
+const CATEGORY: Link = { noun: 'category', page: (id) => `/admin/categories/${id}` as Route }
+const BRAND: Link = { noun: 'brand', page: (id) => `/admin/brands/${id}` as Route }
+
+/**
+ * Every value that an entry can hold, in the words of the shop. A new one in the API fails the type check
+ * until it has words here.
+ */
+export const FIELDS: Record<Field, FieldWords> = {
+  USER_ROLE: { label: 'Kind of account', text: (role) => ROLES[role as Account['role']] ?? role },
+  USER_STATUS: {
+    label: 'State',
+    text: (status) => STATUSES[status as Account['status']] ?? status,
+  },
+  CATEGORY_NAME: { label: 'Name' },
+  CATEGORY_PARENT: { label: 'Stands in', link: CATEGORY, none: 'the top of the list' },
+  HSN_CODE: { label: 'HSN code', none: 'that of the category' },
+  GST_RATE: {
+    label: 'GST rate',
+    text: (bps) => counted(bps, (hundredths) => `${hundredths / 100}%`),
+    none: 'that of the category',
+  },
+  SPEC_LABEL: { label: 'Name' },
+  SPEC_GROUP: { label: 'Heading' },
+  SPEC_UNIT: { label: 'Unit', none: 'none' },
+  SPEC_CHOICES: { label: 'The list', text: list, none: 'none' },
+  SPEC_FILTERABLE: { label: 'Filter products by it', text: yesOrNo },
+  SPEC_COMPARABLE: { label: 'Compare products by it', text: yesOrNo },
+  SPEC_VARIANT: { label: 'Choose a version by it', text: yesOrNo },
+  BRAND_NAME: { label: 'Name' },
+  PRODUCT_NAME: { label: 'Name' },
+  PRODUCT_CATEGORY: { label: 'Category', link: CATEGORY },
+  PRODUCT_BRAND: { label: 'Brand', link: BRAND },
+  MODEL_NUMBER: { label: 'Model number', none: 'none' },
+  DESCRIPTION: { label: 'Description', none: 'none' },
+  WARRANTY_MONTHS: {
+    label: 'Warranty',
+    text: (months) => counted(months, (count) => (count === 1 ? '1 month' : `${count} months`)),
+    none: 'none',
+  },
+  COUNTRY_OF_ORIGIN: { label: 'Country of origin', text: countryName, none: 'none' },
+  MAKER: { label: 'Maker', none: 'none' },
+  PIECES: { label: 'Pieces in the box', text: (pieces) => counted(pieces, number) },
+  PICTURES: { label: 'Pictures', text: pictures, none: 'none' },
+  SPEC_VALUES: { label: 'Specifications', none: 'none' },
+  SKU_CODE: { label: 'Code' },
+  MRP_PAISE: { label: 'MRP', text: (paise) => counted(paise, formatPaise) },
+  PRICE_PAISE: { label: 'Price', text: (paise) => counted(paise, formatPaise) },
+  WEIGHT_GRAMS: {
+    label: 'Weight',
+    text: (grams) => counted(grams, (count) => `${number(count)} g`),
+  },
+  SKU_ACTIVE: { label: 'On sale', text: yesOrNo },
+  SKU_OPTIONS: { label: 'What sets it apart', text: list, none: 'none' },
+  STOCK_ON_HAND: { label: 'Units in the shop', text: (units) => counted(units, number) },
+  STOCK_CAUSE: { label: 'Cause', text: (cause) => CAUSES[cause as Cause] ?? cause, alone: true },
+  LOW_STOCK_LIMIT: {
+    label: 'Runs low at',
+    text: (units) => counted(units, inUnits),
+  },
+  DELIVERY_RULE: {
+    label: 'What shoppers read',
+    text: (rule) =>
+      ({ IN_DAYS: 'How many days', NOT_DELIVERED: 'Not delivered', NOT_DECIDED: 'Not decided' })[
+        rule
+      ] ?? rule,
+  },
+  DELIVERY_DAYS: {
+    label: 'Days',
+    text: (days) => {
+      const [fewest, most] = days.split(' to ').map(Number)
+      return fewest !== undefined && most !== undefined && fewest <= most
+        ? daysOf(fewest, most)
+        : days
+    },
+    none: 'none',
+  },
+  PINCODES: { label: 'Pincodes that the shop knows', text: (count) => counted(count, number) },
+  PINCODES_CHANGED: {
+    label: 'Pincodes that moved to another district or state',
+    text: (count) => counted(count, number),
+    alone: true,
+  },
+}
+
+/** A part of a sentence: text, or a link to the page of what a value names. */
+export type Piece = string | { text: string; href: Route }
+
+/** The label of a value, such as "Price". */
+export const labelOf = (field: Field): string => FIELDS[field].label
+
+/**
+ * What changed, such as "from ₹1,299 to ₹1,199". An entry that adds something shows what it became, and
+ * one that deletes something shows what it was.
+ */
+export function changeInWords(action: Action, { field, before, after }: Difference): Piece[] {
+  const words = FIELDS[field]
+  if (action.endsWith('_DELETED')) return [valueOf(words, before, 'the')]
+  if (before === null && (action.endsWith('_ADDED') || words.alone)) {
+    return [valueOf(words, after, 'the')]
+  }
+  return ['from ', valueOf(words, before, 'the old'), ' to ', valueOf(words, after, 'the new')]
+}
+
+function valueOf(words: FieldWords, value: string | null | undefined, which: string): Piece {
+  if (value === null || value === undefined) return words.none ?? 'nothing'
+  if (words.link) return { text: `${which} ${words.link.noun}`, href: words.link.page(value) }
+  return words.text ? words.text(value) : value
+}
+
+/** One value alone, such as "₹1,199", or "nothing" when there was none. */
+export const pieceOf = (field: Field, value: string | null | undefined): Piece =>
+  valueOf(FIELDS[field], value, 'the')
+
+/** A value is long when it would not fit a line of a phone, such as a description. */
+export const isLong = ({ before, after }: Difference): boolean =>
+  (before?.length ?? 0) > 80 || (after?.length ?? 0) > 80
+
+/**
+ * Who did it. Admins have names, from their accounts. A shopper stays "A shopper": what they did to their
+ * own account is found on the page of that account, and the log shows no more of them than that.
+ */
+export function actorOf({ actor, actorId }: Entry, names: ReadonlyMap<string, string>): string {
+  switch (actor) {
+    case 'ADMIN':
+      return (actorId && names.get(actorId)) ?? 'An admin whose account no longer exists'
+    case 'CUSTOMER':
+      return 'A shopper'
+    case 'STRANGER':
+      return 'Somebody who was not signed in'
+    case 'SHOP':
+      return 'The shop itself'
+    case 'OPERATOR':
+      return "A command on the shop's computer"
+  }
+}
+
+/**
+ * What it was done to, as a link to its page, where there is one that only needs its id. Something that
+ * was deleted has no page any more.
+ */
+export function subjectOf({ action, subject }: Entry): { text: string; href?: Route } | null {
+  if (subject === null || subject === undefined) {
+    if (action === 'LOW_STOCK_LIMIT_CHANGED') return { text: 'Low stock', href: '/admin/low-stock' }
+    return action === 'USER_SIGN_IN_BLOCKED'
+      ? { text: 'An email address without an account' }
+      : null
+  }
+  if (action.endsWith('_DELETED')) return null
+  if (action.startsWith('USER_')) {
+    return { text: 'The account', href: `/admin/users/${subject}` as Route }
+  }
+  if (action.startsWith('CATEGORY_')) return { text: 'The category', href: CATEGORY.page(subject) }
+  if (action.startsWith('BRAND_')) return { text: 'The brand', href: BRAND.page(subject) }
+  if (action.startsWith('PRODUCT_')) {
+    return { text: 'The product', href: `/admin/products/${subject}` as Route }
+  }
+  if (action === 'DELIVERY_ZONE_CHANGED' && Object.hasOwn(STATES, subject)) {
+    const state = subject as State
+    return {
+      text: `Delivery to ${STATES[state]}`,
+      href: `/admin/delivery-areas/${slugOf(state)}` as Route,
+    }
+  }
+  return null
+}

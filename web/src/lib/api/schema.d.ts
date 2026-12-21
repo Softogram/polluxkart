@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/v1/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readAuditLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/catalog/brands": {
         parameters: {
             query?: never;
@@ -1101,6 +1117,32 @@ export interface components {
         AdminPeopleNames: {
             items: components["schemas"]["AdminPeopleName"][];
         };
+        AuditAdminDifference: {
+            after?: string | null;
+            before?: string | null;
+            /** @enum {string} */
+            field: "USER_ROLE" | "USER_STATUS" | "CATEGORY_NAME" | "CATEGORY_PARENT" | "HSN_CODE" | "GST_RATE" | "SPEC_LABEL" | "SPEC_GROUP" | "SPEC_UNIT" | "SPEC_CHOICES" | "SPEC_FILTERABLE" | "SPEC_COMPARABLE" | "SPEC_VARIANT" | "BRAND_NAME" | "PRODUCT_NAME" | "PRODUCT_CATEGORY" | "PRODUCT_BRAND" | "MODEL_NUMBER" | "DESCRIPTION" | "WARRANTY_MONTHS" | "COUNTRY_OF_ORIGIN" | "MAKER" | "PIECES" | "PICTURES" | "SPEC_VALUES" | "SKU_CODE" | "MRP_PAISE" | "PRICE_PAISE" | "WEIGHT_GRAMS" | "SKU_ACTIVE" | "SKU_OPTIONS" | "STOCK_ON_HAND" | "STOCK_CAUSE" | "LOW_STOCK_LIMIT" | "DELIVERY_RULE" | "DELIVERY_DAYS" | "PINCODES" | "PINCODES_CHANGED";
+        };
+        AuditAdminEntry: {
+            /** @enum {string} */
+            action: "USER_PASSWORD_CHANGED" | "USER_PASSWORD_RESET" | "USER_LINKED_TO_GOOGLE" | "USER_DEVICES_SIGNED_OUT" | "USER_AUTHENTICATOR_SET_UP" | "USER_AUTHENTICATOR_REMOVED" | "USER_CODES_BLOCKED" | "USER_MADE_ADMIN" | "USER_SIGN_IN_BLOCKED" | "USER_DISABLED" | "USER_ENABLED" | "USER_ADMIN_REMOVED" | "CATEGORY_ADDED" | "CATEGORY_CHANGED" | "CATEGORY_DELETED" | "SPEC_FIELD_ADDED" | "SPEC_FIELD_CHANGED" | "SPEC_FIELD_DELETED" | "BRAND_ADDED" | "BRAND_RENAMED" | "BRAND_DELETED" | "PICTURE_UPLOADED" | "PRODUCT_ADDED" | "PRODUCT_CHANGED" | "PRODUCT_PUBLISHED" | "PRODUCT_ARCHIVED" | "PRODUCT_DELETED" | "SKU_ADDED" | "SKU_CHANGED" | "SKU_DELETED" | "STOCK_RECEIVED" | "STOCK_ADJUSTED" | "LOW_STOCK_LIMIT_CHANGED" | "DELIVERY_ZONE_CHANGED" | "PINCODES_IMPORTED";
+            /** @enum {string} */
+            actor: "ADMIN" | "CUSTOMER" | "STRANGER" | "SHOP" | "OPERATOR";
+            /** Format: uuid */
+            actorId?: string | null;
+            changes: components["schemas"]["AuditAdminDifference"][];
+            /** Format: date-time */
+            happenedAt: string;
+            /** Format: uuid */
+            id: string;
+            requestId?: string | null;
+            subject?: string | null;
+        };
+        AuditAdminPage: {
+            items: components["schemas"]["AuditAdminEntry"][];
+            /** Format: uuid */
+            nextCursor?: string | null;
+        };
         AvailabilityAnswer: {
             items: components["schemas"]["AvailabilityVersion"][];
         };
@@ -1687,6 +1729,43 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    readAuditLog: {
+        parameters: {
+            query?: {
+                action?: "USER_PASSWORD_CHANGED" | "USER_PASSWORD_RESET" | "USER_LINKED_TO_GOOGLE" | "USER_DEVICES_SIGNED_OUT" | "USER_AUTHENTICATOR_SET_UP" | "USER_AUTHENTICATOR_REMOVED" | "USER_CODES_BLOCKED" | "USER_MADE_ADMIN" | "USER_SIGN_IN_BLOCKED" | "USER_DISABLED" | "USER_ENABLED" | "USER_ADMIN_REMOVED" | "CATEGORY_ADDED" | "CATEGORY_CHANGED" | "CATEGORY_DELETED" | "SPEC_FIELD_ADDED" | "SPEC_FIELD_CHANGED" | "SPEC_FIELD_DELETED" | "BRAND_ADDED" | "BRAND_RENAMED" | "BRAND_DELETED" | "PICTURE_UPLOADED" | "PRODUCT_ADDED" | "PRODUCT_CHANGED" | "PRODUCT_PUBLISHED" | "PRODUCT_ARCHIVED" | "PRODUCT_DELETED" | "SKU_ADDED" | "SKU_CHANGED" | "SKU_DELETED" | "STOCK_RECEIVED" | "STOCK_ADJUSTED" | "LOW_STOCK_LIMIT_CHANGED" | "DELIVERY_ZONE_CHANGED" | "PINCODES_IMPORTED" | null;
+                actor?: string | null;
+                subject?: string | null;
+                from?: string | null;
+                to?: string | null;
+                cursor?: string | null;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditAdminPage"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     readBrandsAsAdmin: {
         parameters: {
             query?: never;
