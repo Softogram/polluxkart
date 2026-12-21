@@ -81,6 +81,7 @@ export async function sell(page: Page, wanted: Wanted) {
   await put(page, await change('pictures'), { items })
   await post(page, await change('publish'))
   return {
+    id,
     /** Of its first version. */
     changePrice: async (pricePaise: number) => {
       const [sku] = (await read()).skus

@@ -29,6 +29,7 @@ Schema: `catalog`.
 ## Endpoints
 
 Built: `GET /api/v1/products` with everything on sale, `/products/{slug}` with all that a shopper may know about one, `/categories`, `/categories/{slug}/products`, `/brands`, `/brands/{slug}`, `/brands/{slug}/products`, `/search` and `/compare?product={slug}&product={slug}` with up to four of one category, and `/product-addresses` with all that search engines may list, for everybody, and all of `/api/v1/admin/catalog/categories/**`, `/brands/**` and `/products/**` for admins.
+Built (#120), for admins: `GET /api/v1/admin/catalog/skus/on-sale` with every version that shoppers can buy, its product and its choices, 100 at a time in the order of the ids, in one query each.
 
 ## Events
 

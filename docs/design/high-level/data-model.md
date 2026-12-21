@@ -59,6 +59,7 @@ GST rates are stored per product rather than as a fixed list of slabs, because t
 | `stock` | **Built (#119).** `sku_id PRIMARY KEY` (id from catalog), `on_hand`, `reserved`, `CHECK (on_hand >= 0 AND reserved >= 0 AND reserved <= on_hand)`, `version`. The running shop may only read it: every change comes from a movement |
 | `stock_reservations` | `order_id`, `sku_id`, `quantity CHECK (quantity > 0)`, `status CHECK IN ('ACTIVE','COMMITTED','RELEASED','CONSUMED')`, `expires_at`, `idempotency_key`, `UNIQUE (order_id, sku_id)` |
 | `stock_movements` | **Built (#119).** Append-only: `sku_id`, `reason CHECK IN ('RECEIPT','ADJUSTMENT','RESERVE','RELEASE','SALE','RETURN','RTO')`, `delta_on_hand`, `delta_reserved`, `on_hand_after`, `reserved_after`, `cause` (adjustments only), `actor_id` (admin changes) or `order_id` (the others), `note` (1 to 500 letters), `idempotency_key UNIQUE`, `created_at`. A check for each reason says what it may change. A trigger applies each new row to `stock` in the same statement |
+| `low_stock_limit` | **Built (#120).** One row: `id boolean PRIMARY KEY CHECK (id)`, `units CHECK (units BETWEEN 0 AND 1000)`, 3 at the start, `version`. The running shop may read and change it, but not add or delete a row |
 | `pincodes` | `pincode PRIMARY KEY`, district, `state_code`, imported from the India Post directory |
 | `shipping_zones` | zone rules: `min_days`, `max_days`, `cod_available`, `serviceable` |
 

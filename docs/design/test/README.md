@@ -93,6 +93,7 @@ For each request flow the feature exposes:
 - [issue-117-catalog-sitemap.md](issue-117-catalog-sitemap.md) - E09-13, the list of all pages for search engines (RUN, 2026-12-21)
 - [issue-118-header-footer.md](issue-118-header-footer.md) - E09-14, the header and the footer (RUN, 2026-12-20)
 - [issue-119-stock-receipts-adjustments.md](issue-119-stock-receipts-adjustments.md) - E10-01, stock that admins change only by receipts and adjustments, with a history nobody can change (RUN, 2026-12-21)
+- [issue-120-low-stock-view.md](issue-120-low-stock-view.md) - E10-02, a page of the versions on sale that run low, one limit for the shop, and `StockLow` once per crossing (RUN, 2026-12-21)
 - [issue-49-theme-tokens.md](issue-49-theme-tokens.md) - E02-02, the first version's theme, unchanged (RUN, 2026-12-20)
 - [issue-51-logo.md](issue-51-logo.md) - E02-04, the logo and the icons (RUN, 2026-12-20)
 - [issue-50-contrast-test.md](issue-50-contrast-test.md) - E02-03, which text is easy to read on which background (RUN, 2026-12-20)

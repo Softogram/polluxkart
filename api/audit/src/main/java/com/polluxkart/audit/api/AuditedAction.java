@@ -46,5 +46,7 @@ public enum AuditedAction {
   /** New units of a version arrived. The subject is the version. */
   STOCK_RECEIVED,
   /** An admin corrected the number of a version, with a cause. */
-  STOCK_ADJUSTED
+  STOCK_ADJUSTED,
+  /** What "low" means for the whole shop. It has no subject. */
+  LOW_STOCK_LIMIT_CHANGED
 }

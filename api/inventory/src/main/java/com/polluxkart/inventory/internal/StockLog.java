@@ -7,6 +7,7 @@ import com.polluxkart.audit.api.AuditedAction;
 import com.polluxkart.shared.UserId;
 import java.time.Clock;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
@@ -22,8 +23,14 @@ class StockLog {
     this.clock = clock;
   }
 
-  void write(UserId admin, AuditedAction action, UUID subject, Change... changes) {
+  /** @param subject the version, or null for what belongs to the whole shop, such as the limit */
+  void write(UserId admin, AuditedAction action, @Nullable UUID subject, Change... changes) {
     events.publishEvent(
-        AuditEntry.now(clock, Actor.admin(admin), action, subject.toString(), changes));
+        AuditEntry.now(
+            clock,
+            Actor.admin(admin),
+            action,
+            subject == null ? null : subject.toString(),
+            changes));
   }
 }

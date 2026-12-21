@@ -244,6 +244,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/catalog/skus/on-sale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSkusOnSale"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/low-stock-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readLowStockLimit"];
+        put: operations["changeLowStockLimit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory/stock": {
         parameters: {
             query?: never;
@@ -1042,6 +1074,16 @@ export interface components {
         HealthAnswer: {
             status: string;
         };
+        LowStockLimitForm: {
+            /** Format: int32 */
+            units: number;
+        };
+        LowStockLimitView: {
+            /** Format: int32 */
+            units: number;
+            /** Format: int64 */
+            version: number;
+        };
         PasswordChange: {
             currentPassword: string;
             password: string;
@@ -1364,6 +1406,20 @@ export interface components {
         SessionView: {
             name?: string | null;
             signedIn: boolean;
+        };
+        SkuAdminOnSale: {
+            choices: string;
+            code: string;
+            /** Format: uuid */
+            product: string;
+            productName: string;
+            /** Format: uuid */
+            sku: string;
+        };
+        SkuAdminOnSalePage: {
+            items: components["schemas"]["SkuAdminOnSale"][];
+            /** Format: uuid */
+            nextCursor?: string | null;
         };
         StockAdminAdjustment: {
             /** @enum {string} */
@@ -2224,6 +2280,100 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ProductAdminSpecForm"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listSkusOnSale: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                size?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkuAdminOnSalePage"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readLowStockLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LowStockLimitView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeLowStockLimit: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LowStockLimitForm"];
             };
         };
         responses: {

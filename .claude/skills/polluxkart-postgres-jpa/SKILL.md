@@ -297,6 +297,7 @@ The read-modify-write version (load the row, check `onHand - reserved` in Java, 
 Code never updates `inventory.stock`; `pk_app` has no right to.
 It adds a row to `inventory.stock_movements`, and the trigger `stock_movements_apply` adds the change to the stock row in the same statement, with the same lock and the same checks as the conditional `UPDATE` above.
 A refusal comes back as the name of a check of `inventory.stock`, which `StockBook.write` turns into an empty answer.
+Write every movement through `StockMovements.write` (#120), which calls `StockBook.write` and then looks for a crossing of the low-stock limit; a test of the architecture refuses any other caller.
 The example above shows the pattern for other counters, and the reservations of #123 use a `RESERVE` movement instead.
 Never add a movement with `ON CONFLICT DO NOTHING`: the trigger runs before the conflict is found, so the counter would change for a movement that is not saved.
 

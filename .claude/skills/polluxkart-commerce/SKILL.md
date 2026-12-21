@@ -171,6 +171,10 @@ Available to sell is `on_hand - reserved`.
   The trigger `stock_movements_apply` applies each new movement to its `inventory.stock` row in the same statement, and `pk_app` has no right to change `inventory.stock` at all.
   So a counter always equals the sum of its movements.
   Design: `docs/design/low-level/issue-119-stock-receipts-adjustments.md`.
+- **Built (#120): every movement goes through `StockMovements.write`,** which publishes `StockLow` once each time a version falls from above the shop's limit to the limit or below.
+  `OneWayToChangeStockTest` fails when any other class calls `StockBook.write`, because that movement would never be checked for low stock.
+  Low is measured on available (`on_hand - reserved`), and a version without a stock row has 0.
+  Design: `docs/design/low-level/issue-120-low-stock-view.md`.
 
 **Reserve with one new movement, never read-then-write:**
 
@@ -180,7 +184,7 @@ VALUES (:skuId, 'RESERVE', 0, :qty, :orderId);
 ```
 
 The trigger adds `:qty` to `reserved`, which takes the lock of the row, and the check `stock_reserved_within_on_hand` refuses when too few are free.
-`StockBook.write` already turns that refusal into "too few", and the whole reservation rolls back.
+`StockMovements.write` (through `StockBook.write`) already turns that refusal into "too few", and the whole reservation rolls back.
 Never add a movement with `ON CONFLICT DO NOTHING`: PostgreSQL runs the trigger before it looks for the conflict, so the counter would change for a movement that is not saved.
 Lock SKUs in sorted id order, so two orders never wait on each other in opposite order (a deadlock).
 Sort in SQL or with the shared-kernel lock-order helper, not Java's `UUID.compareTo`, which can disagree with PostgreSQL's order.

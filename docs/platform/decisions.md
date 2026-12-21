@@ -929,6 +929,20 @@ Design: [../design/low-level/issue-115-compare-products.md](../design/low-level/
 
 Design: [../design/low-level/issue-117-catalog-sitemap.md](../design/low-level/issue-117-catalog-sitemap.md).
 
+## Low stock (2026-12-21)
+
+**Status: Delegated choice, 2026-12-21, while building E10-02 (#120).**
+
+- **One limit for the whole shop, 3 at the start,** which an admin changes on the page, with an entry in the audit log. Also possible: a limit for each version or each category, which can come later beside it.
+- **Low is measured on what can still be sold,** the units in the shop without those held for orders, because held units are already promised. A version at the limit is low, one unit above it is not.
+- **What is out of stock stands in the same list, first,** with the word "Out of stock". A version that was never received is out of stock.
+- **Nobody is told at launch.** The page is enough. `StockLow` is published once per crossing and a line goes into the log, so an email or the dashboard can listen later.
+- **Only versions on sale are listed.** Drafts, products not sold any more and versions that are switched off are left out, because nobody can buy them.
+- **A change of the limit publishes no event.** The list changes at once, but no movement made a version run low.
+- **The website's server joins catalog and inventory, and looks at no more than 5,000 versions.** Neither service may ask the other (Rule 7), so the page asks catalog for the versions on sale and inventory for their numbers, 100 at a time, and says so when it stopped. This breaks the rule that a page's number of calls does not grow with the catalog, as the sitemap does. Also possible: inventory keeps a copy of which versions are on sale, from events of catalog, which needs the owner to change Rule 7.
+
+Design: [../design/low-level/issue-120-low-stock-view.md](../design/low-level/issue-120-low-stock-view.md).
+
 ## Stock (2026-12-21)
 
 **Status: Delegated choice, 2026-12-21, while building E10-01 (#119).**
