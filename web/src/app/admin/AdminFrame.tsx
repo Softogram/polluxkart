@@ -15,6 +15,11 @@ export const AREAS = [
     name: 'Low stock',
     about: 'Versions that run out soon, so that you can order more in time.',
   },
+  {
+    href: '/admin/users',
+    name: 'Accounts',
+    about: 'Find the account of a shopper who needs help, and close one that is misused.',
+  },
 ] as const
 
 /**

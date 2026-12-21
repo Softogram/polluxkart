@@ -15,3 +15,15 @@ const MOMENT = new Intl.DateTimeFormat('en-IN', {
 export function readableMoment(moment: string): string {
   return MOMENT.format(new Date(moment))
 }
+
+const DAY = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+})
+
+/** The day in India, such as "20 December 2026". Only for the server, as {@link readableMoment}. */
+export function readableDay(moment: string): string {
+  return DAY.format(new Date(moment))
+}

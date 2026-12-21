@@ -36,6 +36,10 @@ class AuditTrail {
     write(Actor.stranger(), action, to);
   }
 
+  void adminDid(UserId admin, AuditedAction action, UserId to, Change... changes) {
+    write(Actor.admin(admin), action, to, changes);
+  }
+
   void operatorDid(AuditedAction action, UserId to, Change... changes) {
     write(Actor.operator(), action, to, changes);
   }

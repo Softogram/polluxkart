@@ -110,5 +110,5 @@ Delegated choices (2026-12-20), in [decisions.md](../../platform/decisions.md), 
 
 - **#100 (sweep):** every real address for admins, with each kind of visitor.
 - **E16-01 (admin pages):** a frame around them. Each page calls the API and uses `PageFailed`.
-- **E16-05 (users):** an admin can remove the app of another one, through `Admins`.
+- **E16-05 (users):** an admin can remove the app of another one, through `Admins`. **Revised 2026-12-21:** not on a page; the command stays the only way (#164).
 - **E06-05 (#87):** the new setting on the servers.

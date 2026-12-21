@@ -8,6 +8,9 @@ const NOT_AVAILABLE = 'PolluxKart is not available for a moment. Please try agai
  * The general one is for mistakes in our own code, which a shopper can do nothing about.
  */
 const SENTENCES: Record<ErrorCode, string> = {
+  account_is_admin:
+    "An admin's account cannot be changed here. Admins are added and removed with a command on the shop's computer.",
+  account_not_found: 'This account does not exist any more.',
   address_not_found: 'This address does not exist any more.',
   authenticator_exists: 'You have set up an app already. Please load this page again.',
   brand_exists:

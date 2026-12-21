@@ -47,7 +47,8 @@ public class PolluxKartApplication {
       throw new IllegalArgumentException(
           "unknown command "
               + command.getFirst()
-              + ". There are migrate, and make-admin and forget-authenticator with one email address");
+              + ". There are migrate, and make-admin, remove-admin, forget-authenticator and allow-email"
+              + " with one email address");
     }
   }
 }

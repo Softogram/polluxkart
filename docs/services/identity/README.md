@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: registration (#91) and signing in and out (#92), the list of devices (#93), password reset (#94), changing the password (#95), signing in with Google (#96), the first admin (#98), the codes of the admins (#97), and the name and addresses of a shopper (#99) are BUILT (2026-12-20), and so are the names of accounts for the history of stock (#119, 2026-12-21). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
+**Status: registration (#91) and signing in and out (#92), the list of devices (#93), password reset (#94), changing the password (#95), signing in with Google (#96), the first admin (#98), the codes of the admins (#97), and the name and addresses of a shopper (#99) are BUILT (2026-12-20), and so are the names of accounts for the history of stock (#119, 2026-12-21) and the accounts for admins (#164, 2026-12-21). Everything else is PROPOSED (2026-09-13), and confirmed ticket by ticket.**
 
 ## Owns
 
@@ -24,7 +24,8 @@ Schema: `identity`.
 - An account that exists is linked to Google only if Google handles the emails of its address. Otherwise its password is asked. Why: [the design of #96](../../design/low-level/issue-96-google-sign-in.md).
 - When Google cannot be reached, only this way is closed. Email and password work.
 - Every admin enters a code from an authenticator app each time they sign in. Until then they can do nothing else. Why: [the design of #97](../../design/low-level/issue-97-admin-codes.md).
-- Somebody with an account becomes an admin only by a command on the server, recorded in audit. Later also by another admin (E16-05).
+- Somebody with an account becomes an admin only by a command on the server, and stops being one only by another command there, both recorded in audit. No page changes an admin's account. Why: [the design of #164](../../design/low-level/issue-164-admin-users-list.md).
+- An admin can disable a shopper's account, which signs them out everywhere at once, and enable it again. Each change is recorded in audit.
 - A shopper keeps up to 20 addresses, and always exactly one is the default, as soon as there is any. Nobody reaches the address of somebody else. Why there are never two: [the design of #99](../../design/low-level/issue-99-address-book.md).
 - Phone sign-in is reserved in the data model for after DLT registration.
 
@@ -32,7 +33,7 @@ Schema: `identity`.
 
 `IdentityApi.whoIs(session)`: the user and role behind a session, or nobody.
 
-`AdminsApi`: makes an admin, and removes the app of one who lost their phone. Only for the commands on the server.
+`AdminsApi`: makes an admin, removes one, and removes the app of one who lost their phone. Only for the commands on the server.
 
 `ShoppersApi`: a shopper's email address and name, and one of their own addresses. Both are copies, so an order keeps what was true when it was placed.
 
@@ -40,17 +41,17 @@ Planned: record consent.
 
 ## Endpoints
 
-Built: `POST /api/v1/auth/register`, `/verify-email`, `/login`, `/password-reset/request`, `/password-reset/confirm` and `/logout`, `GET /api/v1/auth/google/start` and `/google/callback`, and `GET /api/v1/auth/session`, which says whether somebody is signed in, open to everybody. All but `/logout` and `/session` have their own limits. For whoever is signed in: `GET /api/v1/me`, `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{id}`, `POST /api/v1/auth/logout-others` `POST /api/v1/me/password`, `PUT /api/v1/me/name`, and `/api/v1/me/addresses` to read, add, change, delete and choose one. For admins only: `GET` and `POST /api/v1/me/authenticator`, `POST /api/v1/auth/code`, and `GET /api/v1/admin/users/names?id=` with the name, or else the email address, of up to 100 accounts at once, also of somebody who is no longer an admin, so that a history can say who did what.
+Built: `POST /api/v1/auth/register`, `/verify-email`, `/login`, `/password-reset/request`, `/password-reset/confirm` and `/logout`, `GET /api/v1/auth/google/start` and `/google/callback`, and `GET /api/v1/auth/session`, which says whether somebody is signed in, open to everybody. All but `/logout` and `/session` have their own limits. For whoever is signed in: `GET /api/v1/me`, `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{id}`, `POST /api/v1/auth/logout-others` `POST /api/v1/me/password`, `PUT /api/v1/me/name`, and `/api/v1/me/addresses` to read, add, change, delete and choose one. For admins only: `GET` and `POST /api/v1/me/authenticator`, `POST /api/v1/auth/code`, and `GET /api/v1/admin/users/names?id=` with the name, or else the email address, of up to 100 accounts at once, also of somebody who is no longer an admin, so that a history can say who did what. `GET /api/v1/admin/users` finds accounts by a part of the address or name, with filters, 50 a page; `GET /api/v1/admin/users/{id}` shows one, and how its owner signs in; `PUT /api/v1/admin/users/{id}/status` disables or enables a shopper's account.
 
-Planned: `/api/v1/me/data-export`, `/api/v1/me/delete`; admin users list under `/api/v1/admin/users`.
+Planned: `/api/v1/me/data-export`, `/api/v1/me/delete`.
 
 ## Events
 
-Publishes `UserRegistered` when an account begins, with a confirmed address, `PasswordChanged`, and `AuthenticatorSetUp`. `PasswordResetAsked` is for identity itself, so that the email is written after the answer. Planned: `UserDisabled`, `AccountDeleted`.
+Publishes `UserRegistered` when an account begins, with a confirmed address, `PasswordChanged`, and `AuthenticatorSetUp`. `PasswordResetAsked` is for identity itself, so that the email is written after the answer. Planned: `AccountDeleted`. Nothing listens for a disabled account yet, so no event says so.
 
 ## Audit log
 
-A changed or reset password, an account linked to Google, devices signed out, a new admin, an app for codes that was set up or removed, and a sign-in or codes that were blocked because of too many tries.
+A changed or reset password, an account linked to Google, devices signed out, a new admin and one who is no longer an admin, a shopper's account disabled or enabled, an app for codes that was set up or removed, and a sign-in or codes that were blocked because of too many tries.
 
 ## Refuses
 
@@ -60,6 +61,7 @@ A changed or reset password, an account linked to Google, devices signed out, a 
 - A password reset without a valid, unexpired, unused token.
 - More sign-in or reset attempts than the rate limits allow.
 - Any admin request without a completed two-step sign-in.
+- Any change of an admin's account from a page, also of the admin's own.
 - Returning a password hash or TOTP secret in any response.
 
 ## See also (do not follow recursively)
