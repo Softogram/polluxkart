@@ -26,4 +26,21 @@ class JsonConfiguration {
                     .setCoercion(CoercionInputShape.Float, CoercionAction.Fail)
                     .setCoercion(CoercionInputShape.String, CoercionAction.Fail));
   }
+
+  /**
+   * A yes or no is refused when it comes as "true", as 1 or as "". Jackson would read each as an answer, and a
+   * yes to offers must be a clear act of the shopper, never a guess from a page that sent something else (#168).
+   */
+  @Bean
+  JsonMapperBuilderCustomizer onlyTrueOrFalse() {
+    return builder ->
+        builder.withCoercionConfig(
+            LogicalType.Boolean,
+            yesOrNo ->
+                yesOrNo
+                    .setCoercion(CoercionInputShape.Integer, CoercionAction.Fail)
+                    .setCoercion(CoercionInputShape.Float, CoercionAction.Fail)
+                    .setCoercion(CoercionInputShape.String, CoercionAction.Fail)
+                    .setCoercion(CoercionInputShape.EmptyString, CoercionAction.Fail));
+  }
 }

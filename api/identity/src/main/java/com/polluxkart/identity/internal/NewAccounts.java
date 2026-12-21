@@ -56,6 +56,7 @@ public class NewAccounts {
 
   private final Users users;
   private final Registrations registrations;
+  private final ConsentBook consents;
   private final Passwords passwords;
   private final NotificationApi notification;
   private final RateLimiter limiter;
@@ -66,6 +67,7 @@ public class NewAccounts {
   NewAccounts(
       Users users,
       Registrations registrations,
+      ConsentBook consents,
       Passwords passwords,
       NotificationApi notification,
       RateLimiter limiter,
@@ -74,6 +76,7 @@ public class NewAccounts {
       Clock clock) {
     this.users = users;
     this.registrations = registrations;
+    this.consents = consents;
     this.passwords = passwords;
     this.notification = notification;
     this.limiter = limiter;
@@ -86,8 +89,14 @@ public class NewAccounts {
    * Sends an email in any case: with a link, or with the news that there is an account already. The caller
    * learns nothing about which of the two it was, not even from the time it took, because the slow part
    * comes before the question.
+   *
+   * <p>Whoever sends the form agrees to the terms and the privacy policy that stand now. Their choices wait
+   * with the link and count only for the account that the link makes. An account that exists keeps its own,
+   * because anybody can type somebody else's address.
+   *
+   * @param marketingEmails true only when they ticked the box for offers and news
    */
-  public void ask(EmailAddress email, Secret password) {
+  public void ask(EmailAddress email, Secret password, boolean marketingEmails) {
     passwords.refuseIfEasyToGuess(password, email);
     limiter.countConnection(ASKED_PER_CONNECTION);
     limiter.count(ASKED_PER_EMAIL, email.value().toLowerCase(Locale.ROOT));
@@ -105,7 +114,9 @@ public class NewAccounts {
     }
     Token token = Token.create();
     Instant validUntil = clock.instant().plus(LINK_WORKS);
-    UUID id = registrations.add(email, passwordHash, token.hash(), validUntil);
+    UUID id =
+        registrations.add(
+            email, passwordHash, token.hash(), validUntil, TermsAndPrivacy.VERSION, marketingEmails);
     notification.send(
         "identity.confirm_address/" + id,
         email,
@@ -135,6 +146,11 @@ public class NewAccounts {
                   users
                       .add(registration.email(), registration.passwordHash())
                       .orElseThrow(() -> linkIsOver("the address got an account in the meantime"));
+              consents.recordNewAccount(
+                  added,
+                  registration.policyVersion(),
+                  registration.askedAt(),
+                  registration.marketingEmails());
               registrations.deleteAllOf(registration.email());
               events.publishEvent(new UserRegistered(added));
               return added;

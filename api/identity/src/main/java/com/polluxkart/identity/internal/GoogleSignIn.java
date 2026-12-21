@@ -12,6 +12,7 @@ import com.polluxkart.shared.Limit;
 import com.polluxkart.shared.RateLimiter;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -37,23 +38,29 @@ public class GoogleSignIn {
   private final Google google;
   private final Users users;
   private final Registrations registrations;
+  private final ConsentBook consents;
   private final RateLimiter limiter;
   private final AuditTrail audit;
   private final ApplicationEventPublisher events;
   private final TransactionTemplate transaction;
+  private final Clock clock;
 
   GoogleSignIn(
       Google google,
       Users users,
       Registrations registrations,
+      ConsentBook consents,
       RateLimiter limiter,
       AuditTrail audit,
       ApplicationEventPublisher events,
-      PlatformTransactionManager transactions) {
+      PlatformTransactionManager transactions,
+      Clock clock) {
     this.google = google;
     this.users = users;
     this.registrations = registrations;
+    this.consents = consents;
     this.limiter = limiter;
+    this.clock = clock;
     this.audit = audit;
     this.events = events;
     this.transaction = new TransactionTemplate(transactions);
@@ -69,6 +76,8 @@ public class GoogleSignIn {
     // First of all, because a second sign-in at the same moment waits here for the first one.
     Optional<UserId> added = users.addFromGoogle(profile.email(), profile.subject());
     if (added.isPresent()) {
+      // They read next to the button that continuing means agreeing. There is no box for offers on this way.
+      consents.recordNewAccount(added.get(), TermsAndPrivacy.VERSION, clock.instant(), false);
       registrations.deleteAllOf(profile.email());
       events.publishEvent(new UserRegistered(added.get()));
       LOG.atInfo()

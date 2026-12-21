@@ -23,12 +23,12 @@ Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 | Table | Key columns and constraints |
 |---|---|
 | `users` | **Built (#91, #92):** `email citext UNIQUE NOT NULL`, always a confirmed address, `password_hash` (empty for who only uses Google), `google_subject UNIQUE` (#96, Google's number for the person), `role CHECK IN ('CUSTOMER','ADMIN')`, `status CHECK IN ('ACTIVE','DISABLED')`, `created_at`. `name` (#99, optional). Planned: `phone`, `phone_verified_at` (for phone OTP later), the status `DELETED`, `version` |
-| `registrations` | **Built (#91).** Who filled in the form and has not used the link yet: `email citext`, `password_hash`, `token_hash UNIQUE`, `expires_at`. Deleted once used or over |
+| `registrations` | **Built (#91).** Who filled in the form and has not used the link yet: `email citext`, `password_hash`, `token_hash UNIQUE`, `expires_at`, and since #168 `asked_at`, `policy_version` and `marketing_emails`, the choices of the form until the account begins. Deleted once used or over |
 | `password_resets` | **Built (#94).** Links to a new password: `user_id`, `token_hash UNIQUE`, `expires_at`. Deleted once one is used, or over |
 | `user_sessions` | **Built (#92, #93).** Who is signed in, once for each browser: `user_id`, `token_hash UNIQUE`, `browser` (a name such as "Chrome on Android"), `created_at`, `last_used_at`, `code_entered` (#97, for admins). Both limits are computed from the two moments. Deleted at sign-out or once over |
 | `authenticators` | **Built (#97).** The app on an admin's phone: `user_id` (primary key), `app_key` (encrypted), `last_step` (the last code that was used, empty until the first one), `created_at` |
 | `addresses` | **Built (#99).** `user_id`, `name`, `phone`, `line1`, `line2`, `landmark`, `city`, `state` (an `IndianState` in the code, which knows the GST number), `pincode CHECK (pincode ~ '^[1-9][0-9]{5}$')`, `created_at`, `chosen_at` (the last choice is the default) |
-| `consents` | `user_id`, `purpose`, `policy_version`, `granted_at`, `withdrawn_at` |
+| `consents` | **Built (#168).** `user_id`, `purpose CHECK IN ('TERMS_AND_PRIVACY','MARKETING_EMAILS')`, `policy_version`, `granted_at`, `withdrawn_at` (only this may change, and only once), at most one without an end for each shopper and purpose |
 | `data_requests` | `user_id`, `kind CHECK IN ('EXPORT','DELETE','CORRECT')`, `status`, timestamps |
 
 ## catalog

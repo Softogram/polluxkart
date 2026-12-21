@@ -42,7 +42,7 @@ async function send(
  */
 export async function becomeShopper(page: Page): Promise<string> {
   const email = newAddress()
-  await post(page, '/api/v1/auth/register', { email, password: PASSWORD })
+  await post(page, '/api/v1/auth/register', { email, password: PASSWORD, acceptsTerms: true })
   const [message] = await emailsTo(email)
   const secret = pageIn(message!).split('#')[1]
   await post(page, '/api/v1/auth/verify-email', { token: secret, password: PASSWORD })

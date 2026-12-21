@@ -68,8 +68,8 @@ class SignInMergesTheCartTest extends IdentityIntegrationTest {
 
   @Test
   void withANewAccountInTheSameBrowser() {
-    assertThat(browser.post("/api/v1/auth/register", Map.of("email", PRIYA, "password", PASSWORD)).status())
-        .isEqualTo(204);
+    Map<String, ?> form = Map.of("email", PRIYA, "password", PASSWORD, "acceptsTerms", true);
+    assertThat(browser.post("/api/v1/auth/register", form).status()).isEqualTo(204);
     awaitListeners();
     String secret = INBOX.getFirst().secret();
 
