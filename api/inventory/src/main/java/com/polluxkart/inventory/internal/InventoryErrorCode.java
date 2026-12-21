@@ -4,7 +4,7 @@ import com.polluxkart.shared.ErrorCategory;
 import com.polluxkart.shared.ErrorCode;
 import java.util.Locale;
 
-/** Only admins meet these. */
+/** Admins meet most of these. The last three are for other services, and come from a mistake in their code. */
 public enum InventoryErrorCode implements ErrorCode {
   STOCK_TOO_LOW(
       ErrorCategory.FAILED_PRECONDITION,
@@ -26,7 +26,10 @@ public enum InventoryErrorCode implements ErrorCode {
       ErrorCategory.INVALID_ARGUMENT,
       "Everywhere else stays last, keeps its name, and covers what no other area covers"),
   ORDER_DOES_NOT_FIT(
-      ErrorCategory.INVALID_ARGUMENT, "The new order names each delivery area once, and no other");
+      ErrorCategory.INVALID_ARGUMENT, "The new order names each delivery area once, and no other"),
+  ORDER_HOLDS_STOCK(
+      ErrorCategory.ALREADY_EXISTS, "This order holds stock already, with a reservation that is not released"),
+  RESERVATION_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no such reservation");
 
   private final ErrorCategory category;
   private final String title;

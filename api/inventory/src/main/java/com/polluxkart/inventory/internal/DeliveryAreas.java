@@ -6,7 +6,6 @@ import com.polluxkart.audit.api.AuditEntry.Change;
 import com.polluxkart.audit.api.AuditedAction;
 import com.polluxkart.audit.api.AuditedField;
 import com.polluxkart.inventory.api.DeliveryEstimate;
-import com.polluxkart.inventory.api.InventoryApi;
 import com.polluxkart.inventory.api.Pincode;
 import com.polluxkart.inventory.internal.persistence.DeliveryAnswers;
 import com.polluxkart.inventory.internal.persistence.DeliveryAnswers.Counts;
@@ -45,7 +44,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * answers when none does. Nothing here makes up a number: every day that a shopper reads, an admin typed.
  */
 @Service
-public class DeliveryAreas implements InventoryApi {
+public class DeliveryAreas {
 
   /** How many pincodes the page of an area names. */
   public static final int NAMED_ANSWERED = 100;
@@ -83,7 +82,6 @@ public class DeliveryAreas implements InventoryApi {
     reading.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
   }
 
-  @Override
   public DeliveryEstimate deliveryEstimate(Pincode pincode) {
     return answers.estimateFor(pincode);
   }

@@ -1,6 +1,12 @@
 package com.polluxkart.inventory.api;
 
-/** What other services may ask inventory. */
+/**
+ * What other services may ask inventory.
+ *
+ * <p>The order service holds stock for an order with {@link #reserve}, before it saves the order, and tells
+ * inventory afterwards what became of it. A reservation moves one way only, so a repeated commit, release
+ * or consume changes nothing, and answers as the first did.
+ */
 public interface InventoryApi {
 
   /**
@@ -9,4 +15,37 @@ public interface InventoryApi {
    * not have, or whose area nobody decided, is an answer too.
    */
   DeliveryEstimate deliveryEstimate(Pincode pincode);
+
+  /**
+   * Holds the units of every line, or of none. Two orders can never get the same last unit. Sent again with
+   * the same key, it holds nothing a second time and gives the first answer.
+   *
+   * @throws com.polluxkart.shared.ServiceException {@code idempotency_key_reused} for a key that came with
+   *     another request, and {@code order_holds_stock} when the order holds stock already
+   */
+  Reservation reserve(ReserveStock command);
+
+  /**
+   * Keeps the units held for a confirmed order: cash on delivery saved, or payment captured. Allowed for an
+   * active reservation, also after its hold time.
+   *
+   * @throws com.polluxkart.shared.ServiceException {@code reservation_not_found}
+   */
+  ReservationMove commit(ReservationId reservation);
+
+  /**
+   * Gives the units back, because the order failed, was cancelled, or its payment ran out. Allowed for an
+   * active or a committed reservation.
+   *
+   * @throws com.polluxkart.shared.ServiceException {@code reservation_not_found}
+   */
+  ReservationMove release(ReservationId reservation);
+
+  /**
+   * The units leave the shop with their order: on hand and held fall together. Allowed for a committed
+   * reservation.
+   *
+   * @throws com.polluxkart.shared.ServiceException {@code reservation_not_found}
+   */
+  ReservationMove consume(ReservationId reservation);
 }

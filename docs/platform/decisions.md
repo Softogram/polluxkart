@@ -984,6 +984,19 @@ Design: [../design/low-level/issue-115-compare-products.md](../design/low-level/
 
 Design: [../design/low-level/issue-117-catalog-sitemap.md](../design/low-level/issue-117-catalog-sitemap.md).
 
+## Reserving stock (2026-12-21)
+
+**Status: Delegated choice, 2026-12-21, while building E10-05 (#123).**
+
+- **Stock for a shopper who pays online is held for 30 minutes, as proposed.** The order service says how long, from 1 to 60 minutes, because only it knows how a shopper pays. Also possible: a longer hold, which blocks other buyers longer, or a shorter one, which can cancel slow payers.
+- **An order that wants more units than are free is refused as a whole,** and the answer names each version that has too few, without a number. The shopper changes the cart and tries again. Also possible: hold what there is and say how many, which shows a number that may be wrong a second later.
+- **No page of its own shows which orders hold stock.** The history of each version already names the order of every hold and release. Also possible: a list of active reservations for each version, which can come with the orders in admin (#147).
+- **A reservation is one row with its lines in a second table,** so that it has one status, one key and one hold time. `data-model.md` had planned one row for each order and version.
+- **Commit, release and consume name the reservation and need no key of their own,** because a reservation moves one way only, and a repeated move changes nothing. Reserving needs a key, and a refusal saves nothing, so the same key may try again.
+- **The database refuses a status that goes backwards, a second live reservation of one order, and any change of a reservation but its status.**
+
+Design: [../design/low-level/issue-123-stock-reservations.md](../design/low-level/issue-123-stock-reservations.md).
+
 ## In stock on the page of a product (2026-12-21)
 
 **Status: Delegated choice, 2026-12-21, while building E10-03 (#121).**

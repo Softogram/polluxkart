@@ -56,7 +56,7 @@ public class StockAdmin {
     }
     return write(
         admin,
-        new Movement.Change(
+        Movement.Change.byAdmin(
             sku, Reason.RECEIPT, null, quantity, admin.value(), note, idempotencyKey));
   }
 
@@ -79,7 +79,7 @@ public class StockAdmin {
     }
     return write(
         admin,
-        new Movement.Change(
+        Movement.Change.byAdmin(
             sku, Reason.ADJUSTMENT, cause, change, admin.value(), note, idempotencyKey));
   }
 

@@ -3,8 +3,13 @@ package com.polluxkart;
 import com.polluxkart.inventory.api.DeliveryEstimate;
 import com.polluxkart.inventory.api.DeliveryOutcome;
 import com.polluxkart.inventory.api.Pincode;
+import com.polluxkart.inventory.api.Reservation;
+import com.polluxkart.inventory.api.ReservationId;
+import com.polluxkart.inventory.api.ReserveStock;
 import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.IndianState;
+import com.polluxkart.shared.OrderId;
+import com.polluxkart.shared.SkuId;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
@@ -53,7 +58,21 @@ final class ContractSamples {
             new DeliveryEstimate(DeliveryOutcome.IN_DAYS, "Lucknow", IndianState.UTTAR_PRADESH, 2, 4, true),
             new DeliveryEstimate(DeliveryOutcome.NOT_DELIVERED, "Leh", IndianState.LADAKH, null, null, false),
             new DeliveryEstimate(DeliveryOutcome.NOT_DECIDED, "North Goa", IndianState.GOA, null, null, false),
-            DeliveryEstimate.unknown());
+            DeliveryEstimate.unknown())
+        // A hold of 1 to 60 minutes, and each version once.
+        .with(
+            new ReserveStock(
+                new UUID(1, 2),
+                new OrderId(new UUID(3, 4)),
+                List.of(
+                    new ReserveStock.Line(new SkuId(new UUID(5, 6)), 2),
+                    new ReserveStock.Line(new SkuId(new UUID(7, 8)), 1)),
+                30))
+        // Only a reservation that was made has an id and a hold, and only one out of stock names versions.
+        .with(
+            Reservation.reserved(
+                new ReservationId(new UUID(9, 10)), Instant.parse("2026-12-21T10:30:00.123456Z")),
+            Reservation.outOfStock(List.of(new SkuId(new UUID(11, 12)))));
   }
 
   /** Several samples of one record are for a record whose fields are never all filled at once. */
