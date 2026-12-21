@@ -1030,6 +1030,23 @@ Design: [../design/low-level/issue-123-stock-reservations.md](../design/low-leve
 
 Design: [../design/low-level/issue-125-guest-cart.md](../design/low-level/issue-125-guest-cart.md).
 
+## The signed-in cart and the merge on sign-in (2026-12-22)
+
+**Status: Delegated choice, 2026-12-22, while building E11-02 (#126).** The four questions of the ticket were not very important in the sense of the owner's rule, so each took the recommended option.
+
+- **A version in both carts gets both quantities added together, at most 10,** and its line on the cart says so until the shopper changes it. Also possible: keep the larger of the two. Adding loses nothing that the shopper chose, and the sentence and checkout show the number before anybody pays.
+- **When the merge changes something, the cart says so:** on the line whose quantities were added, with the sum when it was over 10, and above the lines when versions did not fit. Also possible: no message.
+- **After sign-out, that device shows an empty cart.** The account's cart is not copied into a new guest cart, because the computer may be shared. Also possible: keep showing the account's cart as a guest cart.
+- **A new account merges the guest cart too,** as every way of signing in does.
+- **The merge happens in the cart service, on the first cart request that carries both a session and a guest cookie,** and the website asks for the cart from the browser once on every page that a signed-in browser loads, so that the answer can make the browser forget the guest cookie, which a page built on the server cannot do. This replaces "Listens to identity's sign-in event", which the service docs had proposed: such an event would have to carry the token of the guest cart into the database, and identity may not call the cart. A read of the cart then writes once after a sign-in.
+- **The quantities are not lowered to the stock at the merge,** which the ticket had proposed. A cart holds no stock, a number from the stock is old a minute later, a guest cart may already hold more than is in stock, #127 shows a notice on such a line, and placing an order checks again.
+- **A cart holds at most 50 versions after a merge too: the 50 newest stay,** and the cart says how many did not fit. Also possible: keep every line past 50, which every later step, such as checkout, would then have to handle.
+- **Every guest line arrives, also one that is not on sale any more or out of stock,** as a guest cart keeps such lines too.
+- **An admin who has entered the password and not yet the code is a guest for the cart.**
+- **The answer of a signed-in request forgets the guest cookie also when its cart was gone already,** for example after 30 days. Also possible: forget it only after a merge, which leaves a dead cookie that every request sends again.
+
+Design: [../design/low-level/issue-126-signed-in-cart-merge.md](../design/low-level/issue-126-signed-in-cart-merge.md).
+
 ## In stock on the page of a product (2026-12-21)
 
 **Status: Delegated choice, 2026-12-21, while building E10-03 (#121).**

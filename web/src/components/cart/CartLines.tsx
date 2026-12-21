@@ -10,6 +10,8 @@ import { explain } from '@/lib/api/explain'
 import {
   changeQuantity,
   itemsIn,
+  leftOutNote,
+  mergeNote,
   MOST_OF_ONE,
   pageOfLine,
   removeFromCart,
@@ -73,6 +75,7 @@ export function CartLines({ cart: first }: { cart: Cart }) {
       <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold outline-none lg:col-span-3">
         Your cart
       </h1>
+      <LeftOut leftOut={cart.leftOut} />
       <ul className="divide-y divide-border rounded-lg border border-border lg:col-span-2">
         {cart.lines.map((line) => (
           <li key={line.sku} className="flex gap-3 p-3 sm:gap-4 sm:p-4">
@@ -86,6 +89,7 @@ export function CartLines({ cart: first }: { cart: Cart }) {
               ) : (
                 <p className="text-sm font-medium text-destructive">No longer sold</p>
               )}
+              <MergeNote line={line} />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 {line.onSale ? (
                   <Stepper
@@ -155,6 +159,18 @@ function Picture({ line }: { line: CartLine }) {
   ) : (
     <div className="size-20 shrink-0 rounded-md border border-border sm:size-24" />
   )
+}
+
+/** How many versions did not fit when the cart from before sign-in joined, until the next change. */
+function LeftOut({ leftOut }: { leftOut: number }) {
+  const note = leftOutNote(leftOut)
+  return note && <p className="text-sm lg:col-span-3">{note}</p>
+}
+
+/** What joining the cart from before sign-in did to this line, until the shopper changes it. */
+function MergeNote({ line }: { line: CartLine }) {
+  const note = mergeNote(line)
+  return note && <p className="text-sm text-muted-foreground">{note}</p>
 }
 
 /** The name says the version too, and leads to its page. */

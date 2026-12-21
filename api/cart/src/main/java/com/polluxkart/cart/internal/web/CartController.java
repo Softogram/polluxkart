@@ -5,8 +5,10 @@ import com.polluxkart.cart.internal.Carts;
 import com.polluxkart.cart.internal.ShownCart;
 import com.polluxkart.catalog.api.CatalogPicture;
 import com.polluxkart.catalog.api.CatalogVersion;
+import com.polluxkart.identity.api.Role;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.SkuId;
+import com.polluxkart.shared.UserId;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -14,12 +16,15 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -30,9 +35,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.WebUtils;
 
 /**
- * The cart of the browser that asks, for everybody, signed in or not. No address names a cart: the server finds it
- * by the cookie, so a browser can only ever reach its own. Every answer is the whole cart, with every sum worked
- * out here, and nobody keeps it ({@code no-store}, as every answer that does not say otherwise).
+ * The cart of whoever asks, signed in or not. No address names a cart: the server finds it by the session or by the
+ * cookie, so a request can only ever reach its own. Every answer is the whole cart, with every sum worked out here,
+ * and nobody keeps it ({@code no-store}, as every answer that does not say otherwise).
  */
 @RestController
 class CartController {
@@ -46,10 +51,16 @@ class CartController {
     this.carts = carts;
   }
 
-  /** An empty cart when this browser has none. It writes nothing, and it sets no cookie. */
+  /**
+   * An empty cart when there is none. It writes nothing and sets no cookie, unless it merges a guest cart into the
+   * cart of the account that is signed in.
+   */
   @GetMapping("/api/v1/cart")
-  View readCart(HttpServletRequest request) {
-    return View.of(carts.read(tokenIn(request)));
+  View readCart(
+      @AuthenticationPrincipal @Nullable UserId user,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    return answer(carts.read(ownerOf(user, request)), response);
   }
 
   /**
@@ -58,51 +69,72 @@ class CartController {
    */
   @PostMapping("/api/v1/cart/items")
   View addToCart(
+      @AuthenticationPrincipal @Nullable UserId user,
       @Valid @RequestBody Addition addition,
       HttpServletRequest request,
       HttpServletResponse response) {
     return answer(
-        carts.add(tokenIn(request), new SkuId(addition.sku()), addition.quantity()), response);
+        carts.add(ownerOf(user, request), new SkuId(addition.sku()), addition.quantity()),
+        response);
   }
 
   /** Sets how many of a version the cart holds. */
   @PatchMapping("/api/v1/cart/items/{sku}")
   View changeCartItem(
+      @AuthenticationPrincipal @Nullable UserId user,
       @PathVariable UUID sku,
       @Valid @RequestBody Change change,
       HttpServletRequest request,
       HttpServletResponse response) {
-    return answer(carts.change(tokenIn(request), new SkuId(sku), change.quantity()), response);
+    return answer(
+        carts.change(ownerOf(user, request), new SkuId(sku), change.quantity()), response);
   }
 
   /** Takes a version out. One that is not there is fine, so pressing twice does no harm. */
   @DeleteMapping("/api/v1/cart/items/{sku}")
   View removeCartItem(
-      @PathVariable UUID sku, HttpServletRequest request, HttpServletResponse response) {
-    return answer(carts.remove(tokenIn(request), new SkuId(sku)), response);
+      @AuthenticationPrincipal @Nullable UserId user,
+      @PathVariable UUID sku,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    return answer(carts.remove(ownerOf(user, request), new SkuId(sku)), response);
   }
 
-  private static View answer(Carts.Changed changed, HttpServletResponse response) {
-    if (changed.token() != null) {
+  /** Only on success: a refusal changed nothing, so a guest cart that it would have merged is still there. */
+  private static View answer(Carts.Answer answer, HttpServletResponse response) {
+    if (answer.token() != null) {
       // Again with each change, because a cart is kept 30 days after its last one.
-      response.addHeader(
-          HttpHeaders.SET_COOKIE,
-          ResponseCookie.from(COOKIE, changed.token().value())
-              // No script can read it, not even ours.
-              .httpOnly(true)
-              .secure(true)
-              .sameSite("Lax")
-              .path("/")
-              .maxAge(Carts.KEPT)
-              .build()
-              .toString());
+      cookie(response, answer.token().value(), Carts.KEPT);
     }
-    return View.of(changed.cart());
+    if (answer.forget()) {
+      cookie(response, "", Duration.ZERO);
+    }
+    return View.of(answer.cart());
   }
 
-  private static @Nullable CartToken tokenIn(HttpServletRequest request) {
+  private static void cookie(HttpServletResponse response, String value, Duration keep) {
+    response.addHeader(
+        HttpHeaders.SET_COOKIE,
+        ResponseCookie.from(COOKIE, value)
+            // No script can read it, not even ours.
+            .httpOnly(true)
+            .secure(true)
+            .sameSite("Lax")
+            .path("/")
+            .maxAge(keep)
+            .build()
+            .toString());
+  }
+
+  /**
+   * The account counts once its owner is fully signed in. An admin who has not entered the code yet has another
+   * role, and is a guest here, as everywhere else but the page for the code.
+   */
+  private static Carts.Owner ownerOf(@Nullable UserId user, HttpServletRequest request) {
+    boolean signedIn =
+        user != null && Stream.of(Role.values()).map(Role::name).anyMatch(request::isUserInRole);
     Cookie cookie = WebUtils.getCookie(request, COOKIE);
-    return cookie == null ? null : CartToken.of(cookie.getValue());
+    return new Carts.Owner(signedIn ? user : null, cookie == null ? null : CartToken.of(cookie.getValue()));
   }
 
   /**
@@ -118,12 +150,17 @@ class CartController {
    * @param lines the newest first
    * @param units how many things the lines on sale hold together
    * @param subtotalPaise the sum of the lines on sale, at today's prices, with all taxes
+   * @param leftOut how many versions did not fit when a guest cart joined this one at sign-in, because a cart holds
+   *     at most 50. 0 when none, and again after the next change of the cart
    */
-  record View(List<Line> lines, int units, long subtotalPaise) {
+  record View(List<Line> lines, int units, long subtotalPaise, int leftOut) {
 
     static View of(ShownCart cart) {
       return new View(
-          cart.lines().stream().map(Line::of).toList(), cart.units(), cart.subtotal().paise());
+          cart.lines().stream().map(Line::of).toList(),
+          cart.units(),
+          cart.subtotal().paise(),
+          cart.leftOut());
     }
   }
 
@@ -140,6 +177,8 @@ class CartController {
    * @param pricePaise the price of one, today
    * @param discountPercent how much less than the MRP that is, rounded down
    * @param amountPaise the price times the quantity
+   * @param mergedQuantity how many both carts held of it together when a guest cart joined this one at sign-in,
+   *     before the limit of 10. Null when only one of them held it, and again after the shopper changes this line
    */
   record Line(
       UUID sku,
@@ -154,7 +193,8 @@ class CartController {
       @Nullable Long pricePaise,
       @Nullable Long mrpPaise,
       @Nullable Integer discountPercent,
-      @Nullable Long amountPaise) {
+      @Nullable Long amountPaise,
+      @Nullable Integer mergedQuantity) {
 
     static Line of(ShownCart.Line line) {
       CatalogVersion version = line.version();
@@ -173,7 +213,8 @@ class CartController {
           onSale ? version.price().paise() : null,
           onSale ? version.mrp().paise() : null,
           onSale ? version.discountPercent() : null,
-          onSale ? amount.paise() : null);
+          onSale ? amount.paise() : null,
+          line.mergedQuantity());
     }
   }
 

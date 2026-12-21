@@ -44,6 +44,11 @@
       <artifactId>spring-web</artifactId>
     </dependency>
     <dependency>
+      <!-- Hands the signed-in shopper to a controller. -->
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-core</artifactId>
+    </dependency>
+    <dependency>
       <groupId>jakarta.validation</groupId>
       <artifactId>jakarta.validation-api</artifactId>
     </dependency>

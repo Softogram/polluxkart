@@ -143,3 +143,13 @@ it('offers what we sell to somebody who found nothing, if we sell anything', () 
   rerender(<WhatWeSell categories={[]} />)
   expect(screen.queryByRole('heading')).toBeNull()
 })
+
+it('asks for the cart of somebody who is signed in, so that the cart from before joins it', async () => {
+  const api = shopWith(SHELF)
+  api.answers('get', '/api/v1/auth/session', { signedIn: true, name: 'Priya Sharma' })
+  api.answers('get', '/api/v1/cart', { lines: [], units: 0, subtotalPaise: 0, leftOut: 0 })
+  await open()
+
+  await vi.waitFor(() => expect(api.calls).toContain('GET /api/v1/cart'))
+  expect(api.calls.filter((call) => call === 'GET /api/v1/cart')).toHaveLength(1)
+})

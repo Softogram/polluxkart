@@ -188,3 +188,57 @@ it('an empty cart says so, and leads to the shop', () => {
   expect(screen.queryByRole('list')).toBeNull()
   expect(screen.getByRole('link', { name: 'Go shopping' }).getAttribute('href')).toBe('/')
 })
+
+describe('after the cart from before sign-in joined', () => {
+  const ADDED =
+    'This was also in your cart from before you signed in, so we added the two together.'
+
+  it('a line that both carts held says that the two were added together', () => {
+    render(<CartLines cart={cartOf([{ ...BLACK, mergedQuantity: 2 }, CASE])} />)
+
+    expect(lineOf('Galaxy A56').getByText(ADDED)).toBeDefined()
+    expect(lineOf('Clear Case').queryByText(/before you signed in/)).toBeNull()
+  })
+
+  it('a line over the limit says what both held together', () => {
+    render(<CartLines cart={cartOf([{ ...BLACK, quantity: 10, mergedQuantity: 12 }])} />)
+
+    expect(
+      lineOf('Galaxy A56').getByText(
+        'This was also in your cart from before you signed in. Together that made 12, and a cart holds at most 10 of one version.',
+      ),
+    ).toBeDefined()
+  })
+
+  it.each([
+    [1, '1 older thing did not fit, because a cart holds at most 50 different things.'],
+    [3, '3 older things did not fit, because a cart holds at most 50 different things.'],
+  ])('with %i versions left out, the cart says so above the lines', (leftOut, said) => {
+    render(<CartLines cart={cartOf([BLACK], 3, 6099700, leftOut)} />)
+
+    const note = screen.getByText(said)
+    expect(note.previousElementSibling).toBe(screen.getByRole('heading', { name: 'Your cart' }))
+  })
+
+  it('says nothing of the kind when nothing was left out, and leaves no empty paragraph', () => {
+    render(<CartLines cart={cartOf([BLACK, GONE])} />)
+
+    expect(screen.queryByText(/did not fit/)).toBeNull()
+    expect(screen.queryByText(/before you signed in/)).toBeNull()
+    // The status region is empty on purpose, until there is something to announce.
+    const paragraphs = [...document.querySelectorAll('p:not([role=status])')]
+    expect(paragraphs.filter((paragraph) => !paragraph.textContent.trim())).toEqual([])
+  })
+
+  it('the sentences go when the answer of a change has none', async () => {
+    const api = standInApi()
+    api.answers('patch', LINE, cartOf([{ ...BLACK, quantity: 3 }]))
+    render(<CartLines cart={cartOf([{ ...BLACK, mergedQuantity: 2 }], 3, 6099700, 4)} />)
+    expect(screen.getByText(ADDED)).toBeDefined()
+
+    await userEvent.click(screen.getByRole('button', { name: 'One more Galaxy A56' }))
+
+    await vi.waitFor(() => expect(screen.queryByText(ADDED)).toBeNull())
+    expect(screen.queryByText(/did not fit/)).toBeNull()
+  })
+})

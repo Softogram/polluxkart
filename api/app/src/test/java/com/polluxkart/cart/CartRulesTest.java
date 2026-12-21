@@ -187,7 +187,7 @@ class CartRulesTest {
     assertThatThrownBy(
             () -> database.update("INSERT INTO cart.carts (created_at, changed_at) VALUES (?, ?)", now, now))
         .isInstanceOf(DataIntegrityViolationException.class)
-        .hasMessageContaining("carts_have_an_owner");
+        .hasMessageContaining("carts_have_one_owner");
     assertThatThrownBy(
             () ->
                 database.update(

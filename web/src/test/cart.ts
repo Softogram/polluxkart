@@ -51,8 +51,14 @@ export const GONE: CartLine = {
 }
 
 /** The sums are made up too, and on purpose not those of the lines, so a page that adds itself is seen. */
-export const cartOf = (lines: CartLine[], units = 3, subtotalPaise = 6099700): Cart => ({
+export const cartOf = (
+  lines: CartLine[],
+  units = 3,
+  subtotalPaise = 6099700,
+  leftOut = 0,
+): Cart => ({
   lines,
   units,
   subtotalPaise,
+  leftOut,
 })

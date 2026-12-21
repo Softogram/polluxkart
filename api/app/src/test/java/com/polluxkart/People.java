@@ -30,7 +30,28 @@ public class People {
     return signedIn(port, "ADMIN");
   }
 
+  /** Who has entered the password, and not yet the code from the phone. */
+  public Person adminWithoutCode(int port) {
+    return signedIn(port, "ADMIN", false);
+  }
+
+  /** A second device of the same shopper, with a session of its own. */
+  public Browser anotherDevice(Person shopper, int port) {
+    var session = sessions.start(new UserId(shopper.id()), null, false);
+    return new Browser(port).with(session.value());
+  }
+
+  /** The same admin, on another device, who has entered the code there. */
+  public Browser withCode(Person admin, int port) {
+    var session = sessions.start(new UserId(admin.id()), null, true);
+    return new Browser(port).with(session.value());
+  }
+
   private Person signedIn(int port, String role) {
+    return signedIn(port, role, role.equals("ADMIN"));
+  }
+
+  private Person signedIn(int port, String role, boolean codeEntered) {
     UUID id =
         database.queryForObject(
             """
@@ -40,7 +61,7 @@ public class People {
             UUID.class,
             UUID.randomUUID() + "@example.com",
             role);
-    var session = sessions.start(new UserId(id), null, role.equals("ADMIN"));
+    var session = sessions.start(new UserId(id), null, codeEntered);
     return new Person(id, new Browser(port).with(session.value()));
   }
 }
