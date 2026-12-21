@@ -80,6 +80,7 @@ The reasons are in [decisions.md](decisions.md), "How often is too often".
 | Entering the password after opening the link | link | 10 in 15 minutes | #91 |
 | Entering the password after opening the link | internet connection | 100 in 15 minutes | #91 |
 | Authenticator app code | user | 5 in 15 minutes | #97 |
+| Making a new cart | internet connection | 100 an hour | #125 |
 | Placing an order | user | 10 an hour | E12-04 |
 
 An internet connection is one IPv4 address, or the first half of an IPv6 address, which is what one household gets.

@@ -107,7 +107,8 @@ Every answer is the whole cart, so the page shows the server's numbers after eac
 }
 ```
 
-- `quantity` is a whole number from 1 to 10. 0, 11, -1, 1.5 and "2" are refused with 400 `validation_failed`, which names the field.
+- `quantity` is a whole number from 1 to 10. 0, 11 and -1 are refused with 400 `validation_failed`, which names the field.
+  1.5, 2.0, "2" and `true` are refused with 400 `malformed_body`, as in every request of the API (below, "Whole numbers").
 - **`not_on_sale`:** a version that nobody may buy now: switched off, of a product that is a draft or not sold any more, or one that does not exist. All four get the same answer, so a stranger learns nothing about drafts.
 - **`out_of_stock`:** nothing of the version can be bought now (`InventoryApi.available`, below). A quantity above what is in stock is not checked here: #127 decides what happens then, and placing the order checks again (#133).
 - **`quantity_limit`:** the add would make the line more than 10. The quantity stays as it was. Setting it to 10 with `PATCH` is fine.
@@ -136,6 +137,14 @@ It calls them only through their interfaces, and never while a transaction of it
   The number stays between the services. Shoppers see only whether a version could be added.
 - **A read** is one query in the cart's schema, then one call to catalog.
 - **An add** asks catalog and inventory first. Then, in one short transaction, it locks the cart's row, checks the lines, and writes. Every change of one cart therefore waits for the one before it, so two presses at the same moment add 2 and not 1.
+
+## Whole numbers
+
+Building the cart found a mistake that was older than it.
+The library that reads the JSON of a request, Jackson, turned 1.5 into 1 and "2" into 2 for a whole number, without a word.
+So a page that sent 1.5 units, or an amount in paise with a fraction, would have changed what somebody buys or pays.
+Now `JsonConfiguration` refuses a number with a point and a number in quotes, wherever the API wants a whole number, with 400 `malformed_body`.
+`StockTest` and `CartTest` show it.
 
 ## A card knows its one version
 
