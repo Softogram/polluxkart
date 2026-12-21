@@ -26,6 +26,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   category_too_deep: 'A category that stands inside another one cannot hold categories itself.',
   concurrent_update:
     'Somebody changed this at the same time. Please load the page again and repeat your change.',
+  days_do_not_fit:
+    'Days are whole numbers from one to thirty, and the first is not more than the second.',
   csrf_invalid: 'This page was open for too long. Please load it again and repeat your last step.',
   forbidden: 'Your account is not allowed to do this.',
   google_email_unconfirmed:
@@ -106,6 +108,7 @@ const FIELD_OF: Partial<Record<ErrorCode, string>> = {
   category_exists: 'name',
   category_too_deep: 'parent',
   cause_does_not_fit: 'cause',
+  days_do_not_fit: 'mostDays',
   note_needed: 'note',
   name_without_letters: 'name',
   password_too_common: 'password',

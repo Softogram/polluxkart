@@ -1,6 +1,10 @@
 package com.polluxkart;
 
+import com.polluxkart.inventory.api.DeliveryEstimate;
+import com.polluxkart.inventory.api.DeliveryOutcome;
+import com.polluxkart.inventory.api.Pincode;
 import com.polluxkart.shared.EmailAddress;
+import com.polluxkart.shared.IndianState;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
@@ -41,7 +45,15 @@ final class ContractSamples {
   private int count;
 
   static ContractSamples forTheRealServices() {
-    return new ContractSamples().with(new EmailAddress("priya@example.com"));
+    return new ContractSamples()
+        .with(new EmailAddress("priya@example.com"))
+        .with(new Pincode("226001"))
+        // Days only with IN_DAYS, and a place only for a known pincode, so one sample cannot fill every field.
+        .with(
+            new DeliveryEstimate(DeliveryOutcome.IN_DAYS, "Lucknow", IndianState.UTTAR_PRADESH, 2, 4),
+            new DeliveryEstimate(DeliveryOutcome.NOT_DELIVERED, "Leh", IndianState.LADAKH, null, null),
+            new DeliveryEstimate(DeliveryOutcome.NOT_DECIDED, "North Goa", IndianState.GOA, null, null),
+            DeliveryEstimate.unknown());
   }
 
   /** Several samples of one record are for a record whose fields are never all filled at once. */

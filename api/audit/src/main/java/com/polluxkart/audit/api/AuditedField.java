@@ -45,5 +45,13 @@ public enum AuditedField {
   /** Why an admin adjusted it, such as DAMAGED. Never the note, which an admin typed. */
   STOCK_CAUSE,
   /** A version runs low when this many or fewer can still be sold. */
-  LOW_STOCK_LIMIT
+  LOW_STOCK_LIMIT,
+  /** What shoppers of a zone read, such as IN_DAYS or NOT_DELIVERED. */
+  DELIVERY_RULE,
+  /** The days of a zone, such as "2 to 4". */
+  DELIVERY_DAYS,
+  /** How many pincodes the shop knows. */
+  PINCODES,
+  /** How many pincodes an import gave another district or state. */
+  PINCODES_CHANGED
 }
