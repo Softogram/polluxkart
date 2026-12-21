@@ -1385,6 +1385,8 @@ export interface components {
             choices: string;
             /** Format: int32 */
             discountPercent?: number | null;
+            /** Format: int32 */
+            mergedQuantity?: number | null;
             /** Format: int64 */
             mrpPaise?: number | null;
             name: string;
@@ -1413,6 +1415,8 @@ export interface components {
             width: number;
         };
         CartView: {
+            /** Format: int32 */
+            leftOut: number;
             lines: components["schemas"]["CartLine"][];
             /** Format: int64 */
             subtotalPaise: number;

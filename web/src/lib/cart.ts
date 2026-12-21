@@ -10,7 +10,28 @@ export type CartLine = components['schemas']['CartLine']
 /** A cart holds at most this many of one version. The API says so too, and decides. */
 export const MOST_OF_ONE = 10
 
-export const EMPTY_CART: Cart = { lines: [], units: 0, subtotalPaise: 0 }
+/** A cart holds at most this many different versions, also after a guest cart joined it. */
+export const MOST_LINES = 50
+
+export const EMPTY_CART: Cart = { lines: [], units: 0, subtotalPaise: 0, leftOut: 0 }
+
+/**
+ * What it did to a line that the cart from before sign-in joined, in words, until the shopper changes the line. Null
+ * for a line that only one cart held.
+ */
+export function mergeNote({ quantity, mergedQuantity }: CartLine): string | null {
+  if (mergedQuantity == null) return null
+  return mergedQuantity > quantity
+    ? `This was also in your cart from before you signed in. Together that made ${mergedQuantity}, and a cart holds at most ${MOST_OF_ONE} of one version.`
+    : 'This was also in your cart from before you signed in, so we added the two together.'
+}
+
+/** How many versions did not fit when the cart from before sign-in joined, in words, or null for none. */
+export function leftOutNote(leftOut: number): string | null {
+  if (leftOut < 1) return null
+  const things = leftOut === 1 ? '1 older thing' : `${leftOut} older things`
+  return `${things} did not fit, because a cart holds at most ${MOST_LINES} different things.`
+}
 
 /** The page of the version in the line, so the shopper sees again what they chose. */
 export const pageOfLine = ({ slug, options }: CartLine): Route =>

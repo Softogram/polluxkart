@@ -1,6 +1,7 @@
 import { Menu as MenuIcon, ShoppingCart } from 'lucide-react'
 import Link from 'next/link'
 import { Logo } from '@/components/brand/Logo'
+import { JoinCarts } from '@/components/cart/JoinCarts'
 import { buttonStyle } from '@/components/ui/Button'
 import type { ShownCategory } from '@/lib/shown-categories'
 import { AccountLink } from './AccountLink'
@@ -33,6 +34,7 @@ export function ShopHeader({ categories }: { categories: ShownCategory[] }) {
             <AccountLink />
           </div>
           <CartLink />
+          <JoinCarts />
         </div>
       </div>
     </header>

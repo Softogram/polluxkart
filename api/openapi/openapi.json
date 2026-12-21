@@ -505,6 +505,10 @@
             "format" : "int32",
             "type" : [ "integer", "null" ]
           },
+          "mergedQuantity" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "mrpPaise" : {
             "format" : "int64",
             "type" : [ "integer", "null" ]
@@ -581,6 +585,10 @@
       },
       "CartView" : {
         "properties" : {
+          "leftOut" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "lines" : {
             "items" : {
               "$ref" : "#/components/schemas/CartLine"
@@ -596,7 +604,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "lines", "subtotalPaise", "units" ],
+        "required" : [ "leftOut", "lines", "subtotalPaise", "units" ],
         "type" : "object"
       },
       "CategoryAdminAdded" : {

@@ -98,8 +98,8 @@ The database's `CHECK` constraint stops an admin adjustment from dropping `on_ha
 
 | Table | Key columns and constraints |
 |---|---|
-| `carts` | `user_id UNIQUE` (nullable), `anonymous_token_hash UNIQUE` (nullable), `CHECK (user_id IS NOT NULL OR anonymous_token_hash IS NOT NULL)` |
-| `cart_items` | `cart_id`, `sku_id`, `quantity CHECK (quantity BETWEEN 1 AND 10)`, `price_seen_paise` (only to tell the shopper a price changed), `UNIQUE (cart_id, sku_id)` |
+| `carts` | `user_id UNIQUE` (nullable), `token_hash UNIQUE` (nullable), exactly one of the two (`CHECK (num_nonnulls(user_id, token_hash) = 1)`), `left_out` (versions that did not fit at the last merge, #126) |
+| `cart_items` | `cart_id`, `sku_id`, `quantity CHECK (quantity BETWEEN 1 AND 10)`, `merged_quantity` (what both carts held together at a merge, #126), `price_seen_paise` (only to tell the shopper a price changed, #127), `PRIMARY KEY (cart_id, sku_id)` |
 | `wishlist_items` | `PRIMARY KEY (user_id, product_id)` |
 
 The cart stores no price it will charge; the quote always uses current prices.

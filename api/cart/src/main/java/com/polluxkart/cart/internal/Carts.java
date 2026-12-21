@@ -9,6 +9,7 @@ import com.polluxkart.shared.Money;
 import com.polluxkart.shared.RateLimiter;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.SkuId;
+import com.polluxkart.shared.UserId;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -20,21 +21,29 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The carts of guests: which versions and how many, never a price. Catalog and inventory are asked before a
- * transaction opens, and every change of one cart holds its row, so two presses at the same moment add up.
+ * The carts of guests and of accounts: which versions and how many, never a price. Catalog and inventory are asked
+ * before a transaction opens, and every change of one cart holds its row, so two presses at the same moment add up.
+ *
+ * <p>A request of somebody who is signed in, with the cookie of a guest cart, first merges that guest cart into the
+ * account's cart, in the same transaction as the change. The guest cart is deleted there, so it merges once. The
+ * account's cart is always held before the guest cart, so two requests never wait for each other.
  */
 @Service
 public class Carts {
 
+  private static final Logger LOG = LoggerFactory.getLogger(Carts.class);
+
   /** The most of one version in a cart (delegated choice, 2026-12-21). */
   public static final int MOST_OF_ONE = 10;
 
-  /** The most different versions in a cart. Catalog answers for all of them in one question. */
+  /** The most different versions in a cart, also after a merge. Catalog answers for all of them in one question. */
   public static final int MOST_LINES = 50;
 
   /** A guest cart is kept this long after its last change, and its cookie lasts as long. */
@@ -65,21 +74,53 @@ public class Carts {
     this.clock = clock;
   }
 
-  /** What a change gives back: the cart, and the token whose cookie lasts 30 days more, or none. */
-  public record Changed(ShownCart cart, @Nullable CartToken token) {}
+  /**
+   * Whom a request comes from.
+   *
+   * @param account of a shopper or an admin who is signed in. Null for a guest, and for an admin who has not entered
+   *     the code yet
+   * @param guest the token of the guest cookie, or none
+   */
+  public record Owner(@Nullable UserId account, @Nullable CartToken guest) {}
 
-  /** The cart of this token, or an empty one. It writes nothing. */
-  public ShownCart read(@Nullable CartToken token) {
-    return token == null ? ShownCart.EMPTY : shown(book.linesOf(token.hash(), oldest()));
+  /**
+   * What a request gives back.
+   *
+   * @param token whose cookie lasts 30 days more, or none. Only for a guest
+   * @param forget whether the browser is to forget its guest cookie, because its cart joined the account's, or was
+   *     gone already
+   */
+  public record Answer(ShownCart cart, @Nullable CartToken token, boolean forget) {}
+
+  /** A cart that is held until the transaction ends, and the merge that a request made into it, if any. */
+  private record Held(UUID cart, @Nullable Merge merge) {}
+
+  /**
+   * @param arrived how many lines of the guest cart came
+   * @param leftOut how many versions did not fit
+   */
+  private record Merge(int arrived, int leftOut) {}
+
+  /**
+   * The cart of this request, or an empty one. It writes nothing, unless it merges a guest cart into the account's.
+   */
+  public Answer read(Owner owner) {
+    if (owner.account() == null) {
+      return new Answer(ofGuest(owner.guest()), null, false);
+    }
+    if (owner.guest() != null) {
+      transaction.executeWithoutResult(status -> noted(ofAccount(owner, false, clock.instant())));
+    }
+    return answerOfAccount(owner);
   }
 
   /**
-   * Adds units of a version, or raises the quantity of its line. Without a cart of its own, the browser gets a new
-   * cart with a new token.
+   * Adds units of a version, or raises the quantity of its line. A guest without a cart of their own gets a new cart
+   * with a new token, and an account without one gets its cart.
    *
    * @param quantity 1 to {@link #MOST_OF_ONE}
    */
-  public Changed add(@Nullable CartToken token, SkuId sku, int quantity) {
+  public Answer add(Owner owner, SkuId sku, int quantity) {
     CatalogVersion version =
         catalog.versions(List.of(sku)).stream()
             .filter(CatalogVersion::onSale)
@@ -88,6 +129,18 @@ public class Carts {
     if (inventory.available(List.of(version.sku())).getFirst().units() < 1) {
       throw new ServiceException(CartErrorCode.OUT_OF_STOCK, sku + " is out of stock");
     }
+    if (owner.account() != null) {
+      transaction.executeWithoutResult(
+          status -> {
+            Instant now = clock.instant();
+            Held held = Objects.requireNonNull(ofAccount(owner, true, now));
+            addTo(held.cart(), sku.value(), quantity, now);
+            book.touch(held.cart(), now);
+            noted(held);
+          });
+      return answerOfAccount(owner);
+    }
+    CartToken token = owner.guest();
     CartToken used =
         Objects.requireNonNull(
             transaction.execute(
@@ -100,7 +153,7 @@ public class Carts {
                   book.touch(cart, now);
                   return kept;
                 }));
-    return new Changed(read(used), used);
+    return new Answer(ofGuest(used), used, false);
   }
 
   /**
@@ -108,42 +161,109 @@ public class Carts {
    *
    * @param quantity 1 to {@link #MOST_OF_ONE}
    */
-  public Changed change(@Nullable CartToken token, SkuId sku, int quantity) {
+  public Answer change(Owner owner, SkuId sku, int quantity) {
     transaction.executeWithoutResult(
         status -> {
-          UUID cart = token == null ? null : book.hold(token.hash(), oldest()).orElse(null);
-          if (cart == null || !book.setQuantity(cart, sku.value(), quantity)) {
+          Instant now = clock.instant();
+          Held held = heldOf(owner, now);
+          if (held == null || !book.setQuantity(held.cart(), sku.value(), quantity)) {
             throw new ServiceException(CartErrorCode.NOT_IN_CART, sku + " is not in this cart");
           }
-          book.touch(cart, clock.instant());
+          book.touch(held.cart(), now);
+          noted(held);
         });
-    return new Changed(read(token), token);
+    return owner.account() != null
+        ? answerOfAccount(owner)
+        : new Answer(ofGuest(owner.guest()), owner.guest(), false);
   }
 
   /** Takes a version out. A cart without it, or no cart at all, is fine, so a second press does no harm. */
-  public Changed remove(@Nullable CartToken token, SkuId sku) {
-    if (token == null) {
-      return new Changed(ShownCart.EMPTY, null);
+  public Answer remove(Owner owner, SkuId sku) {
+    if (owner.account() == null && owner.guest() == null) {
+      return new Answer(ShownCart.EMPTY, null, false);
     }
     boolean found =
         Boolean.TRUE.equals(
             transaction.execute(
                 status -> {
-                  UUID cart = book.hold(token.hash(), oldest()).orElse(null);
-                  if (cart == null) {
+                  Instant now = clock.instant();
+                  Held held = heldOf(owner, now);
+                  if (held == null) {
                     return false;
                   }
-                  if (book.removeLine(cart, sku.value())) {
-                    book.touch(cart, clock.instant());
+                  if (book.removeLine(held.cart(), sku.value())) {
+                    book.touch(held.cart(), now);
                   }
+                  noted(held);
                   return true;
                 }));
-    return found ? new Changed(read(token), token) : new Changed(ShownCart.EMPTY, null);
+    if (owner.account() != null) {
+      return answerOfAccount(owner);
+    }
+    return found
+        ? new Answer(ofGuest(owner.guest()), owner.guest(), false)
+        : new Answer(ShownCart.EMPTY, null, false);
   }
 
   /** Guest carts that nobody changed for 30 days, at most this many in one go. Returns how many went. */
   int deleteOld(int most) {
     return book.deleteGuestCartsUnchangedSince(oldest(), most);
+  }
+
+  /** The cart that a change means, held, or none. It never makes one. */
+  private @Nullable Held heldOf(Owner owner, Instant now) {
+    if (owner.account() != null) {
+      return ofAccount(owner, false, now);
+    }
+    CartToken token = owner.guest();
+    return token == null ? null : book.hold(token.hash(), oldest()).map(cart -> new Held(cart, null)).orElse(null);
+  }
+
+  /**
+   * The account's cart, held until the transaction ends, with the guest cart of the request merged into it first.
+   * Null when the account has no cart, there is nothing to merge, and {@code make} is false, so a look writes nothing.
+   */
+  private @Nullable Held ofAccount(Owner owner, boolean make, Instant now) {
+    UUID account = Objects.requireNonNull(owner.account()).value();
+    CartToken guest = owner.guest();
+    // Not held yet: the account's cart is always held first, and the guest cart after it.
+    boolean toMerge = guest != null && book.findGuest(guest.hash(), oldest()).isPresent();
+    if (!make && !toMerge) {
+      return book.holdOfAccount(account).map(cart -> new Held(cart, null)).orElse(null);
+    }
+    UUID cart = book.holdOrMakeOfAccount(account, now);
+    // Another request may have merged it in the meantime, and then it is gone.
+    UUID guestCart = toMerge ? book.hold(guest.hash(), oldest()).orElse(null) : null;
+    return new Held(cart, guestCart == null ? null : merge(guestCart, cart));
+  }
+
+  /** Both carts are held. The number of statements does not depend on the number of lines. */
+  private Merge merge(UUID guest, UUID account) {
+    int arrived = book.moveLines(guest, account, MOST_OF_ONE);
+    int leftOut = book.keepNewest(account, MOST_LINES);
+    book.delete(guest);
+    LOG.atInfo()
+        .addKeyValue("event", "guest_cart_merged")
+        .addKeyValue("lines", arrived)
+        .addKeyValue("leftOut", leftOut)
+        .log("a guest cart joined the cart of an account");
+    return new Merge(arrived, leftOut);
+  }
+
+  /** The note of a merge is written last, so that the change in the same request does not take it away. */
+  private void noted(@Nullable Held held) {
+    if (held != null && held.merge() != null) {
+      book.noteLeftOut(held.cart(), held.merge().leftOut());
+    }
+  }
+
+  private Answer answerOfAccount(Owner owner) {
+    UUID account = Objects.requireNonNull(owner.account()).value();
+    return new Answer(shown(book.ofAccount(account)), null, owner.guest() != null);
+  }
+
+  private ShownCart ofGuest(@Nullable CartToken token) {
+    return token == null ? ShownCart.EMPTY : shown(book.ofGuest(token.hash(), oldest()));
   }
 
   private UUID newCart(CartToken token, Instant now) {
@@ -169,7 +289,8 @@ public class Carts {
   }
 
   /** One question to catalog for all lines. */
-  private ShownCart shown(List<CartBook.Line> lines) {
+  private ShownCart shown(CartBook.Contents contents) {
+    List<CartBook.Line> lines = contents.lines();
     if (lines.isEmpty()) {
       return ShownCart.EMPTY;
     }
@@ -190,9 +311,9 @@ public class Carts {
         units += line.quantity();
         subtotal = subtotal.plus(amount);
       }
-      shown.add(new ShownCart.Line(version, line.quantity(), amount));
+      shown.add(new ShownCart.Line(version, line.quantity(), amount, line.mergedQuantity()));
     }
-    return new ShownCart(List.copyOf(shown), units, subtotal);
+    return new ShownCart(List.copyOf(shown), units, subtotal, contents.leftOut());
   }
 
   private Instant oldest() {
