@@ -1,0 +1,97 @@
+'use client'
+
+import { useRef, useState, useSyncExternalStore, type SyntheticEvent } from 'react'
+import { Button } from '@/components/ui/Button'
+import { Field, Input } from '@/components/ui/Field'
+import { browserApi } from '@/lib/api/browser'
+import { unwrap } from '@/lib/api/errors'
+import { isPincode, sentenceOf } from '@/lib/delivery'
+
+const NOT_A_PINCODE = 'A pincode has six digits and does not begin with 0.'
+const FAILED = 'We could not check delivery just now. Try again in a moment.'
+
+/**
+ * How long delivery to a pincode takes, asked from the browser when the shopper presses "Check". So the
+ * page that the server builds stays the same for everybody. The pincode is kept only while the page is
+ * open: nothing goes into a cookie or the browser's storage, and the next page asks again.
+ *
+ * It never says anything about cash on delivery: admins switch it on area by area, which comes with #327.
+ */
+export function DeliveryCheck() {
+  const field = useRef<HTMLInputElement>(null)
+  const asked = useRef(0)
+  const [mistake, setMistake] = useState('')
+  const [news, setNews] = useState('')
+  const [pending, setPending] = useState(false)
+  // Without our script, pressing "Check" would send the form to the page itself, and change nothing.
+  const canCheck = useSyncExternalStore(
+    nothingToWatch,
+    () => true,
+    () => false,
+  )
+
+  async function check(event: SyntheticEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const pincode = field.current!.value.trim()
+    if (!isPincode(pincode)) {
+      setMistake(NOT_A_PINCODE)
+      setNews('')
+      field.current!.focus()
+      return
+    }
+    // Only the answer for the last pincode counts, when somebody checks twice quickly.
+    const mine = ++asked.current
+    setMistake('')
+    setNews(`Checking delivery to ${pincode}...`)
+    setPending(true)
+    let sentence
+    try {
+      sentence = sentenceOf(
+        await unwrap(
+          browserApi.GET('/api/v1/delivery-estimate', { params: { query: { pincode } } }),
+        ),
+      )
+    } catch {
+      sentence = FAILED
+    }
+    if (mine !== asked.current) return
+    setNews(sentence)
+    setPending(false)
+  }
+
+  return (
+    <form
+      aria-label="Delivery"
+      method="post"
+      noValidate
+      onSubmit={(event) => void check(event)}
+      className="space-y-2"
+    >
+      <Field label="Delivery to your pincode" error={mistake}>
+        {(control) => (
+          <div className="flex max-w-xs gap-2">
+            <Input
+              {...control}
+              ref={field}
+              name="pincode"
+              inputMode="numeric"
+              autoComplete="postal-code"
+              maxLength={6}
+            />
+            <Button type="submit" kind="outline" pending={pending} disabled={!canCheck}>
+              Check
+            </Button>
+          </div>
+        )}
+      </Field>
+      <p role="status" className="text-sm font-medium">
+        {news}
+      </p>
+      <p className="hidden text-sm text-muted-foreground noscript:block">
+        Checking delivery needs JavaScript.
+      </p>
+    </form>
+  )
+}
+
+const nothingToWatch = () => () => {}

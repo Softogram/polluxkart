@@ -26,7 +26,8 @@ public class PolluxKartApplication {
 
   /**
    * With no command it opens the shop. {@code migrate} updates the database and stops. The ones for
-   * admins, with an email address, are in {@link AdminCommand}.
+   * admins, with an email address, are in {@link AdminCommand}, and {@code import-pincodes} with a file is
+   * {@link ImportPincodesCommand}.
    */
   public static void main(String[] args) {
     // Set here and not in a start script, so no way of starting the program can forget it.
@@ -42,12 +43,15 @@ public class PolluxKartApplication {
           .close();
     } else if (command.size() == 2 && AdminCommand.named(command.getFirst()).isPresent()) {
       AdminCommand.named(command.getFirst()).get().run(command.get(1), args);
+    } else if (command.size() == 2 && command.getFirst().equals(ImportPincodesCommand.NAME)) {
+      ImportPincodesCommand.run(command.get(1), args);
     } else {
       // Not the rest, which may be somebody's address.
       throw new IllegalArgumentException(
           "unknown command "
               + command.getFirst()
-              + ". There are migrate, and make-admin and forget-authenticator with one email address");
+              + ". There are migrate, make-admin and forget-authenticator with one email address,"
+              + " and import-pincodes with one file");
     }
   }
 }

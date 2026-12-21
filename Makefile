@@ -7,7 +7,7 @@
 PYTHON ?= python3
 
 .DEFAULT_GOAL := help
-.PHONY: help up down db-reset gen-api ci ci-docs ci-tooling ci-web ci-api ci-e2e doctor pr-check board-check rulesets-check rulesets-apply rulesets-apply-dry-run
+.PHONY: help up down db-reset admin pincodes gen-api ci ci-docs ci-tooling ci-web ci-api ci-e2e doctor pr-check board-check rulesets-check rulesets-apply rulesets-apply-dry-run
 
 help: ## list every target
 	@$(PYTHON) tools/checks/make_help.py Makefile
@@ -23,6 +23,9 @@ db-reset: ## delete the local database, create it again and start the shop
 
 admin: ## make an admin of somebody with an account in the local shop: make admin EMAIL=priya@example.com
 	@$(PYTHON) infra/compose/commands.py admin "$(EMAIL)"
+
+pincodes: ## bring a file of the India Post directory into the local shop: make pincodes FILE=infra/compose/sample-pincodes.csv
+	@$(PYTHON) infra/compose/commands.py pincodes "$(FILE)"
 
 gen-api: ## write the API's description and the website's types again, after a change in api/
 	cd api && ./mvnw -B -q test -pl app -am -Dtest=ApiDescriptionTest -Dsurefire.failIfNoSpecifiedTests=false -Dapi.description=write

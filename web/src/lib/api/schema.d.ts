@@ -260,6 +260,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory/delivery-zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readDeliveryZones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/delivery-zones/{state}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changeDeliveryZone"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory/low-stock-limit": {
         parameters: {
             query?: never;
@@ -676,6 +708,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery-estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readDeliveryEstimate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -1082,6 +1130,43 @@ export interface components {
         CsrfView: {
             token: string;
         };
+        DeliveryEstimateAnswer: {
+            district?: string | null;
+            /** Format: int32 */
+            fewestDays?: number | null;
+            /** Format: int32 */
+            mostDays?: number | null;
+            /** @enum {string} */
+            outcome: "IN_DAYS" | "NOT_DELIVERED" | "NOT_DECIDED" | "UNKNOWN_PINCODE";
+            pincode: string;
+            /** @enum {string|null} */
+            state?: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH" | null;
+        };
+        DeliveryZoneForm: {
+            /** Format: int32 */
+            fewestDays?: number | null;
+            /** Format: int32 */
+            mostDays?: number | null;
+            /** @enum {string} */
+            rule: "NOT_DECIDED" | "IN_DAYS" | "NOT_DELIVERED";
+        };
+        DeliveryZoneOverview: {
+            items: components["schemas"]["DeliveryZoneView"][];
+        };
+        DeliveryZoneView: {
+            /** Format: int32 */
+            fewestDays?: number | null;
+            /** Format: int32 */
+            mostDays?: number | null;
+            /** Format: int32 */
+            pincodes: number;
+            /** @enum {string} */
+            rule: "NOT_DECIDED" | "IN_DAYS" | "NOT_DELIVERED";
+            /** @enum {string} */
+            state: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH";
+            /** Format: int64 */
+            version: number;
+        };
         Device: {
             browser?: string | null;
             current: boolean;
@@ -1133,7 +1218,7 @@ export interface components {
         };
         Problem: {
             /** @enum {string} */
-            code: "address_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "cause_does_not_fit" | "concurrent_update" | "csrf_invalid" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "idempotency_key_reused" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "name_without_letters" | "not_acceptable" | "not_found" | "note_needed" | "password_too_common" | "payload_too_large" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "products_not_comparable" | "rate_limited" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "stock_too_low" | "too_many_addresses" | "totp_required" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_code" | "wrong_current_password" | "wrong_password";
+            code: "address_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "cause_does_not_fit" | "concurrent_update" | "csrf_invalid" | "days_do_not_fit" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "idempotency_key_reused" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "name_without_letters" | "not_acceptable" | "not_found" | "note_needed" | "password_too_common" | "payload_too_large" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "products_not_comparable" | "rate_limited" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "stock_too_low" | "too_many_addresses" | "totp_required" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_code" | "wrong_current_password" | "wrong_password";
             errors?: components["schemas"]["ProblemField"][] | null;
             requestId: string;
             /** Format: int32 */
@@ -2359,6 +2444,70 @@ export interface operations {
             };
         };
     };
+    readDeliveryZones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryZoneOverview"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeDeliveryZone: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                state: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryZoneForm"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     readLowStockLimit: {
         parameters: {
             query?: never;
@@ -3201,6 +3350,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CsrfView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readDeliveryEstimate: {
+        parameters: {
+            query: {
+                pincode: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryEstimateAnswer"];
                 };
             };
             /** @description Every error */

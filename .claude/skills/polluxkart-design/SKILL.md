@@ -231,10 +231,11 @@ If only one tab or filter is empty, say which.
 - **Compare up to 4** (built in #115): a labelled box on each card, a bar at the bottom that counts, and a clear message when a fifth is added.
   The table marks rows that differ with a ground and the word "Different", and scrolls sideways on a phone while the names of the rows stay.
 - **Something that stays at the bottom of the screen** is `sticky` in the flow of the page, so it never covers the footer. Make room for the focus too, as `has-[#compare-bar]:scroll-pb-32` in `web/src/app/layout.tsx` does.
-- **Delivery estimate by pincode:** a labelled 6-digit input (`inputMode="numeric"`) that shows the delivery date range and whether Cash on Delivery is available there.
-  It is a client island, so the product page never reads a cookie.
-- **COD badge** appears only where Cash on Delivery is actually available.
-  Before a pincode is entered, it reads "Cash on Delivery available in serviceable areas".
+- **Delivery estimate by pincode** (built in #122): a labelled 6-digit input (`inputMode="numeric"`, `autoComplete="postal-code"`) under the stock line, and one sentence with the district, the state and the days, such as "Delivery to Lucknow, Uttar Pradesh in 2 to 4 days."
+  Days, not dates: a date needs the shop's holidays and a cut-off time for orders, and nobody has given them.
+  It is a client island, so the product page never reads a cookie, and the pincode is kept nowhere.
+- **Cash on delivery** is offered where admins switch it on, area by area (owner decision, 2026-12-21). The switch comes with #327, so until then nothing shows it.
+  Then a badge may appear for a pincode, but only where it is actually available, and never a sentence such as "available in serviceable areas" before a pincode is entered.
 - **Trust row:** GST invoice, brand warranty (the real duration from the product), returns (the real window from store settings) and secure payment.
   Every claim must be true for that product.
 - **Seller details and country of origin** appear on the product page, as polluxkart-commerce requires.

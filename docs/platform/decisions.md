@@ -901,6 +901,38 @@ Design: [../design/low-level/issue-113-product-page.md](../design/low-level/issu
 
 Design: [../design/low-level/issue-116-product-structured-data.md](../design/low-level/issue-116-product-structured-data.md).
 
+## Delivery areas and the delivery estimate (2026-12-21)
+
+**Status: Delegated choice, 2026-12-21, while building E10-04 (#122).**
+The owner's three questions on #122 were answered the same day, in "Delivery areas and cash on delivery are set in admin" below. These choices are how #122 builds within that answer, until #327 brings areas that admins add.
+
+- **A zone is a state or union territory, from the directory.** 36 zones, one for each. Also possible later: a list of pincodes that wins over its state, for a city that is faster than the rest.
+- **No days are made up.** Admins type them for each zone on `/admin/delivery-areas`, and a zone without them says "We cannot say yet how long delivery to ... takes." Every zone starts as "Not decided yet".
+- **Days, not dates.** A date needs the shop's holidays and a cut-off time for orders, and nobody has given them. The admin page asks for days "from the order to the shopper's door".
+- **Cash on delivery is shown nowhere yet,** not even "available in serviceable areas": the switch for each area comes with #327.
+- **Any state can be "No, not yet" at any time,** and shoppers there read "We do not deliver to ... yet. Try another address."
+- **The India Post directory comes in by a command that reads a downloaded file,** `import-pincodes`, when somebody runs it. Not on a timetable: the directory changes a few times a year, and a person should read the report. Nothing of it is in the repository.
+- **The import compares before it writes, in one transaction, and never deletes.** The same file twice writes nothing the second time and says so. A pincode that the file leaves out stays, so a file of one state cannot empty the others.
+- **A pincode whose rows name two states is refused;** two districts are settled by the most rows, on a tie the first in the alphabet.
+- **Admins change a zone with its version,** and a save that changes nothing leaves no trace.
+- **The address for everybody has no tighter rate limit** than the 600 a minute of every connection. The directory is public, and the days are shown to everybody anyway.
+- **The pincode is kept only while the page is open,** never in a cookie or the browser's storage. The form checks when the shopper presses "Check", not while they type.
+
+Design: [../design/low-level/issue-122-pincode-delivery-estimate.md](../design/low-level/issue-122-pincode-delivery-estimate.md).
+
+## Delivery areas and cash on delivery are set in admin (2026-12-21)
+
+**Status: Owner decision, 2026-12-21.** The owner gave it to the session that built #120, which posted it on #122.
+
+> "[cash] on delivery and areas should be configurable from admin, we should have a proper way of adding an area with lat long or with area coverage in best possible way"
+
+- **Cash on delivery is offered where admins switch it on, area by area.** The switch comes with #327 (E10-07). Until then nothing shows it.
+- **The days of delivery are entered by admins in admin,** as #122 builds it.
+- **Areas that are not served are set by admins in admin,** as #122 builds it.
+- **Admins add areas themselves** in #327: by states, districts, lists of pincodes, or a circle around a point given by its latitude and longitude. The 36 state zones of #122 become areas without changing any answer.
+
+This answers the open question of "Cash on delivery (2026-09-13)". Its limits, such as the largest order that may be paid in cash, stay with #134 (E12-05).
+
 ## Comparing products (2026-12-21)
 
 **Status: Delegated choice, 2026-12-21, while building E09-11 (#115).**
@@ -1037,7 +1069,7 @@ The details (email verification, reset links, admin two-step sign-in) are propos
 ## Cash on delivery (2026-09-13)
 
 **Status: Proposed.** Cash on delivery was in the first version and in the approved plan, but the owner has not explicitly confirmed it or its rules.
-**Open question for the owner:** offer cash on delivery at launch, and with which limits.
+**Answered, 2026-12-21:** cash on delivery is offered where admins switch it on, area by area. See "Delivery areas and cash on delivery are set in admin". Its limits stay open, for #134.
 
 ---
 
