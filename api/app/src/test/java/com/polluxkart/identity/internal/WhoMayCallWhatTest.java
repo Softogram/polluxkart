@@ -54,7 +54,11 @@ class WhoMayCallWhatTest extends IdentityIntegrationTest {
           "POST /api/v1/auth/password-reset/request",
           "POST /api/v1/auth/password-reset/confirm",
           "POST /api/v1/auth/login",
-          "POST /api/v1/auth/logout");
+          "POST /api/v1/auth/logout",
+          "GET /api/v1/cart",
+          "POST /api/v1/cart/items",
+          "PATCH /api/v1/cart/items/{sku}",
+          "DELETE /api/v1/cart/items/{sku}");
 
   /** For their own account. Something that only an admin should do belongs below {@link #ADMIN_AREA}. */
   private static final Set<String> SIGNED_IN =

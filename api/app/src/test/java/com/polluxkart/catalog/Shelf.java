@@ -14,43 +14,43 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Fills the shop the way an admin does, through the API. */
-final class Shelf {
+/** Fills the shop the way an admin does, through the API. Other services' tests use it too, such as the cart's. */
+public final class Shelf {
 
-  static final String PRODUCTS = "/api/v1/admin/catalog/products";
-  static final String CATEGORIES = "/api/v1/admin/catalog/categories";
-  static final String BRANDS = "/api/v1/admin/catalog/brands";
-  static final String PICTURES = "/api/v1/admin/media/pictures";
+  public static final String PRODUCTS = "/api/v1/admin/catalog/products";
+  public static final String CATEGORIES = "/api/v1/admin/catalog/categories";
+  public static final String BRANDS = "/api/v1/admin/catalog/brands";
+  public static final String PICTURES = "/api/v1/admin/media/pictures";
 
   private static final JsonMapper JSON = new JsonMapper();
 
   private final Browser admin;
 
-  Shelf(Browser admin) {
+  public Shelf(Browser admin) {
     this.admin = admin;
   }
 
-  static void empty(JdbcTemplate database) {
+  public static void empty(JdbcTemplate database) {
     database.update("DELETE FROM catalog.products");
     database.update("DELETE FROM catalog.brands");
     database.update("DELETE FROM catalog.categories WHERE parent_id IS NOT NULL");
     database.update("DELETE FROM catalog.categories");
   }
 
-  String category(String name) {
+  public String category(String name) {
     return add(CATEGORIES, Map.of("name", name));
   }
 
-  String categoryInside(String parent, String name) {
+  public String categoryInside(String parent, String name) {
     return add(CATEGORIES, Map.of("name", name, "parent", parent));
   }
 
-  String brand(String name) {
+  public String brand(String name) {
     return add(BRANDS, Map.of("name", name));
   }
 
   /** @param more such as {@code "unit", "GB"} */
-  String field(String category, String kind, String label, Map<String, Object> more) {
+  public String field(String category, String kind, String label, Map<String, Object> more) {
     var field = new HashMap<String, Object>();
     field.putAll(Map.of("kind", kind, "label", label, "group", "General", "choices", List.of()));
     field.putAll(Map.of("filterable", false, "comparable", false, "variant", false));
@@ -59,7 +59,7 @@ final class Shelf {
   }
 
   /** With all that the law asks for. */
-  static Map<String, Object> form(String name, String category, String brand) {
+  public static Map<String, Object> form(String name, String category, String brand) {
     var form = new HashMap<String, Object>();
     form.putAll(Map.of("name", name, "category", category, "brand", brand));
     form.putAll(Map.of("hsnCode", "8517", "gstRateBps", 1800, "countryOfOrigin", "IN"));
@@ -67,36 +67,36 @@ final class Shelf {
     return form;
   }
 
-  static Map<String, Object> sku(String code, long pricePaise, Map<String, String> options) {
+  public static Map<String, Object> sku(String code, long pricePaise, Map<String, String> options) {
     var sku = new HashMap<String, Object>();
     sku.putAll(Map.of("code", code, "mrpPaise", 34_999_00, "pricePaise", pricePaise));
     sku.putAll(Map.of("active", true, "options", options));
     return sku;
   }
 
-  String product(Map<String, Object> form) {
+  public String product(Map<String, Object> form) {
     return add(PRODUCTS, form);
   }
 
   /** Uploads one that nobody has seen before, and returns its id. */
-  String picture() {
+  public String picture() {
     byte[] photo = Photo.jpeg(640, 480);
     return idIn(admin.upload(PICTURES, "image/jpeg", BodyPublishers.ofByteArray(photo)));
   }
 
   /** One line of the list of pictures that a product gets. */
-  static Map<String, Object> shown(String picture, String alt) {
+  public static Map<String, Object> shown(String picture, String alt) {
     return new HashMap<>(Map.of("picture", picture, "alt", alt));
   }
 
   /** All pictures of a product, in place of those that it had. */
   @SafeVarargs
-  final Answer illustrate(String product, Map<String, Object>... pictures) {
+  public final Answer illustrate(String product, Map<String, Object>... pictures) {
     return admin.put(change(product, "/pictures"), Map.of("items", List.of(pictures)));
   }
 
   /** On sale, with one version and one picture. */
-  String publishedProduct(String name, String category, String brand) {
+  public String publishedProduct(String name, String category, String brand) {
     String id = product(form(name, category, brand));
     String code = name.toUpperCase(Locale.ROOT).replace(' ', '-');
     done(admin.post(change(id, "/skus"), sku(code, 29_999_00, Map.of())));
@@ -106,7 +106,7 @@ final class Shelf {
   }
 
   /** A product with one version. Straight into the database, because an admin needs a minute for so many. */
-  static void copy(JdbcTemplate database, String name, int times) {
+  public static void copy(JdbcTemplate database, String name, int times) {
     database.update(
         """
         WITH original AS (SELECT * FROM catalog.products WHERE name = ?
@@ -143,23 +143,23 @@ final class Shelf {
         times);
   }
 
-  JsonNode read(String product) {
+  public JsonNode read(String product) {
     Answer answer = admin.get(PRODUCTS + "/" + product);
     assertThat(answer.status()).as(answer.body()).isEqualTo(200);
     return JSON.readTree(answer.body());
   }
 
   /** The id of the version that was added as the first, second or third one, counted from 0. */
-  String skuOf(String product, int place) {
+  public String skuOf(String product, int place) {
     return read(product).required("skus").required(place).required("id").asString();
   }
 
   /** The address of a change by somebody who has just read the product. */
-  String change(String product, String what) {
+  public String change(String product, String what) {
     return PRODUCTS + "/" + product + what + "?version=" + read(product).required("version");
   }
 
-  static void done(Answer answer) {
+  public static void done(Answer answer) {
     assertThat(answer.status()).as(answer.body()).isEqualTo(204);
   }
 

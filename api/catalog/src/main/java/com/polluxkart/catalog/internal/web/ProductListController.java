@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.propertyeditors.CustomCollectionEditor;
 import org.springframework.web.bind.WebDataBinder;
@@ -97,6 +98,8 @@ class ProductListController {
    * @param countryOfOrigin two letters, such as IN
    * @param pricePaise the lowest price of the versions that fit the filters
    * @param severalPrices whether another of those versions costs more
+   * @param onlyVersion the id of the version when exactly one fits, which the card can add to a cart. Null when
+   *     several do
    * @param discountPercent how much less than the MRP that is, rounded down
    */
   record Card(
@@ -108,6 +111,7 @@ class ProductListController {
       CardPicture picture,
       long pricePaise,
       boolean severalPrices,
+      @Nullable UUID onlyVersion,
       long mrpPaise,
       int discountPercent) {
 
@@ -121,6 +125,7 @@ class ProductListController {
           new CardPicture(files, card.alt()),
           card.price().amount().paise(),
           card.severalPrices(),
+          card.onlyVersion(),
           card.price().mrp().paise(),
           card.price().discountPercent());
     }

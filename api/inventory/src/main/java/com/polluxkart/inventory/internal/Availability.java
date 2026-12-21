@@ -1,6 +1,8 @@
 package com.polluxkart.inventory.internal;
 
+import com.polluxkart.inventory.api.Available;
 import com.polluxkart.inventory.internal.persistence.StockBook;
+import com.polluxkart.shared.SkuId;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,17 @@ public class Availability {
   public List<InStock> of(List<UUID> skus) {
     return Stock.ofEach(skus, book.stockOf(skus)).stream()
         .map(stock -> new InStock(stock.skuId(), stock.available() > 0))
+        .toList();
+  }
+
+  /**
+   * The same with the number, for another service, which never shows it to a shopper. One query, each version
+   * once and in the order asked.
+   */
+  public List<Available> unitsOf(List<SkuId> skus) {
+    List<UUID> ids = skus.stream().map(SkuId::value).toList();
+    return Stock.ofEach(ids, book.stockOf(ids)).stream()
+        .map(stock -> new Available(new SkuId(stock.skuId()), stock.available()))
         .toList();
   }
 

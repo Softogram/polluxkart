@@ -1,6 +1,7 @@
 package com.polluxkart.catalog.internal;
 
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A product as it stands in a list.
@@ -10,6 +11,8 @@ import java.util.UUID;
  * @param country where it was made, as two letters
  * @param price the lowest of the versions that fit the filters
  * @param severalPrices whether another of those costs more, so that the price needs a "from"
+ * @param onlyVersion the version when exactly one of the product fits, which a card can then add to a cart.
+ *     Null when several do, because a card cannot know which of them the shopper wants
  * @param picture its id in the media service
  * @param alt what is to be seen on the picture
  */
@@ -21,6 +24,7 @@ public record ProductCard(
     String country,
     Price price,
     boolean severalPrices,
+    @Nullable UUID onlyVersion,
     UUID picture,
     String alt) {
 

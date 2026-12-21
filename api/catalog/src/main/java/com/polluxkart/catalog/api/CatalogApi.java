@@ -1,0 +1,20 @@
+package com.polluxkart.catalog.api;
+
+import com.polluxkart.shared.SkuId;
+import java.util.List;
+
+/** What other services may ask catalog. */
+public interface CatalogApi {
+
+  /** The most versions of one question. */
+  int MOST_VERSIONS = 100;
+
+  /**
+   * What a shopper sees of these versions now, such as in a cart: each once, in the order asked, with the same
+   * few queries however many. A version that catalog does not know is left out. Today's price, always, because
+   * nothing else may be charged.
+   *
+   * @param skus at most {@link #MOST_VERSIONS}
+   */
+  List<CatalogVersion> versions(List<SkuId> skus);
+}

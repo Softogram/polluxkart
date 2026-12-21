@@ -84,6 +84,19 @@ public final class Browser {
             .PUT(BodyPublishers.ofString(JSON.writeValueAsString(body))));
   }
 
+  public Answer patch(String path, Map<String, ?> body) {
+    return call("PATCH", path, JSON.writeValueAsString(body));
+  }
+
+  /** With a body exactly as given, such as one that no form of ours would send. */
+  public Answer call(String method, String path, String json) {
+    return send(
+        request(path)
+            .header("X-XSRF-TOKEN", "same-in-both")
+            .header("Content-Type", "application/json")
+            .method(method, BodyPublishers.ofString(json)));
+  }
+
   /** Sends a file. The browser says how long it is, if the body knows it. */
   public Answer upload(String path, String type, BodyPublisher file) {
     return send(
@@ -95,16 +108,29 @@ public final class Browser {
 
   /** With any method, and with a body that says nothing. */
   public Answer call(String method, String path) {
-    return send(
-        request(path)
-            .header("X-XSRF-TOKEN", "same-in-both")
-            .header("Content-Type", "application/json")
-            .method(method, BodyPublishers.ofString("{}")));
+    return call(method, path, "{}");
   }
 
   /** What the cookie holds now, or nothing. */
   public String session() {
     return cookies.getOrDefault(SESSION, "");
+  }
+
+  /** What this cookie holds now, or null. */
+  public String cookie(String name) {
+    return cookies.get(name);
+  }
+
+  /** As if this browser had kept a cookie with this value, such as one made up. */
+  public Browser withCookie(String name, String value) {
+    cookies.put(name, value);
+    return this;
+  }
+
+  /** As if another website had sent the request, which cannot read the token that every change repeats. */
+  public Browser withoutCsrfCookie() {
+    cookies.remove("__Host-XSRF-TOKEN");
+    return this;
   }
 
   public Browser with(String otherSession) {
