@@ -23,6 +23,10 @@ enum AdminCommand {
       (shop, person) -> shop.getBean(AdminsApi.class).makeAdmin(person),
       "Done. They are signed out everywhere, and an admin when they sign in again.",
       "Nothing has changed, because they are an admin already."),
+  REMOVE_ADMIN(
+      (shop, person) -> shop.getBean(AdminsApi.class).removeAdmin(person),
+      "Done. They are signed out everywhere, and a shopper when they sign in again.",
+      "Nothing has changed, because they are no admin."),
   FORGET_AUTHENTICATOR(
       (shop, person) -> shop.getBean(AdminsApi.class).forgetAuthenticator(person),
       "Done. They are signed out everywhere. Ask them to sign in and set up an app now, because until"
@@ -77,8 +81,10 @@ enum AdminCommand {
             case NOTHING_TO_DO -> nothingToDo;
             case NO_ACCOUNT ->
                 throw new IllegalArgumentException(
-                    "No account has this address. They have to create one on the page /register first,"
-                        + " and open the link in our email.");
+                    this == MAKE_ADMIN
+                        ? "No account has this address. They have to create one on the page /register"
+                            + " first, and open the link in our email."
+                        : "No account has this address.");
           });
     }
   }

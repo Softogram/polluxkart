@@ -13,6 +13,7 @@ import errno
 import http.client
 import json
 import os
+import random
 import socket
 import ssl
 import subprocess
@@ -28,26 +29,31 @@ WEBSITE = Path(__file__).resolve().parents[2] / "web"
 LIMIT = 40
 
 
+# The system lends ports from 49152 up (on Linux from 32768) to every connection that goes out. A port
+# chosen there could be taken by one while the images are built, which happened on 2026-12-21. The ports
+# of `make up`, 16000 to 19999 and 28000 to 29999, stay clear too.
+CHOICES = range(20000, 28000)
+
+
 def free_ports(how_many: int) -> list[int]:
     """Free at both addresses that localhost can mean. Programs ask ::1 first, so another program that
     listens there would get what is meant for our shop on 127.0.0.1."""
-    ports: list[int] = []
-    probes: list[socket.socket] = []
-    try:
-        while len(ports) < how_many:
-            probes += [socket.socket(), socket.socket(socket.AF_INET6)]
-            probes[-2].bind(("127.0.0.1", 0))
-            port = probes[-2].getsockname()[1]
-            try:
-                probes[-1].bind(("::1", port))
-            except OSError as error:
-                if error.errno == errno.EADDRINUSE:
-                    continue
-            ports.append(port)
-    finally:
-        for probe in probes:
-            probe.close()
+    ports = [port for port in random.sample(CHOICES, 200) if is_free(port)][:how_many]
+    if len(ports) < how_many:
+        raise AssertionError("fewer than %d free ports from %s" % (how_many, CHOICES))
     return ports
+
+
+def is_free(port: int) -> bool:
+    for family, host in ((socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")):
+        with socket.socket(family) as probe:
+            try:
+                probe.bind((host, port))
+            except OSError as error:
+                # A computer without ::1 cannot give it to anybody else either.
+                if error.errno == errno.EADDRINUSE:
+                    return False
+    return True
 
 
 def knock(host: str, port: int) -> str:

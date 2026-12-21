@@ -28,6 +28,7 @@ it('opens for an admin', async () => {
   const page = within(screen.getByRole('main'))
   expect(page.getByText('priya@example.com')).toBeTruthy()
   expect(page.getByRole('link', { name: 'Categories' })).toBeTruthy()
+  expect(page.getByRole('link', { name: 'Accounts' }).getAttribute('href')).toBe('/admin/users')
 })
 
 it('does not exist for a shopper', async () => {

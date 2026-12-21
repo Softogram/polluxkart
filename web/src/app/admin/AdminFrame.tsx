@@ -21,6 +21,11 @@ export const AREAS = [
     about:
       'Where the shop delivers, in how many days, and where shoppers may pay in cash, area by area.',
   },
+  {
+    href: '/admin/users',
+    name: 'Accounts',
+    about: 'Find the account of a shopper who needs help, and close one that is misused.',
+  },
 ] as const
 
 /**

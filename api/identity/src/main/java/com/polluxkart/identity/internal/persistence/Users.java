@@ -7,6 +7,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -167,10 +168,127 @@ public class Users {
         .update();
   }
 
+  /**
+   * What an admin sees of an account. It never holds the password, the number at Google or the key of an
+   * app: a list once leaked every password, because it removed a field that had another name.
+   *
+   * @param status ACTIVE, or DISABLED when nobody can sign in with it
+   * @param hasPassword false for somebody who only ever signed in with Google
+   * @param hasAuthenticator whether an admin's app for codes was set up and used once
+   */
+  public record Described(
+      UUID id,
+      String email,
+      @Nullable String name,
+      Role role,
+      String status,
+      Instant joinedAt,
+      boolean hasPassword,
+      boolean hasGoogle,
+      boolean hasAuthenticator) {}
+
+  private static final String DESCRIBED =
+      """
+      SELECT u.id, u.email::text AS email, u.name, u.role, u.status, u.created_at,
+             u.password_hash IS NOT NULL AS has_password,
+             u.google_subject IS NOT NULL AS has_google,
+             EXISTS (SELECT FROM identity.authenticators a
+                      WHERE a.user_id = u.id AND a.last_step IS NOT NULL) AS has_authenticator
+        FROM identity.users u
+      """;
+
+  /**
+   * What an admin looks for: a part of the address or of the name, in any letters, and the role and status.
+   * The text is compared as it is, so % and _ mean themselves.
+   */
+  private static final String MATCHES =
+      """
+       WHERE (cast(:text AS text) IS NULL
+              OR strpos(lower(u.email::text || ' ' || coalesce(u.name, '')), lower(:text)) > 0)
+         AND (cast(:role AS text) IS NULL OR u.role = :role)
+         AND (cast(:status AS text) IS NULL OR u.status = :status)
+      """;
+
+  /** The newest first. */
+  public List<Described> search(
+      @Nullable String text, @Nullable Role role, @Nullable String status, int size, long skipped) {
+    return matching(
+            DESCRIBED + MATCHES + " ORDER BY u.created_at DESC, u.id DESC LIMIT :size OFFSET :skipped",
+            text,
+            role,
+            status)
+        .param("size", size)
+        .param("skipped", skipped)
+        .query(Users::described)
+        .list();
+  }
+
+  public long count(@Nullable String text, @Nullable Role role, @Nullable String status) {
+    return matching("SELECT count(*) FROM identity.users u" + MATCHES, text, role, status)
+        .query(Long.class)
+        .single();
+  }
+
+  public Optional<Described> describe(UUID id) {
+    return database
+        .sql(DESCRIBED + " WHERE u.id = :id")
+        .param("id", id)
+        .query(Users::described)
+        .optional();
+  }
+
+  /**
+   * Only of a shopper's account: an admin's is changed on the server. Returns false when nothing changed,
+   * also when there is no such shopper.
+   */
+  public boolean changeStatusOfShopper(UUID id, String status) {
+    return database
+            .sql(
+                """
+                UPDATE identity.users SET status = :status
+                 WHERE id = :id AND role = 'CUSTOMER' AND status <> :status
+                """)
+            .param("status", status)
+            .param("id", id)
+            .update()
+        == 1;
+  }
+
+  private JdbcClient.StatementSpec matching(
+      String sql, @Nullable String text, @Nullable Role role, @Nullable String status) {
+    return database
+        .sql(sql)
+        .param("text", text)
+        .param("role", role == null ? null : role.name())
+        .param("status", status);
+  }
+
+  private static Described described(ResultSet row, int number) throws SQLException {
+    return new Described(
+        row.getObject("id", UUID.class),
+        row.getString("email"),
+        row.getString("name"),
+        Role.valueOf(row.getString("role")),
+        row.getString("status"),
+        row.getTimestamp("created_at").toInstant(),
+        row.getBoolean("has_password"),
+        row.getBoolean("has_google"),
+        row.getBoolean("has_authenticator"));
+  }
+
   /** Returns false when they were one already. */
   public boolean makeAdmin(UserId id) {
     return database
             .sql("UPDATE identity.users SET role = 'ADMIN' WHERE id = :id AND role <> 'ADMIN'")
+            .param("id", id.value())
+            .update()
+        == 1;
+  }
+
+  /** Returns false when they were no admin. */
+  public boolean makeShopper(UserId id) {
+    return database
+            .sql("UPDATE identity.users SET role = 'CUSTOMER' WHERE id = :id AND role = 'ADMIN'")
             .param("id", id.value())
             .update()
         == 1;

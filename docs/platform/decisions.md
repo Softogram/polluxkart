@@ -674,6 +674,7 @@ Design: [../design/low-level/issue-104-audit-log.md](../design/low-level/issue-1
 - **The command works at any time,** also when there is an admin already, because it is the way back in when all are locked out. It works on staging too.
 - **Whoever becomes an admin is signed out everywhere.**
 - **The audit log says that somebody on the server did it,** and not who, because the command cannot know.
+- **Revised 2026-12-21:** admins are made and removed by a command on the server only, never on a page. See "Accounts in admin".
 
 Who the admins at launch are is for the owner to say, and never stands in this repository.
 Design: [../design/low-level/issue-98-first-admin.md](../design/low-level/issue-98-first-admin.md).
@@ -686,7 +687,7 @@ Design: [../design/low-level/issue-98-first-admin.md](../design/low-level/issue-
 - **With the password alone, an admin can do nothing,** not even see their own account. The proposal closed only the admin area.
 - **An admin is signed out after 30 minutes without a visit, and after 12 hours in any case.**
 - **5 tries for a code in 15 minutes.** This was settled with the other limits on 2026-12-19.
-- **A lost phone needs a command on the server,** and later another admin (E16-05). There are no backup codes.
+- **A lost phone needs a command on the server,** and later another admin (E16-05). There are no backup codes. **Revised 2026-12-21:** only the command, see "Accounts in admin".
 - **No code is asked again before a refund or another important action.**
 - **An admin gets an email when an app was set up for their account.**
 - **`EncryptionKey` joins the shared kernel,** because notification and identity both encrypt secrets that they have to read again.
@@ -1024,6 +1025,22 @@ Design: [../design/low-level/issue-120-low-stock-view.md](../design/low-level/is
 - **The history names an admin by their name, or else their email address,** also after they stopped being an admin. The website asks identity for the names of a whole page at once.
 
 Design: [../design/low-level/issue-119-stock-receipts-adjustments.md](../design/low-level/issue-119-stock-receipts-adjustments.md).
+
+## Accounts in admin (2026-12-21)
+
+**Status: Delegated choice, 2026-12-21, while building E16-05 (#164).**
+Where a question changed who can be an admin, or how much personal data an admin sees, the narrower option was taken.
+
+- **An admin sees the email address, the name, shopper or admin, active or disabled, and when they joined.** The page of one account adds whether they sign in with a password, with Google or both, and for an admin whether the app for codes is set up. Also possible: the phone numbers and addresses, which show more personal data for no task that needs it. The number of orders can join with the orders in admin.
+- **An admin finds an account by a part of its email address or name,** in any letters, 50 a page, the newest first, with filters for the kind and the state. There is no phone number to search, because an account has none of its own.
+- **An admin can disable and enable a shopper's account.** Disabling signs them out everywhere at once, and they cannot sign in until it is enabled. It asks first and names the address. Enabling asks nothing and signs nobody in.
+- **The shopper is not told by email,** and sign-in says the same as for a wrong password. Also possible: an email, or a sentence of its own at sign-in, which would tell whoever tries the address that it exists.
+- **The page changes nothing of an admin's account:** it does not make an admin, remove one, disable one, or remove an admin's lost app. One stolen admin session could otherwise shut every other admin out, or let a stranger in. Also possible: another admin does all of it on the page, as the entries of #97 and #98 had planned for later.
+- **`remove-admin <address>`, a command on the server, takes the right away again.** The account becomes a shopper's, is signed out everywhere, and its app is forgotten. Before it, no way existed to take the right back.
+- **Each change writes an entry in the audit log, and a change to what it is already writes nothing.** Looking at an account writes no entry, as everywhere in the admin area.
+- **Two admins who change one account at once get one entry,** without a version number, because both ask for the same end state.
+
+Design: [../design/low-level/issue-164-admin-users-list.md](../design/low-level/issue-164-admin-users-list.md).
 
 ## When an email bounces or is called spam (2026-12-20)
 

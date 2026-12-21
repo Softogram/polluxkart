@@ -35,7 +35,7 @@ It does not mean copying the old behaviour, which was often wrong (see [`audit-2
 - [ ] Brands
 - [ ] Promotions and coupon codes
 - [ ] Orders: list, filter, update status, tracking number
-- [ ] Users: list, change role
+- [ ] Users: list, change role. The list is built (#164); the role changes only with a command on the server, on purpose (delegated choice, 2026-12-21, "Accounts in admin")
 - [ ] Inventory with stock movement log
 - [ ] Image uploads
 

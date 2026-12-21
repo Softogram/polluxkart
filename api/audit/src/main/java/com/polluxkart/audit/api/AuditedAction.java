@@ -23,6 +23,12 @@ public enum AuditedAction {
   USER_MADE_ADMIN,
   /** Too many wrong passwords. Without a subject, the address has no account. */
   USER_SIGN_IN_BLOCKED,
+  /** An admin closed a shopper's account. Nobody can sign in with it until it is enabled again. */
+  USER_DISABLED,
+  /** An admin opened a closed account again. */
+  USER_ENABLED,
+  /** Their role changed back, and from now on they may not use the admin area. */
+  USER_ADMIN_REMOVED,
   CATEGORY_ADDED,
   CATEGORY_CHANGED,
   /** With all its specifications, which have no entries of their own. */

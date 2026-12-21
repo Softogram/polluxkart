@@ -61,7 +61,7 @@ Two classes can make an admin, the command and the service that it calls. A test
 
 - **#97 (admin codes):** the way into the admin area, and a command for an admin who lost their phone. Done.
 - **#87 (E06-05, the servers):** the runbook names the compose file of the server.
-- **E16-05 (users):** one admin makes another one an admin on a page, or takes the right away. It has to go through `Admins` too.
+- **E16-05 (users):** one admin makes another one an admin on a page, or takes the right away. It has to go through `Admins` too. **Revised 2026-12-21:** no page does; `remove-admin` on the server takes the right away (#164).
 
 ## Questions on the ticket, and how they were settled
 

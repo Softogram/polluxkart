@@ -51,6 +51,26 @@ class Admins implements AdminsApi {
 
   @Override
   @Transactional
+  public AdminOutcome removeAdmin(EmailAddress email) {
+    // Also when the account is disabled: taking a right away is always safe.
+    UserId user = users.findAccount(email).map(Account::id).orElse(null);
+    if (user == null) {
+      return AdminOutcome.NO_ACCOUNT;
+    }
+    if (!users.makeShopper(user)) {
+      return AdminOutcome.NOTHING_TO_DO;
+    }
+    sessions.endAll(user);
+    authenticators.delete(user);
+    audit.operatorDid(
+        AuditedAction.USER_ADMIN_REMOVED,
+        user,
+        new Change(AuditedField.USER_ROLE, Role.ADMIN.name(), Role.CUSTOMER.name()));
+    return AdminOutcome.DONE;
+  }
+
+  @Override
+  @Transactional
   public AdminOutcome forgetAuthenticator(EmailAddress email) {
     UserId user = find(email);
     if (user == null) {

@@ -100,7 +100,8 @@ Order order = orders.findByIdAndCustomerId(orderId, caller.userId()).orElseThrow
 - An admin who lost their phone gets `forget-authenticator <address>`, run on the server. There are no backup codes.
 - No debug, setup, seed or data-wipe endpoint exists in any environment, staging included.
 - Somebody becomes an admin with `make-admin <address>`, run on the server through SSM Session Manager, never over HTTP (#98). They need an account first, so a typing mistake never invites a stranger.
-- Only `AdminCommand` and the service `Admins` can do it, and a test fails for a third class. A page for it (E16-05) goes through `Admins`.
+- `remove-admin <address>` takes the right away again, also from a disabled account (#164). No page makes or removes an admin, disables one, or removes their app: one stolen admin session must not shut the others out.
+- Only `AdminCommand` and the service `Admins` can change a role, and a test fails for a third class.
 - Every admin write publishes an `AuditEntry` in its transaction (#104): who, what, when, and values from the closed list `AuditedField`. The app's database role cannot update or delete entries.
 
 ## Passwords, reset and Google sign-in

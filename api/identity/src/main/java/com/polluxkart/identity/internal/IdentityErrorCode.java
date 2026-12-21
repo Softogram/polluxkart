@@ -21,7 +21,11 @@ public enum IdentityErrorCode implements ErrorCode {
   /** It tells that there is an account, but only somebody who has shown Google that they know the address. */
   GOOGLE_NOT_LINKED(
       ErrorCategory.ALREADY_EXISTS, "The address has an account that Google cannot open"),
-  LINK_EXPIRED(ErrorCategory.FAILED_PRECONDITION, "The link is too old, was used before or is wrong");
+  LINK_EXPIRED(ErrorCategory.FAILED_PRECONDITION, "The link is too old, was used before or is wrong"),
+  /** Only for admins, who may know of every account. */
+  ACCOUNT_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no such account"),
+  ACCOUNT_IS_ADMIN(
+      ErrorCategory.FAILED_PRECONDITION, "An admin's account is changed only on the server");
 
   private final ErrorCategory category;
   private final String title;

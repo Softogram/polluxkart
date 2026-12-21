@@ -207,6 +207,33 @@ const ANSWERS: Record<string, object> = {
     items: [{ sku: '1', onHand: 10, reserved: 2, available: 8 }],
   },
   '/api/v1/admin/inventory/low-stock-limit': { units: 3, version: 0 },
+  '/api/v1/admin/users?page=1': {
+    items: [
+      {
+        id: '1',
+        email: 'priya.sharma@example.com',
+        name: 'Priya Sharma',
+        role: 'CUSTOMER',
+        status: 'ACTIVE',
+        joinedAt: '2026-12-21T06:00:00Z',
+      },
+    ],
+    page: 1,
+    size: 50,
+    totalItems: 1,
+    totalPages: 1,
+  },
+  '/api/v1/admin/users/1': {
+    id: '1',
+    email: 'priya.sharma@example.com',
+    name: 'Priya Sharma',
+    role: 'CUSTOMER',
+    status: 'ACTIVE',
+    joinedAt: '2026-12-21T06:00:00Z',
+    signsInWithPassword: true,
+    signsInWithGoogle: false,
+    authenticatorSetUp: false,
+  },
   '/api/v1/admin/catalog/skus/on-sale?size=100': {
     items: [
       { sku: '1', code: 'A56', product: '1', productName: 'Galaxy A56', choices: 'Black' },
@@ -362,6 +389,8 @@ beforeAll(async () => {
     const answer = ANSWERS[request.url!]
     if (!answer && request.url!.startsWith('/api/v1/products/'))
       return refuse(404, 'product_not_found')
+    if (!answer && request.url!.startsWith('/api/v1/admin/users/'))
+      return refuse(404, 'account_not_found')
     response
       .setHeader('Content-Type', 'application/json')
       .end(JSON.stringify(answer ?? { status: 'UP' }))
@@ -420,6 +449,8 @@ describe('the addresses of the website', () => {
     ['/admin/products/1/versions/1', 'Change A56 of Galaxy A56'],
     ['/admin/products/1/versions/1/stock', 'Stock of Galaxy A56 (code A56)'],
     ['/admin/low-stock', 'Low stock'],
+    ['/admin/users', 'Accounts'],
+    ['/admin/users/1', 'priya.sharma@example.com'],
     ['/admin/brands', 'Brands'],
     ['/admin/brands/new', 'Add a brand'],
     ['/admin/brands/1', 'boAt'],
@@ -452,6 +483,8 @@ describe('the addresses of the website', () => {
     '/account/addresses/2',
     '/admin/categories/1/specifications/2',
     '/admin/brands/2',
+    '/admin/users/2',
+    '/admin/users/not-an-id',
     '/admin/products/1/versions/2',
     '/admin/products/1/versions/2/stock',
   ])('%s is not found, and says so to search engines too', async (path) => {
@@ -633,6 +666,8 @@ describe('what search engines and link previews see', () => {
         '/admin/products/1/versions/new',
         '/admin/products/1/versions/1',
         '/admin/products/1/versions/1/stock',
+        '/admin/users',
+        '/admin/users/1',
         '/admin/brands',
         '/admin/brands/new',
         '/admin/brands/1',
@@ -673,6 +708,8 @@ describe('what search engines and link previews see', () => {
       'Add a version | PolluxKart',
       'Change a version | PolluxKart',
       'Stock of a version | PolluxKart',
+      'Accounts | PolluxKart',
+      'An account | PolluxKart',
       'Brands | PolluxKart',
       'Add a brand | PolluxKart',
       'Change a brand | PolluxKart',
