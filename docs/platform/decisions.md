@@ -1057,6 +1057,42 @@ Where a question changed how much personal data an admin sees, the narrower opti
 
 Design: [../design/low-level/issue-165-audit-log-viewer.md](../design/low-level/issue-165-audit-log-viewer.md).
 
+## The GST engine (2026-12-21)
+
+**Status: Delegated choice, 2026-12-21, while building E12-01 (#130), until the owner and a chartered accountant confirm.**
+These are questions of money and the law, so they were asked on #130 on 2026-12-21, each with this recommendation.
+The engine follows the recommendations until the owner and a chartered accountant (a registered tax accountant) answer there.
+Nothing is sold with it before launch, and a different answer changes a few lines and their tests.
+Where the docs said nothing, the narrower option was taken.
+
+- **Every price includes GST.**
+  The tax is worked out from inside the price, never added on top, so the shopper pays exactly the price shown.
+  Also possible: prices without GST, with the tax added at checkout.
+  The MRP printed on a box already includes all taxes, so shoppers would then compare two different kinds of number.
+- **The taxable value is rounded to the nearest paisa, and exactly half a paisa goes up.**
+  The tax is the price less the taxable value, so the two always add up to the paisa.
+  Half a paisa cannot happen at 5%, 18% or 40%, only at 12% and 28%.
+  Also possible: always round the taxable value down, which makes the tax up to 1 paisa larger on a line.
+- **Inside Uttar Pradesh, an odd paisa of tax goes to CGST.**
+  Also possible: to SGST.
+- **The tax is worked out on each whole line,** never on one unit and multiplied, and an order's sums are only sums of its lines.
+- **A coupon's discount is split across the lines before tax,** in proportion to their amounts, rounded down, and the paise left over go one each to the largest remainders, the first line first between equals.
+  A discount larger than the lines is cut to them.
+  Also possible: split by the lines' taxable values, or the whole discount on one line.
+- **The engine taxes any amount at any rate from 0% to 40%,** so the answer about GST on the delivery and cash on delivery fees (#132, #134) needs no change to it.
+  Recommended on the ticket: taxed like the goods (a "composite supply"), split across the lines by their amounts, each part at its line's rate.
+  Also possible: the highest rate of the order, or no fee at launch.
+- **A change of rate between ordering and invoicing:** the order keeps the rate of the day it was placed, and the invoice prints the order's numbers.
+  The chartered accountant says what to do with orders open on the day a rate changes, because the law's rule for a change of rate (section 14 of the CGST Act) can ask for the new rate.
+- **No UTGST.**
+  The shop is in Uttar Pradesh (owner decision, 2026-09-17).
+  The engine refuses a shop in a union territory that charges UTGST, rather than print SGST there.
+- **A number too large is refused, never wrapped round.**
+  One line may be up to about ₹4.6 lakh crore, and an order with a discount always works up to ₹3 crore.
+- **The engine is private to the order service,** in `order.internal`, because only order uses it, and the invoice prints what the order stored.
+
+Design: [../design/low-level/issue-130-gst-tax-engine.md](../design/low-level/issue-130-gst-tax-engine.md).
+
 ## When an email bounces or is called spam (2026-12-20)
 
 **Status: Delegated choice, 2026-12-20, while building E08-02 (#102).**
@@ -1139,6 +1175,8 @@ The shop books couriers itself and records courier and tracking number in admin;
 **Status: Owner decision, 2026-09-13:** the shop has a GSTIN and the site should produce GST invoices.
 
 The calculation, numbering and credit-note rules are proposed in [../design/high-level/data-model.md](../design/high-level/data-model.md) and [../product/compliance.md](../product/compliance.md), and need the owner's and a chartered accountant's confirmation.
+
+**2026-12-21:** the calculation is built with the rules of "The GST engine (2026-12-21)", as delegated choices until the owner and a chartered accountant confirm.
 
 ---
 

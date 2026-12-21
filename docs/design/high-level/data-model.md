@@ -115,6 +115,9 @@ Prices include GST, so `total_paise` already contains `tax_paise`; the tax is sh
 
 ### The GST calculation rule
 
+**Built (#130, 2026-12-21):** `TaxEngine` in the order service, with these rules as delegated choices until the owner and a chartered accountant confirm ([decisions.md](../../platform/decisions.md), "The GST engine").
+Design: [../low-level/issue-130-gst-tax-engine.md](../low-level/issue-130-gst-tax-engine.md).
+
 Calculated per order line, on the line's amount after its share of any discount.
 
 1. `taxable_paise = round_half_up(line_amount_paise * 10000 / (10000 + gst_rate_bps))`
@@ -136,6 +139,7 @@ Worked example with an odd paisa, a cable at ₹999 including 18%:
 **Discounts** are split across lines in proportion to line amounts, rounded down, with leftover paise given one each to the lines with the largest remainders (ties by line order).
 
 **To confirm with the chartered accountant before launch:** the rounding mode, which half receives the odd paisa, and whether shipping charges carry GST on the invoice.
+Asked on #130 on 2026-12-21, with a recommendation for each.
 
 ## payment
 

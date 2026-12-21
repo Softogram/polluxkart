@@ -11,13 +11,25 @@ Terms are grouped by area, alphabetical within each group.
 **B2C (business to consumer)**
 Selling directly to individual shoppers rather than to other businesses.
 
+**Basis points**
+Hundredths of a percent.
+A GST rate is kept in basis points, so 18% is 1800.
+
 **CGST, SGST, IGST**
 The three kinds of GST line on an invoice.
 A sale within the shop's own state charges central GST (CGST) and state GST (SGST), half each.
 A sale to another state charges integrated GST (IGST) instead.
 
+**Chartered accountant (CA)**
+A registered tax accountant in India.
+The shop's CA confirms its GST rules and its invoices before launch.
+
 **COD (cash on delivery)**
 The shopper pays the courier in cash when the parcel arrives.
+
+**Composite supply**
+Under GST, goods sold together with a service that only serves them, such as their delivery.
+The whole is taxed at the rate of the main part, the goods.
 
 **Credit note**
 A document that reduces or cancels an invoice already issued, used for cancellations and returns after invoicing.
@@ -64,6 +76,15 @@ A parcel the courier could not deliver and is bringing back.
 
 **SKU (stock keeping unit)**
 One sellable variant of a product, such as a phone in 128 GB black. Stock and price live on the SKU.
+
+**Taxable value**
+The value of goods without GST.
+Prices include GST, so the taxable value is worked out from inside the price.
+The tax is the rest.
+
+**UTGST (Union Territory GST)**
+Replaces SGST for a sale inside a union territory that has no legislature of its own, such as Chandigarh.
+The shop is in Uttar Pradesh, a state, so it never charges UTGST.
 
 ## Backend
 
