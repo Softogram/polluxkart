@@ -187,8 +187,15 @@ The trigger adds `:qty` to `reserved`, which takes the lock of the row, and the 
 `StockMovements.write` (through `StockBook.write`) already turns that refusal into "too few", and the whole reservation rolls back.
 Never add a movement with `ON CONFLICT DO NOTHING`: PostgreSQL runs the trigger before it looks for the conflict, so the counter would change for a movement that is not saved.
 Lock SKUs in sorted id order, so two orders never wait on each other in opposite order (a deadlock).
-Sort in SQL or with the shared-kernel lock-order helper, not Java's `UUID.compareTo`, which can disagree with PostgreSQL's order.
+Sort in SQL or with `LockOrder.OF_POSTGRESQL` in inventory, not Java's `UUID.compareTo`, which can disagree with PostgreSQL's order.
 The legacy code read stock and then updated it, so two buyers of the last unit could both succeed.
+
+**Built (#123): `InventoryApi.reserve`, `commit`, `release` and `consume`.**
+A reservation is one row of `inventory.stock_reservations` with its lines, and moves one way only: `ACTIVE` to `COMMITTED` or `RELEASED`, `COMMITTED` to `RELEASED` or `CONSUMED`. A trigger refuses any other move.
+`reserve` takes an idempotency key, the `OrderId`, the lines and the hold in minutes, and answers `RESERVED`, `OUT_OF_STOCK` (naming the versions, never a number) or `RELEASED` (a key whose reservation was given back since). A refusal saves nothing, also not its key.
+The moves name the `ReservationId`, lock its row first and the stock rows after it, and answer `DONE` or `NOT_ALLOWED` with the status. A repeated move changes nothing.
+Commit is allowed after the hold time too. An order holds stock with one reservation at a time (`order_holds_stock`); a released one no longer counts, so a late payment can reserve again with a new key.
+Design: `docs/design/low-level/issue-123-stock-reservations.md`.
 
 **Across services** (plan, decided 2026-09-13), because `inventory` and `order` never share a transaction:
 1. `inventory.reserve(key, lines)` commits on its own, idempotent by key, and every reservation is born `ACTIVE` with an expiry, COD included.

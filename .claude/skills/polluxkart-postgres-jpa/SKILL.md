@@ -304,7 +304,7 @@ Never add a movement with `ON CONFLICT DO NOTHING`: the trigger runs before the 
 **Locks in sorted order.**
 If one transaction locks SKU A then B while another locks B then A, each waits for the other forever (a deadlock).
 Every code path that locks several rows sorts them the same way.
-Java's `UUID.compareTo` compares signed numbers and can disagree with PostgreSQL's byte order, so sort through the shared-kernel's lock-order helper (planned `Ids.inLockOrder`) or with `ORDER BY id` in the locking query itself.
+Java's `UUID.compareTo` compares signed numbers and can disagree with PostgreSQL's byte order, so sort with a comparator that compares without a sign, as `LockOrder.OF_POSTGRESQL` in inventory does (#123), or with `ORDER BY id` in the locking query itself.
 
 **`FOR UPDATE` locks only rows that exist.**
 Two transactions that lock "all redemptions of this coupon" both lock nothing when there are none yet, and both proceed.

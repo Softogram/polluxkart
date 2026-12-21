@@ -415,7 +415,7 @@ class StockTest {
   @Test
   void onlyARuleOfTheNumbersMeansTooFew() {
     var broken =
-        new Movement.Change(
+        Movement.Change.byAdmin(
             UUID.fromString(sku),
             Reason.RECEIPT,
             Cause.DAMAGED,

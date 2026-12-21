@@ -75,15 +75,18 @@ public class StockBook {
               .sql(
                   """
                   INSERT INTO inventory.stock_movements
-                         (sku_id, reason, cause, delta_on_hand, actor_id, note, idempotency_key)
-                  VALUES (:sku, :reason, :cause, :delta, :actor, :note, :key)
+                         (sku_id, reason, cause, delta_on_hand, delta_reserved, actor_id, order_id, note,
+                          idempotency_key)
+                  VALUES (:sku, :reason, :cause, :delta, :held, :actor, :order, :note, :key)
                   RETURNING *
                   """)
               .param("sku", change.skuId())
               .param("reason", change.reason().name())
               .param("cause", change.cause() == null ? null : change.cause().name())
               .param("delta", change.deltaOnHand())
+              .param("held", change.deltaReserved())
               .param("actor", change.actorId())
+              .param("order", change.orderId())
               .param("note", change.note())
               .param("key", change.idempotencyKey())
               .query(StockBook::movement)

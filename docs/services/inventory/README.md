@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: stock records with receipts, adjustments and their history (#119), low stock with `StockLow` (#120), whether each version is in stock, for everybody (#121), the pincode directory with the delivery estimate (#122), and delivery areas that admins add, with cash on delivery (#327), are BUILT (2026-12-21). The rest is PROPOSED (2026-09-13), confirmed ticket by ticket, and comes in slices S3 and S5.**
+**Status: stock records with receipts, adjustments and their history (#119), low stock with `StockLow` (#120), whether each version is in stock, for everybody (#121), the pincode directory with the delivery estimate (#122), delivery areas that admins add, with cash on delivery (#327), and reservations for orders (#123) are BUILT (2026-12-21). The rest is PROPOSED (2026-09-13), confirmed ticket by ticket, and comes in slices S3 and S5.**
 
 ## Owns
 
@@ -12,9 +12,12 @@ Schema: `inventory`.
 ## Promises
 
 - **Stock is never sold twice.** A reservation is one conditional database update per SKU that succeeds only if enough unreserved stock exists; database constraints make negative stock impossible.
+  Built (#123): one `RESERVE` movement for each line, all in one transaction with the reservation, so a version with too few units holds nothing of the whole request.
 - SKUs are always processed in sorted id order, so two reservations can never deadlock.
+  Built (#123): `LockOrder` sorts as PostgreSQL does, and a test holds the two against each other.
 - A reservation call carries an idempotency key; repeating it returns the same result.
-- Online-payment reservations hold for 30 minutes. order's expiry job decides what happens to its own orders; inventory's sweeper only releases `ACTIVE` reservations past their hold time plus a grace period, which catches reservations that never got an order.
+  Built (#123): commit, release and consume name the reservation, which moves one way only, so a repeat changes nothing without a key of its own.
+- Online-payment reservations hold for 30 minutes (delegated choice, 2026-12-21). The order service says how long, from 1 to 60 minutes. order's expiry job decides what happens to its own orders; inventory's sweeper only releases `ACTIVE` reservations past their hold time plus a grace period, which catches reservations that never got an order.
 - Every change to stock writes a movement row with a reason and actor.
   Built (#119): a trigger of the database applies each new movement to its stock row, and the shop's database login may not change a stock row in any other way, nor change or delete a movement.
   So a stock number always equals the sum of its movements.
@@ -40,7 +43,10 @@ The full rule and state table: [../../design/high-level/data-model.md](../../des
 Built (#122, cash on delivery since #327): `InventoryApi.deliveryEstimate(Pincode)`, which checkout will ask, and which gives the same answer as the address for everybody, with `cashOnDelivery`.
 `PincodeDirectoryApi.importDirectory(file)`, which only the command `import-pincodes` calls.
 
-Planned: `reserve(orderId, lines, idempotencyKey, expiresAt)`; `commit(orderId)`; `release(orderId, idempotencyKey)`; `consume(orderId)` at shipping; `restock(orderId, lines, reason)` for returns; `availability(skuIds)` (batch, its logic is `Availability.of` since #121).
+Built (#123): `reserve(ReserveStock)` with an idempotency key, the order, the lines and the hold in minutes, which answers `RESERVED`, `OUT_OF_STOCK` with the versions that have too few, or `RELEASED` for a key whose reservation was given back since; and `commit`, `release` and `consume` of a `ReservationId`, which answer `DONE` or `NOT_ALLOWED` with the status.
+Design: [../../design/low-level/issue-123-stock-reservations.md](../../design/low-level/issue-123-stock-reservations.md).
+
+Planned: `restock(orderId, lines, reason)` for returns; `availability(skuIds)` (batch, its logic is `Availability.of` since #121).
 
 ## Endpoints
 
@@ -83,7 +89,8 @@ Consumes none: the order service calls inventory's interface at each order trans
 
 ## Refuses
 
-- A reservation larger than available stock.
+- A reservation larger than available stock (`OUT_OF_STOCK`, an answer), a key that comes back with another request (`idempotency_key_reused`), a second reservation for an order that holds stock (`order_holds_stock`), and a move of a reservation that does not exist (`reservation_not_found`).
+- A move that a reservation's status does not allow, such as consuming a released one (`NOT_ALLOWED`, an answer). The database refuses a status that goes backwards too.
 - An adjustment that would make on-hand negative or below reserved.
 - Direct edits to stock numbers without a movement. The database refuses them too.
 - Damage or loss that adds units, "other" without a note, and an idempotency key that comes back with another change.

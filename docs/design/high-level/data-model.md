@@ -57,7 +57,8 @@ GST rates are stored per product rather than as a fixed list of slabs, because t
 | Table | Key columns and constraints |
 |---|---|
 | `stock` | **Built (#119).** `sku_id PRIMARY KEY` (id from catalog), `on_hand`, `reserved`, `CHECK (on_hand >= 0 AND reserved >= 0 AND reserved <= on_hand)`, `version`. The running shop may only read it: every change comes from a movement |
-| `stock_reservations` | `order_id`, `sku_id`, `quantity CHECK (quantity > 0)`, `status CHECK IN ('ACTIVE','COMMITTED','RELEASED','CONSUMED')`, `expires_at`, `idempotency_key`, `UNIQUE (order_id, sku_id)` |
+| `stock_reservations` | **Built (#123).** One row for each reservation: `idempotency_key UNIQUE`, `order_id`, `status CHECK IN ('ACTIVE','COMMITTED','RELEASED','CONSUMED')`, `hold_minutes` (1 to 60), `created_at`, `held_until`. At most one reservation of an order that is not `RELEASED`. A trigger lets a status move only from `ACTIVE` to `COMMITTED` or `RELEASED`, and from `COMMITTED` to `RELEASED` or `CONSUMED`. The running shop may change only `status`, and never delete a row |
+| `stock_reservation_lines` | **Built (#123).** `reservation_id`, `sku_id`, `quantity` (1 to 10,000), `PRIMARY KEY (reservation_id, sku_id)`. The running shop may only add and read them |
 | `stock_movements` | **Built (#119).** Append-only: `sku_id`, `reason CHECK IN ('RECEIPT','ADJUSTMENT','RESERVE','RELEASE','SALE','RETURN','RTO')`, `delta_on_hand`, `delta_reserved`, `on_hand_after`, `reserved_after`, `cause` (adjustments only), `actor_id` (admin changes) or `order_id` (the others), `note` (1 to 500 letters), `idempotency_key UNIQUE`, `created_at`. A check for each reason says what it may change. A trigger applies each new row to `stock` in the same statement |
 | `low_stock_limit` | **Built (#120).** One row: `id boolean PRIMARY KEY CHECK (id)`, `units CHECK (units BETWEEN 0 AND 1000)`, 3 at the start, `version`. The running shop may read and change it, but not add or delete a row |
 | `states` | **Built (#122, renamed in #327).** One row for each of the 36 states and union territories, `state PRIMARY KEY`, so that every pincode names one. Until #327 it was `delivery_zones` with the days of each state. The running shop may only read it |
@@ -78,7 +79,8 @@ VALUES (:sku_id, 'RESERVE', 0, :quantity, :order_id);
 The trigger `stock_movements_apply` adds the change to the `stock` row, which takes the lock of that row.
 When `reserved` would grow above `on_hand`, the check of `stock` refuses, and neither the movement nor the change is saved.
 That SKU is then out of stock and the whole reservation is rolled back.
-SKUs are always processed in sorted id order, so two orders can never lock each other.
+SKUs are always processed in sorted id order, as PostgreSQL sorts a `uuid`, so two orders can never lock each other.
+Built in #123: the reservation, its lines and its movements are one transaction, and commit, release and consume first lock the reservation's row ([issue-123-stock-reservations.md](../low-level/issue-123-stock-reservations.md)).
 The design of #119 says why a trigger, and not an `UPDATE` in Java: [issue-119-stock-receipts-adjustments.md](../low-level/issue-119-stock-receipts-adjustments.md).
 
 | Event | `on_hand` | `reserved` | Reservation status |

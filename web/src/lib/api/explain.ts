@@ -60,6 +60,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   not_found: 'We could not find what you were looking for.',
   order_does_not_fit:
     'The list of areas changed while you looked at it. Please load the page again and move the area once more.',
+  // Only a mistake between our own services causes these two, when an order holds stock.
+  order_holds_stock: GENERAL,
   password_too_common: 'This password is easy to guess. Please choose another one.',
   payload_too_large: 'This is too large to send. Please shorten it, or choose a smaller file.',
   picture_store_unavailable: 'The picture could not be saved. Please try again in a moment.',
@@ -81,6 +83,7 @@ const SENTENCES: Record<ErrorCode, string> = {
   products_not_comparable:
     'Only products of one category can be compared. Others have no specifications in common.',
   rate_limited: 'That was a lot in a short time. Please wait a minute and try again.',
+  reservation_not_found: GENERAL,
   service_unavailable: NOT_AVAILABLE,
   session_not_found: 'This device is signed out already.',
   sku_code_exists: 'Another version has this code already. Please choose another one.',

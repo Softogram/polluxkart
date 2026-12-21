@@ -96,6 +96,7 @@ For each request flow the feature exposes:
 - [issue-120-low-stock-view.md](issue-120-low-stock-view.md) - E10-02, a page of the versions on sale that run low, one limit for the shop, and `StockLow` once per crossing (RUN, 2026-12-21)
 - [issue-121-product-availability.md](issue-121-product-availability.md) - E10-03, "In stock" or "Out of stock" for each version on the page of a product, asked anew for every visit (RUN, 2026-12-21)
 - [issue-122-pincode-delivery-estimate.md](issue-122-pincode-delivery-estimate.md) - E10-04, the India Post pincode directory, the days of each state that admins give, and the delivery estimate on the page of a product (RUN, 2026-12-21)
+- [issue-123-stock-reservations.md](issue-123-stock-reservations.md) - E10-05, holding stock for orders: races for the last units, repeats, every move, and the database guards (RUN, 2026-12-21)
 - [issue-164-admin-users-list.md](issue-164-admin-users-list.md) - E16-05, the accounts for admins: find one, see how its owner signs in, disable a shopper's; admins only on the server (RUN, 2026-12-21)
 - [issue-327-delivery-areas.md](issue-327-delivery-areas.md) - E10-07, delivery areas that admins add, the points of pincodes, the preview, and cash on delivery on the page of a product (RUN, 2026-12-21)
 - [issue-49-theme-tokens.md](issue-49-theme-tokens.md) - E02-02, the first version's theme, unchanged (RUN, 2026-12-20)

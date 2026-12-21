@@ -29,6 +29,11 @@ describe('explain', () => {
     },
   )
 
+  it('blames our side for what only a mistake between our own services causes', () => {
+    expect(explain(failedWith('order_holds_stock'))).toBe(GENERAL)
+    expect(explain(failedWith('reservation_not_found'))).toBe(GENERAL)
+  })
+
   it('has a general sentence for whatever it does not know', () => {
     expect(explain(failedWith('a_code_of_tomorrow'))).toBe(GENERAL)
     expect(explain(failedWith('unreadable_answer'))).toBe(GENERAL)
