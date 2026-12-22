@@ -29,6 +29,8 @@ Schema: `cart`.
 
 `CartApi`: get a cart's lines (SKU ids and quantities) for quoting; clear the lines that became an order.
 
+Built (#166): `CartDataApi.cartOf(user)`, the account's cart with the names of its products, for the shopper's copy of their data. A guest cart is never in it.
+
 ## Endpoints
 
 Built (#125): `GET /api/v1/cart`, `POST /api/v1/cart/items`, `PATCH /api/v1/cart/items/{sku}`, `DELETE /api/v1/cart/items/{sku}`.

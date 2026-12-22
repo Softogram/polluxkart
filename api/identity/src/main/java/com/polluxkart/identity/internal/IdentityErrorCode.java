@@ -25,7 +25,9 @@ public enum IdentityErrorCode implements ErrorCode {
   /** Only for admins, who may know of every account. */
   ACCOUNT_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no such account"),
   ACCOUNT_IS_ADMIN(
-      ErrorCategory.FAILED_PRECONDITION, "An admin's account is changed only on the server");
+      ErrorCategory.FAILED_PRECONDITION, "An admin's account is changed only on the server"),
+  /** Counted in the table, so a restart forgets nothing. The next day in India begins at midnight. */
+  TOO_MANY_EXPORTS(ErrorCategory.RESOURCE_EXHAUSTED, "As many copies of the data today as allowed");
 
   private final ErrorCategory category;
   private final String title;

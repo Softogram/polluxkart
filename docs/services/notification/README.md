@@ -31,12 +31,14 @@ Schema: `notification`.
 | `ResetPasswordEmail` | Leads somebody who forgot their password to a new one |
 | `PasswordChangedEmail` | Tells somebody that their password was changed, in case it was not they who did it |
 | `AuthenticatorSetUpEmail` | Tells an admin that an app shows codes for their account now, in case it was not they who set it up |
+| `DataExportedEmail` | Tells a shopper that a copy of their data was downloaded, in case it was not they (#166) |
 
 A record names a page of the shop, such as `/verify-email#...`, and notification puts the address of the shop in front.
 
 The key has the form `service.what_it_is/id`, such as `order.confirmation_email/0198f0a2`. It is logged, so it never holds an address or a name.
 
-`SuppressionsApi` has one method, `lift`. It allows emails to an address again, and the command `allow-email` calls it ([runbook.md](../../platform/runbook.md)).
+`SuppressionsApi.lift` allows emails to an address again, and the command `allow-email` calls it ([runbook.md](../../platform/runbook.md)).
+`SuppressionsApi.of` says whether emails to an address are stopped, why and since when, for the shopper's copy of their data (#166).
 
 To add an email: a record and a method in `api`, one line in `Notifications`, two files in `src/main/resources/email/`, and an example in `EmailTemplatesTest`.
 The HTML file holds only the sentences and one button. `parts/layout.html` does the rest, and the test refuses colours that are not the theme's and whatever an email would load.

@@ -1,0 +1,12 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{parts/layout.html :: email('You downloaded a copy of your data', ~{::content})}">
+  <th:block th:fragment="content">
+    <p>
+      On <span th:text="${format.moment(email.downloadedAt)}">22 December 2026, 3:05 PM</span>, Indian time,
+      somebody who was signed in to your account downloaded a copy of the data that PolluxKart keeps about you.
+    </p>
+    <p>If it was you, there is nothing to do.</p>
+    <p>If it was not you, choose a new password now. That signs out everybody who uses your account:</p>
+    <p th:replace="~{parts/layout.html :: button('Choose a new password', '/forgot-password')}"></p>
+  </th:block>
+</html>

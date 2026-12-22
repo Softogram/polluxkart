@@ -308,7 +308,7 @@
       "AuditAdminEntry" : {
         "properties" : {
           "action" : {
-            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "USER_MARKETING_EMAILS_ALLOWED", "USER_MARKETING_EMAILS_STOPPED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED" ],
+            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "USER_MARKETING_EMAILS_ALLOWED", "USER_MARKETING_EMAILS_STOPPED", "USER_DATA_EXPORTED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED" ],
             "type" : "string"
           },
           "actor" : {
@@ -1054,6 +1054,364 @@
         "required" : [ "token" ],
         "type" : "object"
       },
+      "DataExport" : {
+        "properties" : {
+          "about" : {
+            "type" : "string"
+          },
+          "account" : {
+            "$ref" : "#/components/schemas/DataExportExportedAccount"
+          },
+          "addresses" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DataExportExportedAddress"
+            },
+            "type" : "array"
+          },
+          "agreements" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DataExportExportedAgreement"
+            },
+            "type" : "array"
+          },
+          "cart" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/DataExportExportedCart"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "devicesSignedIn" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DataExportExportedDevice"
+            },
+            "type" : "array"
+          },
+          "earlierCopies" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DataExportExportedCopy"
+            },
+            "type" : "array"
+          },
+          "emailsStopped" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/DataExportExportedStop"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "explained" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DataExportExportedPart"
+            },
+            "type" : "array"
+          },
+          "history" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DataExportExportedEntry"
+            },
+            "type" : "array"
+          },
+          "leftOut" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DataExportExportedGap"
+            },
+            "type" : "array"
+          },
+          "linksForANewPassword" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DataExportExportedLink"
+            },
+            "type" : "array"
+          },
+          "madeAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "sharedWith" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DataExportExportedCompany"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "about", "account", "addresses", "agreements", "devicesSignedIn", "earlierCopies", "explained", "history", "leftOut", "linksForANewPassword", "madeAt", "sharedWith" ],
+        "type" : "object"
+      },
+      "DataExportExportedAccount" : {
+        "properties" : {
+          "accountNumber" : {
+            "type" : "string"
+          },
+          "appForCodesSince" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "joinedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "open" : {
+            "type" : "boolean"
+          },
+          "signsInWithGoogle" : {
+            "type" : "boolean"
+          },
+          "signsInWithPassword" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "accountNumber", "email", "joinedAt", "kind", "open", "signsInWithGoogle", "signsInWithPassword" ],
+        "type" : "object"
+      },
+      "DataExportExportedAddress" : {
+        "properties" : {
+          "city" : {
+            "type" : "string"
+          },
+          "isDefault" : {
+            "type" : "boolean"
+          },
+          "landmark" : {
+            "type" : [ "string", "null" ]
+          },
+          "line1" : {
+            "type" : "string"
+          },
+          "line2" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "pincode" : {
+            "type" : "string"
+          },
+          "savedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "city", "isDefault", "line1", "name", "phone", "pincode", "savedAt", "state" ],
+        "type" : "object"
+      },
+      "DataExportExportedAgreement" : {
+        "properties" : {
+          "from" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "to" : {
+            "type" : "string"
+          },
+          "until" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "version" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "from", "to", "version" ],
+        "type" : "object"
+      },
+      "DataExportExportedCart" : {
+        "properties" : {
+          "lastChangedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DataExportExportedCartLine"
+            },
+            "type" : "array"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "lastChangedAt", "lines", "startedAt" ],
+        "type" : "object"
+      },
+      "DataExportExportedCartLine" : {
+        "properties" : {
+          "addedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "brand" : {
+            "type" : [ "string", "null" ]
+          },
+          "choices" : {
+            "type" : [ "string", "null" ]
+          },
+          "product" : {
+            "type" : [ "string", "null" ]
+          },
+          "quantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "versionNumber" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "addedAt", "quantity", "versionNumber" ],
+        "type" : "object"
+      },
+      "DataExportExportedChange" : {
+        "properties" : {
+          "after" : {
+            "type" : [ "string", "null" ]
+          },
+          "before" : {
+            "type" : [ "string", "null" ]
+          },
+          "what" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "what" ],
+        "type" : "object"
+      },
+      "DataExportExportedCompany" : {
+        "properties" : {
+          "company" : {
+            "type" : "string"
+          },
+          "whatItDoes" : {
+            "type" : "string"
+          },
+          "whatItGets" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "company", "whatItDoes", "whatItGets" ],
+        "type" : "object"
+      },
+      "DataExportExportedCopy" : {
+        "properties" : {
+          "answeredAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "askedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "outcome" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "askedAt", "outcome" ],
+        "type" : "object"
+      },
+      "DataExportExportedDevice" : {
+        "properties" : {
+          "browser" : {
+            "type" : [ "string", "null" ]
+          },
+          "lastUsedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "signedInAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "lastUsedAt", "signedInAt" ],
+        "type" : "object"
+      },
+      "DataExportExportedEntry" : {
+        "properties" : {
+          "about" : {
+            "type" : [ "string", "null" ]
+          },
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "by" : {
+            "type" : "string"
+          },
+          "changes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DataExportExportedChange"
+            },
+            "type" : "array"
+          },
+          "what" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "at", "by", "changes", "what" ],
+        "type" : "object"
+      },
+      "DataExportExportedGap" : {
+        "properties" : {
+          "what" : {
+            "type" : "string"
+          },
+          "why" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "what", "why" ],
+        "type" : "object"
+      },
+      "DataExportExportedLink" : {
+        "properties" : {
+          "worksUntil" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "worksUntil" ],
+        "type" : "object"
+      },
+      "DataExportExportedPart" : {
+        "properties" : {
+          "meaning" : {
+            "type" : "string"
+          },
+          "part" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "meaning", "part" ],
+        "type" : "object"
+      },
+      "DataExportExportedStop" : {
+        "properties" : {
+          "because" : {
+            "type" : "string"
+          },
+          "since" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "because", "since" ],
+        "type" : "object"
+      },
       "DeliveryAreaAdded" : {
         "properties" : {
           "id" : {
@@ -1793,7 +2151,7 @@
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "account_is_admin", "account_not_found", "address_not_found", "area_covers_nothing", "area_name_taken", "area_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "cart_full", "cash_needs_delivery", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "concurrent_update", "courier_exists", "courier_not_found", "csrf_invalid", "days_do_not_fit", "everywhere_else_stays", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "idempotency_key_reused", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "not_in_cart", "not_on_sale", "note_needed", "order_does_not_fit", "order_holds_stock", "out_of_stock", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "quantity_limit", "rate_limited", "reservation_not_found", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "stock_too_low", "too_many_addresses", "totp_required", "tracking_number_invalid", "tracking_page_invalid", "tracking_page_not_https", "tracking_page_number_too_early", "tracking_page_without_number", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
+            "enum" : [ "account_is_admin", "account_not_found", "address_not_found", "area_covers_nothing", "area_name_taken", "area_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "cart_full", "cash_needs_delivery", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "concurrent_update", "courier_exists", "courier_not_found", "csrf_invalid", "days_do_not_fit", "everywhere_else_stays", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "idempotency_key_reused", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "not_in_cart", "not_on_sale", "note_needed", "order_does_not_fit", "order_holds_stock", "out_of_stock", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "quantity_limit", "rate_limited", "reservation_not_found", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "stock_too_low", "too_many_addresses", "too_many_exports", "totp_required", "tracking_number_invalid", "tracking_page_invalid", "tracking_page_not_https", "tracking_page_number_too_early", "tracking_page_without_number", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -2909,7 +3267,7 @@
           "name" : "action",
           "required" : false,
           "schema" : {
-            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "USER_MARKETING_EMAILS_ALLOWED", "USER_MARKETING_EMAILS_STOPPED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED" ],
+            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "USER_MARKETING_EMAILS_ALLOWED", "USER_MARKETING_EMAILS_STOPPED", "USER_DATA_EXPORTED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED" ],
             "type" : [ "string", "null" ]
           }
         }, {
@@ -6583,6 +6941,34 @@
           }
         },
         "tags" : [ "identity" ]
+      }
+    },
+    "/api/v1/me/data-export" : {
+      "post" : {
+        "operationId" : "exportMyData",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DataExport"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "app" ]
       }
     },
     "/api/v1/me/name" : {

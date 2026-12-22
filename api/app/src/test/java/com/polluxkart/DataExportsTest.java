@@ -1,0 +1,167 @@
+package com.polluxkart;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.polluxkart.audit.api.AuditHistoryApi;
+import com.polluxkart.cart.api.CartDataApi;
+import com.polluxkart.identity.api.AccountData;
+import com.polluxkart.identity.api.DataExportApi;
+import com.polluxkart.identity.api.Role;
+import com.polluxkart.notification.api.Suppression;
+import com.polluxkart.notification.api.SuppressionsApi;
+import com.polluxkart.shared.EmailAddress;
+import com.polluxkart.shared.UserId;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+/** How the program puts a copy together when one of the services fails meanwhile (#166). */
+class DataExportsTest {
+
+  private static final UserId PRIYA = new UserId(UUID.fromString("0190a1b2-0000-7000-8000-000000000001"));
+  private static final UUID REQUEST = UUID.fromString("0190a1b2-0000-7000-8000-000000000002");
+  private static final Instant NOW = Instant.parse("2026-12-22T09:30:00Z");
+
+  /** What identity was asked, in order. */
+  private final List<String> asked = new ArrayList<>();
+
+  @Test
+  void aWholeFileIsAnsweredAsMade() {
+    var exports = exports(user -> null, user -> List.of());
+
+    DataExport file = exports.makeFor(PRIYA);
+
+    assertThat(asked).containsExactly("begin", "accountOf " + REQUEST, "finish " + REQUEST);
+    assertThat(file.madeAt()).isEqualTo(NOW);
+    assertThat(file.account().email()).isEqualTo("priya.sharma@example.com");
+    assertThat(file).hasToString("[data export]");
+  }
+
+  @Test
+  void aPartThatFailsGivesNoHalfFileAndTheRequestDoesNotCount() {
+    var broken = new IllegalStateException("the cart's database is away");
+    var exports =
+        exports(
+            user -> {
+              throw broken;
+            },
+            user -> List.of());
+
+    assertThatThrownBy(() -> exports.makeFor(PRIYA)).isSameAs(broken);
+    assertThat(asked).containsExactly("begin", "accountOf " + REQUEST, "fail " + REQUEST);
+  }
+
+  @Test
+  void theFailureIsWhatTheShopperGetsEvenWhenWritingItDownFailsToo() {
+    var broken = new IllegalStateException("the audit's database is away");
+    var exports =
+        new DataExports(
+            new Identity() {
+              @Override
+              public void fail(UserId user, UUID request) {
+                super.fail(user, request);
+                throw new IllegalStateException("and identity's too");
+              }
+            },
+            user -> null,
+            user -> {
+              throw broken;
+            },
+            suppressions(),
+            Clock.fixed(NOW, ZoneOffset.UTC));
+
+    assertThatThrownBy(() -> exports.makeFor(PRIYA))
+        .isSameAs(broken)
+        .satisfies(failure -> assertThat(failure.getSuppressed()).hasSize(1));
+    assertThat(asked).containsExactly("begin", "accountOf " + REQUEST, "fail " + REQUEST);
+  }
+
+  @Test
+  void aRefusalAtTheStartAsksNothingElse() {
+    var exports =
+        new DataExports(
+            new Identity() {
+              @Override
+              public UUID begin(UserId user) {
+                asked.add("begin");
+                throw new IllegalStateException("too many today");
+              }
+            },
+            user -> {
+              throw new AssertionError("cart was asked");
+            },
+            user -> {
+              throw new AssertionError("audit was asked");
+            },
+            suppressions(),
+            Clock.fixed(NOW, ZoneOffset.UTC));
+
+    assertThatThrownBy(() -> exports.makeFor(PRIYA)).hasMessage("too many today");
+    assertThat(asked).containsExactly("begin");
+  }
+
+  // Helpers.
+
+  private DataExports exports(CartDataApi cart, AuditHistoryApi audit) {
+    return new DataExports(new Identity(), cart, audit, suppressions(), Clock.fixed(NOW, ZoneOffset.UTC));
+  }
+
+  private static SuppressionsApi suppressions() {
+    return new SuppressionsApi() {
+      @Override
+      public boolean lift(EmailAddress address) {
+        throw new AssertionError("nothing is lifted");
+      }
+
+      @Override
+      public Suppression of(EmailAddress address) {
+        return null;
+      }
+    };
+  }
+
+  /** Identity, which writes down what it was asked. */
+  private class Identity implements DataExportApi {
+
+    @Override
+    public UUID begin(UserId user) {
+      asked.add("begin");
+      return REQUEST;
+    }
+
+    @Override
+    public AccountData accountOf(UserId user, UUID answering) {
+      asked.add("accountOf " + answering);
+      return new AccountData(
+          user,
+          new EmailAddress("priya.sharma@example.com"),
+          "Priya Sharma",
+          Role.CUSTOMER,
+          true,
+          NOW.minusSeconds(3600),
+          true,
+          false,
+          null,
+          List.of(),
+          List.of(),
+          List.of(),
+          List.of(),
+          List.of());
+    }
+
+    @Override
+    public void finish(UserId user, UUID request) {
+      asked.add("finish " + request);
+    }
+
+    @Override
+    public void fail(UserId user, UUID request) {
+      asked.add("fail " + request);
+    }
+  }
+}

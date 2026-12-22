@@ -1,6 +1,6 @@
 package com.polluxkart.notification.internal;
 
-import com.polluxkart.notification.internal.Suppressions.Reason;
+import com.polluxkart.notification.api.SuppressionReason;
 import com.polluxkart.notification.internal.transport.DeliveryReports;
 import com.polluxkart.notification.internal.transport.DeliveryReports.Report;
 import com.polluxkart.shared.EmailAddress;
@@ -92,7 +92,7 @@ class ReadDeliveryReports implements Job {
         // Any other one passes, such as a mailbox that is full. Amazon has tried for hours by then.
         boolean forGood = text(bounce, "bounceType").equals("Permanent");
         if (forGood) {
-          suppress(bounce.required("bouncedRecipients"), Reason.BOUNCE);
+          suppress(bounce.required("bouncedRecipients"), SuppressionReason.BOUNCE);
         }
         log("email_bounced", forGood, report);
       }
@@ -101,7 +101,7 @@ class ReadDeliveryReports implements Job {
         // Some people take an email out of the spam folder, and that is reported too.
         boolean spam = !complaint.path("complaintFeedbackType").asString("").equals("not-spam");
         if (spam) {
-          suppress(complaint.required("complainedRecipients"), Reason.COMPLAINT);
+          suppress(complaint.required("complainedRecipients"), SuppressionReason.COMPLAINT);
         }
         log("email_called_spam", spam, report);
       }
@@ -111,7 +111,7 @@ class ReadDeliveryReports implements Job {
     }
   }
 
-  private void suppress(JsonNode recipients, Reason reason) {
+  private void suppress(JsonNode recipients, SuppressionReason reason) {
     for (JsonNode recipient : recipients) {
       suppressions.add(new EmailAddress(text(recipient, "emailAddress")), reason);
     }

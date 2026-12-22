@@ -80,11 +80,14 @@ The reasons are in [decisions.md](decisions.md), "How often is too often".
 | Entering the password after opening the link | link | 10 in 15 minutes | #91 |
 | Entering the password after opening the link | internet connection | 100 in 15 minutes | #91 |
 | Authenticator app code | user | 5 in 15 minutes | #97 |
+| Choosing offers and news by email, or stopping them | user | 20 an hour | #168 |
+| A copy of the shopper's data | user | 5 a day in India, counted in the database | #166 |
 | Making a new cart | internet connection | 100 an hour | #125 |
 | Placing an order | user | 10 an hour | E12-04 |
 
 An internet connection is one IPv4 address, or the first half of an IPv6 address, which is what one household gets.
 A refusal is 429 `rate_limited`, and its `Retry-After` header says how many seconds to wait.
+A sixth copy of the data in a day is 429 `too_many_exports` instead, without `Retry-After`, because the next day begins at midnight in India.
 
 ## Secrets
 

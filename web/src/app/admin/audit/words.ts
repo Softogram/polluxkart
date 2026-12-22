@@ -35,6 +35,7 @@ export const ACTIONS: Record<Action, { text: string; group: Group }> = {
   USER_ADMIN_REMOVED: { text: 'No longer an admin', group: 'Accounts' },
   USER_MARKETING_EMAILS_ALLOWED: { text: 'Asked for offers and news by email', group: 'Accounts' },
   USER_MARKETING_EMAILS_STOPPED: { text: 'Stopped offers and news by email', group: 'Accounts' },
+  USER_DATA_EXPORTED: { text: 'Downloaded a copy of their data', group: 'Accounts' },
   CATEGORY_ADDED: { text: 'Category added', group: 'Catalog' },
   CATEGORY_CHANGED: { text: 'Category changed', group: 'Catalog' },
   CATEGORY_DELETED: { text: 'Category deleted', group: 'Catalog' },

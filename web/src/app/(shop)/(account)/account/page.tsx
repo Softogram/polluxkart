@@ -5,6 +5,7 @@ import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { TermsAndPrivacy } from '@/components/TermsAndPrivacy'
 import { readableDay } from '@/lib/dates'
+import { DataExportButton } from './DataExportButton'
 import { MarketingChoice } from './MarketingChoice'
 import { NameForm } from './NameForm'
 import { SignOutButton } from './SignOutButton'
@@ -54,6 +55,12 @@ export default async function AccountPage() {
             You agreed to <TermsAndPrivacy /> on {readableDay(terms.acceptedAt)}.
           </p>
         )}
+      </section>
+      <section aria-labelledby="your-data" className="space-y-3">
+        <h2 id="your-data" className="text-lg font-semibold">
+          Your data
+        </h2>
+        <DataExportButton />
       </section>
       <SignOutButton />
     </main>

@@ -1,0 +1,613 @@
+package com.polluxkart.identity.internal;
+
+import static com.polluxkart.cart.Store.ITEMS;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.polluxkart.Browser;
+import com.polluxkart.Browser.Answer;
+import com.polluxkart.Logs;
+import com.polluxkart.People;
+import com.polluxkart.People.Person;
+import com.polluxkart.cart.Store;
+import com.polluxkart.identity.api.AccountData;
+import com.polluxkart.identity.api.DataExportApi;
+import com.polluxkart.identity.api.Role;
+import com.polluxkart.notification.api.DataExportedEmail;
+import com.polluxkart.shared.UserId;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * A shopper's copy of their own data (#166), asked for as the website asks. Two shoppers have data of every
+ * kind, and nothing of one is in the file of the other, nor any secret of either.
+ */
+class DataExportTest extends IdentityIntegrationTest {
+
+  private static final String EXPORT = "/api/v1/me/data-export";
+  private static final String RAHUL = "rahul.verma.made.up@gmail.com";
+  private static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
+  private static final JsonMapper JSON = new JsonMapper();
+
+  private static final String ON_A_PHONE =
+      "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile"
+          + " Safari/537.36";
+  private static final String ON_A_LAPTOP =
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0";
+
+  private static final Map<String, Object> PRIYAS_HOME =
+      Map.of(
+          "name", "Priya Sharma",
+          "phone", "9876543210",
+          "line1", "Flat 4B, Lotus Apartments",
+          "line2", "Baner Road",
+          "landmark", "Next to the post office",
+          "city", "Pune",
+          "state", "MAHARASHTRA",
+          "pincode", "411045");
+
+  private static final Map<String, Object> RAHULS_HOME =
+      Map.of(
+          "name", "Rahul Verma",
+          "phone", "9123456780",
+          "line1", "221 Lake View Colony",
+          "line2", "Shyamla Hills",
+          "landmark", "Behind the water tank",
+          "city", "Bhopal",
+          "state", "MADHYA_PRADESH",
+          "pincode", "462013");
+
+  private static final List<String> PARTS =
+      List.of(
+          "about",
+          "madeAt",
+          "account",
+          "addresses",
+          "devicesSignedIn",
+          "linksForANewPassword",
+          "agreements",
+          "earlierCopies",
+          "cart",
+          "history",
+          "emailsStopped",
+          "sharedWith",
+          "leftOut",
+          "explained");
+
+  @Autowired private People people;
+  @Autowired private Sessions sessions;
+  @Autowired private DataExportApi exports;
+
+  /** What somebody has in the shop: what belongs into their file, and what never does. */
+  private record Shopper(UUID id, Browser browser, List<String> personal, List<String> secrets) {}
+
+  @BeforeEach
+  void noAddressIsStopped() {
+    database.update("DELETE FROM notification.email_suppressions");
+  }
+
+  @Test
+  void eachOfTwoShoppersGetsOnlyTheirOwnDataAndNoSecret(CapturedOutput output) {
+    Person admin = people.admin(port);
+    var store = new Store(admin.browser(), database);
+    List<String> phone = store.phone("Galaxy A56");
+    store.receive(phone.get(0), 20);
+    store.receive(phone.get(1), 20);
+    UUID priyaId = addAccount(PRIYA);
+    UUID rahulId = addAccount(RAHUL);
+    // An admin closes Priya's account for a moment, which signs her out everywhere.
+    assertThat(admin.browser().put(status(priyaId), Map.of("status", "DISABLED")).status()).isEqualTo(204);
+    CLOCK.advance(Duration.ofSeconds(1));
+    assertThat(admin.browser().put(status(priyaId), Map.of("status", "ACTIVE")).status()).isEqualTo(204);
+    CLOCK.advance(Duration.ofSeconds(1));
+    Shopper priya = everything(priyaId, PRIYA, PRIYAS_HOME, ON_A_PHONE, phone.get(0), "BOUNCE");
+    Shopper rahul = everything(rahulId, RAHUL, RAHULS_HOME, ON_A_LAPTOP, phone.get(1), "COMPLAINT");
+    // A guest's cart belongs to a browser, and to nobody's account.
+    Browser guest = browser();
+    assertThat(guest.post(ITEMS, Map.of("sku", phone.get(1), "quantity", 3)).status()).isEqualTo(200);
+    String google = "31769150350006150715113082367";
+    // A second later, so that the history has one order.
+    CLOCK.advance(Duration.ofSeconds(1));
+    withGoogle(browser(), google, RAHUL);
+    awaitListeners();
+    List<String> adminsOwn =
+        List.of(admin.id().toString(), emailOf(admin.id()), guest.cookie("__Host-pk_cart"));
+
+    JsonNode priyas = export(priya.browser());
+    JsonNode rahuls = export(rahul.browser());
+
+    String priyasFile = JSON.writeValueAsString(priyas);
+    String rahulsFile = JSON.writeValueAsString(rahuls);
+    Logs.assertNeverMention(priyasFile, everyValue(rahul, List.of(google), adminsOwn, priya.secrets()));
+    Logs.assertNeverMention(rahulsFile, everyValue(priya, List.of(), adminsOwn, rahul.secrets()));
+    assertThat(priyasFile).contains(priya.personal());
+    assertThat(rahulsFile).contains(rahul.personal());
+
+    assertThat(priyas.propertyNames()).containsExactlyElementsOf(PARTS);
+    assertThat(priyas.path("madeAt").asString()).isEqualTo(CLOCK.instant().toString());
+    JsonNode account = priyas.path("account");
+    assertThat(account.path("accountNumber").asString()).isEqualTo(priyaId.toString());
+    assertThat(account.path("email").asString()).isEqualTo(PRIYA);
+    assertThat(account.path("name").asString()).isEqualTo("Priya Sharma");
+    assertThat(account.path("kind").asString()).isEqualTo("shopper");
+    assertThat(account.path("open").asBoolean()).isTrue();
+    assertThat(account.path("signsInWithPassword").asBoolean()).isTrue();
+    assertThat(account.path("signsInWithGoogle").asBoolean()).isFalse();
+    assertThat(account.path("appForCodesSince").isNull()).isTrue();
+    assertThat(rahuls.path("account").path("signsInWithGoogle").asBoolean()).isTrue();
+
+    assertThat(priyas.path("addresses")).hasSize(2);
+    assertThat(texts(priyas.path("addresses"), "line1"))
+        .containsExactly("Flat 4B, Lotus Apartments", "A second home of Priya Sharma");
+    assertThat(priyas.path("addresses").get(0).path("isDefault").asBoolean()).isTrue();
+    assertThat(priyas.path("addresses").get(0).path("state").asString()).isEqualTo("MAHARASHTRA");
+    assertThat(texts(priyas.path("devicesSignedIn"), "browser")).containsExactly("Chrome on Android");
+    assertThat(texts(rahuls.path("devicesSignedIn"), "browser")).contains("Firefox on Windows");
+    assertThat(priyas.path("linksForANewPassword")).hasSize(1);
+    assertThat(texts(priyas.path("agreements"), "to"))
+        .containsExactlyInAnyOrder("the terms and the privacy policy", "offers and news by email");
+    assertThat(priyas.path("agreements"))
+        .allSatisfy(
+            agreement -> {
+              assertThat(Instant.parse(agreement.path("from").asString())).isBefore(CLOCK.instant());
+              assertThat(agreement.path("until").isNull()).isTrue();
+            });
+    assertThat(priyas.path("earlierCopies")).isEmpty();
+    assertThat(rahuls.path("earlierCopies")).as("Priya's copy is hers").isEmpty();
+
+    JsonNode line = priyas.path("cart").path("lines").get(0);
+    assertThat(priyas.path("cart").path("lines")).hasSize(1);
+    assertThat(line.path("versionNumber").asString()).isEqualTo(phone.get(0));
+    assertThat(line.path("product").asString()).isEqualTo("Galaxy A56");
+    assertThat(line.path("brand").asString()).isEqualTo("Samsung");
+    assertThat(line.path("choices").asString()).contains("Black");
+    assertThat(line.path("quantity").asInt()).isEqualTo(2);
+
+    assertThat(history(priyas))
+        .containsExactly(
+            "USER_MARKETING_EMAILS_ALLOWED by you about your account",
+            "USER_ENABLED by an admin about your account",
+            "USER_DISABLED by an admin about your account");
+    JsonNode disabled = priyas.path("history").get(2).path("changes");
+    assertThat(disabled).hasSize(1);
+    assertThat(disabled.get(0).path("what").asString()).isEqualTo("USER_STATUS");
+    assertThat(disabled.get(0).path("before").asString()).isEqualTo("ACTIVE");
+    assertThat(disabled.get(0).path("after").asString()).isEqualTo("DISABLED");
+    assertThat(history(rahuls))
+        .containsExactly(
+            "USER_LINKED_TO_GOOGLE by you about your account",
+            "USER_MARKETING_EMAILS_ALLOWED by you about your account");
+    assertThat(priyas.path("emailsStopped").path("because").asString()).contains("came back");
+    assertThat(rahuls.path("emailsStopped").path("because").asString()).contains("spam");
+    assertThat(texts(priyas.path("sharedWith"), "company"))
+        .containsExactly("Amazon Web Services (AWS), in Mumbai");
+    assertThat(texts(rahuls.path("sharedWith"), "company"))
+        .containsExactly("Amazon Web Services (AWS), in Mumbai", "Google");
+    assertThat(texts(priyas.path("leftOut"), "what"))
+        .contains("Passwords and keys", "The server's technical logs", "Who else changed your account");
+    assertThat(texts(priyas.path("explained"), "part"))
+        .as("every part is explained")
+        .containsExactlyElementsOf(PARTS.subList(2, PARTS.size() - 1));
+
+    Logs.assertNeverMention(
+        output, "Priya Sharma", "Rahul Verma", "9876543210", "9123456780", "Lotus Apartments", "Lake View");
+    assertThat(Logs.withEvent(output, "data_exported"))
+        .extracting(log -> log.path("userId").asString())
+        .containsExactly(priyaId.toString(), rahulId.toString());
+  }
+
+  @Test
+  void theNextCopySaysWhenTheLastOneWasMadeAndTheShopWritesEachDown() {
+    UUID priya = addAccount(PRIYA);
+    Browser browser = signedIn(PRIYA);
+    export(browser);
+    Instant first = CLOCK.instant();
+    awaitListeners();
+    CLOCK.advance(Duration.ofMinutes(5));
+
+    JsonNode second = export(browser);
+    awaitListeners();
+
+    assertThat(second.path("earlierCopies")).hasSize(1);
+    JsonNode copy = second.path("earlierCopies").get(0);
+    assertThat(copy.path("askedAt").asString()).isEqualTo(first.toString());
+    assertThat(copy.path("answeredAt").asString()).isEqualTo(first.toString());
+    assertThat(copy.path("outcome").asString()).isEqualTo("made");
+    assertThat(history(second)).containsExactly("USER_DATA_EXPORTED by you about your account");
+    assertThat(
+            database.queryForList(
+                "SELECT kind || ' ' || status FROM identity.data_requests WHERE user_id = ? ORDER BY asked_at",
+                String.class,
+                priya))
+        .containsExactly("EXPORT DONE", "EXPORT DONE");
+    assertThat(
+            database.queryForObject(
+                """
+                SELECT count(*) FROM audit.audit_log
+                 WHERE action = 'USER_DATA_EXPORTED' AND subject = ? AND actor = 'CUSTOMER' AND actor_id = ?
+                """,
+                Integer.class,
+                priya.toString(),
+                priya))
+        .isEqualTo(2);
+  }
+
+  @Test
+  void eachCopyIsEmailedToTheAccountOnce() {
+    UUID priya = addAccount(PRIYA);
+    Browser browser = signedIn(PRIYA);
+
+    export(browser);
+    awaitListeners();
+
+    UUID request =
+        database.queryForObject(
+            "SELECT id FROM identity.data_requests WHERE user_id = ?", UUID.class, priya);
+    assertThat(INBOX)
+        .filteredOn(sent -> sent.key().startsWith("identity.data_exported/"))
+        .singleElement()
+        .satisfies(
+            sent -> {
+              assertThat(sent.key()).isEqualTo("identity.data_exported/" + request);
+              assertThat(sent.to()).isEqualTo(PRIYA);
+              assertThat(sent.email()).isEqualTo(new DataExportedEmail(CLOCK.instant()));
+            });
+  }
+
+  @Test
+  void anAdminsCopySaysAnotherAccountAndNamesNobody() {
+    Person admin = people.admin(port);
+    UUID priya = addAccount(PRIYA);
+    database.update(
+        "INSERT INTO identity.authenticators (user_id, app_key, last_step, created_at) VALUES (?, ?, 1, ?)",
+        admin.id(),
+        new byte[] {(byte) 0xde, (byte) 0xad, (byte) 0xbe, (byte) 0xef},
+        Timestamp.from(CLOCK.instant()));
+    assertThat(admin.browser().put(status(priya), Map.of("status", "DISABLED")).status()).isEqualTo(204);
+    awaitListeners();
+
+    JsonNode file = export(admin.browser());
+
+    assertThat(file.path("account").path("kind").asString()).isEqualTo("admin");
+    assertThat(file.path("account").path("appForCodesSince").asString())
+        .isEqualTo(CLOCK.instant().toString());
+    assertThat(history(file)).contains("USER_DISABLED by you about another account");
+    Logs.assertNeverMention(JSON.writeValueAsString(file), priya.toString(), PRIYA, "deadbeef", "3q2+7w==");
+  }
+
+  @Test
+  void anAccountWithNothingYetGetsEveryPartEmpty() {
+    addAccount(PRIYA);
+
+    JsonNode file = export(signedIn(PRIYA));
+
+    assertThat(file.propertyNames()).containsExactlyElementsOf(PARTS);
+    assertThat(file.path("account").path("name").isNull()).isTrue();
+    assertThat(file.path("addresses")).isEmpty();
+    assertThat(file.path("devicesSignedIn")).hasSize(1);
+    assertThat(file.path("linksForANewPassword")).isEmpty();
+    assertThat(file.path("agreements")).isEmpty();
+    assertThat(file.path("earlierCopies")).isEmpty();
+    assertThat(file.path("cart").isNull()).isTrue();
+    assertThat(file.path("emailsStopped").isNull()).isTrue();
+    assertThat(file.path("sharedWith")).hasSize(1);
+  }
+
+  @Test
+  void anAccountMadeWithGoogleHasNoPassword() {
+    Browser browser = browser();
+    withGoogle(browser, "31769150350006150715113082368", RAHUL);
+
+    JsonNode file = export(browser);
+
+    assertThat(file.path("account").path("signsInWithPassword").asBoolean()).isFalse();
+    assertThat(file.path("account").path("signsInWithGoogle").asBoolean()).isTrue();
+    assertThat(texts(file.path("sharedWith"), "company")).contains("Google");
+  }
+
+  @Test
+  void nobodyGetsACopyWithoutASessionOrFromAnotherWebsite() {
+    addAccount(PRIYA);
+    Browser signedIn = signedIn(PRIYA);
+
+    Answer stranger = browser().post(EXPORT, Map.of());
+    Answer elsewhere = browser().with(signedIn.session()).withoutCsrfCookie().post(EXPORT, Map.of());
+    Answer byGet = signedIn.get(EXPORT);
+
+    assertThat(stranger.status()).isEqualTo(401);
+    assertThat(stranger.code()).isEqualTo("unauthenticated");
+    assertThat(elsewhere.status()).isEqualTo(403);
+    assertThat(elsewhere.code()).isEqualTo("csrf_invalid");
+    assertThat(byGet.status()).isEqualTo(405);
+    assertThat(database.queryForObject("SELECT count(*) FROM identity.data_requests", Integer.class))
+        .isZero();
+  }
+
+  @Test
+  void fiveCopiesADayInIndiaAndTheSixthIsRefused() {
+    UUID priya = addAccount(PRIYA);
+    Browser browser = signedIn(PRIYA);
+    Instant now = CLOCK.instant();
+    Instant today = now.atZone(INDIA).toLocalDate().atStartOfDay(INDIA).toInstant();
+    // Yesterday's do not count, and neither do the ones that failed.
+    for (int i = 0; i < 5; i++) {
+      request(priya, today.minusSeconds(1), "DONE");
+      request(priya, today, "FAILED");
+    }
+    // One that never finished counts, because the shop cannot tell whether a file left it.
+    request(priya, today, "STARTED");
+    for (int i = 0; i < 4; i++) {
+      assertThat(browser.post(EXPORT, Map.of()).status()).isEqualTo(200);
+    }
+
+    Answer sixth = browser.post(EXPORT, Map.of());
+
+    assertThat(sixth.status()).as(sixth.body()).isEqualTo(429);
+    assertThat(sixth.code()).isEqualTo("too_many_exports");
+    assertThat(sixth.retryAfter()).isNull();
+    assertThat(sixth.body()).doesNotContain(PRIYA, priya.toString());
+    assertThat(countOf(priya, "DONE")).isEqualTo(5 + 4);
+    awaitListeners();
+    assertThat(INBOX).filteredOn(sent -> sent.key().startsWith("identity.data_exported/")).hasSize(4);
+
+    addAccount(RAHUL);
+    assertThat(signedIn(RAHUL).post(EXPORT, Map.of()).status()).as("each account has its own five").isEqualTo(200);
+
+    Instant tomorrow = today.plus(Duration.ofDays(1));
+    CLOCK.advance(Duration.between(now, tomorrow).minusSeconds(1));
+    assertThat(browser.post(EXPORT, Map.of()).status()).as("the last second of the day").isEqualTo(429);
+    CLOCK.advance(Duration.ofSeconds(1));
+    assertThat(browser.post(EXPORT, Map.of()).status()).as("the next day in India").isEqualTo(200);
+  }
+
+  @Test
+  void aCopyThatFailedIsWrittenDownAndDoesNotCount() {
+    UUID priya = addAccount(PRIYA);
+    UserId user = new UserId(priya);
+
+    for (int i = 0; i < 5; i++) {
+      exports.fail(user, exports.begin(user));
+    }
+
+    assertThat(countOf(priya, "FAILED")).isEqualTo(5);
+    JsonNode file = export(signedIn(PRIYA));
+    assertThat(texts(file.path("earlierCopies"), "outcome")).containsOnly("failed").hasSize(5);
+    assertThat(file.path("earlierCopies")).allSatisfy(copy -> assertThat(copy.path("answeredAt").isNull()).isFalse());
+    awaitListeners();
+    assertThat(INBOX).filteredOn(sent -> sent.key().startsWith("identity.data_exported/")).hasSize(1);
+    assertThat(
+            database.queryForObject(
+                "SELECT count(*) FROM audit.audit_log WHERE action = 'USER_DATA_EXPORTED' AND subject = ?",
+                Integer.class,
+                priya.toString()))
+        .isEqualTo(1);
+  }
+
+  @Test
+  void aRequestIsAnsweredOnceAndOnlyForItsOwnAccount() {
+    UserId priya = new UserId(addAccount(PRIYA));
+    UserId rahul = new UserId(addAccount(RAHUL));
+    UUID request = exports.begin(priya);
+
+    assertThatThrownBy(() -> exports.finish(rahul, request)).isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(() -> exports.fail(rahul, request)).isInstanceOf(IllegalStateException.class);
+    assertThat(countOf(priya.value(), "STARTED")).isEqualTo(1);
+    exports.finish(priya, request);
+    assertThatThrownBy(() -> exports.fail(priya, request)).isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(() -> exports.finish(priya, request)).isInstanceOf(IllegalStateException.class);
+
+    assertThat(countOf(priya.value(), "DONE")).isEqualTo(1);
+    awaitListeners();
+    assertThat(INBOX).filteredOn(sent -> sent.key().startsWith("identity.data_exported/")).hasSize(1);
+  }
+
+  @Test
+  void theAccountsPartSaysWhetherItIsOpenAndWhetherItsAppWasFinished() {
+    UUID priya = addAccount(PRIYA);
+    UserId user = new UserId(priya);
+    database.update("UPDATE identity.users SET status = 'DISABLED', role = 'ADMIN' WHERE id = ?", priya);
+    database.update(
+        "INSERT INTO identity.authenticators (user_id, app_key, created_at) VALUES (?, ?, ?)",
+        priya,
+        new byte[] {1, 2, 3},
+        Timestamp.from(CLOCK.instant()));
+    UUID request = exports.begin(user);
+
+    AccountData closed = exports.accountOf(user, request);
+
+    assertThat(closed.open()).isFalse();
+    assertThat(closed.role()).isEqualTo(Role.ADMIN);
+    assertThat(closed.authenticatorSince()).as("an app whose first code was never entered").isNull();
+    assertThat(closed.earlierRequests()).as("the request that is being answered").isEmpty();
+    database.update("UPDATE identity.authenticators SET last_step = 1 WHERE user_id = ?", priya);
+    assertThat(exports.accountOf(user, request).authenticatorSince()).isEqualTo(CLOCK.instant());
+    exports.fail(user, request);
+  }
+
+  @Test
+  void tenAtOnceGetFiveCopies() throws Exception {
+    UUID priya = addAccount(PRIYA);
+    var devices = new ArrayList<Browser>();
+    for (int i = 0; i < 10; i++) {
+      devices.add(new Browser(port).with(sessions.start(new UserId(priya), null, false).value()));
+    }
+    var start = new CyclicBarrier(devices.size());
+    var answers = new ArrayList<Integer>();
+
+    try (var all = Executors.newFixedThreadPool(devices.size())) {
+      List<Future<Answer>> running =
+          devices.stream()
+              .map(
+                  device ->
+                      all.submit(
+                          () -> {
+                            start.await();
+                            return device.post(EXPORT, Map.of());
+                          }))
+              .toList();
+      for (Future<Answer> answer : running) {
+        answers.add(answer.get().status());
+      }
+    }
+
+    assertThat(answers).filteredOn(status -> status == 200).hasSize(5);
+    assertThat(answers).filteredOn(status -> status == 429).hasSize(5);
+    assertThat(countOf(priya, "DONE")).isEqualTo(5);
+    assertThat(countOf(priya, "STARTED")).isZero();
+  }
+
+  @Test
+  void theBrowserKeepsNoCopy() {
+    addAccount(PRIYA);
+    Browser browser = signedIn(PRIYA);
+
+    export(browser);
+
+    assertThat(browser.headerOfLastAnswer("Cache-Control")).singleElement().asString().contains("no-store");
+    assertThat(browser.headerOfLastAnswer("Content-Type"))
+        .singleElement()
+        .asString()
+        .startsWith("application/json");
+  }
+
+  // Helpers.
+
+  /** Signed in on a device of their own, with an address of every kind, a cart, choices and a link. */
+  private Shopper everything(
+      UUID id, String email, Map<String, Object> home, String device, String sku, String stopped) {
+    Browser browser = browser().calling(device);
+    assertThat(signIn(browser, email, PASSWORD).status()).isEqualTo(204);
+    String name = (String) home.get("name");
+    assertThat(browser.put("/api/v1/me/name", Map.of("name", name)).status()).isEqualTo(204);
+    assertThat(browser.post("/api/v1/me/addresses", home).status()).isEqualTo(201);
+    CLOCK.advance(Duration.ofSeconds(1));
+    var second = new HashMap<>(home);
+    second.put("line1", "A second home of " + name);
+    assertThat(browser.post("/api/v1/me/addresses", second).status()).isEqualTo(201);
+    assertThat(browser.put("/api/v1/me/consents/marketing-emails", Map.of("given", true)).status())
+        .isBetween(200, 204);
+    database.update(
+        "INSERT INTO identity.consents (user_id, purpose, policy_version, granted_at)"
+            + " VALUES (?, 'TERMS_AND_PRIVACY', 'draft', ?)",
+        id,
+        Timestamp.from(CLOCK.instant()));
+    Answer added = browser.post(ITEMS, Map.of("sku", sku, "quantity", 2));
+    assertThat(added.status()).as(added.body()).isEqualTo(200);
+    assertThat(browser().post("/api/v1/auth/password-reset/request", Map.of("email", email)).status())
+        .isBetween(200, 204);
+    database.update(
+        "INSERT INTO notification.email_suppressions (email, reason, created_at) VALUES (?, ?, now())",
+        email,
+        stopped);
+    awaitListeners();
+    String link =
+        INBOX.stream()
+            .filter(sent -> sent.to().equals(email) && sent.secret() != null)
+            .map(Sent::secret)
+            .findFirst()
+            .orElseThrow();
+    var secrets = new ArrayList<>(List.of(PASSWORD, browser.session(), link));
+    secrets.add(database.queryForObject("SELECT password_hash FROM identity.users WHERE id = ?", String.class, id));
+    for (String table : List.of("identity.user_sessions", "identity.password_resets")) {
+      secrets.addAll(
+          database.queryForList(
+              "SELECT encode(token_hash, 'hex') FROM " + table + " WHERE user_id = ?", String.class, id));
+      secrets.addAll(
+          database.queryForList(
+              "SELECT encode(token_hash, 'base64') FROM " + table + " WHERE user_id = ?", String.class, id));
+    }
+    var personal =
+        List.of(
+            id.toString(),
+            email,
+            name,
+            (String) home.get("phone"),
+            (String) home.get("line1"),
+            (String) home.get("landmark"),
+            (String) home.get("city"),
+            (String) home.get("pincode"),
+            sku);
+    return new Shopper(id, browser, personal, secrets);
+  }
+
+  /** Everything the other one has, and every secret of this one. */
+  private static String[] everyValue(
+      Shopper other, List<String> moreOfTheOther, List<String> admins, List<String> secrets) {
+    return Stream.of(other.personal(), other.secrets(), moreOfTheOther, admins, secrets)
+        .flatMap(List::stream)
+        .toArray(String[]::new);
+  }
+
+  private static JsonNode export(Browser browser) {
+    Answer answer = browser.post(EXPORT, Map.of());
+    assertThat(answer.status()).as(answer.body()).isEqualTo(200);
+    return JSON.readTree(answer.body());
+  }
+
+  /** Each entry as text such as {@code USER_ENABLED by an admin about your account}. */
+  private static List<String> history(JsonNode file) {
+    var entries = new ArrayList<String>();
+    file.path("history")
+        .forEach(
+            entry ->
+                entries.add(
+                    entry.path("what").asString()
+                        + " by "
+                        + entry.path("by").asString()
+                        + " about "
+                        + entry.path("about").asString("nothing")));
+    return entries;
+  }
+
+  private static List<String> texts(JsonNode list, String field) {
+    var texts = new ArrayList<String>();
+    list.forEach(item -> texts.add(item.path(field).asString()));
+    return texts;
+  }
+
+  private static String status(UUID account) {
+    return "/api/v1/admin/users/" + account + "/status";
+  }
+
+  private String emailOf(UUID account) {
+    return database.queryForObject("SELECT email FROM identity.users WHERE id = ?", String.class, account);
+  }
+
+  private void request(UUID account, Instant asked, String status) {
+    database.update(
+        """
+        INSERT INTO identity.data_requests (user_id, kind, status, asked_at, answered_at)
+        VALUES (?, 'EXPORT', ?, ?, CASE WHEN ? = 'STARTED' THEN NULL ELSE ?::timestamptz END)
+        """,
+        account,
+        status,
+        Timestamp.from(asked),
+        status,
+        Timestamp.from(asked));
+  }
+
+  private int countOf(UUID account, String status) {
+    return database.queryForObject(
+        "SELECT count(*) FROM identity.data_requests WHERE user_id = ? AND status = ?",
+        Integer.class,
+        account,
+        status);
+  }
+}
