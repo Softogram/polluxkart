@@ -56,6 +56,21 @@ it('says nothing about the terms for an account from before the records', async 
   expect(choices().getByRole('button').textContent).toBe('Send me offers and news by email')
 })
 
+it('offers a copy of the data under its own heading', async () => {
+  const api = standInApi()
+  api.answers('get', '/api/v1/me', ME)
+  api.answers('get', '/api/v1/me/consents', {
+    terms: null,
+    marketingEmails: { given: false, since: null },
+  })
+
+  render(await AccountPage())
+
+  const data = within(screen.getByRole('region', { name: 'Your data' }))
+  expect(data.getByRole('button').textContent).toBe('Download a copy of my data')
+  expect(api.calls.filter((call) => call.includes('data-export'))).toEqual([])
+})
+
 it('fails as a whole when the choices cannot be read', async () => {
   const api = standInApi()
   api.answers('get', '/api/v1/me', ME)
@@ -65,4 +80,5 @@ it('fails as a whole when the choices cannot be read', async () => {
 
   expect(screen.queryByRole('region', { name: 'Your choices' })).toBeNull()
   expect(screen.queryByRole('button', { name: /offers/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: /copy of my data/ })).toBeNull()
 })

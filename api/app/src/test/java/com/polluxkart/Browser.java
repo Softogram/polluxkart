@@ -2,6 +2,7 @@ package com.polluxkart;
 
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublisher;
 import java.net.http.HttpRequest.BodyPublishers;
@@ -39,6 +40,7 @@ public final class Browser {
   private List<String> cookiesOfLastAnswer = List.of();
   private String pageOfLastAnswer;
   private String idOfLastAnswer;
+  private HttpHeaders headersOfLastAnswer;
 
   public Browser(int port) {
     this(port, null);
@@ -164,6 +166,11 @@ public final class Browser {
     return idOfLastAnswer;
   }
 
+  /** Every value of this header of the last answer, such as what a browser may keep of it. */
+  public List<String> headerOfLastAnswer(String name) {
+    return headersOfLastAnswer.allValues(name);
+  }
+
   /** Two calls at the same moment, to see that they do not get in each other's way. */
   public static List<Answer> atOnce(Supplier<Answer> one, Supplier<Answer> other)
       throws Exception {
@@ -212,6 +219,7 @@ public final class Browser {
       int equals = cookie.indexOf('=');
       cookies.put(cookie.substring(0, equals), cookie.substring(equals + 1, cookie.indexOf(';')));
     }
+    headersOfLastAnswer = answer.headers();
     idOfLastAnswer = answer.headers().firstValue("X-Request-Id").orElse(null);
     pageOfLastAnswer = answer.headers().firstValue("Location").orElse(null);
     // The server itself refuses some addresses before our program sees them, with a page of its own.

@@ -24,4 +24,6 @@ public interface NotificationApi {
   void send(String key, EmailAddress to, PasswordChangedEmail email);
 
   void send(String key, EmailAddress to, AuthenticatorSetUpEmail email);
+
+  void send(String key, EmailAddress to, DataExportedEmail email);
 }

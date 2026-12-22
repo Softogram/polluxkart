@@ -112,7 +112,7 @@ Maven refuses a loop between modules, so the direction of every dependency is de
 | cart | identity, catalog, inventory |
 | order | identity, catalog, inventory, cart, promotion, payment, shipping, invoice, notification, audit |
 | review | order, catalog, notification, audit |
-| app | every service, for wiring only |
+| app | every service, for wiring, and for a shopper's copy of their data (#166) |
 
 What this means in practice:
 
@@ -123,6 +123,7 @@ What this means in practice:
 - **The payment expiry job lives in order**, because only order knows which orders still await payment. inventory keeps a last-resort sweeper for reservations that never got an order at all, for example after a crash between reserving and saving.
 - **cart learns about sign-in from identity's events**, and order tells cart which lines to clear.
 - **review listens to order's `OrderDelivered`** to know who may review.
+- **app puts a shopper's copy of their data together (#166),** because every service that keeps personal data has a part of it, and identity may not call cart. Each service gives its part through its interface, and app adds no rule: it names the parts and writes the fixed sentences.
 
 Adding a dependency not in this table needs a dated entry in [../../platform/decisions.md](../../platform/decisions.md) and a check that it creates no loop.
 

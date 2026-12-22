@@ -81,4 +81,17 @@ public class Authenticators {
             .update()
         == 1;
   }
+
+  /** Since when the admin's app shows the codes, once its first code was right. Never its key. */
+  public Optional<Instant> setUpSince(UserId user) {
+    return database
+        .sql(
+            """
+            SELECT created_at FROM identity.authenticators
+             WHERE user_id = :user AND last_step IS NOT NULL
+            """)
+        .param("user", user.value())
+        .query((row, number) -> row.getTimestamp("created_at").toInstant())
+        .optional();
+  }
 }

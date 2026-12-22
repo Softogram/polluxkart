@@ -1,6 +1,7 @@
 package com.polluxkart.identity.internal;
 
 import com.polluxkart.audit.api.AuditedAction;
+import com.polluxkart.identity.api.AccountData.SignedInDevice;
 import com.polluxkart.identity.api.IdentityApi;
 import com.polluxkart.identity.api.Role;
 import com.polluxkart.identity.api.SessionToken;
@@ -110,6 +111,13 @@ public class Sessions implements IdentityApi {
     Instant now = clock.instant();
     Lasts lasts = Lasts.of(users.account(user).role());
     return kept.ofUser(user, hash(current), now.minus(lasts.unused()), now.minus(lasts.atMost()));
+  }
+
+  /** The same browsers as {@link #devicesOf}, for the shopper's copy of their data. */
+  List<SignedInDevice> signedInOf(UserId user, Role role) {
+    Instant now = clock.instant();
+    Lasts lasts = Lasts.of(role);
+    return kept.signedInOf(user, now.minus(lasts.unused()), now.minus(lasts.atMost()));
   }
 
   public void endDevice(UserId user, UUID id) {

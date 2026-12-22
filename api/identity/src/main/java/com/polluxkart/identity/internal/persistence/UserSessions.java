@@ -1,5 +1,6 @@
 package com.polluxkart.identity.internal.persistence;
 
+import com.polluxkart.identity.api.AccountData.SignedInDevice;
 import com.polluxkart.identity.api.Role;
 import com.polluxkart.identity.api.SignedInUser;
 import com.polluxkart.identity.internal.Device;
@@ -150,5 +151,26 @@ public class UserSessions {
         .param("usedAfter", Timestamp.from(usedAfter))
         .param("createdAfter", Timestamp.from(createdAfter))
         .update();
+  }
+
+  /** Every browser that is signed in, the one used last first. Never the hash of its cookie. */
+  public List<SignedInDevice> signedInOf(UserId user, Instant usedAfter, Instant createdAfter) {
+    return database
+        .sql(
+            """
+            SELECT browser, created_at, last_used_at FROM identity.user_sessions
+             WHERE user_id = :user AND last_used_at > :usedAfter AND created_at > :createdAfter
+             ORDER BY last_used_at DESC, id DESC
+            """)
+        .param("user", user.value())
+        .param("usedAfter", Timestamp.from(usedAfter))
+        .param("createdAfter", Timestamp.from(createdAfter))
+        .query(
+            (row, number) ->
+                new SignedInDevice(
+                    row.getString("browser"),
+                    row.getTimestamp("created_at").toInstant(),
+                    row.getTimestamp("last_used_at").toInstant()))
+        .list();
   }
 }

@@ -4,6 +4,7 @@ import com.polluxkart.shared.UserId;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -76,5 +77,19 @@ public class ResetLinks {
 
   private Timestamp now() {
     return Timestamp.from(clock.instant());
+  }
+
+  /** When each link of the user that still works stops working, the first first. Never the hash. */
+  public List<Instant> openOf(UserId user) {
+    return database
+        .sql(
+            """
+            SELECT expires_at FROM identity.password_resets
+             WHERE user_id = :user AND expires_at > :now ORDER BY expires_at, id
+            """)
+        .param("user", user.value())
+        .param("now", Timestamp.from(clock.instant()))
+        .query((row, number) -> row.getTimestamp("expires_at").toInstant())
+        .list();
   }
 }

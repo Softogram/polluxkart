@@ -75,7 +75,8 @@ class WhoMayCallWhatTest extends IdentityIntegrationTest {
           "DELETE /api/v1/me/addresses/{id}",
           "POST /api/v1/me/addresses/{id}/default",
           "GET /api/v1/me/consents",
-          "PUT /api/v1/me/consents/marketing-emails");
+          "PUT /api/v1/me/consents/marketing-emails",
+          "POST /api/v1/me/data-export");
 
   private static final Set<String> ADMIN_WHO_NEEDS_A_CODE =
       Set.of(

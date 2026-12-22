@@ -1108,6 +1108,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/data-export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["exportMyData"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/name": {
         parameters: {
             query?: never;
@@ -1349,7 +1365,7 @@ export interface components {
         };
         AuditAdminEntry: {
             /** @enum {string} */
-            action: "USER_PASSWORD_CHANGED" | "USER_PASSWORD_RESET" | "USER_LINKED_TO_GOOGLE" | "USER_DEVICES_SIGNED_OUT" | "USER_AUTHENTICATOR_SET_UP" | "USER_AUTHENTICATOR_REMOVED" | "USER_CODES_BLOCKED" | "USER_MADE_ADMIN" | "USER_SIGN_IN_BLOCKED" | "USER_DISABLED" | "USER_ENABLED" | "USER_ADMIN_REMOVED" | "USER_MARKETING_EMAILS_ALLOWED" | "USER_MARKETING_EMAILS_STOPPED" | "CATEGORY_ADDED" | "CATEGORY_CHANGED" | "CATEGORY_DELETED" | "SPEC_FIELD_ADDED" | "SPEC_FIELD_CHANGED" | "SPEC_FIELD_DELETED" | "BRAND_ADDED" | "BRAND_RENAMED" | "BRAND_DELETED" | "PICTURE_UPLOADED" | "PRODUCT_ADDED" | "PRODUCT_CHANGED" | "PRODUCT_PUBLISHED" | "PRODUCT_ARCHIVED" | "PRODUCT_DELETED" | "SKU_ADDED" | "SKU_CHANGED" | "SKU_DELETED" | "STOCK_RECEIVED" | "STOCK_ADJUSTED" | "LOW_STOCK_LIMIT_CHANGED" | "DELIVERY_ZONE_CHANGED" | "DELIVERY_AREA_ADDED" | "DELIVERY_AREA_CHANGED" | "DELIVERY_AREA_REMOVED" | "DELIVERY_AREAS_REORDERED" | "PINCODES_IMPORTED" | "COURIER_ADDED" | "COURIER_CHANGED" | "COURIER_HIDDEN" | "COURIER_OFFERED";
+            action: "USER_PASSWORD_CHANGED" | "USER_PASSWORD_RESET" | "USER_LINKED_TO_GOOGLE" | "USER_DEVICES_SIGNED_OUT" | "USER_AUTHENTICATOR_SET_UP" | "USER_AUTHENTICATOR_REMOVED" | "USER_CODES_BLOCKED" | "USER_MADE_ADMIN" | "USER_SIGN_IN_BLOCKED" | "USER_DISABLED" | "USER_ENABLED" | "USER_ADMIN_REMOVED" | "USER_MARKETING_EMAILS_ALLOWED" | "USER_MARKETING_EMAILS_STOPPED" | "USER_DATA_EXPORTED" | "CATEGORY_ADDED" | "CATEGORY_CHANGED" | "CATEGORY_DELETED" | "SPEC_FIELD_ADDED" | "SPEC_FIELD_CHANGED" | "SPEC_FIELD_DELETED" | "BRAND_ADDED" | "BRAND_RENAMED" | "BRAND_DELETED" | "PICTURE_UPLOADED" | "PRODUCT_ADDED" | "PRODUCT_CHANGED" | "PRODUCT_PUBLISHED" | "PRODUCT_ARCHIVED" | "PRODUCT_DELETED" | "SKU_ADDED" | "SKU_CHANGED" | "SKU_DELETED" | "STOCK_RECEIVED" | "STOCK_ADJUSTED" | "LOW_STOCK_LIMIT_CHANGED" | "DELIVERY_ZONE_CHANGED" | "DELIVERY_AREA_ADDED" | "DELIVERY_AREA_CHANGED" | "DELIVERY_AREA_REMOVED" | "DELIVERY_AREAS_REORDERED" | "PINCODES_IMPORTED" | "COURIER_ADDED" | "COURIER_CHANGED" | "COURIER_HIDDEN" | "COURIER_OFFERED";
             /** @enum {string} */
             actor: "ADMIN" | "CUSTOMER" | "STRANGER" | "SHOP" | "OPERATOR";
             /** Format: uuid */
@@ -1587,6 +1603,123 @@ export interface components {
         };
         CsrfView: {
             token: string;
+        };
+        DataExport: {
+            about: string;
+            account: components["schemas"]["DataExportExportedAccount"];
+            addresses: components["schemas"]["DataExportExportedAddress"][];
+            agreements: components["schemas"]["DataExportExportedAgreement"][];
+            cart?: components["schemas"]["DataExportExportedCart"] | null;
+            devicesSignedIn: components["schemas"]["DataExportExportedDevice"][];
+            earlierCopies: components["schemas"]["DataExportExportedCopy"][];
+            emailsStopped?: components["schemas"]["DataExportExportedStop"] | null;
+            explained: components["schemas"]["DataExportExportedPart"][];
+            history: components["schemas"]["DataExportExportedEntry"][];
+            leftOut: components["schemas"]["DataExportExportedGap"][];
+            linksForANewPassword: components["schemas"]["DataExportExportedLink"][];
+            /** Format: date-time */
+            madeAt: string;
+            sharedWith: components["schemas"]["DataExportExportedCompany"][];
+        };
+        DataExportExportedAccount: {
+            accountNumber: string;
+            /** Format: date-time */
+            appForCodesSince?: string | null;
+            email: string;
+            /** Format: date-time */
+            joinedAt: string;
+            kind: string;
+            name?: string | null;
+            open: boolean;
+            signsInWithGoogle: boolean;
+            signsInWithPassword: boolean;
+        };
+        DataExportExportedAddress: {
+            city: string;
+            isDefault: boolean;
+            landmark?: string | null;
+            line1: string;
+            line2?: string | null;
+            name: string;
+            phone: string;
+            pincode: string;
+            /** Format: date-time */
+            savedAt: string;
+            state: string;
+        };
+        DataExportExportedAgreement: {
+            /** Format: date-time */
+            from: string;
+            to: string;
+            /** Format: date-time */
+            until?: string | null;
+            version: string;
+        };
+        DataExportExportedCart: {
+            /** Format: date-time */
+            lastChangedAt: string;
+            lines: components["schemas"]["DataExportExportedCartLine"][];
+            /** Format: date-time */
+            startedAt: string;
+        };
+        DataExportExportedCartLine: {
+            /** Format: date-time */
+            addedAt: string;
+            brand?: string | null;
+            choices?: string | null;
+            product?: string | null;
+            /** Format: int32 */
+            quantity: number;
+            versionNumber: string;
+        };
+        DataExportExportedChange: {
+            after?: string | null;
+            before?: string | null;
+            what: string;
+        };
+        DataExportExportedCompany: {
+            company: string;
+            whatItDoes: string;
+            whatItGets: string;
+        };
+        DataExportExportedCopy: {
+            /** Format: date-time */
+            answeredAt?: string | null;
+            /** Format: date-time */
+            askedAt: string;
+            outcome: string;
+        };
+        DataExportExportedDevice: {
+            browser?: string | null;
+            /** Format: date-time */
+            lastUsedAt: string;
+            /** Format: date-time */
+            signedInAt: string;
+        };
+        DataExportExportedEntry: {
+            about?: string | null;
+            /** Format: date-time */
+            at: string;
+            by: string;
+            changes: components["schemas"]["DataExportExportedChange"][];
+            what: string;
+        };
+        DataExportExportedGap: {
+            what: string;
+            why: string;
+        };
+        DataExportExportedLink: {
+            /** Format: date-time */
+            worksUntil: string;
+        };
+        DataExportExportedPart: {
+            meaning: string;
+            part: string;
+        };
+        DataExportExportedStop: {
+            because: string;
+            /** Format: date-time */
+            since: string;
         };
         DeliveryAreaAdded: {
             /** Format: uuid */
@@ -1842,7 +1975,7 @@ export interface components {
         };
         Problem: {
             /** @enum {string} */
-            code: "account_is_admin" | "account_not_found" | "address_not_found" | "area_covers_nothing" | "area_name_taken" | "area_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "cart_full" | "cash_needs_delivery" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "cause_does_not_fit" | "concurrent_update" | "courier_exists" | "courier_not_found" | "csrf_invalid" | "days_do_not_fit" | "everywhere_else_stays" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "idempotency_key_reused" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "name_without_letters" | "not_acceptable" | "not_found" | "not_in_cart" | "not_on_sale" | "note_needed" | "order_does_not_fit" | "order_holds_stock" | "out_of_stock" | "password_too_common" | "payload_too_large" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "products_not_comparable" | "quantity_limit" | "rate_limited" | "reservation_not_found" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "stock_too_low" | "too_many_addresses" | "totp_required" | "tracking_number_invalid" | "tracking_page_invalid" | "tracking_page_not_https" | "tracking_page_number_too_early" | "tracking_page_without_number" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_code" | "wrong_current_password" | "wrong_password";
+            code: "account_is_admin" | "account_not_found" | "address_not_found" | "area_covers_nothing" | "area_name_taken" | "area_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "cart_full" | "cash_needs_delivery" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "cause_does_not_fit" | "concurrent_update" | "courier_exists" | "courier_not_found" | "csrf_invalid" | "days_do_not_fit" | "everywhere_else_stays" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "idempotency_key_reused" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "name_without_letters" | "not_acceptable" | "not_found" | "not_in_cart" | "not_on_sale" | "note_needed" | "order_does_not_fit" | "order_holds_stock" | "out_of_stock" | "password_too_common" | "payload_too_large" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "products_not_comparable" | "quantity_limit" | "rate_limited" | "reservation_not_found" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "stock_too_low" | "too_many_addresses" | "too_many_exports" | "totp_required" | "tracking_number_invalid" | "tracking_page_invalid" | "tracking_page_not_https" | "tracking_page_number_too_early" | "tracking_page_without_number" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_code" | "wrong_current_password" | "wrong_password";
             errors?: components["schemas"]["ProblemField"][] | null;
             requestId: string;
             /** Format: int32 */
@@ -2228,7 +2361,7 @@ export interface operations {
     readAuditLog: {
         parameters: {
             query?: {
-                action?: "USER_PASSWORD_CHANGED" | "USER_PASSWORD_RESET" | "USER_LINKED_TO_GOOGLE" | "USER_DEVICES_SIGNED_OUT" | "USER_AUTHENTICATOR_SET_UP" | "USER_AUTHENTICATOR_REMOVED" | "USER_CODES_BLOCKED" | "USER_MADE_ADMIN" | "USER_SIGN_IN_BLOCKED" | "USER_DISABLED" | "USER_ENABLED" | "USER_ADMIN_REMOVED" | "USER_MARKETING_EMAILS_ALLOWED" | "USER_MARKETING_EMAILS_STOPPED" | "CATEGORY_ADDED" | "CATEGORY_CHANGED" | "CATEGORY_DELETED" | "SPEC_FIELD_ADDED" | "SPEC_FIELD_CHANGED" | "SPEC_FIELD_DELETED" | "BRAND_ADDED" | "BRAND_RENAMED" | "BRAND_DELETED" | "PICTURE_UPLOADED" | "PRODUCT_ADDED" | "PRODUCT_CHANGED" | "PRODUCT_PUBLISHED" | "PRODUCT_ARCHIVED" | "PRODUCT_DELETED" | "SKU_ADDED" | "SKU_CHANGED" | "SKU_DELETED" | "STOCK_RECEIVED" | "STOCK_ADJUSTED" | "LOW_STOCK_LIMIT_CHANGED" | "DELIVERY_ZONE_CHANGED" | "DELIVERY_AREA_ADDED" | "DELIVERY_AREA_CHANGED" | "DELIVERY_AREA_REMOVED" | "DELIVERY_AREAS_REORDERED" | "PINCODES_IMPORTED" | "COURIER_ADDED" | "COURIER_CHANGED" | "COURIER_HIDDEN" | "COURIER_OFFERED" | null;
+                action?: "USER_PASSWORD_CHANGED" | "USER_PASSWORD_RESET" | "USER_LINKED_TO_GOOGLE" | "USER_DEVICES_SIGNED_OUT" | "USER_AUTHENTICATOR_SET_UP" | "USER_AUTHENTICATOR_REMOVED" | "USER_CODES_BLOCKED" | "USER_MADE_ADMIN" | "USER_SIGN_IN_BLOCKED" | "USER_DISABLED" | "USER_ENABLED" | "USER_ADMIN_REMOVED" | "USER_MARKETING_EMAILS_ALLOWED" | "USER_MARKETING_EMAILS_STOPPED" | "USER_DATA_EXPORTED" | "CATEGORY_ADDED" | "CATEGORY_CHANGED" | "CATEGORY_DELETED" | "SPEC_FIELD_ADDED" | "SPEC_FIELD_CHANGED" | "SPEC_FIELD_DELETED" | "BRAND_ADDED" | "BRAND_RENAMED" | "BRAND_DELETED" | "PICTURE_UPLOADED" | "PRODUCT_ADDED" | "PRODUCT_CHANGED" | "PRODUCT_PUBLISHED" | "PRODUCT_ARCHIVED" | "PRODUCT_DELETED" | "SKU_ADDED" | "SKU_CHANGED" | "SKU_DELETED" | "STOCK_RECEIVED" | "STOCK_ADJUSTED" | "LOW_STOCK_LIMIT_CHANGED" | "DELIVERY_ZONE_CHANGED" | "DELIVERY_AREA_ADDED" | "DELIVERY_AREA_CHANGED" | "DELIVERY_AREA_REMOVED" | "DELIVERY_AREAS_REORDERED" | "PINCODES_IMPORTED" | "COURIER_ADDED" | "COURIER_CHANGED" | "COURIER_HIDDEN" | "COURIER_OFFERED" | null;
                 actor?: string | null;
                 subject?: string | null;
                 from?: string | null;
@@ -5064,6 +5197,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportMyData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataExport"];
+                };
             };
             /** @description Every error */
             default: {

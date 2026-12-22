@@ -27,3 +27,18 @@ const DAY = new Intl.DateTimeFormat('en-IN', {
 export function readableDay(moment: string): string {
   return DAY.format(new Date(moment))
 }
+
+const PARTS_OF_A_DAY = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Kolkata',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+/** The day in India as a file name has it, such as "2026-12-20", which sorts as days do. */
+export function fileDayInIndia(moment: string): string {
+  const parts = Object.fromEntries(
+    PARTS_OF_A_DAY.formatToParts(new Date(moment)).map((part) => [part.type, part.value]),
+  )
+  return `${parts.year}-${parts.month}-${parts.day}`
+}

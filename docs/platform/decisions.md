@@ -1196,6 +1196,29 @@ The first four choices below were named in that comment.
 
 Design: [../design/low-level/issue-148-couriers-and-tracking-links.md](../design/low-level/issue-148-couriers-and-tracking-links.md).
 
+## A shopper's copy of their data (2026-12-22)
+
+**Status: Delegated choice, 2026-12-22, while building E16-07 (#166).**
+Whether the copy may leave out the server's technical logs is a question of the law, and was asked on #166 on 2026-12-22.
+Nobody waits for the answer: option 1, leaving them out with the reason in the file, is built until it comes, and the design says what option 2 adds.
+The other choices below were named in that comment.
+
+- **One JSON file, with names in plain words,** that opens in any text editor and that another program can read.
+  Also possible: a folder of CSV files, which a spreadsheet opens but which cannot hold an address inside an order; or a PDF, which no program can read back.
+- **The file is made when the shopper asks, and downloads straight away from the account page.** It is never stored, so there is nothing to find, to expire or to delete later.
+  Also possible: an emailed link to a stored file, which needs a bucket, an expiry and a job that deletes it.
+- **Each request is written down in `identity.data_requests`,** as the shop's proof that it answered, with the kind `EXPORT`. #167 adds the kind `DELETE`.
+- **No second password before the download, but an email each time** ("You downloaded a copy of your data"). Whoever holds a stolen session could also change the password, so a second password would protect little, and the email tells the shopper at once.
+  Also possible: asking for the password again, which a shopper who signs in with Google does not have.
+- **At most five copies a day for each account, a day in India,** counted in the table so that a restart forgets nothing. A copy that failed through the shop's fault does not count.
+  Also possible: a limit in memory, as for the marketing choice, which a restart would forget.
+- **Never in the file: secrets, and other people's data.** No hash of a password, of a sign-in or of a link, no key of an app for codes. Another person who changed the account is "an admin", without their name, email address or number. The file lists what it leaves out, and why.
+- **The file names the companies that handle the data:** AWS in Mumbai always, and Google only for an account that signs in with Google. Razorpay and the couriers join the list with the tickets that send them data.
+- **`app` puts the file together,** because `identity` may not call `cart` (Rule 7). Each service gives its own part through its interface, and `app` adds no rule about what a part holds: it names the parts and writes the fixed sentences.
+  Also possible: a new service for personal data, which would depend on almost every other one.
+
+Design: [../design/low-level/issue-166-account-data-export.md](../design/low-level/issue-166-account-data-export.md).
+
 ## Consents and the marketing preference (2026-12-22)
 
 **Status: Delegated choice, 2026-12-22, while building E16-09 (#168).**
