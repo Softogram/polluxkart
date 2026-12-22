@@ -31,6 +31,8 @@ The stand-in for Razorpay is at http://localhost:8070, and browsers get its paym
 The first start takes about five minutes, later ones about 20 seconds.
 Run `make up` again after a change, and it builds what changed.
 
+`POLLUXKART_IMAGES=<commit id> make up` starts the shop from the two images that `make images` built for that commit, as a server would, and builds nothing.
+
 To read what a part writes, here the API:
 
 ```
@@ -92,6 +94,6 @@ This starts a second shop with a name and ports of its own, uses it in real brow
 | [commands.py](commands.py) | What `make up`, `make down`, `make db-reset`, `make admin` and `make pincodes` do |
 | [sample-pincodes.csv](sample-pincodes.csv) | Twelve made-up rows in the layout of the India Post directory, with places that exist nowhere and made-up points, for the local shop and the browser tests |
 | [test_stack.py](test_stack.py), [test_commands.py](test_commands.py) | The tests |
-| [../../api/Dockerfile](../../api/Dockerfile), [../../web/Dockerfile](../../web/Dockerfile) | How the two images are built. The servers will use the same ones |
+| [../../api/Dockerfile](../../api/Dockerfile), [../../web/Dockerfile](../../web/Dockerfile) | How the two images are built. The servers use the same ones, built and checked by `make images` ([../../tools/images/README.md](../../tools/images/README.md)) |
 
 A new setting of the API or the website must also be added to `compose.yml`. Without it, the container does not start and says what is missing.

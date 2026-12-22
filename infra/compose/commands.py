@@ -3,6 +3,9 @@
 
 They are docker compose with a name and ports for this working copy, so that
 two copies of the repository never share a database.
+
+make up builds the images from the files as they are. POLLUXKART_IMAGES=<commit id> make up
+starts those that make images built for that commit instead, as a server would.
 """
 
 from __future__ import annotations
@@ -48,8 +51,18 @@ def settings(root: Path, environ) -> dict:
     return {**ours, **environ}
 
 
+def images(environment: dict) -> dict:
+    """The names of the images of make images, when somebody asked for them."""
+    tag = environment.get("POLLUXKART_IMAGES", "")
+    if not tag:
+        return {}
+    return {"POLLUXKART_%s_IMAGE" % program.upper(): "polluxkart-%s:%s" % (program, tag) for program in ("api", "web")}
+
+
 def main(argv, root=HERE.parents[1], environ=os.environ, run=subprocess.run) -> int:
     environment = settings(root, environ)
+    built = images(environment)
+    environment.update(built)
 
     def compose(*arguments: str, stdin=None) -> int:
         command = ["docker", "compose", "--file", str(HERE / "compose.yml"), *arguments]
@@ -58,7 +71,16 @@ def main(argv, root=HERE.parents[1], environ=os.environ, run=subprocess.run) -> 
         return run(command, env=environment, stdin=stdin).returncode
 
     def up() -> int:
-        if compose("up", "--build", "--wait") != 0:
+        for name in built.values():
+            asked = ["docker", "image", "inspect", "--format", "{{.Id}}", name]
+            if run(asked, env=environment, capture_output=True, text=True).returncode != 0:
+                sys.stderr.write(
+                    "There is no image %s. make images builds both, for the commit that is checked out.\n" % name
+                )
+                return 1
+        # Images that make images built and checked are started as they are, and never built again here.
+        started = compose("up", "--no-build", "--wait") if built else compose("up", "--build", "--wait")
+        if started != 0:
             sys.stderr.write(
                 "\nThe shop did not start, and Docker's last line says which part or port it was."
                 "\nTo read what a part wrote, here the API:"

@@ -26,6 +26,9 @@ pnpm installs and runs the website's checks. They start in `web/`, because pnpm 
 It reads the list of libraries that the build writes, because it gives half of the jar files a wrong name and would then never find anything.
 A hole that is high or critical fails. An accepted one goes into `api/osv-scanner.toml`, with a date and a reason.
 
+`hadolint` checks both Dockerfiles, for the `dockerfile-lint` check, with the rules in `.hadolint.yaml` (#86).
+`images-tests` tests `tools/images/`, which builds the images and reads every layer. The real images are built and read in `shop-tests`.
+
 Pinned versions live in `tools/checks/linters.py`.
 
 ## Exit codes

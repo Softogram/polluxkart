@@ -40,6 +40,8 @@ services:
   # Creates and changes the tables, then stops. Only it knows the password for that.
   migrate:
     build: ../../api
+    # make up builds it under this name, and POLLUXKART_IMAGES=<commit id> make up takes the one of make images.
+    image: &api-image ${POLLUXKART_API_IMAGE:-${COMPOSE_PROJECT_NAME:-polluxkart}-api}
     command: migrate
     environment:
       POLLUXKART_DATABASE_URL: &database jdbc:postgresql://db:5432/polluxkart
@@ -49,6 +51,7 @@ services:
 
   api:
     build: ../../api
+    image: *api-image
     environment:
       POLLUXKART_SITE_PUBLIC_URL: &site http://localhost:${POLLUXKART_PORT:-8000}
       POLLUXKART_LIMITS_REQUESTS_PER_MINUTE: ${POLLUXKART_LIMITS_REQUESTS_PER_MINUTE:-600}
@@ -98,6 +101,7 @@ services:
 
   web:
     build: ../../web
+    image: ${POLLUXKART_WEB_IMAGE:-${COMPOSE_PROJECT_NAME:-polluxkart}-web}
     environment:
       API_INTERNAL_URL: http://${POLLUXKART_API_AT:-api:8080}
       REVALIDATE_SECRET: *website-secret

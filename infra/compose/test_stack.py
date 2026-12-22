@@ -4,7 +4,9 @@ Run it from the repository root, with Docker running:
 
     python3 -m unittest discover -s infra/compose
 
-The first run takes a few minutes, because it builds the two images.
+The first run takes a few minutes, because it builds the two images. It builds them as make images
+does, which checks every layer, and the shop starts from those images: what is tested here is what
+would go to a server (#86).
 """
 
 from __future__ import annotations
@@ -26,7 +28,8 @@ import urllib.request
 from pathlib import Path
 
 COMPOSE_FILE = Path(__file__).with_name("compose.yml")
-WEBSITE = Path(__file__).resolve().parents[2] / "web"
+ROOT = Path(__file__).resolve().parents[2]
+WEBSITE = ROOT / "web"
 LIMIT = 40
 
 
@@ -80,10 +83,14 @@ class StackTest(unittest.TestCase):
         cls.inbox = "http://localhost:%d" % mail_port
         cls.razorpay = "http://localhost:%d" % razorpay_port
         cls.razorpay_with_https = "https://localhost:%d" % razorpay_https_port
+        name = "polluxkart-test-%d" % os.getpid()
+        cls.images = {"api": name + "-api:latest", "web": name + "-web:latest"}
         cls.environment = {
             **os.environ,
             # Its own name and ports, so it never touches a stack that somebody works with.
-            "COMPOSE_PROJECT_NAME": "polluxkart-test-%d" % os.getpid(),
+            "COMPOSE_PROJECT_NAME": name,
+            "POLLUXKART_API_IMAGE": cls.images["api"],
+            "POLLUXKART_WEB_IMAGE": cls.images["web"],
             "POLLUXKART_PORT": str(port),
             "POLLUXKART_HTTPS_PORT": str(https_port),
             "POLLUXKART_DB_PORT": str(db_port),
@@ -94,8 +101,20 @@ class StackTest(unittest.TestCase):
             "POLLUXKART_RAZORPAY_HTTPS_PORT": str(razorpay_https_port),
             "POLLUXKART_LIMITS_REQUESTS_PER_MINUTE": str(LIMIT),
         }
-        cls.addClassCleanup(cls.compose, "down", "--volumes", "--rmi", "local")
-        started = cls.compose("up", "--build", "--wait", "--wait-timeout", "180", "--quiet-pull")
+        # Last, after the containers that use them are gone.
+        cls.addClassCleanup(
+            subprocess.run, ["docker", "image", "rm", *cls.images.values()],
+            stdin=subprocess.DEVNULL, capture_output=True,
+        )
+        cls.addClassCleanup(cls.compose, "down", "--volumes")
+        built = subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "images" / "images.py"), "build",
+             "--api", cls.images["api"], "--web", cls.images["web"]],
+            stdin=subprocess.DEVNULL,
+        )
+        if built.returncode != 0:
+            raise AssertionError("the images did not build, or may not go to a server, see above")
+        started = cls.compose("up", "--no-build", "--wait", "--wait-timeout", "180", "--quiet-pull")
         if started.returncode != 0:
             logs = cls.compose("logs", "--tail", "40").stdout
             raise AssertionError("the shop did not start\n%s\n%s" % (started.stderr[-3000:], logs))
@@ -313,6 +332,75 @@ class StackTest(unittest.TestCase):
             self.assertEqual(answer.status, 200)
             self.assertTrue(answer.headers["Content-Type"].startswith("application/javascript"))
             self.assertIsNone(answer.headers["Strict-Transport-Security"])
+
+    def start_another(self, service: str, settings: dict) -> str:
+        """A second container of the same image next to the shop, with other settings: as on another server."""
+        name = "%s-%s-%d" % (self.environment["COMPOSE_PROJECT_NAME"], service, len(settings) + random.randrange(10**6))
+        given = [part for key, value in settings.items() for part in ("--env", "%s=%s" % (key, value))]
+        started = self.compose("run", "--detach", "--no-deps", "--name", name, *given, service)
+        self.assertEqual(started.returncode, 0, started.stderr)
+        self.addCleanup(subprocess.run, ["docker", "rm", "--force", name], stdin=subprocess.DEVNULL, capture_output=True)
+        return name
+
+    def health(self, container: str, until_seconds: int = 120) -> str:
+        """healthy, unhealthy, or how it ended, once it is no longer starting."""
+        until = time.monotonic() + until_seconds
+        while True:
+            state = subprocess.run(
+                ["docker", "inspect", "--format", "{{.State.Status}} {{.State.Health.Status}}", container],
+                stdin=subprocess.DEVNULL, capture_output=True, text=True,
+            ).stdout.split()
+            if state[:1] == ["exited"]:
+                return "exited"
+            if state[1:] != ["starting"] or time.monotonic() > until:
+                return state[1] if len(state) > 1 else "gone"
+            time.sleep(1)
+
+    def in_container(self, container: str, script: str) -> str:
+        done = subprocess.run(
+            ["docker", "exec", container, "node", "--input-type=module", "-e", script],
+            stdin=subprocess.DEVNULL, capture_output=True, text=True,
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def test_the_same_website_image_starts_with_the_settings_of_staging_and_of_production(self) -> None:
+        asked = (
+            "const robots = await (await fetch('http://127.0.0.1:3000/robots.txt')).text();"
+            " const page = await fetch('http://127.0.0.1:3000/');"
+            " console.log(JSON.stringify([robots, page.headers.get('content-security-policy')]))"
+        )
+        keys = "import { readFileSync } from 'node:fs'; console.log(readFileSync('/tmp/polluxkart-web/preview-props.json', 'utf8'))"
+        here = self.compose("ps", "--quiet", "web").stdout.strip()
+        seen = {self.in_container(here, keys)}
+        for site, media, robots in (
+            ("https://staging.polluxkart.com", "https://media.staging.polluxkart.com", "Disallow: /\n"),
+            ("https://polluxkart.com", "https://media.polluxkart.com", "Sitemap: https://polluxkart.com/sitemap.xml"),
+        ):
+            with self.subTest(site):
+                web = self.start_another("web", {"SITE_PUBLIC_URL": site, "MEDIA_ADDRESS": media})
+                self.assertEqual(self.health(web), "healthy", subprocess.run(["docker", "logs", web], capture_output=True, text=True).stderr)
+                answer, policy = json.loads(self.in_container(web, asked))
+                self.assertIn(robots, answer)
+                self.assertIn("img-src 'self' %s" % media, policy)
+                # Each start makes keys of its own, and the image holds none (web/keys.mjs).
+                seen.add(self.in_container(web, keys))
+        self.assertEqual(len(seen), 3)
+
+    def test_the_same_api_image_starts_with_the_settings_of_production_and_reads_them_when_it_starts(self) -> None:
+        production = {
+            "POLLUXKART_SITE_PUBLIC_URL": "https://polluxkart.com",
+            "POLLUXKART_MEDIA_ADDRESS": "https://media.polluxkart.com",
+        }
+        api = self.start_another("api", production)
+        self.assertEqual(self.health(api), "healthy", subprocess.run(["docker", "logs", api], capture_output=True, text=True).stdout[-3000:])
+
+        # A wrong one stops it at once, named as whoever deploys sets it, so nothing was decided when the
+        # image was built.
+        wrong = self.start_another("api", {**production, "POLLUXKART_SITE_PUBLIC_URL": "http://polluxkart.com"})
+        self.assertEqual(self.health(wrong), "exited")
+        said = subprocess.run(["docker", "logs", wrong], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        self.assertIn("POLLUXKART_SITE_PUBLIC_URL must look like https://example.com", said.stdout + said.stderr)
 
     def test_a_visitor_cannot_claim_another_address(self) -> None:
         # Somebody who could would lock others out, and never be locked out. The API counts per address,
