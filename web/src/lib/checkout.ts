@@ -3,6 +3,7 @@ import { STATES, type Address } from './address'
 import { browserApi } from './api/browser'
 import { unwrap } from './api/errors'
 import type { components } from './api/schema'
+import { aboveTheLimit, atTheMostOfOrders, type Cash } from './cash-on-delivery'
 import { daysOf } from './delivery'
 import { formatPaise } from './format'
 
@@ -69,13 +70,15 @@ export const attemptFor = (
 
 /**
  * Refusals after which what the page shows is old, so it asks for a fresh quote: a new total, too few left of
- * something, or something else that stops the order.
+ * something, something else that stops the order, a coupon that works no more, or a rule of cash that holds no
+ * more.
  */
 export const ASKS_FOR_A_FRESH_QUOTE: readonly string[] = [
   'price_changed',
   'not_enough_stock',
   'order_not_ready',
   'coupon_refused',
+  'cod_not_available',
 ]
 
 /**
@@ -164,6 +167,7 @@ export const isForCheckout = (asked: { for?: string | string[] }): boolean =>
 export const afterSaving = (forCheckout: boolean, address: string): Route =>
   forCheckout ? checkoutWith({ address, pay: 'ONLINE' }) : '/account/addresses'
 
+/** The hint of cash says the fee for paying in cash, which the quote tells: see `cashHint`. */
 export const PAYMENT_METHODS: Record<PaymentMethod, { name: string; hint: string }> = {
   ONLINE: { name: 'Pay online', hint: 'With UPI, a card or net banking, before we pack it.' },
   CASH_ON_DELIVERY: { name: 'Cash on Delivery', hint: 'Pay the courier when the parcel comes.' },
@@ -218,12 +222,17 @@ export interface ProblemNote {
 /** Every problem of the quote, in its order. An empty cart has a page of its own, so it is not among them. */
 export function problemNotes(quote: Quote, address: Address): ProblemNote[] {
   return quote.problems.flatMap((problem) => {
-    const note = noteOf(problem, quote.delivery, address)
+    const note = noteOf(problem, quote.delivery, quote.cash, address)
     return note ? [note] : []
   })
 }
 
-function noteOf(problem: Problem, delivery: Delivery, address: Address): ProblemNote | null {
+function noteOf(
+  problem: Problem,
+  delivery: Delivery,
+  cash: Cash,
+  address: Address,
+): ProblemNote | null {
   const correct = { href: correctionOf(address.id), text: 'Correct the address' }
   switch (problem) {
     case 'EMPTY_CART':
@@ -258,6 +267,10 @@ function noteOf(problem: Problem, delivery: Delivery, address: Address): Problem
         text: 'Cash on Delivery is not offered at this address. Please choose to pay online.',
         fix: null,
       }
+    case 'CASH_ABOVE_LIMIT':
+      return { text: aboveTheLimit(cash, 'Please choose to pay online.'), fix: null }
+    case 'CASH_ORDERS_AT_LIMIT':
+      return { text: atTheMostOfOrders(cash, 'Please choose to pay online.'), fix: null }
     case 'COUPON_REFUSED':
       return {
         text: 'The coupon does not work on this order. Please remove it, or choose another one.',

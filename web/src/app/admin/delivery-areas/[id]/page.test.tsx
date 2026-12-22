@@ -106,7 +106,8 @@ it('gives Everywhere else only its promise, and nothing to delete', async () => 
   expect(screen.getByRole('form', { name: 'Change Everywhere else' })).toBeTruthy()
   expect(screen.queryByLabelText('Name')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Delete the area' })).toBeNull()
-  expect(document.body.textContent).not.toMatch(/Cash on Delivery(?! here)/)
+  // The menu leads to the page of the rule of cash (#134), which is not this area's.
+  expect(screen.getByRole('main').textContent).not.toMatch(/Cash on Delivery(?! here)/)
 })
 
 it.each([

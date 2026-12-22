@@ -16,6 +16,12 @@ public enum OrderErrorCode implements ErrorCode {
   DELIVERY_ADDRESS_NOT_FOUND(ErrorCategory.NOT_FOUND, "This address is not in your address book"),
   /** The fresh quote lists a problem, such as a line out of stock: the page asks for it and shows what to change. */
   ORDER_NOT_READY(ErrorCategory.FAILED_PRECONDITION, "Something stops this order"),
+  /**
+   * The shopper chose to pay in cash, and a rule of cash on delivery does not hold for this order: the area does not
+   * offer it, the total is above the highest, or the shopper has the most of open cash orders. The page asks for a
+   * fresh quote, which says which.
+   */
+  COD_NOT_AVAILABLE(ErrorCategory.FAILED_PRECONDITION, "Cash on delivery is not possible for this order"),
   /** The fresh quote's total is not the one that the shopper saw: the page shows the new one and asks again. */
   PRICE_CHANGED(ErrorCategory.FAILED_PRECONDITION, "The total changed since you looked"),
   /**
@@ -38,7 +44,12 @@ public enum OrderErrorCode implements ErrorCode {
   /** The idempotency key came before with another move of the order. A mistake of the page. */
   MOVE_KEY_REUSED(ErrorCategory.INVALID_ARGUMENT, "This key came before with another move"),
   /** An admin who cancels an order or declines a return says why, because the shopper is told the reason. */
-  MOVE_NOTE_NEEDED(ErrorCategory.INVALID_ARGUMENT, "Say in the note why");
+  MOVE_NOTE_NEEDED(ErrorCategory.INVALID_ARGUMENT, "Say in the note why"),
+  /**
+   * The open cash orders of one shopper could together reach Rs 2 lakh, which the income tax law forbids taking in
+   * cash. Lower the highest total or the most of open orders.
+   */
+  CASH_LIMITS_TOO_HIGH(ErrorCategory.INVALID_ARGUMENT, "These limits allow Rs 2 lakh or more in cash");
 
   private final ErrorCategory category;
   private final String title;

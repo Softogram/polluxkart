@@ -194,6 +194,9 @@ The page has a "Coupon" box beside "What it costs", with the field "Coupon code"
 - The code stays out of the address of the page, so that no shared link carries it on.
 - "Place order" sends the code that the quote checked, and another code is another attempt with a key of its own.
 - After `coupon_refused`, the page says so beside the button and asks for a fresh quote, which names the reason.
+- The pages for errors (`app/error.tsx`) say the general sentence from `lib/api/general.ts`, and no longer bring the sentences of `explain.ts`.
+  The bundler copied those into each page for errors, so every page of the shop loaded them three times, and the coupon's sentences took two pages over their 180 KB of scripts.
+  `app/error.test.tsx` checks what the page says.
 
 ## What is cut, and how to add it later
 

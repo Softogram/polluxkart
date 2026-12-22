@@ -1,6 +1,6 @@
 import { ApiError, type ErrorCode, type FieldError } from './errors'
+import { GENERAL } from './general'
 
-const GENERAL = 'Something went wrong on our side. Please try again in a moment.'
 const NOT_AVAILABLE = 'PolluxKart is not available for a moment. Please try again soon.'
 
 /**
@@ -26,12 +26,16 @@ const SENTENCES: Record<ErrorCode, string> = {
     'Damage and loss only take units away. For units that turned up, choose a counting correction.',
   cash_needs_delivery:
     'Cash on Delivery can only be offered where the shop delivers in a number of days.',
+  cash_limits_too_high:
+    'With these limits, one shopper could owe two lakh rupees or more in cash at once, which the law does not allow. Please lower the highest total or the number of orders.',
   cart_full:
     'Your cart holds as many different products as it can. Please remove one that you no longer want.',
   category_exists: 'There is such a category already. Please choose another name.',
   category_in_use: 'Products or other categories stand in this one. Move or delete them first.',
   category_not_found: 'This category does not exist any more.',
   category_too_deep: 'A category that stands inside another one cannot hold categories itself.',
+  cod_not_available:
+    'Cash on Delivery is not possible for this order any more. Please choose to pay online.',
   courier_exists:
     'There is a courier with this name already. Please choose another name, or go back and change that one.',
   courier_not_found: 'We could not find this courier. Please go back to the list of couriers.',

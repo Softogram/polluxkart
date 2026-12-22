@@ -6,7 +6,7 @@ Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
 ## Owns
 
-The checkout quote, the GST tax engine, the rule of the delivery fee, orders and order items, order status history, the order state machine, and idempotency keys for order actions.
+The checkout quote, the GST tax engine, the rule of the delivery fee, the rule of cash on delivery, orders and order items, order status history, the order state machine, and idempotency keys for order actions.
 Schema: `orders` (`order` is a reserved word in SQL).
 
 ## Promises
@@ -30,7 +30,9 @@ Schema: `orders` (`order` is a reserved word in SQL).
   **Built (#146, 2026-12-22)** as `Transitions` and `OrderStates.move` in `order.internal`, with the table `orders.status_moves` and a trigger that applies each new history row: [../../design/low-level/issue-146-order-state-machine.md](../../design/low-level/issue-146-order-state-machine.md).
   No address of the API makes a move yet; each action calls `move`.
 - **Cash on delivery rules.** Maximum order value, serviceable pincode, cap on open cash on delivery orders.
-  Since #131 the quote offers cash only where the delivery area does (#327); the limits are #134's.
+  Since #131 the quote offers cash only where the delivery area does (#327).
+  **Built (#134, 2026-12-22)** as `CashRule` and `CashOnDelivery` in `order.internal`, with the table `orders.cash_rule`: a highest total, a most of open cash orders for each shopper and a fee for cash, which admins set below the law's ₹2 lakh.
+  The quote tells them in its part `cash`, placement refuses with `409 cod_not_available`, and a trigger counts the shopper's open cash orders under a lock of the shopper when the order is saved: [../../design/low-level/issue-134-cash-on-delivery.md](../../design/low-level/issue-134-cash-on-delivery.md).
 - **Ownership.** A shopper can see and act only on their own orders.
 
 ## Interface (planned)
@@ -45,6 +47,7 @@ It runs the payment expiry job: for orders past their payment hold, it asks paym
 
 Built (#131): `POST /api/v1/checkout/quote`, for a signed-in shopper.
 Built (#132): `GET` and `PUT /api/v1/admin/checkout/delivery-fee`, for admins.
+Built (#134): `GET` and `PUT /api/v1/admin/checkout/cash-on-delivery`, for admins.
 Built (#133): `POST /api/v1/orders`, for a signed-in shopper, with `Idempotency-Key`.
 
 `POST /api/v1/checkout/quote`; `POST /api/v1/orders`; `GET /api/v1/orders`, `/orders/{number}`; `POST /api/v1/orders/{number}/payments`, `/payments/verify`, `/cancellation`, `/return-requests`.
@@ -57,6 +60,7 @@ Publishes `OrderPlaced` (built, #133), `OrderConfirmed`, `OrderPacked`, `OrderSh
 ## Refuses
 
 - An order whose expected total does not match a fresh quote.
+- An order paid in cash that a rule of cash stops: `409 cod_not_available`, also when it is the shopper's third at once.
 - An order without an idempotency key.
 - Any transition not in the table.
 - Cancelling after packing (shoppers) or after shipping (anyone).

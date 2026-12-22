@@ -66,15 +66,16 @@ class CheckoutController {
    * @param goodsPaise the lines on sale at today's prices, before any discount
    * @param discountPaise what the coupon takes off the goods. 0 without a coupon that applies
    * @param coupon the code that the shopper typed and whether it works. Null when they typed none
-   * @param totalPaise what the shopper pays: the goods less the discount, and the delivery fee
-   * @param taxablePaise the value of the goods and the fee without GST
+   * @param totalPaise what the shopper pays: the goods less the discount, the delivery fee, and the fee for cash when
+   *     the shopper chose cash
+   * @param taxablePaise the value of the goods and the fees without GST
    * @param cgstPaise the central half of the GST, inside the shop's own state. 0 to another state
    * @param sgstPaise the state half of the GST, inside the shop's own state. 0 to another state
    * @param igstPaise the GST to another state. 0 inside the shop's own state
    * @param placeOfSupply the state that the GST follows: the directory's state of the pincode, or the address's own
    *     when the directory does not know the pincode
    * @param supply whether the GST is CGST and SGST, or IGST
-   * @param cashOnDelivery whether the shopper may pay the courier in cash at this address
+   * @param cash whether this order may be paid in cash to the courier, told also when online payment is chosen
    * @param problems what stops the order, in a fixed order. Empty when it can be placed
    */
   record QuoteView(
@@ -92,7 +93,7 @@ class CheckoutController {
       IndianState placeOfSupply,
       Supply supply,
       PaymentMethod paymentMethod,
-      boolean cashOnDelivery,
+      CashView cash,
       List<Quote.Problem> problems) {
 
     static QuoteView of(Quote quote) {
@@ -111,7 +112,7 @@ class CheckoutController {
           quote.placeOfSupply(),
           quote.supply(),
           quote.paymentMethod(),
-          quote.cashOnDelivery(),
+          CashView.of(quote.cash()),
           quote.problems());
     }
   }
@@ -131,6 +132,32 @@ class CheckoutController {
       }
       Money minimum = coupon.minimumOrder();
       return new CouponView(coupon.code(), coupon.outcome(), minimum == null ? null : minimum.paise());
+    }
+  }
+
+  /**
+   * Cash on delivery for this order. When the shopper chose cash, each refusal is also among the problems, and the
+   * total holds the fee.
+   *
+   * @param refusals each rule of cash that does not hold, in the order of the problems: {@code CASH_NOT_OFFERED}
+   *     alone where the area does not offer cash, else {@code CASH_ABOVE_LIMIT}, {@code CASH_ORDERS_AT_LIMIT} or both.
+   *     Empty when the order may be paid in cash
+   * @param feePaise what paying in cash adds to this order, GST included. 0 for none
+   * @param mostTotalPaise the most that one order may cost in cash, every fee included
+   * @param openOrdersMost how many orders paid in cash one shopper may have on their way at once
+   * @param openOrders how many orders paid in cash this shopper has on their way now. Above the most only after an
+   *     admin lowered it
+   */
+  record CashView(
+      List<Quote.Problem> refusals, long feePaise, long mostTotalPaise, int openOrdersMost, int openOrders) {
+
+    static CashView of(Quote.Cash cash) {
+      return new CashView(
+          cash.refusals(),
+          cash.fee().paise(),
+          cash.mostTotal().paise(),
+          cash.openOrdersMost(),
+          cash.openOrders());
     }
   }
 

@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
@@ -42,23 +43,47 @@ public class OrderBook {
    * Writes the order, its lines and its first status, by the shopper. Call it in a transaction: the database checks
    * at its end that the order and its lines add up.
    *
+   * <p>For an order paid in cash, the database holds the shopper's row of {@code orders.cash_shoppers} until the
+   * transaction ends, and counts their open cash orders under it (trigger {@code orders_within_cash_limit}).
+   *
    * @param number such as PK2612-00042
+   * @return false, and nothing written, when the order would take its shopper past the most of open cash orders. The
+   *     transaction cannot go on then
    */
-  public void save(NewOrder order, String number) {
+  public boolean save(NewOrder order, String number) {
+    try {
+      saveOrder(order, number);
+    } catch (DataIntegrityViolationException refused) {
+      if (String.valueOf(refused.getMostSpecificCause().getMessage()).contains("(" + CASH_LIMIT + ")")) {
+        return false;
+      }
+      throw refused;
+    }
+    saveLines(order);
+    return true;
+  }
+
+  /** The rule of the database that counts a shopper's open cash orders, as its refusal names it. */
+  private static final String CASH_LIMIT = "orders_within_cash_limit";
+
+  private void saveOrder(NewOrder order, String number) {
     var address = order.address();
     var fee = order.deliveryFee();
+    var cash = order.cashFee();
     database
         .sql(
             """
             INSERT INTO orders.orders (
                 id, number, user_id, status, payment_method, payment_status, reservation_id, units,
                 goods_paise, discount_paise, delivery_fee_paise, delivery_taxable_paise, delivery_cgst_paise,
-                delivery_sgst_paise, delivery_igst_paise, total_paise, taxable_paise, cgst_paise, sgst_paise, igst_paise,
+                delivery_sgst_paise, delivery_igst_paise, cash_fee_paise, cash_fee_taxable_paise, cash_fee_cgst_paise,
+                cash_fee_sgst_paise, cash_fee_igst_paise, total_paise, taxable_paise, cgst_paise, sgst_paise, igst_paise,
                 supply, place_of_supply, shop_state, deliver_to, phone, line1, line2, landmark, city, state, pincode,
                 district, fewest_days, most_days, placed_at, coupon_code)
             VALUES (
                 :id, :number, :user, :status, :paymentMethod, :paymentStatus, :reservation, :units,
-                :goods, :discount, :fee, :feeTaxable, :feeCgst, :feeSgst, :feeIgst, :total, :taxable, :cgst, :sgst, :igst,
+                :goods, :discount, :fee, :feeTaxable, :feeCgst, :feeSgst, :feeIgst, :cash, :cashTaxable, :cashCgst,
+                :cashSgst, :cashIgst, :total, :taxable, :cgst, :sgst, :igst,
                 :supply, :placeOfSupply, :shop, :deliverTo, :phone, :line1, :line2, :landmark, :city, :state, :pincode,
                 :district, :fewestDays, :mostDays, :placedAt, :coupon)
             """)
@@ -78,6 +103,11 @@ public class OrderBook {
         .param("feeCgst", fee.cgst().paise())
         .param("feeSgst", fee.sgst().paise())
         .param("feeIgst", fee.igst().paise())
+        .param("cash", cash.amount().paise())
+        .param("cashTaxable", cash.taxable().paise())
+        .param("cashCgst", cash.cgst().paise())
+        .param("cashSgst", cash.sgst().paise())
+        .param("cashIgst", cash.igst().paise())
         .param("total", order.total().paise())
         .param("taxable", order.taxable().paise())
         .param("cgst", order.cgst().paise())
@@ -99,6 +129,9 @@ public class OrderBook {
         .param("mostDays", order.mostDays())
         .param("placedAt", Timestamp.from(order.placedAt()))
         .update();
+  }
+
+  private void saveLines(NewOrder order) {
     for (NewOrder.Line line : order.lines()) {
       var taxed = line.taxed();
       database

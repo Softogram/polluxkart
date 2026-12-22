@@ -338,7 +338,10 @@ class DeliveryFeeTest {
     assertThat(quote.required("problems")).extracting(JsonNode::asString).containsExactly("EMPTY_CART");
   }
 
-  /** The fee and its value come from one query, so a quote never mixes two versions of the rule. */
+  /**
+   * The fee and its value come from one query, so a quote never mixes two versions of the rule. The other query of
+   * the schema reads the rule of cash with the shopper's open cash orders (#134).
+   */
   @Test
   void aQuoteReadsTheRuleWithOneQuery() {
     assertThat(change(rule().required("version").asLong(), 4_900, 5_000_000L).status()).isEqualTo(204);
@@ -348,7 +351,7 @@ class DeliveryFeeTest {
     long queries =
         statements.causedBy(() -> assertThat(ask(home).status()).isEqualTo(200), "orders");
 
-    assertThat(queries).isEqualTo(1);
+    assertThat(queries).isEqualTo(2);
     assertThat(quote(home).required("delivery").required("feePaise").asLong()).as("2999900 and 3199900").isZero();
   }
 

@@ -143,6 +143,7 @@ class PlacementFailuresTest {
   @AfterEach
   void everythingWorks() {
     BreakableOrderBook.SAVE_FAILS.set(false);
+    BreakableOrderBook.NUMBER.set(null);
     OvertakenAttempts.BEFORE_A_STOP.set(null);
     RELEASE_FAILS.set(false);
     RESERVE_ANSWER_LOST.set(false);
@@ -172,6 +173,25 @@ class PlacementFailuresTest {
         .isZero();
     assertThat(published(run)).isZero();
     assertThat(linesInTheCart()).as("the cart as it was").isEqualTo(1);
+  }
+
+  /**
+   * C8 (#134): a save that another rule of the database refuses is a failure of the shop, never a refusal of cash on
+   * delivery, which the database names otherwise. Here the save takes the number of the shopper's first order.
+   */
+  @Test
+  void aSaveThatAnotherRuleRefusesIsNoRefusalOfCash() {
+    JsonNode first = placed(place(browser, UUID.randomUUID().toString(), home, "ONLINE", total));
+    add(browser, black, 2);
+    BreakableOrderBook.NUMBER.set(first.required("number").asString());
+
+    Answer failed = place(browser, UUID.randomUUID().toString(), home, "ONLINE", total);
+
+    assertThat(failed.status()).as(failed.body()).isEqualTo(500);
+    assertThat(failed.code()).isNotEqualTo("cod_not_available");
+    assertThat(failed.body()).doesNotContain("orders_number_once", "Exception");
+    assertThat(ordersOfTheShopper()).isEqualTo(1);
+    assertThat(stockOf(database, black)).as("the failed placement gave its units back").isEqualTo("20 on hand, 2 held");
   }
 
   /** C2: the same attempt again once the save works places one order, as a new run. */

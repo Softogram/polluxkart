@@ -2,19 +2,23 @@
 
 import { Failed } from '@/components/states/Failed'
 import { ApiError } from '@/lib/api/errors'
-import { explain } from '@/lib/api/explain'
+import { GENERAL } from '@/lib/api/general'
 
 interface Props {
   error: unknown
   retry: () => void
 }
 
-/** The last resort for a page that broke. Pages handle the failures they expect by themselves. */
+/**
+ * The last resort for a page that broke. Pages handle the failures they expect by themselves, and in the browser
+ * Next.js hides what broke on the server, so this says the general sentence. It brings none of the sentences of
+ * explain.ts, which each page would otherwise load once more for every page for errors above it (#162).
+ */
 export default function ErrorPage({ error, retry }: Props) {
   return (
     <main>
       <Failed reference={referenceOf(error)} onRetry={retry} isPage>
-        {explain(error)}
+        {GENERAL}
       </Failed>
     </main>
   )

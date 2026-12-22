@@ -97,9 +97,10 @@ public class Placements {
   /**
    * @param key the idempotency key of the attempt, which the page makes once for an address, a way to pay and a total
    * @return the order, also for every repeat of the attempt that placed it
-   * @throws ServiceException {@code order_key_reused}, {@code delivery_address_not_found}, {@code order_not_ready},
-   *     {@code price_changed}, {@code coupon_refused}, {@code not_enough_stock}, {@code order_being_placed}, or {@code
-   *     rate_limited}. No order is made then, and neither a use of a coupon nor stock stays held for it
+   * @throws ServiceException {@code order_key_reused}, {@code delivery_address_not_found}, {@code cod_not_available},
+   *     {@code order_not_ready}, {@code price_changed}, {@code coupon_refused}, {@code not_enough_stock}, {@code
+   *     order_being_placed}, or {@code rate_limited}. No order is made then, and neither a use of a coupon nor stock
+   *     stays held for it
    */
   public PlacedOrder place(UserId shopper, UUID key, PlaceOrder asked) {
     String fingerprint = asked.fingerprint();
@@ -128,6 +129,13 @@ public class Placements {
               shopper, asked.address(), asked.paymentMethod(), asked.coupon(), new OrderId(run.orderId()));
     } catch (RuntimeException failed) {
       return stop(shopper, key, run).orderOr(failed);
+    }
+    if (quote.problems().stream().anyMatch(Quote.Problem::ofCash)) {
+      // Before any other problem, because paying online is the one change that the page itself offers.
+      return stop(shopper, key, run)
+          .orderOr(
+              new ServiceException(
+                  OrderErrorCode.COD_NOT_AVAILABLE, "cash on delivery is refused for " + quote.cash().refusals()));
     }
     if (!quote.canBePlaced()) {
       return stop(shopper, key, run)
@@ -253,7 +261,11 @@ public class Placements {
       return Optional.empty();
     }
     String number = OrderNumber.of(order.placedAt(), book.nextNumber());
-    book.save(order, number);
+    if (!book.save(order, number)) {
+      // Another order of the shopper in cash was saved since the quote. The run stops, and its stock is given back.
+      throw new ServiceException(
+          OrderErrorCode.COD_NOT_AVAILABLE, "the shopper has the most of open cash orders since the quote");
+    }
     events.publishEvent(new OrderPlaced(order.id(), number, shopper, order.placedAt()));
     return Optional.of(
         new PlacedOrder(

@@ -77,6 +77,8 @@ class PricingTest {
             bengaluru,
             PaymentMethod.ONLINE,
             DeliveryFeeRule.FREE,
+            CashRule.NEW_SHOP,
+            0,
             IndianState.UTTAR_PRADESH,
             null);
 
@@ -99,6 +101,8 @@ class PricingTest {
             IN_TWO_TO_FOUR_DAYS,
             PaymentMethod.ONLINE,
             DeliveryFeeRule.FREE,
+            CashRule.NEW_SHOP,
+            0,
             IndianState.UTTAR_PRADESH,
             null);
 
@@ -119,6 +123,8 @@ class PricingTest {
             DeliveryEstimate.unknown(),
             PaymentMethod.ONLINE,
             DeliveryFeeRule.FREE,
+            CashRule.NEW_SHOP,
+            0,
             IndianState.UTTAR_PRADESH,
             null);
 
@@ -156,10 +162,13 @@ class PricingTest {
             there,
             method,
             DeliveryFeeRule.FREE,
+            CashRule.NEW_SHOP,
+            0,
             IndianState.UTTAR_PRADESH,
             null);
 
-    assertThat(quote.cashOnDelivery()).isEqualTo(cash);
+    assertThat(quote.cash().allowed()).isEqualTo(cash);
+    assertThat(quote.cash().refusals()).isEqualTo(offered ? List.of() : List.of(Problem.CASH_NOT_OFFERED));
     assertThat(quote.paymentMethod()).isEqualTo(method);
     assertThat(quote.problems())
         .containsExactlyElementsOf(problem.isEmpty() ? List.of() : List.of(Problem.valueOf(problem)));
@@ -183,6 +192,8 @@ class PricingTest {
             IN_TWO_TO_FOUR_DAYS,
             PaymentMethod.ONLINE,
             DeliveryFeeRule.FREE,
+            CashRule.NEW_SHOP,
+            0,
             IndianState.UTTAR_PRADESH,
             null);
 
@@ -210,6 +221,8 @@ class PricingTest {
             IN_TWO_TO_FOUR_DAYS,
             PaymentMethod.ONLINE,
             DeliveryFeeRule.FREE,
+            CashRule.NEW_SHOP,
+            0,
             IndianState.UTTAR_PRADESH,
             null);
 
@@ -247,6 +260,8 @@ class PricingTest {
             DeliveryEstimate.unknown(),
             PaymentMethod.CASH_ON_DELIVERY,
             DeliveryFeeRule.FREE,
+            CashRule.NEW_SHOP,
+            0,
             IndianState.UTTAR_PRADESH,
             null);
 
@@ -263,6 +278,8 @@ class PricingTest {
                     lucknow,
                     PaymentMethod.CASH_ON_DELIVERY,
                     DeliveryFeeRule.FREE,
+                    CashRule.NEW_SHOP,
+                    0,
                     IndianState.UTTAR_PRADESH,
                     null)
                 .problems())
@@ -328,6 +345,8 @@ class PricingTest {
             IN_TWO_TO_FOUR_DAYS,
             PaymentMethod.ONLINE,
             rule(4_900, 11_899_900L),
+            CashRule.NEW_SHOP,
+            0,
             IndianState.UTTAR_PRADESH,
             null);
 
@@ -375,7 +394,8 @@ class PricingTest {
             Charge.NONE,
             null,
             PaymentMethod.ONLINE,
-            false,
+            Charge.NONE,
+            new Quote.Cash(List.of(), Money.ZERO, CashRule.NEW_SHOP.mostTotal(), 2, 0),
             List.of());
 
     assertThat(taxed).extracting(line -> line.discount().paise()).containsExactly(49_580L, 420L);
@@ -401,6 +421,219 @@ class PricingTest {
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> new Quote.Line(CASE, 1, Stock.IN_STOCK, null))
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  /** Rs 20,000 at 18%, for the rules of cash (#134). */
+  private static final CatalogVersion TELEVISION = version("Smart TV", 20_000_00, 1800, true);
+
+  private static final DeliveryEstimate WITH_CASH =
+      new DeliveryEstimate(DeliveryOutcome.IN_DAYS, "Lucknow", IndianState.UTTAR_PRADESH, 2, 4, true);
+
+  /** Q1: the highest total at the total, one paisa below it, and one above. */
+  @ParameterizedTest
+  @CsvSource({"2000000, ''", "1999999, CASH_ABOVE_LIMIT", "2000001, ''"})
+  void anOrderOfExactlyTheHighestTotalMayBePaidInCash(long mostTotal, String refusal) {
+    Quote quote = inCash(PaymentMethod.CASH_ON_DELIVERY, WITH_CASH, cashRule(mostTotal, 2, 0), 0);
+
+    assertThat(quote.total()).isEqualTo(new Money(20_000_00));
+    assertThat(quote.cash().refusals()).isEqualTo(problems(refusal));
+    assertThat(quote.problems()).isEqualTo(problems(refusal));
+    assertThat(quote.canBePlaced()).isEqualTo(refusal.isEmpty());
+  }
+
+  /** Q2: with a most of 2, the third open order is refused, and so is any after an admin lowered the most. */
+  @ParameterizedTest
+  @CsvSource({"0, ''", "1, ''", "2, CASH_ORDERS_AT_LIMIT", "3, CASH_ORDERS_AT_LIMIT"})
+  void aShopperWithTheMostOfOpenCashOrdersPaysOnline(int open, String refusal) {
+    Quote quote = inCash(PaymentMethod.CASH_ON_DELIVERY, WITH_CASH, cashRule(50_000_00, 2, 0), open);
+
+    assertThat(quote.cash().openOrders()).isEqualTo(open);
+    assertThat(quote.cash().refusals()).isEqualTo(problems(refusal));
+    assertThat(quote.problems()).isEqualTo(problems(refusal));
+  }
+
+  /** Q3: where the area offers no cash, no change of the cart could help, so the limits are not named. */
+  @Test
+  void whereTheAreaOffersNoCashOnlyThatIsSaid() {
+    Quote quote = inCash(PaymentMethod.CASH_ON_DELIVERY, IN_TWO_TO_FOUR_DAYS, cashRule(1_00, 1, 0), 5);
+
+    assertThat(quote.cash().refusals()).containsExactly(Problem.CASH_NOT_OFFERED);
+    assertThat(quote.problems()).containsExactly(Problem.CASH_NOT_OFFERED);
+  }
+
+  /** Q4 and Q5: both limits, in their order; and with online chosen, told but stopping nothing. */
+  @ParameterizedTest
+  @CsvSource({"CASH_ON_DELIVERY", "ONLINE"})
+  void bothLimitsAreToldAlsoWhenTheShopperPaysOnline(PaymentMethod method) {
+    Quote quote = inCash(method, WITH_CASH, cashRule(1_00, 2, 0), 2);
+
+    assertThat(quote.cash().refusals()).containsExactly(Problem.CASH_ABOVE_LIMIT, Problem.CASH_ORDERS_AT_LIMIT);
+    assertThat(quote.cash().allowed()).isFalse();
+    assertThat(quote.cash().mostTotal()).isEqualTo(new Money(1_00));
+    assertThat(quote.cash().openOrdersMost()).isEqualTo(2);
+    assertThat(quote.cash().openOrders()).isEqualTo(2);
+    if (method == PaymentMethod.ONLINE) {
+      assertThat(quote.problems()).isEmpty();
+    } else {
+      assertThat(quote.problems()).containsExactly(Problem.CASH_ABOVE_LIMIT, Problem.CASH_ORDERS_AT_LIMIT);
+    }
+  }
+
+  /** Q6: the fee for cash is a line of its own, taxed like the goods, and every sum holds it. */
+  @Test
+  void theFeeForCashIsInTheTotalAndItsGstInTheSums() {
+    Quote quote = inCash(PaymentMethod.CASH_ON_DELIVERY, WITH_CASH, cashRule(50_000_00, 2, 4_900), 0);
+
+    Charge fee = quote.cashFee();
+    assertThat(fee).isEqualTo(Charge.of(new Money(4_900), priced(TELEVISION, 1), Supply.WITHIN_STATE));
+    assertThat(fee.amount()).isEqualTo(new Money(4_900));
+    assertThat(fee.tax()).isNotEqualTo(Money.ZERO);
+    assertThat(quote.deliveryFee()).isEqualTo(Charge.NONE);
+    assertThat(quote.total()).isEqualTo(new Money(20_000_00 + 4_900));
+    TaxedLine line = quote.lines().get(0).taxed();
+    assertThat(quote.taxable()).isEqualTo(line.taxable().plus(fee.taxable()));
+    assertThat(quote.cgst()).isEqualTo(line.cgst().plus(fee.cgst()));
+    assertThat(quote.sgst()).isEqualTo(line.sgst().plus(fee.sgst()));
+    assertThat(quote.igst()).isEqualTo(Money.ZERO);
+    assertThat(quote.taxable().plus(quote.tax())).isEqualTo(quote.total());
+    assertThat(quote.cash().fee()).isEqualTo(new Money(4_900));
+  }
+
+  /** Q7: paid online, no fee for cash is charged, and it is still told for the choice. */
+  @Test
+  void paidOnlineTheFeeForCashIsOnlyTold() {
+    Quote quote = inCash(PaymentMethod.ONLINE, WITH_CASH, cashRule(50_000_00, 2, 4_900), 0);
+
+    assertThat(quote.cashFee()).isEqualTo(Charge.NONE);
+    assertThat(quote.total()).isEqualTo(new Money(20_000_00));
+    assertThat(quote.cash().fee()).isEqualTo(new Money(4_900));
+    assertThat(quote.cash().refusals()).isEmpty();
+  }
+
+  /** Q8: the courier collects the fee too, so it counts in the highest total, and in the delivery fee's company. */
+  @ParameterizedTest
+  @CsvSource({"CASH_ON_DELIVERY", "ONLINE"})
+  void theFeesCountInTheHighestTotal(PaymentMethod method) {
+    Quote withTheFee = inCash(method, WITH_CASH, cashRule(20_000_00, 2, 4_900), 0);
+    Quote atTheMost = inCash(method, WITH_CASH, cashRule(20_049_00, 2, 4_900), 0);
+    Quote withDelivery =
+        Pricing.quote(
+            LUCKNOW,
+            List.of(line(TELEVISION, 1)),
+            List.of(TELEVISION),
+            plenty(TELEVISION),
+            WITH_CASH,
+            method,
+            rule(100, null),
+            cashRule(20_049_00, 2, 4_900),
+            0,
+            IndianState.UTTAR_PRADESH,
+            null);
+
+    assertThat(withTheFee.cash().refusals()).containsExactly(Problem.CASH_ABOVE_LIMIT);
+    assertThat(atTheMost.cash().refusals()).isEmpty();
+    assertThat(withDelivery.cash().refusals()).as("one rupee of delivery").containsExactly(Problem.CASH_ABOVE_LIMIT);
+  }
+
+  /** Q9: nothing on sale, nothing to pay for in cash. */
+  @Test
+  void nothingOnSalePaysNoFeeForCash() {
+    Quote quote =
+        Pricing.quote(
+            LUCKNOW,
+            List.of(line(GONE, 1)),
+            List.of(GONE),
+            List.of(),
+            WITH_CASH,
+            PaymentMethod.CASH_ON_DELIVERY,
+            DeliveryFeeRule.FREE,
+            cashRule(50_000_00, 2, 4_900),
+            0,
+            IndianState.UTTAR_PRADESH,
+            null);
+
+    assertThat(quote.cashFee()).isEqualTo(Charge.NONE);
+    assertThat(quote.cash().fee()).isEqualTo(Money.ZERO);
+    assertThat(quote.total()).isEqualTo(Money.ZERO);
+    assertThat(quote.problems()).containsExactly(Problem.LINES_TO_CHANGE);
+  }
+
+  /** Q10: the problems of #131 first, then those of cash. */
+  @Test
+  void theProblemsOfCashComeLast() {
+    Quote quote =
+        Pricing.quote(
+            address(IndianState.KARNATAKA),
+            List.of(line(TELEVISION, 2)),
+            List.of(TELEVISION),
+            List.of(new Available(TELEVISION.sku(), 1)),
+            WITH_CASH,
+            PaymentMethod.CASH_ON_DELIVERY,
+            DeliveryFeeRule.FREE,
+            cashRule(1_00, 1, 0),
+            1,
+            IndianState.UTTAR_PRADESH,
+            null);
+
+    assertThat(quote.problems())
+        .containsExactly(
+            Problem.LINES_TO_CHANGE,
+            Problem.STATE_DOES_NOT_FIT,
+            Problem.CASH_ABOVE_LIMIT,
+            Problem.CASH_ORDERS_AT_LIMIT);
+  }
+
+  @Test
+  void onlyTheProblemsOfCashAreLiftedByPayingOnline() {
+    assertThat(List.of(Problem.values()).stream().filter(Problem::ofCash))
+        .containsExactly(Problem.CASH_NOT_OFFERED, Problem.CASH_ABOVE_LIMIT, Problem.CASH_ORDERS_AT_LIMIT);
+  }
+
+  @Test
+  void aQuotePaidOnlineCarriesNoFeeForCash() {
+    Charge fee = Charge.of(new Money(4_900), priced(TELEVISION, 1), Supply.WITHIN_STATE);
+    Quote.Cash cash = new Quote.Cash(List.of(), new Money(4_900), new Money(50_000_00), 2, 0);
+
+    assertThatThrownBy(
+            () ->
+                new Quote(
+                    LUCKNOW,
+                    WITH_CASH,
+                    IndianState.UTTAR_PRADESH,
+                    Supply.WITHIN_STATE,
+                    List.of(),
+                    null,
+                    Charge.NONE,
+                    null,
+                    PaymentMethod.ONLINE,
+                    fee,
+                    cash,
+                    List.of()))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  /** One television of Rs 20,000 to an address in Lucknow, free delivery, with this way to pay and rule of cash. */
+  private static Quote inCash(PaymentMethod method, DeliveryEstimate delivery, CashRule rule, int open) {
+    return Pricing.quote(
+        LUCKNOW,
+        List.of(line(TELEVISION, 1)),
+        List.of(TELEVISION),
+        plenty(TELEVISION),
+        delivery,
+        method,
+        DeliveryFeeRule.FREE,
+        rule,
+        open,
+        IndianState.UTTAR_PRADESH,
+        null);
+  }
+
+  private static CashRule cashRule(long mostTotal, int openOrders, long fee) {
+    return new CashRule(new Money(mostTotal), openOrders, new Money(fee));
+  }
+
+  private static List<Problem> problems(String names) {
+    return names.isEmpty() ? List.of() : List.of(Problem.valueOf(names));
   }
 
   /** goods, discount, total, taxable, CGST, SGST, IGST and all the tax, in paise. */
@@ -434,6 +667,8 @@ class PricingTest {
         delivery,
         PaymentMethod.ONLINE,
         fee,
+        CashRule.NEW_SHOP,
+        0,
         IndianState.UTTAR_PRADESH,
         null);
   }
@@ -593,6 +828,35 @@ class PricingTest {
         .isInstanceOf(IllegalArgumentException.class);
   }
 
+  /**
+   * With cash on delivery (#134): the courier collects the goods after the discount, so a coupon can bring an order
+   * within the highest total in cash.
+   */
+  @Test
+  void aCouponCountsInTheHighestTotalInCash() {
+    CashRule rule = cashRule(19_600_00, 2, 49_00);
+    Quote without = inCash(PaymentMethod.CASH_ON_DELIVERY, WITH_CASH, rule, 0);
+    Quote with =
+        Pricing.quote(
+            LUCKNOW,
+            List.of(line(TELEVISION, 1)),
+            List.of(TELEVISION),
+            plenty(TELEVISION),
+            WITH_CASH,
+            PaymentMethod.CASH_ON_DELIVERY,
+            DeliveryFeeRule.FREE,
+            rule,
+            0,
+            IndianState.UTTAR_PRADESH,
+            applies("DIWALI500", fixed(500_00)));
+
+    assertThat(without.problems()).containsExactly(Problem.CASH_ABOVE_LIMIT);
+    assertThat(with.discount()).isEqualTo(new Money(500_00));
+    assertThat(with.total()).isEqualTo(new Money(19_549_00));
+    assertThat(with.cash().refusals()).isEmpty();
+    assertThat(with.canBePlaced()).isTrue();
+  }
+
   private static Quote quoteWith(
       List<CartLine> cart, List<CatalogVersion> known, CouponCheck coupon, DeliveryFeeRule fee) {
     return Pricing.quote(
@@ -603,6 +867,8 @@ class PricingTest {
         IN_TWO_TO_FOUR_DAYS,
         PaymentMethod.ONLINE,
         fee,
+        CashRule.NEW_SHOP,
+        0,
         IndianState.UTTAR_PRADESH,
         coupon);
   }

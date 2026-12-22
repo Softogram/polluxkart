@@ -119,12 +119,23 @@ describe('the words of the checkout', () => {
       null,
     ],
     [
+      'CASH_ABOVE_LIMIT',
+      'Cash on Delivery is for orders up to ₹50,000. Please choose to pay online.',
+      null,
+    ],
+    [
+      'CASH_ORDERS_AT_LIMIT',
+      'You have 2 orders on their way that you pay in cash, which is the most at once. Please choose to pay online.',
+      null,
+    ],
+    [
       'COUPON_REFUSED',
       'The coupon does not work on this order. Please remove it, or choose another one.',
       null,
     ],
   ])('says in words what %s means, and where to put it right', (problem, text, fix) => {
-    const [note] = problemNotes({ ...QUOTE, problems: [problem] }, OFFICE)
+    const cash = { ...QUOTE.cash, refusals: [problem], openOrders: 2 }
+    const [note] = problemNotes({ ...QUOTE, problems: [problem], cash }, OFFICE)
 
     expect(note?.text).toBe(text)
     expect(note?.fix?.href ?? null).toBe(fix)

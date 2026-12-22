@@ -1369,6 +1369,11 @@ The amounts, codes and days of every coupon are the owner's: admins type them in
   The code takes a row lock on the coupon first, so that 50 shoppers at once never take more than the limit.
 - **A coupon is paused, never deleted,** so that every order keeps the code that it was sold with.
 - **A coupon's terms change from the next checkout.** Orders already placed keep their discount, and a quote older than the change is refused with `price_changed`.
+- **The pages for errors say the general sentence, and bring none of the sentences of `explain.ts`.**
+  Together with cash on delivery (#134), the coupon's sentences took `/checkout` and `/register` over the limit of 180 KB of scripts, by less than 1 KB.
+  The bundler, Turbopack, copied the sentences into the chunk of each page for errors as well as into the page's own, so each page of the shop loaded them three times.
+  In the browser Next.js hides what broke on the server, so those pages could only ever say the general sentence; now each page of the shop loads about 7 KB less.
+  Also possible: raise the limit, which needs the owner; or shorten the sentences, which would only last until the next ticket.
 
 Design: [../design/low-level/issue-162-coupons.md](../design/low-level/issue-162-coupons.md).
 
@@ -1397,6 +1402,38 @@ The other questions of the ticket took the recommended option of [order-lifecycl
 - **The shopper's copy of their data shows each order's history,** with the notes, because a note is data about their order.
 
 Design: [../design/low-level/issue-146-order-state-machine.md](../design/low-level/issue-146-order-state-machine.md).
+
+## Cash on delivery at checkout (2026-12-22)
+
+**Status: Delegated choice, 2026-12-22, while building E12-05 (#134).**
+The highest order value paid in cash, the most open cash orders of one shopper and a fee for cash are money, so they were asked on #134 on 2026-12-22.
+Nobody waits for the answers: the recommended values are built, and admins type others into `/admin/cash-on-delivery`.
+Whether to offer cash at all, and where, the owner answered on 2026-12-21 ("Delivery areas and cash on delivery are set in admin").
+The other questions of the ticket took the recommended option.
+
+- **One rule for the whole shop: a highest total in cash, a most of open cash orders for each shopper, and a fee for cash.**
+  A new shop starts with ₹50,000, 2 and no fee.
+  Also possible: limits by area, or by product.
+- **The open orders at most times the highest total stays below ₹2 lakh,** checked by the API and by the database, because India's income tax law forbids taking ₹2 lakh or more in cash for one transaction or from one person in a day (section 269ST of the Income-tax Act, 1961).
+  So the highest total is at most ₹1,99,999.99, the most of open orders 1 to 10, and the fee at most ₹1,000.
+- **The fee counts in the highest total,** because the courier collects it.
+  An order of exactly the highest total may be paid in cash, one paisa more may not.
+- **An open cash order is one whose parcel is on its way: `CONFIRMED`, `PACKED` or `SHIPPED`.**
+  A delivered, cancelled, returned or refused one frees its place at once.
+- **No check of the email address,** because every account has a confirmed one since #91.
+- **No rule by product:** the highest total keeps expensive phones online.
+  Also possible: a switch on each product, which admins would have to keep.
+- **Nothing happens yet to a shopper whose cash parcels keep coming back.**
+  The shop learns of a refused parcel only with E14-07, and the most of open orders already limits the harm.
+- **The quote says why cash is not possible before the shopper chooses,** in place of the choice, where the area offers cash.
+  Where the area does not, the choice is simply not there, as since #131.
+- **The fee for cash is its own line of the quote and of the order,** taxed like the goods and the delivery fee, until the chartered accountant answers #130's question 4.
+- **Placement refuses with 409 `cod_not_available`** whenever cash was chosen and a rule of cash does not hold, also without a quote first, and before `order_not_ready`.
+  The page then asks for a fresh quote, which names the reason.
+- **The most of open orders is counted by the database when the order is saved,** under a lock of the shopper, so orders placed at once never pass it.
+  The highest total is compared in the quote, so a change of it counts from the next quote, like the delivery fee.
+
+Design: [../design/low-level/issue-134-cash-on-delivery.md](../design/low-level/issue-134-cash-on-delivery.md).
 
 ## The stand-in for Razorpay (2026-12-21)
 
@@ -1574,6 +1611,7 @@ The details (email verification, reset links, admin two-step sign-in) are propos
 
 **Status: Proposed.** Cash on delivery was in the first version and in the approved plan, but the owner has not explicitly confirmed it or its rules.
 **Answered, 2026-12-21:** cash on delivery is offered where admins switch it on, area by area. See "Delivery areas and cash on delivery are set in admin". Its limits stay open, for #134.
+**2026-12-22:** its limits and its fee are a rule that admins set, built with the recommended values while the owner's answers are asked on #134. See "Cash on delivery at checkout (2026-12-22)".
 
 ---
 

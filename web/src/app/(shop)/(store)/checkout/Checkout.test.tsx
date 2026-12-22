@@ -8,7 +8,17 @@ import { askForCart, forgetCart } from '@/lib/known-cart'
 import { standInApi } from '@/test/api'
 import { holdBack } from '@/test/held'
 import { BLACK, CASE as CASE_IN_CART, cartOf } from '@/test/cart'
-import { CASE, GONE, HOME, OFFICE, PHONE, PLACED, QUOTE, TO_BENGALURU } from '@/test/checkout'
+import {
+  CASE,
+  GONE,
+  HOME,
+  OFFICE,
+  PHONE,
+  PLACED,
+  QUOTE,
+  TO_BENGALURU,
+  WITH_CASH,
+} from '@/test/checkout'
 import { Checkout } from './Checkout'
 
 vi.mock('next/navigation', async (original) => ({
@@ -157,14 +167,11 @@ describe('the checkout', () => {
       screen.getAllByRole('radio', { name: /pay/i }).map((radio) => radio.getAttribute('value')),
     ).toEqual(['ONLINE'])
 
-    api.answers('post', QUOTE_PATH, { ...QUOTE, cashOnDelivery: true })
+    api.answers('post', QUOTE_PATH, WITH_CASH)
     await userEvent.click(screen.getByRole('radio', { name: /12 MG Road/ }))
     const cash = await screen.findByRole('radio', { name: /Cash on Delivery/ })
-    api.answers('post', QUOTE_PATH, {
-      ...QUOTE,
-      cashOnDelivery: true,
-      paymentMethod: 'CASH_ON_DELIVERY',
-    })
+    expect(cash.closest('label')?.textContent).toContain('Pay the courier when the parcel comes.')
+    api.answers('post', QUOTE_PATH, { ...WITH_CASH, paymentMethod: 'CASH_ON_DELIVERY' })
     await userEvent.click(cash)
 
     await vi.waitFor(async () =>
@@ -185,6 +192,102 @@ describe('the checkout', () => {
     )
     expect(screen.getByRole('radio', { name: /Cash on Delivery/ })).toHaveProperty('checked', true)
     expect(await shown()).not.toContain('in cash when the parcel comes')
+  })
+
+  // W2
+  it.each([
+    [['CASH_ABOVE_LIMIT'], 0, ['Cash on Delivery is for orders up to ₹50,000. Please pay online.']],
+    [
+      ['CASH_ORDERS_AT_LIMIT'],
+      2,
+      [
+        'You have 2 orders on their way that you pay in cash, which is the most at once. Please pay online, or order again once one has come.',
+      ],
+    ],
+    [
+      ['CASH_ORDERS_AT_LIMIT'],
+      3,
+      [
+        'You have 3 orders on their way that you pay in cash, and the most at once is 2. Please pay online, or order again once one has come.',
+      ],
+    ],
+    [
+      ['CASH_ABOVE_LIMIT', 'CASH_ORDERS_AT_LIMIT'],
+      2,
+      [
+        'Cash on Delivery is for orders up to ₹50,000. Please pay online.',
+        'You have 2 orders on their way that you pay in cash, which is the most at once. Please pay online, or order again once one has come.',
+      ],
+    ],
+  ] as const)(
+    'says why cash cannot pay for this order in place of the choice: %s',
+    async (refusals, openOrders, sentences) => {
+      shop({ ...WITH_CASH, cash: { ...WITH_CASH.cash, refusals: [...refusals], openOrders } })
+      open()
+      await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+
+      const pay = within(screen.getByRole('group', { name: 'How you pay' }))
+      expect(pay.queryByRole('radio', { name: /Cash on Delivery/ })).toBeNull()
+      expect(pay.getAllByRole('paragraph').map((note) => note.textContent)).toEqual(sentences)
+      expect(await shown()).not.toContain('Before you can order')
+    },
+  )
+
+  // W3
+  it('keeps Cash on Delivery chosen above a limit, and says why before the order', async () => {
+    const refused = {
+      ...WITH_CASH,
+      paymentMethod: 'CASH_ON_DELIVERY' as const,
+      cash: { ...WITH_CASH.cash, refusals: ['CASH_ABOVE_LIMIT' as const] },
+      problems: ['CASH_ABOVE_LIMIT' as const],
+    }
+    shop(refused)
+    open([HOME, OFFICE], { pay: 'cash' })
+
+    await vi.waitFor(async () =>
+      expect(await shown()).toContain(
+        'Before you can orderCash on Delivery is for orders up to ₹50,000. Please choose to pay online.',
+      ),
+    )
+    const pay = within(screen.getByRole('group', { name: 'How you pay' }))
+    expect(pay.getByRole('radio', { name: /Cash on Delivery/ })).toHaveProperty('checked', true)
+    expect(pay.queryAllByRole('paragraph')).toEqual([])
+    expect(placeButton().getAttribute('aria-disabled')).toBe('true')
+  })
+
+  // W4
+  it('offers no cash and says nothing of limits where the area does not offer cash', async () => {
+    shop({ ...QUOTE, cash: { ...QUOTE.cash, refusals: ['CASH_NOT_OFFERED'], openOrders: 2 } })
+    open()
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+
+    expect(screen.getByRole('group', { name: 'How you pay' }).textContent).toBe(
+      'How you payPay onlineWith UPI, a card or net banking, before we pack it.',
+    )
+  })
+
+  // W5
+  it('names a fee for cash before the choice, and charges it as its own line once chosen', async () => {
+    const fee = { ...WITH_CASH, cash: { ...WITH_CASH.cash, feePaise: 4900 } }
+    const api = shop(fee)
+    open()
+    const cash = await screen.findByRole('radio', { name: /Cash on Delivery/ })
+    expect(cash.closest('label')?.textContent).toContain(
+      'Pay the courier when the parcel comes. ₹49 more for paying in cash.',
+    )
+    expect(await shown()).not.toContain('Cash on Delivery fee')
+    api.answers('post', QUOTE_PATH, {
+      ...fee,
+      paymentMethod: 'CASH_ON_DELIVERY',
+      totalPaise: 6116000,
+    })
+
+    await userEvent.click(cash)
+
+    await vi.waitFor(async () =>
+      expect(await shown()).toContain('DeliveryFreeCash on Delivery fee₹49Total₹61,160'),
+    )
+    expect(await shown()).toContain('You pay ₹61,160 in cash when the parcel comes.')
   })
 
   it('says what stops the order, with the way to put each right', async () => {
@@ -394,7 +497,7 @@ describe('placing the order', () => {
 
   // W7
   it('says what a cash order costs at the door', async () => {
-    const cash = { ...QUOTE, cashOnDelivery: true, paymentMethod: 'CASH_ON_DELIVERY' as const }
+    const cash = { ...WITH_CASH, paymentMethod: 'CASH_ON_DELIVERY' as const }
     const api = shop(cash)
     api.answers('post', ORDERS, {
       ...PLACED,
@@ -549,6 +652,10 @@ describe('placing the order', () => {
     [
       'order_not_ready',
       'Something in your order needs a look first. Please check it on this page.',
+    ],
+    [
+      'cod_not_available',
+      'Cash on Delivery is not possible for this order any more. Please choose to pay online.',
     ],
   ] as const)('says so after %s, and asks for a fresh quote', async (code, sentence) => {
     const api = shop()

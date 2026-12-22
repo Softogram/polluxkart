@@ -389,9 +389,10 @@ class PlaceOrderTest {
     assertThat(List.of(empty, cashNotOffered, notDelivered, outOfStock))
         .extracting(Answer::status)
         .containsOnly(409);
+    // A rule of cash has its own code since #134, because paying online lifts it.
     assertThat(List.of(empty, cashNotOffered, notDelivered, outOfStock))
         .extracting(Answer::code)
-        .containsOnly("order_not_ready");
+        .containsExactly("order_not_ready", "cod_not_available", "order_not_ready", "order_not_ready");
     assertThat(everything(database)).isEqualTo(before);
     assertThat(attemptsOf(database, shopper.id())).hasSize(4).containsOnly("STOPPED");
   }
