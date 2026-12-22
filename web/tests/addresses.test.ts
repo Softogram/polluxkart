@@ -217,6 +217,7 @@ const ANSWERS: Record<string, object> = {
     items: [{ sku: '1', onHand: 10, reserved: 2, available: 8 }],
   },
   '/api/v1/admin/inventory/low-stock-limit': { units: 3, version: 0 },
+  '/api/v1/admin/checkout/delivery-fee': { feePaise: 4900, freeFromPaise: 50000, version: 2 },
   '/api/v1/admin/users?page=1': {
     items: [
       {
@@ -540,6 +541,7 @@ describe('the addresses of the website', () => {
     ['/admin/delivery-areas', 'Delivery areas'],
     ['/admin/delivery-areas/new', 'Add a delivery area'],
     ['/admin/delivery-areas/1', 'Everywhere else'],
+    ['/admin/delivery-fee', 'Delivery fee'],
     ['/admin/couriers', 'Couriers'],
     ['/admin/couriers/new', 'Add a courier'],
     ['/admin/couriers/1', 'Swift Parcels'],
@@ -766,6 +768,7 @@ describe('what search engines and link previews see', () => {
         '/admin/couriers',
         '/admin/couriers/new',
         '/admin/couriers/1',
+        '/admin/delivery-fee',
       ].map(seenAt),
     )
 
@@ -815,6 +818,7 @@ describe('what search engines and link previews see', () => {
       'Couriers | PolluxKart',
       'Add a courier | PolluxKart',
       'A courier | PolluxKart',
+      'Delivery fee | PolluxKart',
     ])
     expect(new Set(pages.map(({ description }) => description)).size).toBe(pages.length)
     for (const { title, description, previewTitle } of pages) {

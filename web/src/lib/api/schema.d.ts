@@ -276,6 +276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/checkout/delivery-fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readDeliveryFee"];
+        put: operations["changeDeliveryFee"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory/delivery-areas": {
         parameters: {
             query?: never;
@@ -1441,11 +1457,11 @@ export interface components {
             after?: string | null;
             before?: string | null;
             /** @enum {string} */
-            field: "USER_ROLE" | "USER_STATUS" | "CATEGORY_NAME" | "CATEGORY_PARENT" | "HSN_CODE" | "GST_RATE" | "SPEC_LABEL" | "SPEC_GROUP" | "SPEC_UNIT" | "SPEC_CHOICES" | "SPEC_FILTERABLE" | "SPEC_COMPARABLE" | "SPEC_VARIANT" | "BRAND_NAME" | "PRODUCT_NAME" | "PRODUCT_CATEGORY" | "PRODUCT_BRAND" | "MODEL_NUMBER" | "DESCRIPTION" | "WARRANTY_MONTHS" | "COUNTRY_OF_ORIGIN" | "MAKER" | "PIECES" | "PICTURES" | "SPEC_VALUES" | "SKU_CODE" | "MRP_PAISE" | "PRICE_PAISE" | "WEIGHT_GRAMS" | "SKU_ACTIVE" | "SKU_OPTIONS" | "STOCK_ON_HAND" | "STOCK_CAUSE" | "LOW_STOCK_LIMIT" | "DELIVERY_RULE" | "DELIVERY_DAYS" | "CASH_ON_DELIVERY" | "AREA_NAME" | "AREA_COVERS" | "AREA_ORDER" | "PINCODES" | "PINCODES_CHANGED" | "COURIER_NAME" | "TRACKING_PAGE" | "COURIER_STATUS";
+            field: "USER_ROLE" | "USER_STATUS" | "CATEGORY_NAME" | "CATEGORY_PARENT" | "HSN_CODE" | "GST_RATE" | "SPEC_LABEL" | "SPEC_GROUP" | "SPEC_UNIT" | "SPEC_CHOICES" | "SPEC_FILTERABLE" | "SPEC_COMPARABLE" | "SPEC_VARIANT" | "BRAND_NAME" | "PRODUCT_NAME" | "PRODUCT_CATEGORY" | "PRODUCT_BRAND" | "MODEL_NUMBER" | "DESCRIPTION" | "WARRANTY_MONTHS" | "COUNTRY_OF_ORIGIN" | "MAKER" | "PIECES" | "PICTURES" | "SPEC_VALUES" | "SKU_CODE" | "MRP_PAISE" | "PRICE_PAISE" | "WEIGHT_GRAMS" | "SKU_ACTIVE" | "SKU_OPTIONS" | "STOCK_ON_HAND" | "STOCK_CAUSE" | "LOW_STOCK_LIMIT" | "DELIVERY_RULE" | "DELIVERY_DAYS" | "CASH_ON_DELIVERY" | "AREA_NAME" | "AREA_COVERS" | "AREA_ORDER" | "PINCODES" | "PINCODES_CHANGED" | "COURIER_NAME" | "TRACKING_PAGE" | "COURIER_STATUS" | "DELIVERY_FEE_PAISE" | "FREE_DELIVERY_FROM_PAISE";
         };
         AuditAdminEntry: {
             /** @enum {string} */
-            action: "USER_PASSWORD_CHANGED" | "USER_PASSWORD_RESET" | "USER_LINKED_TO_GOOGLE" | "USER_DEVICES_SIGNED_OUT" | "USER_AUTHENTICATOR_SET_UP" | "USER_AUTHENTICATOR_REMOVED" | "USER_CODES_BLOCKED" | "USER_MADE_ADMIN" | "USER_SIGN_IN_BLOCKED" | "USER_DISABLED" | "USER_ENABLED" | "USER_ADMIN_REMOVED" | "USER_MARKETING_EMAILS_ALLOWED" | "USER_MARKETING_EMAILS_STOPPED" | "USER_DATA_EXPORTED" | "CATEGORY_ADDED" | "CATEGORY_CHANGED" | "CATEGORY_DELETED" | "SPEC_FIELD_ADDED" | "SPEC_FIELD_CHANGED" | "SPEC_FIELD_DELETED" | "BRAND_ADDED" | "BRAND_RENAMED" | "BRAND_DELETED" | "PICTURE_UPLOADED" | "PRODUCT_ADDED" | "PRODUCT_CHANGED" | "PRODUCT_PUBLISHED" | "PRODUCT_ARCHIVED" | "PRODUCT_DELETED" | "SKU_ADDED" | "SKU_CHANGED" | "SKU_DELETED" | "STOCK_RECEIVED" | "STOCK_ADJUSTED" | "LOW_STOCK_LIMIT_CHANGED" | "DELIVERY_ZONE_CHANGED" | "DELIVERY_AREA_ADDED" | "DELIVERY_AREA_CHANGED" | "DELIVERY_AREA_REMOVED" | "DELIVERY_AREAS_REORDERED" | "PINCODES_IMPORTED" | "COURIER_ADDED" | "COURIER_CHANGED" | "COURIER_HIDDEN" | "COURIER_OFFERED";
+            action: "USER_PASSWORD_CHANGED" | "USER_PASSWORD_RESET" | "USER_LINKED_TO_GOOGLE" | "USER_DEVICES_SIGNED_OUT" | "USER_AUTHENTICATOR_SET_UP" | "USER_AUTHENTICATOR_REMOVED" | "USER_CODES_BLOCKED" | "USER_MADE_ADMIN" | "USER_SIGN_IN_BLOCKED" | "USER_DISABLED" | "USER_ENABLED" | "USER_ADMIN_REMOVED" | "USER_MARKETING_EMAILS_ALLOWED" | "USER_MARKETING_EMAILS_STOPPED" | "USER_DATA_EXPORTED" | "CATEGORY_ADDED" | "CATEGORY_CHANGED" | "CATEGORY_DELETED" | "SPEC_FIELD_ADDED" | "SPEC_FIELD_CHANGED" | "SPEC_FIELD_DELETED" | "BRAND_ADDED" | "BRAND_RENAMED" | "BRAND_DELETED" | "PICTURE_UPLOADED" | "PRODUCT_ADDED" | "PRODUCT_CHANGED" | "PRODUCT_PUBLISHED" | "PRODUCT_ARCHIVED" | "PRODUCT_DELETED" | "SKU_ADDED" | "SKU_CHANGED" | "SKU_DELETED" | "STOCK_RECEIVED" | "STOCK_ADJUSTED" | "LOW_STOCK_LIMIT_CHANGED" | "DELIVERY_ZONE_CHANGED" | "DELIVERY_AREA_ADDED" | "DELIVERY_AREA_CHANGED" | "DELIVERY_AREA_REMOVED" | "DELIVERY_AREAS_REORDERED" | "PINCODES_IMPORTED" | "COURIER_ADDED" | "COURIER_CHANGED" | "COURIER_HIDDEN" | "COURIER_OFFERED" | "DELIVERY_FEE_CHANGED";
             /** @enum {string} */
             actor: "ADMIN" | "CUSTOMER" | "STRANGER" | "SHOP" | "OPERATOR";
             /** Format: uuid */
@@ -1648,6 +1664,8 @@ export interface components {
             feePaise: number;
             /** Format: int32 */
             fewestDays?: number | null;
+            /** Format: int64 */
+            freeFromPaise?: number | null;
             /** Format: int64 */
             igstPaise: number;
             /** Format: int32 */
@@ -2124,6 +2142,20 @@ export interface components {
             pincode: string;
             /** @enum {string|null} */
             state?: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH" | null;
+        };
+        DeliveryFeeForm: {
+            /** Format: int64 */
+            feePaise: number;
+            /** Format: int64 */
+            freeFromPaise?: number | null;
+        };
+        DeliveryFeeView: {
+            /** Format: int64 */
+            feePaise: number;
+            /** Format: int64 */
+            freeFromPaise?: number | null;
+            /** Format: int64 */
+            version: number;
         };
         Device: {
             browser?: string | null;
@@ -2602,7 +2634,7 @@ export interface operations {
     readAuditLog: {
         parameters: {
             query?: {
-                action?: "USER_PASSWORD_CHANGED" | "USER_PASSWORD_RESET" | "USER_LINKED_TO_GOOGLE" | "USER_DEVICES_SIGNED_OUT" | "USER_AUTHENTICATOR_SET_UP" | "USER_AUTHENTICATOR_REMOVED" | "USER_CODES_BLOCKED" | "USER_MADE_ADMIN" | "USER_SIGN_IN_BLOCKED" | "USER_DISABLED" | "USER_ENABLED" | "USER_ADMIN_REMOVED" | "USER_MARKETING_EMAILS_ALLOWED" | "USER_MARKETING_EMAILS_STOPPED" | "USER_DATA_EXPORTED" | "CATEGORY_ADDED" | "CATEGORY_CHANGED" | "CATEGORY_DELETED" | "SPEC_FIELD_ADDED" | "SPEC_FIELD_CHANGED" | "SPEC_FIELD_DELETED" | "BRAND_ADDED" | "BRAND_RENAMED" | "BRAND_DELETED" | "PICTURE_UPLOADED" | "PRODUCT_ADDED" | "PRODUCT_CHANGED" | "PRODUCT_PUBLISHED" | "PRODUCT_ARCHIVED" | "PRODUCT_DELETED" | "SKU_ADDED" | "SKU_CHANGED" | "SKU_DELETED" | "STOCK_RECEIVED" | "STOCK_ADJUSTED" | "LOW_STOCK_LIMIT_CHANGED" | "DELIVERY_ZONE_CHANGED" | "DELIVERY_AREA_ADDED" | "DELIVERY_AREA_CHANGED" | "DELIVERY_AREA_REMOVED" | "DELIVERY_AREAS_REORDERED" | "PINCODES_IMPORTED" | "COURIER_ADDED" | "COURIER_CHANGED" | "COURIER_HIDDEN" | "COURIER_OFFERED" | null;
+                action?: "USER_PASSWORD_CHANGED" | "USER_PASSWORD_RESET" | "USER_LINKED_TO_GOOGLE" | "USER_DEVICES_SIGNED_OUT" | "USER_AUTHENTICATOR_SET_UP" | "USER_AUTHENTICATOR_REMOVED" | "USER_CODES_BLOCKED" | "USER_MADE_ADMIN" | "USER_SIGN_IN_BLOCKED" | "USER_DISABLED" | "USER_ENABLED" | "USER_ADMIN_REMOVED" | "USER_MARKETING_EMAILS_ALLOWED" | "USER_MARKETING_EMAILS_STOPPED" | "USER_DATA_EXPORTED" | "CATEGORY_ADDED" | "CATEGORY_CHANGED" | "CATEGORY_DELETED" | "SPEC_FIELD_ADDED" | "SPEC_FIELD_CHANGED" | "SPEC_FIELD_DELETED" | "BRAND_ADDED" | "BRAND_RENAMED" | "BRAND_DELETED" | "PICTURE_UPLOADED" | "PRODUCT_ADDED" | "PRODUCT_CHANGED" | "PRODUCT_PUBLISHED" | "PRODUCT_ARCHIVED" | "PRODUCT_DELETED" | "SKU_ADDED" | "SKU_CHANGED" | "SKU_DELETED" | "STOCK_RECEIVED" | "STOCK_ADJUSTED" | "LOW_STOCK_LIMIT_CHANGED" | "DELIVERY_ZONE_CHANGED" | "DELIVERY_AREA_ADDED" | "DELIVERY_AREA_CHANGED" | "DELIVERY_AREA_REMOVED" | "DELIVERY_AREAS_REORDERED" | "PINCODES_IMPORTED" | "COURIER_ADDED" | "COURIER_CHANGED" | "COURIER_HIDDEN" | "COURIER_OFFERED" | "DELIVERY_FEE_CHANGED" | null;
                 actor?: string | null;
                 subject?: string | null;
                 from?: string | null;
@@ -3471,6 +3503,68 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SkuAdminOnSalePage"];
                 };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readDeliveryFee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryFeeView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeDeliveryFee: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryFeeForm"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Every error */
             default: {

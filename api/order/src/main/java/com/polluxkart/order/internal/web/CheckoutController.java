@@ -11,6 +11,7 @@ import com.polluxkart.order.internal.Quotes;
 import com.polluxkart.order.internal.Supply;
 import com.polluxkart.order.internal.TaxedLine;
 import com.polluxkart.shared.IndianState;
+import com.polluxkart.shared.Money;
 import com.polluxkart.shared.UserId;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -94,7 +95,7 @@ class CheckoutController {
           quote.units(),
           quote.goods().paise(),
           quote.discount().paise(),
-          DeliveryView.of(quote.delivery(), quote.deliveryFee()),
+          DeliveryView.of(quote.delivery(), quote.deliveryFee(), quote.freeDeliveryFrom()),
           quote.total().paise(),
           quote.taxable().paise(),
           quote.cgst().paise(),
@@ -176,8 +177,10 @@ class CheckoutController {
   /**
    * Delivery to the address: its fee with the GST inside it, and what the shop promises there.
    *
-   * @param feePaise GST included. 0 until the rule of the delivery fee exists (#132)
+   * @param feePaise GST included, as the rule of the delivery fee gives it for these goods. 0 when it is free
    * @param taxablePaise the fee without GST
+   * @param freeFromPaise goods of this value or more are delivered free. Null when there is no such value, and when
+   *     delivery is free for every order
    * @param district where the pincode is, such as "Lucknow". Null only for a pincode that the directory does not
    *     know
    * @param state where the directory puts the pincode. Null only for a pincode that it does not know
@@ -190,19 +193,21 @@ class CheckoutController {
       long cgstPaise,
       long sgstPaise,
       long igstPaise,
+      @Nullable Long freeFromPaise,
       DeliveryOutcome outcome,
       @Nullable String district,
       @Nullable IndianState state,
       @Nullable Integer fewestDays,
       @Nullable Integer mostDays) {
 
-    static DeliveryView of(DeliveryEstimate estimate, Charge fee) {
+    static DeliveryView of(DeliveryEstimate estimate, Charge fee, @Nullable Money freeFrom) {
       return new DeliveryView(
           fee.amount().paise(),
           fee.taxable().paise(),
           fee.cgst().paise(),
           fee.sgst().paise(),
           fee.igst().paise(),
+          freeFrom == null ? null : freeFrom.paise(),
           estimate.outcome(),
           estimate.district(),
           estimate.state(),

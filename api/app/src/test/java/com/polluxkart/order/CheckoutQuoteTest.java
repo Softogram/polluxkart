@@ -129,6 +129,7 @@ class CheckoutQuoteTest {
         .containsExactly(8_999_700L, 0L, 8_999_700L, 7_941_624L, 529_038L, 529_038L, 0L);
     JsonNode delivery = quote.required("delivery");
     assertThat(amounts(delivery, "feePaise", "taxablePaise", "cgstPaise", "sgstPaise", "igstPaise")).containsOnly(0L);
+    assertThat(delivery.required("freeFromPaise").isNull()).as("a new shop delivers free (#132)").isTrue();
     assertThat(delivery.required("outcome").asString()).isEqualTo("IN_DAYS");
     assertThat(delivery.required("district").asString()).isEqualTo("Lucknow");
     assertThat(delivery.required("state").asString()).isEqualTo("UTTAR_PRADESH");
@@ -332,7 +333,10 @@ class CheckoutQuoteTest {
     assertThat(quote.required("problems")).extracting(JsonNode::asString).containsExactly("NOT_DELIVERED");
   }
 
-  /** The same questions to the database and to the other services for a cart of 1 line or of 10. */
+  /**
+   * The same questions to the database and to the other services for a cart of 1 line or of 10, the rule of the
+   * delivery fee (#132) included.
+   */
   @Test
   void aCartOfTenLinesAsksNoMoreThanOneOfOne() {
     String home = address(shopper.browser(), "UTTAR_PRADESH", lucknow);
@@ -372,7 +376,7 @@ class CheckoutQuoteTest {
             () ->
                 services.addAll(
                     calls.causedBy(() -> assertThat(ask(shopper.browser(), address, "ONLINE").status()).isEqualTo(200))),
-            "identity", "cart", "catalog", "media", "inventory");
+            "identity", "cart", "catalog", "media", "inventory", "orders");
     return List.of(queries, services);
   }
 

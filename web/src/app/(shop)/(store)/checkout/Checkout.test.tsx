@@ -100,6 +100,33 @@ describe('the checkout', () => {
     expect(await shown()).not.toContain('Free')
   })
 
+  it('says under the delivery line from which value delivery is free, as the quote has it', async () => {
+    const delivery = { ...QUOTE.delivery, feePaise: 4900, freeFromPaise: 15000000 }
+    shop({ ...QUOTE, delivery, totalPaise: 6116000 })
+    open()
+
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,160'))
+    // A part of the list of sums, under the delivery line, so that a screen reader reads it with that line.
+    expect(
+      within(await total())
+        .getAllByRole('definition')
+        .map((part) => part.textContent),
+    ).toEqual(['₹60,997', '₹49', 'Free delivery on orders of ₹1,50,000 or more.', '₹61,160'])
+    expect(await shown()).toContain(
+      'Delivery₹49Free delivery on orders of ₹1,50,000 or more.Total₹61,160',
+    )
+  })
+
+  it('says it too where the order is delivered free because of its value', async () => {
+    shop({ ...QUOTE, delivery: { ...QUOTE.delivery, freeFromPaise: 5000000 } })
+    open()
+
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+    expect(await shown()).toContain(
+      'DeliveryFreeFree delivery on orders of ₹50,000 or more.Total₹61,111',
+    )
+  })
+
   it('asks again for another address, and keeps the choice in the address of the page', async () => {
     const api = shop()
     open()

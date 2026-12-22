@@ -1,39 +1,10 @@
-import { execFileSync } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
 import type { Page } from '@playwright/test'
-import { becomeAdmin, COMMANDS } from './authenticator'
+import { AREAS, importSample, NOTHING, onlyEverywhereElse, startAfresh } from './areas'
+import { becomeAdmin } from './authenticator'
 import { goByKeyboard } from './keyboard'
 import { ownLetters, sell } from './shelf'
 import { expect, test } from './shop'
-import { becomeShopper, post, postOnce, put, remove } from './shopper'
-
-/** The made-up pincodes of `make pincodes`: 999001 in a city of Uttar Pradesh, 999021 in Goa, 999011 in Ladakh. */
-const SAMPLE = fileURLToPath(new URL('../../infra/compose/sample-pincodes.csv', import.meta.url))
-const AREAS = '/api/v1/admin/inventory/delivery-areas'
-const NOTHING = { states: [], districts: [], pincodes: [], circles: [] }
-
-interface Listed {
-  id: string
-  everywhereElse: boolean
-  version: number
-}
-
-const areasOf = async (admin: Page) =>
-  ((await (await admin.request.get(AREAS)).json()) as { items: Listed[] }).items
-
-/** Only Everywhere else, with this promise. The areas are the shop's, so the test puts them back at its end. */
-async function onlyEverywhereElse(admin: Page, promise: object) {
-  for (const area of await areasOf(admin)) {
-    if (!area.everywhereElse) await remove(admin, `${AREAS}/${area.id}?version=${area.version}`)
-  }
-  const rest = (await areasOf(admin)).find((area) => area.everywhereElse)!
-  await put(admin, `${AREAS}/${rest.id}?version=${rest.version}`, {
-    name: 'Everywhere else',
-    parts: NOTHING,
-    cashOnDelivery: false,
-    ...promise,
-  })
-}
+import { becomeShopper, post, postOnce } from './shopper'
 
 const address = (state: string, pincode: string, line1: string) => ({
   name: 'Priya Sharma',
@@ -49,7 +20,7 @@ const address = (state: string, pincode: string, line1: string) => ({
 test.beforeAll(() => {
   test.setTimeout(120_000)
   // Changes nothing when the pincodes are in the shop already.
-  execFileSync('python3', [COMMANDS, 'pincodes', SAMPLE], { stdio: 'ignore' })
+  importSample()
 })
 
 test('a shopper checks out with the keyboard alone, and sees every amount before they order', async ({
@@ -66,7 +37,7 @@ test('a shopper checks out with the keyboard alone, and sees every amount before
     await checkOut(page, admin, look, browserName)
   } finally {
     // The areas as a new shop has them, also when the test failed.
-    await onlyEverywhereElse(admin, { rule: 'NOT_DECIDED' })
+    await startAfresh(admin)
     await admin.close()
   }
 })

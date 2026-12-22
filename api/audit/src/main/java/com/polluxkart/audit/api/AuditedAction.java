@@ -83,5 +83,7 @@ public enum AuditedAction {
   /** It is no longer offered for new parcels. Those that it carried keep their links. */
   COURIER_HIDDEN,
   /** It is offered for new parcels again. */
-  COURIER_OFFERED
+  COURIER_OFFERED,
+  /** What an order pays for delivery, and from which value it is delivered free. It has no subject. */
+  DELIVERY_FEE_CHANGED
 }

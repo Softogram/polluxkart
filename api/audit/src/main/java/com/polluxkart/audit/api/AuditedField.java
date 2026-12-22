@@ -67,5 +67,9 @@ public enum AuditedField {
   /** A courier's tracking page, with {number} where the tracking number goes. */
   TRACKING_PAGE,
   /** OFFERED, or HIDDEN when a courier is not offered for new parcels. */
-  COURIER_STATUS
+  COURIER_STATUS,
+  /** What an order pays for delivery, GST included. 0 when delivery is free for every order. */
+  DELIVERY_FEE_PAISE,
+  /** An order whose goods come to this much or more is delivered free. Nothing when there is no such amount. */
+  FREE_DELIVERY_FROM_PAISE
 }

@@ -11,7 +11,6 @@ import com.polluxkart.inventory.api.DeliveryEstimate;
 import com.polluxkart.inventory.api.InventoryApi;
 import com.polluxkart.inventory.api.Pincode;
 import com.polluxkart.shared.IndianState;
-import com.polluxkart.shared.Money;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.SkuId;
 import com.polluxkart.shared.UserId;
@@ -23,8 +22,9 @@ import org.springframework.stereotype.Service;
  * The checkout quote: what a shopper's cart costs, delivered to one of their own addresses, from today's prices,
  * stock and delivery areas. It writes nothing and holds nothing.
  *
- * <p>It asks five questions of other services, however many lines the cart has, and opens no transaction of its
- * own, because no service may be called inside one ({@code ServiceCallGuard}).
+ * <p>It asks five questions of other services, however many lines the cart has, and one of its own table, the rule
+ * of the delivery fee. It opens no transaction of its own, because no service may be called inside one
+ * ({@code ServiceCallGuard}).
  */
 @Service
 public class Quotes {
@@ -35,19 +35,23 @@ public class Quotes {
    */
   static final IndianState SHOP = IndianState.UTTAR_PRADESH;
 
-  /** The delivery fee, whose rule is #132's. Until then the quote has its line, at zero. */
-  static final Money DELIVERY_FEE = Money.ZERO;
-
   private final ShoppersApi shoppers;
   private final CartApi cart;
   private final CatalogApi catalog;
   private final InventoryApi inventory;
+  private final DeliveryFees deliveryFees;
 
-  Quotes(ShoppersApi shoppers, CartApi cart, CatalogApi catalog, InventoryApi inventory) {
+  Quotes(
+      ShoppersApi shoppers,
+      CartApi cart,
+      CatalogApi catalog,
+      InventoryApi inventory,
+      DeliveryFees deliveryFees) {
     this.shoppers = shoppers;
     this.cart = cart;
     this.catalog = catalog;
     this.inventory = inventory;
+    this.deliveryFees = deliveryFees;
   }
 
   /**
@@ -68,6 +72,8 @@ public class Quotes {
     List<SkuId> onSale = versions.stream().filter(CatalogVersion::onSale).map(CatalogVersion::sku).toList();
     List<Available> available = onSale.isEmpty() ? List.of() : inventory.available(onSale);
     DeliveryEstimate delivery = inventory.deliveryEstimate(new Pincode(to.pincode()));
-    return Pricing.quote(to, lines, versions, available, delivery, paymentMethod, DELIVERY_FEE, SHOP);
+    // Read anew for every quote, so that a change of the rule counts from the next one on.
+    DeliveryFeeRule fee = deliveryFees.rule().rule();
+    return Pricing.quote(to, lines, versions, available, delivery, paymentMethod, fee, SHOP);
   }
 }

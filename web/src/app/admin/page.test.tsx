@@ -29,6 +29,9 @@ it('opens for an admin', async () => {
   expect(page.getByText('priya@example.com')).toBeTruthy()
   expect(page.getByRole('link', { name: 'Categories' })).toBeTruthy()
   expect(page.getByRole('link', { name: 'Accounts' }).getAttribute('href')).toBe('/admin/users')
+  expect(page.getByRole('link', { name: 'Delivery fee' }).getAttribute('href')).toBe(
+    '/admin/delivery-fee',
+  )
   expect(page.getByRole('link', { name: 'History of changes' }).getAttribute('href')).toBe(
     '/admin/audit',
   )

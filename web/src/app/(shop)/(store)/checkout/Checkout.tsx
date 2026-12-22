@@ -16,6 +16,7 @@ import {
   askForQuote,
   checkoutWith,
   deliveryNote,
+  freeDeliveryNote,
   lineNote,
   NEW_ADDRESS,
   PAYMENT_METHODS,
@@ -344,7 +345,7 @@ function Summary({ quote, address, isWaiting }: SummaryProps) {
       <dl className="space-y-2 text-sm">
         <Row term={itemsIn(quote.units)}>{formatPaise(quote.goodsPaise)}</Row>
         {quote.discountPaise > 0 && <Row term="Discount">-{formatPaise(quote.discountPaise)}</Row>}
-        <Row term="Delivery">
+        <Row term="Delivery" note={freeDeliveryNote(quote.delivery)}>
           {quote.delivery.feePaise === 0 ? 'Free' : formatPaise(quote.delivery.feePaise)}
         </Row>
         <div className="flex items-baseline justify-between gap-2 border-t border-border pt-2">
@@ -389,11 +390,21 @@ function Summary({ quote, address, isWaiting }: SummaryProps) {
   )
 }
 
-function Row({ term, children }: { term: string; children: ReactNode }) {
+/** A line of the sums, with a sentence under it where it needs one. */
+function Row({
+  term,
+  note,
+  children,
+}: {
+  term: string
+  note?: string | null
+  children: ReactNode
+}) {
   return (
-    <div className="flex items-baseline justify-between gap-2">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
       <dt>{term}</dt>
       <dd className="font-medium">{children}</dd>
+      {note && <dd className="w-full text-muted-foreground">{note}</dd>}
     </div>
   )
 }

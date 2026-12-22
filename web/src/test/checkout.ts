@@ -102,6 +102,7 @@ export const QUOTE = {
     cgstPaise: 0,
     sgstPaise: 0,
     igstPaise: 0,
+    freeFromPaise: null,
     outcome: 'IN_DAYS',
     district: 'Lucknow',
     state: 'UTTAR_PRADESH',

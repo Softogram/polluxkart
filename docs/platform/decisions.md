@@ -1267,6 +1267,35 @@ The answers are also on #131.
 
 Design: [../design/low-level/issue-131-checkout-quote-and-page.md](../design/low-level/issue-131-checkout-quote-and-page.md).
 
+## The delivery fee (2026-12-22)
+
+**Status: Delegated choice, 2026-12-22, while building E12-03 (#132).**
+Whether delivery costs anything at launch, whether one amount holds for all of India, and the amounts are money, so they were asked on #132 on 2026-12-22.
+Nobody waits for the answers: admins type them into `/admin/delivery-fee`, and until then delivery stays free, as the checkout said before.
+The other questions of the ticket took the recommended option.
+
+- **One rule for all of India: a fee, and an order value from which delivery is free, which may be empty.**
+  A new shop starts with a fee of zero and no such amount.
+  Also possible: a fee for each delivery area, which would be one more column of each area of #327; or a fee by weight, which needs the weight of every version.
+- **Admins change the rule in admin,** with a version and an entry in the history for each change, and a question before a change is saved, as for a new price of a product on sale.
+  Also possible: an amount in the code, which only a release could change.
+- **An order of exactly the amount is delivered free** ("on orders of ₹500 or more"), and one paisa less pays the fee.
+  Also possible: free only above the amount.
+- **The amount is compared with what the shopper pays for the goods:** GST included, after any discount of a coupon (#162), without the fee.
+  Lines out of stock or short of stock count, as they count in the total.
+  Also possible: before the discount, which would let a coupon take an order below the amount and still deliver it free.
+- **Nothing on sale, nothing to deliver, no fee.**
+- **A change counts from the next quote.** Nothing keeps the old rule, and one query reads the fee and the amount together.
+  Placing an order (#133) works out a fresh quote and answers 409 `price_changed` when its total differs from the one the shopper saw, as the order service promises.
+- **The checkout says "Free delivery on orders of ₹500 or more."** under the delivery line, when the rule charges a fee and has such an amount.
+  The cart keeps "Delivery is worked out at checkout.".
+  Also possible: the rule in the cart too, which would be a second place that shows it.
+- **Limits: a fee of at most ₹10,000, and an amount from ₹0.01 to ₹10 lakh,** in the API and in the database, against a mistake of typing.
+- **The fee is taxed like the goods,** as "The GST engine (2026-12-21)" says, until the chartered accountant answers #130's question 4.
+  A fee for cash on delivery is #134's.
+
+Design: [../design/low-level/issue-132-delivery-fee-rules.md](../design/low-level/issue-132-delivery-fee-rules.md).
+
 ## The stand-in for Razorpay (2026-12-21)
 
 **Status: Delegated choice, 2026-12-21, while building E05-02 (#78).**
