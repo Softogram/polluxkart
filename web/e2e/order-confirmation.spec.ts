@@ -6,7 +6,7 @@ import { ownLetters, sell } from './shelf'
 import { expect, test } from './shop'
 import { becomeShopper, PASSWORD, post, postOnce } from './shopper'
 
-const ORDER_PAGE = /\/orders\/PK\d{4}-\d{5,}\/confirmation$/
+const ORDER_PAGE = /\/orders\/[A-Z]{2}\d{4}-\d{5,}\/confirmation$/
 
 test.beforeAll(() => {
   test.setTimeout(120_000)
@@ -72,7 +72,7 @@ async function orderAndLookBack(
   await expect(checkout).toContainText('You pay ₹19,998 in cash when the parcel comes.')
   await checkout.getByRole('button', { name: 'Place order' }).click()
   await expect(page).toHaveURL(ORDER_PAGE)
-  const number = /PK\d{4}-\d{5,}/.exec(page.url())![0]
+  const number = /[A-Z]{2}\d{4}-\d{5,}/.exec(page.url())![0]
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Thank you, your order is placed',
   )

@@ -6,9 +6,9 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Order numbers such as PK2612-00042: two letters of the shop's name, the year and month in India when the order was
- * placed, a dash, and a running number of at least five digits that never starts again. It is no invoice number, which GST wants without gaps for
- * each financial year (delegated choice, 2026-12-22, "Placing an order").
+ * Order numbers such as PK2612-00042: two letters of the shop's name, the year and month in India when the order
+ * was placed, a dash, and a running number of at least five digits that never starts again. It is no invoice
+ * number, which GST wants without gaps for each financial year (delegated choice, 2026-12-22, "Placing an order").
  */
 final class OrderNumber {
 

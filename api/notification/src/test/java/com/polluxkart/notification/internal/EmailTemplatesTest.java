@@ -400,7 +400,8 @@ class EmailTemplatesTest {
     assertThat(email.html())
         .as("white on our teal is too faint to read, and the browser tests let it pass for the website")
         .doesNotContain("; color: #ffffff");
-    assertThat(email.text()).endsWith("\n\n" + Files.readString(FILES.resolve("parts/footer.txt")).replace("[(${shop})]", OurShop.NAME));
+    String footer = Files.readString(FILES.resolve("parts/footer.txt"));
+    assertThat(email.text()).endsWith("\n\n" + footer.replace("[(${shop})]", OurShop.NAME));
   }
 
   @ParameterizedTest

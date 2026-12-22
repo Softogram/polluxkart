@@ -7,7 +7,7 @@ import com.polluxkart.shared.OurShop;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
-/** Order numbers: two letters of the shop's name, the year and month in India, and a running number of five digits at least. */
+/** Order numbers: two letters of the shop's name, the year and month in India, and a running number. */
 class OrderNumberTest {
 
   @Test
