@@ -10,11 +10,13 @@ import com.polluxkart.order.internal.Quote;
 import com.polluxkart.order.internal.Quotes;
 import com.polluxkart.order.internal.Supply;
 import com.polluxkart.order.internal.TaxedLine;
+import com.polluxkart.promotion.api.CouponOutcome;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.UserId;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -44,14 +46,16 @@ class CheckoutController {
    */
   @PostMapping("/api/v1/checkout/quote")
   QuoteView quoteCheckout(@AuthenticationPrincipal UserId shopper, @Valid @RequestBody Asked asked) {
-    return QuoteView.of(quotes.quote(shopper, asked.addressId(), asked.paymentMethod()));
+    return QuoteView.of(quotes.quote(shopper, asked.addressId(), asked.paymentMethod(), asked.couponCode(), null));
   }
 
   /**
    * @param addressId one of the shopper's own saved addresses
    * @param paymentMethod how they mean to pay
+   * @param couponCode the code that the shopper typed, in any letters. Null or empty for none
    */
-  record Asked(@NotNull UUID addressId, @NotNull PaymentMethod paymentMethod) {}
+  record Asked(
+      @NotNull UUID addressId, @NotNull PaymentMethod paymentMethod, @Nullable @Size(max = 40) String couponCode) {}
 
   /**
    * Every amount is in paise, GST included, and is a sum of the lines and the delivery fee, never worked out again
@@ -60,7 +64,8 @@ class CheckoutController {
    * @param lines in the order of the cart, the newest first
    * @param units how many things the lines on sale hold together
    * @param goodsPaise the lines on sale at today's prices, before any discount
-   * @param discountPaise what a coupon takes off. 0 until coupons exist
+   * @param discountPaise what the coupon takes off the goods. 0 without a coupon that applies
+   * @param coupon the code that the shopper typed and whether it works. Null when they typed none
    * @param totalPaise what the shopper pays: the goods less the discount, the delivery fee, and the fee for cash when
    *     the shopper chose cash
    * @param taxablePaise the value of the goods and the fees without GST
@@ -78,6 +83,7 @@ class CheckoutController {
       int units,
       long goodsPaise,
       long discountPaise,
+      @Nullable CouponView coupon,
       DeliveryView delivery,
       long totalPaise,
       long taxablePaise,
@@ -96,6 +102,7 @@ class CheckoutController {
           quote.units(),
           quote.goods().paise(),
           quote.discount().paise(),
+          CouponView.of(quote.coupon()),
           DeliveryView.of(quote.delivery(), quote.deliveryFee(), quote.freeDeliveryFrom()),
           quote.total().paise(),
           quote.taxable().paise(),
@@ -107,6 +114,24 @@ class CheckoutController {
           quote.paymentMethod(),
           CashView.of(quote.cash()),
           quote.problems());
+    }
+  }
+
+  /**
+   * A code that the shopper typed.
+   *
+   * @param code as the shop keeps it, in capitals and without spaces
+   * @param outcome APPLIES when it takes something off this order, or why it does not
+   * @param minimumOrderPaise what the goods must come to, only when the outcome is BELOW_MINIMUM
+   */
+  record CouponView(String code, CouponOutcome outcome, @Nullable Long minimumOrderPaise) {
+
+    static @Nullable CouponView of(Quote.@Nullable Coupon coupon) {
+      if (coupon == null) {
+        return null;
+      }
+      Money minimum = coupon.minimumOrder();
+      return new CouponView(coupon.code(), coupon.outcome(), minimum == null ? null : minimum.paise());
     }
   }
 

@@ -12,6 +12,8 @@ import org.jspecify.annotations.Nullable;
  * @param status where the goods are, such as PENDING_PAYMENT
  * @param paymentMethod ONLINE or CASH_ON_DELIVERY
  * @param total what the shopper pays, GST included
+ * @param coupon the code of the coupon that the order took, or null
+ * @param discount what the coupon took off the goods. Zero without one
  * @param deliverTo the address as it was when the order was placed
  * @param lines in the order of the cart
  * @param history each status that the order took, the first one when it was placed (#146)
@@ -22,6 +24,8 @@ public record SavedOrder(
     String status,
     String paymentMethod,
     Money total,
+    @Nullable String coupon,
+    Money discount,
     Address deliverTo,
     List<Line> lines,
     List<Step> history) {

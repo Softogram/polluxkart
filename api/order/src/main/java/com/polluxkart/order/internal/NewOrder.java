@@ -23,6 +23,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param reservation the stock that inventory holds for it
  * @param lines in the order of the cart, the newest first, each with its position from 1
+ * @param coupon the code of the coupon whose discount the lines share. Null for an order without one
  * @param cashFee the fee for paying in cash, with its GST. {@link Charge#NONE} for an order paid online
  * @param district where the directory puts the pincode
  * @param fewestDays from the order to the door, as the checkout promised
@@ -35,6 +36,7 @@ public record NewOrder(
     PaymentMethod paymentMethod,
     PaymentStatus paymentStatus,
     List<Line> lines,
+    @Nullable String coupon,
     Charge deliveryFee,
     Charge cashFee,
     Supply supply,
@@ -113,6 +115,7 @@ public record NewOrder(
     }
     boolean cash = quote.paymentMethod() == PaymentMethod.CASH_ON_DELIVERY;
     var delivery = quote.delivery();
+    Quote.Coupon coupon = quote.coupon();
     return new NewOrder(
         id,
         shopper,
@@ -121,6 +124,7 @@ public record NewOrder(
         quote.paymentMethod(),
         cash ? PaymentStatus.COD_PENDING : PaymentStatus.AWAITING,
         lines,
+        coupon == null ? null : coupon.code(),
         quote.deliveryFee(),
         quote.cashFee(),
         quote.supply(),

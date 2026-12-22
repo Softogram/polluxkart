@@ -16,6 +16,8 @@ Schema: `orders` (`order` is a reserved word in SQL).
   It says what stops an order in a list of `problems`, and the order is placed only when the list is empty.
 - **One rule of the delivery fee, which only the quote applies.** A fee, and an order value from which delivery is free, for all of India. Admins change it; a new shop delivers free.
   **Built (#132, 2026-12-22)** as `DeliveryFeeRule` and `DeliveryFees` in `order.internal`: [../../design/low-level/issue-132-delivery-fee-rules.md](../../design/low-level/issue-132-delivery-fee-rules.md).
+- **A coupon only from the server.** The quote asks promotion whether a typed code works, splits its discount across the lines before GST, and names the reason when it does not work; placing the order takes the coupon's use before the stock, and gives it back at every stop after that.
+  **Built (#162, 2026-12-22)** with `CouponsOfOrders`, the listeners that count a use once its order is saved and give it back when the order is cancelled, and the column `orders.coupon_code`: [../../design/low-level/issue-162-coupons.md](../../design/low-level/issue-162-coupons.md).
 - **No surprise charges.** Placing an order sends the total the shopper saw; if it differs from a fresh quote, the order is refused with `409 price_changed`, and the page asks for the new quote.
 - **One order per attempt.** Placing an order requires an `Idempotency-Key`; repeating it returns the same order.
 - **Stock before saving.** The order service asks inventory to reserve, then saves the order; if saving fails, it releases the reservation, and expiry is the safety net.

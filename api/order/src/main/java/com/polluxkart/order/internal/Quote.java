@@ -3,6 +3,7 @@ package com.polluxkart.order.internal;
 import com.polluxkart.catalog.api.CatalogVersion;
 import com.polluxkart.identity.api.DeliveryAddress;
 import com.polluxkart.inventory.api.DeliveryEstimate;
+import com.polluxkart.promotion.api.CouponOutcome;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import java.util.List;
@@ -23,6 +24,7 @@ import org.jspecify.annotations.Nullable;
  * @param placeOfSupply the state that the GST follows: the one that the directory knows for the pincode, or the
  *     address's own when the directory does not know the pincode
  * @param lines in the order of the cart, the newest first
+ * @param coupon the code that the shopper typed, with whether it works. Null when they typed none
  * @param deliveryFee the delivery fee with its GST, as the rule of the delivery fee gives it for these goods
  * @param freeDeliveryFrom the value of goods from which delivery is free, to tell the shopper. Null when there is
  *     none, and when delivery is free for every order
@@ -37,6 +39,7 @@ public record Quote(
     IndianState placeOfSupply,
     Supply supply,
     List<Line> lines,
+    @Nullable Coupon coupon,
     Charge deliveryFee,
     @Nullable Money freeDeliveryFrom,
     PaymentMethod paymentMethod,
@@ -61,14 +64,40 @@ public record Quote(
     /** Cash on delivery was chosen, and the total with the fee for cash is above the highest total in cash (#134). */
     CASH_ABOVE_LIMIT,
     /** Cash on delivery was chosen, and the shopper has the most of open cash orders already (#134). */
-    CASH_ORDERS_AT_LIMIT;
+    CASH_ORDERS_AT_LIMIT,
+    /** The coupon that the shopper typed does not work: {@link Coupon#outcome()} says why. */
+    COUPON_REFUSED;
 
     /** A rule of cash on delivery, which paying online lifts. */
     public boolean ofCash() {
       return switch (this) {
         case CASH_NOT_OFFERED, CASH_ABOVE_LIMIT, CASH_ORDERS_AT_LIMIT -> true;
-        case EMPTY_CART, LINES_TO_CHANGE, UNKNOWN_PINCODE, STATE_DOES_NOT_FIT, NOT_DELIVERED -> false;
+        case EMPTY_CART, LINES_TO_CHANGE, UNKNOWN_PINCODE, STATE_DOES_NOT_FIT, NOT_DELIVERED, COUPON_REFUSED ->
+            false;
       };
+    }
+  }
+
+  /**
+   * A code that the shopper typed, and whether it works. What it takes off is each line's {@link TaxedLine#discount()},
+   * which {@link #discount()} adds up.
+   *
+   * @param code as the shop keeps it, in capitals and without spaces
+   * @param outcome {@link CouponOutcome#APPLIES} when it takes something off this order
+   * @param minimumOrder what the goods must come to, when that is why it does not work. Null otherwise
+   */
+  public record Coupon(String code, CouponOutcome outcome, @Nullable Money minimumOrder) {
+
+    public Coupon {
+      Objects.requireNonNull(code, "code");
+      Objects.requireNonNull(outcome, "outcome");
+      if ((outcome == CouponOutcome.BELOW_MINIMUM) != (minimumOrder != null)) {
+        throw new IllegalArgumentException("the minimum order is told exactly when the goods are below it");
+      }
+    }
+
+    public boolean applies() {
+      return outcome == CouponOutcome.APPLIES;
     }
   }
 
@@ -156,7 +185,7 @@ public record Quote(
     return ofLines(TaxedLine::amount);
   }
 
-  /** What a coupon takes off. Zero until coupons exist (#162). */
+  /** What the coupon takes off the goods, never the delivery fee. Zero without a coupon that applies. */
   public Money discount() {
     return ofLines(TaxedLine::discount);
   }

@@ -2,6 +2,7 @@ import type { Route } from 'next'
 import { STATES } from '@/lib/address'
 import type { components } from '@/lib/api/schema'
 import { countryName } from '@/lib/country'
+import { dayInWords } from '@/lib/coupons'
 import { daysOf, type State } from '@/lib/delivery'
 import { formatPaise } from '@/lib/format'
 import { CAUSES, inUnits, type Cause } from '@/lib/stock'
@@ -13,7 +14,15 @@ export type Difference = components['schemas']['AuditAdminDifference']
 type Field = Difference['field']
 
 /** Where in the shop an action happened, for the groups of the list to choose from. */
-export const GROUPS = ['Accounts', 'Catalog', 'Stock', 'Delivery', 'Shipping', 'Orders'] as const
+export const GROUPS = [
+  'Accounts',
+  'Catalog',
+  'Stock',
+  'Delivery',
+  'Shipping',
+  'Orders',
+  'Coupons',
+] as const
 type Group = (typeof GROUPS)[number]
 
 /**
@@ -70,6 +79,10 @@ export const ACTIONS: Record<Action, { text: string; group: Group }> = {
   COURIER_HIDDEN: { text: 'Courier hidden from new parcels', group: 'Shipping' },
   COURIER_OFFERED: { text: 'Courier offered for new parcels again', group: 'Shipping' },
   ORDER_STATUS_CHANGED: { text: 'Order moved to another status', group: 'Orders' },
+  COUPON_ADDED: { text: 'Coupon added', group: 'Coupons' },
+  COUPON_CHANGED: { text: 'Coupon changed', group: 'Coupons' },
+  COUPON_PAUSED: { text: 'Coupon paused', group: 'Coupons' },
+  COUPON_RESUMED: { text: 'Coupon running again', group: 'Coupons' },
 }
 
 export const isAction = (text: string): text is Action => Object.hasOwn(ACTIONS, text)
@@ -269,6 +282,49 @@ export const FIELDS: Record<Field, FieldWords> = {
       ] ?? status,
   },
   ORDER_STATUS: { label: 'Status', text: (status) => ORDER_STATUSES[status] ?? status },
+  COUPON_CODE: { label: 'Code' },
+  COUPON_KIND: {
+    label: 'Kind',
+    text: (kind) =>
+      (
+        ({ PERCENT: 'A share of the goods', FIXED: 'An amount off the goods' }) as Record<
+          string,
+          string
+        >
+      )[kind] ?? kind,
+  },
+  COUPON_PERCENT: { label: 'Share', text: (percent) => `${percent}%`, none: 'none' },
+  COUPON_AMOUNT_PAISE: {
+    label: 'Amount off',
+    text: (paise) => counted(paise, formatPaise),
+    none: 'none',
+  },
+  COUPON_MINIMUM_ORDER_PAISE: {
+    label: 'Smallest order',
+    text: (paise) => counted(paise, formatPaise),
+    none: 'none',
+  },
+  COUPON_MAXIMUM_DISCOUNT_PAISE: {
+    label: 'Most off one order',
+    text: (paise) => counted(paise, formatPaise),
+    none: 'no limit',
+  },
+  COUPON_STARTS_ON: { label: 'First day', text: dayInWords },
+  COUPON_ENDS_ON: { label: 'Last day', text: dayInWords, none: 'no end' },
+  COUPON_TOTAL_LIMIT: {
+    label: 'Orders that may use it',
+    text: (count) => counted(count, number),
+    none: 'no limit',
+  },
+  COUPON_PER_SHOPPER_LIMIT: {
+    label: 'Orders of one shopper that may use it',
+    text: (count) => counted(count, number),
+  },
+  COUPON_STATUS: {
+    label: 'State',
+    text: (status) =>
+      (({ ACTIVE: 'Running', PAUSED: 'Paused' }) as Record<string, string>)[status] ?? status,
+  },
 }
 
 /** A part of a sentence: text, or a link to the page of what a value names. */
@@ -359,6 +415,9 @@ export function subjectOf({ action, subject }: Entry): { text: string; href?: Ro
   }
   if (action.startsWith('COURIER_')) {
     return { text: 'The courier', href: `/admin/couriers/${subject}` as Route }
+  }
+  if (action.startsWith('COUPON_')) {
+    return { text: 'The coupon', href: `/admin/coupons/${subject}` as Route }
   }
   // The page of an order comes with #147.
   if (action === 'ORDER_STATUS_CHANGED') return { text: `Order ${subject}` }

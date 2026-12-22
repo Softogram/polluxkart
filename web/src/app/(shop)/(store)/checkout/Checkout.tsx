@@ -2,12 +2,12 @@
 
 import { LoaderCircle, MapPin, PackageCheck, ShoppingCart } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
 import { ProductPicture } from '@/components/product/ProductPicture'
 import { Failed } from '@/components/states/Failed'
 import { Empty, Loading, Skeleton } from '@/components/states/States'
 import { Button } from '@/components/ui/Button'
-import { FormAlert, Radio } from '@/components/ui/Field'
+import { Field, FormAlert, Input, Radio } from '@/components/ui/Field'
 import { TextLink } from '@/components/ui/TextLink'
 import { linesOf, readablePhone, type Address } from '@/lib/address'
 import { ApiError } from '@/lib/api/errors'
@@ -19,6 +19,7 @@ import {
   ASKS_FOR_A_FRESH_QUOTE,
   attemptFor,
   checkoutWith,
+  couponNote,
   deliveryNote,
   freeDeliveryNote,
   gstNote,
@@ -55,9 +56,11 @@ interface Props {
  */
 export function Checkout({ addresses, chosen: first }: Props) {
   const [chosen, setChosen] = useState(first)
+  // The code as the shopper typed it. It stays out of the address of the page, so that no link carries it on.
+  const [coupon, setCoupon] = useState<string | null>(null)
   const cart = useFreshCart()
   // An empty cart needs no quote.
-  const quote = useQuote(chosen, cart.isEmpty ? null : cart.lines)
+  const quote = useQuote(chosen, cart.isEmpty ? null : cart.lines, coupon)
   const placing = usePlacing(chosen, quote)
 
   function choose(next: Chosen) {
@@ -65,6 +68,11 @@ export function Checkout({ addresses, chosen: first }: Props) {
     placing.forget()
     // Without the router, so the server does not read the address book again for a choice.
     window.history.replaceState(null, '', checkoutWith(next))
+  }
+
+  function applyCoupon(code: string | null) {
+    setCoupon(code)
+    placing.forget()
   }
 
   // Before the cart, which the order emptied.
@@ -117,29 +125,38 @@ export function Checkout({ addresses, chosen: first }: Props) {
         />
         {quote.answer ? <Lines quote={quote.answer} /> : quote.failure === null && <LinesWaiting />}
       </div>
-      <section
-        aria-labelledby="summary"
-        aria-busy={quote.isWaiting || undefined}
-        className="space-y-4 rounded-lg border border-border p-4"
-      >
-        <h2 id="summary" className="text-lg font-bold">
-          What it costs
-        </h2>
-        {quote.failure !== null ? (
-          <Failed reference={referenceOf(quote.failure)} onRetry={quote.retry}>
-            {explain(quote.failure)}
-          </Failed>
-        ) : quote.answer ? (
-          <>
-            <Summary quote={quote.answer} address={address} isWaiting={quote.isWaiting} />
-            <PlaceButton quote={quote.answer} isWaiting={quote.isWaiting} placing={placing} />
-          </>
-        ) : (
-          <Loading what="Working out what your order costs">
-            <Skeleton size="h-40 w-full" />
-          </Loading>
-        )}
-      </section>
+      <div className="space-y-6">
+        <CouponField
+          applied={coupon}
+          answer={quote.answer}
+          isWaiting={quote.isWaiting}
+          onApply={applyCoupon}
+          onRemove={() => applyCoupon(null)}
+        />
+        <section
+          aria-labelledby="summary"
+          aria-busy={quote.isWaiting || undefined}
+          className="space-y-4 rounded-lg border border-border p-4"
+        >
+          <h2 id="summary" className="text-lg font-bold">
+            What it costs
+          </h2>
+          {quote.failure !== null ? (
+            <Failed reference={referenceOf(quote.failure)} onRetry={quote.retry}>
+              {explain(quote.failure)}
+            </Failed>
+          ) : quote.answer ? (
+            <>
+              <Summary quote={quote.answer} address={address} isWaiting={quote.isWaiting} />
+              <PlaceButton quote={quote.answer} isWaiting={quote.isWaiting} placing={placing} />
+            </>
+          ) : (
+            <Loading what="Working out what your order costs">
+              <Skeleton size="h-40 w-full" />
+            </Loading>
+          )}
+        </section>
+      </div>
     </div>
   )
 }
@@ -170,31 +187,34 @@ function useFreshCart() {
 }
 
 /**
- * The quote for what is chosen, asked again after every choice and every other cart. An answer to an older question
- * is dropped. The last answer stays on the page while the next one is on its way.
+ * The quote for what is chosen, asked again after every choice, every other cart and every other coupon. An answer to
+ * an older question is dropped. The last answer stays on the page while the next one is on its way.
  *
  * @param cart its lines and quantities, or null while there is nothing to quote
+ * @param coupon the code that the shopper typed, or null for none
  */
-function useQuote(chosen: Chosen | null, cart: string | null) {
+function useQuote(chosen: Chosen | null, cart: string | null, coupon: string | null) {
   const [attempt, setAttempt] = useState(0)
   const question =
-    chosen && cart !== null ? `${chosen.address} ${chosen.pay} ${cart} ${attempt}` : null
+    chosen && cart !== null
+      ? `${chosen.address} ${chosen.pay} ${cart} ${coupon ?? ''} ${attempt}`
+      : null
   const [answer, setAnswer] = useState<{ to: string; quote?: Quote; failure?: unknown } | null>(
     null,
   )
 
   useEffect(() => {
     if (chosen === null || cart === null) return
-    const asked = `${chosen.address} ${chosen.pay} ${cart} ${attempt}`
+    const asked = `${chosen.address} ${chosen.pay} ${cart} ${coupon ?? ''} ${attempt}`
     let isCurrent = true
-    askForQuote(chosen.address, chosen.pay).then(
+    askForQuote(chosen.address, chosen.pay, coupon).then(
       (quote) => isCurrent && setAnswer({ to: asked, quote }),
       (failure: unknown) => isCurrent && setAnswer({ to: asked, failure }),
     )
     return () => {
       isCurrent = false
     }
-  }, [chosen, cart, attempt])
+  }, [chosen, cart, coupon, attempt])
 
   const isAnswered = answer !== null && answer.to === question
   return {
@@ -219,13 +239,15 @@ const SAID_BESIDE_THE_BUTTON = [
   'not_enough_stock',
   'order_not_ready',
   'order_being_placed',
+  'coupon_refused',
   'cod_not_available',
 ]
 
 /**
- * Places the order at the total that the quote shows. One key goes with each attempt: the same again after a failure,
- * so that an order that was placed but whose answer was lost is not placed twice; a new one for another address, way
- * to pay or total. After a refusal that makes what the page shows old, it asks for a fresh quote.
+ * Places the order at the total that the quote shows, with the coupon that the quote checked. One key goes with each
+ * attempt: the same again after a failure, so that an order that was placed but whose answer was lost is not placed
+ * twice; a new one for another address, way to pay, total or coupon. After a refusal that makes what the page shows
+ * old, it asks for a fresh quote.
  */
 function usePlacing(chosen: Chosen | null, quote: ReturnType<typeof useQuote>) {
   const attempt = useRef<{ for: string; key: string } | null>(null)
@@ -238,12 +260,13 @@ function usePlacing(chosen: Chosen | null, quote: ReturnType<typeof useQuote>) {
     const shown = quote.answer
     if (isSending || chosen === null || shown === null || quote.isWaiting) return
     if (shown.problems.length > 0) return
-    const asked = attemptFor(chosen, shown.totalPaise)
+    const coupon = shown.coupon?.code ?? null
+    const asked = attemptFor(chosen, shown.totalPaise, coupon)
     if (attempt.current?.for !== asked) attempt.current = { for: asked, key: crypto.randomUUID() }
     setSending(true)
     setTold({ kind: 'nothing' })
     try {
-      const order = await placeOrder(attempt.current.key, chosen, shown.totalPaise)
+      const order = await placeOrder(attempt.current.key, chosen, shown.totalPaise, coupon)
       setPlaced(order)
       // A new page, in place of the checkout in the history, so the back button does not lead to a checkout whose
       // cart is empty now. It asks for the cart in the header by itself. The thank-you stays while it loads.
@@ -316,6 +339,88 @@ function PlaceButton({ quote, isWaiting, placing }: PlaceButtonProps) {
         </>
       )}
     </div>
+  )
+}
+
+interface CouponFieldProps {
+  /** The code that the shopper applied, as they typed it, or null for none. */
+  applied: string | null
+  /** The last quote that came. */
+  answer: Quote | null
+  /** A newer quote is on its way, which may be for another code. */
+  isWaiting: boolean
+  onApply: (code: string) => void
+  onRemove: () => void
+}
+
+/**
+ * Where the shopper types a coupon code. The page knows no codes: it sends what was typed with the quote, and says what
+ * the API answered, the discount or why the code does not work. Only one coupon goes with an order.
+ */
+function CouponField({ applied, answer, isWaiting, onApply, onRemove }: CouponFieldProps) {
+  const [typed, setTyped] = useState('')
+  const [isEmpty, setEmpty] = useState(false)
+  const said = applied !== null && !isWaiting ? (answer?.coupon ?? null) : null
+
+  function apply(event: SyntheticEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const code = typed.trim()
+    setEmpty(code === '')
+    if (code !== '') onApply(code)
+  }
+
+  return (
+    <section aria-labelledby="coupon" className="space-y-3 rounded-lg border border-border p-4">
+      <h2 id="coupon" className="text-lg font-bold">
+        Coupon
+      </h2>
+      {applied === null ? (
+        <form method="post" noValidate onSubmit={apply} className="flex items-end gap-2">
+          <div className="grow">
+            <Field label="Coupon code" error={isEmpty ? 'Please type the code first.' : undefined}>
+              {(field) => (
+                <Input
+                  {...field}
+                  name="couponCode"
+                  value={typed}
+                  onChange={(event) => setTyped(event.target.value)}
+                  maxLength={40}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                />
+              )}
+            </Field>
+          </div>
+          <Button kind="outline" type="submit">
+            Apply
+          </Button>
+        </form>
+      ) : (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-medium break-all">{said?.code ?? applied}</p>
+            <Button
+              kind="outline"
+              onClick={() => {
+                setTyped('')
+                onRemove()
+              }}
+            >
+              Remove
+            </Button>
+          </div>
+          <p
+            role="status"
+            className={`text-sm ${said && said.outcome !== 'APPLIES' ? 'font-medium text-destructive' : ''}`}
+          >
+            {said && answer
+              ? couponNote(said, answer.discountPaise)
+              : isWaiting && 'Checking the coupon.'}
+          </p>
+        </div>
+      )}
+    </section>
   )
 }
 
