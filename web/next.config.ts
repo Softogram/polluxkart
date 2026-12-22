@@ -4,6 +4,9 @@ const config: NextConfig = {
   // A link to an address that does not exist fails the type check.
   typedRoutes: true,
   poweredByHeader: false,
+  // next build also writes the server with only the files that it needs, into .next/standalone. The
+  // image holds that, a third of everything (#86). next start still works, and the tests use it.
+  output: 'standalone',
   // Every visitor gets the title together with the page. Otherwise it comes a moment later, and the
   // browser's tab had no name for 0.2 seconds after about 2 of 100 saves.
   htmlLimitedBots: /.*/,

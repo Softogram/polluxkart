@@ -38,6 +38,15 @@ LINTERS = (
         "binary": "oasdiff",
     },
     {
+        "name": "hadolint",
+        "version": "2.17.0",
+        "url": "https://github.com/hadolint/hadolint/releases/download/v2.17.0/hadolint-linux-x86_64",
+        "sha256": "f6b18723466c74b16396a3d9a7018a7822592978a7246ddb6f4e2de1357706b3",
+        # The program itself, without an archive around it.
+        "archive": None,
+        "binary": "hadolint",
+    },
+    {
         "name": "osv-scanner",
         "version": "2.8.0",
         "url": "https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64",

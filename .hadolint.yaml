@@ -1,0 +1,7 @@
+# The rules of hadolint, the lint of Dockerfiles, in make ci (the dockerfile-lint check).
+# Every rule counts, also those of style. A line that breaks one on purpose says why, just above it,
+# with "# hadolint ignore=<rule>". Design: docs/design/low-level/issue-86-container-images.md
+failure-threshold: style
+# Bases only from Docker Hub, where the official images of Java and Node.js are kept.
+trustedRegistries:
+  - docker.io

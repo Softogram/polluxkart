@@ -31,6 +31,8 @@ CHECK_ORDER = [
     "checks-tests",
     "api-changes",
     "actionlint",
+    "dockerfile-lint",
+    "images-tests",
     "web-install",
     "web-lint",
     "web-types",
@@ -41,9 +43,9 @@ CHECK_ORDER = [
     "shop-tests",
 ]
 DOCS_CHECKS = CHECK_ORDER[:2]
-TOOLING_CHECKS = CHECK_ORDER[2:13]
-WEB_CHECKS = CHECK_ORDER[13:18]
-API_CHECKS = CHECK_ORDER[18:20]
+TOOLING_CHECKS = CHECK_ORDER[2:15]
+WEB_CHECKS = CHECK_ORDER[15:20]
+API_CHECKS = CHECK_ORDER[20:22]
 
 
 def _host_env() -> dict:
@@ -454,6 +456,7 @@ class MakeEndToEndTest(unittest.TestCase):
             "oasdiff": "#!/bin/sh\necho 'oasdiff version 1.46.0'\n",
             "pnpm": "#!/bin/sh\necho '12.30.1'\n",
             "osv-scanner": "#!/bin/sh\necho 'osv-scanner version: 2.8.0'\n",
+            "hadolint": "#!/bin/sh\necho 'Haskell Dockerfile Linter 2.17.0'\n",
             "java": "#!/bin/sh\necho 'openjdk version 25.0.1'\n",
             "docker": "#!/bin/sh\necho 'Docker version 29.0.2'\n",
         }

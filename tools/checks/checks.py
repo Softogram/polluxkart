@@ -31,6 +31,9 @@ CHECKS = (
     ("checks-tests", "tooling", ["-m", "unittest", "discover", "-s", "tools/checks"], ("make", "git", "actionlint", "shellcheck", "oasdiff")),
     ("api-changes", "tooling", ["tools/checks/api_changes.py"], ("git", "oasdiff")),
     ("actionlint", "tooling", ["actionlint", "-shellcheck=shellcheck", "-pyflakes="], ("actionlint", "shellcheck")),
+    # The rules are in .hadolint.yaml. The images themselves are built and read in shop-tests.
+    ("dockerfile-lint", "tooling", ["hadolint", "api/Dockerfile", "web/Dockerfile"], ("hadolint",)),
+    ("images-tests", "tooling", ["-m", "unittest", "discover", "-s", "tools/images"], ("git", "gitleaks")),
     ("web-install", "web", ["pnpm", "install", "--frozen-lockfile", "--prefer-offline"], ("pnpm",)),
     ("web-lint", "web", ["pnpm", "lint"], ("pnpm",)),
     ("web-types", "web", ["pnpm", "typecheck"], ("pnpm",)),
@@ -40,7 +43,8 @@ CHECKS = (
     ("api-tests", "api", ["./mvnw", "-B", "verify"], ("java", "docker")),
     # Reads the list of libraries that the build above writes.
     ("api-vulnerabilities", "api", ["../tools/checks/api_vulnerabilities.py"], ("osv-scanner",)),
-    ("shop-tests", "e2e", ["-m", "unittest", "discover", "-s", "infra/compose"], ("docker", "pnpm")),
+    # Builds both images as make images does, checks them, and starts the shop from them.
+    ("shop-tests", "e2e", ["-m", "unittest", "discover", "-s", "infra/compose"], ("docker", "pnpm", "gitleaks")),
 )
 
 # Where a group runs, if not in the repository's root. pnpm takes its own

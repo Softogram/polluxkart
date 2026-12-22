@@ -3,14 +3,19 @@
 
 FROM eclipse-temurin:25-jdk AS build
 # Without it, mvnw fetches Maven in another format, which does not have the checksum that we wrote down.
-RUN apt-get update -q && apt-get install -qy --no-install-recommends unzip
+# Only this step of the build uses it, and it never reaches a server, so the newest one is right.
+# hadolint ignore=DL3008
+RUN apt-get update -q && apt-get install -qy --no-install-recommends unzip && rm -rf /var/lib/apt/lists/*
 WORKDIR /api
 COPY . .
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q -DskipTests package
 # Libraries and our own code apart, so that a release sends only what changed.
 RUN java -Djarmode=tools -jar app/target/app-*.jar extract --layers --launcher --destination /layers
 
-FROM eclipse-temurin:25-jre
+FROM eclipse-temurin:25-jre AS runtime
+# The repairs of the system that its makers published after the base was made. make images builds this
+# step anew for each release, so a known hole with a repair never waits for the next base.
+RUN apt-get update -q && apt-get upgrade -qy && rm -rf /var/lib/apt/lists/*
 WORKDIR /api
 COPY --from=build /layers/dependencies/ ./
 COPY --from=build /layers/spring-boot-loader/ ./
