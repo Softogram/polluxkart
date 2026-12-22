@@ -1,8 +1,10 @@
 package com.polluxkart.order.internal.web;
 
 import com.polluxkart.catalog.api.CatalogPicture;
+import com.polluxkart.order.internal.ListedOrder;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.order.internal.PaymentMethod;
+import com.polluxkart.order.internal.PaymentStatus;
 import com.polluxkart.order.internal.PlaceOrder;
 import com.polluxkart.order.internal.PlacedOrder;
 import com.polluxkart.order.internal.Placements;
@@ -13,6 +15,8 @@ import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.UserId;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.time.Instant;
@@ -26,6 +30,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -42,6 +47,27 @@ class OrderController {
   OrderController(Placements placements, ShopperOrders orders) {
     this.placements = placements;
     this.orders = orders;
+  }
+
+  /**
+   * The shopper's own orders, one page at a time, the newest first. Between two orders of one moment the larger id
+   * comes first, so every order stands on exactly one page. A page behind the last one has no items.
+   *
+   * @param page counts from 1
+   * @param size how many orders a page holds
+   */
+  @GetMapping("/api/v1/orders")
+  ListView listOwnOrders(
+      @AuthenticationPrincipal UserId shopper,
+      @RequestParam(defaultValue = "1") @Min(1) @Max(10_000) int page,
+      @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+    ListedOrder.Page found = orders.list(shopper, page, size);
+    return new ListView(
+        found.items().stream().map(ListedView::of).toList(),
+        page,
+        size,
+        found.total(),
+        Math.toIntExact(Math.ceilDiv(found.total(), size)));
   }
 
   /**
@@ -85,6 +111,8 @@ class OrderController {
    * @param number such as PK2612-00042
    * @param status where the goods are: PENDING_PAYMENT while an order paid online waits for its payment, CONFIRMED
    *     once it is paid or when it is paid in cash
+   * @param paymentStatus where the money is: AWAITING while a payment online is not through, COD_PENDING while the
+   *     cash of a cash order is not collected
    * @param lines in the order of the cart
    * @param units how many things the lines hold together
    * @param goodsPaise the lines before any discount
@@ -95,12 +123,14 @@ class OrderController {
    * @param supply whether the GST is CGST and SGST, or IGST
    * @param fewestDays from the order to the door, as the checkout promised
    * @param mostDays never fewer than fewestDays
+   * @param history every move of the order, the oldest first, beginning with the status that it was placed in
    */
   record ShownView(
       String number,
       Instant placedAt,
       OrderStatus status,
       PaymentMethod paymentMethod,
+      PaymentStatus paymentStatus,
       List<LineView> lines,
       int units,
       long goodsPaise,
@@ -114,7 +144,8 @@ class OrderController {
       long igstPaise,
       DeliverToView deliverTo,
       int fewestDays,
-      int mostDays) {
+      int mostDays,
+      List<StepView> history) {
 
     static ShownView of(ShownOrder order) {
       var to = order.deliverTo();
@@ -123,6 +154,7 @@ class OrderController {
           order.placedAt(),
           order.status(),
           order.paymentMethod(),
+          order.paymentStatus(),
           order.lines().stream().map(LineView::of).toList(),
           order.units(),
           order.goods().paise(),
@@ -145,9 +177,64 @@ class OrderController {
               to.pincode(),
               to.district()),
           order.fewestDays(),
-          order.mostDays());
+          order.mostDays(),
+          order.history().stream().map(StepView::of).toList());
     }
   }
+
+  /**
+   * One move of an order. It names nobody and holds no note.
+   *
+   * @param from null for the first, the status that the order was placed in
+   * @param to the status that the order took
+   * @param at when it happened
+   */
+  record StepView(@Nullable OrderStatus from, OrderStatus to, Instant at) {
+
+    static StepView of(ShownOrder.Step step) {
+      return new StepView(step.from(), step.to(), step.at());
+    }
+  }
+
+  /**
+   * @param page counts from 1, as asked
+   * @param totalItems how many orders the shopper has in all
+   * @param totalPages 0 for a shopper without an order
+   */
+  record ListView(List<ListedView> items, int page, int size, long totalItems, int totalPages) {}
+
+  /**
+   * One order in the list, as it was saved.
+   *
+   * @param number such as PK2612-00042, which leads to the order's page
+   * @param units how many things the lines hold together
+   * @param totalPaise what the shopper pays, GST included
+   * @param lines how many lines the order has
+   * @param first the first line, in the order of the cart
+   */
+  record ListedView(
+      String number, Instant placedAt, OrderStatus status, int units, long totalPaise, int lines, FirstView first) {
+
+    static ListedView of(ListedOrder order) {
+      var first = order.first();
+      return new ListedView(
+          order.number(),
+          order.placedAt(),
+          order.status(),
+          order.units(),
+          order.total().paise(),
+          order.lines(),
+          new FirstView(first.name(), first.brand(), first.choices(), PictureView.of(first.picture())));
+    }
+  }
+
+  /**
+   * The first line of an order, as it was sold. Its product may have changed or gone since.
+   *
+   * @param choices such as "Black, 128 GB". Empty for a product with one version
+   * @param picture the one that the checkout showed. Null for none
+   */
+  record FirstView(String name, String brand, String choices, @Nullable PictureView picture) {}
 
   /**
    * One line as it was sold. Its product may have changed or gone since.

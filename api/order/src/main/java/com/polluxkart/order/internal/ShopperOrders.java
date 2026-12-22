@@ -25,4 +25,18 @@ public class ShopperOrders {
     return book.shownTo(shopper, number)
         .orElseThrow(() -> new ServiceException(OrderErrorCode.ORDER_NOT_FOUND, "no such order of this shopper"));
   }
+
+  /**
+   * One page of this shopper's orders, the newest first, and between two of the same moment the larger id first, so
+   * that every order stands on exactly one page. Only the shopper's own: the query has no other shopper to name.
+   *
+   * @param page counts from 1. A page behind the last one has no items
+   * @param size how many orders a page holds
+   */
+  public ListedOrder.Page list(UserId shopper, int page, int size) {
+    if (page < 1 || size < 1) {
+      throw new IllegalArgumentException("page and size count from 1");
+    }
+    return book.listedFor(shopper, size, (long) (page - 1) * size);
+  }
 }

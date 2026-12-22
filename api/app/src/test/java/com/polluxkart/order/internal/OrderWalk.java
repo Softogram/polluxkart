@@ -55,10 +55,21 @@ final class OrderWalk {
    * holds its shopper's lock of {@code orders.cash_shoppers} for that long.
    */
   Placed placedWhile(boolean cash, UserId of, Runnable beforeTheCommit) {
-    UUID id = UUID.randomUUID();
+    return placed(cash, of, Instant.now(), UUID.randomUUID(), beforeTheCommit);
+  }
+
+  /**
+   * The same, of this shopper, placed at this moment with this id: for the tests of a list, where two orders of one
+   * moment are kept apart by their ids alone (#136).
+   */
+  Placed placedAt(boolean cash, UserId of, Instant when, UUID id) {
+    return placed(cash, of, when, id, () -> {});
+  }
+
+  private Placed placed(boolean cash, UserId of, Instant when, UUID id, Runnable beforeTheCommit) {
     UUID shopper = of.value();
     String status = cash ? "CONFIRMED" : "PENDING_PAYMENT";
-    Timestamp at = Timestamp.from(Instant.now());
+    Timestamp at = Timestamp.from(when);
     String number =
         transaction.execute(
             state -> {
@@ -125,6 +136,12 @@ final class OrderWalk {
   Placed at(OrderStatus status, boolean cash, UserId shopper, UserId admin) {
     List<OrderStatus> start = List.of(cash ? OrderStatus.CONFIRMED : OrderStatus.PENDING_PAYMENT);
     return walk(placed(cash, shopper), way(status, start), admin);
+  }
+
+  /** An order that is saved, walked on to this status as {@link #at} walks. */
+  Placed walked(Placed order, OrderStatus status, boolean cash, UserId admin) {
+    List<OrderStatus> start = List.of(cash ? OrderStatus.CONFIRMED : OrderStatus.PENDING_PAYMENT);
+    return walk(order, way(status, start), admin);
   }
 
   private Placed walk(Placed order, List<Transitions.Rule> way, UserId admin) {

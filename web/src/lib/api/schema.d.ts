@@ -1259,7 +1259,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["listOwnOrders"];
         put?: never;
         post: operations["placeOrder"];
         delete?: never;
@@ -2317,6 +2317,12 @@ export interface components {
             /** @enum {string} */
             state: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH";
         };
+        OrderFirstView: {
+            brand: string;
+            choices: string;
+            name: string;
+            picture?: components["schemas"]["OrderPictureView"] | null;
+        };
         OrderLineView: {
             /** Format: int64 */
             amountPaise: number;
@@ -2328,6 +2334,31 @@ export interface components {
             quantity: number;
             /** Format: int64 */
             unitPricePaise: number;
+        };
+        OrderListView: {
+            items: components["schemas"]["OrderListedView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        OrderListedView: {
+            first: components["schemas"]["OrderFirstView"];
+            /** Format: int32 */
+            lines: number;
+            number: string;
+            /** Format: date-time */
+            placedAt: string;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "CANCELLED";
+            /** Format: int64 */
+            totalPaise: number;
+            /** Format: int32 */
+            units: number;
         };
         OrderPictureFileView: {
             address: string;
@@ -2365,6 +2396,7 @@ export interface components {
             fewestDays: number;
             /** Format: int64 */
             goodsPaise: number;
+            history: components["schemas"]["OrderStepView"][];
             /** Format: int64 */
             igstPaise: number;
             lines: components["schemas"]["OrderLineView"][];
@@ -2373,6 +2405,8 @@ export interface components {
             number: string;
             /** @enum {string} */
             paymentMethod: "ONLINE" | "CASH_ON_DELIVERY";
+            /** @enum {string} */
+            paymentStatus: "AWAITING" | "CAPTURED" | "FAILED" | "COD_PENDING" | "COD_COLLECTED" | "REFUND_PENDING" | "REFUNDED";
             /** Format: date-time */
             placedAt: string;
             /** Format: int64 */
@@ -2385,6 +2419,14 @@ export interface components {
             totalPaise: number;
             /** Format: int32 */
             units: number;
+        };
+        OrderStepView: {
+            /** Format: date-time */
+            at: string;
+            /** @enum {string|null} */
+            from?: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "CANCELLED" | null;
+            /** @enum {string} */
+            to: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "CANCELLED";
         };
         PasswordChange: {
             currentPassword: string;
@@ -6014,6 +6056,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listOwnOrders: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderListView"];
+                };
             };
             /** @description Every error */
             default: {
