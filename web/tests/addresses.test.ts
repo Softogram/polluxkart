@@ -1058,15 +1058,17 @@ describe('the header and the footer', () => {
       headers: page.match(/<header/g)?.length ?? 0,
       footers: page.match(/<footer/g)?.length ?? 0,
       menu: page.includes('aria-label="All categories"'),
+      // The button of the drawer, which knows no number yet: the server never reads the cookie of a cart.
+      cart: /<button[^>]*aria-label="Cart"[^>]*command="show-modal"/.test(page),
     }
   }
 
   it.each([...PAGES_FOR_SHOPPERS, '/nothing-here'])('stand on %s once', async (path) => {
-    expect(await framed(path)).toEqual({ headers: 1, footers: 1, menu: true })
+    expect(await framed(path)).toEqual({ headers: 1, footers: 1, menu: true, cart: true })
   })
 
   it('do not stand in the admin area, which has its own', async () => {
-    expect(await framed('/admin')).toEqual({ headers: 1, footers: 0, menu: false })
+    expect(await framed('/admin')).toEqual({ headers: 1, footers: 0, menu: false, cart: false })
   })
 })
 
@@ -1094,6 +1096,22 @@ describe('the size of the website', () => {
 
     const kilobytes = sizes.reduce((sum, size) => sum + size, 0) / 1024
     expect(kilobytes).toBeLessThanOrEqual(LIMIT)
+  })
+
+  it('brings what the drawer of the cart shows only when somebody opens it', async () => {
+    const html = await (await fetch(shop)).text()
+    const addresses = [...html.matchAll(/<script[^>]* src="([^"]+)"[^>]*>/g)].map(([, a]) => a!)
+    const scripts = await Promise.all(
+      addresses.map(async (address) => (await fetch(new URL(address, shop))).text()),
+    )
+    const firstLoad = scripts.join('')
+
+    // The count and the button come with every page.
+    expect(firstLoad).toContain('Your cart opens here with JavaScript.')
+    // The lines of the cart, its buttons and its sentences do not.
+    for (const part of ['One fewer ', 'Quantity of ', 'Delivery is worked out at checkout.']) {
+      expect(firstLoad).not.toContain(part)
+    }
   })
 })
 

@@ -3,6 +3,8 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ShopFrame } from '@/components/store/ShopFrame'
 import { ApiError } from '@/lib/api/errors'
+import { EMPTY_CART } from '@/lib/cart'
+import { forgetCart } from '@/lib/known-cart'
 import type { components } from '@/lib/api/schema'
 import type { ShownCategory } from '@/lib/shown-categories'
 import { standInApi } from '@/test/api'
@@ -16,7 +18,10 @@ vi.mock('next/navigation', async (original) => ({
 
 type Card = components['schemas']['ProductListCard']
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  forgetCart()
+})
 
 const SHELF: ShownCategory[] = [
   {
@@ -50,6 +55,7 @@ function shopWith(categories: ShownCategory[], products: Card[]) {
   const api = standInApi()
   api.answers('get', '/api/v1/auth/session', { signedIn: false, name: null })
   api.answers('get', '/api/v1/categories', { items: categories })
+  api.answers('get', '/api/v1/cart', EMPTY_CART)
   api.answers('get', '/api/v1/products', {
     items: products,
     page: 1,
@@ -127,7 +133,9 @@ it('asks the API as often for 20 categories and 12 products as for 2 and 1', asy
       Array.from({ length: products }, (_, number) => card(`Product ${number}`)),
     )
     render(await ShopFrame({ children: await HomePage() }))
+    // The header asks these two from the browser.
     await vi.waitFor(() => expect(api.calls).toContain('GET /api/v1/auth/session'))
+    await vi.waitFor(() => expect(api.calls).toContain('GET /api/v1/cart'))
     cleanup()
     return api.calls.length
   }

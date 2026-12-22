@@ -86,7 +86,11 @@ test('a guest fills a cart from a list and from a page, and changes it', async (
   await look()
 
   // The newest first, and every amount from the server.
-  await page.getByRole('banner').getByRole('link', { name: 'Cart', exact: true }).click()
+  await page.getByRole('banner').getByRole('button', { name: 'Cart, 2 items' }).click()
+  await page
+    .getByRole('dialog', { name: 'Your cart' })
+    .getByRole('link', { name: 'View cart' })
+    .click()
   await expect(page).toHaveURL(/\/cart$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your cart')
   await expect(lines).toHaveCount(2)
