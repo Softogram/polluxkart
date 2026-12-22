@@ -68,6 +68,7 @@ The shop keeps coupons between two tests and never deletes one, so each test mak
 | Q5 | Each reason (parameterized) | No discount, the problem `COUPON_REFUSED` |
 | Q6 | Below the smallest order | The quote names it; only then |
 | Q7 | A line not on sale | No part of the goods of the coupon |
+| Q8 | With cash on delivery (#134): ₹500 off a ₹20,000 order, with a highest total of ₹19,600 in cash and a fee of ₹49 | Refused in cash without the coupon; with it a total of ₹19,549, allowed in cash |
 
 ## Over HTTP
 
@@ -99,6 +100,7 @@ The shop keeps coupons between two tests and never deletes one, so each test mak
 | S5 | The sweeper before and after the hold | Nothing, then the use given back |
 | S6 | Rows written past the code, straight into the tables | The CHECK and the triggers refuse them |
 | S7 | The order being placed and its own held use | `APPLIES` for it, `USED_UP` for others |
+| S8 | The sweeper picks a held use past its hold, and its order uses it before the sweeper gives it back | The use stays `USED`, and still counts |
 
 ### The checkout (`CouponCheckoutTest`)
 
@@ -149,3 +151,4 @@ The shop keeps coupons between two tests and never deletes one, so each test mak
 ## Planted mistakes
 
 The results are in the pull request: each was caught by at least one row above.
+S8 was added after the mistake "the sweeper gives back used ones" was missed: the sweeper's second step had lost its check that the use is still held, and only a use that moves between the two steps shows it.

@@ -249,4 +249,16 @@ it('turns empty fields into no limit, and leaves out the fields of the other kin
     totalLimit: null,
     perShopperLimit: 3,
   })
+  expect(
+    termsOf(
+      {
+        percent: '12',
+        amountPaise: '500',
+        maximumDiscountPaise: '300',
+        startsOn: TODAY,
+        perShopperLimit: '1',
+      },
+      'FIXED',
+    ),
+  ).toMatchObject({ kind: 'FIXED', percent: null, amountPaise: 50000, maximumDiscountPaise: null })
 })

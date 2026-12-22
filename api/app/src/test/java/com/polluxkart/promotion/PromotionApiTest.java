@@ -27,6 +27,7 @@ import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -221,6 +222,26 @@ class PromotionApiTest {
     assertThat(statusOf(saved)).as("the use of a saved order stays").isEqualTo("USED");
     assertThat(usesOf(otherId)).isEqualTo(1);
     assertThat(promotion.check(new UserId(UUID.randomUUID()), code, null).outcome()).isEqualTo(CouponOutcome.APPLIES);
+  }
+
+  /**
+   * The sweeper picks the held uses past their hold, and then gives back each one. An order saved in between has used
+   * its use by then, and keeps it.
+   */
+  @Test
+  void aUseUsedAfterTheSweeperPickedItIsKept() {
+    String code = newCode();
+    String id = add(admin, code, with(fixed(50_000), "totalLimit", 1));
+    OrderId order = new OrderId(UUID.randomUUID());
+    promotion.redeem(redeem(order, code, 50_000));
+    Instant later = Instant.now().plus(Duration.ofMinutes(31));
+    assertThat(redemptions.heldPast(later, 1_000)).contains(order.value());
+
+    promotion.use(order);
+
+    assertThat(redemptions.expire(order.value(), later)).isFalse();
+    assertThat(statusOf(order)).isEqualTo("USED");
+    assertThat(usesOf(id)).isEqualTo(1);
   }
 
   // The second door: what the database refuses, whatever the program does.
