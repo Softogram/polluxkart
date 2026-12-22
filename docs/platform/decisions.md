@@ -1030,6 +1030,22 @@ Design: [../design/low-level/issue-123-stock-reservations.md](../design/low-leve
 
 Design: [../design/low-level/issue-125-guest-cart.md](../design/low-level/issue-125-guest-cart.md).
 
+## The cart drawer and the count (2026-12-22)
+
+**Status: Delegated choice, 2026-12-22, while building E11-04 (#128).** The four questions of the ticket were not very important in the sense of the owner's rule, so each took the recommended option.
+
+- **The drawer opens only when the shopper presses the cart button.** "Add to cart" keeps its own sentence and link. Also possible: open it after every add, which takes the focus away from the page and covers it, on a phone most of all.
+- **The drawer shows what the page of the cart shows:** each line's photo, name, version, price, notices, quantity with minus and plus, amount and "Remove", and the subtotal, every amount from the server. Also possible: names and quantities only, which hides a new price or a line out of stock until the cart page.
+- **On a phone it comes in from the side, as on a laptop,** from the right edge where the cart button stands, so the shop has one motion for a panel. Also possible: up from the bottom on a phone.
+- **"View cart" only, until checkout exists (#131).** Then the drawer can gain "Go to checkout".
+- **The count is the number of things in the cart,** the same as "Subtotal (3 items)", with "9+" above 9 and the first version's colours, white on teal, until the owner answers #48. A screen reader hears "Cart, 12 items". The number stands over the corner of the icon, beside the button, so the button shows only "Cart", which its name holds word for word.
+- **The count reads the whole cart from the browser,** with the request of the page of the cart, once on each page that the browser loads. Also possible: an address in the API for the number alone, which would do the same work and could differ from the drawer.
+- **The answer of the request that left last wins,** in the count, the drawer and the page of the cart.
+- **The drawer asks for the cart anew each time it opens,** and shows the subtotal and "View cart" above the lines.
+- **The bar at the bottom of a product's page on a phone is a ticket of its own, #341,** and no longer part of #128.
+
+Design: [../design/low-level/issue-128-mini-cart-drawer.md](../design/low-level/issue-128-mini-cart-drawer.md).
+
 ## Notices in the cart (2026-12-22)
 
 **Status: Delegated choice, 2026-12-22, while building E11-03 (#127).** The four questions of the ticket were not very important in the sense of the owner's rule, so each took the recommended option.

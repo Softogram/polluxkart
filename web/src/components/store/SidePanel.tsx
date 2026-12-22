@@ -1,20 +1,44 @@
 'use client'
 
 import { X } from 'lucide-react'
-import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import { Button } from '@/components/ui/Button'
 
 /** What the browser does with a press by itself, so the panel works before our script is there, or without it. */
 const opens = (panel: string) => ({ command: 'show-modal', commandfor: panel })
 const closes = (panel: string) => ({ command: 'close', commandfor: panel })
 
+/** Each panel comes in from the edge where its button stands. */
+const SIDES = {
+  left: 'm-0 starting:open:-translate-x-full',
+  right: 'my-0 mr-0 ml-auto starting:open:translate-x-full',
+}
+
 interface Props {
   title: string
   /** What the button shows. */
   button: ReactNode
+  /** The name of the button, when what it shows does not say everything, such as a number. */
+  label?: string
+  /** Over the button and outside it, such as a number that its name says already. */
+  beside?: ReactNode
   kind?: ComponentProps<typeof Button>['kind']
+  side?: keyof typeof SIDES
+  /** Room for more than a list of links, such as the lines of the cart. */
+  isWide?: boolean
   /** On a laptop it is a part of the page, and needs no button. */
   staysOnLaptop?: boolean
+  /** When the button opens it. */
+  onOpen?: () => void
+  /** For the content, to give the focus to the title with `focusOn` when the part that had it is gone. */
+  titleRef?: RefObject<HTMLHeadingElement | null>
   children: ReactNode
 }
 
@@ -29,8 +53,14 @@ const IN_THE_PAGE =
 export function SidePanel({
   title,
   button,
+  label,
+  beside,
   kind = 'ghost',
+  side = 'left',
+  isWide = false,
   staysOnLaptop = false,
+  onOpen,
+  titleRef,
   children,
 }: Props) {
   const panel = useRef<HTMLDialogElement>(null)
@@ -50,23 +80,32 @@ export function SidePanel({
   return (
     <>
       {/* Browsers from before 2026 do not know the command, so the script does the same. */}
-      <div className={staysOnLaptop ? 'lg:hidden' : undefined}>
-        <Button kind={kind} onClick={() => panel.current?.showModal()} {...opens(id)}>
+      <div className={staysOnLaptop ? 'relative lg:hidden' : 'relative'}>
+        <Button
+          kind={kind}
+          aria-label={label}
+          onClick={() => {
+            panel.current?.showModal()
+            onOpen?.()
+          }}
+          {...opens(id)}
+        >
           {button}
         </Button>
+        {beside}
       </div>
       <dialog
         ref={panel}
         id={id}
         aria-labelledby={titleId}
         closedby="any"
-        className={`group/panel m-0 h-dvh max-h-none w-4/5 max-w-xs overflow-y-auto overscroll-contain bg-background text-foreground shadow-xl transition-transform backdrop:bg-scrim starting:open:-translate-x-full ${staysOnLaptop ? IN_THE_PAGE : ''}`}
+        className={`group/panel h-dvh max-h-none overflow-y-auto overscroll-contain bg-background text-foreground shadow-xl transition-transform backdrop:bg-scrim ${SIDES[side]} ${isWide ? 'w-11/12 max-w-sm' : 'w-4/5 max-w-xs'} ${staysOnLaptop ? IN_THE_PAGE : ''}`}
       >
         <div className="space-y-2 p-4 lg:group-not-open/panel:p-0">
           <div
             className={`flex min-h-11 items-center justify-between ${staysOnLaptop ? '' : 'pl-3'}`}
           >
-            <h2 id={titleId} className="text-lg font-semibold">
+            <h2 ref={titleRef} id={titleId} className="text-lg font-semibold outline-none">
               {title}
             </h2>
             <div className="lg:group-not-open/panel:hidden">

@@ -3,6 +3,7 @@ import { browserApi } from './api/browser'
 import { unwrap } from './api/errors'
 import type { components } from './api/schema'
 import { formatPaise } from './format'
+import { fromCart } from './known-cart'
 import { pageOfProduct } from './product-page'
 
 export type Cart = components['schemas']['CartView']
@@ -106,32 +107,39 @@ export const pageOfLine = ({ slug, options }: CartLine): Route =>
     Object.entries(options).map(([key, value]) => `${key}:${value}`),
   )
 
-/** "1 item" or "3 items". */
-export const itemsIn = (units: number): string => (units === 1 ? '1 item' : `${units} items`)
-
-/**
- * Every answer is the whole cart, with every sum worked out by the server. The price that the page showed beside the
- * button lets the cart say later when it changed. It is never charged.
+/*
+ * Every answer is the whole cart, with every sum worked out by the server. Each goes through fromCart, so the count in
+ * the header, the drawer and the page of the cart show it without asking again.
  */
+
+/** The price that the page showed beside the button lets the cart say later when it changed. It is never charged. */
 export const addToCart = (sku: string, priceSeenPaise: number, quantity = 1) =>
-  unwrap(browserApi.POST('/api/v1/cart/items', { body: { sku, quantity, priceSeenPaise } }))
+  fromCart(() =>
+    unwrap(browserApi.POST('/api/v1/cart/items', { body: { sku, quantity, priceSeenPaise } })),
+  )
 
 /** "OK" on a notice of a new price: the line stays at the price that the page showed on it, and the notice goes. */
 export const seePrice = (sku: string, priceSeenPaise: number) =>
-  unwrap(
-    browserApi.PUT('/api/v1/cart/items/{sku}/price-seen', {
-      params: { path: { sku } },
-      body: { priceSeenPaise },
-    }),
+  fromCart(() =>
+    unwrap(
+      browserApi.PUT('/api/v1/cart/items/{sku}/price-seen', {
+        params: { path: { sku } },
+        body: { priceSeenPaise },
+      }),
+    ),
   )
 
 export const changeQuantity = (sku: string, quantity: number) =>
-  unwrap(
-    browserApi.PATCH('/api/v1/cart/items/{sku}', {
-      params: { path: { sku } },
-      body: { quantity },
-    }),
+  fromCart(() =>
+    unwrap(
+      browserApi.PATCH('/api/v1/cart/items/{sku}', {
+        params: { path: { sku } },
+        body: { quantity },
+      }),
+    ),
   )
 
 export const removeFromCart = (sku: string) =>
-  unwrap(browserApi.DELETE('/api/v1/cart/items/{sku}', { params: { path: { sku } } }))
+  fromCart(() =>
+    unwrap(browserApi.DELETE('/api/v1/cart/items/{sku}', { params: { path: { sku } } })),
+  )
