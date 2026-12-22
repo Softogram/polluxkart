@@ -123,7 +123,8 @@ The file's own list `leftOut` names each of these with its reason:
 4. **The records of emails:** once an email has gone out, its text and the address are wiped. For 30 days the shop keeps which kind of email it was and when, so that it is not sent twice.
 5. **A cart in a browser where they were not signed in:** it belongs to that browser until they sign in there.
 
-The file is a summary, as the Act asks, so some technical columns are left out too without a line of their own: Google's number for the person (the file says whether Google is linked), whether an admin's device entered the code, and the notes of a merged cart (#126).
+The file is a summary, as the Act asks, so some technical columns are left out too without a line of their own: Google's number for the person (the file says whether Google is linked), whether an admin's device entered the code, the notes of a merged cart (#126), and the price that the cart page last showed for each line (#127).
+The last two are kept only to show a notice in the cart, and nothing else reads them.
 
 ### The companies
 
