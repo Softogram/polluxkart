@@ -11,3 +11,8 @@ export function openAnew(page: Route): Promise<never> {
   window.location.replace(page)
   return new Promise(() => {})
 }
+
+/** Loads another page from the beginning, and the back button leads back here, as from a link. */
+export function goTo(page: Route): void {
+  window.location.assign(page)
+}

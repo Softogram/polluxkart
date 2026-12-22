@@ -20,6 +20,7 @@ export const [BLACK_128, GREEN_256, BLACK_256] = [
 
 /** In two colours and two sizes, but nobody can buy the green one with 128 GB. The cheapest comes first. */
 export const GALAXY: ShownProduct = {
+  id: '0190a1b2-0000-7000-8000-00000000a560',
   slug: 'samsung-galaxy-a56',
   name: 'Galaxy A56',
   brand: { slug: 'samsung', name: 'Samsung' },

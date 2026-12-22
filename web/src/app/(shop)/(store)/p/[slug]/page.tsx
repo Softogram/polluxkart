@@ -11,6 +11,7 @@ import { Gallery } from '@/components/product/Gallery'
 import { PriceBar } from '@/components/product/PriceBar'
 import { Specifications } from '@/components/product/Specifications'
 import { VersionChoices } from '@/components/product/VersionChoices'
+import { WishlistHeart } from '@/components/product/WishlistHeart'
 import { CategoryLink } from '@/components/store/CategoryLink'
 import { ForSearchEngines } from '@/components/store/ForSearchEngines'
 import { Badge } from '@/components/ui/Badge'
@@ -79,11 +80,15 @@ export default async function ProductPage({ params, searchParams }: Props) {
             )}
           </div>
           <div className="min-w-0 space-y-6">
-            <div>
-              <TextLink href={pageOf({ brand: brand.slug })} prefetch={false} standsAlone>
-                {brand.name}
-              </TextLink>
-              <h1 className="text-2xl font-bold break-words sm:text-3xl">{name}</h1>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <TextLink href={pageOf({ brand: brand.slug })} prefetch={false} standsAlone>
+                  {brand.name}
+                </TextLink>
+                <h1 className="text-2xl font-bold break-words sm:text-3xl">{name}</h1>
+              </div>
+              {/* Outside the price block, which the bar at the bottom of a phone stands in for. */}
+              <WishlistHeart product={product.id} name={name} />
             </div>
             {/* On a phone, a bar at the bottom of the screen stands in for it while it is out of sight. */}
             <PriceBar

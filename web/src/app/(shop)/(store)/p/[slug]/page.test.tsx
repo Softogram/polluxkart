@@ -53,8 +53,13 @@ const dataIn = (script: Element) =>
   (JSON.parse(script.textContent) as { '@graph': object[] })['@graph'][0]
 
 // The price comes first, and then whether it is in stock. A screen reader says both again for another version.
-const price = () => screen.getAllByRole('status')[0]!.textContent
-const stock = () => screen.getAllByRole('status')[1]!.textContent
+/** The regions that say what the version costs and whether it is in stock, and not what the heart did. */
+const regions = () => {
+  const heart = screen.getByRole('button', { name: /your wishlist$/ }).closest('div')!
+  return screen.getAllByRole('status').filter((region) => !heart.contains(region))
+}
+const price = () => regions()[0]!.textContent
+const stock = () => regions()[1]!.textContent
 const alts = () => screen.getAllByRole('img').map((picture) => picture.getAttribute('alt'))
 const details = () =>
   Object.fromEntries(
@@ -71,6 +76,12 @@ describe('the page of a product', () => {
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Galaxy A56')
     expect(price()).toBe('₹29,999MRP ₹34,99914% offInclusive of all taxes')
+    // Beside the name, and outside the price block, which the bar of a phone stands in for.
+    const heart = screen.getByRole('button', { name: 'Add Galaxy A56 to your wishlist' })
+    expect(
+      heart.closest('div.justify-between')!.contains(screen.getByRole('heading', { level: 1 })),
+    ).toBe(true)
+    expect(heart.closest('div.justify-between')!.textContent).not.toContain('₹')
     expect(screen.getByText('₹34,999').tagName).toBe('S')
     expect(alts()).toEqual(['In black', 'The box'])
     expect(api.calls).toEqual([

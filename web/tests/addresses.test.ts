@@ -57,6 +57,7 @@ const EVERYWHERE_ELSE = {
 const LIST = {
   items: [
     {
+      id: '0190a1b2-0000-7000-8000-00000000a560',
       slug: 'samsung-galaxy-a56',
       name: 'Galaxy A56',
       brand: 'Samsung',
@@ -80,6 +81,7 @@ const LIST = {
 }
 
 const GALAXY = {
+  id: '0190a1b2-0000-7000-8000-00000000a560',
   slug: 'samsung-galaxy-a56',
   name: 'Galaxy A56',
   brand: { slug: 'samsung', name: 'Samsung' },
@@ -408,6 +410,7 @@ const ANSWERS: Record<string, object> = {
     terms: { version: 'draft', acceptedAt: '2026-12-22T09:35:00Z' },
     marketingEmails: { given: false, since: null },
   },
+  '/api/v1/wishlist': { items: [] },
   '/api/v1/me/addresses': {
     items: [
       {
@@ -499,6 +502,7 @@ describe('the addresses of the website', () => {
     ['/account/addresses/new', 'Add an address'],
     ['/account/addresses/1', 'Change an address'],
     ['/account/security', 'Security'],
+    ['/account/wishlist', 'Your wishlist'],
     ['/about', 'About PolluxKart'],
     ['/search', 'Search'],
     ['/search?q=galaxy', 'Results for “galaxy”'],
@@ -734,6 +738,7 @@ describe('what search engines and link previews see', () => {
         '/account/addresses/new',
         '/account/addresses/1',
         '/account/security',
+        '/account/wishlist',
         '/cart',
         '/admin',
         '/admin/products',
@@ -781,6 +786,7 @@ describe('what search engines and link previews see', () => {
       'Add an address | PolluxKart',
       'Change an address | PolluxKart',
       'Security | PolluxKart',
+      'Your wishlist | PolluxKart',
       'Your cart | PolluxKart',
       'Admin | PolluxKart',
       'Products | PolluxKart',

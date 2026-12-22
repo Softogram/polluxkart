@@ -53,7 +53,8 @@ test('a shopper sees at once whether a version is in stock, and can still choose
   const black = await versionWith(admin, id, 'Black')
   const address = `/p/zorvex-${own}-pocket-${own}`
   const main = page.getByRole('main')
-  const stock = main.getByRole('status').nth(1)
+  // The region of the stock, and not those of the price or of the heart.
+  const stock = main.getByRole('status').filter({ hasText: /^(In|Out of) stock$/ })
   const green = main.getByRole('group', { name: 'Colour' }).getByRole('link', { name: /^Green/ })
 
   // A new product was never received, so nothing of it can be bought.
@@ -76,7 +77,7 @@ test('a shopper sees at once whether a version is in stock, and can still choose
   // A version out of stock stays a choice, and says why.
   await green.click()
   await expect(page).toHaveURL(new RegExp(`${address}\\?spec=colour%3AGreen$`))
-  await expect(main.getByRole('status').first()).toContainText('₹10,499')
+  await expect(main.getByRole('status').filter({ hasText: '₹' })).toContainText('₹10,499')
   await expect(stock).toHaveText('Out of stock')
   await expect(green).toHaveAttribute('aria-current', 'true')
   await look()

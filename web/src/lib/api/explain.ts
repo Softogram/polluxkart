@@ -72,6 +72,7 @@ const SENTENCES: Record<ErrorCode, string> = {
   out_of_stock: 'This is out of stock just now, so it cannot go into your cart.',
   password_too_common: 'This password is easy to guess. Please choose another one.',
   payload_too_large: 'This is too large to send. Please shorten it, or choose a smaller file.',
+  product_not_on_sale: 'This product is not on sale any more, so it cannot go into your wishlist.',
   picture_store_unavailable: 'The picture could not be saved. Please try again in a moment.',
   picture_unreadable:
     'This is no picture that we can read. Please save it again with another program, or choose another one.',
@@ -129,6 +130,7 @@ const SENTENCES: Record<ErrorCode, string> = {
   unreadable_answer: GENERAL,
   unsupported_media_type: GENERAL,
   validation_failed: 'Please check what you entered.',
+  wishlist_full: 'Your wishlist is full. Remove something from it to save this.',
   wrong_code:
     'This code is not right, or you have used it already. Wait until the app shows the next one, and enter that.',
   wrong_current_password: 'This is not your current password. Please try again.',

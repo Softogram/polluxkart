@@ -72,7 +72,7 @@ public final class Store {
   }
 
   /** The product of a version. */
-  String productOf(String sku, JdbcTemplate database) {
+  public String productOf(String sku, JdbcTemplate database) {
     return database.queryForObject(
         "SELECT cast(product_id AS text) FROM catalog.skus WHERE id = ?::uuid", String.class, sku);
   }

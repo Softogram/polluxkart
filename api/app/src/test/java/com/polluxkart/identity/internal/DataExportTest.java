@@ -85,6 +85,7 @@ class DataExportTest extends IdentityIntegrationTest {
           "agreements",
           "earlierCopies",
           "cart",
+          "wishlist",
           "history",
           "emailsStopped",
           "sharedWith",
@@ -110,6 +111,8 @@ class DataExportTest extends IdentityIntegrationTest {
     List<String> phone = store.phone("Galaxy A56");
     store.receive(phone.get(0), 20);
     store.receive(phone.get(1), 20);
+    String a56 = store.productOf(phone.get(0), database);
+    String a17 = store.productOf(store.phone("Galaxy A17").get(0), database);
     UUID priyaId = addAccount(PRIYA);
     UUID rahulId = addAccount(RAHUL);
     // An admin closes Priya's account for a moment, which signs her out everywhere.
@@ -117,8 +120,8 @@ class DataExportTest extends IdentityIntegrationTest {
     CLOCK.advance(Duration.ofSeconds(1));
     assertThat(admin.browser().put(status(priyaId), Map.of("status", "ACTIVE")).status()).isEqualTo(204);
     CLOCK.advance(Duration.ofSeconds(1));
-    Shopper priya = everything(priyaId, PRIYA, PRIYAS_HOME, ON_A_PHONE, phone.get(0), "BOUNCE");
-    Shopper rahul = everything(rahulId, RAHUL, RAHULS_HOME, ON_A_LAPTOP, phone.get(1), "COMPLAINT");
+    Shopper priya = everything(priyaId, PRIYA, PRIYAS_HOME, ON_A_PHONE, phone.get(0), a56, "BOUNCE");
+    Shopper rahul = everything(rahulId, RAHUL, RAHULS_HOME, ON_A_LAPTOP, phone.get(1), a17, "COMPLAINT");
     // A guest's cart belongs to a browser, and to nobody's account.
     Browser guest = browser();
     assertThat(guest.post(ITEMS, Map.of("sku", phone.get(1), "quantity", 3)).status()).isEqualTo(200);
@@ -179,6 +182,13 @@ class DataExportTest extends IdentityIntegrationTest {
     assertThat(line.path("brand").asString()).isEqualTo("Samsung");
     assertThat(line.path("choices").asString()).contains("Black");
     assertThat(line.path("quantity").asInt()).isEqualTo(2);
+    assertThat(priyas.path("wishlist")).hasSize(1);
+    JsonNode wish = priyas.path("wishlist").get(0);
+    assertThat(wish.path("productNumber").asString()).isEqualTo(a56);
+    assertThat(wish.path("product").asString()).isEqualTo("Galaxy A56");
+    assertThat(wish.path("brand").asString()).isEqualTo("Samsung");
+    assertThat(Instant.parse(wish.path("savedAt").asString())).isBeforeOrEqualTo(CLOCK.instant());
+    assertThat(texts(rahuls.path("wishlist"), "product")).containsExactly("Galaxy A17");
 
     assertThat(history(priyas))
         .containsExactly(
@@ -306,6 +316,7 @@ class DataExportTest extends IdentityIntegrationTest {
     assertThat(file.path("agreements")).isEmpty();
     assertThat(file.path("earlierCopies")).isEmpty();
     assertThat(file.path("cart").isNull()).isTrue();
+    assertThat(file.path("wishlist")).isEmpty();
     assertThat(file.path("emailsStopped").isNull()).isTrue();
     assertThat(file.path("sharedWith")).hasSize(1);
   }
@@ -489,9 +500,15 @@ class DataExportTest extends IdentityIntegrationTest {
 
   // Helpers.
 
-  /** Signed in on a device of their own, with an address of every kind, a cart, choices and a link. */
+  /** Signed in on a device of their own, with an address of every kind, a cart, a wish, choices and a link. */
   private Shopper everything(
-      UUID id, String email, Map<String, Object> home, String device, String sku, String stopped) {
+      UUID id,
+      String email,
+      Map<String, Object> home,
+      String device,
+      String sku,
+      String wish,
+      String stopped) {
     Browser browser = browser().calling(device);
     assertThat(signIn(browser, email, PASSWORD).status()).isEqualTo(204);
     String name = (String) home.get("name");
@@ -510,6 +527,8 @@ class DataExportTest extends IdentityIntegrationTest {
         Timestamp.from(CLOCK.instant()));
     Answer added = browser.post(ITEMS, Map.of("sku", sku, "quantity", 2));
     assertThat(added.status()).as(added.body()).isEqualTo(200);
+    Answer wished = browser.post("/api/v1/wishlist/items", Map.of("product", wish));
+    assertThat(wished.status()).as(wished.body()).isEqualTo(200);
     assertThat(browser().post("/api/v1/auth/password-reset/request", Map.of("email", email)).status())
         .isBetween(200, 204);
     database.update(
@@ -543,7 +562,8 @@ class DataExportTest extends IdentityIntegrationTest {
             (String) home.get("landmark"),
             (String) home.get("city"),
             (String) home.get("pincode"),
-            sku);
+            sku,
+            wish);
     return new Shopper(id, browser, personal, secrets);
   }
 

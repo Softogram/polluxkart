@@ -100,7 +100,8 @@ The database's `CHECK` constraint stops an admin adjustment from dropping `on_ha
 |---|---|
 | `carts` | `user_id UNIQUE` (nullable), `token_hash UNIQUE` (nullable), exactly one of the two (`CHECK (num_nonnulls(user_id, token_hash) = 1)`), `left_out` (versions that did not fit at the last merge, #126) |
 | `cart_items` | `cart_id`, `sku_id`, `quantity CHECK (quantity BETWEEN 1 AND 10)`, `merged_quantity` (what both carts held together at a merge, #126), `price_seen_paise` (only to tell the shopper a price changed, #127), `PRIMARY KEY (cart_id, sku_id)` |
-| `wishlist_items` | `PRIMARY KEY (user_id, product_id)` |
+| `wishlists` | `user_id PRIMARY KEY`: the one row of an account that every change of its wishlist holds first, so two adds at once cannot pass the limit of 100 (#129) |
+| `wishlist_items` | `user_id` of `wishlists` (`ON DELETE CASCADE`), `product_id` (catalog's, no foreign key), `added_at`, `PRIMARY KEY (user_id, product_id)`. `pk_app` may add and delete a wish, never change one |
 
 The cart stores no price it will charge; the quote always uses current prices.
 

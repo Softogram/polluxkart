@@ -30,6 +30,7 @@ const FILE: components['schemas']['DataExport'] = {
   agreements: [],
   earlierCopies: [],
   cart: null,
+  wishlist: [],
   history: [],
   emailsStopped: null,
   sharedWith: [],
@@ -175,7 +176,7 @@ it('says what is in the copy, that we email, and how often it may be asked for',
 
   expect(
     screen.getByText(
-      'You can download a copy of everything that PolluxKart keeps about you: your account, addresses, devices, cart, choices and the history of your account. We email you each time, and you can do it five times a day.',
+      'You can download a copy of everything that PolluxKart keeps about you: your account, addresses, devices, cart, wishlist, choices and the history of your account. We email you each time, and you can do it five times a day.',
     ),
   ).toBeDefined()
 })

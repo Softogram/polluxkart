@@ -39,7 +39,10 @@ const SHELF: ShownCategory[] = [
   { slug: 'cables-chargers', name: 'Cables & chargers', inside: [] },
 ]
 
+let cards = 0
+
 const card = (name: string): Card => ({
+  id: `0190a1b2-0000-7000-8000-${String(++cards).padStart(12, '0')}`,
   slug: name.toLowerCase().replaceAll(' ', '-'),
   name,
   brand: 'boAt',

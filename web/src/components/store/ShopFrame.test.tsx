@@ -83,6 +83,7 @@ it('leads from the footer only to pages that exist', async () => {
     ['Cables & chargers', '/c/cables-chargers'],
     ['My account', '/account'],
     ['Your addresses', '/account/addresses'],
+    ['Your wishlist', '/account/wishlist'],
   ])
 })
 

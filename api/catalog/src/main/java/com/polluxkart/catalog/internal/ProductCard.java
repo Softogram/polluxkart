@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * A product as it stands in a list.
  *
+ * @param id what a wishlist knows it by
  * @param slug the last part of its web address
  * @param category the one that it stands in, and not the one around that
  * @param country where it was made, as two letters
@@ -17,6 +18,7 @@ import org.jspecify.annotations.Nullable;
  * @param alt what is to be seen on the picture
  */
 public record ProductCard(
+    UUID id,
     String slug,
     String name,
     String brand,

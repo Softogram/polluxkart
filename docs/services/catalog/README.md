@@ -25,6 +25,8 @@ Schema: `catalog`.
 ## Interface
 
 Built (#125): `CatalogApi.versions(skus)`, for up to 100 versions, each once and in the order asked: whether it is on sale, its product's address, name and brand, its choices, its price, MRP and discount, and its picture. Two queries and one question to media, however many versions. A version that catalog does not know is left out.
+Built (#129): `CatalogApi.products(products)`, for up to 100 products of the wishlist, each once and in the order asked: whether it is on sale (published, with a version switched on), its address, name and brand, the lowest price of its versions on sale with that version's MRP and discount, whether another version costs more, its one version when exactly one is on sale, and its first picture. One query and one question to media, however many products. A product that catalog does not know is left out, and one not on sale has no price.
+The answers of the page of a product and of a card name its `id` too (#129), so the heart of the wishlist knows what to save.
 
 Planned: the tax details and the snapshot of a product that an order keeps.
 

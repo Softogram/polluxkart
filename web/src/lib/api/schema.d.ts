@@ -1268,6 +1268,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/wishlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readWishlist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wishlist/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addToWishlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wishlist/items/{product}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeFromWishlist"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1648,6 +1696,7 @@ export interface components {
             /** Format: date-time */
             madeAt: string;
             sharedWith: components["schemas"]["DataExportExportedCompany"][];
+            wishlist: components["schemas"]["DataExportExportedWish"][];
         };
         DataExportExportedAccount: {
             accountNumber: string;
@@ -1748,6 +1797,13 @@ export interface components {
             because: string;
             /** Format: date-time */
             since: string;
+        };
+        DataExportExportedWish: {
+            brand: string;
+            product: string;
+            productNumber: string;
+            /** Format: date-time */
+            savedAt: string;
         };
         DeliveryAreaAdded: {
             /** Format: uuid */
@@ -2003,7 +2059,7 @@ export interface components {
         };
         Problem: {
             /** @enum {string} */
-            code: "account_is_admin" | "account_not_found" | "address_not_found" | "area_covers_nothing" | "area_name_taken" | "area_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "cart_full" | "cash_needs_delivery" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "cause_does_not_fit" | "concurrent_update" | "courier_exists" | "courier_not_found" | "csrf_invalid" | "days_do_not_fit" | "everywhere_else_stays" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "idempotency_key_reused" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "name_without_letters" | "not_acceptable" | "not_found" | "not_in_cart" | "not_on_sale" | "note_needed" | "order_does_not_fit" | "order_holds_stock" | "out_of_stock" | "password_too_common" | "payload_too_large" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "products_not_comparable" | "quantity_limit" | "rate_limited" | "reservation_not_found" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "stock_too_low" | "too_many_addresses" | "too_many_exports" | "totp_required" | "tracking_number_invalid" | "tracking_page_invalid" | "tracking_page_not_https" | "tracking_page_number_too_early" | "tracking_page_without_number" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wrong_code" | "wrong_current_password" | "wrong_password";
+            code: "account_is_admin" | "account_not_found" | "address_not_found" | "area_covers_nothing" | "area_name_taken" | "area_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "cart_full" | "cash_needs_delivery" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "cause_does_not_fit" | "concurrent_update" | "courier_exists" | "courier_not_found" | "csrf_invalid" | "days_do_not_fit" | "everywhere_else_stays" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "idempotency_key_reused" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "name_without_letters" | "not_acceptable" | "not_found" | "not_in_cart" | "not_on_sale" | "note_needed" | "order_does_not_fit" | "order_holds_stock" | "out_of_stock" | "password_too_common" | "payload_too_large" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_on_sale" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "products_not_comparable" | "quantity_limit" | "rate_limited" | "reservation_not_found" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "stock_too_low" | "too_many_addresses" | "too_many_exports" | "totp_required" | "tracking_number_invalid" | "tracking_page_invalid" | "tracking_page_not_https" | "tracking_page_number_too_early" | "tracking_page_without_number" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wishlist_full" | "wrong_code" | "wrong_current_password" | "wrong_password";
             errors?: components["schemas"]["ProblemField"][] | null;
             requestId: string;
             /** Format: int32 */
@@ -2158,6 +2214,8 @@ export interface components {
             countryOfOrigin: string;
             /** Format: int32 */
             discountPercent: number;
+            /** Format: uuid */
+            id: string;
             /** Format: int64 */
             mrpPaise: number;
             name: string;
@@ -2276,6 +2334,8 @@ export interface components {
             categories: components["schemas"]["ProductLink"][];
             countryOfOrigin: string;
             description?: string | null;
+            /** Format: uuid */
+            id: string;
             maker: string;
             modelNumber?: string | null;
             name: string;
@@ -2376,6 +2436,42 @@ export interface components {
         };
         StockAdminWritten: {
             movement: components["schemas"]["StockAdminLine"];
+        };
+        WishlistAddition: {
+            /** Format: uuid */
+            product: string;
+        };
+        WishlistItem: {
+            brand: string;
+            /** Format: int32 */
+            discountPercent?: number | null;
+            /** Format: int64 */
+            mrpPaise?: number | null;
+            name: string;
+            onSale: boolean;
+            /** Format: uuid */
+            onlyVersion?: string | null;
+            picture?: components["schemas"]["WishlistPicture"] | null;
+            /** Format: int64 */
+            pricePaise?: number | null;
+            /** Format: uuid */
+            product: string;
+            severalPrices: boolean;
+            slug: string;
+        };
+        WishlistPicture: {
+            alt: string;
+            files: components["schemas"]["WishlistPictureFile"][];
+        };
+        WishlistPictureFile: {
+            address: string;
+            /** Format: int32 */
+            height: number;
+            /** Format: int32 */
+            width: number;
+        };
+        WishlistView: {
+            items: components["schemas"]["WishlistItem"][];
         };
     };
     responses: never;
@@ -5550,6 +5646,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductListSearch"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readWishlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    addToWishlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WishlistAddition"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removeFromWishlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistView"];
                 };
             };
             /** @description Every error */

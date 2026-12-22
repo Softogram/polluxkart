@@ -1133,9 +1133,15 @@
               "$ref" : "#/components/schemas/DataExportExportedCompany"
             },
             "type" : "array"
+          },
+          "wishlist" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DataExportExportedWish"
+            },
+            "type" : "array"
           }
         },
-        "required" : [ "about", "account", "addresses", "agreements", "devicesSignedIn", "earlierCopies", "explained", "history", "leftOut", "linksForANewPassword", "madeAt", "sharedWith" ],
+        "required" : [ "about", "account", "addresses", "agreements", "devicesSignedIn", "earlierCopies", "explained", "history", "leftOut", "linksForANewPassword", "madeAt", "sharedWith", "wishlist" ],
         "type" : "object"
       },
       "DataExportExportedAccount" : {
@@ -1410,6 +1416,25 @@
           }
         },
         "required" : [ "because", "since" ],
+        "type" : "object"
+      },
+      "DataExportExportedWish" : {
+        "properties" : {
+          "brand" : {
+            "type" : "string"
+          },
+          "product" : {
+            "type" : "string"
+          },
+          "productNumber" : {
+            "type" : "string"
+          },
+          "savedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "brand", "product", "productNumber", "savedAt" ],
         "type" : "object"
       },
       "DeliveryAreaAdded" : {
@@ -2151,7 +2176,7 @@
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "account_is_admin", "account_not_found", "address_not_found", "area_covers_nothing", "area_name_taken", "area_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "cart_full", "cash_needs_delivery", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "concurrent_update", "courier_exists", "courier_not_found", "csrf_invalid", "days_do_not_fit", "everywhere_else_stays", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "idempotency_key_reused", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "not_in_cart", "not_on_sale", "note_needed", "order_does_not_fit", "order_holds_stock", "out_of_stock", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "quantity_limit", "rate_limited", "reservation_not_found", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "stock_too_low", "too_many_addresses", "too_many_exports", "totp_required", "tracking_number_invalid", "tracking_page_invalid", "tracking_page_not_https", "tracking_page_number_too_early", "tracking_page_without_number", "unauthenticated", "unsupported_media_type", "validation_failed", "wrong_code", "wrong_current_password", "wrong_password" ],
+            "enum" : [ "account_is_admin", "account_not_found", "address_not_found", "area_covers_nothing", "area_name_taken", "area_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "cart_full", "cash_needs_delivery", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "concurrent_update", "courier_exists", "courier_not_found", "csrf_invalid", "days_do_not_fit", "everywhere_else_stays", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "idempotency_key_reused", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "not_in_cart", "not_on_sale", "note_needed", "order_does_not_fit", "order_holds_stock", "out_of_stock", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_on_sale", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "quantity_limit", "rate_limited", "reservation_not_found", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "stock_too_low", "too_many_addresses", "too_many_exports", "totp_required", "tracking_number_invalid", "tracking_page_invalid", "tracking_page_not_https", "tracking_page_number_too_early", "tracking_page_without_number", "unauthenticated", "unsupported_media_type", "validation_failed", "wishlist_full", "wrong_code", "wrong_current_password", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -2607,6 +2632,10 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
           "mrpPaise" : {
             "format" : "int64",
             "type" : "integer"
@@ -2632,7 +2661,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "brand", "category", "countryOfOrigin", "discountPercent", "mrpPaise", "name", "picture", "pricePaise", "severalPrices", "slug" ],
+        "required" : [ "brand", "category", "countryOfOrigin", "discountPercent", "id", "mrpPaise", "name", "picture", "pricePaise", "severalPrices", "slug" ],
         "type" : "object"
       },
       "ProductListCardCategory" : {
@@ -2950,6 +2979,10 @@
           "description" : {
             "type" : [ "string", "null" ]
           },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
           "maker" : {
             "type" : "string"
           },
@@ -2995,7 +3028,7 @@
             "type" : [ "integer", "null" ]
           }
         },
-        "required" : [ "brand", "categories", "countryOfOrigin", "maker", "name", "options", "pictures", "pieces", "slug", "specifications", "versions" ],
+        "required" : [ "brand", "categories", "countryOfOrigin", "id", "maker", "name", "options", "pictures", "pieces", "slug", "specifications", "versions" ],
         "type" : "object"
       },
       "RegistrationConfirmation" : {
@@ -3249,6 +3282,108 @@
           }
         },
         "required" : [ "movement" ],
+        "type" : "object"
+      },
+      "WishlistAddition" : {
+        "properties" : {
+          "product" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "product" ],
+        "type" : "object"
+      },
+      "WishlistItem" : {
+        "properties" : {
+          "brand" : {
+            "type" : "string"
+          },
+          "discountPercent" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "mrpPaise" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "onSale" : {
+            "type" : "boolean"
+          },
+          "onlyVersion" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "picture" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/WishlistPicture"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "pricePaise" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "product" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "severalPrices" : {
+            "type" : "boolean"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "brand", "name", "onSale", "product", "severalPrices", "slug" ],
+        "type" : "object"
+      },
+      "WishlistPicture" : {
+        "properties" : {
+          "alt" : {
+            "type" : "string"
+          },
+          "files" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WishlistPictureFile"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "alt", "files" ],
+        "type" : "object"
+      },
+      "WishlistPictureFile" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "height" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "width" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "address", "height", "width" ],
+        "type" : "object"
+      },
+      "WishlistView" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WishlistItem"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "items" ],
         "type" : "object"
       }
     }
@@ -7449,6 +7584,109 @@
           }
         },
         "tags" : [ "catalog" ]
+      }
+    },
+    "/api/v1/wishlist" : {
+      "get" : {
+        "operationId" : "readWishlist",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WishlistView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "cart" ]
+      }
+    },
+    "/api/v1/wishlist/items" : {
+      "post" : {
+        "operationId" : "addToWishlist",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WishlistAddition"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WishlistView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "cart" ]
+      }
+    },
+    "/api/v1/wishlist/items/{product}" : {
+      "delete" : {
+        "operationId" : "removeFromWishlist",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "product",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WishlistView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "cart" ]
       }
     }
   }

@@ -8,6 +8,7 @@ import { formatPaise } from '@/lib/format'
 import { pageOfProduct } from '@/lib/product-page'
 import { CompareBox } from './CompareBox'
 import { ProductPicture } from './ProductPicture'
+import { WishlistHeart } from './WishlistHeart'
 
 type Card = components['schemas']['ProductListCard']
 
@@ -98,6 +99,8 @@ export function ProductCard({ product, choices, heading: Name = 'h2', first }: C
         )}
         <CompareBox slug={slug} name={name} category={category} />
       </div>
+      {/* Over the corner of the picture. After the link in the page, so that it stands above the link's cover. */}
+      <WishlistHeart product={product.id} name={name} isOnCard />
     </article>
   )
 }

@@ -217,6 +217,18 @@ it('lets somebody choose a card to compare, without opening it', async () => {
   await userEvent.click(box)
 })
 
+it('has a heart on each card that stands above the link of the card, never inside it', () => {
+  show('')
+  const card = screen.getByRole('article')
+  const heart = within(card).getByRole('button', { name: 'Add Galaxy A56 to your wishlist' })
+  const link = within(card).getByRole('link', { name: 'Galaxy A56' })
+
+  expect(heart.closest('a')).toBeNull()
+  // The link covers the whole card, so the heart comes after it in the page and stands above it.
+  expect(link.compareDocumentPosition(heart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(heart.closest('.absolute')).not.toBeNull()
+})
+
 describe('counting', () => {
   /** Longer than the form ever waits before it asks. */
   const aWhile = () => act(() => vi.advanceTimersByTimeAsync(5_000))

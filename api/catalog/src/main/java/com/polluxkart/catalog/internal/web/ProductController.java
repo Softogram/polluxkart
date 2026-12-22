@@ -40,6 +40,7 @@ class ProductController {
   }
 
   /**
+   * @param id what a wishlist knows it by
    * @param categories the one that it stands in comes last, after the one around it
    * @param description as an admin typed it, so it is no HTML
    * @param pieces how many a shopper gets in one box
@@ -51,6 +52,7 @@ class ProductController {
    * @param specifications all that its category has, also those that nobody knows of this product
    */
   record View(
+      UUID id,
       String slug,
       String name,
       Link brand,
@@ -74,6 +76,7 @@ class ProductController {
       Map<UUID, SpecValue> specs =
           shown.specs().stream().collect(Collectors.toMap(SpecValue::field, Function.identity()));
       return new View(
+          product.id(),
           product.slug(),
           content.name(),
           Link.to(shown.brand()),

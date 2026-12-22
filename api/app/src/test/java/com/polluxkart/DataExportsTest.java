@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.polluxkart.audit.api.AuditHistoryApi;
 import com.polluxkart.cart.api.CartDataApi;
+import com.polluxkart.cart.api.SavedCart;
+import com.polluxkart.cart.api.SavedWish;
 import com.polluxkart.identity.api.AccountData;
 import com.polluxkart.identity.api.DataExportApi;
 import com.polluxkart.identity.api.Role;
@@ -18,6 +20,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
 /** How the program puts a copy together when one of the services fails meanwhile (#166). */
@@ -32,7 +35,7 @@ class DataExportsTest {
 
   @Test
   void aWholeFileIsAnsweredAsMade() {
-    var exports = exports(user -> null, user -> List.of());
+    var exports = exports(cart(user -> null), user -> List.of());
 
     DataExport file = exports.makeFor(PRIYA);
 
@@ -47,8 +50,31 @@ class DataExportsTest {
     var broken = new IllegalStateException("the cart's database is away");
     var exports =
         exports(
-            user -> {
-              throw broken;
+            cart(
+                user -> {
+                  throw broken;
+                }),
+            user -> List.of());
+
+    assertThatThrownBy(() -> exports.makeFor(PRIYA)).isSameAs(broken);
+    assertThat(asked).containsExactly("begin", "accountOf " + REQUEST, "fail " + REQUEST);
+  }
+
+  @Test
+  void aWishlistThatFailsGivesNoHalfFileEither() {
+    var broken = new IllegalStateException("the wishlist's database is away");
+    var exports =
+        exports(
+            new CartDataApi() {
+              @Override
+              public SavedCart cartOf(UserId user) {
+                return null;
+              }
+
+              @Override
+              public List<SavedWish> wishlistOf(UserId user) {
+                throw broken;
+              }
             },
             user -> List.of());
 
@@ -68,7 +94,7 @@ class DataExportsTest {
                 throw new IllegalStateException("and identity's too");
               }
             },
-            user -> null,
+            cart(user -> null),
             user -> {
               throw broken;
             },
@@ -92,9 +118,10 @@ class DataExportsTest {
                 throw new IllegalStateException("too many today");
               }
             },
-            user -> {
-              throw new AssertionError("cart was asked");
-            },
+            cart(
+                user -> {
+                  throw new AssertionError("cart was asked");
+                }),
             user -> {
               throw new AssertionError("audit was asked");
             },
@@ -109,6 +136,21 @@ class DataExportsTest {
 
   private DataExports exports(CartDataApi cart, AuditHistoryApi audit) {
     return new DataExports(new Identity(), cart, audit, suppressions(), Clock.fixed(NOW, ZoneOffset.UTC));
+  }
+
+  /** A cart whose wishlist is empty. */
+  private static CartDataApi cart(Function<UserId, SavedCart> cartOf) {
+    return new CartDataApi() {
+      @Override
+      public SavedCart cartOf(UserId user) {
+        return cartOf.apply(user);
+      }
+
+      @Override
+      public List<SavedWish> wishlistOf(UserId user) {
+        return List.of();
+      }
+    };
   }
 
   private static SuppressionsApi suppressions() {

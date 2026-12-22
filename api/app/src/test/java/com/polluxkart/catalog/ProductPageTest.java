@@ -69,6 +69,7 @@ class ProductPageTest {
 
     assertThat(page.propertyNames())
         .containsExactlyInAnyOrder(
+            "id",
             "slug",
             "name",
             "brand",

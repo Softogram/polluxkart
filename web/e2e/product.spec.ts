@@ -60,7 +60,8 @@ test.beforeAll(async ({ browser }) => {
 })
 
 const main = (page: Page) => page.getByRole('main')
-const price = (page: Page) => main(page).getByRole('status').first()
+/** The region that says what the version costs, and not the one beside the heart, which never holds a price. */
+const price = (page: Page) => main(page).getByRole('status').filter({ hasText: '₹' }).first()
 const choice = (page: Page, of: string, name: string) =>
   main(page).getByRole('group', { name: of }).getByRole('link', { name })
 const pictures = (page: Page) =>
