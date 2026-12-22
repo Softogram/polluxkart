@@ -1,0 +1,399 @@
+'use client'
+
+import { MapPin, ShoppingCart } from 'lucide-react'
+import Link from 'next/link'
+import { useEffect, useState, type ReactNode } from 'react'
+import { ProductPicture } from '@/components/product/ProductPicture'
+import { Failed } from '@/components/states/Failed'
+import { Empty, Loading, Skeleton } from '@/components/states/States'
+import { Radio } from '@/components/ui/Field'
+import { TextLink } from '@/components/ui/TextLink'
+import { linesOf, readablePhone, type Address } from '@/lib/address'
+import { ApiError } from '@/lib/api/errors'
+import { explain } from '@/lib/api/explain'
+import { pageOfLine } from '@/lib/cart'
+import {
+  askForQuote,
+  checkoutWith,
+  deliveryNote,
+  lineNote,
+  NEW_ADDRESS,
+  PAYMENT_METHODS,
+  problemNotes,
+  type Chosen,
+  type PaymentMethod,
+  type Quote,
+  type QuoteLine,
+} from '@/lib/checkout'
+import { formatPaise } from '@/lib/format'
+import { itemsIn } from '@/lib/items'
+import { askForCart, requestsSoFar, useKnownCart } from '@/lib/known-cart'
+import { Waiting } from './Waiting'
+
+interface Props {
+  addresses: Address[]
+  /** What the address of the page asks for, or null without any address. */
+  chosen: Chosen | null
+}
+
+/**
+ * The checkout: where the order goes, how the shopper pays, and every amount of the order with what stops it. The
+ * browser first asks for the cart, which merges a cart of before sign-in, and then for the quote, again after every
+ * choice and every change of the cart in the drawer. Placing the order is #133's.
+ */
+export function Checkout({ addresses, chosen: first }: Props) {
+  const [chosen, setChosen] = useState(first)
+  const cart = useFreshCart()
+  // An empty cart needs no quote.
+  const quote = useQuote(chosen, cart.isEmpty ? null : cart.lines)
+
+  function choose(next: Chosen) {
+    setChosen(next)
+    // Without the router, so the server does not read the address book again for a choice.
+    window.history.replaceState(null, '', checkoutWith(next))
+  }
+
+  if (cart.lines === null) {
+    return cart.failure === null ? (
+      <Waiting />
+    ) : (
+      <Failed reference={referenceOf(cart.failure)} onRetry={cart.retry}>
+        {explain(cart.failure)}
+      </Failed>
+    )
+  }
+  if (cart.isEmpty || quote.answer?.problems.includes('EMPTY_CART')) {
+    return (
+      <Empty
+        icon={ShoppingCart}
+        title="Your cart is empty"
+        next={{ href: '/', text: 'Go shopping' }}
+      >
+        What you add to your cart waits there until you order it.
+      </Empty>
+    )
+  }
+  const address = addresses.find(({ id }) => id === chosen?.address)
+  if (chosen === null || address === undefined) {
+    return (
+      <Empty
+        icon={MapPin}
+        title="Where shall we deliver?"
+        next={{ href: NEW_ADDRESS, text: 'Add an address' }}
+      >
+        Add the address where you want your order, and we work out what it costs to get it there.
+      </Empty>
+    )
+  }
+
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-3">
+      <div className="space-y-6 lg:col-span-2">
+        <AddressChoice
+          addresses={addresses}
+          chosen={chosen.address}
+          onChoose={(id) => choose({ ...chosen, address: id })}
+        />
+        <PaymentChoice
+          chosen={chosen.pay}
+          // Only where admins offer it, and while it is chosen, so that a choice never vanishes unseen.
+          offersCash={quote.answer?.cashOnDelivery === true || chosen.pay === 'CASH_ON_DELIVERY'}
+          onChoose={(pay) => choose({ ...chosen, pay })}
+        />
+        {quote.answer ? <Lines quote={quote.answer} /> : quote.failure === null && <LinesWaiting />}
+      </div>
+      <section
+        aria-labelledby="summary"
+        aria-busy={quote.isWaiting || undefined}
+        className="space-y-4 rounded-lg border border-border p-4"
+      >
+        <h2 id="summary" className="text-lg font-bold">
+          What it costs
+        </h2>
+        {quote.failure !== null ? (
+          <Failed reference={referenceOf(quote.failure)} onRetry={quote.retry}>
+            {explain(quote.failure)}
+          </Failed>
+        ) : quote.answer ? (
+          <Summary quote={quote.answer} address={address} isWaiting={quote.isWaiting} />
+        ) : (
+          <Loading what="Working out what your order costs">
+            <Skeleton size="h-40 w-full" />
+          </Loading>
+        )}
+      </section>
+    </div>
+  )
+}
+
+const referenceOf = (error: unknown) => (error instanceof ApiError ? error.requestId : null)
+
+/**
+ * The cart, from a read that left after the page started: the cart of before sign-in has joined it then. The header
+ * asks for it too, on every page that the browser loads, and the cart merges only once (#126). This asks also for a
+ * page reached by a link, which the header does not see. Later, every press in the drawer brings a newer cart. What
+ * the quote needs of it is its lines and their quantities, so two answers that say the same lead to one quote.
+ */
+function useFreshCart() {
+  const [since] = useState(requestsSoFar)
+  const known = useKnownCart()
+  const [failure, setFailure] = useState<unknown>(null)
+  useEffect(() => void askForCart().catch(setFailure), [])
+  const fresh = known !== null && known.asked > since ? known.cart : null
+  return {
+    lines: fresh && fresh.lines.map(({ sku, quantity }) => `${sku} ${quantity}`).join(', '),
+    isEmpty: fresh?.lines.length === 0,
+    failure,
+    retry: () => {
+      setFailure(null)
+      void askForCart().catch(setFailure)
+    },
+  }
+}
+
+/**
+ * The quote for what is chosen, asked again after every choice and every other cart. An answer to an older question
+ * is dropped. The last answer stays on the page while the next one is on its way.
+ *
+ * @param cart its lines and quantities, or null while there is nothing to quote
+ */
+function useQuote(chosen: Chosen | null, cart: string | null) {
+  const [attempt, setAttempt] = useState(0)
+  const question =
+    chosen && cart !== null ? `${chosen.address} ${chosen.pay} ${cart} ${attempt}` : null
+  const [answer, setAnswer] = useState<{ to: string; quote?: Quote; failure?: unknown } | null>(
+    null,
+  )
+
+  useEffect(() => {
+    if (chosen === null || cart === null) return
+    const asked = `${chosen.address} ${chosen.pay} ${cart} ${attempt}`
+    let isCurrent = true
+    askForQuote(chosen.address, chosen.pay).then(
+      (quote) => isCurrent && setAnswer({ to: asked, quote }),
+      (failure: unknown) => isCurrent && setAnswer({ to: asked, failure }),
+    )
+    return () => {
+      isCurrent = false
+    }
+  }, [chosen, cart, attempt])
+
+  const isAnswered = answer !== null && answer.to === question
+  return {
+    answer: answer?.quote ?? null,
+    failure: isAnswered && answer.failure !== undefined ? answer.failure : null,
+    isWaiting: !isAnswered,
+    retry: () => setAttempt((before) => before + 1),
+  }
+}
+
+interface AddressChoiceProps {
+  addresses: Address[]
+  chosen: string
+  onChoose: (id: string) => void
+}
+
+/** The saved addresses, the default one first, and the way to add one, which leads back here. */
+function AddressChoice({ addresses, chosen, onChoose }: AddressChoiceProps) {
+  return (
+    <fieldset className="space-y-2 rounded-lg border border-border p-4">
+      <legend className="px-1 text-lg font-bold">Deliver to</legend>
+      {addresses.map((address) => (
+        <Radio
+          key={address.id}
+          name="address"
+          value={address.id}
+          checked={address.id === chosen}
+          onChange={() => onChoose(address.id)}
+          label={
+            <span className="block py-2">
+              <span className="block font-medium">{address.name}</span>
+              <span className="block text-muted-foreground">
+                {linesOf(address).join(', ')}. Phone {readablePhone(address.phone)}.
+              </span>
+            </span>
+          }
+        />
+      ))}
+      <TextLink href={NEW_ADDRESS} standsAlone>
+        Add a new address
+      </TextLink>
+    </fieldset>
+  )
+}
+
+interface PaymentChoiceProps {
+  chosen: PaymentMethod
+  offersCash: boolean
+  onChoose: (pay: PaymentMethod) => void
+}
+
+function PaymentChoice({ chosen, offersCash, onChoose }: PaymentChoiceProps) {
+  const methods: PaymentMethod[] = offersCash ? ['ONLINE', 'CASH_ON_DELIVERY'] : ['ONLINE']
+  return (
+    <fieldset className="space-y-2 rounded-lg border border-border p-4">
+      <legend className="px-1 text-lg font-bold">How you pay</legend>
+      {methods.map((method) => (
+        <Radio
+          key={method}
+          name="pay"
+          value={method}
+          checked={method === chosen}
+          onChange={() => onChoose(method)}
+          label={
+            <span className="block py-2">
+              <span className="block font-medium">{PAYMENT_METHODS[method].name}</span>
+              <span className="block text-muted-foreground">{PAYMENT_METHODS[method].hint}</span>
+            </span>
+          }
+        />
+      ))}
+    </fieldset>
+  )
+}
+
+/** What is in the order, as the quote has it, each line with what stops it. */
+function Lines({ quote }: { quote: Quote }) {
+  return (
+    <section aria-labelledby="lines" className="rounded-lg border border-border">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-4 pb-0">
+        <h2 id="lines" className="text-lg font-bold">
+          What you order
+        </h2>
+        <TextLink href="/cart" standsAlone>
+          Change your cart
+        </TextLink>
+      </div>
+      <ul className="divide-y divide-border">
+        {quote.lines.map((line) => (
+          <Line key={line.sku} line={line} />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function Line({ line }: { line: QuoteLine }) {
+  const note = lineNote(line)
+  return (
+    <li className="flex gap-3 p-4">
+      {line.picture ? (
+        <ProductPicture
+          files={line.picture.files}
+          alt=""
+          sizes="64px"
+          className="size-16 shrink-0 rounded-md border border-border"
+        />
+      ) : (
+        <div className="size-16 shrink-0 rounded-md border border-border" />
+      )}
+      <div className="min-w-0 grow space-y-1">
+        <p className="text-xs tracking-wide text-muted-foreground uppercase">{line.brand}</p>
+        <Link
+          href={pageOfLine(line)}
+          prefetch={false}
+          className="font-medium break-words underline-offset-4 hover:underline"
+        >
+          {line.name}
+          {line.choices && <span className="text-muted-foreground">, {line.choices}</span>}
+        </Link>
+        <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+          <p>
+            Quantity {line.quantity}
+            {line.unitPricePaise != null && (
+              <span className="text-muted-foreground">
+                {' '}
+                at {formatPaise(line.unitPricePaise)} each
+              </span>
+            )}
+          </p>
+          {line.amountPaise != null && (
+            <p className="font-heading font-bold">{formatPaise(line.amountPaise)}</p>
+          )}
+        </div>
+        {note && <p className="text-sm font-medium text-destructive">{note}</p>}
+      </div>
+    </li>
+  )
+}
+
+function LinesWaiting() {
+  return (
+    <Loading what="Loading what is in your order">
+      <Skeleton size="h-40 w-full" />
+    </Loading>
+  )
+}
+
+interface SummaryProps {
+  quote: Quote
+  address: Address
+  /** A newer quote is on its way. */
+  isWaiting: boolean
+}
+
+/**
+ * Every amount of the order, as the API worked it out: the goods, the discount, delivery and the total, with the GST
+ * that the total holds. Then what stops the order, each with the way to put it right.
+ */
+function Summary({ quote, address, isWaiting }: SummaryProps) {
+  const notes = problemNotes(quote, address)
+  const delivery = deliveryNote(quote.delivery)
+  return (
+    <>
+      <dl className="space-y-2 text-sm">
+        <Row term={itemsIn(quote.units)}>{formatPaise(quote.goodsPaise)}</Row>
+        {quote.discountPaise > 0 && <Row term="Discount">-{formatPaise(quote.discountPaise)}</Row>}
+        <Row term="Delivery">
+          {quote.delivery.feePaise === 0 ? 'Free' : formatPaise(quote.delivery.feePaise)}
+        </Row>
+        <div className="flex items-baseline justify-between gap-2 border-t border-border pt-2">
+          <dt className="text-base font-bold">Total</dt>
+          <dd className="font-heading text-xl font-bold">{formatPaise(quote.totalPaise)}</dd>
+        </div>
+      </dl>
+      <p className="text-sm text-muted-foreground">
+        {quote.supply === 'WITHIN_STATE'
+          ? `Inclusive of GST: CGST ${formatPaise(quote.cgstPaise)} and SGST ${formatPaise(quote.sgstPaise)}.`
+          : `Inclusive of GST: IGST ${formatPaise(quote.igstPaise)}.`}
+      </p>
+      {delivery && <p className="text-sm">{delivery}</p>}
+      {quote.paymentMethod === 'CASH_ON_DELIVERY' && quote.problems.length === 0 && (
+        <p className="text-sm">
+          You pay {formatPaise(quote.totalPaise)} in cash when the parcel comes.
+        </p>
+      )}
+      <p role="status" className="sr-only">
+        {isWaiting
+          ? 'Working out what your order costs.'
+          : `Total ${formatPaise(quote.totalPaise)}.`}
+      </p>
+      {notes.length > 0 && (
+        <div className="space-y-3 rounded-md border border-destructive p-3">
+          <h3 className="text-sm font-bold">Before you can order</h3>
+          <ul className="space-y-3 text-sm">
+            {notes.map((note) => (
+              <li key={note.text} className="space-y-1">
+                <p>{note.text}</p>
+                {note.fix && (
+                  <TextLink href={note.fix.href} standsAlone>
+                    {note.fix.text}
+                  </TextLink>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  )
+}
+
+function Row({ term, children }: { term: string; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-2">
+      <dt>{term}</dt>
+      <dd className="font-medium">{children}</dd>
+    </div>
+  )
+}

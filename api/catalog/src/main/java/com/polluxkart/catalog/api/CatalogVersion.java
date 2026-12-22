@@ -20,6 +20,10 @@ import org.jspecify.annotations.Nullable;
  * @param discountPercent how much less than the MRP the price is, rounded down
  * @param picture the first picture that shows one of its choices, or else the first picture of the product.
  *     Null only for a product without pictures, which was never on sale
+ * @param hsnCode the number that GST has for this kind of product, which an invoice prints. Never null for a
+ *     version on sale, because a product cannot be on sale without it
+ * @param gstRateBps the GST rate of its product in hundredths of a percent, so 1800 is 18%. Never null for a
+ *     version on sale, as the HSN code
  */
 public record CatalogVersion(
     SkuId sku,
@@ -32,7 +36,9 @@ public record CatalogVersion(
     Money price,
     Money mrp,
     int discountPercent,
-    @Nullable CatalogPicture picture) {
+    @Nullable CatalogPicture picture,
+    @Nullable String hsnCode,
+    @Nullable Integer gstRateBps) {
 
   public CatalogVersion {
     options = Map.copyOf(options);

@@ -15,5 +15,5 @@ import org.springframework.test.context.ContextConfiguration;
     classes = PolluxKartApplication.class,
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ContextConfiguration(initializers = TestDatabase.Connect.class)
-@Import({TestRoutes.class, People.class, Statements.class})
+@Import({TestRoutes.class, People.class, Statements.class, ServiceCalls.class})
 public @interface IntegrationTest {}

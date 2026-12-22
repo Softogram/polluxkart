@@ -14,13 +14,13 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** Delivery areas for tests, and the list as a new shop has it. */
-final class Areas {
+/** Delivery areas for tests, and the list as a new shop has it, also for the tests of checkout. */
+public final class Areas {
 
   private Areas() {}
 
   /** Every area but "Everywhere else" goes, and "Everywhere else" is not decided again. */
-  static void asANewShopHasThem(JdbcTemplate database) {
+  public static void asANewShopHasThem(JdbcTemplate database) {
     database.update("DELETE FROM inventory.delivery_areas WHERE NOT everywhere_else");
     database.update(
         """
@@ -30,7 +30,7 @@ final class Areas {
         """);
   }
 
-  static AreaParts states(IndianState... states) {
+  public static AreaParts states(IndianState... states) {
     return new AreaParts(List.of(states), List.of(), List.of(), List.of());
   }
 
@@ -38,7 +38,7 @@ final class Areas {
     return new AreaParts(List.of(), List.of(new District(state, name)), List.of(), List.of());
   }
 
-  static AreaParts pincodes(String... pincodes) {
+  public static AreaParts pincodes(String... pincodes) {
     return new AreaParts(List.of(), List.of(), List.of(pincodes), List.of());
   }
 
@@ -50,11 +50,11 @@ final class Areas {
         List.of(new Circle(new Point(new BigDecimal(latitude), new BigDecimal(longitude)), radiusMetres)));
   }
 
-  static AreaContent inDays(String name, AreaParts parts, int fewest, int most, boolean cash) {
+  public static AreaContent inDays(String name, AreaParts parts, int fewest, int most, boolean cash) {
     return new AreaContent(name, parts, DeliveryRule.IN_DAYS, fewest, most, cash);
   }
 
-  static AreaContent notDelivered(String name, AreaParts parts) {
+  public static AreaContent notDelivered(String name, AreaParts parts) {
     return new AreaContent(name, parts, DeliveryRule.NOT_DELIVERED, null, null, false);
   }
 
@@ -97,7 +97,7 @@ final class Areas {
   }
 
   /** As the directory file has it, with a point for each row, or "NA". */
-  static String file(String... rows) {
+  public static String file(String... rows) {
     List<String> lines = new ArrayList<>(List.of("pincode,district,statename,latitude,longitude"));
     lines.addAll(List.of(rows));
     return String.join("\n", lines) + "\n";

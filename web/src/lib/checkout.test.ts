@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vitest'
+import { CASE, GONE, HOME, OFFICE, QUOTE } from '@/test/checkout'
+import {
+  afterSaving,
+  checkoutWith,
+  chosenIn,
+  correctionOf,
+  deliveryNote,
+  isForCheckout,
+  lineNote,
+  problemNotes,
+  type Problem,
+} from './checkout'
+
+describe('the choice of the checkout', () => {
+  it('takes the address that the address of the page names', () => {
+    expect(chosenIn({ address: OFFICE.id, pay: 'cash' }, [HOME, OFFICE])).toEqual({
+      address: OFFICE.id,
+      pay: 'CASH_ON_DELIVERY',
+    })
+  })
+
+  it('takes the default address, the first one, for none or one that is not in the book', () => {
+    for (const address of [undefined, 'gone', ['a', 'b']]) {
+      expect(chosenIn({ address }, [HOME, OFFICE])).toEqual({ address: HOME.id, pay: 'ONLINE' })
+    }
+  })
+
+  it('has nothing to choose without an address', () => {
+    expect(chosenIn({ address: HOME.id }, [])).toBeNull()
+  })
+
+  it('pays online unless the address of the page says cash', () => {
+    for (const pay of [undefined, 'online', 'CASH_ON_DELIVERY', ['cash', 'cash']]) {
+      expect(chosenIn({ pay }, [HOME])?.pay).toBe('ONLINE')
+    }
+  })
+
+  it('writes the address of the page back, so that it reads in again the same', () => {
+    for (const chosen of [
+      { address: HOME.id, pay: 'ONLINE' },
+      { address: OFFICE.id, pay: 'CASH_ON_DELIVERY' },
+    ] as const) {
+      const asked = Object.fromEntries(new URL(checkoutWith(chosen), 'https://x').searchParams)
+      expect(chosenIn(asked, [HOME, OFFICE])).toEqual(chosen)
+    }
+    expect(checkoutWith({ address: HOME.id, pay: 'ONLINE' })).toBe(`/checkout?address=${HOME.id}`)
+  })
+
+  it('leads back from the address form to the checkout only when the checkout sent the shopper', () => {
+    expect(isForCheckout({ for: 'checkout' })).toBe(true)
+    expect(isForCheckout({})).toBe(false)
+    expect(isForCheckout({ for: ['checkout', 'checkout'] })).toBe(false)
+    expect(afterSaving(true, 'a-7')).toBe('/checkout?address=a-7')
+    expect(afterSaving(false, 'a-7')).toBe('/account/addresses')
+    expect(correctionOf('a-7')).toBe('/account/addresses/a-7?for=checkout')
+  })
+})
+
+describe('the words of the checkout', () => {
+  it('says the days of delivery as the page of a product does', () => {
+    expect(deliveryNote(QUOTE.delivery)).toBe('Delivery to Lucknow, Uttar Pradesh in 2 to 4 days.')
+    expect(deliveryNote({ ...QUOTE.delivery, fewestDays: 1, mostDays: 1 })).toBe(
+      'Delivery to Lucknow, Uttar Pradesh in 1 day.',
+    )
+    for (const outcome of ['NOT_DELIVERED', 'NOT_DECIDED', 'UNKNOWN_PINCODE'] as const) {
+      expect(
+        deliveryNote({ ...QUOTE.delivery, outcome, fewestDays: null, mostDays: null }),
+      ).toBeNull()
+    }
+  })
+
+  it('says why a line cannot be ordered, and never how many units there are', () => {
+    expect(lineNote(CASE)).toBeNull()
+    expect(lineNote(GONE)).toBe('No longer sold. Please remove it from your cart.')
+    expect(lineNote({ ...CASE, stock: 'OUT_OF_STOCK' })).toBe(
+      'Out of stock just now. Please remove it from your cart.',
+    )
+    expect(lineNote({ ...CASE, stock: 'SHORT_OF_STOCK', quantity: 4 })).toBe(
+      'We do not have 4 of this in stock just now. Please choose fewer in your cart.',
+    )
+  })
+
+  it.each<[Problem, string, string | null]>([
+    ['LINES_TO_CHANGE', 'Some things in your cart cannot be ordered as they are.', '/cart'],
+    [
+      'UNKNOWN_PINCODE',
+      'We do not know the pincode 560001. Please check it.',
+      correctionOf(OFFICE.id),
+    ],
+    [
+      'STATE_DOES_NOT_FIT',
+      'The pincode 560001 is in Uttar Pradesh, but the address says Karnataka.',
+      correctionOf(OFFICE.id),
+    ],
+    ['NOT_DELIVERED', 'We do not deliver to Lucknow yet. Please choose another address.', null],
+    [
+      'CASH_NOT_OFFERED',
+      'Cash on Delivery is not offered at this address. Please choose to pay online.',
+      null,
+    ],
+  ])('says in words what %s means, and where to put it right', (problem, text, fix) => {
+    const [note] = problemNotes({ ...QUOTE, problems: [problem] }, OFFICE)
+
+    expect(note?.text).toBe(text)
+    expect(note?.fix?.href ?? null).toBe(fix)
+    // No name of the API, such as UTTAR_PRADESH, and no em dash.
+    expect(text).not.toMatch(/[A-Z]{2,}_|_[A-Z]{2,}|\u2014/)
+  })
+
+  it('says that nobody decided yet, for an area without a decision', () => {
+    const [note] = problemNotes(
+      {
+        ...QUOTE,
+        problems: ['NOT_DELIVERED'],
+        delivery: { ...QUOTE.delivery, outcome: 'NOT_DECIDED' },
+      },
+      HOME,
+    )
+
+    expect(note?.text).toBe(
+      'We cannot say yet how long delivery to Lucknow takes, so we cannot take orders there yet. Please choose another address.',
+    )
+  })
+
+  it('names the pincode where the directory knows no district', () => {
+    const [note] = problemNotes(
+      { ...QUOTE, problems: ['NOT_DELIVERED'], delivery: { ...QUOTE.delivery, district: null } },
+      HOME,
+    )
+
+    expect(note?.text).toBe(
+      'We do not deliver to the pincode 226001 yet. Please choose another address.',
+    )
+  })
+
+  it('leaves out an empty cart, which has a page of its own, and keeps the order of the rest', () => {
+    const notes = problemNotes(
+      { ...QUOTE, problems: ['EMPTY_CART', 'LINES_TO_CHANGE', 'CASH_NOT_OFFERED'] },
+      HOME,
+    )
+
+    expect(notes.map(({ text }) => text.split(' ')[0])).toEqual(['Some', 'Cash'])
+  })
+})

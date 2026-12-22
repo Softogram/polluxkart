@@ -74,6 +74,30 @@ it('changes an address, and begins with what it was', async () => {
   expect(api.sent).toEqual([{ ...HOME, id: undefined, landmark: '', city: 'Nashik' }])
 })
 
+it('leads back to the checkout with the new address, when the checkout sent the shopper', async () => {
+  shop()
+  render(<AddressForm forCheckout />)
+
+  await userEvent.type(screen.getByLabelText('Full name'), 'Priya Sharma')
+  await userEvent.type(screen.getByLabelText('Mobile number'), '9876543210')
+  await userEvent.type(screen.getByLabelText('Flat, house number, building'), 'Flat 4B')
+  await userEvent.type(screen.getByLabelText('Pincode'), '411045')
+  await userEvent.type(screen.getByLabelText('Town or city'), 'Pune')
+  await userEvent.selectOptions(screen.getByLabelText('State'), 'Maharashtra')
+  await save()
+
+  await vi.waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith('/checkout?address=7'))
+})
+
+it('leads back to the checkout with the corrected address', async () => {
+  shop()
+  render(<AddressForm address={HOME} forCheckout />)
+
+  await save()
+
+  await vi.waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith('/checkout?address=1'))
+})
+
 it('asks for what is missing before it sends anything, also for the state', async () => {
   const api = shop()
   render(<AddressForm />)

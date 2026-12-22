@@ -97,6 +97,10 @@ test('the cart button counts what is in the cart, and its drawer changes it on a
   // The photo says nothing that the name beside it does not, so it is no image for a screen reader.
   await expect(line.locator('img')).toBeVisible()
   await expect(summary).toContainText('Subtotal (1 item)₹9,999')
+  await expect(summary.getByRole('link', { name: 'Go to checkout' })).toHaveAttribute(
+    'href',
+    '/checkout',
+  )
   await expect(summary.getByRole('link', { name: 'View cart' })).toHaveAttribute('href', '/cart')
   for (let press = 0; press < 8; press++) {
     await page.keyboard.press(next)

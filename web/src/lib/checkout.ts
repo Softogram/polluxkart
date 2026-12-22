@@ -1,0 +1,149 @@
+import type { Route } from 'next'
+import { STATES, type Address } from './address'
+import { browserApi } from './api/browser'
+import { unwrap } from './api/errors'
+import type { components } from './api/schema'
+import { daysOf } from './delivery'
+
+export type Quote = components['schemas']['CheckoutQuoteView']
+export type QuoteLine = components['schemas']['CheckoutLineView']
+export type Delivery = components['schemas']['CheckoutDeliveryView']
+export type PaymentMethod = Quote['paymentMethod']
+export type Problem = Quote['problems'][number]
+
+/*
+ * The checkout asks the API for every amount, for the address and the way to pay that the shopper chose. The API
+ * works them out from today's prices and the tax engine, and says what stops an order. Nothing here adds anything up.
+ */
+
+/** The quote, from the browser, because only a change goes there with the token against other websites. */
+export const askForQuote = (addressId: string, paymentMethod: PaymentMethod): Promise<Quote> =>
+  unwrap(browserApi.POST('/api/v1/checkout/quote', { body: { addressId, paymentMethod } }))
+
+/** What the shopper chose. It stands in the address of the page, so a reload keeps it. */
+export interface Chosen {
+  address: string
+  pay: PaymentMethod
+}
+
+/** In the address of the page, `pay=cash` reads better than the API's name. */
+const CASH = 'cash'
+
+/**
+ * What the address of the page asks for. An address that is not in the book, such as one deleted in another tab,
+ * gives way to the first one, which is the default. Null without any address.
+ */
+export function chosenIn(
+  asked: { address?: string | string[]; pay?: string | string[] },
+  addresses: Address[],
+): Chosen | null {
+  const address = addresses.find(({ id }) => id === asked.address) ?? addresses[0]
+  if (!address) return null
+  return { address: address.id, pay: asked.pay === CASH ? 'CASH_ON_DELIVERY' : 'ONLINE' }
+}
+
+/** The address of the checkout with these choices. */
+export const checkoutWith = ({ address, pay }: Chosen): Route =>
+  `/checkout?address=${address}${pay === 'CASH_ON_DELIVERY' ? `&pay=${CASH}` : ''}` as Route
+
+/** Where a new address is added, which leads back to the checkout with it. */
+export const NEW_ADDRESS = '/account/addresses/new?for=checkout' as Route
+
+/** Where an address is corrected, which leads back to the checkout with it. */
+export const correctionOf = (address: string): Route =>
+  `/account/addresses/${address}?for=checkout` as Route
+
+/** The address form was opened from the checkout: `?for=checkout`. */
+export const isForCheckout = (asked: { for?: string | string[] }): boolean =>
+  asked.for === 'checkout'
+
+/** What a press on "Save" leads to, from the page that the address form stands on. */
+export const afterSaving = (forCheckout: boolean, address: string): Route =>
+  forCheckout ? checkoutWith({ address, pay: 'ONLINE' }) : '/account/addresses'
+
+export const PAYMENT_METHODS: Record<PaymentMethod, { name: string; hint: string }> = {
+  ONLINE: { name: 'Pay online', hint: 'With UPI, a card or net banking, before we pack it.' },
+  CASH_ON_DELIVERY: { name: 'Cash on Delivery', hint: 'Pay the courier when the parcel comes.' },
+}
+
+/**
+ * When the parcel comes, in the words of the page of a product. Null where it does not come, which a problem of the
+ * quote says instead.
+ */
+export function deliveryNote({
+  outcome,
+  fewestDays,
+  mostDays,
+  district,
+  state,
+}: Delivery): string | null {
+  if (outcome !== 'IN_DAYS' || fewestDays == null || mostDays == null || !district || !state)
+    return null
+  return `Delivery to ${district}, ${STATES[state]} in ${daysOf(fewestDays, mostDays)}.`
+}
+
+/** Why a line cannot be ordered as it is, in words that never say how many units there are. Null when it can. */
+export function lineNote({ stock, quantity }: QuoteLine): string | null {
+  switch (stock) {
+    case 'NOT_ON_SALE':
+      return 'No longer sold. Please remove it from your cart.'
+    case 'OUT_OF_STOCK':
+      return 'Out of stock just now. Please remove it from your cart.'
+    case 'SHORT_OF_STOCK':
+      return `We do not have ${quantity} of this in stock just now. Please choose fewer in your cart.`
+    default:
+      return null
+  }
+}
+
+/** What stops the order, in words, and where the shopper can put it right. */
+export interface ProblemNote {
+  text: string
+  fix: { href: Route; text: string } | null
+}
+
+/** Every problem of the quote, in its order. An empty cart has a page of its own, so it is not among them. */
+export function problemNotes(quote: Quote, address: Address): ProblemNote[] {
+  return quote.problems.flatMap((problem) => {
+    const note = noteOf(problem, quote.delivery, address)
+    return note ? [note] : []
+  })
+}
+
+function noteOf(problem: Problem, delivery: Delivery, address: Address): ProblemNote | null {
+  const correct = { href: correctionOf(address.id), text: 'Correct the address' }
+  switch (problem) {
+    case 'EMPTY_CART':
+      return null
+    case 'LINES_TO_CHANGE':
+      return {
+        text: 'Some things in your cart cannot be ordered as they are.',
+        fix: { href: '/cart', text: 'Change your cart' },
+      }
+    case 'UNKNOWN_PINCODE':
+      return {
+        text: `We do not know the pincode ${address.pincode}. Please check it.`,
+        fix: correct,
+      }
+    case 'STATE_DOES_NOT_FIT':
+      return {
+        text: `The pincode ${address.pincode} is in ${delivery.state ? STATES[delivery.state] : 'another state'}, but the address says ${STATES[address.state]}.`,
+        fix: correct,
+      }
+    case 'NOT_DELIVERED': {
+      const place = delivery.district ?? `the pincode ${address.pincode}`
+      return {
+        text:
+          delivery.outcome === 'NOT_DECIDED'
+            ? `We cannot say yet how long delivery to ${place} takes, so we cannot take orders there yet. Please choose another address.`
+            : `We do not deliver to ${place} yet. Please choose another address.`,
+        fix: null,
+      }
+    }
+    case 'CASH_NOT_OFFERED':
+      return {
+        text: 'Cash on Delivery is not offered at this address. Please choose to pay online.',
+        fix: null,
+      }
+  }
+}

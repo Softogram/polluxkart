@@ -12,6 +12,8 @@ Schema: `orders` (`order` is a reserved word in SQL).
 ## Promises
 
 - **One source of totals.** `POST /api/v1/checkout/quote` computes prices, discount, shipping, GST split and total from current data; the frontend only displays it.
+  **Built (#131, 2026-12-22)** as `Quotes` and `Pricing` in `order.internal`, with the checkout page: [../../design/low-level/issue-131-checkout-quote-and-page.md](../../design/low-level/issue-131-checkout-quote-and-page.md).
+  It says what stops an order in a list of `problems`, and the order is placed only when the list is empty.
 - **No surprise charges.** Placing an order sends the total the shopper saw; if it differs from a fresh quote, the order is refused with `409 price_changed` and the new quote.
 - **One order per attempt.** Placing an order requires an `Idempotency-Key`; repeating it returns the same order.
 - **Stock before saving.** The order service asks inventory to reserve, then saves the order; if saving fails, it releases the reservation, and expiry is the safety net.
@@ -20,6 +22,7 @@ Schema: `orders` (`order` is a reserved word in SQL).
   **Built (#130, 2026-12-21)** as `TaxEngine` in `order.internal`: [../../design/low-level/issue-130-gst-tax-engine.md](../../design/low-level/issue-130-gst-tax-engine.md).
 - **State machine.** Every status change goes through one transition table; illegal moves are refused with `409 illegal_transition`; every accepted change writes history and audit. See [../../design/high-level/order-lifecycle.md](../../design/high-level/order-lifecycle.md).
 - **Cash on delivery rules.** Maximum order value, serviceable pincode, cap on open cash on delivery orders.
+  Since #131 the quote offers cash only where the delivery area does (#327); the limits are #134's.
 - **Ownership.** A shopper can see and act only on their own orders.
 
 ## Interface (planned)
@@ -31,6 +34,8 @@ No other service calls order except review, which listens to `OrderDelivered`.
 It runs the payment expiry job: for orders past their payment hold, it asks payment for the latest status, then confirms or cancels.
 
 ## Endpoints (planned)
+
+Built (#131): `POST /api/v1/checkout/quote`, for a signed-in shopper.
 
 `POST /api/v1/checkout/quote`; `POST /api/v1/orders`; `GET /api/v1/orders`, `/orders/{number}`; `POST /api/v1/orders/{number}/payments`, `/payments/verify`, `/cancellation`, `/return-requests`.
 Admin: list with filters, pack, ship, deliver, record cash collected, cancel, accept or reject returns under `/api/v1/admin/orders/**`.

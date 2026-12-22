@@ -25,8 +25,9 @@ Schema: `catalog`.
 ## Interface
 
 Built (#125): `CatalogApi.versions(skus)`, for up to 100 versions, each once and in the order asked: whether it is on sale, its product's address, name and brand, its choices, its price, MRP and discount, and its picture. Two queries and one question to media, however many versions. A version that catalog does not know is left out.
+Since #131 each version also has its product's HSN code and GST rate (`hsnCode`, `gstRateBps`), which the checkout quote taxes it by, null only for a version not on sale.
 
-Planned: the tax details and the snapshot of a product that an order keeps.
+Planned: the snapshot of a product that an order keeps.
 
 ## Endpoints
 
