@@ -173,12 +173,13 @@ It then starts a second website from the same image with staging's settings and 
 | osv-scanner cannot reach its database | `make images` stops and says so |
 | A high hole with a repair that the newest base and the upgrade still lack | `make images` stops. It is the case to look at by hand |
 | `POLLUXKART_IMAGES` names images that do not exist | `make up` starts nothing, and says that `make images` builds them |
+| The build log of the website shows 30 errors "Failed to parse URL from /api/v1/..." | Older than this ticket, and the same without standalone output: Next.js tries the pages before the layout's `connection()` makes them wait for a visitor, and throws the result away. The address is relative while building, so no request leaves. Docker Compose hid the log before. Calling `connection()` first in `ShopFrame` and in the admin pages would quiet it |
 
 ## What is cut
 
 - The registry, sending images to it, how many old releases it keeps, and whether images are also public: the owner's first two questions on #86, which belong to Terraform (#83, #84), and stay open there.
 - Images for Intel or AMD processors.
-- A Java runtime made smaller with `jlink`. The API's image is 664 MB, and only its last layers change between releases.
+- A Java runtime made smaller with `jlink`. The API's image is 806 MB, of which the system's repairs are about 140 MB, and only its last layers change between releases.
 - A file system that the containers cannot write at all. The website writes only to `/tmp`, so #87 can give it a read-only one with `/tmp` in memory.
 
 ## What #87 (the deploy script) takes from here

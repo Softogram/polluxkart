@@ -115,7 +115,7 @@ Design: [../low-level/issue-86-container-images.md](../low-level/issue-86-contai
 | T7.2 | A second website from the same image with staging's address and pictures, then one with production's | Each healthy; robots.txt forbids everything on staging and names the sitemap of polluxkart.com in production; each policy for scripts names its own address of pictures |
 | T7.3 | The keys of the shop's website and of those two | Three different sets |
 | T7.4 | A second API from the same image with production's address and pictures | Healthy, next to the shop, on its database |
-| T7.5 | The same with `http://polluxkart.com` | It stops at once, and its log names `polluxkart.site.public-url` |
+| T7.5 | The same with `http://polluxkart.com` | It stops at once, and its log says "POLLUXKART_SITE_PUBLIC_URL must look like https://example.com" |
 | T7.6 | Who runs the programs | Not the administrator, as before (#77) |
 
 ## Tried by hand (2026-12-22)
@@ -127,4 +127,57 @@ Design: [../low-level/issue-86-container-images.md](../low-level/issue-86-contai
 
 ## Seen failing
 
-FILLED AFTER THE RUN
+Each mistake below was planted alone, on 2026-12-22, and the file put back afterwards.
+Every one was noticed, and the run without a mistake passed.
+
+**In the unit tests (50 mistakes),** with a script that changes one line, runs the tests that should notice, and puts the line back:
+
+| Mistake | Noticed by |
+|---|---|
+| Docker gets the files that git ignores | T1.1 |
+| No file is a secret by its name; `.env` or `.pem` left out of the names | T1.3, T1.5, T3.3, T3.6 |
+| Every file 644, or each file with its own time | T1.2 |
+| Changes do not stop `make images` | T2.2 |
+| The short commit id; images for Intel and AMD; a release without `--pull` or without `--no-cache-filter runtime` | T2.1, T2.7 |
+| The administrator allowed; no health check allowed; any label allowed; `NEXT_PUBLIC_` allowed; names with `KEY` allowed | T2.4, T3.1, T3.11 |
+| Copied keys or made-up secrets in the steps allowed | T3.3, T3.11 |
+| Only the last layer read | T3.5, T3.9 |
+| Home folders not counted, or files of the system counted as ours | T3.6 |
+| Every file unpacked | T3.7 |
+| The contents not searched; gitleaks not heard | T3.5, T3.9, T3.10 |
+| References such as `*app-password` taken as made-up secrets | T3.13 |
+| A repair of any release counted; high from 9; a hole without a score stopping it; osv-scanner that cannot look taken as "nothing found"; no scan at a release; holes with a repair not stopping it | T4.1 to T4.6, T2.7, T2.8 |
+| A refused image called ready | T2.4 |
+| No mark for changed files | T2.6 |
+| `make up` building even with images; starting without the images; `make admin` with its own image | T6.1 to T6.3 |
+| `keys.mjs`: the cache kept; the key of Server Actions kept; no proof that none is left; no links to `/tmp`; the same keys at each start; the server's own key replaced; keys readable by anybody; the routes lost; no check of the shape | T5.5 to T5.12 |
+| No standalone output; a secret or an `ARG` in the Dockerfile; `NEXT_PUBLIC_MEDIA_ADDRESS` in `proxy.ts`; `env` in `next.config.ts` | T5.1 to T5.4 |
+
+**In hadolint (`dockerfile-lint`):**
+
+| Mistake in `web/Dockerfile` | What hadolint said |
+|---|---|
+| `FROM node` without a version | DL3006, "Always tag the version of an image explicitly" |
+| A base from `ghcr.io` | DL3026, "Use only an allowed registry" |
+| `USER root` | DL3002, "Last USER should not be root" |
+| The reason above `npm install --global` taken out with its `ignore` | DL3016, "Pin versions in npm" |
+| The apt lists left in the image | DL3009 |
+
+**In real images of the website,** built by `images.py` and checked as `make ci` checks them:
+
+| Mistake | What happened |
+|---|---|
+| `node keys.mjs forget` taken out of the Dockerfile | Refused: gitleaks named the five places of Next.js's keys, such as `.next/server/preview-props.json:3` |
+| `USER 10001` taken out | Refused: "it runs as the administrator of its container" |
+| A made-up secret of the local shop written into a file of the image | Refused: "web/settings.txt holds a made-up secret of the local shop" |
+| `await connection()` taken out of the layout, so Next.js makes pages while it builds | The build itself failed: the page of addresses asked the API for `/api/v1/categories` during `pnpm build` |
+
+The first try of the real images planted two mistakes wrongly, which said nothing about the checks: taking out the line of `forget` left its `\` behind, which joined the next `FROM` to the stage `build`, and the pattern of the made-up secret did not stand in the Dockerfile.
+Both were planted again correctly.
+
+**The first full check failed on T7.5, a mistake in the test:** it looked for the setting's name inside the program, `polluxkart.site.public-url`, while the API names it as whoever deploys sets it, `POLLUXKART_SITE_PUBLIC_URL`.
+The API did stop at once, as it should. The test now looks for the API's own sentence.
+
+**One finding outside the repository:** the helper that frees Docker's disk after each check on this laptop knew the last stage of the Dockerfiles only as `stage-1`.
+With the stage named `runtime`, it left about 1 GB of each build behind, because Docker keeps a step while a later one built on it remains.
+It knows the new name now.

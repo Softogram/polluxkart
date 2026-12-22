@@ -395,11 +395,12 @@ class StackTest(unittest.TestCase):
         api = self.start_another("api", production)
         self.assertEqual(self.health(api), "healthy", subprocess.run(["docker", "logs", api], capture_output=True, text=True).stdout[-3000:])
 
-        # A wrong one stops it at once and is named, so nothing was decided when the image was built.
+        # A wrong one stops it at once, named as whoever deploys sets it, so nothing was decided when the
+        # image was built.
         wrong = self.start_another("api", {**production, "POLLUXKART_SITE_PUBLIC_URL": "http://polluxkart.com"})
         self.assertEqual(self.health(wrong), "exited")
         said = subprocess.run(["docker", "logs", wrong], stdin=subprocess.DEVNULL, capture_output=True, text=True)
-        self.assertIn("polluxkart.site.public-url", said.stdout + said.stderr)
+        self.assertIn("POLLUXKART_SITE_PUBLIC_URL must look like https://example.com", said.stdout + said.stderr)
 
     def test_a_visitor_cannot_claim_another_address(self) -> None:
         # Somebody who could would lock others out, and never be locked out. The API counts per address,
