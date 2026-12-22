@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ShopFrame } from '@/components/store/ShopFrame'
 import { ApiError } from '@/lib/api/errors'
 import { EMPTY_CART } from '@/lib/cart'
@@ -8,6 +8,7 @@ import { forgetCart } from '@/lib/known-cart'
 import type { components } from '@/lib/api/schema'
 import type { ShownCategory } from '@/lib/shown-categories'
 import { standInApi } from '@/test/api'
+import { watchSizes } from '@/test/observers'
 import HomePage from './page'
 
 vi.mock('next/navigation', async (original) => ({
@@ -18,9 +19,12 @@ vi.mock('next/navigation', async (original) => ({
 
 type Card = components['schemas']['ProductListCard']
 
+// The band at the bottom of the frame measures itself.
+beforeEach(() => void watchSizes())
 afterEach(() => {
   cleanup()
   forgetCart()
+  vi.unstubAllGlobals()
 })
 
 const SHELF: ShownCategory[] = [

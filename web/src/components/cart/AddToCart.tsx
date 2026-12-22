@@ -18,13 +18,18 @@ interface Props {
   name?: string
   /** On a card the message has less room. */
   isSmall?: boolean
+  /**
+   * In a bar, the button stands in the bar's row, beside what comes before it, and what happened stands on a line
+   * of its own below that row. The bar must be a flex box that wraps.
+   */
+  isInBar?: boolean
 }
 
 /**
  * Puts one of a version into the cart of this browser, and stays on the page. A short message beside the button
  * says what happened, also to a screen reader. The server decides whether it may go in, and says why not.
  */
-export function AddToCart({ sku, priceSeenPaise, name, isSmall = false }: Props) {
+export function AddToCart({ sku, priceSeenPaise, name, isSmall = false, isInBar = false }: Props) {
   const [pending, setPending] = useState(false)
   const [news, setNews] = useState<{ added: boolean; text: string } | null>(null)
   // Without our script, a press would do nothing.
@@ -49,7 +54,7 @@ export function AddToCart({ sku, priceSeenPaise, name, isSmall = false }: Props)
   }
 
   return (
-    <div className={`space-y-1 ${isSmall ? 'text-xs' : 'text-sm'}`}>
+    <div className={isInBar ? 'contents text-sm' : `space-y-1 ${isSmall ? 'text-xs' : 'text-sm'}`}>
       <Button pending={pending} disabled={!canAdd} onClick={() => void add()}>
         Add to cart
         {name && (
@@ -59,9 +64,11 @@ export function AddToCart({ sku, priceSeenPaise, name, isSmall = false }: Props)
           </>
         )}
       </Button>
-      <div role="status">
+      <div role="status" className={isInBar ? 'basis-full' : undefined}>
         {news && (
-          <p className={news.added ? 'font-medium' : 'text-destructive'}>
+          <p
+            className={`${isInBar ? 'pt-1 ' : ''}${news.added ? 'font-medium' : 'text-destructive'}`}
+          >
             {news.text}
             {news.added && (
               <>

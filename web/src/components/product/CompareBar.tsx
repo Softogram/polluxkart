@@ -11,8 +11,8 @@ import { comparisonOf, MOST } from '@/lib/compare'
 const WITH_PRODUCTS = /^\/($|c\/|brands\/|p\/|search$)/
 
 /**
- * How many products are chosen, and the way to compare them. It stays at the bottom of the screen until the
- * page ends, so it never covers the footer. What the keyboard leads to stays above it, see the main layout.
+ * How many products are chosen, and the way to compare them. It stands at the very bottom of the band that stays
+ * at the bottom of the screen until the page ends, so it never covers the footer, see BottomBars.
  */
 export function CompareBar() {
   const page = usePathname()
@@ -30,9 +30,8 @@ export function CompareBar() {
   const isShown = WITH_PRODUCTS.test(page) && choice !== null && choice.products.length > 0
   return (
     <section
-      id={isShown ? 'compare-bar' : undefined}
       aria-label={isShown ? 'Compare' : undefined}
-      className={isShown ? 'sticky bottom-0 z-10 border-t border-border bg-background' : undefined}
+      className={isShown ? 'pointer-events-auto border-t border-border bg-background' : undefined}
     >
       <div
         className={

@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, within } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { EMPTY_CART } from '@/lib/cart'
 import { choose } from '@/lib/chosen-to-compare'
 import { forgetCart } from '@/lib/known-cart'
 import type { ShownCategory } from '@/lib/shown-categories'
 import { standInApi } from '@/test/api'
+import { watchSizes } from '@/test/observers'
+import { PAGE_BAR } from './BottomBars'
 import { WhatWeSell } from './CategoryButtons'
 import { ShopFrame } from './ShopFrame'
 
@@ -15,9 +17,12 @@ vi.mock('next/navigation', async (original) => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 
+// The band at the bottom measures itself.
+beforeEach(() => void watchSizes())
 afterEach(() => {
   cleanup()
   forgetCart()
+  vi.unstubAllGlobals()
 })
 
 const SHELF: ShownCategory[] = [
@@ -54,15 +59,18 @@ it('leads from the menu to every category, and to those inside it', async () => 
   expect(within(audio).getByText('Earbuds')).toBeTruthy()
 })
 
+// One band, so that no bar can cover another one: a page's own bar above, and what is chosen to compare below.
 it('shows between the page and the footer what is chosen to compare', async () => {
   shopWith(SHELF)
   await open()
   act(() => choose({ slug: 'earbuds', name: 'Earbuds' }, ['a', 'b']))
 
   const bar = screen.getByRole('region', { name: 'Compare' })
+  const band = bar.parentElement!
 
-  expect(bar.previousElementSibling!.textContent).toBe('A page')
-  expect(bar.nextElementSibling).toBe(screen.getByRole('contentinfo'))
+  expect(band.previousElementSibling!.textContent).toBe('A page')
+  expect(band.nextElementSibling).toBe(screen.getByRole('contentinfo'))
+  expect([...band.children]).toEqual([document.getElementById(PAGE_BAR), bar])
   act(() => choose(null, []))
 })
 
