@@ -12,13 +12,13 @@ import { pageOf } from '@/lib/api/product-list'
 import type { components } from '@/lib/api/schema'
 import { serverApi } from '@/lib/api/server'
 import { comparisonOf, MOST, productsIn } from '@/lib/compare'
+import { SHOP_NAME } from '@/lib/shop'
 
 type Comparison = components['schemas']['ComparisonView']
 
 export const metadata: Metadata = {
   title: 'Compare products',
-  description:
-    'Up to four products from PolluxKart side by side, with their prices and specifications. What differs is marked.',
+  description: `Up to four products from ${SHOP_NAME} side by side, with their prices and specifications. What differs is marked.`,
 }
 
 const TO_THE_SHOP = { href: '/', text: 'Look around the shop' } as const

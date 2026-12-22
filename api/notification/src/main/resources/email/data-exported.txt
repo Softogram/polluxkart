@@ -1,6 +1,6 @@
-Subject: You downloaded a copy of your PolluxKart data
+Subject: You downloaded a copy of your [(${shop})] data
 
-On [(${format.moment(email.downloadedAt)})], Indian time, somebody who was signed in to your account downloaded a copy of the data that PolluxKart keeps about you.
+On [(${format.moment(email.downloadedAt)})], Indian time, somebody who was signed in to your account downloaded a copy of the data that [(${shop})] keeps about you.
 
 If it was you, there is nothing to do.
 

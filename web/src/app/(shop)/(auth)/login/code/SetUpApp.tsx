@@ -7,6 +7,7 @@ import { FormAlert } from '@/components/ui/Field'
 import { useForm } from '@/components/ui/useForm'
 import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
+import { SHOP_NAME } from '@/lib/shop'
 import { CodeForm } from './CodeForm'
 import { QrCode } from './QrCode'
 
@@ -34,7 +35,7 @@ export function SetUpApp({ next }: { next: Route }) {
   return (
     <>
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold">1. Add PolluxKart to the app</h2>
+        <h2 className="text-lg font-semibold">1. Add {SHOP_NAME} to the app</h2>
         <p>Choose &quot;add&quot; or &quot;+&quot; in the app, and scan this picture:</p>
         <QrCode text={app.address} label="Picture for your authenticator app" />
         <p>

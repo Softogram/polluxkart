@@ -1,5 +1,6 @@
 'use client'
 
+import { SHOP_NAME } from '@/lib/shop'
 import { fonts } from '@/styles/fonts'
 import '@/styles/globals.css'
 import ErrorPage from './error'
@@ -8,7 +9,7 @@ import ErrorPage from './error'
 export default function GlobalError(props: Parameters<typeof ErrorPage>[0]) {
   return (
     <html lang="en-IN" className={fonts}>
-      <title>PolluxKart</title>
+      <title>{SHOP_NAME}</title>
       <body>
         <ErrorPage {...props} />
       </body>

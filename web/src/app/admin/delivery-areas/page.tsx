@@ -5,14 +5,14 @@ import { buttonStyle } from '@/components/ui/Button'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { summaryOf } from '@/lib/delivery-areas'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../AdminFrame'
 import { AreaList } from './AreaList'
 import { CheckPincode } from './CheckPincode'
 
 export const metadata: Metadata = {
   title: 'Delivery areas',
-  description:
-    'Where PolluxKart delivers, in how many days, and where shoppers may pay in cash, for the people who run it.',
+  description: `Where ${SHOP_NAME} delivers, in how many days, and where shoppers may pay in cash, for the people who run it.`,
 }
 
 /**

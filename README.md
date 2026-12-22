@@ -12,7 +12,8 @@ The first version of this store was generated with an AI app builder in early 20
 An audit in September 2026 found it was not safe to run with real money and real customers.
 We are rebuilding it properly, in the open.
 
-While the rebuild happens, polluxkart.com shows a maintenance page and takes no orders.
+While the rebuild happens, the first version's address shows a maintenance page and takes no orders.
+The shop opens under a new name and a new address, and "PolluxKart" is the stand-in until the owner has chosen them.
 
 ## What we are building
 
@@ -33,7 +34,8 @@ The planned stack (owner decisions and proposals are marked in [`docs/platform/d
 |---|---|
 | `docs/` | All documentation, as a tree with one entry point. Start at [`docs/README.md`](docs/README.md). |
 | `legacy/` | The first version, kept only as reference. Not built or deployed. See [`legacy/README.md`](legacy/README.md). |
-| `ops/maintenance/` | The maintenance page shown at polluxkart.com during the rebuild. |
+| `shop.json` | The shop's name and web address. `make shop` brings them into the API and the website, see [`tools/shop/`](tools/shop/README.md). |
+| `ops/maintenance/` | The maintenance page shown at the first version's address during the rebuild. |
 | `ops/database/` | The script that sets up a database server, with a guide. |
 | `tools/docslint/` | The checker that keeps the docs tree navigable, run locally before every pull request. |
 | `api/` | The backend. See [`api/README.md`](api/README.md). |

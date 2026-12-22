@@ -5,6 +5,7 @@ import { createServer, type IncomingHttpHeaders, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { gzipSync } from 'node:zlib'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { SHOP_ADDRESS, SHOP_NAME } from '@/lib/shop'
 
 const NEXT = 'node_modules/next/dist/bin/next'
 const SECRET = 'a-secret-that-only-this-test-knows'
@@ -12,8 +13,8 @@ const env = {
   ...process.env,
   NEXT_TELEMETRY_DISABLED: '1',
   REVALIDATE_SECRET: SECRET,
-  SITE_PUBLIC_URL: 'https://polluxkart.com',
-  MEDIA_ADDRESS: 'https://media.polluxkart.com',
+  SITE_PUBLIC_URL: SHOP_ADDRESS,
+  MEDIA_ADDRESS: 'https://media.shop.test',
 }
 
 const PHONES = {
@@ -64,7 +65,7 @@ const LIST = {
       category: { slug: 'phones', name: 'Phones' },
       countryOfOrigin: 'IN',
       picture: {
-        files: [{ address: 'https://media.polluxkart.com/a-320.jpg', width: 320, height: 240 }],
+        files: [{ address: 'https://media.shop.test/a-320.jpg', width: 320, height: 240 }],
         alt: 'Galaxy A56 from the front',
       },
       pricePaise: 2999900,
@@ -111,9 +112,9 @@ const GALAXY = {
   ],
   pictures: [
     {
-      files: [{ address: 'https://media.polluxkart.com/a-320.jpg', width: 320, height: 240 }],
+      files: [{ address: 'https://media.shop.test/a-320.jpg', width: 320, height: 240 }],
       preview: {
-        address: 'https://media.polluxkart.com/a-preview.jpg',
+        address: 'https://media.shop.test/a-preview.jpg',
         width: 1200,
         height: 630,
       },
@@ -225,7 +226,7 @@ const ANSWERS: Record<string, object> = {
     pictures: [
       {
         picture: '1',
-        files: [{ address: 'https://media.polluxkart.com/a-320.jpg', width: 320, height: 240 }],
+        files: [{ address: 'https://media.shop.test/a-320.jpg', width: 320, height: 240 }],
         alt: 'Galaxy A56 from the front',
         field: null,
         value: null,
@@ -418,7 +419,7 @@ const ANSWERS: Record<string, object> = {
         choices: 'Black',
         options: { colour: 'Black' },
         picture: {
-          files: [{ address: 'https://media.polluxkart.com/a-320.jpg', width: 320, height: 240 }],
+          files: [{ address: 'https://media.shop.test/a-320.jpg', width: 320, height: 240 }],
           alt: 'Galaxy A56 from the front',
         },
         quantity: 2,
@@ -450,7 +451,7 @@ const ANSWERS: Record<string, object> = {
         brand: 'Samsung',
         choices: 'Black',
         picture: {
-          files: [{ address: 'https://media.polluxkart.com/a-320.jpg', width: 320, height: 240 }],
+          files: [{ address: 'https://media.shop.test/a-320.jpg', width: 320, height: 240 }],
           alt: 'Galaxy A56 from the front',
         },
         quantity: 2,
@@ -577,7 +578,7 @@ describe('the addresses of the website', () => {
     ['/account/addresses/1', 'Change an address'],
     ['/account/security', 'Security'],
     ['/account/wishlist', 'Your wishlist'],
-    ['/about', 'About PolluxKart'],
+    ['/about', `About ${SHOP_NAME}`],
     ['/search', 'Search'],
     ['/search?q=galaxy', 'Results for “galaxy”'],
     ['/compare', 'Nothing to compare yet'],
@@ -628,7 +629,7 @@ describe('the addresses of the website', () => {
 
     expect(answer.status).toBe(200)
     const html = await answer.text()
-    expect(/<h1[^>]*>([^<]*)<\/h1>/.exec(html)?.[1]).toBe(heading)
+    expect(read(/<h1[^>]*>(.*?)<\/h1>/.exec(html)?.[1])).toBe(heading)
     expect(html).toMatch(/<html[^>]* lang="en-IN"/)
   })
 
@@ -789,7 +790,7 @@ describe('what search engines and link previews see', () => {
   const seenAt = async (path: string) => {
     const answer = await fetch(shop + path)
     const html = await answer.text()
-    const find = (pattern: RegExp) => pattern.exec(html)?.[1]
+    const find = (pattern: RegExp) => read(pattern.exec(html)?.[1])
     return {
       title: find(/<title>([^<]*)<\/title>/),
       description: find(/<meta name="description" content="([^"]*)"/),
@@ -859,57 +860,57 @@ describe('what search engines and link previews see', () => {
     )
 
     expect(pages.map(({ title }) => title)).toEqual([
-      'PolluxKart | Electronics online in India',
-      'About us | PolluxKart',
-      'Search | PolluxKart',
-      'Compare products | PolluxKart',
-      'Phones | PolluxKart',
-      'Samsung | PolluxKart',
-      'Samsung Galaxy A56 | PolluxKart',
-      'Sign in | PolluxKart',
-      'Enter your code | PolluxKart',
-      'Create your account | PolluxKart',
-      'Confirm your email address | PolluxKart',
-      'Forgot your password? | PolluxKart',
-      'Choose a new password | PolluxKart',
-      'My account | PolluxKart',
-      'Your addresses | PolluxKart',
-      'Add an address | PolluxKart',
-      'Change an address | PolluxKart',
-      'Security | PolluxKart',
-      'Your wishlist | PolluxKart',
-      'Your cart | PolluxKart',
-      'Checkout | PolluxKart',
-      'Your order | PolluxKart',
-      'Admin | PolluxKart',
-      'Products | PolluxKart',
-      'Add a product | PolluxKart',
-      'A product | PolluxKart',
-      'Change a product | PolluxKart',
-      'Pictures of a product | PolluxKart',
-      'Specifications of a product | PolluxKart',
-      'Add a version | PolluxKart',
-      'Change a version | PolluxKart',
-      'Stock of a version | PolluxKart',
-      'Accounts | PolluxKart',
-      'An account | PolluxKart',
-      'History of changes | PolluxKart',
-      'Brands | PolluxKart',
-      'Add a brand | PolluxKart',
-      'Change a brand | PolluxKart',
-      'Categories | PolluxKart',
-      'Add a category | PolluxKart',
-      'Change a category | PolluxKart',
-      'Add a specification | PolluxKart',
-      'Change a specification | PolluxKart',
-      'Couriers | PolluxKart',
-      'Add a courier | PolluxKart',
-      'A courier | PolluxKart',
-      'Coupons | PolluxKart',
-      'Add a coupon | PolluxKart',
-      'A coupon | PolluxKart',
-      'Delivery fee | PolluxKart',
-      'Cash on Delivery | PolluxKart',
+      `${SHOP_NAME} | Electronics online in India`,
+      `About us | ${SHOP_NAME}`,
+      `Search | ${SHOP_NAME}`,
+      `Compare products | ${SHOP_NAME}`,
+      `Phones | ${SHOP_NAME}`,
+      `Samsung | ${SHOP_NAME}`,
+      `Samsung Galaxy A56 | ${SHOP_NAME}`,
+      `Sign in | ${SHOP_NAME}`,
+      `Enter your code | ${SHOP_NAME}`,
+      `Create your account | ${SHOP_NAME}`,
+      `Confirm your email address | ${SHOP_NAME}`,
+      `Forgot your password? | ${SHOP_NAME}`,
+      `Choose a new password | ${SHOP_NAME}`,
+      `My account | ${SHOP_NAME}`,
+      `Your addresses | ${SHOP_NAME}`,
+      `Add an address | ${SHOP_NAME}`,
+      `Change an address | ${SHOP_NAME}`,
+      `Security | ${SHOP_NAME}`,
+      `Your wishlist | ${SHOP_NAME}`,
+      `Your cart | ${SHOP_NAME}`,
+      `Checkout | ${SHOP_NAME}`,
+      `Your order | ${SHOP_NAME}`,
+      `Admin | ${SHOP_NAME}`,
+      `Products | ${SHOP_NAME}`,
+      `Add a product | ${SHOP_NAME}`,
+      `A product | ${SHOP_NAME}`,
+      `Change a product | ${SHOP_NAME}`,
+      `Pictures of a product | ${SHOP_NAME}`,
+      `Specifications of a product | ${SHOP_NAME}`,
+      `Add a version | ${SHOP_NAME}`,
+      `Change a version | ${SHOP_NAME}`,
+      `Stock of a version | ${SHOP_NAME}`,
+      `Accounts | ${SHOP_NAME}`,
+      `An account | ${SHOP_NAME}`,
+      `History of changes | ${SHOP_NAME}`,
+      `Brands | ${SHOP_NAME}`,
+      `Add a brand | ${SHOP_NAME}`,
+      `Change a brand | ${SHOP_NAME}`,
+      `Categories | ${SHOP_NAME}`,
+      `Add a category | ${SHOP_NAME}`,
+      `Change a category | ${SHOP_NAME}`,
+      `Add a specification | ${SHOP_NAME}`,
+      `Change a specification | ${SHOP_NAME}`,
+      `Couriers | ${SHOP_NAME}`,
+      `Add a courier | ${SHOP_NAME}`,
+      `A courier | ${SHOP_NAME}`,
+      `Coupons | ${SHOP_NAME}`,
+      `Add a coupon | ${SHOP_NAME}`,
+      `A coupon | ${SHOP_NAME}`,
+      `Delivery fee | ${SHOP_NAME}`,
+      `Cash on Delivery | ${SHOP_NAME}`,
     ])
     expect(new Set(pages.map(({ description }) => description)).size).toBe(pages.length)
     for (const { title, description, previewTitle } of pages) {
@@ -920,12 +921,10 @@ describe('what search engines and link previews see', () => {
   })
 
   it('names one address for a page, whatever an advert added to it', async () => {
-    expect((await seenAt('/')).address).toBe('https://polluxkart.com')
-    expect((await seenAt('/about?utm_source=whatsapp')).address).toBe(
-      'https://polluxkart.com/about',
-    )
+    expect((await seenAt('/')).address).toBe(SHOP_ADDRESS)
+    expect((await seenAt('/about?utm_source=whatsapp')).address).toBe(`${SHOP_ADDRESS}/about`)
     expect((await seenAt('/p/samsung-galaxy-a56?spec=colour:Blue')).address).toBe(
-      'https://polluxkart.com/p/samsung-galaxy-a56',
+      `${SHOP_ADDRESS}/p/samsung-galaxy-a56`,
     )
   })
 
@@ -938,10 +937,10 @@ describe('what search engines and link previews see', () => {
 
   it('shows a picture that WhatsApp accepts', async () => {
     const { picture } = await seenAt('/about')
-    expect(picture).toMatch(/^https:\/\/polluxkart\.com\/opengraph-image/)
+    expect(picture).toContain(`${SHOP_ADDRESS}/opengraph-image`)
 
-    const answer = await fetch(picture!.replace('https://polluxkart.com', shop))
-    expect(answer.headers.get('content-type')).toBe('image/jpeg')
+    const answer = await fetch(picture!.replace(SHOP_ADDRESS, shop))
+    expect(answer.headers.get('content-type')).toBe('image/png')
     expect((await answer.arrayBuffer()).byteLength).toBeLessThan(100_000)
   })
 
@@ -949,14 +948,13 @@ describe('what search engines and link previews see', () => {
     const html = await (await fetch(`${shop}/p/samsung-galaxy-a56`)).text()
 
     const tags = [...html.matchAll(/<meta property="(og:[^"]*)" content="([^"]*)"/g)]
-    expect(Object.fromEntries(tags.map(([, name, content]) => [name, content]))).toEqual({
-      'og:title': 'Samsung Galaxy A56 | PolluxKart',
-      'og:description':
-        'Samsung Galaxy A56 from PolluxKart, a family business in India. 5G: Yes. 12 months warranty. Country of origin: India.',
-      'og:site_name': 'PolluxKart',
+    expect(Object.fromEntries(tags.map(([, name, content]) => [name, read(content)]))).toEqual({
+      'og:title': `Samsung Galaxy A56 | ${SHOP_NAME}`,
+      'og:description': `Samsung Galaxy A56 from ${SHOP_NAME}, a family business in India. 5G: Yes. 12 months warranty. Country of origin: India.`,
+      'og:site_name': SHOP_NAME,
       'og:locale': 'en_IN',
       'og:type': 'website',
-      'og:image': 'https://media.polluxkart.com/a-preview.jpg',
+      'og:image': 'https://media.shop.test/a-preview.jpg',
       'og:image:width': '1200',
       'og:image:height': '630',
       'og:image:alt': 'Galaxy A56 from the front',
@@ -968,8 +966,8 @@ describe('what search engines and link previews see', () => {
 
   it.each(['/', '/c/phones', '/brands/samsung'])('shows our own picture for %s', async (path) => {
     const { picture, site } = await seenAt(path)
-    expect(site).toBe('PolluxKart')
-    expect(picture).toMatch(/^https:\/\/polluxkart\.com\/opengraph-image/)
+    expect(site).toBe(SHOP_NAME)
+    expect(picture).toContain(`${SHOP_ADDRESS}/opengraph-image`)
   })
 
   it.each([
@@ -996,7 +994,7 @@ describe('what search engines and link previews see', () => {
       expect((await seenAt(path)).rule).toBeNull()
     }
     expect(await (await fetch(`${shop}/robots.txt`)).text()).toBe(
-      'User-Agent: *\nDisallow: /api/\n\nSitemap: https://polluxkart.com/sitemap.xml\n',
+      `User-Agent: *\nDisallow: /api/\n\nSitemap: ${SHOP_ADDRESS}/sitemap.xml\n`,
     )
   })
 
@@ -1011,12 +1009,12 @@ describe('what search engines and link previews see', () => {
     // Two search engines.
     for (let visit = 0; visit < 2; visit++) {
       expect(await read()).toEqual([
-        'https://polluxkart.com/',
-        'https://polluxkart.com/about',
-        'https://polluxkart.com/c/phones',
-        'https://polluxkart.com/brands/samsung',
-        'https://polluxkart.com/p/samsung-galaxy-a56',
-        'https://polluxkart.com/p/zorvex-pocket',
+        `${SHOP_ADDRESS}/`,
+        `${SHOP_ADDRESS}/about`,
+        `${SHOP_ADDRESS}/c/phones`,
+        `${SHOP_ADDRESS}/brands/samsung`,
+        `${SHOP_ADDRESS}/p/samsung-galaxy-a56`,
+        `${SHOP_ADDRESS}/p/zorvex-pocket`,
       ])
     }
     const asked = () => received.map(({ call }) => call)
@@ -1034,7 +1032,7 @@ describe('what search engines and link previews see', () => {
 
   it('keeps every copy that is not the real shop out of search engines', async () => {
     const staging = startWebsite('http://127.0.0.1:1', {
-      SITE_PUBLIC_URL: 'https://staging.polluxkart.com',
+      SITE_PUBLIC_URL: 'https://staging.shop.test',
     })
     onTestFinished(() => void staging.kill())
 
@@ -1072,7 +1070,7 @@ describe('what the browser may do', () => {
     expect(others).toEqual({
       'default-src': "'self'",
       'style-src-attr': "'unsafe-inline'",
-      'img-src': "'self' https://media.polluxkart.com",
+      'img-src': "'self' https://media.shop.test",
       'object-src': "'none'",
       'base-uri': "'none'",
       'form-action': "'self'",
@@ -1346,7 +1344,7 @@ describe('a page that asks the API', () => {
 
     const html = await (await fetch(`${shop}/account`)).text()
 
-    expect(html).toContain('PolluxKart is not available for a moment.')
+    expect(read(html)).toContain(`${SHOP_NAME} is not available for a moment.`)
     expect(html).toMatch(/Reference: .*[0-9a-f-]{36}/)
     expect(html).not.toContain('signed in as')
     // The menu was kept.
@@ -1376,11 +1374,11 @@ it.each([
   { REVALIDATE_SECRET: '' },
   { REVALIDATE_SECRET: 'short' },
   { SITE_PUBLIC_URL: '' },
-  { SITE_PUBLIC_URL: 'http://polluxkart.com' },
-  { SITE_PUBLIC_URL: 'https://polluxkart.com/' },
+  { SITE_PUBLIC_URL: 'http://shop.test' },
+  { SITE_PUBLIC_URL: 'https://shop.test/' },
   { MEDIA_ADDRESS: '' },
-  { MEDIA_ADDRESS: 'http://media.polluxkart.com' },
-  { MEDIA_ADDRESS: "https://media.polluxkart.com 'unsafe-inline'" },
+  { MEDIA_ADDRESS: 'http://media.shop.test' },
+  { MEDIA_ADDRESS: "https://media.shop.test 'unsafe-inline'" },
 ])('does not start with %j', async (wrong) => {
   const program = startWebsite('http://127.0.0.1:1', wrong)
   onTestFinished(() => void program.kill())
@@ -1392,6 +1390,9 @@ it.each([
   expect(exitCode).toBe(1)
   expect(printed).toContain(`${Object.keys(wrong)[0]} is missing`)
 })
+
+/** A text of a page as people read it. Between a word and a value, React leaves a mark that nobody sees. */
+const read = (html?: string) => html?.replaceAll('<!-- -->', '').replaceAll('&amp;', '&')
 
 function startWebsite(apiAddress: string, settings = {}): ChildProcess {
   return spawn(process.execPath, [NEXT, 'start', '-H', '127.0.0.1', '-p', '0'], {

@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
+import { SHOP_NAME } from '@/lib/shop'
 import { becomeAdmin } from './authenticator'
 import { filterButton, isBesideThePage, openFilters } from './filters'
 import { goByKeyboard } from './keyboard'
@@ -52,7 +53,7 @@ test('a shopper finds earbuds by thumb: pages, filters, an order, and back again
   await page.getByRole('link', { name: 'Next page' }).click()
   await expect(page.getByText('Page 2 of 2')).toBeVisible()
   await expect(products(page)).toHaveCount(MANY - 24)
-  await expect(page).toHaveTitle(`Earbuds ${own}, page 2 | PolluxKart`)
+  await expect(page).toHaveTitle(`Earbuds ${own}, page 2 | ${SHOP_NAME}`)
 
   await openFilters(page)
   await tick(page, `Zorvex ${own} (13)`)

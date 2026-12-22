@@ -4,11 +4,12 @@ import { PageFailed } from '@/components/states/PageFailed'
 import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame, AREAS } from './AdminFrame'
 
 export const metadata: Metadata = {
   title: 'Admin',
-  description: 'Products, stock and orders of PolluxKart, for the people who run it.',
+  description: `Products, stock and orders of ${SHOP_NAME}, for the people who run it.`,
 }
 
 /** The API guards everything that admins may do. This page only leads everybody to where they belong. */

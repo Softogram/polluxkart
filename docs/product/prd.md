@@ -44,8 +44,9 @@ The browser only displays it.
 **Stock is never sold twice.**
 The database itself refuses to reserve stock that is not there.
 
-**The brand stays as it is (decided 2026-09-13).**
-Colours, fonts, logo and theme carry over unchanged from the first version.
+**The look stays as it is (decided 2026-09-13).**
+Colours, fonts and theme carry over unchanged from the first version.
+The name and the logo are new (decided 2026-12-22): the owner chooses them in #353 and #354.
 The rebuild improves layout, speed, accessibility and trust, not the look.
 
 **Built to last, not built fast.**

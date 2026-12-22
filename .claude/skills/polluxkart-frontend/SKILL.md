@@ -296,7 +296,9 @@ For a page that uses TanStack Query one day:
 - `sitemap.ts` lists every product, category and brand on sale by itself (#117). Any other page for everybody joins `PAGES` there.
 - Pages of one visitor, search and compare carry the header `X-Robots-Tag: noindex`, from one list in `web/next.config.ts`.
   They are not forbidden in `robots.ts`: a search engine that may not open a page never reads that header, and can still list its address.
-- `robots.ts` lets search engines in only at `https://polluxkart.com`. Staging and other copies forbid everything.
+- `robots.ts` lets search engines in only at `SHOP_ADDRESS`. Staging and other copies forbid everything.
+- **Never write the shop's name or address.** Take `SHOP_NAME` and `SHOP_ADDRESS` from `@/lib/shop`, in tests too.
+  They come from `shop.json`, the owner is choosing new ones, and `make ci` refuses a file that writes them (#352).
 - A filtered category page is `noindex`, and its canonical address is the page without filters, so crawlers do not index endless combinations (E09-08).
 
 ## Images

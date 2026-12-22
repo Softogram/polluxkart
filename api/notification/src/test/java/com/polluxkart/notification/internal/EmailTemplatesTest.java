@@ -14,6 +14,7 @@ import com.polluxkart.notification.api.PaymentConfirmedEmail;
 import com.polluxkart.notification.api.ResetPasswordEmail;
 import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.Money;
+import com.polluxkart.shared.OurShop;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -54,7 +55,7 @@ class EmailTemplatesTest {
             new ConfirmAddressEmail("/verify-email#a1&x=2", UNTIL));
 
     assertThat(email.to()).isEqualTo(PRIYA);
-    assertThat(email.subject()).isEqualTo("Confirm your email address for PolluxKart");
+    assertThat(email.subject()).isEqualTo("Confirm your email address for " + OurShop.NAME);
     // 18:45 in London is a quarter past midnight in India, on the next day.
     assertThat(email.text())
         .isEqualTo(
@@ -65,12 +66,12 @@ class EmailTemplatesTest {
 
             The link works until 22 December 2026, 12:15 AM, Indian time.
 
-            If you did not create an account at PolluxKart, ignore this email. No account is made without you.
+            If you did not create an account at {shop}, ignore this email. No account is made without you.
 
             --\s
-            PolluxKart
+            {shop}
             We never ask for your password or a code, not by email and not by phone.
-            """);
+            """.replace("{shop}", OurShop.NAME));
     assertThat(email.html())
         .contains("<a href=\"https://shop.test/verify-email#a1&amp;x=2\"")
         .contains("<span>22 December 2026, 12:15 AM</span>");
@@ -80,7 +81,7 @@ class EmailTemplatesTest {
   void theEmailToSomebodyWhoHasAnAccountAlready() {
     var email = templates.fill("already-registered", PRIYA, new AlreadyRegisteredEmail());
 
-    assertThat(email.subject()).isEqualTo("You already have a PolluxKart account");
+    assertThat(email.subject()).isEqualTo("You already have a " + OurShop.NAME + " account");
     assertThat(email.text())
         .contains("so nothing was changed", "\nhttps://shop.test/login\n", "If it was not you")
         .contains("\nhttps://shop.test/forgot-password\n");
@@ -94,11 +95,11 @@ class EmailTemplatesTest {
     var email =
         templates.fill("reset-password", PRIYA, new ResetPasswordEmail("/reset-password#a1", UNTIL));
 
-    assertThat(email.subject()).isEqualTo("Choose a new password for PolluxKart");
+    assertThat(email.subject()).isEqualTo("Choose a new password for " + OurShop.NAME);
     assertThat(email.text())
         .isEqualTo(
             """
-            Somebody asked for a new password for your account at PolluxKart. If it was you, choose one here:
+            Somebody asked for a new password for your account at {shop}. If it was you, choose one here:
 
             https://shop.test/reset-password#a1
 
@@ -107,9 +108,9 @@ class EmailTemplatesTest {
             If it was not you, ignore this email. Your password stays as it is.
 
             --\s
-            PolluxKart
+            {shop}
             We never ask for your password or a code, not by email and not by phone.
-            """);
+            """.replace("{shop}", OurShop.NAME));
     assertThat(email.html())
         .contains("<a href=\"https://shop.test/reset-password#a1\"")
         .contains("<span>22 December 2026, 12:15 AM</span>");
@@ -119,7 +120,7 @@ class EmailTemplatesTest {
   void theEmailAboutAnAppForCodes() {
     var email = templates.fill("authenticator-set-up", PRIYA, new AuthenticatorSetUpEmail(UNTIL));
 
-    assertThat(email.subject()).isEqualTo("An app for your PolluxKart codes was set up");
+    assertThat(email.subject()).isEqualTo("An app for your " + OurShop.NAME + " codes was set up");
     assertThat(email.text())
         .contains("since 22 December 2026, 12:15 AM, Indian time.")
         .contains("If it was not you", "\nhttps://shop.test/forgot-password\n");
@@ -132,7 +133,7 @@ class EmailTemplatesTest {
   void theEmailAboutAChangedPassword() {
     var email = templates.fill("password-changed", PRIYA, new PasswordChangedEmail(UNTIL));
 
-    assertThat(email.subject()).isEqualTo("Your PolluxKart password was changed");
+    assertThat(email.subject()).isEqualTo("Your " + OurShop.NAME + " password was changed");
     assertThat(email.text())
         .contains("was changed on 22 December 2026, 12:15 AM, Indian time.")
         .contains("If it was not you", "\nhttps://shop.test/forgot-password\n");
@@ -145,12 +146,12 @@ class EmailTemplatesTest {
   void theEmailAboutACopyOfTheData() {
     var email = templates.fill("data-exported", PRIYA, new DataExportedEmail(UNTIL));
 
-    assertThat(email.subject()).isEqualTo("You downloaded a copy of your PolluxKart data");
+    assertThat(email.subject()).isEqualTo("You downloaded a copy of your " + OurShop.NAME + " data");
     assertThat(email.text())
         .isEqualTo(
             """
             On 22 December 2026, 12:15 AM, Indian time, somebody who was signed in to your account downloaded a\
-             copy of the data that PolluxKart keeps about you.
+             copy of the data that {shop} keeps about you.
 
             If it was you, there is nothing to do.
 
@@ -159,9 +160,9 @@ class EmailTemplatesTest {
             https://shop.test/forgot-password
 
             --\s
-            PolluxKart
+            {shop}
             We never ask for your password or a code, not by email and not by phone.
-            """);
+            """.replace("{shop}", OurShop.NAME));
     assertThat(email.html())
         .contains("<span>22 December 2026, 12:15 AM</span>")
         .contains("<a href=\"https://shop.test/forgot-password\"");
@@ -202,9 +203,9 @@ class EmailTemplatesTest {
             https://shop.test/orders/PK2612-00042/confirmation
 
             --\s
-            PolluxKart
+            {shop}
             We never ask for your password or a code, not by email and not by phone.
-            """);
+            """.replace("{shop}", OurShop.NAME));
     assertThat(email.html())
         .contains("<h1 style=", ">Thank you, your order is placed</h1>")
         .contains("<strong>PK2612-00042</strong>", "<strong>₹60,047</strong> in cash")
@@ -358,6 +359,23 @@ class EmailTemplatesTest {
         .hasMessage("no-subject.txt does not start with a subject");
   }
 
+  /** What the owner's choice will do (#353): another name in the setting, and nothing else. */
+  @ParameterizedTest
+  @MethodSource("names")
+  void anotherNameOfTheShopStandsInEveryEmail(String name) {
+    var site = new SiteSettings("https://shop.test");
+    var email = new EmailTemplates(site, "Voltbay & ", "Co").fill(name, PRIYA, EXAMPLES.get(name));
+
+    assertThat(email.html())
+        .contains(">Voltbay &amp; <span style=\"color: #20c5b5;\">Co</span></div>")
+        .contains("Voltbay &amp; Co never asks for your password");
+    assertThat(email.text()).contains("\nVoltbay & Co\nWe never ask");
+    assertThat(email.subject() + email.html() + email.text()).doesNotContainIgnoringCase("pollux");
+    assertThat(new EmailTemplates(site, "Voltbay", "").fill(name, PRIYA, EXAMPLES.get(name)).html())
+        .as("a name of one colour")
+        .contains("font-weight: 700;\">Voltbay</div>");
+  }
+
   /** It also writes each one into target/emails, where a person can open it in a browser. */
   @ParameterizedTest
   @MethodSource("names")
@@ -369,8 +387,8 @@ class EmailTemplatesTest {
 
     assertThat(email.html())
         .startsWith("<!doctype html>\n<html lang=\"en\">")
-        .contains("<title>" + email.subject() + "</title>")
-        .contains("<h1 ", "PolluxKart never asks for your password")
+        .contains("<title>" + escaped(email.subject()) + "</title>")
+        .contains("<h1 ", escaped(OurShop.NAME) + " never asks for your password")
         .doesNotContain(" th:", "<th:", "<!--");
     assertThat(email.html())
         .as("whatever an email loads tells somebody that it was opened")
@@ -382,7 +400,7 @@ class EmailTemplatesTest {
     assertThat(email.html())
         .as("white on our teal is too faint to read, and the browser tests let it pass for the website")
         .doesNotContain("; color: #ffffff");
-    assertThat(email.text()).endsWith("\n\n" + Files.readString(FILES.resolve("parts/footer.txt")));
+    assertThat(email.text()).endsWith("\n\n" + Files.readString(FILES.resolve("parts/footer.txt")).replace("[(${shop})]", OurShop.NAME));
   }
 
   @ParameterizedTest
@@ -409,6 +427,11 @@ class EmailTemplatesTest {
         .map(file -> file.getFileName().toString().replaceFirst("\\.[a-z]+$", ""))
         .distinct()
         .toList();
+  }
+
+  /** As HTML writes it. A name can hold an "&". */
+  private static String escaped(String text) {
+    return text.replace("&", "&amp;");
   }
 
   private static List<String> found(String pattern, String html) {

@@ -17,12 +17,13 @@ import type { Category } from '@/lib/category'
 import { filtersIn } from '@/lib/filters'
 import { formatPaise } from '@/lib/format'
 import { STATUS, withPath, type Product } from '@/lib/product'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../AdminFrame'
 import { readCategoriesAndBrands } from './read'
 
 export const metadata: Metadata = {
   title: 'Products',
-  description: 'The products of PolluxKart, for the people who run it.',
+  description: `The products of ${SHOP_NAME}, for the people who run it.`,
 }
 
 type Brand = components['schemas']['BrandAdminView']

@@ -1,4 +1,4 @@
-Subject: Confirm your email address for PolluxKart
+Subject: Confirm your email address for [(${shop})]
 
 You are nearly done. Open this page and enter the password that you chose:
 
@@ -6,4 +6,4 @@ You are nearly done. Open this page and enter the password that you chose:
 
 The link works until [(${format.moment(email.validUntil)})], Indian time.
 
-If you did not create an account at PolluxKart, ignore this email. No account is made without you.
+If you did not create an account at [(${shop})], ignore this email. No account is made without you.

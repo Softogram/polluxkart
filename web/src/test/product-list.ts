@@ -13,7 +13,7 @@ export const PHONE: Card = {
   category: { slug: 'phones', name: 'Phones' },
   countryOfOrigin: 'IN',
   picture: {
-    files: [{ address: 'https://media.polluxkart.com/a-320.jpg', width: 320, height: 240 }],
+    files: [{ address: 'https://media.shop.test/a-320.jpg', width: 320, height: 240 }],
     alt: 'Galaxy A56 from the front',
   },
   pricePaise: 2999900,

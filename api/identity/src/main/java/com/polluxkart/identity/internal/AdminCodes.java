@@ -83,7 +83,7 @@ public class AdminCodes {
    * Always with a new key. Otherwise somebody who knows the password could look at the key first, and wait
    * until the admin sets up the app with it.
    *
-   * @param shop the name that the app shows, such as polluxkart.com. Each of our servers has another one,
+   * @param shop the name that the app shows, such as staging.example.com. Each of our servers has another one,
    *     because some apps put a new entry in the place of one with the same name
    */
   public NewApp begin(UserId admin, String shop) {

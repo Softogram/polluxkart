@@ -13,6 +13,7 @@ import com.polluxkart.notification.internal.transport.EmailSender;
 import com.polluxkart.notification.internal.transport.OutgoingEmail;
 import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.EncryptionKey;
+import com.polluxkart.shared.OurShop;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -154,7 +155,7 @@ class EmailOutboxTest {
 
     var row = onlyRow();
     String content = new String((byte[]) row.get("content"), StandardCharsets.ISO_8859_1);
-    assertThat(row.toString() + content).doesNotContain("priya", "shop.test", "zq81", "PolluxKart");
+    assertThat(row.toString() + content).doesNotContain("priya", "shop.test", "zq81", OurShop.NAME);
   }
 
   /** Nothing but the database and the settings survives a restart. */

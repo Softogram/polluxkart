@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Logo } from '@/components/brand/Logo'
+import { SHOP_NAME } from '@/lib/shop'
 
 export const AREAS = [
   { href: '/admin/products', name: 'Products', about: 'What the shop sells, with prices.' },
@@ -64,7 +65,7 @@ export function AdminFrame({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 px-4 py-2">
           <Link
             href="/admin"
-            aria-label="PolluxKart admin"
+            aria-label={`${SHOP_NAME} admin`}
             className="inline-flex min-h-11 items-center"
           >
             <Logo size="small" />

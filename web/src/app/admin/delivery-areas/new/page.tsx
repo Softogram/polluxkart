@@ -3,13 +3,13 @@ import { PageFailed } from '@/components/states/PageFailed'
 import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
 import { AreaForm } from '../AreaForm'
 
 export const metadata: Metadata = {
   title: 'Add a delivery area',
-  description:
-    'Add a delivery area to PolluxKart: what it covers, its days and Cash on Delivery, for the people who run it.',
+  description: `Add a delivery area to ${SHOP_NAME}: what it covers, its days and Cash on Delivery, for the people who run it.`,
 }
 
 export default async function NewAreaPage() {

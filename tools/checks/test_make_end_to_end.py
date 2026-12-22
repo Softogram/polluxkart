@@ -33,6 +33,8 @@ CHECK_ORDER = [
     "actionlint",
     "dockerfile-lint",
     "images-tests",
+    "shop-name-tests",
+    "shop-name",
     "web-install",
     "web-lint",
     "web-types",
@@ -43,9 +45,9 @@ CHECK_ORDER = [
     "shop-tests",
 ]
 DOCS_CHECKS = CHECK_ORDER[:2]
-TOOLING_CHECKS = CHECK_ORDER[2:15]
-WEB_CHECKS = CHECK_ORDER[15:20]
-API_CHECKS = CHECK_ORDER[20:22]
+TOOLING_CHECKS = CHECK_ORDER[2:17]
+WEB_CHECKS = CHECK_ORDER[17:22]
+API_CHECKS = CHECK_ORDER[22:24]
 
 
 def _host_env() -> dict:

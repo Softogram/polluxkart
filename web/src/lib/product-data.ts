@@ -1,3 +1,4 @@
+import { SHOP_NAME } from '@/lib/shop'
 import { countryName } from './country'
 import { rupeesOf } from './format'
 import { choiceInWords, inMonths } from './product'
@@ -21,7 +22,7 @@ export function inShort(product: ShownProduct): string {
     ...(warrantyMonths ? [`${inMonths(warrantyMonths)} warranty.`] : []),
     `Country of origin: ${countryName(countryOfOrigin)}.`,
   ]
-  const [from, most] = [' from PolluxKart, a family business in India.', 160]
+  const [from, most] = [` from ${SHOP_NAME}, a family business in India.`, 160]
   const start = shortened(fullName(product), most - from.length) + from
   return facts.reduce((text, fact) => {
     const longer = `${text} ${fact}`

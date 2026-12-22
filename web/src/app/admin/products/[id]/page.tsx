@@ -21,6 +21,7 @@ import {
   type Product,
   type Sku,
 } from '@/lib/product'
+import { SHOP_NAME } from '@/lib/shop'
 import type { StockNumbers } from '@/lib/stock'
 import { AdminFrame } from '../../AdminFrame'
 import { DeleteProduct, SaleButton } from '../ProductActions'
@@ -28,7 +29,7 @@ import { readCategoriesAndBrands, readProduct, readStock } from '../read'
 
 export const metadata: Metadata = {
   title: 'A product',
-  description: 'A product of PolluxKart, for the people who run it.',
+  description: `A product of ${SHOP_NAME}, for the people who run it.`,
 }
 
 /** All about one product. Each part is changed on a page of its own. */

@@ -11,7 +11,7 @@ import org.springframework.validation.annotation.Validated;
  *
  * @param store {@code s3://ap-south-1/name-of-the-bucket}, or on your own machine a folder, such as {@code
  *     file:///pictures}
- * @param address what stands before the name of a file, such as {@code https://media.polluxkart.com}. On
+ * @param address what stands before the name of a file, such as {@code https://media.example.com}. On
  *     your own machine it is a part of the shop, such as {@code /pictures}
  */
 @Validated

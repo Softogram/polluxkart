@@ -4,6 +4,7 @@ import * as React from 'react'
 import { renderToStaticMarkup as html } from 'react-dom/server'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
+import { SHOP_NAME, SHOP_NAME_IN_COLOURS } from '@/lib/shop'
 import { Logo } from './Logo'
 
 const FirstLogo = firstVersion()
@@ -15,7 +16,7 @@ describe('Logo', () => {
       const now = html(<Logo size={size} showText={showText} className="sm:flex" />)
       const first = html(<FirstLogo size={size} showText={showText} className="sm:flex" />)
 
-      expect(drawing(now)).toBe(drawing(first))
+      expect(drawing(now)).toBe(renamed(drawing(first)))
     }
   })
 
@@ -41,9 +42,10 @@ describe('Logo', () => {
     for (const id of first!) expect(id).toMatch(/^[\w-]+$/)
   })
 
-  it('is read out as PolluxKart once, with or without its text', () => {
+  it(`is read out as ${SHOP_NAME} once, with or without its text`, () => {
     expect(html(<Logo />)).toMatch(/<svg[^>]*aria-hidden="true"/)
-    expect(html(<Logo showText={false} />)).toMatch(/<svg[^>]*role="img" aria-label="PolluxKart"/)
+    const alone = html(<Logo showText={false} />)
+    expect(/<svg[^>]*role="img" aria-label="([^"]*)"/.exec(alone)?.[1]).toBe(escaped(SHOP_NAME))
   })
 })
 
@@ -53,6 +55,20 @@ function drawing(markup: string) {
   return names
     .reduce((text, name, i) => text.replaceAll(name, `gradient-${i}`), markup)
     .replace(/ (aria-hidden|aria-label|role)="[^"]*"/g, '')
+}
+
+/** As HTML writes it. */
+const escaped = (text: string) => text.replaceAll('&', '&amp;')
+
+/** With today's name in place of the first one, each part in its colour. */
+function renamed(markup: string) {
+  const [start = '', end = ''] = SHOP_NAME_IN_COLOURS.map(escaped)
+  return markup
+    .replace('>Pollux<', `>${start}<`)
+    .replace(
+      '<span class="text-primary">Kart</span>',
+      end && `<span class="text-primary">${end}</span>`,
+    )
 }
 
 function firstVersion(): typeof Logo {

@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import { explainCode } from '@/lib/api/explain'
+import { SHOP_NAME } from '@/lib/shop'
 import { pageAfterSignIn } from '@/lib/sign-in'
 import { LoginForm } from './LoginForm'
 
 export const metadata: Metadata = {
   title: 'Sign in',
-  description: 'Sign in to PolluxKart to see your orders, addresses and invoices.',
+  description: `Sign in to ${SHOP_NAME} to see your orders, addresses and invoices.`,
 }
 
 export default async function LoginPage({ searchParams }: PageProps<'/login'>) {

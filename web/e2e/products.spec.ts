@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { SHOP_NAME } from '@/lib/shop'
 import { becomeAdmin } from './authenticator'
 import { painted } from './painter'
 import { expect, test } from './shop'
@@ -99,7 +100,7 @@ test('an admin enters a product and puts it on sale', async ({ page, look }) => 
   await expect(page.getByText('₹8,999')).toBeVisible()
 
   await itsPage.click()
-  await expect(page).toHaveTitle(/^Acme .* Pocket 5 \| PolluxKart$/)
+  await expect(page).toHaveTitle(new RegExp(`^Acme .* Pocket 5 \\| ${SHOP_NAME}$`))
   await expect(page.getByRole('main')).toContainText('₹8,999')
   await expect(page.getByRole('definition').filter({ hasText: '2 pieces' })).toBeVisible()
 

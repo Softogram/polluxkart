@@ -7,6 +7,7 @@ import { addressOf, chosenAt, findProducts } from '@/lib/api/product-list'
 import { serverApi } from '@/lib/api/server'
 import { filtersIn } from '@/lib/filters'
 import { searchedText } from '@/lib/search'
+import { SHOP_NAME } from '@/lib/shop'
 import { shownCategories, type ShownCategory } from '@/lib/shown-categories'
 
 type Props = PageProps<'/search'>
@@ -21,7 +22,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const { search } = await searchIn(props)
   return {
     title: search === '' ? 'Search' : `Results for “${search}”`,
-    description: 'Search PolluxKart for a product, a brand or a model number.',
+    description: `Search ${SHOP_NAME} for a product, a brand or a model number.`,
   }
 }
 

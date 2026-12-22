@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { SHOP_NAME } from '@/lib/shop'
 import { standInApi } from '@/test/api'
 import { SHOWN } from '@/test/orders'
 import ConfirmationPage from './page'
@@ -74,7 +75,7 @@ it('says so when the order does not come, with a reference for support', async (
 
   await shown()
 
-  expect(screen.getByRole('alert').textContent).toContain('PolluxKart is not available')
+  expect(screen.getByRole('alert').textContent).toContain(`${SHOP_NAME} is not available`)
   expect(document.body.textContent).toContain('request-1')
   expect(document.body.textContent).not.toContain(SHOWN.number)
 })

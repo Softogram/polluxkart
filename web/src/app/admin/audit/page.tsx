@@ -11,6 +11,7 @@ import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { readableDay, readableMoment } from '@/lib/dates'
 import { filtersIn } from '@/lib/filters'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../AdminFrame'
 import {
   ACTIONS,
@@ -30,8 +31,7 @@ import {
 
 export const metadata: Metadata = {
   title: 'History of changes',
-  description:
-    'Who changed what in PolluxKart, and when, for the people who run it. Nobody can change it.',
+  description: `Who changed what in ${SHOP_NAME}, and when, for the people who run it. Nobody can change it.`,
 }
 
 const KNOWN = { action: '', actor: '', subject: '', from: '', to: '', older: '' }

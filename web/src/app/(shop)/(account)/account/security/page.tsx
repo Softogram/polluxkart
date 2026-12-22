@@ -4,12 +4,13 @@ import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { readableMoment } from '@/lib/dates'
+import { SHOP_NAME } from '@/lib/shop'
 import { ChangePasswordForm } from './ChangePasswordForm'
 import { DeviceList } from './DeviceList'
 
 export const metadata: Metadata = {
   title: 'Security',
-  description: 'See where you are signed in to PolluxKart, and change your password.',
+  description: `See where you are signed in to ${SHOP_NAME}, and change your password.`,
 }
 
 export default async function SecurityPage() {

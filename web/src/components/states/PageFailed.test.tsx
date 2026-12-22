@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ApiError, type ErrorCode } from '@/lib/api/errors'
+import { SHOP_NAME } from '@/lib/shop'
 import { PageFailed } from './PageFailed'
 
 vi.mock('next/navigation', () => ({
@@ -29,7 +30,7 @@ const show = (code: ErrorCode, status: number) => {
 it('shows what happened, with the reference', () => {
   show('service_unavailable', 503)
 
-  expect(screen.getByRole('alert').textContent).toContain('PolluxKart is not available')
+  expect(screen.getByRole('alert').textContent).toContain(`${SHOP_NAME} is not available`)
   expect(screen.getByText('request-1')).toBeTruthy()
   expect(screen.getByRole('main').querySelector('h1')?.textContent).toBe('That did not work')
 })

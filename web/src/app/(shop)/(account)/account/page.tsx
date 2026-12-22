@@ -5,6 +5,7 @@ import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { TermsAndPrivacy } from '@/components/TermsAndPrivacy'
 import { readableDay } from '@/lib/dates'
+import { SHOP_NAME } from '@/lib/shop'
 import { DataExportButton } from './DataExportButton'
 import { MarketingChoice } from './MarketingChoice'
 import { NameForm } from './NameForm'
@@ -12,7 +13,7 @@ import { SignOutButton } from './SignOutButton'
 
 export const metadata: Metadata = {
   title: 'My account',
-  description: 'Your orders, addresses and invoices at PolluxKart, in one place.',
+  description: `Your orders, addresses and invoices at ${SHOP_NAME}, in one place.`,
 }
 
 export default async function AccountPage() {

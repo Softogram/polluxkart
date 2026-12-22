@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { SHOP_NAME } from '@/lib/shop'
 import { becomeAdmin } from './authenticator'
 import { goByKeyboard } from './keyboard'
 import { add, ownLetters, sell } from './shelf'
@@ -119,7 +120,7 @@ test('a shopper ticks three phones, looks around, and compares them', async ({
   await compare(page).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Compare products')
   await expect(page).toHaveURL(comparisonOf(3, 1, 2))
-  await expect(page).toHaveTitle('Compare products | PolluxKart')
+  await expect(page).toHaveTitle(`Compare products | ${SHOP_NAME}`)
   await expect(names(page)).toHaveText([/Pocket 3/, /Pocket 1/, /Pocket 2/])
   expect(await valuesIn(page, 'Size Different')).toEqual(['6.3 inches', '6.1 inches', '6.2 inches'])
   expect(await valuesIn(page, 'Refresh rate')).toEqual(['120 Hz', '120 Hz', '120 Hz'])

@@ -9,7 +9,7 @@ export const BLACK: CartLine = {
   choices: 'Black, 128 GB',
   options: { colour: 'Black', storage: '128 GB' },
   picture: {
-    files: [{ address: 'https://media.polluxkart.com/a-320.jpg', width: 320, height: 240 }],
+    files: [{ address: 'https://media.shop.test/a-320.jpg', width: 320, height: 240 }],
     alt: 'Galaxy A56 from the front',
   },
   quantity: 2,

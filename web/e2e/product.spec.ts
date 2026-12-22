@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { SHOP_NAME } from '@/lib/shop'
 import { becomeAdmin } from './authenticator'
 import { add, ownLetters, sell } from './shelf'
 import { expect, test } from './shop'
@@ -89,7 +90,7 @@ test('a shopper finds the version they looked for, and chooses another one', asy
   await expect(price(page)).toBeInViewport()
   // What an admin typed stands there, and did nothing.
   await expect(main(page).getByRole('listitem').filter({ hasText: 'onerror' })).toBeVisible()
-  await expect(page).toHaveTitle(`Zorvex ${own} Pocket ${own} | PolluxKart`)
+  await expect(page).toHaveTitle(`Zorvex ${own} Pocket ${own} | ${SHOP_NAME}`)
   await look()
 
   await expect(choice(page, 'Storage', '128 GB')).toContainText('with Black')

@@ -20,6 +20,40 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## A new name, a new address and a new AWS account (2026-12-22)
+
+**Status: Owner decision, 2026-12-22, answering questions in a Claude Code session.**
+
+- **A new AWS account,** still in Mumbai, with a completely new setup. Nothing is carried over from the old account.
+- **The old AWS account is left as it is for now,** and is decided later.
+- **A new domain,** bought through Route 53, Amazon's service for web addresses, in the new account.
+- **`polluxkart.com` is left to run out,** with no redirect to the new address.
+- **A new name for the shop,** not chosen yet (#353).
+- **Only the name and the logo change.** The colours, fonts, theme and layout stay exactly as they are.
+- **Claude designs a few logos for the new name in a session of their own, and the owner picks one** (#354).
+- **Names that shoppers never see keep "polluxkart":** the repository, Java packages, settings, databases and containers. Only what shoppers and admins see gets the new name.
+
+**Delegated choice, 2026-12-22:** GST invoices, the footer and the legal pages show the registered legal name from the GST certificate, as the law requires, and the pages show the new shop name as the brand.
+
+## One setting for the shop's name and one for its address (2026-12-23)
+
+**Status: Delegated choice, 2026-12-23, while building E02-09 (#352).**
+
+- **Both stand in `shop.json`,** and `make shop` brings them into the API and the website. Until the owner chooses, the name is "PolluxKart".
+  Also possible: a setting of each server, which can be forgotten on one of them.
+- **The address is `https://polluxkart.example` until the new one is bought.**
+  Nobody can ever own an address that ends in `.example`, while anybody can buy `polluxkart.com` once it has run out.
+  Also possible: the address of a laptop, which would let search engines list any laptop's copy.
+- **`make ci` refuses a file that writes the name or the address itself,** and the first ones for ever.
+- **A name has at most 16 characters:** words of letters and digits, with a space, `&` or `-` between them. A longer one may not fit into the preview picture of a link.
+- **The logo writes the name in two colours,** and the second begins at the last capital letter. A name without one has one colour. A new logo may change this (#354).
+- **Order numbers begin with two letters of the name,** so `PK` becomes others with the new name. Numbers that exist stay as they are.
+- **The preview picture of a link is painted from the setting,** and is no longer a file. A program cannot read a name in a picture.
+- **The app that shows an admin's codes keeps showing the address that the admin typed,** so the entries of staging and of the real shop differ.
+- **`OurShop` joins `shared-kernel`.** Emails, error answers, order numbers and a shopper's copy of their data need the name or the address, and they stand in different modules.
+
+Design: [../design/low-level/issue-352-name-and-address.md](../design/low-level/issue-352-name-and-address.md).
+
 ## Nothing is implemented without the owner's approval (2026-09-13)
 
 **Status: Owner decision, 2026-09-13, stated by the owner, then four setup questions answered the same day.**
@@ -405,6 +439,8 @@ Design: [../design/low-level/issue-49-theme-tokens.md](../design/low-level/issue
 
 **Status: Delegated choice, 2026-12-20, while building E02-04 (#51).** The logo is part of the fixed theme (owner decision, 2026-09-13), so it stays exactly as it is.
 
+**Revised 2026-12-22:** the owner picks a new logo (#354). Until then this one stays. See "A new name, a new address and a new AWS account" above.
+
 - **The icon in the browser tab is the first version's file,** with its soft glow, and not a new drawing without it.
 - **iPhones get a picture file of the same icon.** They never showed the first version's, because they cannot read that kind of file.
 - **Screen readers say "PolluxKart home"** for a logo that leads to the home page.
@@ -484,7 +520,7 @@ Design: [../design/low-level/issue-73-content-security-policy.md](../design/low-
 
 - **Titles read "About us | PolluxKart".** The front page is "PolluxKart | Electronics online in India".
 - **The front page's description:** "PolluxKart is an electronics shop run by a family business in India. Every order comes with a GST invoice."
-- **The main address is `polluxkart.com`.** `www.polluxkart.com` will lead there. It is shorter, and every document uses it already.
+- **The main address is `polluxkart.com`.** `www.polluxkart.com` will lead there. It is shorter, and every document uses it already. **Superseded 2026-12-22:** the shop gets a new address, and this one runs out. See "A new name, a new address and a new AWS account" above.
 - **A shared link without a product photo shows our logo** and "Electronics online in India", on white.
 - **Only the real shop is listed.** Every copy, such as staging, asks search engines to stay out.
 - **Account, cart, checkout, search and admin pages are not listed.**
@@ -1311,6 +1347,7 @@ The other questions of the ticket took the recommended option.
 - **`price_changed` carries no quote.**
   The documents had planned the fresh quote inside the error; the page asks for one, as after every choice, so every error keeps one shape.
 - **Order numbers are `PK`, the year and month in India's time, a dash and a running number of at least five digits,** such as `PK2612-00042`.
+  **Revised 2026-12-23:** the two letters come from the shop's name. See "One setting for the shop's name and one for its address" above.
   The running number never starts again, so it alone keeps numbers apart, and it may skip a number.
   It is not an invoice number, which the invoice service gives without gaps for each financial year (#155).
   Also possible: a number that starts again each month, which needs a counter row that every order waits for.
@@ -1589,7 +1626,7 @@ Design: [../design/low-level/issue-102-email-bounces-complaints.md](../design/lo
 - **Every email has one look:** our name in the colours of the logo, a heading, the text, one button, and a last line that says what we never ask for.
 - **An email loads nothing,** neither a picture nor a font. So the logo is our name as text, and nobody learns when somebody opens an email. Where our fonts are missing, it is Arial.
 - **The button has dark text on our teal,** because white on it is too faint to read. The buttons of the website stay as they are until #48 is answered.
-- **The shop calls itself PolluxKart in emails.** The registered name, the address and the GSTIN stand on the website and on each invoice.
+- **The shop calls itself PolluxKart in emails.** The registered name, the address and the GSTIN stand on the website and on each invoice. **Revised 2026-12-22:** the shop gets a new name, and emails take it from `shop.json`. See "A new name, a new address and a new AWS account" above.
 - **No greeting by name.** The first email must not have one, because anybody can type a stranger's address. The others say the same without it.
 - **English only, like the website.**
 - **An invoice is linked and not attached.** An attachment stays in inboxes for years and is passed on with the email. The link asks for the sign-in.
@@ -1607,7 +1644,7 @@ A random session token in an httpOnly, Secure, SameSite=Lax cookie; the server s
 ## Frontend and API on one origin behind Caddy (2026-09-13)
 
 **Status: Proposed.**
-Caddy serves `polluxkart.com`, sending `/api/*` to the API and everything else to Next.js, which removes cross-origin setup.
+Caddy serves the shop's address, sending `/api/*` to the API and everything else to Next.js, which removes cross-origin setup.
 
 ## Data rules live in the database (2026-09-13)
 
@@ -1664,6 +1701,8 @@ The calculation, numbering and credit-note rules are proposed in [../design/high
 
 **Status: Owner decision, 2026-09-13, answering the hosting question.**
 
+**Revised 2026-12-22:** still Mumbai, in a new AWS account. See "A new name, a new address and a new AWS account" above.
+
 ## Hosting details: EC2 with Docker, RDS, S3 and CloudFront, SES, SSM, Terraform, a staging environment (2026-09-13)
 
 **Status: Proposed.** Confirmed in the infrastructure tickets. Details: [../design/high-level/infrastructure.md](../design/high-level/infrastructure.md).
@@ -1673,6 +1712,8 @@ The calculation, numbering and credit-note rules are proposed in [../design/high
 ## The store's colours, fonts and theme are fixed (2026-09-13)
 
 **Status: Owner decision, 2026-09-13:** "don't change any color or theme of the website, it stays as it is".
+
+**Revised 2026-12-22:** the name and the logo change. The colours, fonts, theme and layout stay fixed. See "A new name, a new address and a new AWS account" above.
 
 The first plan proposed three new visual directions; the owner rejected that.
 Several existing colour pairs fail accessibility contrast; which in-palette pairing to use for each is an **open question for the owner** in [../design/high-level/design-system.md](../design/high-level/design-system.md).
@@ -1868,6 +1909,8 @@ Design: [../design/low-level/issue-40-41-46-legacy-teardown.md](../design/low-le
 
 **Status: Owner decision, 2026-09-15, answering five questions while planning E01-03 (#42).**
 
+**Revised 2026-12-22:** this was about the old AWS account, which is left as it is. The shop gets a new one. See "A new name, a new address and a new AWS account" above.
+
 - **The root account is protected with an authenticator app.** Also offered: a hardware security key now, or an authenticator app now plus a hardware key as a backup in the same review.
 - **Nobody besides the owner has an AWS console sign-in.** Family uses the shop admin, not AWS. Also offered: one family member with read-only rights, or another named person.
 - **GuardDuty is switched on now,** during this review. Also offered: wait until staging (E06).
@@ -1938,6 +1981,8 @@ and `tools/board/test_workflow.py` asserts that every `uses: actions/` line matc
 
 **Status: Owner decision, 2026-09-16, answering four questions while planning E01-04 (#43).**
 
+**Revised 2026-12-22:** this was about the old AWS account, which is left as it is. The shop gets a new one. See "A new name, a new address and a new AWS account" above.
+
 - **The monthly limit now is $10.** Also offered: about $20, about $50, or another amount.
 - **The limit is raised when staging is built (#85, E06-03) and again when production is built (#175, E18-01)**, using the estimates in cost.md as a guide. The exact new amounts are chosen in those tickets. Also offered: leave today's amount until production, or never raise it.
 - **Emails go out at 80% actual spend, 100% actual spend, and 100% forecasted spend.** A forecast is AWS predicting the rest of the month from use so far. Also offered: 100% actual only, or 80% and 100% actual with no forecast.
@@ -1985,7 +2030,7 @@ Test plan: [../design/test/issue-55-backend-versions-spike.md](../design/test/is
 
 **Status: Owner decision, 2026-09-17, answering the questions while planning E01-06 (#45).**
 
-- **Shoppers see the GST-registered legal name.** There is no separate trading name. Also offered: a different trading name for shoppers.
+- **Shoppers see the GST-registered legal name.** There is no separate trading name. Also offered: a different trading name for shoppers. **Superseded 2026-12-22:** the shop gets a new name as its brand, while invoices, the footer and the legal pages show the legal name. See "A new name, a new address and a new AWS account" above.
 - **The business is registered in Uttar Pradesh.** Deliveries inside Uttar Pradesh charge CGST and SGST; deliveries to another state charge IGST. Also offered: another Indian state as on the GST certificate.
 - **Shoppers see a support email and phone, not opening hours.** Also offered: email, phone and hours, or email only.
 - **Until the site tickets copy them, the values stay in the private operations reference.** Also offered: somewhere else the owner named.

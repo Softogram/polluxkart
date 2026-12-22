@@ -2,11 +2,12 @@ import type { Metadata } from 'next'
 import { PageFailed } from '@/components/states/PageFailed'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
+import { SHOP_NAME } from '@/lib/shop'
 import { WishList } from './WishList'
 
 export const metadata: Metadata = {
   title: 'Your wishlist',
-  description: 'The products that you saved at PolluxKart for later, at the prices of today.',
+  description: `The products that you saved at ${SHOP_NAME} for later, at the prices of today.`,
 }
 
 /** Built for every visit with the visitor's own cookie, so it is always their own wishlist, at today's prices. */

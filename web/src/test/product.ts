@@ -1,7 +1,7 @@
 import type { ShownProduct } from '@/lib/product-page'
 
 const files = (name: string) => {
-  const address = (size: string) => `https://media.polluxkart.com/${name}-${size}.jpg`
+  const address = (size: string) => `https://media.shop.test/${name}-${size}.jpg`
   return {
     files: [
       { address: address('320'), width: 320, height: 240 },

@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import { PageFailed } from '@/components/states/PageFailed'
 import { TextLink } from '@/components/ui/TextLink'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../../AdminFrame'
 import { readProduct } from '../../read'
 import { SpecForm } from '../../SpecForm'
 
 export const metadata: Metadata = {
   title: 'Specifications of a product',
-  description: 'What is known about a product of PolluxKart, for the people who run it.',
+  description: `What is known about a product of ${SHOP_NAME}, for the people who run it.`,
 }
 
 export default async function SpecificationsPage({
