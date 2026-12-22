@@ -85,5 +85,10 @@ public enum AuditedAction {
   /** It is offered for new parcels again. */
   COURIER_OFFERED,
   /** What an order pays for delivery, and from which value it is delivered free. It has no subject. */
-  DELIVERY_FEE_CHANGED
+  DELIVERY_FEE_CHANGED,
+  /**
+   * An order moved from one status to the next (#146), by an admin, its shopper or the shop itself. The subject is
+   * the order's number, such as PK2612-00042.
+   */
+  ORDER_STATUS_CHANGED
 }

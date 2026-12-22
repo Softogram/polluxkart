@@ -1,0 +1,400 @@
+package com.polluxkart.order.internal;
+
+import static com.polluxkart.order.internal.OrderStatus.CANCELLED;
+import static com.polluxkart.order.internal.OrderStatus.CONFIRMED;
+import static com.polluxkart.order.internal.OrderStatus.DELIVERED;
+import static com.polluxkart.order.internal.OrderStatus.PACKED;
+import static com.polluxkart.order.internal.OrderStatus.PENDING_PAYMENT;
+import static com.polluxkart.order.internal.OrderStatus.RETURN_REQUESTED;
+import static com.polluxkart.order.internal.OrderStatus.SHIPPED;
+import static com.polluxkart.order.internal.OrderWalk.oneMore;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
+import static org.awaitility.Awaitility.await;
+
+import com.polluxkart.IntegrationTest;
+import com.polluxkart.audit.api.Actor;
+import com.polluxkart.audit.api.AuditEntry;
+import com.polluxkart.audit.api.AuditedAction;
+import com.polluxkart.audit.api.AuditedField;
+import com.polluxkart.order.api.OrderCancelled;
+import com.polluxkart.order.api.OrderPacked;
+import com.polluxkart.order.internal.OrderWalk.Placed;
+import com.polluxkart.order.internal.OrderWalk.Trail;
+import com.polluxkart.shared.OrderId;
+import com.polluxkart.shared.ServiceException;
+import com.polluxkart.shared.UserId;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * One move at a time, through {@link OrderStates#move}, as every action will call it: what it writes, what it
+ * publishes, and what it refuses without changing anything. No address of the API makes a move yet. The ids are those
+ * of the test plan.
+ */
+@IntegrationTest
+@Import(SeenOrderEvents.class)
+class OrderMovesTest {
+
+  private static final UserId ADMIN = new UserId(UUID.randomUUID());
+  private static final UserId ANOTHER_ADMIN = new UserId(UUID.randomUUID());
+
+  @Autowired private OrderStates states;
+  @Autowired private JdbcTemplate database;
+  @Autowired private PlatformTransactionManager transactions;
+  @Autowired private ApplicationEventPublisher events;
+
+  private OrderWalk walk;
+
+  @BeforeEach
+  void walker() {
+    walk = new OrderWalk(database, transactions, states);
+  }
+
+  /** M1: every pair of statuses and every mover, each from an order at the pair's first status. */
+  @Test
+  void everyMoveOfEveryMoverIsMadeExactlyWhereTheTableAllowsIt() {
+    int made = 0;
+    for (OrderStatus from : OrderStatus.values()) {
+      Placed waiting = walk.at(from, ADMIN);
+      Trail before = walk.trailOf(waiting);
+      for (OrderStatus to : OrderStatus.values()) {
+        for (Mover.Kind kind : Mover.Kind.values()) {
+          if (Transitions.allowed(from, to, kind).isEmpty()) {
+            refused(() -> states.move(move(waiting, from, to, kind, "Checked by M1.")), OrderErrorCode.ILLEGAL_TRANSITION);
+            continue;
+          }
+          Placed order = walk.at(from, ADMIN);
+          Trail start = walk.trailOf(order);
+          Moved moved = states.move(move(order, from, to, kind, "Checked by M1."));
+
+          assertThat(moved.from()).isEqualTo(from);
+          assertThat(moved.to()).isEqualTo(to);
+          Trail after = walk.trailOf(order);
+          assertThat(after.status()).as("%s to %s by %s", from, to, kind).isEqualTo(to.name());
+          assertThat(after.version()).isEqualTo(start.version() + 1);
+          assertThat(after.history()).hasSize(start.history().size() + 1).endsWith(from + " " + to + " " + kind);
+          assertThat(after.events()).hasSize(start.events().size() + 1);
+          assertThat(after.auditEntries()).isEqualTo(start.auditEntries() + 1);
+          made++;
+        }
+      }
+      assertThat(walk.trailOf(waiting)).as("refused moves from %s changed nothing", from).isEqualTo(before);
+    }
+    assertThat(made).isEqualTo(13);
+  }
+
+  /** M2: everything that one move writes and publishes. */
+  @Test
+  void aMoveWritesItsHistoryRowItsEventAndItsAuditEntry() {
+    Placed order = walk.placed(true);
+    Trail before = walk.trailOf(order);
+    UUID key = UUID.randomUUID();
+
+    Moved moved =
+        states.move(new Move(order.id(), CONFIRMED, PACKED, Mover.admin(ADMIN), " Packed in two boxes. ", key));
+
+    assertThat(walk.trailOf(order)).isEqualTo(oneMore(before, "PACKED", "CONFIRMED PACKED ADMIN", "OrderPacked"));
+    Map<String, Object> row =
+        database.queryForMap(
+            "SELECT order_id, from_status, to_status, actor, actor_id, note, move_key, at"
+                + " FROM orders.order_status_history WHERE id = ?",
+            moved.id());
+    assertThat(row)
+        .containsEntry("order_id", order.id().value())
+        .containsEntry("from_status", "CONFIRMED")
+        .containsEntry("to_status", "PACKED")
+        .containsEntry("actor", "ADMIN")
+        .containsEntry("actor_id", ADMIN.value())
+        .containsEntry("note", "Packed in two boxes.")
+        .containsEntry("move_key", key);
+    assertThat(((Timestamp) row.get("at")).toInstant()).isEqualTo(moved.at());
+    assertThat(moved.at()).isCloseTo(Instant.now(), within(1, ChronoUnit.MINUTES));
+    await()
+        .atMost(Duration.ofSeconds(20))
+        .until(() -> SeenOrderEvents.SEEN.contains(new OrderPacked(order.id(), order.number(), order.shopper(), moved.at())));
+    Map<String, Object> entry = auditEntry(moved.id());
+    assertThat(entry)
+        .containsEntry("actor", "ADMIN")
+        .containsEntry("actor_id", ADMIN.value())
+        .containsEntry("action", "ORDER_STATUS_CHANGED")
+        .containsEntry("subject", order.number())
+        .containsEntry("changes", "[{\"after\": \"PACKED\", \"field\": \"ORDER_STATUS\", \"before\": \"CONFIRMED\"}]");
+    assertThat(((Timestamp) entry.get("happened_at")).toInstant()).isEqualTo(moved.at());
+    assertThat(database.queryForObject("SELECT row_to_json(a)::text FROM audit.audit_log a WHERE id = ?", String.class, moved.id()))
+        .as("the note is no part of the audit log")
+        .doesNotContain("boxes");
+  }
+
+  /** M3: the shopper and the shop cancel, without a note. */
+  @Test
+  void theShopperAndTheShopCancelWithoutANote() {
+    Placed confirmed = walk.placed(true);
+    Placed waiting = walk.placed(false);
+
+    Moved byShopper =
+        states.move(new Move(confirmed.id(), CONFIRMED, CANCELLED, Mover.shopper(confirmed.shopper()), null, key()));
+    Moved byShop = states.move(new Move(waiting.id(), PENDING_PAYMENT, CANCELLED, Mover.shop(), null, key()));
+
+    await()
+        .atMost(Duration.ofSeconds(20))
+        .until(
+            () ->
+                SeenOrderEvents.SEEN.containsAll(
+                    List.of(
+                        new OrderCancelled(
+                            confirmed.id(), confirmed.number(), confirmed.shopper(), byShopper.at(), "CONFIRMED"),
+                        new OrderCancelled(
+                            waiting.id(), waiting.number(), waiting.shopper(), byShop.at(), "PENDING_PAYMENT"))));
+    assertThat(auditEntry(byShopper.id()))
+        .containsEntry("actor", "CUSTOMER")
+        .containsEntry("actor_id", confirmed.shopper().value());
+    assertThat(auditEntry(byShop.id())).containsEntry("actor", "SHOP").containsEntry("actor_id", null);
+    assertThat(walk.trailOf(waiting).history()).containsExactly("- PENDING_PAYMENT SHOPPER", "PENDING_PAYMENT CANCELLED SYSTEM");
+  }
+
+  /** M4: an admin who cancels, or declines a return, says why. */
+  @Test
+  void anAdminWhoCancelsOrDeclinesAReturnSaysWhy() {
+    for (OrderStatus from : List.of(CONFIRMED, PACKED, RETURN_REQUESTED)) {
+      OrderStatus to = from == RETURN_REQUESTED ? DELIVERED : CANCELLED;
+      Placed order = walk.at(from, ADMIN);
+      Trail before = walk.trailOf(order);
+
+      for (String none : new String[] {null, "", "  \n\t "}) {
+        refused(
+            () -> states.move(new Move(order.id(), from, to, Mover.admin(ADMIN), none, key())),
+            OrderErrorCode.MOVE_NOTE_NEEDED);
+      }
+      assertThat(walk.trailOf(order)).as("%s to %s", from, to).isEqualTo(before);
+
+      Moved moved = states.move(new Move(order.id(), from, to, Mover.admin(ADMIN), "The shopper asked.", key()));
+      assertThat(noteOf(moved)).isEqualTo("The shopper asked.");
+    }
+  }
+
+  /** M5: the same move again, with its key, is made once and answered alike. */
+  @Test
+  void aRepeatAnswersWithTheFirstMoveAndChangesNothing() {
+    Placed order = walk.placed(true);
+    UUID key = key();
+    Move packing = new Move(order.id(), CONFIRMED, PACKED, Mover.admin(ADMIN), null, key);
+    Moved first = states.move(packing);
+    Trail packed = walk.trailOf(order);
+
+    assertThat(states.move(packing)).isEqualTo(first);
+    assertThat(states.move(new Move(order.id(), CONFIRMED, PACKED, Mover.admin(ADMIN), "  ", key)))
+        .as("a note of spaces is no note")
+        .isEqualTo(first);
+    assertThat(walk.trailOf(order)).isEqualTo(packed);
+
+    states.move(new Move(order.id(), PACKED, SHIPPED, Mover.admin(ADMIN), null, key()));
+    Trail shipped = walk.trailOf(order);
+    assertThat(states.move(packing)).as("a late click, after the order moved on").isEqualTo(first);
+    assertThat(walk.trailOf(order)).isEqualTo(shipped);
+    assertThat(shipped.events()).containsExactly("OrderPacked", "OrderShipped");
+    assertThat(shipped.auditEntries()).isEqualTo(2);
+  }
+
+  /** M6: the same key with anything else is a mistake, and changes nothing. */
+  @Test
+  void aKeyThatCameWithAnotherMoveIsRefused() {
+    Placed order = walk.placed(true);
+    UUID key = key();
+    states.move(new Move(order.id(), CONFIRMED, CANCELLED, Mover.admin(ADMIN), "Out of stock.", key));
+    Trail cancelled = walk.trailOf(order);
+
+    for (Move other :
+        List.of(
+            new Move(order.id(), CONFIRMED, PACKED, Mover.admin(ADMIN), null, key),
+            new Move(order.id(), CONFIRMED, CANCELLED, Mover.shopper(order.shopper()), "Out of stock.", key),
+            new Move(order.id(), CONFIRMED, CANCELLED, Mover.admin(ANOTHER_ADMIN), "Out of stock.", key),
+            new Move(order.id(), CONFIRMED, CANCELLED, Mover.admin(ADMIN), "The courier lost it.", key),
+            new Move(order.id(), PACKED, CANCELLED, Mover.admin(ADMIN), "Out of stock.", key))) {
+      refused(() -> states.move(other), OrderErrorCode.MOVE_KEY_REUSED);
+    }
+    assertThat(walk.trailOf(order)).isEqualTo(cancelled);
+  }
+
+  /** M7: a key belongs to one order. */
+  @Test
+  void theSameKeyOnAnotherOrderIsAMoveOfThatOrder() {
+    Placed one = walk.placed(true);
+    Placed other = walk.placed(true);
+    UUID key = key();
+
+    Moved first = states.move(new Move(one.id(), CONFIRMED, PACKED, Mover.admin(ADMIN), null, key));
+    Moved second = states.move(new Move(other.id(), CONFIRMED, PACKED, Mover.admin(ADMIN), null, key));
+
+    assertThat(second.id()).isNotEqualTo(first.id());
+    assertThat(walk.trailOf(other).status()).isEqualTo("PACKED");
+  }
+
+  /** M8: a move from a status that the order left, also inside a transaction of an action. */
+  @Test
+  void aMoveFromAStatusThatTheOrderLeftIsRefusedAndLeavesTheActionsTransactionAlive() {
+    Placed order = walk.at(PACKED, ADMIN);
+    Trail packed = walk.trailOf(order);
+
+    refused(
+        () -> states.move(new Move(order.id(), CONFIRMED, PACKED, Mover.admin(ADMIN), null, key())),
+        OrderErrorCode.ORDER_STATUS_CHANGED);
+    refused(
+        () -> states.move(new Move(order.id(), CONFIRMED, CANCELLED, Mover.shopper(order.shopper()), null, key())),
+        OrderErrorCode.ORDER_STATUS_CHANGED);
+    assertThat(walk.trailOf(order)).isEqualTo(packed);
+
+    var refusal = new AtomicReference<ServiceException>();
+    new TransactionTemplate(transactions)
+        .executeWithoutResult(
+            transaction -> {
+              try {
+                states.move(new Move(order.id(), CONFIRMED, PACKED, Mover.admin(ADMIN), null, key()));
+              } catch (ServiceException refused) {
+                refusal.set(refused);
+              }
+              assertThat(transaction.isRollbackOnly()).as("the action may carry on").isFalse();
+              database.update("UPDATE orders.orders SET payment_status = payment_status WHERE id = ?", order.id().value());
+            });
+    assertThat(refusal.get().errorCode()).isEqualTo(OrderErrorCode.ORDER_STATUS_CHANGED);
+    assertThat(walk.trailOf(order)).isEqualTo(packed);
+  }
+
+  /** M9: an order that does not exist, and another shopper's, answer alike. */
+  @Test
+  void noOrderAndAnotherShoppersOrderAreNotFound() {
+    Placed theirs = walk.placed(true);
+    Trail before = walk.trailOf(theirs);
+    UserId stranger = new UserId(UUID.randomUUID());
+
+    refused(
+        () ->
+            states.move(
+                new Move(new OrderId(UUID.randomUUID()), CONFIRMED, PACKED, Mover.admin(ADMIN), null, key())),
+        OrderErrorCode.ORDER_NOT_FOUND);
+    refused(
+        () -> states.move(new Move(theirs.id(), CONFIRMED, CANCELLED, Mover.shopper(stranger), null, key())),
+        OrderErrorCode.ORDER_NOT_FOUND);
+    assertThat(walk.trailOf(theirs)).isEqualTo(before);
+  }
+
+  /** M10: a move whose transaction fails after it leaves nothing. */
+  @Test
+  void aMoveThatIsRolledBackLeavesNothing() {
+    Placed order = walk.placed(true);
+    Trail before = walk.trailOf(order);
+
+    assertThatThrownBy(
+            () ->
+                new TransactionTemplate(transactions)
+                    .executeWithoutResult(
+                        transaction -> {
+                          states.move(new Move(order.id(), CONFIRMED, PACKED, Mover.admin(ADMIN), null, key()));
+                          assertThat(walk.trailOf(order).status()).isEqualTo("PACKED");
+                          throw new IllegalStateException("the action failed after the move");
+                        }))
+        .hasMessage("the action failed after the move");
+
+    assertThat(walk.trailOf(order)).isEqualTo(before);
+  }
+
+  /** M11: audit writes an entry once, however often it comes. */
+  @Test
+  void anAuditEntryThatComesTwiceIsWrittenOnce() {
+    Placed order = walk.placed(true);
+    Moved moved = states.move(new Move(order.id(), CONFIRMED, PACKED, Mover.admin(ADMIN), null, key()));
+    Map<String, Object> first = auditEntry(moved.id());
+
+    new TransactionTemplate(transactions)
+        .executeWithoutResult(
+            transaction ->
+                events.publishEvent(
+                    new AuditEntry(
+                        moved.id(),
+                        moved.at(),
+                        Actor.admin(ADMIN),
+                        AuditedAction.ORDER_STATUS_CHANGED,
+                        order.number(),
+                        List.of(new AuditEntry.Change(AuditedField.ORDER_STATUS, "CONFIRMED", "PACKED")),
+                        null)));
+    await()
+        .atMost(Duration.ofSeconds(20))
+        .until(
+            () ->
+                database.queryForObject(
+                    """
+                    SELECT count(*) = 0 FROM platform.event_publication
+                     WHERE listener_id = 'audit.write' AND status NOT IN ('COMPLETED', 'FAILED')
+                    """,
+                    Boolean.class));
+
+    assertThat(database.queryForObject("SELECT count(*) FROM audit.audit_log WHERE id = ?", Integer.class, moved.id()))
+        .isEqualTo(1);
+    assertThat(auditEntry(moved.id())).isEqualTo(first);
+  }
+
+  /** M12: a parcel that arrives is delivered once; a declined return is not a second delivery. */
+  @Test
+  void aDeclinedReturnIsNoSecondDelivery() {
+    Placed order = walk.at(SHIPPED, ADMIN);
+    states.move(new Move(order.id(), SHIPPED, DELIVERED, Mover.admin(ADMIN), null, key()));
+    states.move(new Move(order.id(), DELIVERED, RETURN_REQUESTED, Mover.shopper(order.shopper()), null, key()));
+    states.move(new Move(order.id(), RETURN_REQUESTED, DELIVERED, Mover.admin(ADMIN), "It was not broken.", key()));
+
+    assertThat(walk.trailOf(order).events())
+        .containsExactly(
+            "OrderPacked", "OrderShipped", "OrderDelivered", "OrderReturnRequested", "OrderReturnDeclined");
+  }
+
+  // Helpers.
+
+  private Move move(Placed order, OrderStatus from, OrderStatus to, Mover.Kind kind, String note) {
+    Mover mover =
+        switch (kind) {
+          case SHOPPER -> Mover.shopper(order.shopper());
+          case ADMIN -> Mover.admin(ADMIN);
+          case SYSTEM -> Mover.shop();
+        };
+    return new Move(order.id(), from, to, mover, note, key());
+  }
+
+  private static UUID key() {
+    return UUID.randomUUID();
+  }
+
+  private static void refused(ThrowingCallable move, OrderErrorCode code) {
+    assertThatThrownBy(move)
+        .isInstanceOfSatisfying(ServiceException.class, refusal -> assertThat(refusal.errorCode()).isEqualTo(code));
+  }
+
+  private String noteOf(Moved moved) {
+    return database.queryForObject("SELECT note FROM orders.order_status_history WHERE id = ?", String.class, moved.id());
+  }
+
+  /** The audit entry of a move, once audit's listener wrote it. */
+  private Map<String, Object> auditEntry(UUID id) {
+    await()
+        .atMost(Duration.ofSeconds(20))
+        .until(() -> database.queryForObject("SELECT count(*) FROM audit.audit_log WHERE id = ?", Integer.class, id) == 1);
+    return database.queryForMap(
+        "SELECT happened_at, actor, actor_id, action, subject, changes::text AS changes, request_id"
+            + " FROM audit.audit_log WHERE id = ?",
+        id);
+  }
+}

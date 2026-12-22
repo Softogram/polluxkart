@@ -186,7 +186,7 @@ public class OrderBook {
         .list();
   }
 
-  /** Every order of a shopper with its lines, the newest first, with two queries. */
+  /** Every order of a shopper with its lines and its history, the newest first, with three queries. */
   public List<SavedOrder> ofShopper(UUID user) {
     List<Found> orders =
         database
@@ -226,6 +226,29 @@ public class OrderBook {
             .collect(
                 Collectors.groupingBy(
                     FoundLine::order, Collectors.mapping(FoundLine::line, Collectors.toList())));
+    Map<UUID, List<SavedOrder.Step>> history =
+        database
+            .sql(
+                """
+                SELECT step.order_id, step.to_status, step.at, step.actor, step.note
+                  FROM orders.order_status_history step JOIN orders.orders o ON o.id = step.order_id
+                 WHERE o.user_id = :user ORDER BY step.order_id, step.at, step.id
+                """)
+            .param("user", user)
+            .query(
+                (row, number) ->
+                    new FoundStep(
+                        row.getObject("order_id", UUID.class),
+                        new SavedOrder.Step(
+                            row.getString("to_status"),
+                            row.getTimestamp("at").toInstant(),
+                            row.getString("actor"),
+                            row.getString("note"))))
+            .list()
+            .stream()
+            .collect(
+                Collectors.groupingBy(
+                    FoundStep::order, Collectors.mapping(FoundStep::step, Collectors.toList())));
     return orders.stream()
         .map(
             found -> {
@@ -237,7 +260,8 @@ public class OrderBook {
                   order.paymentMethod(),
                   order.total(),
                   order.deliverTo(),
-                  lines.getOrDefault(found.id(), List.of()));
+                  lines.getOrDefault(found.id(), List.of()),
+                  history.getOrDefault(found.id(), List.of()));
             })
         .toList();
   }
@@ -245,6 +269,8 @@ public class OrderBook {
   private record Found(UUID id, SavedOrder order) {}
 
   private record FoundLine(UUID order, SavedOrder.Line line) {}
+
+  private record FoundStep(UUID order, SavedOrder.Step step) {}
 
   private static Found found(ResultSet row) throws SQLException {
     return new Found(
@@ -264,6 +290,7 @@ public class OrderBook {
                 row.getString("city"),
                 row.getString("state"),
                 row.getString("pincode")),
+            List.of(),
             List.of()));
   }
 }

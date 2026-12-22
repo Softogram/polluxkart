@@ -168,18 +168,19 @@ class OrderRulesTest {
         .isEqualTo(1);
   }
 
-  /** T4: what was sold is never changed or deleted by the shop; its status and payment are. */
+  /**
+   * T4: what was sold is never changed or deleted by the shop, nor its status, which changes only by a row of its
+   * history (#146). Its payment status is the shop's to change.
+   */
   @Test
-  void theShopMayChangeOnlyTheStatusOfAnOrderAndDeletesNothing() {
+  void theShopMayChangeOnlyThePaymentStatusOfAnOrderAndDeletesNothing() {
     saved();
     Object id = order.get("id");
-    database.update(
-        "INSERT INTO orders.order_status_history (order_id, to_status, actor, actor_id, at) VALUES (?, 'PENDING_PAYMENT', 'SHOPPER', ?, now())",
-        id,
-        order.get("user_id"));
 
     for (String statement :
         List.of(
+            "UPDATE orders.orders SET status = 'CANCELLED' WHERE id = ?",
+            "UPDATE orders.orders SET version = version + 1 WHERE id = ?",
             "UPDATE orders.orders SET total_paise = total_paise WHERE id = ?",
             "UPDATE orders.orders SET line1 = 'Somewhere else' WHERE id = ?",
             "UPDATE orders.order_items SET quantity = quantity WHERE order_id = ?",
@@ -191,11 +192,7 @@ class OrderRulesTest {
           .as(statement)
           .hasMessageContaining("permission denied");
     }
-    assertThat(
-            database.update(
-                "UPDATE orders.orders SET status = 'CANCELLED', payment_status = 'FAILED', version = version + 1 WHERE id = ?",
-                id))
-        .isEqualTo(1);
+    assertThat(database.update("UPDATE orders.orders SET payment_status = 'FAILED' WHERE id = ?", id)).isEqualTo(1);
   }
 
   /** T5: an attempt that placed its order never changes again, not even for the owner of the table. */
@@ -253,13 +250,13 @@ class OrderRulesTest {
     assertThatThrownBy(
             () ->
                 database.update(
-                    "INSERT INTO orders.order_status_history (order_id, to_status, actor, at) VALUES (?, 'CONFIRMED', 'ROBOT', now())",
+                    "INSERT INTO orders.order_status_history (order_id, to_status, actor, at) VALUES (?, 'PENDING_PAYMENT', 'ROBOT', now())",
                     order.get("id")))
         .hasMessageContaining("order_status_history_actor_known");
     assertThatThrownBy(
             () ->
                 database.update(
-                    "INSERT INTO orders.order_status_history (order_id, to_status, actor, at) VALUES (?, 'CONFIRMED', 'ADMIN', now())",
+                    "INSERT INTO orders.order_status_history (order_id, to_status, actor, at) VALUES (?, 'PENDING_PAYMENT', 'ADMIN', now())",
                     order.get("id")))
         .as("an admin is always named")
         .hasMessageContaining("order_status_history_actor_named");
@@ -283,7 +280,10 @@ class OrderRulesTest {
     assertThat(refusal(order, line)).isEmpty();
   }
 
-  /** Writes the order and its lines in one transaction. Returns what the database said when it refused, or nothing. */
+  /**
+   * Writes the order, its lines and the first row of its history in one transaction, as placing an order does.
+   * Returns what the database said when it refused, or nothing.
+   */
   @SafeVarargs
   private String refusal(Map<String, Object> theOrder, Map<String, Object>... lines) {
     return refusal(
@@ -292,6 +292,11 @@ class OrderRulesTest {
           for (Map<String, Object> each : lines) {
             insert("orders.order_items", each);
           }
+          database.update(
+              "INSERT INTO orders.order_status_history (order_id, to_status, actor, actor_id, at) VALUES (?, ?, 'SHOPPER', ?, now())",
+              theOrder.get("id"),
+              theOrder.get("status"),
+              theOrder.get("user_id"));
         });
   }
 

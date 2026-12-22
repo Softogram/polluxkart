@@ -1,0 +1,196 @@
+package com.polluxkart.order.internal;
+
+import com.polluxkart.shared.OrderId;
+import com.polluxkart.shared.UserId;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Orders for the tests of moves. Each is placed as the order service saves one (#133), as {@code pk_app} in one
+ * transaction: one phone at Rs 29,999 inside Uttar Pradesh, with the first row of its history. Placing it through
+ * checkout is #133's own tests', and would need stock and a cart for every order. Then it walks along the table to the
+ * status that a test needs, with {@link OrderStates#move} itself.
+ */
+final class OrderWalk {
+
+  /** The note of each move of a walk, which every move may have. */
+  static final String NOTE = "Walked here by a test.";
+
+  /** An order that is saved. */
+  record Placed(OrderId id, String number, UserId shopper) {}
+
+  private final JdbcTemplate database;
+  private final TransactionTemplate transaction;
+  private final OrderStates states;
+
+  OrderWalk(JdbcTemplate database, PlatformTransactionManager transactions, OrderStates states) {
+    this.database = database;
+    this.transaction = new TransactionTemplate(transactions);
+    this.states = states;
+  }
+
+  /** An order waiting for its payment online, or confirmed for cash on delivery, with the first row of its history. */
+  Placed placed(boolean cash) {
+    UUID id = UUID.randomUUID();
+    UUID shopper = UUID.randomUUID();
+    String status = cash ? "CONFIRMED" : "PENDING_PAYMENT";
+    Timestamp at = Timestamp.from(Instant.now());
+    String number =
+        transaction.execute(
+            state -> {
+              String saved =
+                  database.queryForObject(
+                      """
+                      INSERT INTO orders.orders (
+                          id, number, user_id, status, payment_method, payment_status, reservation_id, units,
+                          goods_paise, discount_paise, delivery_fee_paise, delivery_taxable_paise, delivery_cgst_paise,
+                          delivery_sgst_paise, delivery_igst_paise, total_paise, taxable_paise, cgst_paise, sgst_paise,
+                          igst_paise, supply, place_of_supply, shop_state, deliver_to, phone, line1, city, state,
+                          pincode, district, fewest_days, most_days, placed_at)
+                      VALUES (?, 'PK2612-' || lpad(nextval('orders.order_numbers')::text, 5, '0'), ?, ?, ?, ?,
+                              gen_random_uuid(), 1, 2999900, 0, 0, 0, 0, 0, 0, 2999900, 2542288, 228806, 228806, 0,
+                              'WITHIN_STATE', 'UTTAR_PRADESH', 'UTTAR_PRADESH', 'Priya Sharma', '9876543210',
+                              'Flat 4B, Lotus Apartments', 'Lucknow', 'UTTAR_PRADESH', '226001', 'Lucknow', 2, 4, ?)
+                      RETURNING number
+                      """,
+                      String.class,
+                      id,
+                      shopper,
+                      status,
+                      cash ? "CASH_ON_DELIVERY" : "ONLINE",
+                      cash ? "COD_PENDING" : "AWAITING",
+                      at);
+              database.update(
+                  """
+                  INSERT INTO orders.order_items (
+                      order_id, position, sku_id, slug, name, brand, choices, hsn_code, gst_rate_bps, mrp_paise,
+                      unit_price_paise, quantity, amount_paise, discount_paise, taxable_paise, cgst_paise, sgst_paise,
+                      igst_paise)
+                  VALUES (?, 1, gen_random_uuid(), 'galaxy-a56', 'Galaxy A56', 'Samsung', 'Black', '8517', 1800,
+                          3499900, 2999900, 1, 2999900, 0, 2542288, 228806, 228806, 0)
+                  """,
+                  id);
+              database.update(
+                  """
+                  INSERT INTO orders.order_status_history (order_id, from_status, to_status, actor, actor_id, at)
+                  VALUES (?, NULL, ?, 'SHOPPER', ?, ?)
+                  """,
+                  id,
+                  status,
+                  shopper,
+                  at);
+              return saved;
+            });
+    return new Placed(new OrderId(id), Objects.requireNonNull(number), new UserId(shopper));
+  }
+
+  /**
+   * An order at this status, walked there along the shortest way of the table. Each move is made by the first mover
+   * that its row names, an admin with this id, and with {@link #NOTE}.
+   */
+  Placed at(OrderStatus status, UserId admin) {
+    List<Transitions.Rule> way = wayTo(status);
+    OrderStatus start = way.isEmpty() ? status : way.get(0).from();
+    Placed order = placed(start == OrderStatus.CONFIRMED);
+    for (Transitions.Rule step : way) {
+      Mover.Kind kind = step.by().stream().sorted().findFirst().orElseThrow();
+      Mover mover =
+          switch (kind) {
+            case SHOPPER -> Mover.shopper(order.shopper());
+            case ADMIN -> Mover.admin(admin);
+            case SYSTEM -> Mover.shop();
+          };
+      states.move(new Move(order.id(), step.from(), step.to(), mover, NOTE, UUID.randomUUID()));
+    }
+    return order;
+  }
+
+  /**
+   * What the moves of an order left: the order's status and version, its history, the events published about it,
+   * oldest first, and the audit entries published for it. Equal trails before and after mean that nothing changed.
+   *
+   * @param history each row as "from to mover", with "-" for the first row's missing from
+   * @param events the names of the events, such as OrderPacked
+   */
+  record Trail(String status, long version, List<String> history, List<String> events, int auditEntries) {}
+
+  Trail trailOf(Placed order) {
+    Map<String, Object> row =
+        database.queryForMap("SELECT status, version FROM orders.orders WHERE id = ?", order.id().value());
+    return new Trail(
+        (String) row.get("status"),
+        ((Number) row.get("version")).longValue(),
+        database.queryForList(
+            """
+            SELECT coalesce(from_status, '-') || ' ' || to_status || ' ' || actor FROM orders.order_status_history
+             WHERE order_id = ? ORDER BY at, id
+            """,
+            String.class,
+            order.id().value()),
+        database.queryForList(
+            """
+            SELECT substring(event_type from '[A-Za-z]+$') FROM platform.event_publication
+             WHERE event_type LIKE 'com.polluxkart.order.api.%' AND serialized_event LIKE ?
+             ORDER BY publication_date, id
+            """,
+            String.class,
+            "%" + order.id().value() + "%"),
+        Objects.requireNonNull(
+            database.queryForObject(
+                """
+                SELECT count(*) FROM platform.event_publication
+                 WHERE event_type = 'com.polluxkart.audit.api.AuditEntry' AND serialized_event LIKE ?
+                """,
+                Integer.class,
+                "%\"" + order.number() + "\"%")));
+  }
+
+  /** The trail after one more move: one more history row, version and event, and one more audit entry. */
+  static Trail oneMore(Trail before, String status, String row, String event) {
+    var history = new ArrayList<>(before.history());
+    history.add(row);
+    var events = new ArrayList<>(before.events());
+    events.add(event);
+    return new Trail(status, before.version() + 1, history, events, before.auditEntries() + 1);
+  }
+
+  /**
+   * The shortest way along the table from a placed order to a status: none for the two that an order starts with. A
+   * confirmed order starts confirmed for cash on delivery, so no way leads through the payment.
+   */
+  static List<Transitions.Rule> wayTo(OrderStatus status) {
+    Map<OrderStatus, Transitions.Rule> reachedBy = new EnumMap<>(OrderStatus.class);
+    var next = new ArrayDeque<OrderStatus>(List.of(OrderStatus.CONFIRMED, OrderStatus.PENDING_PAYMENT));
+    var seen = new ArrayList<>(next);
+    while (!next.isEmpty()) {
+      OrderStatus from = next.poll();
+      for (Transitions.Rule rule : Transitions.TABLE) {
+        if (rule.from() == from && !seen.contains(rule.to())) {
+          seen.add(rule.to());
+          reachedBy.put(rule.to(), rule);
+          next.add(rule.to());
+        }
+      }
+    }
+    if (!seen.contains(status)) {
+      throw new IllegalArgumentException("no way leads to " + status);
+    }
+    var way = new ArrayList<Transitions.Rule>();
+    for (OrderStatus at = status; reachedBy.containsKey(at); at = reachedBy.get(at).from()) {
+      way.add(reachedBy.get(at));
+    }
+    Collections.reverse(way);
+    return way;
+  }
+}

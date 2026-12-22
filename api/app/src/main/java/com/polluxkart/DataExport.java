@@ -143,7 +143,8 @@ record DataExport(
       String payment,
       String total,
       ExportedOrderAddress deliverTo,
-      List<ExportedOrderLine> lines) {}
+      List<ExportedOrderLine> lines,
+      List<ExportedStep> history) {}
 
   /** @param state as the shop's records name it, such as UTTAR_PRADESH */
   record ExportedOrderAddress(
@@ -158,6 +159,13 @@ record DataExport(
 
   /** @param priceOfOne such as "29999.00 rupees", GST included */
   record ExportedOrderLine(String product, String brand, String choices, int quantity, String priceOfOne) {}
+
+  /**
+   * @param status such as PACKED
+   * @param by "you", "an admin" or "the shop", never which admin
+   * @param note the few words of why that came with it, or null
+   */
+  record ExportedStep(String status, Instant at, String by, @Nullable String note) {}
 
   /**
    * @param what the shop's code for it, such as USER_PASSWORD_CHANGED
@@ -236,7 +244,8 @@ record DataExport(
               "wishlist", "The products that you saved for later, kept until you take them out."),
           new ExportedPart(
               "orders",
-              "Each order that you placed, as you placed it: what you bought, at which price, and where it went."
+              "Each order that you placed, as you placed it: what you bought, at which price, and where it went,"
+                  + " and each step that it took since, with the note that came with it."
                   + " The shop keeps orders for its accounts, which the tax law asks for."),
           new ExportedPart(
               "history",
@@ -361,7 +370,20 @@ record DataExport(
                 line ->
                     new ExportedOrderLine(
                         line.product(), line.brand(), line.choices(), line.quantity(), rupees(line.unitPrice())))
+            .toList(),
+        order.history().stream()
+            .map(step -> new ExportedStep(step.status(), step.at(), mover(step.by()), step.note()))
             .toList());
+  }
+
+  /** The words of who moved an order: SHOPPER, ADMIN or SYSTEM as the order service writes them. */
+  private static String mover(String by) {
+    return switch (by) {
+      case "SHOPPER" -> "you";
+      case "ADMIN" -> "an admin";
+      case "SYSTEM" -> "the shop";
+      default -> throw new IllegalArgumentException("nobody moves an order as " + by);
+    };
   }
 
   private static String rupees(Money amount) {

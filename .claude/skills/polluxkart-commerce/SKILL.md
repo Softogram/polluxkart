@@ -234,12 +234,14 @@ Required tests: 50 threads buying the last 5 units create exactly 5 orders; a cr
 | `RETURN_REQUESTED` | `RETURNED` | Admin after receiving and checking | Credit note, stock back after check, refund |
 | `RETURN_REQUESTED` | `DELIVERED` | Admin rejects the return | Email with the reason |
 
-- One transition table in the `order` service and one `transition` method, and nothing else writes the order status.
-- The write is conditional: `UPDATE ... SET status = :to, version = version + 1 WHERE id = :id AND status = :from`.
-  Zero rows, or a pair missing from the table, returns 409 with a stable code.
-- Every transition writes `order_status_history` (from, to, actor, reason, time) its event and an `AuditEntry` in the same transaction.
+- **Built (#146):** one transition table, `Transitions` in `order.internal`, and one method, `OrderStates.move(Move)`; nothing else writes the order status.
+  An action calls `move` with the status that its mover saw, the mover, an optional note and an idempotency key, and never writes a status itself.
+- `move` refuses a pair or a mover that the table does not have with 409 `illegal_transition`, holds the order's row (`FOR UPDATE`), answers a repeated key with the first move, and refuses an order that left `from` with 409 `order_status_changed`.
+  A refusal leaves the action's transaction able to commit.
+- Each move is a new row of `order_status_history` (from, to, mover, note, key, time); the database applies it to the order from `from` only, and `pk_app` cannot change `status` or `version` itself.
+  The row's event and an `AuditEntry` whose id is the row's id are published in the same transaction.
 - Emails and refund requests go out through durable events after commit, with idempotent handlers.
-- A test walks every from-to pair: legal pairs succeed, and every other pair returns 409.
+- A test walks every from-to pair and every mover: legal moves succeed, and every other returns 409 (`OrderMovesTest`, `TransitionsTest`).
 - Not in the launch table yet: partial cancellation or return, and reshipping after RTO.
   Adding one starts with a change to `order-lifecycle.md`.
 

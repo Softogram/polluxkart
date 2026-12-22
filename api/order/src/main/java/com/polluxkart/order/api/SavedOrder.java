@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
  * @param total what the shopper pays, GST included
  * @param deliverTo the address as it was when the order was placed
  * @param lines in the order of the cart
+ * @param history each status that the order took, the first one when it was placed (#146)
  */
 public record SavedOrder(
     String number,
@@ -22,10 +23,12 @@ public record SavedOrder(
     String paymentMethod,
     Money total,
     Address deliverTo,
-    List<Line> lines) {
+    List<Line> lines,
+    List<Step> history) {
 
   public SavedOrder {
     lines = List.copyOf(lines);
+    history = List.copyOf(history);
   }
 
   /**
@@ -48,4 +51,13 @@ public record SavedOrder(
    * @param unitPrice what one cost, GST included
    */
   public record Line(String product, String brand, String choices, int quantity, Money unitPrice) {}
+
+  /**
+   * One status that the order took.
+   *
+   * @param status such as PACKED
+   * @param by SHOPPER, ADMIN or SYSTEM, the shop itself. Never which admin
+   * @param note the few words of why that the mover wrote, or null
+   */
+  public record Step(String status, Instant at, String by, @Nullable String note) {}
 }

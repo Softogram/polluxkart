@@ -2,7 +2,9 @@
 
 Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PROPOSED (2026-09-13).** Written from the plan the owner approved on 2026-09-13. Owner decisions are marked in [decisions.md](../../platform/decisions.md); everything else here is confirmed or changed in its GitHub ticket before anything is built on it. Not built yet.
+**Status: PROPOSED (2026-09-13).** Written from the plan the owner approved on 2026-09-13. Owner decisions are marked in [decisions.md](../../platform/decisions.md); everything else here is confirmed or changed in its GitHub ticket before anything is built on it.
+The transition table and the one method that makes a move are built (#146, 2026-12-22): [../low-level/issue-146-order-state-machine.md](../low-level/issue-146-order-state-machine.md).
+The actions and what each one does to stock, money, invoices and email are not built yet.
 
 An order has two separate states:
 - **Order status:** where the goods are in the process.

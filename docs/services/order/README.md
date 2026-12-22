@@ -25,6 +25,8 @@ Schema: `orders` (`order` is a reserved word in SQL).
 - **Tax engine.** A pure function: prices include GST; taxable value and tax per line; CGST and SGST for same-state delivery, IGST otherwise; deterministic paisa rounding. Rules and worked examples: [../../design/high-level/data-model.md](../../design/high-level/data-model.md).
   **Built (#130, 2026-12-21)** as `TaxEngine` in `order.internal`: [../../design/low-level/issue-130-gst-tax-engine.md](../../design/low-level/issue-130-gst-tax-engine.md).
 - **State machine.** Every status change goes through one transition table; illegal moves are refused with `409 illegal_transition`; every accepted change writes history and audit. See [../../design/high-level/order-lifecycle.md](../../design/high-level/order-lifecycle.md).
+  **Built (#146, 2026-12-22)** as `Transitions` and `OrderStates.move` in `order.internal`, with the table `orders.status_moves` and a trigger that applies each new history row: [../../design/low-level/issue-146-order-state-machine.md](../../design/low-level/issue-146-order-state-machine.md).
+  No address of the API makes a move yet; each action calls `move`.
 - **Cash on delivery rules.** Maximum order value, serviceable pincode, cap on open cash on delivery orders.
   Since #131 the quote offers cash only where the delivery area does (#327); the limits are #134's.
 - **Ownership.** A shopper can see and act only on their own orders.

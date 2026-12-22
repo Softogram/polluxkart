@@ -196,6 +196,7 @@ All in the schema `orders`, created by one migration.
 
 `pk_app`, the database login of the running shop, may add orders, lines and history, and read them.
 It may change only `status`, `payment_status` and `version` of an order, which #146 needs, and never a line, an amount or a row of history.
+Since #146 it may change only `payment_status`: a new row of the history changes the status.
 It may never delete any of them.
 
 ### Order numbers
