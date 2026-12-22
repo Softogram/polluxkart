@@ -167,13 +167,15 @@ async function checkOut(page: Page, admin: Page, look: () => Promise<void>, brow
   await look()
 
   // The keyboard is still on the button, which a disabled button would have dropped, and the second press places
-  // the order at the new total. The thank-you takes the focus, so it is read out.
+  // the order at the new total. Then the page of the order (#135), which says that it waits for its payment.
   await expect(place).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(main.getByRole('heading', { name: 'Thank you, your order is placed' })).toBeFocused()
-  const thanks = main.getByRole('status').filter({ hasText: 'Thank you, your order is placed' })
-  await expect(thanks).toContainText(/Your order number is PK\d{4}-\d{5,}, and it costs ₹21,998\./)
-  await expect(thanks).toContainText('Your order waits for its payment.')
+  await expect(page).toHaveURL(/\/orders\/PK\d{4}-\d{5,}\/confirmation$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Your order waits for its payment',
+  )
+  await expect(main.getByRole('region', { name: 'What it costs' })).toContainText('Total₹21,998')
+  await expect(main).toContainText('When your payment is through, we send you an email.')
   await look()
 
   // The ordered lines left the cart.

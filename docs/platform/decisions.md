@@ -1358,6 +1358,31 @@ The other questions of the ticket took the recommended option of [order-lifecycl
 
 Design: [../design/low-level/issue-146-order-state-machine.md](../design/low-level/issue-146-order-state-machine.md).
 
+## The page after Place order, and the order emails (2026-12-22)
+
+**Status: Delegated choice, 2026-12-22, while building E12-06 (#135).**
+None of the six questions of the ticket changes what the shop promises, or touches money or the law, so each took the recommended option.
+
+- **After "Place order" the shopper lands on `/orders/<number>/confirmation`,** which shows only their own order: another shopper's number and a number that does not exist both give the page "not found".
+  The checkout opens it anew, so the back button does not lead to the emptied checkout.
+- **A cash order gets the email "Your order PK2612-00042 is placed" when it is placed.
+  An online order gets nothing while it waits for its payment, and "We have your payment for order PK2612-00042" once it is paid.**
+  Also possible: an email at placement for both, and a second one after the payment.
+- **The email holds the number, how to pay in cash, the promised days, each line with its price, the sums with the GST, the address and a button "See your order".**
+  No photos and no greeting by name, as for every email ("What our emails look like and say").
+- **While a payment is checked, the page says "Your order waits for its payment"** and that an email follows.
+  E13 may change it, when the payment window exists.
+- **Days, never a date,** as the checkout promised them and the order keeps them.
+- **No support contacts yet.**
+  The owner decided that shoppers see a support email and phone (2026-09-17, "Business details for the site, invoices and legal pages"); their values come into the shop with #171 and E17.
+- **The email links to the order's page,** which asks for the sign-in.
+  Today that is the confirmation page; #136 may lead it to the order's own page.
+- **A cancelled order is not thanked for:** its page says that it is cancelled.
+- **Amounts in emails are written as on the website,** `₹29,999` and `₹1,29,999.50`, in place of always two places of paise as #103 had suggested.
+- **`GET /api/v1/orders/{number}` is built now,** as #136 will need it.
+
+Design: [../design/low-level/issue-135-order-confirmation.md](../design/low-level/issue-135-order-confirmation.md).
+
 ## Cash on delivery at checkout (2026-12-22)
 
 **Status: Delegated choice, 2026-12-22, while building E12-05 (#134).**

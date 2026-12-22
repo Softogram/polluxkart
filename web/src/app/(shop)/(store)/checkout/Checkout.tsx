@@ -21,6 +21,7 @@ import {
   checkoutWith,
   deliveryNote,
   freeDeliveryNote,
+  gstNote,
   lineNote,
   NEW_ADDRESS,
   PAYMENT_METHODS,
@@ -37,6 +38,8 @@ import {
 import { formatPaise } from '@/lib/format'
 import { itemsIn } from '@/lib/items'
 import { askForCart, requestsSoFar, useKnownCart } from '@/lib/known-cart'
+import { openAnew } from '@/lib/open-anew'
+import { confirmationOf } from '@/lib/orders'
 import { Waiting } from './Waiting'
 
 interface Props {
@@ -240,9 +243,11 @@ function usePlacing(chosen: Chosen | null, quote: ReturnType<typeof useQuote>) {
     setSending(true)
     setTold({ kind: 'nothing' })
     try {
-      setPlaced(await placeOrder(attempt.current.key, chosen, shown.totalPaise))
-      // So that the header shows the cart without the ordered lines.
-      void askForCart().catch(() => undefined)
+      const order = await placeOrder(attempt.current.key, chosen, shown.totalPaise)
+      setPlaced(order)
+      // A new page, in place of the checkout in the history, so the back button does not lead to a checkout whose
+      // cart is empty now. It asks for the cart in the header by itself. The thank-you stays while it loads.
+      void openAnew(confirmationOf(order.number))
     } catch (error) {
       const code = error instanceof ApiError ? error.code : null
       if (code === 'price_changed') setTold({ kind: 'price changed', fromPaise: shown.totalPaise })
@@ -314,14 +319,17 @@ function PlaceButton({ quote, isWaiting, placing }: PlaceButtonProps) {
   )
 }
 
-/** The order is placed: its number, what it costs, and what happens next. */
+/**
+ * The order is placed: its number, what it costs, and what happens next. It stays while the order's page loads, and
+ * leads there too, so a shopper whose connection fails at that moment still knows that the order is placed.
+ */
 function Placed({ order }: { order: PlacedOrder }) {
   return (
     <div role="status">
       <Empty
         icon={PackageCheck}
         title="Thank you, your order is placed"
-        next={{ href: '/', text: 'Go on shopping' }}
+        next={{ href: confirmationOf(order.number), text: 'See your order' }}
         takesFocus
       >
         Your order number is {order.number}, and it costs {formatPaise(order.totalPaise)}.{' '}
@@ -517,11 +525,7 @@ function Summary({ quote, address, isWaiting }: SummaryProps) {
           <dd className="font-heading text-xl font-bold">{formatPaise(quote.totalPaise)}</dd>
         </div>
       </dl>
-      <p className="text-sm text-muted-foreground">
-        {quote.supply === 'WITHIN_STATE'
-          ? `Inclusive of GST: CGST ${formatPaise(quote.cgstPaise)} and SGST ${formatPaise(quote.sgstPaise)}.`
-          : `Inclusive of GST: IGST ${formatPaise(quote.igstPaise)}.`}
-      </p>
+      <p className="text-sm text-muted-foreground">{gstNote(quote)}</p>
       {delivery && <p className="text-sm">{delivery}</p>}
       {quote.paymentMethod === 'CASH_ON_DELIVERY' && quote.problems.length === 0 && (
         <p className="text-sm">

@@ -1,0 +1,12 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{parts/layout.html :: email('We have your payment', ~{::content})}">
+  <th:block th:fragment="content">
+    <p>
+      We have your payment of <strong th:text="${format.money(email.order.total)}">₹60,047</strong>
+      for order <strong th:text="${email.order.number}">PK2612-00042</strong>.
+      We deliver it in <span th:text="${format.days(email.order.fewestDays, email.order.mostDays)}">2 to 4 days</span>.
+    </p>
+    <th:block th:replace="~{parts/order.html :: order(${email.order})}"></th:block>
+    <p th:replace="~{parts/layout.html :: button('See your order', ${email.order.page})}"></p>
+  </th:block>
+</html>

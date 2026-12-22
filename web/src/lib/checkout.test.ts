@@ -10,6 +10,7 @@ import {
   correctionOf,
   deliveryNote,
   freeDeliveryNote,
+  gstNote,
   isForCheckout,
   lineNote,
   placedNote,
@@ -64,6 +65,16 @@ describe('the choice of the checkout', () => {
 })
 
 describe('the words of the checkout', () => {
+  // P6, P10: the checkout and the page of an order say it with this one function.
+  it('says the GST that a total holds, inside the state and to another', () => {
+    expect(
+      gstNote({ supply: 'WITHIN_STATE', cgstPaise: 457986, sgstPaise: 457985, igstPaise: 0 }),
+    ).toBe('Inclusive of GST: CGST ₹4,579.86 and SGST ₹4,579.85.')
+    expect(
+      gstNote({ supply: 'BETWEEN_STATES', cgstPaise: 0, sgstPaise: 0, igstPaise: 458367 }),
+    ).toBe('Inclusive of GST: IGST ₹4,583.67.')
+  })
+
   it('says the days of delivery as the page of a product does', () => {
     expect(deliveryNote(QUOTE.delivery)).toBe('Delivery to Lucknow, Uttar Pradesh in 2 to 4 days.')
     expect(deliveryNote({ ...QUOTE.delivery, fewestDays: 1, mostDays: 1 })).toBe(

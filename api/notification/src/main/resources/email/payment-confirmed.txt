@@ -1,0 +1,5 @@
+Subject: We have your payment for order [(${email.order.number})]
+
+We have your payment of [(${format.money(email.order.total)})] for order [(${email.order.number})]. We deliver it in [(${format.days(email.order.fewestDays, email.order.mostDays)})].
+
+[# th:insert="~{parts/order.txt}" /]

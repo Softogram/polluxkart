@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EMPTY_CART } from '@/lib/cart'
 import { chosenIn, type Quote } from '@/lib/checkout'
 import { askForCart, forgetCart } from '@/lib/known-cart'
+import { openAnew } from '@/lib/open-anew'
 import { standInApi } from '@/test/api'
 import { holdBack } from '@/test/held'
 import { BLACK, CASE as CASE_IN_CART, cartOf } from '@/test/cart'
@@ -25,12 +26,17 @@ vi.mock('next/navigation', async (original) => ({
   ...(await original<object>()),
   useRouter: () => ({ refresh: vi.fn() }),
 }))
+// A browser that leaves the page; jsdom cannot.
+vi.mock('@/lib/open-anew', () => ({ openAnew: vi.fn(() => new Promise(() => {})) }))
 
 const CART = cartOf([BLACK, CASE_IN_CART])
 const QUOTE_PATH = '/api/v1/checkout/quote'
 const ORDERS = '/api/v1/orders'
 
-beforeEach(() => window.history.replaceState(null, '', '/checkout'))
+beforeEach(() => {
+  window.history.replaceState(null, '', '/checkout')
+  vi.mocked(openAnew).mockClear()
+})
 afterEach(() => {
   cleanup()
   forgetCart()
@@ -468,8 +474,8 @@ describe('the states of the checkout', () => {
 })
 
 describe('placing the order', () => {
-  // W1
-  it('sends the address, the way to pay and the total of the quote with one key, and says thank you', async () => {
+  // W1, P9
+  it('sends the address, the way to pay and the total of the quote with one key, says thank you, and opens the order', async () => {
     const api = shop()
     api.answers('post', ORDERS, PLACED)
     open()
@@ -483,7 +489,11 @@ describe('placing the order', () => {
     expect(thanks.closest('[role="status"]')?.textContent).toContain(
       'Your order number is PK2612-00042, and it costs ₹61,111. Your order waits for its payment.',
     )
-    expect(screen.getByRole('link', { name: 'Go on shopping' }).getAttribute('href')).toBe('/')
+    // The thank-you stays while the order's page loads, and leads there too.
+    expect(screen.getByRole('link', { name: 'See your order' }).getAttribute('href')).toBe(
+      '/orders/PK2612-00042/confirmation',
+    )
+    expect(openAnew).toHaveBeenCalledExactlyOnceWith('/orders/PK2612-00042/confirmation')
     expect(api.sent.at(-1)).toEqual({
       addressId: HOME.id,
       paymentMethod: 'ONLINE',
@@ -491,8 +501,8 @@ describe('placing the order', () => {
     })
     expect(orderKeys(api)).toHaveLength(1)
     expect(orderKeys(api)[0]).toMatch(/^[0-9a-f-]{36}$/)
-    // The header learns that the ordered lines left the cart.
-    await vi.waitFor(() => expect(api.calls.at(-1)).toBe('GET /api/v1/cart'))
+    // The new page asks for the cart in its header, so the checkout asks for nothing more.
+    expect(api.calls.at(-1)).toBe(`POST ${ORDERS}`)
   })
 
   // W7
@@ -580,6 +590,7 @@ describe('placing the order', () => {
     const failed = await screen.findByRole('alert')
     expect(failed.textContent).toContain('PolluxKart is not available for a moment.')
     expect(failed.textContent).toContain('request-1')
+    expect(openAnew, 'an order that is not placed has no page').not.toHaveBeenCalled()
     api.answers('post', ORDERS, PLACED)
     await userEvent.click(within(failed).getByRole('button', { name: 'Try again' }))
 

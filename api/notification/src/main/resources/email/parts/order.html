@@ -1,0 +1,49 @@
+<!--/*
+  What an email of an order says about it: the lines, the sums, and where it goes. Every amount is the order's own.
+*/-->
+<th:block th:fragment="order(order)">
+  <h2 style="margin: 24px 0 8px; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 18px; line-height: 1.3;">What you ordered</h2>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+    <tr th:each="line : ${order.lines}">
+      <td style="padding: 8px 8px 8px 0; border-bottom: 1px solid #dae7e5; vertical-align: top;">
+        <span th:text="${line.brand}" style="font-size: 12px; color: #265954;">Samsung</span><br>
+        <span th:text="${line.choices().isEmpty() ? line.name : line.name + ', ' + line.choices}">Galaxy A56, Black, 128 GB</span><br>
+        <span th:text="|${line.quantity} at ${format.money(line.unitPrice)} each|" style="font-size: 14px; color: #265954;">2 at ₹29,999 each</span>
+      </td>
+      <td th:text="${format.money(line.amount)}" align="right" style="padding: 8px 0; border-bottom: 1px solid #dae7e5; vertical-align: top; font-weight: 600; white-space: nowrap;">₹59,998</td>
+    </tr>
+  </table>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top: 8px;">
+    <tr>
+      <td th:text="${format.items(order.units)}" style="padding: 4px 0;">2 items</td>
+      <td th:text="${format.money(order.goods)}" align="right" style="padding: 4px 0;">₹59,998</td>
+    </tr>
+    <tr th:if="${order.discount().paise() > 0}">
+      <td style="padding: 4px 0;">Discount</td>
+      <td th:text="|-${format.money(order.discount)}|" align="right" style="padding: 4px 0;">-₹1,000</td>
+    </tr>
+    <tr>
+      <td style="padding: 4px 0;">Delivery</td>
+      <td th:text="${format.delivery(order)}" align="right" style="padding: 4px 0;">Free</td>
+    </tr>
+    <tr th:if="${order.cashFee().paise() > 0}">
+      <td style="padding: 4px 0;">Cash on Delivery fee</td>
+      <td th:text="${format.money(order.cashFee)}" align="right" style="padding: 4px 0;">₹49</td>
+    </tr>
+    <tr>
+      <td style="padding: 8px 0 4px; border-top: 1px solid #dae7e5; font-weight: 700;">Total</td>
+      <td th:text="${format.money(order.total)}" align="right" style="padding: 8px 0 4px; border-top: 1px solid #dae7e5; font-weight: 700; white-space: nowrap;">₹60,047</td>
+    </tr>
+  </table>
+  <p th:text="${format.gst(order)}" style="font-size: 14px; color: #265954;">Inclusive of GST: CGST ₹4,579.86 and SGST ₹4,579.85.</p>
+  <h2 style="margin: 24px 0 8px; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 18px; line-height: 1.3;">We deliver it to</h2>
+  <p>
+    <span th:text="${order.deliverTo.name}">Priya Sharma</span><br>
+    <span th:text="${order.deliverTo.line1}">Flat 4B</span><br>
+    <th:block th:if="${order.deliverTo.line2 != null}"><span th:text="${order.deliverTo.line2}">Lotus Apartments</span><br></th:block>
+    <th:block th:if="${order.deliverTo.landmark != null}"><span th:text="${order.deliverTo.landmark}">Next to the post office</span><br></th:block>
+    <span th:text="|${order.deliverTo.city} ${order.deliverTo.pincode}|">Lucknow 226001</span><br>
+    <span th:text="${order.deliverTo.state}">Uttar Pradesh</span><br>
+    <span th:text="|Phone ${format.phone(order.deliverTo.phone)}|">Phone 98765 43210</span>
+  </p>
+</th:block>

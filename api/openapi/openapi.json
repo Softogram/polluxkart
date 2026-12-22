@@ -2586,6 +2586,106 @@
         "required" : [ "addressId", "expectedTotalPaise", "paymentMethod" ],
         "type" : "object"
       },
+      "OrderDeliverToView" : {
+        "properties" : {
+          "city" : {
+            "type" : "string"
+          },
+          "district" : {
+            "type" : "string"
+          },
+          "landmark" : {
+            "type" : [ "string", "null" ]
+          },
+          "line1" : {
+            "type" : "string"
+          },
+          "line2" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "pincode" : {
+            "type" : "string"
+          },
+          "state" : {
+            "enum" : [ "JAMMU_AND_KASHMIR", "HIMACHAL_PRADESH", "PUNJAB", "CHANDIGARH", "UTTARAKHAND", "HARYANA", "DELHI", "RAJASTHAN", "UTTAR_PRADESH", "BIHAR", "SIKKIM", "ARUNACHAL_PRADESH", "NAGALAND", "MANIPUR", "MIZORAM", "TRIPURA", "MEGHALAYA", "ASSAM", "WEST_BENGAL", "JHARKHAND", "ODISHA", "CHHATTISGARH", "MADHYA_PRADESH", "GUJARAT", "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU", "MAHARASHTRA", "KARNATAKA", "GOA", "LAKSHADWEEP", "KERALA", "TAMIL_NADU", "PUDUCHERRY", "ANDAMAN_AND_NICOBAR_ISLANDS", "TELANGANA", "ANDHRA_PRADESH", "LADAKH" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "city", "district", "line1", "name", "phone", "pincode", "state" ],
+        "type" : "object"
+      },
+      "OrderLineView" : {
+        "properties" : {
+          "amountPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "brand" : {
+            "type" : "string"
+          },
+          "choices" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "picture" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/OrderPictureView"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "quantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unitPricePaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "amountPaise", "brand", "choices", "name", "quantity", "unitPricePaise" ],
+        "type" : "object"
+      },
+      "OrderPictureFileView" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "height" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "width" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "address", "height", "width" ],
+        "type" : "object"
+      },
+      "OrderPictureView" : {
+        "properties" : {
+          "alt" : {
+            "type" : "string"
+          },
+          "files" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderPictureFileView"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "alt", "files" ],
+        "type" : "object"
+      },
       "OrderPlacedView" : {
         "properties" : {
           "number" : {
@@ -2609,6 +2709,84 @@
           }
         },
         "required" : [ "number", "paymentMethod", "placedAt", "status", "totalPaise" ],
+        "type" : "object"
+      },
+      "OrderShownView" : {
+        "properties" : {
+          "cashFeePaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cgstPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "deliverTo" : {
+            "$ref" : "#/components/schemas/OrderDeliverToView"
+          },
+          "deliveryFeePaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "discountPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "fewestDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "goodsPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "igstPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderLineView"
+            },
+            "type" : "array"
+          },
+          "mostDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "paymentMethod" : {
+            "enum" : [ "ONLINE", "CASH_ON_DELIVERY" ],
+            "type" : "string"
+          },
+          "placedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "sgstPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "status" : {
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "CANCELLED" ],
+            "type" : "string"
+          },
+          "supply" : {
+            "enum" : [ "WITHIN_STATE", "BETWEEN_STATES" ],
+            "type" : "string"
+          },
+          "totalPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "units" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cashFeePaise", "cgstPaise", "deliverTo", "deliveryFeePaise", "discountPaise", "fewestDays", "goodsPaise", "igstPaise", "lines", "mostDays", "number", "paymentMethod", "placedAt", "sgstPaise", "status", "supply", "totalPaise", "units" ],
         "type" : "object"
       },
       "PasswordChange" : {
@@ -7943,6 +8121,42 @@
               }
             },
             "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "order" ]
+      }
+    },
+    "/api/v1/orders/{number}" : {
+      "get" : {
+        "operationId" : "readOwnOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "number",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderShownView"
+                }
+              }
+            },
+            "description" : "OK"
           },
           "default" : {
             "content" : {
