@@ -133,7 +133,7 @@ class ApiDescriptionRulesTest {
 
     @PostMapping("/api/v1/test/orders")
     @ResponseStatus(HttpStatus.CREATED)
-    View placeOrder(@RequestBody @Valid Place order, CsrfToken token) {
+    View placeTestOrder(@RequestBody @Valid Place order, CsrfToken token) {
       throw new UnsupportedOperationException();
     }
 

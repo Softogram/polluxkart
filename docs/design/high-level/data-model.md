@@ -109,13 +109,15 @@ The cart stores no price it will charge; the quote always uses current prices.
 
 | Table | Key columns and constraints |
 |---|---|
-| `orders` | `order_number UNIQUE` from a sequence (for example `PK2609-00123`), `user_id`, `status`, `payment_method CHECK IN ('RAZORPAY','COD')`, `payment_status`, `subtotal_paise`, `discount_paise`, `shipping_paise`, `tax_paise`, `total_paise`, `CHECK (total_paise = subtotal_paise - discount_paise + shipping_paise)`, `CHECK (total_paise >= 0)`, address snapshot columns, `place_of_supply_state_code`, `is_interstate`, `coupon_code`, `version` |
-| `order_items` | `order_id`, `sku_id`, snapshots of product name, variant, `hsn_code`, `gst_rate_bps`, `mrp_paise`, `unit_price_paise`, `quantity`, `line_discount_paise`, `taxable_paise`, `cgst_paise`, `sgst_paise`, `igst_paise`, `line_total_paise`, `CHECK (taxable_paise + cgst_paise + sgst_paise + igst_paise = line_total_paise)`, `CHECK ((igst_paise = 0) OR (cgst_paise = 0 AND sgst_paise = 0))` |
-| `order_status_history` | append-only: `order_id`, `from_status`, `to_status`, `actor_type`, `actor_id`, `note`, `created_at` |
-| `idempotency_keys` | `user_id`, `key`, `request_hash`, `response_body`, `expires_at`, `UNIQUE (user_id, key)` |
+| `orders` | **Built (#133).** `id` (the order id that the reservation names), `number UNIQUE` from the sequence `order_numbers` (`PK2612-00042`), `user_id`, `status`, `payment_method CHECK IN ('ONLINE','CASH_ON_DELIVERY')`, `payment_status`, `reservation_id`, `units`, `goods_paise`, `discount_paise`, the delivery fee with its taxable value and taxes, `total_paise`, `taxable_paise`, `cgst_paise`, `sgst_paise`, `igst_paise`, `supply`, `place_of_supply`, `shop_state`, the address as it was with its district, the promised days, `placed_at`, `version`. Named rules: the total is goods less discount plus fee, and also taxable value plus taxes; IGST or CGST and SGST as `supply` says; the status fits the payment status. `pk_app` may change only `status`, `payment_status` and `version`, and never delete a row |
+| `order_items` | **Built (#133).** `PRIMARY KEY (order_id, position)`, `UNIQUE (order_id, sku_id)`, the product's `slug`, `name`, `brand`, `choices` and `picture` (its files and words) as bought, `hsn_code`, `gst_rate_bps`, `mrp_paise`, `unit_price_paise`, `quantity` (1 to 10), `amount_paise = unit_price_paise * quantity`, `discount_paise`, `taxable_paise`, `cgst_paise`, `sgst_paise`, `igst_paise`, `CHECK (taxable_paise + cgst_paise + sgst_paise + igst_paise = amount_paise - discount_paise)`, IGST or CGST and SGST, never both. `pk_app` may only add and read them |
+| `order_status_history` | **Built (#133).** Append-only: `order_id`, `from_status` (empty for the first), `to_status`, `actor` (`SHOPPER`, `ADMIN` or `SYSTEM`), `actor_id` (empty exactly for `SYSTEM`), `at` |
+| `attempts` | **Built (#133),** in place of a general `idempotency_keys` table. `PRIMARY KEY (user_id, idempotency_key)`, `fingerprint` (SHA-256 of the body), `state CHECK IN ('PLACING','PLACED','STOPPED')`, `order_id UNIQUE` and `reservation_key UNIQUE` of the run, `started_at`. A trigger refuses any change of a `PLACED` row, and `pk_app` never deletes one |
 | `delivery_fee_rule` | **Built (#132).** One row for the whole shop (`id boolean PRIMARY KEY CHECK (id)`): `fee_paise CHECK (fee_paise BETWEEN 0 AND 1000000)`, `free_from_paise` (empty for none) `CHECK (free_from_paise BETWEEN 1 AND 100000000)`, `version`. A new shop has 0 and none. `pk_app` may read and change it, never add or delete a row |
 
-Prices include GST, so `total_paise` already contains `tax_paise`; the tax is shown as a breakdown, not added on top.
+An order adds up with its lines, checked when the transaction ends (`orders_add_up`): at least one line, and its units, goods, discount, taxable value and each tax are its lines' plus the delivery fee's.
+
+Prices include GST, so `total_paise` already contains the taxes; the tax is shown as a breakdown, not added on top.
 
 ### The GST calculation rule
 

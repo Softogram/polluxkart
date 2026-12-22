@@ -8,7 +8,7 @@ import { askForCart, forgetCart } from '@/lib/known-cart'
 import { standInApi } from '@/test/api'
 import { holdBack } from '@/test/held'
 import { BLACK, CASE as CASE_IN_CART, cartOf } from '@/test/cart'
-import { CASE, GONE, HOME, OFFICE, PHONE, QUOTE, TO_BENGALURU } from '@/test/checkout'
+import { CASE, GONE, HOME, OFFICE, PHONE, PLACED, QUOTE, TO_BENGALURU } from '@/test/checkout'
 import { Checkout } from './Checkout'
 
 vi.mock('next/navigation', async (original) => ({
@@ -18,6 +18,7 @@ vi.mock('next/navigation', async (original) => ({
 
 const CART = cartOf([BLACK, CASE_IN_CART])
 const QUOTE_PATH = '/api/v1/checkout/quote'
+const ORDERS = '/api/v1/orders'
 
 beforeEach(() => window.history.replaceState(null, '', '/checkout'))
 afterEach(() => {
@@ -40,6 +41,13 @@ const total = () => screen.findByRole('region', { name: 'What it costs' })
 const shown = async () => (await total()).textContent
 const quoted = (api: ReturnType<typeof standInApi>) =>
   api.calls.filter((call) => call === `POST ${QUOTE_PATH}`)
+const placeButton = () => screen.getByRole('button', { name: 'Place order' })
+const press = async () =>
+  userEvent.click(await screen.findByRole('button', { name: 'Place order' }))
+/** The key of each order that the page sent. A quote has none. */
+const orderKeys = (api: ReturnType<typeof standInApi>) => api.keys.filter((key) => key !== null)
+const ordersSent = (api: ReturnType<typeof standInApi>) =>
+  api.calls.filter((call) => call === `POST ${ORDERS}`)
 /** Lets every answer that is on its way arrive, where nothing on the page says that it did. */
 const settled = () => act(() => new Promise((done) => setTimeout(done, 50)))
 
@@ -52,7 +60,7 @@ describe('the checkout', () => {
     expect(await shown()).toBe(
       'What it costs3 items₹60,997DeliveryFreeTotal₹61,111' +
         'Inclusive of GST: CGST ₹4,652.32 and SGST ₹4,652.31.' +
-        'Delivery to Lucknow, Uttar Pradesh in 2 to 4 days.Total ₹61,111.',
+        'Delivery to Lucknow, Uttar Pradesh in 2 to 4 days.Total ₹61,111.Place order',
     )
     const lines = within(screen.getByRole('region', { name: 'What you order' }))
     expect(lines.getAllByRole('listitem')).toHaveLength(2)
@@ -353,5 +361,241 @@ describe('the states of the checkout', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
     await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+  })
+})
+
+describe('placing the order', () => {
+  // W1
+  it('sends the address, the way to pay and the total of the quote with one key, and says thank you', async () => {
+    const api = shop()
+    api.answers('post', ORDERS, PLACED)
+    open()
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+
+    await press()
+
+    const thanks = await screen.findByRole('heading', { name: 'Thank you, your order is placed' })
+    // It takes the place of the checkout, so it takes the focus and is read out.
+    expect(document.activeElement).toBe(thanks)
+    expect(thanks.closest('[role="status"]')?.textContent).toContain(
+      'Your order number is PK2612-00042, and it costs ₹61,111. Your order waits for its payment.',
+    )
+    expect(screen.getByRole('link', { name: 'Go on shopping' }).getAttribute('href')).toBe('/')
+    expect(api.sent.at(-1)).toEqual({
+      addressId: HOME.id,
+      paymentMethod: 'ONLINE',
+      expectedTotalPaise: 6111100,
+    })
+    expect(orderKeys(api)).toHaveLength(1)
+    expect(orderKeys(api)[0]).toMatch(/^[0-9a-f-]{36}$/)
+    // The header learns that the ordered lines left the cart.
+    await vi.waitFor(() => expect(api.calls.at(-1)).toBe('GET /api/v1/cart'))
+  })
+
+  // W7
+  it('says what a cash order costs at the door', async () => {
+    const cash = { ...QUOTE, cashOnDelivery: true, paymentMethod: 'CASH_ON_DELIVERY' as const }
+    const api = shop(cash)
+    api.answers('post', ORDERS, {
+      ...PLACED,
+      status: 'CONFIRMED',
+      paymentMethod: 'CASH_ON_DELIVERY',
+    })
+    open([HOME, OFFICE], { pay: 'cash' })
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+
+    await press()
+
+    expect(
+      (await screen.findByRole('heading', { name: 'Thank you, your order is placed' })).closest(
+        '[role="status"]',
+      )?.textContent,
+    ).toContain('You pay ₹61,111 in cash when the parcel comes.')
+    expect(api.sent.at(-1)).toEqual({
+      addressId: HOME.id,
+      paymentMethod: 'CASH_ON_DELIVERY',
+      expectedTotalPaise: 6111100,
+    })
+  })
+
+  // W2
+  it('cannot be pressed while the quote lists a problem', async () => {
+    const api = shop({ ...QUOTE, problems: ['NOT_DELIVERED'] })
+    open()
+    await screen.findByRole('heading', { name: 'Before you can order' })
+
+    expect(placeButton().getAttribute('aria-disabled')).toBe('true')
+    await userEvent.click(placeButton())
+    expect(ordersSent(api)).toEqual([])
+  })
+
+  // W2
+  it('cannot be pressed while a newer quote is on its way', async () => {
+    const api = shop()
+    open()
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+    const next = holdBack('POST', QUOTE_PATH)
+
+    await userEvent.click(screen.getByRole('radio', { name: /12 MG Road/ }))
+    await vi.waitFor(() => expect(next.held()).toBe(1))
+
+    expect(placeButton().getAttribute('aria-disabled')).toBe('true')
+    await userEvent.click(placeButton())
+    expect(ordersSent(api)).toEqual([])
+    next.letGo()
+  })
+
+  // W2
+  it('sends one order for two presses while the first is on its way', async () => {
+    const api = shop()
+    api.answers('post', ORDERS, PLACED)
+    open()
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+    const order = holdBack('POST', ORDERS)
+
+    await press()
+    await vi.waitFor(() => expect(order.held()).toBe(1))
+    expect(placeButton().getAttribute('aria-disabled')).toBe('true')
+    expect(placeButton().getAttribute('aria-busy')).toBe('true')
+    // Busy, and still where the keyboard is: a disabled button would drop the focus.
+    expect(document.activeElement).toBe(placeButton())
+    await userEvent.click(placeButton())
+    order.letGo()
+
+    await screen.findByRole('heading', { name: 'Thank you, your order is placed' })
+    expect(ordersSent(api)).toHaveLength(1)
+  })
+
+  // W3
+  it('sends the same key again after a failure, so that a lost answer places one order', async () => {
+    const api = shop()
+    api.refuses('post', ORDERS, 'service_unavailable', 503)
+    open()
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+
+    await press()
+    const failed = await screen.findByRole('alert')
+    expect(failed.textContent).toContain('PolluxKart is not available for a moment.')
+    expect(failed.textContent).toContain('request-1')
+    api.answers('post', ORDERS, PLACED)
+    await userEvent.click(within(failed).getByRole('button', { name: 'Try again' }))
+
+    await screen.findByRole('heading', { name: 'Thank you, your order is placed' })
+    expect(orderKeys(api)).toHaveLength(2)
+    expect(orderKeys(api)[1]).toBe(orderKeys(api)[0])
+  })
+
+  // W5
+  it('makes a new key for another address after a failure', async () => {
+    const api = shop()
+    api.refuses('post', ORDERS, 'service_unavailable', 503)
+    open()
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+    await press()
+    await screen.findByRole('alert')
+
+    api.answers('post', QUOTE_PATH, TO_BENGALURU)
+    api.answers('post', ORDERS, PLACED)
+    await userEvent.click(screen.getByRole('radio', { name: /12 MG Road/ }))
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,222'))
+    await press()
+
+    await screen.findByRole('heading', { name: 'Thank you, your order is placed' })
+    expect(api.sent.at(-1)).toEqual({
+      addressId: OFFICE.id,
+      paymentMethod: 'ONLINE',
+      expectedTotalPaise: 6122200,
+    })
+    expect(new Set(orderKeys(api)).size).toBe(2)
+  })
+
+  // W4
+  it('asks for a fresh quote after a changed price, names both totals, and sends the new one with a new key', async () => {
+    const api = shop()
+    api.refuses('post', ORDERS, 'price_changed', 409)
+    open()
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+
+    api.answers('post', QUOTE_PATH, { ...QUOTE, totalPaise: 5911100 })
+    await press()
+
+    expect(
+      await screen.findByText(
+        'The total changed from ₹61,111 to ₹59,111 since you looked. Please check your order and place it again.',
+      ),
+    ).toBeDefined()
+    expect(quoted(api)).toHaveLength(2)
+    // The keyboard is still on the button, for the next press.
+    expect(placeButton().getAttribute('aria-disabled')).toBeNull()
+    expect(document.activeElement).toBe(placeButton())
+    api.answers('post', ORDERS, PLACED)
+    await press()
+
+    await screen.findByRole('heading', { name: 'Thank you, your order is placed' })
+    expect(api.sent.at(-1)).toEqual({
+      addressId: HOME.id,
+      paymentMethod: 'ONLINE',
+      expectedTotalPaise: 5911100,
+    })
+    expect(new Set(orderKeys(api)).size).toBe(2)
+  })
+
+  // W6
+  it.each([
+    [
+      'not_enough_stock',
+      'Too few are left of something in your order, because others bought it meanwhile. Please look at your order again.',
+    ],
+    [
+      'order_not_ready',
+      'Something in your order needs a look first. Please check it on this page.',
+    ],
+  ] as const)('says so after %s, and asks for a fresh quote', async (code, sentence) => {
+    const api = shop()
+    api.refuses('post', ORDERS, code, 409)
+    open()
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+
+    await press()
+
+    expect((await screen.findByRole('alert')).textContent).toBe(sentence)
+    await vi.waitFor(() => expect(quoted(api)).toHaveLength(2))
+  })
+
+  // W9
+  it('keeps the keyboard on the button that is there after a failure and after trying again', async () => {
+    const api = shop()
+    api.refuses('post', ORDERS, 'service_unavailable', 503)
+    open()
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+
+    await press()
+    const failed = await screen.findByRole('alert')
+    expect(document.activeElement).toBe(within(failed).getByRole('button', { name: 'Try again' }))
+    api.refuses('post', ORDERS, 'not_enough_stock', 409)
+    await userEvent.keyboard('{Enter}')
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Too few are left')
+    await vi.waitFor(() => expect(document.activeElement).toBe(placeButton()))
+  })
+
+  // W6
+  it('asks to wait while the order is still being placed, and sends the same key again', async () => {
+    const api = shop()
+    api.refuses('post', ORDERS, 'order_being_placed', 409)
+    open()
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+
+    await press()
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'We are still placing your order. Please wait a moment and try again.',
+    )
+    await settled()
+    expect(quoted(api)).toHaveLength(1)
+    api.answers('post', ORDERS, PLACED)
+    await press()
+
+    await screen.findByRole('heading', { name: 'Thank you, your order is placed' })
+    expect(orderKeys(api)[1]).toBe(orderKeys(api)[0])
   })
 })

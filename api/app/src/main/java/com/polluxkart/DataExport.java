@@ -11,6 +11,9 @@ import com.polluxkart.identity.api.DeliveryAddress;
 import com.polluxkart.identity.api.Role;
 import com.polluxkart.notification.api.Suppression;
 import com.polluxkart.notification.api.SuppressionReason;
+import com.polluxkart.order.api.SavedOrder;
+import com.polluxkart.shared.Money;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +27,7 @@ import org.jspecify.annotations.Nullable;
  * @param about what this file is
  * @param cart null when the account has no cart
  * @param wishlist the newest first
+ * @param orders the newest first
  * @param history the newest first
  * @param emailsStopped null when the shop's emails go to the address
  * @param sharedWith the companies that handle this data for the shop
@@ -41,6 +45,7 @@ record DataExport(
     List<ExportedCopy> earlierCopies,
     @Nullable ExportedCart cart,
     List<ExportedWish> wishlist,
+    List<ExportedOrder> orders,
     List<ExportedEntry> history,
     @Nullable ExportedStop emailsStopped,
     List<ExportedCompany> sharedWith,
@@ -125,6 +130,36 @@ record DataExport(
   record ExportedWish(String productNumber, String product, String brand, Instant savedAt) {}
 
   /**
+   * @param number such as PK2612-00042, which the shop calls the order by
+   * @param status where it is, such as CONFIRMED
+   * @param payment "online" or "cash on delivery"
+   * @param total such as "29999.00 rupees", GST included
+   * @param deliverTo the address as it was when you placed the order
+   */
+  record ExportedOrder(
+      String number,
+      Instant placedAt,
+      String status,
+      String payment,
+      String total,
+      ExportedOrderAddress deliverTo,
+      List<ExportedOrderLine> lines) {}
+
+  /** @param state as the shop's records name it, such as UTTAR_PRADESH */
+  record ExportedOrderAddress(
+      String name,
+      String phone,
+      String line1,
+      @Nullable String line2,
+      @Nullable String landmark,
+      String city,
+      String state,
+      String pincode) {}
+
+  /** @param priceOfOne such as "29999.00 rupees", GST included */
+  record ExportedOrderLine(String product, String brand, String choices, int quantity, String priceOfOne) {}
+
+  /**
    * @param what the shop's code for it, such as USER_PASSWORD_CHANGED
    * @param by who did it, never naming anybody else
    * @param about what it was done to, or null when there is nothing
@@ -200,6 +235,10 @@ record DataExport(
           new ExportedPart(
               "wishlist", "The products that you saved for later, kept until you take them out."),
           new ExportedPart(
+              "orders",
+              "Each order that you placed, as you placed it: what you bought, at which price, and where it went."
+                  + " The shop keeps orders for its accounts, which the tax law asks for."),
+          new ExportedPart(
               "history",
               "What was done to your account and by your account, so that a change can always be traced."),
           new ExportedPart(
@@ -214,6 +253,7 @@ record DataExport(
       AccountData account,
       @Nullable SavedCart cart,
       List<SavedWish> wishlist,
+      List<SavedOrder> orders,
       List<PersonalEntry> history,
       @Nullable Suppression stop) {
     var companies = new ArrayList<ExportedCompany>(List.of(AWS));
@@ -259,6 +299,7 @@ record DataExport(
                     new ExportedWish(
                         wish.product().toString(), wish.name(), wish.brand(), wish.addedAt()))
             .toList(),
+        orders.stream().map(DataExport::order).toList(),
         history.stream().map(DataExport::entry).toList(),
         stop == null ? null : new ExportedStop(because(stop.reason()), stop.since()),
         List.copyOf(companies),
@@ -296,6 +337,35 @@ record DataExport(
                         line.quantity(),
                         line.addedAt()))
             .toList());
+  }
+
+  private static ExportedOrder order(SavedOrder order) {
+    SavedOrder.Address address = order.deliverTo();
+    return new ExportedOrder(
+        order.number(),
+        order.placedAt(),
+        order.status(),
+        "CASH_ON_DELIVERY".equals(order.paymentMethod()) ? "cash on delivery" : "online",
+        rupees(order.total()),
+        new ExportedOrderAddress(
+            address.name(),
+            address.phone(),
+            address.line1(),
+            address.line2(),
+            address.landmark(),
+            address.city(),
+            address.state(),
+            address.pincode()),
+        order.lines().stream()
+            .map(
+                line ->
+                    new ExportedOrderLine(
+                        line.product(), line.brand(), line.choices(), line.quantity(), rupees(line.unitPrice())))
+            .toList());
+  }
+
+  private static String rupees(Money amount) {
+    return BigDecimal.valueOf(amount.paise(), 2).toPlainString() + " rupees";
   }
 
   private static ExportedEntry entry(PersonalEntry entry) {

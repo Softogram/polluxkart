@@ -17,13 +17,16 @@ const address = (state: string, pincode: string, line1: string) => ({
   pincode,
 })
 
+// The browser says so when the shop refuses an order for its changed price, which the test asks for.
+test.use({ expectedErrors: [/status of 409/] })
+
 test.beforeAll(() => {
   test.setTimeout(120_000)
   // Changes nothing when the pincodes are in the shop already.
   importSample()
 })
 
-test('a shopper checks out with the keyboard alone, and sees every amount before they order', async ({
+test('a shopper checks out with the keyboard alone, sees every amount, and places the order', async ({
   page,
   look,
   browser,
@@ -141,5 +144,39 @@ async function checkOut(page: Page, admin: Page, look: () => Promise<void>, brow
   await expect(costs).toContainText(
     'Before you can orderWe do not deliver to Sample Hills yet. Please choose another address.',
   )
+  const place = costs.getByRole('button', { name: 'Place order' })
+  await expect(place).toBeDisabled()
   await look()
+
+  // Back home, where nothing stops the order. Meanwhile an admin raises the price, which this page does not know.
+  await goByKeyboard(main.getByRole('radio', { name: /3 Lake View/ }), browserName)
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  await expect(home).toBeChecked()
+  await expect(costs).toContainText('Total₹19,998')
+  await expect(place).toBeEnabled()
+  await charger.changePrice(1_099_900)
+
+  // The API refuses the old total. The page asks for a fresh quote and names both totals.
+  await goByKeyboard(place, browserName)
+  await page.keyboard.press('Enter')
+  await expect(costs).toContainText(
+    'The total changed from ₹19,998 to ₹21,998 since you looked. Please check your order and place it again.',
+  )
+  await expect(costs).toContainText('Total₹21,998')
+  await look()
+
+  // The keyboard is still on the button, which a disabled button would have dropped, and the second press places
+  // the order at the new total. The thank-you takes the focus, so it is read out.
+  await expect(place).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(main.getByRole('heading', { name: 'Thank you, your order is placed' })).toBeFocused()
+  const thanks = main.getByRole('status').filter({ hasText: 'Thank you, your order is placed' })
+  await expect(thanks).toContainText(/Your order number is PK\d{4}-\d{5,}, and it costs ₹21,998\./)
+  await expect(thanks).toContainText('Your order waits for its payment.')
+  await look()
+
+  // The ordered lines left the cart.
+  await page.goto('/cart')
+  await expect(main.getByRole('heading', { name: 'Your cart is empty' })).toBeVisible()
 }

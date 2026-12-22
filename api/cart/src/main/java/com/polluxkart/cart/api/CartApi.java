@@ -1,5 +1,6 @@
 package com.polluxkart.cart.api;
 
+import com.polluxkart.shared.SkuId;
 import com.polluxkart.shared.UserId;
 import java.util.List;
 
@@ -14,4 +15,13 @@ public interface CartApi {
    * @return no lines when the account has no cart, or an empty one
    */
   List<CartLine> linesOf(UserId account);
+
+  /**
+   * Takes these versions out of the account's cart, after an order of them was placed (#133). A version that the
+   * cart no longer holds, or no cart at all, is fine, so a second call does no harm. A line of the same version that
+   * the shopper added again meanwhile goes too, because a cart holds each version once.
+   *
+   * @param skus each version once
+   */
+  void takeOut(UserId account, List<SkuId> skus);
 }

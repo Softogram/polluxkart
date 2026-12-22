@@ -1296,6 +1296,42 @@ The other questions of the ticket took the recommended option.
 
 Design: [../design/low-level/issue-132-delivery-fee-rules.md](../design/low-level/issue-132-delivery-fee-rules.md).
 
+## Placing an order (2026-12-22)
+
+**Status: Delegated choice, 2026-12-22, while building E12-04 (#133).**
+How long an unpaid online order holds its stock, and whether a changed price asks the shopper again, were asked on #133 on 2026-12-22, because the first holds units from other shoppers and the second touches consumer law.
+Nobody waits for the answers: the recommended option of each is built.
+The other questions of the ticket took the recommended option.
+
+- **An online order holds its stock for 30 minutes,** and the sweeper gives it back 15 minutes after that (#124).
+  Also possible: 15 minutes, which can cancel a slow payer, or 60, which blocks the last units for an hour.
+- **A changed price asks the shopper again.**
+  The order is refused with 409 `price_changed`, the page asks for a fresh quote, names the old and the new total, and the shopper presses once more.
+  Also possible: ask only when the total went up.
+- **`price_changed` carries no quote.**
+  The documents had planned the fresh quote inside the error; the page asks for one, as after every choice, so every error keeps one shape.
+- **Order numbers are `PK`, the year and month in India's time, a dash and a running number of at least five digits,** such as `PK2612-00042`.
+  The running number never starts again, so it alone keeps numbers apart, and it may skip a number.
+  It is not an invoice number, which the invoice service gives without gaps for each financial year (#155).
+  Also possible: a number that starts again each month, which needs a counter row that every order waits for.
+- **A past order shows the picture that it was bought with,** also after the product changes it or is archived.
+  The line keeps the addresses of the picture's files, which are never changed or deleted.
+- **Ordered lines leave the cart when the order is placed,** for both ways to pay.
+  Also possible: for online payment only once it is paid, which leaves an unpaid order and its lines in two places.
+- **The most of one version in an order is the cart's 10, and 50 lines,** because an order is made from the cart.
+- **Ten attempts to order in 15 minutes for one shopper;** the eleventh is 429 with `Retry-After`.
+  A new key counts, and so does the same key after a refusal; a repeat of a run that is at work or placed does not.
+  The attempt is claimed before the quote, so the two requests of a double click meet at one row and count once.
+- **One attempt, one order.** The page makes one `Idempotency-Key` for each address, way to pay and total, and the shop keeps one row for each shopper and key.
+  A repeat answers with the order; the same key with another body is 400 `order_key_reused`; a refusal keeps no order, and the same key may try again.
+- **A second request of an attempt that is still at work waits up to 10 seconds,** then answers with its order, or with 409 `order_being_placed`.
+  A run that has not ended after one minute counts as dead, and the next request takes it over with the same reservation.
+- **A cash order's reservation is committed by the order service's own listener of `OrderPlaced`,** right after the save, so a confirmed order keeps its stock.
+  The ticket had left it to #134, which keeps the limits of cash on delivery.
+- **Placing an order writes no entry into the history of admin changes.** The order's own status history says who placed it; #146 decides the audit of later moves.
+
+Design: [../design/low-level/issue-133-order-placement.md](../design/low-level/issue-133-order-placement.md).
+
 ## The stand-in for Razorpay (2026-12-21)
 
 **Status: Delegated choice, 2026-12-21, while building E05-02 (#78).**

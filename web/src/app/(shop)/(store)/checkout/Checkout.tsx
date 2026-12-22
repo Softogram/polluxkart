@@ -1,12 +1,13 @@
 'use client'
 
-import { MapPin, ShoppingCart } from 'lucide-react'
+import { LoaderCircle, MapPin, PackageCheck, ShoppingCart } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ProductPicture } from '@/components/product/ProductPicture'
 import { Failed } from '@/components/states/Failed'
 import { Empty, Loading, Skeleton } from '@/components/states/States'
-import { Radio } from '@/components/ui/Field'
+import { Button } from '@/components/ui/Button'
+import { FormAlert, Radio } from '@/components/ui/Field'
 import { TextLink } from '@/components/ui/TextLink'
 import { linesOf, readablePhone, type Address } from '@/lib/address'
 import { ApiError } from '@/lib/api/errors'
@@ -14,15 +15,21 @@ import { explain } from '@/lib/api/explain'
 import { pageOfLine } from '@/lib/cart'
 import {
   askForQuote,
+  ASKS_FOR_A_FRESH_QUOTE,
+  attemptFor,
   checkoutWith,
   deliveryNote,
   freeDeliveryNote,
   lineNote,
   NEW_ADDRESS,
   PAYMENT_METHODS,
+  placedNote,
+  placeOrder,
+  priceChangedNote,
   problemNotes,
   type Chosen,
   type PaymentMethod,
+  type PlacedOrder,
   type Quote,
   type QuoteLine,
 } from '@/lib/checkout'
@@ -38,22 +45,26 @@ interface Props {
 }
 
 /**
- * The checkout: where the order goes, how the shopper pays, and every amount of the order with what stops it. The
- * browser first asks for the cart, which merges a cart of before sign-in, and then for the quote, again after every
- * choice and every change of the cart in the drawer. Placing the order is #133's.
+ * The checkout: where the order goes, how the shopper pays, and every amount of the order with what stops it, and the
+ * button that places it. The browser first asks for the cart, which merges a cart of before sign-in, and then for the
+ * quote, again after every choice and every change of the cart in the drawer.
  */
 export function Checkout({ addresses, chosen: first }: Props) {
   const [chosen, setChosen] = useState(first)
   const cart = useFreshCart()
   // An empty cart needs no quote.
   const quote = useQuote(chosen, cart.isEmpty ? null : cart.lines)
+  const placing = usePlacing(chosen, quote)
 
   function choose(next: Chosen) {
     setChosen(next)
+    placing.forget()
     // Without the router, so the server does not read the address book again for a choice.
     window.history.replaceState(null, '', checkoutWith(next))
   }
 
+  // Before the cart, which the order emptied.
+  if (placing.placed) return <Placed order={placing.placed} />
   if (cart.lines === null) {
     return cart.failure === null ? (
       <Waiting />
@@ -116,7 +127,10 @@ export function Checkout({ addresses, chosen: first }: Props) {
             {explain(quote.failure)}
           </Failed>
         ) : quote.answer ? (
-          <Summary quote={quote.answer} address={address} isWaiting={quote.isWaiting} />
+          <>
+            <Summary quote={quote.answer} address={address} isWaiting={quote.isWaiting} />
+            <PlaceButton quote={quote.answer} isWaiting={quote.isWaiting} placing={placing} />
+          </>
         ) : (
           <Loading what="Working out what your order costs">
             <Skeleton size="h-40 w-full" />
@@ -186,6 +200,130 @@ function useQuote(chosen: Chosen | null, cart: string | null) {
     isWaiting: !isAnswered,
     retry: () => setAttempt((before) => before + 1),
   }
+}
+
+/** What the page says after a press on "Place order" that placed nothing. */
+type Told =
+  | { kind: 'nothing' }
+  | { kind: 'price changed'; fromPaise: number }
+  /** A refusal with a sentence of its own, after which the button is pressed again. */
+  | { kind: 'refused'; error: unknown }
+  /** Anything else, with its reference and "Try again". */
+  | { kind: 'failed'; error: unknown }
+
+/** The refusals that the page answers with their sentence beside the button. */
+const SAID_BESIDE_THE_BUTTON = ['not_enough_stock', 'order_not_ready', 'order_being_placed']
+
+/**
+ * Places the order at the total that the quote shows. One key goes with each attempt: the same again after a failure,
+ * so that an order that was placed but whose answer was lost is not placed twice; a new one for another address, way
+ * to pay or total. After a refusal that makes what the page shows old, it asks for a fresh quote.
+ */
+function usePlacing(chosen: Chosen | null, quote: ReturnType<typeof useQuote>) {
+  const attempt = useRef<{ for: string; key: string } | null>(null)
+  // A second press sends nothing while this is true.
+  const [isSending, setSending] = useState(false)
+  const [told, setTold] = useState<Told>({ kind: 'nothing' })
+  const [placed, setPlaced] = useState<PlacedOrder | null>(null)
+
+  async function place() {
+    const shown = quote.answer
+    if (isSending || chosen === null || shown === null || quote.isWaiting) return
+    if (shown.problems.length > 0) return
+    const asked = attemptFor(chosen, shown.totalPaise)
+    if (attempt.current?.for !== asked) attempt.current = { for: asked, key: crypto.randomUUID() }
+    setSending(true)
+    setTold({ kind: 'nothing' })
+    try {
+      setPlaced(await placeOrder(attempt.current.key, chosen, shown.totalPaise))
+      // So that the header shows the cart without the ordered lines.
+      void askForCart().catch(() => undefined)
+    } catch (error) {
+      const code = error instanceof ApiError ? error.code : null
+      if (code === 'price_changed') setTold({ kind: 'price changed', fromPaise: shown.totalPaise })
+      else if (code !== null && SAID_BESIDE_THE_BUTTON.includes(code))
+        setTold({ kind: 'refused', error })
+      else setTold({ kind: 'failed', error })
+      if (code !== null && ASKS_FOR_A_FRESH_QUOTE.includes(code)) quote.retry()
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return { place, isSending, told, placed, forget: () => setTold({ kind: 'nothing' }) }
+}
+
+interface PlaceButtonProps {
+  quote: Quote
+  /** A newer quote is on its way. */
+  isWaiting: boolean
+  placing: ReturnType<typeof usePlacing>
+}
+
+/**
+ * "Place order". While the quote is old, lists a problem, or an order is on its way, it says that it cannot be pressed
+ * and keeps the keyboard where it is: a disabled button would drop it, and Tab would go on from the footer. A failure
+ * takes its place until "Try again", and the keyboard goes with whichever button is there.
+ */
+function PlaceButton({ quote, isWaiting, placing }: PlaceButtonProps) {
+  const { told } = placing
+  const area = useRef<HTMLDivElement>(null)
+  const wasPressed = useRef(false)
+  useEffect(() => {
+    // A button that had the focus went away, and the focus fell to the page.
+    if (wasPressed.current && document.activeElement === document.body) {
+      area.current?.querySelector('button')?.focus()
+    }
+  }, [told.kind])
+
+  function press() {
+    wasPressed.current = true
+    return placing.place()
+  }
+
+  const isOff = placing.isSending || isWaiting || quote.problems.length > 0
+  return (
+    <div ref={area} className="space-y-3">
+      {told.kind === 'failed' ? (
+        <Failed reference={referenceOf(told.error)} onRetry={press}>
+          {explain(told.error)}
+        </Failed>
+      ) : (
+        <>
+          {told.kind === 'price changed' && !isWaiting && (
+            <FormAlert>{priceChangedNote(told.fromPaise, quote.totalPaise)}</FormAlert>
+          )}
+          {told.kind === 'refused' && <FormAlert>{explain(told.error)}</FormAlert>}
+          <Button
+            size="large"
+            aria-disabled={isOff || undefined}
+            aria-busy={placing.isSending || undefined}
+            onClick={() => void press()}
+          >
+            {placing.isSending && <LoaderCircle aria-hidden className="animate-spin" />}
+            Place order
+          </Button>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** The order is placed: its number, what it costs, and what happens next. */
+function Placed({ order }: { order: PlacedOrder }) {
+  return (
+    <div role="status">
+      <Empty
+        icon={PackageCheck}
+        title="Thank you, your order is placed"
+        next={{ href: '/', text: 'Go on shopping' }}
+        takesFocus
+      >
+        Your order number is {order.number}, and it costs {formatPaise(order.totalPaise)}.{' '}
+        {placedNote(order)}
+      </Empty>
+    </div>
+  )
 }
 
 interface AddressChoiceProps {

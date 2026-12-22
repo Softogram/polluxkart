@@ -1,0 +1,269 @@
+package com.polluxkart.order.internal.persistence;
+
+import com.polluxkart.inventory.api.ReservationId;
+import com.polluxkart.order.api.SavedOrder;
+import com.polluxkart.order.internal.NewOrder;
+import com.polluxkart.order.internal.OrderStatus;
+import com.polluxkart.order.internal.PaymentMethod;
+import com.polluxkart.order.internal.PlacedOrder;
+import com.polluxkart.shared.Money;
+import com.polluxkart.shared.OrderId;
+import com.polluxkart.shared.SkuId;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Orders, their lines and their history, as they were placed. Nothing here changes an amount once it is saved. */
+@Repository
+public class OrderBook {
+
+  private final JdbcClient database;
+  private final JsonMapper json;
+
+  OrderBook(JdbcClient database, JsonMapper json) {
+    this.database = database;
+    this.json = json;
+  }
+
+  /** The next running number of an order, which a failed save may leave unused. */
+  public long nextNumber() {
+    return database.sql("SELECT nextval('orders.order_numbers')").query(Long.class).single();
+  }
+
+  /**
+   * Writes the order, its lines and its first status, by the shopper. Call it in a transaction: the database checks
+   * at its end that the order and its lines add up.
+   *
+   * @param number such as PK2612-00042
+   */
+  public void save(NewOrder order, String number) {
+    var address = order.address();
+    var fee = order.deliveryFee();
+    database
+        .sql(
+            """
+            INSERT INTO orders.orders (
+                id, number, user_id, status, payment_method, payment_status, reservation_id, units,
+                goods_paise, discount_paise, delivery_fee_paise, delivery_taxable_paise, delivery_cgst_paise,
+                delivery_sgst_paise, delivery_igst_paise, total_paise, taxable_paise, cgst_paise, sgst_paise, igst_paise,
+                supply, place_of_supply, shop_state, deliver_to, phone, line1, line2, landmark, city, state, pincode,
+                district, fewest_days, most_days, placed_at)
+            VALUES (
+                :id, :number, :user, :status, :paymentMethod, :paymentStatus, :reservation, :units,
+                :goods, :discount, :fee, :feeTaxable, :feeCgst, :feeSgst, :feeIgst, :total, :taxable, :cgst, :sgst, :igst,
+                :supply, :placeOfSupply, :shop, :deliverTo, :phone, :line1, :line2, :landmark, :city, :state, :pincode,
+                :district, :fewestDays, :mostDays, :placedAt)
+            """)
+        .param("id", order.id().value())
+        .param("number", number)
+        .param("user", order.shopper().value())
+        .param("status", order.status().name())
+        .param("paymentMethod", order.paymentMethod().name())
+        .param("paymentStatus", order.paymentStatus().name())
+        .param("reservation", order.reservation().value())
+        .param("units", order.units())
+        .param("goods", order.goods().paise())
+        .param("discount", order.discount().paise())
+        .param("fee", fee.amount().paise())
+        .param("feeTaxable", fee.taxable().paise())
+        .param("feeCgst", fee.cgst().paise())
+        .param("feeSgst", fee.sgst().paise())
+        .param("feeIgst", fee.igst().paise())
+        .param("total", order.total().paise())
+        .param("taxable", order.taxable().paise())
+        .param("cgst", order.cgst().paise())
+        .param("sgst", order.sgst().paise())
+        .param("igst", order.igst().paise())
+        .param("supply", order.supply().name())
+        .param("placeOfSupply", order.placeOfSupply().name())
+        .param("shop", order.shop().name())
+        .param("deliverTo", address.name())
+        .param("phone", address.phone())
+        .param("line1", address.line1())
+        .param("line2", address.line2())
+        .param("landmark", address.landmark())
+        .param("city", address.city())
+        .param("state", address.state().name())
+        .param("pincode", address.pincode())
+        .param("district", order.district())
+        .param("fewestDays", order.fewestDays())
+        .param("mostDays", order.mostDays())
+        .param("placedAt", Timestamp.from(order.placedAt()))
+        .update();
+    for (NewOrder.Line line : order.lines()) {
+      var taxed = line.taxed();
+      database
+          .sql(
+              """
+              INSERT INTO orders.order_items (
+                  order_id, position, sku_id, slug, name, brand, choices, picture, hsn_code, gst_rate_bps, mrp_paise,
+                  unit_price_paise, quantity, amount_paise, discount_paise, taxable_paise, cgst_paise, sgst_paise,
+                  igst_paise)
+              VALUES (
+                  :order, :position, :sku, :slug, :name, :brand, :choices, CAST(:picture AS jsonb), :hsn, :rate, :mrp,
+                  :price, :quantity, :amount, :discount, :taxable, :cgst, :sgst, :igst)
+              """)
+          .param("order", order.id().value())
+          .param("position", line.position())
+          .param("sku", line.sku().value())
+          .param("slug", line.slug())
+          .param("name", line.name())
+          .param("brand", line.brand())
+          .param("choices", line.choices())
+          .param("picture", line.picture() == null ? null : json.writeValueAsString(line.picture()))
+          .param("hsn", line.hsnCode())
+          .param("rate", line.rate().basisPoints())
+          .param("mrp", line.mrp().paise())
+          .param("price", line.unitPrice().paise())
+          .param("quantity", line.quantity())
+          .param("amount", taxed.amount().paise())
+          .param("discount", taxed.discount().paise())
+          .param("taxable", taxed.taxable().paise())
+          .param("cgst", taxed.cgst().paise())
+          .param("sgst", taxed.sgst().paise())
+          .param("igst", taxed.igst().paise())
+          .update();
+    }
+    database
+        .sql(
+            """
+            INSERT INTO orders.order_status_history (order_id, from_status, to_status, actor, actor_id, at)
+            VALUES (:order, NULL, :status, 'SHOPPER', :user, :at)
+            """)
+        .param("order", order.id().value())
+        .param("status", order.status().name())
+        .param("user", order.shopper().value())
+        .param("at", Timestamp.from(order.placedAt()))
+        .update();
+  }
+
+  /** The order as the shopper is told of it, or nothing when no order has this id. */
+  public Optional<PlacedOrder> placed(UUID order) {
+    return database
+        .sql(
+            """
+            SELECT id, number, status, payment_method, total_paise, placed_at FROM orders.orders WHERE id = :order
+            """)
+        .param("order", order)
+        .query(
+            (row, number) ->
+                new PlacedOrder(
+                    new OrderId(row.getObject("id", UUID.class)),
+                    row.getString("number"),
+                    OrderStatus.valueOf(row.getString("status")),
+                    PaymentMethod.valueOf(row.getString("payment_method")),
+                    new Money(row.getLong("total_paise")),
+                    row.getTimestamp("placed_at").toInstant()))
+        .optional();
+  }
+
+  /** The reservation of an order that is paid in cash, which must stay held. Nothing for an order paid online. */
+  public Optional<ReservationId> reservationOfCashOrder(OrderId order) {
+    return database
+        .sql(
+            """
+            SELECT reservation_id FROM orders.orders WHERE id = :order AND payment_method = 'CASH_ON_DELIVERY'
+            """)
+        .param("order", order.value())
+        .query((row, number) -> new ReservationId(row.getObject("reservation_id", UUID.class)))
+        .optional();
+  }
+
+  /** The versions of an order, each once. */
+  public List<SkuId> versionsOf(OrderId order) {
+    return database
+        .sql("SELECT sku_id FROM orders.order_items WHERE order_id = :order ORDER BY position")
+        .param("order", order.value())
+        .query((row, number) -> new SkuId(row.getObject("sku_id", UUID.class)))
+        .list();
+  }
+
+  /** Every order of a shopper with its lines, the newest first, with two queries. */
+  public List<SavedOrder> ofShopper(UUID user) {
+    List<Found> orders =
+        database
+            .sql(
+                """
+                SELECT id, number, placed_at, status, payment_method, total_paise, deliver_to, phone, line1, line2,
+                       landmark, city, state, pincode
+                  FROM orders.orders WHERE user_id = :user ORDER BY placed_at DESC, number DESC
+                """)
+            .param("user", user)
+            .query((ResultSet row, int number) -> found(row))
+            .list();
+    if (orders.isEmpty()) {
+      return List.of();
+    }
+    Map<UUID, List<SavedOrder.Line>> lines =
+        database
+            .sql(
+                """
+                SELECT item.order_id, item.name, item.brand, item.choices, item.quantity, item.unit_price_paise
+                  FROM orders.order_items item JOIN orders.orders o ON o.id = item.order_id
+                 WHERE o.user_id = :user ORDER BY item.order_id, item.position
+                """)
+            .param("user", user)
+            .query(
+                (row, number) ->
+                    new FoundLine(
+                        row.getObject("order_id", UUID.class),
+                        new SavedOrder.Line(
+                            row.getString("name"),
+                            row.getString("brand"),
+                            row.getString("choices"),
+                            row.getInt("quantity"),
+                            new Money(row.getLong("unit_price_paise")))))
+            .list()
+            .stream()
+            .collect(
+                Collectors.groupingBy(
+                    FoundLine::order, Collectors.mapping(FoundLine::line, Collectors.toList())));
+    return orders.stream()
+        .map(
+            found -> {
+              SavedOrder order = found.order();
+              return new SavedOrder(
+                  order.number(),
+                  order.placedAt(),
+                  order.status(),
+                  order.paymentMethod(),
+                  order.total(),
+                  order.deliverTo(),
+                  lines.getOrDefault(found.id(), List.of()));
+            })
+        .toList();
+  }
+
+  private record Found(UUID id, SavedOrder order) {}
+
+  private record FoundLine(UUID order, SavedOrder.Line line) {}
+
+  private static Found found(ResultSet row) throws SQLException {
+    return new Found(
+        row.getObject("id", UUID.class),
+        new SavedOrder(
+            row.getString("number"),
+            row.getTimestamp("placed_at").toInstant(),
+            row.getString("status"),
+            row.getString("payment_method"),
+            new Money(row.getLong("total_paise")),
+            new SavedOrder.Address(
+                row.getString("deliver_to"),
+                row.getString("phone"),
+                row.getString("line1"),
+                row.getString("line2"),
+                row.getString("landmark"),
+                row.getString("city"),
+                row.getString("state"),
+                row.getString("pincode")),
+            List.of()));
+  }
+}

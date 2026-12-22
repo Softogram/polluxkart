@@ -86,6 +86,7 @@ class DataExportTest extends IdentityIntegrationTest {
           "earlierCopies",
           "cart",
           "wishlist",
+          "orders",
           "history",
           "emailsStopped",
           "sharedWith",
@@ -189,6 +190,23 @@ class DataExportTest extends IdentityIntegrationTest {
     assertThat(wish.path("brand").asString()).isEqualTo("Samsung");
     assertThat(Instant.parse(wish.path("savedAt").asString())).isBeforeOrEqualTo(CLOCK.instant());
     assertThat(texts(rahuls.path("wishlist"), "product")).containsExactly("Galaxy A17");
+    assertThat(priyas.path("orders")).hasSize(1);
+    JsonNode order = priyas.path("orders").get(0);
+    assertThat(order.path("number").asString()).matches("PK[0-9]{4}-[0-9]{5,}");
+    assertThat(order.path("status").asString()).isEqualTo("CONFIRMED");
+    assertThat(order.path("payment").asString()).isEqualTo("cash on delivery");
+    assertThat(order.path("total").asString()).isEqualTo("59998.00 rupees");
+    assertThat(order.path("deliverTo").path("line1").asString()).isEqualTo("Flat 4B, Lotus Apartments");
+    assertThat(order.path("deliverTo").path("state").asString()).isEqualTo("MAHARASHTRA");
+    assertThat(order.path("lines")).hasSize(1);
+    JsonNode bought = order.path("lines").get(0);
+    assertThat(bought.path("product").asString()).isEqualTo("Galaxy A56");
+    assertThat(bought.path("brand").asString()).isEqualTo("Samsung");
+    assertThat(bought.path("choices").asString()).isEqualTo("Black");
+    assertThat(bought.path("quantity").asInt()).isEqualTo(2);
+    assertThat(bought.path("priceOfOne").asString()).isEqualTo("29999.00 rupees");
+    assertThat(rahuls.path("orders")).hasSize(1);
+    assertThat(rahuls.path("orders").get(0).path("deliverTo").path("city").asString()).isEqualTo("Bhopal");
 
     assertThat(history(priyas))
         .containsExactly(
@@ -317,6 +335,7 @@ class DataExportTest extends IdentityIntegrationTest {
     assertThat(file.path("earlierCopies")).isEmpty();
     assertThat(file.path("cart").isNull()).isTrue();
     assertThat(file.path("wishlist")).isEmpty();
+    assertThat(file.path("orders")).isEmpty();
     assertThat(file.path("emailsStopped").isNull()).isTrue();
     assertThat(file.path("sharedWith")).hasSize(1);
   }
@@ -552,6 +571,7 @@ class DataExportTest extends IdentityIntegrationTest {
           database.queryForList(
               "SELECT encode(token_hash, 'base64') FROM " + table + " WHERE user_id = ?", String.class, id));
     }
+    String order = ordered(id, home, sku);
     var personal =
         List.of(
             id.toString(),
@@ -563,8 +583,57 @@ class DataExportTest extends IdentityIntegrationTest {
             (String) home.get("city"),
             (String) home.get("pincode"),
             sku,
-            wish);
+            wish,
+            order);
     return new Shopper(id, browser, personal, secrets);
+  }
+
+  /**
+   * An order of two of the version at Rs 29,999, to the address as it is, paid in cash. Written as the order service
+   * saves one, because placing it is #133's own tests' and would empty the cart that this test needs.
+   *
+   * @return its number
+   */
+  private String ordered(UUID shopper, Map<String, Object> home, String sku) {
+    // One statement, so the order and its line arrive in one transaction, as the database checks them together.
+    return database.queryForObject(
+        """
+        WITH saved AS (
+            INSERT INTO orders.orders (
+                id, number, user_id, status, payment_method, payment_status, reservation_id, units,
+                goods_paise, discount_paise, delivery_fee_paise, delivery_taxable_paise, delivery_cgst_paise,
+                delivery_sgst_paise, delivery_igst_paise, total_paise, taxable_paise, cgst_paise, sgst_paise, igst_paise,
+                supply, place_of_supply, shop_state, deliver_to, phone, line1, line2, landmark, city, state, pincode,
+                district, fewest_days, most_days, placed_at)
+            VALUES (gen_random_uuid(), 'PK2612-' || lpad(nextval('orders.order_numbers')::text, 5, '0'), ?,
+                    'CONFIRMED', 'CASH_ON_DELIVERY', 'COD_PENDING', gen_random_uuid(), 2, 5999800, 0, 0, 0, 0, 0, 0,
+                    5999800, 5084576, 0, 0, 915224, 'BETWEEN_STATES', ?, 'UTTAR_PRADESH', ?, ?, ?, ?, ?, ?, ?, ?,
+                    'A district', 2, 4, ?)
+            RETURNING id, number
+        ), line AS (
+            INSERT INTO orders.order_items (
+                order_id, position, sku_id, slug, name, brand, choices, picture, hsn_code, gst_rate_bps, mrp_paise,
+                unit_price_paise, quantity, amount_paise, discount_paise, taxable_paise, cgst_paise, sgst_paise,
+                igst_paise)
+            SELECT id, 1, ?::uuid, 'galaxy-a56', 'Galaxy A56', 'Samsung', 'Black', NULL, '8517', 1800, 3499900,
+                   2999900, 2, 5999800, 0, 5084576, 0, 0, 915224
+              FROM saved
+        )
+        SELECT number FROM saved
+        """,
+        String.class,
+        shopper,
+        home.get("state"),
+        home.get("name"),
+        home.get("phone"),
+        home.get("line1"),
+        home.get("line2"),
+        home.get("landmark"),
+        home.get("city"),
+        home.get("state"),
+        home.get("pincode"),
+        Timestamp.from(CLOCK.instant()),
+        sku);
   }
 
   /** Everything the other one has, and every secret of this one. */

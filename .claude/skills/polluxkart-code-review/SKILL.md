@@ -113,7 +113,7 @@ Prose and enforcement drift apart silently, and prose is what the next reader tr
 - [ ] Money is `long` paise in Java, `BIGINT` in SQL and a whole number in TypeScript; any `double` or `float` near money is a blocker.
 - [ ] Tax and rounding go through the one tax engine, with no second rounding anywhere else.
 - [ ] Totals come only from `POST /checkout/quote`; the server never trusts a price, discount, tax or total sent by the client.
-- [ ] `POST /orders` compares the client's expected total and returns 409 `price_changed` with a fresh quote when it moved.
+- [ ] `POST /orders` compares the client's expected total and returns 409 `price_changed` when it moved; the page then asks for a fresh quote (#133).
 - [ ] Every retryable mutation takes an idempotency key: `POST /orders` requires `Idempotency-Key`, mutating `api` methods take a key, and webhook events are deduplicated by provider event id.
 - [ ] **No remote call inside a database transaction.**
   Look for `@Transactional` methods that call Razorpay, SES, S3 or another service's `api`.

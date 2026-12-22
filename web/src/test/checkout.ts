@@ -1,5 +1,5 @@
 import type { Address } from '@/lib/address'
-import type { Quote, QuoteLine } from '@/lib/checkout'
+import type { PlacedOrder, Quote, QuoteLine } from '@/lib/checkout'
 
 /** Made up, like everything here. */
 export const HOME: Address = {
@@ -138,3 +138,12 @@ export const TO_BENGALURU = {
   placeOfSupply: 'KARNATAKA',
   supply: 'BETWEEN_STATES',
 } satisfies Quote
+
+/** The order of QUOTE, placed and waiting for its payment. */
+export const PLACED = {
+  number: 'PK2612-00042',
+  status: 'PENDING_PAYMENT',
+  paymentMethod: 'ONLINE',
+  totalPaise: 6111100,
+  placedAt: '2026-12-22T09:30:00Z',
+} satisfies PlacedOrder

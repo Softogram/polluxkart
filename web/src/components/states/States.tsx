@@ -33,13 +33,15 @@ interface EmptyProps {
   title: string
   next: { href: Route; text: string }
   isPage?: boolean
+  /** It takes the place of a form after sending, so the title takes the focus. */
+  takesFocus?: boolean
   children: ReactNode
 }
 
 /** Nothing exists yet. */
-export function Empty({ icon, title, next, isPage, children }: EmptyProps) {
+export function Empty({ icon, title, next, isPage, takesFocus, children }: EmptyProps) {
   return (
-    <Message icon={icon} title={title} isPage={isPage}>
+    <Message icon={icon} title={title} isPage={isPage} takesFocus={takesFocus}>
       <p className="text-muted-foreground">{children}</p>
       <Link href={next.href} className={buttonStyle()}>
         {next.text}

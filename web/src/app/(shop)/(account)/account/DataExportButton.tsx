@@ -41,8 +41,8 @@ export function DataExportButton() {
       {mistake && <FormAlert>{mistake}</FormAlert>}
       <p>
         You can download a copy of everything that PolluxKart keeps about you: your account,
-        addresses, devices, cart, wishlist, choices and the history of your account. We email you
-        each time, and you can do it five times a day.
+        addresses, devices, cart, wishlist, orders, choices and the history of your account. We
+        email you each time, and you can do it five times a day.
       </p>
       <Button kind="outline" pending={pending} onClick={() => void download()}>
         Download a copy of my data
