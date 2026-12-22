@@ -222,7 +222,7 @@ class PlaceOrderTest {
     assertThat(stockOf(database, cover)).isEqualTo("20 on hand, 1 held");
     assertThat(published(id))
         .as("one event of the order, kept once for each of its listeners")
-        .containsExactlyInAnyOrder("order.commit_cash_order", "order.order_placed_email");
+        .containsExactlyInAnyOrder("order.commit_cash_order", "order.order_placed_email", "order.use_coupon");
     assertThat(cartLinesOf(shopper.id())).as("the ordered lines left the cart").isEmpty();
   }
 

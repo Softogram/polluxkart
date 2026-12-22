@@ -13,15 +13,27 @@ export type Delivery = components['schemas']['CheckoutDeliveryView']
 export type PaymentMethod = Quote['paymentMethod']
 export type Problem = Quote['problems'][number]
 export type PlacedOrder = components['schemas']['OrderPlacedView']
+export type Coupon = NonNullable<Quote['coupon']>
 
 /*
  * The checkout asks the API for every amount, for the address and the way to pay that the shopper chose. The API
  * works them out from today's prices and the tax engine, and says what stops an order. Nothing here adds anything up.
  */
 
-/** The quote, from the browser, because only a change goes there with the token against other websites. */
-export const askForQuote = (addressId: string, paymentMethod: PaymentMethod): Promise<Quote> =>
-  unwrap(browserApi.POST('/api/v1/checkout/quote', { body: { addressId, paymentMethod } }))
+/**
+ * The quote, from the browser, because only a change goes there with the token against other websites. A coupon code
+ * goes as the shopper typed it: only the API knows the codes, and whether one takes anything off.
+ */
+export const askForQuote = (
+  addressId: string,
+  paymentMethod: PaymentMethod,
+  couponCode: string | null = null,
+): Promise<Quote> =>
+  unwrap(
+    browserApi.POST('/api/v1/checkout/quote', {
+      body: { addressId, paymentMethod, ...(couponCode === null ? {} : { couponCode }) },
+    }),
+  )
 
 /**
  * Places the order of the cart, at exactly the total that the page shows, which the API checks against a fresh quote.
@@ -32,31 +44,72 @@ export const placeOrder = (
   key: string,
   { address, pay }: Chosen,
   expectedTotalPaise: number,
+  couponCode: string | null = null,
 ): Promise<PlacedOrder> =>
   unwrap(
     browserApi.POST('/api/v1/orders', {
       params: { header: { 'Idempotency-Key': key } },
-      body: { addressId: address, paymentMethod: pay, expectedTotalPaise },
+      body: {
+        addressId: address,
+        paymentMethod: pay,
+        expectedTotalPaise,
+        ...(couponCode === null ? {} : { couponCode }),
+      },
     }),
   )
 
 /**
- * What an attempt to place an order is for: the address, the way to pay and the total. Another of them is another
- * attempt, with a key of its own.
+ * What an attempt to place an order is for: the address, the way to pay, the total and the coupon. Another of them is
+ * another attempt, with a key of its own.
  */
-export const attemptFor = ({ address, pay }: Chosen, totalPaise: number): string =>
-  `${address} ${pay} ${totalPaise}`
+export const attemptFor = (
+  { address, pay }: Chosen,
+  totalPaise: number,
+  couponCode: string | null = null,
+): string => `${address} ${pay} ${totalPaise} ${couponCode ?? ''}`
 
 /**
  * Refusals after which what the page shows is old, so it asks for a fresh quote: a new total, too few left of
- * something, something else that stops the order, or a rule of cash that holds no more.
+ * something, something else that stops the order, a coupon that works no more, or a rule of cash that holds no
+ * more.
  */
 export const ASKS_FOR_A_FRESH_QUOTE: readonly string[] = [
   'price_changed',
   'not_enough_stock',
   'order_not_ready',
+  'coupon_refused',
   'cod_not_available',
 ]
+
+/**
+ * What the API said of the code that the shopper typed, in words. Only the API knows whether a code takes something
+ * off, and how much: the discount stands in the quote, and nothing here works it out.
+ */
+export function couponNote(
+  { code, outcome, minimumOrderPaise }: Coupon,
+  discountPaise: number,
+): string {
+  switch (outcome) {
+    case 'APPLIES':
+      return `${code} takes ${formatPaise(discountPaise)} off your order.`
+    case 'NOT_FOUND':
+      return `There is no coupon ${code}. Please check the code.`
+    case 'PAUSED':
+      return `The coupon ${code} cannot be used just now.`
+    case 'NOT_STARTED':
+      return `The coupon ${code} cannot be used yet.`
+    case 'EXPIRED':
+      return `The coupon ${code} has ended.`
+    case 'USED_UP':
+      return `The coupon ${code} has been used as often as it may be.`
+    case 'ALREADY_USED':
+      return `You have used the coupon ${code} as often as one shopper may.`
+    case 'BELOW_MINIMUM':
+      return minimumOrderPaise == null
+        ? `Your order is too small for the coupon ${code}.`
+        : `The coupon ${code} is for goods of ${formatPaise(minimumOrderPaise)} or more.`
+  }
+}
 
 /** After a changed price, with both totals, once the fresh quote has come. */
 export function priceChangedNote(fromPaise: number, toPaise: number): string {
@@ -230,5 +283,10 @@ function noteOf(
       return { text: aboveTheLimit(cash, 'Please choose to pay online.'), fix: null }
     case 'CASH_ORDERS_AT_LIMIT':
       return { text: atTheMostOfOrders(cash, 'Please choose to pay online.'), fix: null }
+    case 'COUPON_REFUSED':
+      return {
+        text: 'The coupon does not work on this order. Please remove it, or choose another one.',
+        fix: null,
+      }
   }
 }

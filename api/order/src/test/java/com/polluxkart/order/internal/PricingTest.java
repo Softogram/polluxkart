@@ -11,6 +11,10 @@ import com.polluxkart.inventory.api.DeliveryEstimate;
 import com.polluxkart.inventory.api.DeliveryOutcome;
 import com.polluxkart.order.internal.Quote.Problem;
 import com.polluxkart.order.internal.Quote.Stock;
+import com.polluxkart.promotion.api.CouponCheck;
+import com.polluxkart.promotion.api.CouponKind;
+import com.polluxkart.promotion.api.CouponOutcome;
+import com.polluxkart.promotion.api.CouponTerms;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.SkuId;
@@ -75,7 +79,8 @@ class PricingTest {
             DeliveryFeeRule.FREE,
             CashRule.NEW_SHOP,
             0,
-            IndianState.UTTAR_PRADESH);
+            IndianState.UTTAR_PRADESH,
+            null);
 
     assertThat(quote.supply()).isEqualTo(Supply.BETWEEN_STATES);
     assertThat(quote.placeOfSupply()).isEqualTo(IndianState.KARNATAKA);
@@ -98,7 +103,8 @@ class PricingTest {
             DeliveryFeeRule.FREE,
             CashRule.NEW_SHOP,
             0,
-            IndianState.UTTAR_PRADESH);
+            IndianState.UTTAR_PRADESH,
+            null);
 
     assertThat(quote.placeOfSupply()).isEqualTo(IndianState.UTTAR_PRADESH);
     assertThat(quote.supply()).isEqualTo(Supply.WITHIN_STATE);
@@ -119,7 +125,8 @@ class PricingTest {
             DeliveryFeeRule.FREE,
             CashRule.NEW_SHOP,
             0,
-            IndianState.UTTAR_PRADESH);
+            IndianState.UTTAR_PRADESH,
+            null);
 
     assertThat(quote.placeOfSupply()).isEqualTo(IndianState.KARNATAKA);
     assertThat(quote.supply()).isEqualTo(Supply.BETWEEN_STATES);
@@ -157,7 +164,8 @@ class PricingTest {
             DeliveryFeeRule.FREE,
             CashRule.NEW_SHOP,
             0,
-            IndianState.UTTAR_PRADESH);
+            IndianState.UTTAR_PRADESH,
+            null);
 
     assertThat(quote.cash().allowed()).isEqualTo(cash);
     assertThat(quote.cash().refusals()).isEqualTo(offered ? List.of() : List.of(Problem.CASH_NOT_OFFERED));
@@ -186,7 +194,8 @@ class PricingTest {
             DeliveryFeeRule.FREE,
             CashRule.NEW_SHOP,
             0,
-            IndianState.UTTAR_PRADESH);
+            IndianState.UTTAR_PRADESH,
+            null);
 
     assertThat(quote.lines())
         .extracting(Quote.Line::stock)
@@ -214,7 +223,8 @@ class PricingTest {
             DeliveryFeeRule.FREE,
             CashRule.NEW_SHOP,
             0,
-            IndianState.UTTAR_PRADESH);
+            IndianState.UTTAR_PRADESH,
+            null);
 
     assertThat(quote.lines()).extracting(Quote.Line::stock).containsExactly(Stock.OUT_OF_STOCK);
   }
@@ -252,7 +262,8 @@ class PricingTest {
             DeliveryFeeRule.FREE,
             CashRule.NEW_SHOP,
             0,
-            IndianState.UTTAR_PRADESH);
+            IndianState.UTTAR_PRADESH,
+            null);
 
     assertThat(quote.problems())
         .containsExactly(Problem.EMPTY_CART, Problem.UNKNOWN_PINCODE, Problem.CASH_NOT_OFFERED);
@@ -269,7 +280,8 @@ class PricingTest {
                     DeliveryFeeRule.FREE,
                     CashRule.NEW_SHOP,
                     0,
-                    IndianState.UTTAR_PRADESH)
+                    IndianState.UTTAR_PRADESH,
+                    null)
                 .problems())
         .containsExactly(
             Problem.LINES_TO_CHANGE, Problem.STATE_DOES_NOT_FIT, Problem.NOT_DELIVERED, Problem.CASH_NOT_OFFERED);
@@ -335,7 +347,8 @@ class PricingTest {
             rule(4_900, 11_899_900L),
             CashRule.NEW_SHOP,
             0,
-            IndianState.UTTAR_PRADESH);
+            IndianState.UTTAR_PRADESH,
+            null);
 
     assertThat(quote.lines()).extracting(Quote.Line::stock).containsExactly(Stock.SHORT_OF_STOCK, Stock.IN_STOCK);
     assertThat(quote.deliveryFee()).isEqualTo(Charge.NONE);
@@ -377,6 +390,7 @@ class PricingTest {
             List.of(
                 new Quote.Line(PHONE, 2, Stock.IN_STOCK, taxed.get(0)),
                 new Quote.Line(CASE, 1, Stock.IN_STOCK, taxed.get(1))),
+            new Quote.Coupon("SAVE500", CouponOutcome.APPLIES, null),
             Charge.NONE,
             null,
             PaymentMethod.ONLINE,
@@ -513,7 +527,8 @@ class PricingTest {
             rule(100, null),
             cashRule(20_049_00, 2, 4_900),
             0,
-            IndianState.UTTAR_PRADESH);
+            IndianState.UTTAR_PRADESH,
+            null);
 
     assertThat(withTheFee.cash().refusals()).containsExactly(Problem.CASH_ABOVE_LIMIT);
     assertThat(atTheMost.cash().refusals()).isEmpty();
@@ -534,7 +549,8 @@ class PricingTest {
             DeliveryFeeRule.FREE,
             cashRule(50_000_00, 2, 4_900),
             0,
-            IndianState.UTTAR_PRADESH);
+            IndianState.UTTAR_PRADESH,
+            null);
 
     assertThat(quote.cashFee()).isEqualTo(Charge.NONE);
     assertThat(quote.cash().fee()).isEqualTo(Money.ZERO);
@@ -556,7 +572,8 @@ class PricingTest {
             DeliveryFeeRule.FREE,
             cashRule(1_00, 1, 0),
             1,
-            IndianState.UTTAR_PRADESH);
+            IndianState.UTTAR_PRADESH,
+            null);
 
     assertThat(quote.problems())
         .containsExactly(
@@ -585,6 +602,7 @@ class PricingTest {
                     IndianState.UTTAR_PRADESH,
                     Supply.WITHIN_STATE,
                     List.of(),
+                    null,
                     Charge.NONE,
                     null,
                     PaymentMethod.ONLINE,
@@ -606,7 +624,8 @@ class PricingTest {
         DeliveryFeeRule.FREE,
         rule,
         open,
-        IndianState.UTTAR_PRADESH);
+        IndianState.UTTAR_PRADESH,
+        null);
   }
 
   private static CashRule cashRule(long mostTotal, int openOrders, long fee) {
@@ -650,7 +669,216 @@ class PricingTest {
         fee,
         CashRule.NEW_SHOP,
         0,
-        IndianState.UTTAR_PRADESH);
+        IndianState.UTTAR_PRADESH,
+        null);
+  }
+
+  /**
+   * The worked example of the skill polluxkart-commerce, section 4: Rs 2,999 at 18% and Rs 499 at 5%, and Rs 500 off.
+   * The discount is split by the largest remainder before each line's GST, and every paisa adds up.
+   */
+  @Test
+  void aCouponComesOffTheGoodsSplitAcrossTheLinesBeforeTheirGst() {
+    CatalogVersion earbuds = version("Galaxy Buds", 2_999_00, 1800, true);
+    CatalogVersion cable = version("USB Cable", 499_00, 500, true);
+
+    Quote quote =
+        quoteWith(
+            List.of(line(earbuds, 1), line(cable, 1)),
+            List.of(earbuds, cable),
+            applies("SAVE500", fixed(50_000)),
+            DeliveryFeeRule.FREE);
+
+    assertThat(quote.coupon()).isEqualTo(new Quote.Coupon("SAVE500", CouponOutcome.APPLIES, null));
+    assertThat(quote.lines().get(0).taxed())
+        .isEqualTo(
+            new TaxedLine(
+                new Money(299_900),
+                new Money(42_867),
+                new GstRate(1800),
+                new Money(217_825),
+                new Money(19_604),
+                new Money(19_604),
+                Money.ZERO));
+    assertThat(quote.lines().get(1).taxed())
+        .isEqualTo(
+            new TaxedLine(
+                new Money(49_900),
+                new Money(7_133),
+                new GstRate(500),
+                new Money(40_730),
+                new Money(1_019),
+                new Money(1_018),
+                Money.ZERO));
+    assertThat(sums(quote))
+        .containsExactly(349_800L, 50_000L, 299_800L, 258_555L, 20_623L, 20_622L, 0L, 41_245L);
+    assertThat(quote.problems()).isEmpty();
+  }
+
+  /** The share comes from the coupon's own terms, with its maximum, and never off the delivery fee. */
+  @Test
+  void aPercentCouponTakesItsShareUpToItsMaximumAndLeavesTheFee() {
+    var tenPercent = new CouponTerms(CouponKind.PERCENT, 10, null, null, null);
+    var tenPercentUpTo5000 = new CouponTerms(CouponKind.PERCENT, 10, null, null, new Money(500_000));
+
+    Quote share =
+        quoteWith(
+            List.of(line(PHONE, 2), line(CASE, 1)), List.of(PHONE, CASE), applies("TEN", tenPercent), rule(4_900, null));
+    Quote capped =
+        quoteWith(
+            List.of(line(PHONE, 2), line(CASE, 1)),
+            List.of(PHONE, CASE),
+            applies("TEN", tenPercentUpTo5000),
+            rule(4_900, null));
+
+    assertThat(share.discount()).isEqualTo(new Money(1_189_990));
+    assertThat(capped.discount()).isEqualTo(new Money(500_000));
+    assertThat(share.deliveryFee().amount()).isEqualTo(new Money(4_900));
+    assertThat(share.total()).isEqualTo(new Money(11_899_900 - 1_189_990 + 4_900));
+    assertThat(capped.total()).isEqualTo(new Money(11_899_900 - 500_000 + 4_900));
+  }
+
+  /**
+   * The free-delivery value is compared with what the shopper pays for the goods, after the discount: one rupee off
+   * goods of exactly the value takes them below it, and the fee comes back. The planted mistake "the value is
+   * compared before the discount" of #132 needed a coupon to be seen.
+   */
+  @Test
+  void aCouponCanTakeTheGoodsBelowTheFreeDeliveryValue() {
+    DeliveryFeeRule freeFromTheGoods = rule(4_900, 11_899_900L);
+    List<CartLine> cart = List.of(line(PHONE, 2), line(CASE, 1));
+
+    Quote without = quoteWith(cart, List.of(PHONE, CASE), null, freeFromTheGoods);
+    Quote with = quoteWith(cart, List.of(PHONE, CASE), applies("ONE", fixed(100)), freeFromTheGoods);
+
+    assertThat(without.deliveryFee()).isEqualTo(Charge.NONE);
+    assertThat(with.discount()).isEqualTo(new Money(100));
+    assertThat(with.deliveryFee().amount()).isEqualTo(new Money(4_900));
+    assertThat(with.total()).isEqualTo(new Money(11_899_900 - 100 + 4_900));
+    assertThat(with.freeDeliveryFrom()).isEqualTo(new Money(11_899_900));
+  }
+
+  /** However large the coupon, the goods still cost one rupee, the least that Razorpay takes. */
+  @Test
+  void aCouponLeavesOneRupeeOfTheGoodsToPay() {
+    Quote quote =
+        quoteWith(List.of(line(CASE, 1)), List.of(CASE), applies("BIG", fixed(10_000_000)), DeliveryFeeRule.FREE);
+
+    assertThat(quote.discount()).isEqualTo(new Money(99_800));
+    assertThat(quote.total()).isEqualTo(CouponTerms.LEAST_TO_PAY);
+    assertThat(quote.taxable().plus(quote.tax())).isEqualTo(quote.total());
+  }
+
+  /** A code that does not work takes nothing off, says why, and stops the order until it is taken out. */
+  @ParameterizedTest
+  @CsvSource({"NOT_FOUND", "PAUSED", "NOT_STARTED", "EXPIRED", "USED_UP", "ALREADY_USED"})
+  void aCouponThatDoesNotWorkTakesNothingOffAndStopsTheOrder(CouponOutcome why) {
+    Quote quote =
+        quoteWith(
+            List.of(line(PHONE, 1)), List.of(PHONE), CouponCheck.refused("SAVE10", why), DeliveryFeeRule.FREE);
+
+    assertThat(quote.coupon()).isEqualTo(new Quote.Coupon("SAVE10", why, null));
+    assertThat(quote.discount()).isEqualTo(Money.ZERO);
+    assertThat(quote.total()).isEqualTo(new Money(5_900_000));
+    assertThat(quote.problems()).containsExactly(Problem.COUPON_REFUSED);
+    assertThat(quote.canBePlaced()).isFalse();
+  }
+
+  /** Goods of exactly the minimum take the coupon; one paisa less is told the minimum. */
+  @Test
+  void belowTheMinimumOrderTheCouponSaysWhatTheGoodsMustComeTo() {
+    var fromTheGoods = new CouponTerms(CouponKind.FIXED, null, new Money(50_000), new Money(5_900_000), null);
+    var fromOnePaisaMore = new CouponTerms(CouponKind.FIXED, null, new Money(50_000), new Money(5_900_001), null);
+
+    Quote reaches =
+        quoteWith(List.of(line(PHONE, 1)), List.of(PHONE), applies("MIN", fromTheGoods), DeliveryFeeRule.FREE);
+    Quote below =
+        quoteWith(List.of(line(PHONE, 1)), List.of(PHONE), applies("MIN", fromOnePaisaMore), DeliveryFeeRule.FREE);
+
+    assertThat(reaches.discount()).isEqualTo(new Money(50_000));
+    assertThat(reaches.problems()).isEmpty();
+    assertThat(below.coupon())
+        .isEqualTo(new Quote.Coupon("MIN", CouponOutcome.BELOW_MINIMUM, new Money(5_900_001)));
+    assertThat(below.discount()).isEqualTo(Money.ZERO);
+    assertThat(below.problems()).containsExactly(Problem.COUPON_REFUSED);
+  }
+
+  /** A line that is not on sale counts in no sum, so neither in the goods that the coupon looks at. */
+  @Test
+  void aLineNotOnSaleIsNoPartOfTheGoodsOfTheCoupon() {
+    var tenPercent = new CouponTerms(CouponKind.PERCENT, 10, null, null, null);
+
+    Quote quote =
+        quoteWith(
+            List.of(line(GONE, 1), line(CASE, 1)),
+            List.of(GONE, CASE),
+            applies("TEN", tenPercent),
+            DeliveryFeeRule.FREE);
+
+    assertThat(quote.discount()).isEqualTo(new Money(9_990));
+    assertThat(quote.lines().get(0).taxed()).isNull();
+    assertThat(quote.problems()).containsExactly(Problem.LINES_TO_CHANGE);
+  }
+
+  @Test
+  void aCouponOfAQuoteNamesItsMinimumExactlyWhenTheGoodsAreBelowIt() {
+    assertThatThrownBy(() -> new Quote.Coupon("MIN", CouponOutcome.BELOW_MINIMUM, null))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new Quote.Coupon("MIN", CouponOutcome.APPLIES, new Money(1)))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  /**
+   * With cash on delivery (#134): the courier collects the goods after the discount, so a coupon can bring an order
+   * within the highest total in cash.
+   */
+  @Test
+  void aCouponCountsInTheHighestTotalInCash() {
+    CashRule rule = cashRule(19_600_00, 2, 49_00);
+    Quote without = inCash(PaymentMethod.CASH_ON_DELIVERY, WITH_CASH, rule, 0);
+    Quote with =
+        Pricing.quote(
+            LUCKNOW,
+            List.of(line(TELEVISION, 1)),
+            List.of(TELEVISION),
+            plenty(TELEVISION),
+            WITH_CASH,
+            PaymentMethod.CASH_ON_DELIVERY,
+            DeliveryFeeRule.FREE,
+            rule,
+            0,
+            IndianState.UTTAR_PRADESH,
+            applies("DIWALI500", fixed(500_00)));
+
+    assertThat(without.problems()).containsExactly(Problem.CASH_ABOVE_LIMIT);
+    assertThat(with.discount()).isEqualTo(new Money(500_00));
+    assertThat(with.total()).isEqualTo(new Money(19_549_00));
+    assertThat(with.cash().refusals()).isEmpty();
+    assertThat(with.canBePlaced()).isTrue();
+  }
+
+  private static Quote quoteWith(
+      List<CartLine> cart, List<CatalogVersion> known, CouponCheck coupon, DeliveryFeeRule fee) {
+    return Pricing.quote(
+        LUCKNOW,
+        cart,
+        known,
+        plenty(known.toArray(CatalogVersion[]::new)),
+        IN_TWO_TO_FOUR_DAYS,
+        PaymentMethod.ONLINE,
+        fee,
+        CashRule.NEW_SHOP,
+        0,
+        IndianState.UTTAR_PRADESH,
+        coupon);
+  }
+
+  private static CouponCheck applies(String code, CouponTerms terms) {
+    return CouponCheck.applies(code, terms);
+  }
+
+  private static CouponTerms fixed(long paise) {
+    return new CouponTerms(CouponKind.FIXED, null, new Money(paise), null, null);
   }
 
   private static DeliveryFeeRule rule(long fee, Long freeFrom) {

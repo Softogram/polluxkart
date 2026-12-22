@@ -215,7 +215,8 @@ class NewOrderTest {
         FEE,
         CASH,
         0,
-        IndianState.UTTAR_PRADESH);
+        IndianState.UTTAR_PRADESH,
+        null);
   }
 
   private static CartLine line(CatalogVersion version, int quantity) {

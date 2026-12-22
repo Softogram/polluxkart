@@ -57,6 +57,37 @@ describe('the words of an action', () => {
     ])
   })
 
+  it('put the coupons into a group of their own, Coupons', () => {
+    const coupons = Object.entries(ACTIONS)
+      .filter(([, { group }]) => group === 'Coupons')
+      .map(([action]) => action)
+    expect(coupons).toEqual(['COUPON_ADDED', 'COUPON_CHANGED', 'COUPON_PAUSED', 'COUPON_RESUMED'])
+  })
+
+  it('say the days and amounts of a coupon as people in India read them', () => {
+    expect(
+      changeInWords('COUPON_CHANGED', {
+        field: 'COUPON_ENDS_ON',
+        before: null,
+        after: '2026-12-31',
+      }),
+    ).toEqual(['from ', 'no end', ' to ', '31 December 2026'])
+    expect(
+      changeInWords('COUPON_ADDED', {
+        field: 'COUPON_MAXIMUM_DISCOUNT_PAISE',
+        before: null,
+        after: '50000',
+      }),
+    ).toEqual(['₹500'])
+    expect(
+      changeInWords('COUPON_CHANGED', { field: 'COUPON_PERCENT', before: '10', after: '15' }),
+    ).toEqual(['from ', '10%', ' to ', '15%'])
+    expect(subjectOf({ action: 'COUPON_PAUSED', subject: 'c1' } as Entry)).toEqual({
+      text: 'The coupon',
+      href: '/admin/coupons/c1',
+    })
+  })
+
   it('put the moves of orders into a group of their own, Orders', () => {
     expect(ACTIONS.ORDER_STATUS_CHANGED).toEqual({
       text: 'Order moved to another status',

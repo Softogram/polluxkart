@@ -88,13 +88,13 @@ public class OrderBook {
                 delivery_sgst_paise, delivery_igst_paise, cash_fee_paise, cash_fee_taxable_paise, cash_fee_cgst_paise,
                 cash_fee_sgst_paise, cash_fee_igst_paise, total_paise, taxable_paise, cgst_paise, sgst_paise, igst_paise,
                 supply, place_of_supply, shop_state, deliver_to, phone, line1, line2, landmark, city, state, pincode,
-                district, fewest_days, most_days, placed_at)
+                district, fewest_days, most_days, placed_at, coupon_code)
             VALUES (
                 :id, :number, :user, :status, :paymentMethod, :paymentStatus, :reservation, :units,
                 :goods, :discount, :fee, :feeTaxable, :feeCgst, :feeSgst, :feeIgst, :cash, :cashTaxable, :cashCgst,
                 :cashSgst, :cashIgst, :total, :taxable, :cgst, :sgst, :igst,
                 :supply, :placeOfSupply, :shop, :deliverTo, :phone, :line1, :line2, :landmark, :city, :state, :pincode,
-                :district, :fewestDays, :mostDays, :placedAt)
+                :district, :fewestDays, :mostDays, :placedAt, :coupon)
             """)
         .param("id", order.id().value())
         .param("number", number)
@@ -106,6 +106,7 @@ public class OrderBook {
         .param("units", order.units())
         .param("goods", order.goods().paise())
         .param("discount", order.discount().paise())
+        .param("coupon", order.coupon())
         .param("fee", fee.amount().paise())
         .param("feeTaxable", fee.taxable().paise())
         .param("feeCgst", fee.cgst().paise())
@@ -408,8 +409,8 @@ public class OrderBook {
         database
             .sql(
                 """
-                SELECT id, number, placed_at, status, payment_method, total_paise, deliver_to, phone, line1, line2,
-                       landmark, city, state, pincode
+                SELECT id, number, placed_at, status, payment_method, total_paise, coupon_code, discount_paise,
+                       deliver_to, phone, line1, line2, landmark, city, state, pincode
                   FROM orders.orders WHERE user_id = :user ORDER BY placed_at DESC, number DESC
                 """)
             .param("user", user)
@@ -475,6 +476,8 @@ public class OrderBook {
                   order.status(),
                   order.paymentMethod(),
                   order.total(),
+                  order.coupon(),
+                  order.discount(),
                   order.deliverTo(),
                   lines.getOrDefault(found.id(), List.of()),
                   history.getOrDefault(found.id(), List.of()));
@@ -497,6 +500,8 @@ public class OrderBook {
             row.getString("status"),
             row.getString("payment_method"),
             new Money(row.getLong("total_paise")),
+            row.getString("coupon_code"),
+            new Money(row.getLong("discount_paise")),
             new SavedOrder.Address(
                 row.getString("deliver_to"),
                 row.getString("phone"),

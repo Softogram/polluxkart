@@ -19,6 +19,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -93,7 +94,11 @@ class OrderController {
         placements.place(
             shopper,
             idempotencyKey,
-            new PlaceOrder(asked.addressId(), asked.paymentMethod(), new Money(asked.expectedTotalPaise()))));
+            new PlaceOrder(
+                asked.addressId(),
+                asked.paymentMethod(),
+                new Money(asked.expectedTotalPaise()),
+                asked.couponCode())));
   }
 
   /**
@@ -101,9 +106,13 @@ class OrderController {
    * @param paymentMethod as for the quote
    * @param expectedTotalPaise the total of the quote that the page showed. Another total is refused with {@code
    *     price_changed}
+   * @param couponCode the code of the quote, as the shopper typed it. Null or empty for none
    */
   record Asked(
-      @NotNull UUID addressId, @NotNull PaymentMethod paymentMethod, @NotNull @PositiveOrZero Long expectedTotalPaise) {}
+      @NotNull UUID addressId,
+      @NotNull PaymentMethod paymentMethod,
+      @NotNull @PositiveOrZero Long expectedTotalPaise,
+      @Nullable @Size(max = 40) String couponCode) {}
 
   /**
    * Every amount is in paise, GST included, as the order saved it, and is never worked out again elsewhere.

@@ -134,6 +134,8 @@ record DataExport(
    * @param status where it is, such as CONFIRMED
    * @param payment "online" or "cash on delivery"
    * @param total such as "29999.00 rupees", GST included
+   * @param coupon the code that you used on it, or null
+   * @param discount what the coupon took off, such as "500.00 rupees". Null without a coupon
    * @param deliverTo the address as it was when you placed the order
    */
   record ExportedOrder(
@@ -142,6 +144,8 @@ record DataExport(
       String status,
       String payment,
       String total,
+      @Nullable String coupon,
+      @Nullable String discount,
       ExportedOrderAddress deliverTo,
       List<ExportedOrderLine> lines,
       List<ExportedStep> history) {}
@@ -356,6 +360,8 @@ record DataExport(
         order.status(),
         "CASH_ON_DELIVERY".equals(order.paymentMethod()) ? "cash on delivery" : "online",
         rupees(order.total()),
+        order.coupon(),
+        order.coupon() == null ? null : rupees(order.discount()),
         new ExportedOrderAddress(
             address.name(),
             address.phone(),
