@@ -22,8 +22,9 @@ interface Props {
 }
 
 /**
- * What the drawer shows: the cart that the browser knows, with the lines of the page of the cart. The sum and the way
- * to the page of the cart stand first, so a long cart does not hide them. It loads only when the drawer opens.
+ * What the drawer shows: the cart that the browser knows, with the lines of the page of the cart. The sum, the way to
+ * the checkout and the way to the page of the cart stand first, so a long cart does not hide them. It loads only when
+ * the drawer opens.
  */
 export default function CartInDrawer({ failure, onRetry, title }: Props) {
   const known = useKnownCart()
@@ -54,7 +55,14 @@ function Shown({ cart, title }: { cart: Cart; title: Props['title'] }) {
         <div className="space-y-4 pt-2">
           <section aria-label="Summary" className="space-y-2">
             <Subtotal cart={cart} heading="h3" />
-            <Link href="/cart" prefetch={false} className={`${buttonStyle()} w-full`}>
+            <Link href="/checkout" prefetch={false} className={`${buttonStyle()} w-full`}>
+              Go to checkout
+            </Link>
+            <Link
+              href="/cart"
+              prefetch={false}
+              className={`${buttonStyle({ kind: 'outline' })} w-full`}
+            >
               View cart
             </Link>
           </section>

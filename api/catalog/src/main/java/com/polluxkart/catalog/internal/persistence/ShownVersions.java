@@ -26,7 +26,7 @@ public class ShownVersions {
             """
             SELECT sku.id, sku.is_active AND product.status = 'PUBLISHED' AS on_sale,
                    product.slug, product.name, brand.name AS brand, sku.price_paise, sku.mrp_paise,
-                   picture.picture_id AS picture, picture.alt
+                   picture.picture_id AS picture, picture.alt, product.hsn_code, product.gst_rate_bps
               FROM unnest(cast(:ids AS uuid[])) WITH ORDINALITY AS asked (id, place)
               JOIN catalog.skus sku ON sku.id = asked.id
               JOIN catalog.products product ON product.id = sku.product_id

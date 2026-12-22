@@ -59,7 +59,7 @@ public final class Store {
   }
 
   /** A product with one version and no choices, on sale. Returns the id of its version. */
-  String cover(String name) {
+  public String cover(String name) {
     String covers = shelf.category("Covers " + name);
     return shelf.skuOf(shelf.publishedProduct(name, covers, samsung), 0);
   }
@@ -97,7 +97,7 @@ public final class Store {
   }
 
   /** As an order holds units, until orders exist (#133). */
-  static void hold(JdbcTemplate database, String sku, int units) {
+  public static void hold(JdbcTemplate database, String sku, int units) {
     database.update(
         """
         INSERT INTO inventory.stock_movements (sku_id, reason, delta_on_hand, delta_reserved, order_id)

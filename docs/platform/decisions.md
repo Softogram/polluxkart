@@ -1051,6 +1051,7 @@ Design: [../design/low-level/issue-341-product-bottom-bar.md](../design/low-leve
 - **The drawer shows what the page of the cart shows:** each line's photo, name, version, price, notices, quantity with minus and plus, amount and "Remove", and the subtotal, every amount from the server. Also possible: names and quantities only, which hides a new price or a line out of stock until the cart page.
 - **On a phone it comes in from the side, as on a laptop,** from the right edge where the cart button stands, so the shop has one motion for a panel. Also possible: up from the bottom on a phone.
 - **"View cart" only, until checkout exists (#131).** Then the drawer can gain "Go to checkout".
+  **2026-12-22:** the checkout exists, and the drawer has "Go to checkout" above "View cart" (#131).
 - **The count is the number of things in the cart,** the same as "Subtotal (3 items)", with "9+" above 9 and the first version's colours, white on teal, until the owner answers #48. A screen reader hears "Cart, 12 items". The number stands over the corner of the icon, beside the button, so the button shows only "Cart", which its name holds word for word.
 - **The count reads the whole cart from the browser,** with the request of the page of the cart, once on each page that the browser loads. Also possible: an address in the API for the number alone, which would do the same work and could differ from the drawer.
 - **The answer of the request that left last wins,** in the count, the drawer and the page of the cart.
@@ -1200,6 +1201,52 @@ Where the docs said nothing, the narrower option was taken.
 - **The engine is private to the order service,** in `order.internal`, because only order uses it, and the invoice prints what the order stored.
 
 Design: [../design/low-level/issue-130-gst-tax-engine.md](../design/low-level/issue-130-gst-tax-engine.md).
+
+## The checkout quote and the checkout page (2026-12-22)
+
+**Status: Delegated choice, 2026-12-22, while building E12-02 (#131).**
+The ticket asked the owner seven questions.
+Cash on delivery was answered by the owner on 2026-12-21 ("Delivery areas and cash on delivery are set in admin"), and the other six are not very important in the sense of the owner's rule, so each took the recommended option.
+The answers are also on #131.
+
+- **Only a signed-in shopper checks out,** as the launch scope says, and a stranger gets 401 `unauthenticated`.
+  Checkout without an account is #198, after launch.
+- **The page shows, in this order: where it goes, how it is paid, what is ordered, and what it costs,** with the days of delivery beside the total.
+  Also possible: steps on pages of their own, which hide the total until the end.
+- **A new or corrected address during checkout goes through the address book's own form,** which then leads back to the checkout with that address chosen.
+  Also possible: a second form inside the checkout, which would be one more place for the rules of an address.
+- **Ways to pay: online, and cash on delivery only where the quote says that the area offers it.**
+  A choice of cash stays in sight while it is chosen, also at an address without it, and the page says to pay online.
+  Its limits, such as the largest order, stay with #134.
+- **The days of delivery, never a date:** "Delivery to Lucknow, Uttar Pradesh in 2 to 4 days.", in the words of the page of a product.
+  Also possible: a date, which needs the shop's holidays and the time of day after which an order waits for the next day.
+- **A line that is not on sale, out of stock, or short of stock stops the order** until the shopper changes the cart, and says why without saying how many units there are.
+  Lines out of stock or short of stock keep their price in the sums, as in the cart; a line not on sale has none.
+  Also possible: quote only what can be sent, which would charge for another order than the one in the cart.
+- **The wording under the total is "Inclusive of GST: CGST ₹... and SGST ₹..."**, or "Inclusive of GST: IGST ₹..." for another state, the parts that the invoice prints.
+  Also possible: "Inclusive of all taxes", which the cart says before an address is known.
+- **The quote is always answered, also when the order cannot be placed,** with a list of `problems` in a fixed order, so the page can say why.
+  Placing the order (#133) refuses unless the list is empty.
+  Also possible: an error for each problem, which would show only the first.
+- **The place of supply is the directory's state of the pincode,** and the address's own state only for a pincode that the directory does not know.
+  When the two differ, the quote is taxed by the directory and says `STATE_DOES_NOT_FIT`; a pincode that the directory does not know says `UNKNOWN_PINCODE`.
+  Both stop the order until the address is corrected.
+- **Only an area that promises days takes orders.** An area not delivered to and one not decided yet both say `NOT_DELIVERED`.
+- **The delivery fee has its line already, at zero,** and is taxed like the goods: split across the lines by their amounts, each share at its line's rate (the recommendation of #130's question 4).
+  The rule of the fee is #132's, and the page shows "Free" for zero.
+- **An address of another shopper and one that does not exist get the same 404 `delivery_address_not_found`,** a code of the order service's own, because identity already has `address_not_found`.
+- **When inventory or catalog does not answer, the quote fails,** and the page offers to try again.
+  Also possible: a quote without stock, which could let an order through that cannot be sent.
+- **The choices stand in the address of the page** (`?address=<id>&pay=cash`), so a reload or the way back from the address form keeps them.
+  An address that is not in the book gives way to the default one.
+- **The browser reads the cart, then asks for the quote,** so the merge of a cart from before sign-in (#126) is in it, and the same cart twice leads to one quote.
+  The server reads only the address book.
+- **No button to place the order until #133,** which brings it with its idempotency key.
+- **"Go to checkout" on the page of the cart and in the drawer, above "View cart".**
+- **A lint rule refuses arithmetic on any name that ends in `Paise` or `paise`** in the website, but in `src/lib/format.ts`, so no screen can work out an amount.
+- **The policies are linked from the checkout together with their pages (#170),** never before: a link to a page that does not exist would lead to "not found".
+
+Design: [../design/low-level/issue-131-checkout-quote-and-page.md](../design/low-level/issue-131-checkout-quote-and-page.md).
 
 ## The stand-in for Razorpay (2026-12-21)
 

@@ -89,7 +89,9 @@ class Catalog implements CatalogApi {
         price,
         mrp,
         new Price(price, mrp).discountPercent(),
-        pictureOf(version, pictures));
+        pictureOf(version, pictures),
+        version.hsnCode(),
+        version.gstRateBps());
   }
 
   private static @Nullable CatalogPicture pictureOf(

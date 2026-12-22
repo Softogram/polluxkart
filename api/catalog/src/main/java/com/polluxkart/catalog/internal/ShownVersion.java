@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
  * @param name of its product
  * @param picture its id in the media service: the first picture that shows one of the version's choices, or
  *     else the first one of the product. Null only for a product without pictures
+ * @param hsnCode of its product, as {@code gstRateBps}. A product on sale always has both
  */
 public record ShownVersion(
     UUID id,
@@ -21,7 +22,9 @@ public record ShownVersion(
     long pricePaise,
     long mrpPaise,
     @Nullable UUID picture,
-    @Nullable String alt) {
+    @Nullable String alt,
+    @Nullable String hsnCode,
+    @Nullable Integer gstRateBps) {
 
   /** One choice that makes a version, such as "colour" and "Black". */
   public record Choice(UUID sku, String key, String value) {}
