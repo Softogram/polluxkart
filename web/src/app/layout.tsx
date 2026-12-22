@@ -28,10 +28,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     // Behind an open panel or question, the page stays where it is. And what the keyboard or a link leads to
-    // does not end up below the header, or below the bar that shows what is chosen to compare.
+    // does not end up below the header, or below the bars at the bottom of the screen, whose height BottomBars
+    // measures.
     <html
       lang="en-IN"
-      className={`${fonts} has-[:modal]:overflow-hidden has-[#compare-bar]:scroll-pb-32 lg:scroll-pt-20`}
+      className={`${fonts} has-[:modal]:overflow-hidden scroll-pb-(--bottom-bars) lg:scroll-pt-20`}
     >
       <body>{children}</body>
     </html>

@@ -86,3 +86,26 @@ it('sends one request however quickly somebody presses twice', async () => {
   await vi.waitFor(() => expect(said()).toContain('Added to your cart.'))
   expect(api.calls.filter((call) => call.startsWith('POST'))).toHaveLength(1)
 })
+
+it('stands above what happened, on a page and on a card', () => {
+  render(<AddToCart sku="v-black" priceSeenPaise={2999900} />)
+  render(<AddToCart sku="v-black" priceSeenPaise={2999900} name="Galaxy A56" isSmall />)
+
+  const [page, card] = screen.getAllByRole('button', { name: /Add to cart/ })
+  expect(page!.parentElement!.className).toBe('space-y-1 text-sm')
+  expect(card!.parentElement!.className).toBe('space-y-1 text-xs')
+  expect(screen.getAllByRole('status').map(({ className }) => className)).toEqual(['', ''])
+})
+
+// The button stands beside the price in the row of the bar, and what happened takes a line of its own below them.
+it('takes its places in the row of a bar', async () => {
+  standInApi().answers('post', ITEMS, cartOf([BLACK]))
+  render(<AddToCart sku="v-black" priceSeenPaise={2999900} name="Galaxy A56" isInBar />)
+
+  expect(button().parentElement!.className).toBe('contents text-sm')
+  expect(screen.getByRole('status').className).toBe('basis-full')
+  await userEvent.click(button())
+
+  await vi.waitFor(() => expect(said()).toBe('Added to your cart. Go to your cart'))
+  expect(screen.getByRole('status').firstElementChild!.className).toBe('pt-1 font-medium')
+})

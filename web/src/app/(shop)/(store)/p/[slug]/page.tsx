@@ -8,6 +8,7 @@ import { DeliveryCheck } from '@/components/product/DeliveryCheck'
 import { Description } from '@/components/product/Description'
 import { Facts } from '@/components/product/Facts'
 import { Gallery } from '@/components/product/Gallery'
+import { PriceBar } from '@/components/product/PriceBar'
 import { Specifications } from '@/components/product/Specifications'
 import { VersionChoices } from '@/components/product/VersionChoices'
 import { CategoryLink } from '@/components/store/CategoryLink'
@@ -84,19 +85,29 @@ export default async function ProductPage({ params, searchParams }: Props) {
               </TextLink>
               <h1 className="text-2xl font-bold break-words sm:text-3xl">{name}</h1>
             </div>
-            <div className="space-y-3">
-              <Price version={version} />
-              <Availability inStock={inStock} />
-            </div>
-            {/* When nobody could check the stock, the button stands there, and the server decides. */}
-            {inStock === false ? (
-              <p className="text-sm">
-                This version cannot go into your cart while it is out of stock. Another one may be
-                in stock.
-              </p>
-            ) : (
-              <AddToCart sku={version.id} priceSeenPaise={version.pricePaise} />
-            )}
+            {/* On a phone, a bar at the bottom of the screen stands in for it while it is out of sight. */}
+            <PriceBar
+              sku={version.id}
+              pricePaise={version.pricePaise}
+              mrpPaise={version.mrpPaise}
+              inStock={inStock}
+              name={fullName(product)}
+            >
+              <div className="space-y-3">
+                <Price version={version} />
+                <Availability inStock={inStock} />
+              </div>
+              {/* When nobody could check the stock, the button stands there, and the server decides. */}
+              {inStock === false ? (
+                <p className="text-sm">
+                  This version cannot go into your cart while it is out of stock. Another one may be
+                  in stock.
+                </p>
+              ) : (
+                // Another version begins without the sentence of the one before.
+                <AddToCart key={version.id} sku={version.id} priceSeenPaise={version.pricePaise} />
+              )}
+            </PriceBar>
             <DeliveryCheck />
             <VersionChoices product={product} version={version} stock={stock} />
             <CompareBox slug={product.slug} name={name} category={product.categories.at(-1)!} />

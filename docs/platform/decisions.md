@@ -1030,6 +1030,19 @@ Design: [../design/low-level/issue-123-stock-reservations.md](../design/low-leve
 
 Design: [../design/low-level/issue-125-guest-cart.md](../design/low-level/issue-125-guest-cart.md).
 
+## The price and Add to cart at the bottom of a phone (2026-12-22)
+
+**Status: Delegated choice, 2026-12-22, while building E09-15 (#341).** The three questions of the ticket were not very important in the sense of the owner's rule, so each took the recommended option.
+
+- **The bar shows only once the price block has gone out of sight,** above or below the screen. Where the price block stands on the first screen, a bar there would say the same price twice, with two buttons of the same words on one screen. Where it begins below the first screen, as on an iPhone 15, the bar is there from the start. Also possible: always on a phone, which costs a strip of about 60 pixels of the first screen.
+- **It stands above the bar of compare, in one band at the bottom of the screen.** The band is one part of the page that stays at the bottom until the footer comes, so neither bar covers the other or the footer. Also possible: one bar with both, which does not fit in one line on a phone.
+- **Only on screens narrower than the laptop layout (1024 pixels).** On a laptop the price stands beside the pictures, and the header with the cart stays at the top. Also possible: on every screen.
+- **For a version that is out of stock, the bar says so and has no button,** from the same answer as the line under the price. When nobody could check the stock, it has the button, as the page does.
+- **The bar shows the price and the MRP,** crossed out only when the price is lower, without the percentage and "Inclusive of all taxes", which stay in the price block.
+- **What the keyboard leads to never stands behind the band:** the room kept for it is the band's measured height, the bar keeps its place while it is hidden, and the page moves what has the focus above the band when the band grows over it.
+
+Design: [../design/low-level/issue-341-product-bottom-bar.md](../design/low-level/issue-341-product-bottom-bar.md).
+
 ## The cart drawer and the count (2026-12-22)
 
 **Status: Delegated choice, 2026-12-22, while building E11-04 (#128).** The four questions of the ticket were not very important in the sense of the owner's rule, so each took the recommended option.
