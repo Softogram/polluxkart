@@ -151,12 +151,18 @@ it('groups the actions to choose from by where they happen in the shop', async (
     'Stock',
     'Delivery',
     'Shipping',
+    'Orders',
   ])
   expect(
     within(groups[2]!)
       .getAllByRole('option')
       .map(({ textContent }) => textContent),
   ).toEqual(['Stock received', 'Stock adjusted', 'Low stock limit changed'])
+  expect(
+    within(groups[5]!)
+      .getAllByRole('option')
+      .map(({ textContent }) => textContent),
+  ).toEqual(['Order moved to another status'])
 })
 
 it('lists the admins by name, and keeps somebody who is no longer one at the end', async () => {

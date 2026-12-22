@@ -1,0 +1,100 @@
+package com.polluxkart.order;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.polluxkart.order.internal.Move;
+import com.polluxkart.order.internal.OrderStates;
+import com.polluxkart.order.internal.persistence.StatusHistory;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.List;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Every change of an order's status passes {@link OrderStates#move}, which checks the table, the race and the key, and
+ * writes the history, the event and the audit entry with it. Code that changed a status any other way would leave a
+ * move without them. The database refuses it too (OrderMoveRulesTest). The ids are those of the test plan.
+ */
+class OneWayToMoveAnOrderTest {
+
+  private static final JavaClasses SHOP =
+      new ClassFileImporter().withImportOption(new ImportOption.DoNotIncludeTests()).importPackages("com.polluxkart");
+
+  /** The folder api/, as the tests of app run in api/app. */
+  private static final Path API = Path.of("").toAbsolutePath().getParent();
+
+  private static final Pattern CHANGES_AN_ORDER =
+      Pattern.compile("\\b(UPDATE|DELETE\\s+FROM|MERGE\\s+INTO)\\s+orders\\.orders\\b", Pattern.CASE_INSENSITIVE);
+  private static final Pattern ADDS_A_MOVE =
+      Pattern.compile("\\bINSERT\\s+INTO\\s+orders\\.order_status_history\\b", Pattern.CASE_INSENSITIVE);
+
+  /** A1 */
+  @Test
+  void onlyOrderStatesWritesAMove() {
+    noClasses()
+        .that()
+        .doNotBelongToAnyOf(OrderStates.class)
+        .should()
+        .callMethod(StatusHistory.class, "write", Move.class, Instant.class)
+        .because("each move must pass the table, the race and the key, and leave its event and audit entry")
+        .check(SHOP);
+  }
+
+  /** A1: otherwise the rule above would hold for a method that nobody calls any more. */
+  @Test
+  void orderStatesDoesWriteThem() {
+    classes()
+        .that()
+        .belongToAnyOf(OrderStates.class)
+        .should()
+        .callMethod(StatusHistory.class, "write", Move.class, Instant.class)
+        .check(SHOP);
+  }
+
+  /** A2: no SQL of the shop's code changes an order, and only two classes add rows to its history. */
+  @Test
+  void noOtherCodeChangesAnOrderOrAddsAMove() {
+    List<Path> code = javaOfTheShop();
+    assertThat(code).as("the shop's Java code under %s", API).hasSizeGreaterThan(100);
+
+    assertThat(code).filteredOn(file -> CHANGES_AN_ORDER.matcher(read(file)).find()).isEmpty();
+    assertThat(code)
+        .filteredOn(file -> ADDS_A_MOVE.matcher(read(file)).find())
+        .extracting(file -> file.getFileName().toString())
+        .containsExactlyInAnyOrder("StatusHistory.java", "OrderBook.java");
+    String book =
+        read(API.resolve("order/src/main/java/com/polluxkart/order/internal/persistence/OrderBook.java"));
+    assertThat(ADDS_A_MOVE.matcher(book).results().count()).as("OrderBook adds the first row only").isEqualTo(1);
+    assertThat(book).contains("VALUES (:order, NULL, :status, 'SHOPPER', :user, :at)");
+  }
+
+  private static List<Path> javaOfTheShop() {
+    try (Stream<Path> files = Files.walk(API)) {
+      return files
+          .filter(file -> file.toString().endsWith(".java"))
+          .filter(file -> file.toString().contains("/src/main/java/"))
+          .filter(file -> !file.toString().contains("/target/"))
+          .toList();
+    } catch (IOException unreadable) {
+      throw new UncheckedIOException(unreadable);
+    }
+  }
+
+  private static String read(Path file) {
+    try {
+      return Files.readString(file);
+    } catch (IOException unreadable) {
+      throw new UncheckedIOException(unreadable);
+    }
+  }
+}

@@ -54,12 +54,16 @@ const SENTENCES: Record<ErrorCode, string> = {
   idempotency_key_reused:
     'This change was saved already. Please load the page again, and look at the history before you repeat it.',
   internal_error: GENERAL,
+  illegal_transition: 'This order cannot do that now. Please load the page to see where it stands.',
   // It must not tell whether the address has an account.
   invalid_credentials:
     'This email address and this password do not belong together. Please check both. If your account is new, open the link in our email first.',
   link_expired: 'This link no longer works. It is too old, or you have used it already.',
   malformed_body: GENERAL,
   method_not_allowed: GENERAL,
+  // Only a mistake of our own page causes this: it makes a new key for each press.
+  move_key_reused: GENERAL,
+  move_note_needed: 'Please say in the note why.',
   name_without_letters:
     'Please use at least one letter from A to Z, because the web address is made from the name.',
   not_enough_stock:
@@ -77,6 +81,9 @@ const SENTENCES: Record<ErrorCode, string> = {
   // Only a mistake of our own page causes this: it makes a new key for other choices.
   order_key_reused: GENERAL,
   order_not_ready: 'Something in your order needs a look first. Please check it on this page.',
+  order_not_found: 'We could not find this order.',
+  order_status_changed:
+    'Somebody changed this order since you looked. Please load the page and look at it again.',
   out_of_stock: 'This is out of stock just now, so it cannot go into your cart.',
   password_too_common: 'This password is easy to guess. Please choose another one.',
   payload_too_large: 'This is too large to send. Please shorten it, or choose a smaller file.',
@@ -157,6 +164,7 @@ const FIELD_OF: Partial<Record<ErrorCode, string>> = {
   cause_does_not_fit: 'cause',
   days_do_not_fit: 'mostDays',
   note_needed: 'note',
+  move_note_needed: 'note',
   name_without_letters: 'name',
   password_too_common: 'password',
   spec_field_exists: 'label',

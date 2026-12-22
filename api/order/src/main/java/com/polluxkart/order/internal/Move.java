@@ -1,0 +1,35 @@
+package com.polluxkart.order.internal;
+
+import com.polluxkart.shared.OrderId;
+import java.util.Objects;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * One move of an order that somebody asks for: from the status that they saw to the next one.
+ *
+ * @param from the status that the mover saw, such as the one on the admin's screen. The move is refused when the order
+ *     is no longer at it
+ * @param note a few words of why, kept in the order's history. Spaces at its ends are dropped, and a note of spaces is
+ *     none
+ * @param key the idempotency key: the same move sent again with it is made once. The page makes one for each press;
+ *     the shop makes one from what caused the move, such as the id of a payment's event
+ */
+public record Move(
+    OrderId order, OrderStatus from, OrderStatus to, Mover by, @Nullable String note, UUID key) {
+
+  /** The longest note, in characters. The database refuses a longer one too. */
+  public static final int LONGEST_NOTE = 500;
+
+  public Move {
+    Objects.requireNonNull(order, "order");
+    Objects.requireNonNull(from, "from");
+    Objects.requireNonNull(to, "to");
+    Objects.requireNonNull(by, "by");
+    Objects.requireNonNull(key, "key");
+    note = note == null || note.isBlank() ? null : note.strip();
+    if (note != null && note.codePointCount(0, note.length()) > LONGEST_NOTE) {
+      throw new IllegalArgumentException("a note has at most " + LONGEST_NOTE + " characters");
+    }
+  }
+}

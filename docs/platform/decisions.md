@@ -1332,6 +1332,32 @@ The other questions of the ticket took the recommended option.
 
 Design: [../design/low-level/issue-133-order-placement.md](../design/low-level/issue-133-order-placement.md).
 
+## The states of an order (2026-12-22)
+
+**Status: Delegated choice, 2026-12-22, while building E14-01 (#146).**
+Which orders may be cancelled, and by whom, was asked on #146 on 2026-12-22, because it touches refunds and the law of returns.
+Nobody waits for the answer: the recommended option is built.
+The other questions of the ticket took the recommended option of [order-lifecycle.md](../design/high-level/order-lifecycle.md).
+
+- **The moves are those of the lifecycle document,** eleven of them.
+  The shopper may cancel until the order is packed, an admin until it is shipped, and nobody after: then the way back is a return, or the courier bringing the parcel back (RTO).
+  Also possible: admins may not cancel a packed order, or shoppers may cancel until shipping.
+- **There are no undo moves.** A packed order is shipped or cancelled, never "unpacked".
+  Also possible: undo moves for admins, which make the history and every email after them harder to trust.
+- **A note is needed when an admin cancels an order or declines a return,** because the shopper is told the reason; it is optional for every other move, and at most 500 characters.
+  The note stays in the order's history and out of the audit log, because a person typed it.
+- **Admins mark orders delivered at launch.** Updates from couriers can join that move later, as moves by the shop.
+- **Every move writes an audit entry,** also the shopper's and the shop's, with the order's number as its subject.
+  #133 had left the audit of later moves to this ticket.
+- **A lost race has its own answer,** 409 `order_status_changed`, apart from 409 `illegal_transition` for a move that the table never allows.
+- **The database keeps a copy of the table** (`orders.status_moves`) and applies each move from a new row of the history itself, as inventory does with stock (#119).
+  `pk_app` can no longer change an order's status directly.
+- **A new order starts as placing makes it,** waiting for its payment or confirmed for cash, with the first row of its history in the same transaction, so that saving an order is no way around the table.
+- **A refused move leaves the transaction of the action around it able to commit,** so an action may catch the refusal and do something else in the same transaction.
+- **The shopper's copy of their data shows each order's history,** with the notes, because a note is data about their order.
+
+Design: [../design/low-level/issue-146-order-state-machine.md](../design/low-level/issue-146-order-state-machine.md).
+
 ## The stand-in for Razorpay (2026-12-21)
 
 **Status: Delegated choice, 2026-12-21, while building E05-02 (#78).**

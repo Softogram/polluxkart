@@ -71,5 +71,7 @@ public enum AuditedField {
   /** What an order pays for delivery, GST included. 0 when delivery is free for every order. */
   DELIVERY_FEE_PAISE,
   /** An order whose goods come to this much or more is delivered free. Nothing when there is no such amount. */
-  FREE_DELIVERY_FROM_PAISE
+  FREE_DELIVERY_FROM_PAISE,
+  /** Where the goods of an order are, such as CONFIRMED or SHIPPED. Never the note of a move, which a person typed. */
+  ORDER_STATUS
 }

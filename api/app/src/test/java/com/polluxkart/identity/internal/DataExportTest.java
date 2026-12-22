@@ -14,6 +14,11 @@ import com.polluxkart.identity.api.AccountData;
 import com.polluxkart.identity.api.DataExportApi;
 import com.polluxkart.identity.api.Role;
 import com.polluxkart.notification.api.DataExportedEmail;
+import com.polluxkart.order.internal.Move;
+import com.polluxkart.order.internal.Mover;
+import com.polluxkart.order.internal.OrderStates;
+import com.polluxkart.order.internal.OrderStatus;
+import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -32,6 +37,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -96,6 +103,11 @@ class DataExportTest extends IdentityIntegrationTest {
   @Autowired private People people;
   @Autowired private Sessions sessions;
   @Autowired private DataExportApi exports;
+  @Autowired private OrderStates states;
+  @Autowired private PlatformTransactionManager transactions;
+
+  /** Why an admin cancelled Priya's order, which only her copy holds. */
+  private static final String CANCELLED_BECAUSE = "The courier cannot reach Baner Road this week.";
 
   /** What somebody has in the shop: what belongs into their file, and what never does. */
   private record Shopper(UUID id, Browser browser, List<String> personal, List<String> secrets) {}
@@ -123,6 +135,18 @@ class DataExportTest extends IdentityIntegrationTest {
     CLOCK.advance(Duration.ofSeconds(1));
     Shopper priya = everything(priyaId, PRIYA, PRIYAS_HOME, ON_A_PHONE, phone.get(0), a56, "BOUNCE");
     Shopper rahul = everything(rahulId, RAHUL, RAHULS_HOME, ON_A_LAPTOP, phone.get(1), a17, "COMPLAINT");
+    // An admin packs Priya's order, and then cancels it, saying why (#146).
+    var priyasOrder =
+        new OrderId(database.queryForObject("SELECT id FROM orders.orders WHERE user_id = ?", UUID.class, priyaId));
+    Mover anAdmin = Mover.admin(new UserId(admin.id()));
+    CLOCK.advance(Duration.ofSeconds(1));
+    states.move(
+        new Move(priyasOrder, OrderStatus.CONFIRMED, OrderStatus.PACKED, anAdmin, null, UUID.randomUUID()));
+    CLOCK.advance(Duration.ofSeconds(1));
+    Instant cancelledAt = CLOCK.instant();
+    states.move(
+        new Move(
+            priyasOrder, OrderStatus.PACKED, OrderStatus.CANCELLED, anAdmin, CANCELLED_BECAUSE, UUID.randomUUID()));
     // A guest's cart belongs to a browser, and to nobody's account.
     Browser guest = browser();
     assertThat(guest.post(ITEMS, Map.of("sku", phone.get(1), "quantity", 3)).status()).isEqualTo(200);
@@ -193,7 +217,7 @@ class DataExportTest extends IdentityIntegrationTest {
     assertThat(priyas.path("orders")).hasSize(1);
     JsonNode order = priyas.path("orders").get(0);
     assertThat(order.path("number").asString()).matches("PK[0-9]{4}-[0-9]{5,}");
-    assertThat(order.path("status").asString()).isEqualTo("CONFIRMED");
+    assertThat(order.path("status").asString()).isEqualTo("CANCELLED");
     assertThat(order.path("payment").asString()).isEqualTo("cash on delivery");
     assertThat(order.path("total").asString()).isEqualTo("59998.00 rupees");
     assertThat(order.path("deliverTo").path("line1").asString()).isEqualTo("Flat 4B, Lotus Apartments");
@@ -207,6 +231,15 @@ class DataExportTest extends IdentityIntegrationTest {
     assertThat(bought.path("priceOfOne").asString()).isEqualTo("29999.00 rupees");
     assertThat(rahuls.path("orders")).hasSize(1);
     assertThat(rahuls.path("orders").get(0).path("deliverTo").path("city").asString()).isEqualTo("Bhopal");
+    JsonNode steps = order.path("history");
+    assertThat(texts(steps, "status")).containsExactly("CONFIRMED", "PACKED", "CANCELLED");
+    assertThat(texts(steps, "by")).containsExactly("you", "an admin", "an admin");
+    assertThat(steps.get(0).path("note").isNull()).isTrue();
+    assertThat(steps.get(1).path("note").isNull()).isTrue();
+    assertThat(steps.get(2).path("note").asString()).isEqualTo(CANCELLED_BECAUSE);
+    assertThat(Instant.parse(steps.get(2).path("at").asString())).isEqualTo(cancelledAt);
+    assertThat(texts(rahuls.path("orders").get(0).path("history"), "status")).containsExactly("CONFIRMED");
+    assertThat(rahulsFile).as("Priya's notes are hers").doesNotContain(CANCELLED_BECAUSE);
 
     assertThat(history(priyas))
         .containsExactly(
@@ -589,14 +622,19 @@ class DataExportTest extends IdentityIntegrationTest {
   }
 
   /**
-   * An order of two of the version at Rs 29,999, to the address as it is, paid in cash. Written as the order service
-   * saves one, because placing it is #133's own tests' and would empty the cart that this test needs.
+   * An order of two of the version at Rs 29,999, to the address as it is, paid in cash, with the first row of its
+   * history. Written as the order service saves one, because placing it is #133's own tests' and would empty the cart
+   * that this test needs.
    *
    * @return its number
    */
   private String ordered(UUID shopper, Map<String, Object> home, String sku) {
-    // One statement, so the order and its line arrive in one transaction, as the database checks them together.
-    return database.queryForObject(
+    // One transaction, as the database checks the order, its line and the first row of its history together.
+    return new TransactionTemplate(transactions).execute(transaction -> placed(shopper, home, sku));
+  }
+
+  private String placed(UUID shopper, Map<String, Object> home, String sku) {
+    String number = database.queryForObject(
         """
         WITH saved AS (
             INSERT INTO orders.orders (
@@ -634,6 +672,13 @@ class DataExportTest extends IdentityIntegrationTest {
         home.get("pincode"),
         Timestamp.from(CLOCK.instant()),
         sku);
+    database.update(
+        """
+        INSERT INTO orders.order_status_history (order_id, from_status, to_status, actor, actor_id, at)
+        SELECT id, NULL, status, 'SHOPPER', user_id, placed_at FROM orders.orders WHERE number = ?
+        """,
+        number);
+    return number;
   }
 
   /** Everything the other one has, and every secret of this one. */

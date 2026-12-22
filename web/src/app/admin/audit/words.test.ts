@@ -57,6 +57,13 @@ describe('the words of an action', () => {
     ])
   })
 
+  it('put the moves of orders into a group of their own, Orders', () => {
+    expect(ACTIONS.ORDER_STATUS_CHANGED).toEqual({
+      text: 'Order moved to another status',
+      group: 'Orders',
+    })
+  })
+
   it('know which texts are actions', () => {
     expect(isAction('SKU_CHANGED')).toBe(true)
     expect(isAction('USER_DELETED')).toBe(false)
@@ -69,6 +76,29 @@ describe('the words of a value', () => {
     for (const [field, { label }] of Object.entries(FIELDS)) {
       expect(label, field).not.toMatch(/_|PAISE|BPS/)
     }
+  })
+
+  it('name every status of an order in words, and a status that they do not know as it is', () => {
+    expect(
+      changeInWords('ORDER_STATUS_CHANGED', change('ORDER_STATUS', 'PENDING_PAYMENT', 'CANCELLED')),
+    ).toEqual(['from ', 'Waiting for payment', ' to ', 'Cancelled'])
+    const statuses = [
+      'PENDING_PAYMENT',
+      'CONFIRMED',
+      'PACKED',
+      'SHIPPED',
+      'DELIVERED',
+      'RTO',
+      'RETURN_REQUESTED',
+      'RETURNED',
+      'CANCELLED',
+    ]
+    const words = statuses.map((status) => pieceOf('ORDER_STATUS', status))
+    for (const [index, said] of words.entries()) {
+      expect(said, statuses[index]).not.toMatch(/_|[A-Z]{2}/)
+    }
+    expect(new Set(words).size).toBe(statuses.length)
+    expect(pieceOf('ORDER_STATUS', 'LOST_AT_SEA')).toBe('LOST_AT_SEA')
   })
 
   it('name pictures by what they show, without the ids of their files', () => {
@@ -324,6 +354,10 @@ describe('what it was done to', () => {
     for (const action of ['COURIER_ADDED', 'COURIER_CHANGED', 'COURIER_HIDDEN'] as const) {
       expect(about(action, 'swift')).toEqual({ text: 'The courier', href: '/admin/couriers/swift' })
     }
+  })
+
+  it('names an order by its number, with no link until an order has a page of its own', () => {
+    expect(about('ORDER_STATUS_CHANGED', 'PK2612-00042')).toEqual({ text: 'Order PK2612-00042' })
   })
 
   it('names the state of an entry from before delivery areas, whose page is gone', () => {

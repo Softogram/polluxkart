@@ -1,0 +1,103 @@
+package com.polluxkart.order.internal.persistence;
+
+import com.polluxkart.order.internal.Move;
+import com.polluxkart.order.internal.Mover;
+import com.polluxkart.order.internal.OrderStatus;
+import com.polluxkart.shared.OrderId;
+import com.polluxkart.shared.UserId;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/**
+ * The status of an order and the moves of its history. The database applies a new row of the history to its order
+ * (orders.apply_status_move), so this is the only code that changes a status, and only OrderStates calls it.
+ */
+@Repository
+public class StatusHistory {
+
+  private final JdbcClient database;
+
+  StatusHistory(JdbcClient database) {
+    this.database = database;
+  }
+
+  /** An order as a move needs it. */
+  public record Held(OrderStatus status, String number, UserId shopper) {}
+
+  /** A move as its history keeps it. */
+  public record Written(UUID id, OrderStatus from, OrderStatus to, Mover by, @Nullable String note, Instant at) {}
+
+  /**
+   * The order, with its row locked until the transaction ends, so that a move from another request waits for this
+   * one and then reads what it did. Call it in a transaction. Nothing when no order has this id.
+   */
+  public Optional<Held> hold(OrderId order) {
+    return database
+        .sql("SELECT status, number, user_id FROM orders.orders WHERE id = :order FOR UPDATE")
+        .param("order", order.value())
+        .query(
+            (row, number) ->
+                new Held(
+                    OrderStatus.valueOf(row.getString("status")),
+                    row.getString("number"),
+                    new UserId(row.getObject("user_id", UUID.class))))
+        .optional();
+  }
+
+  /** The move of this order that came with this key, or nothing. */
+  public Optional<Written> moveWith(OrderId order, UUID key) {
+    return database
+        .sql(
+            """
+            SELECT id, from_status, to_status, actor, actor_id, note, at FROM orders.order_status_history
+             WHERE order_id = :order AND move_key = :key
+            """)
+        .param("order", order.value())
+        .param("key", key)
+        .query(
+            (row, number) -> {
+              UUID actor = row.getObject("actor_id", UUID.class);
+              return new Written(
+                  row.getObject("id", UUID.class),
+                  OrderStatus.valueOf(row.getString("from_status")),
+                  OrderStatus.valueOf(row.getString("to_status")),
+                  new Mover(Mover.Kind.valueOf(row.getString("actor")), actor == null ? null : new UserId(actor)),
+                  row.getString("note"),
+                  row.getTimestamp("at").toInstant());
+            })
+        .optional();
+  }
+
+  /**
+   * Adds the move to the order's history, and the database changes the order's status with it, from {@code
+   * move.from()} only. Call it in a transaction, with the order held.
+   *
+   * @return the id of the new row
+   */
+  public UUID write(Move move, Instant at) {
+    UserId actor = move.by().user();
+    return database
+        .sql(
+            """
+            INSERT INTO orders.order_status_history
+                (order_id, from_status, to_status, actor, actor_id, note, move_key, at)
+            VALUES (:order, :from, :to, :actor, :actorId, :note, :key, :at)
+            RETURNING id
+            """)
+        .param("order", move.order().value())
+        .param("from", move.from().name())
+        .param("to", move.to().name())
+        .param("actor", move.by().kind().name())
+        .param("actorId", actor == null ? null : actor.value())
+        .param("note", move.note())
+        .param("key", move.key())
+        .param("at", Timestamp.from(at))
+        .query(UUID.class)
+        .single();
+  }
+}

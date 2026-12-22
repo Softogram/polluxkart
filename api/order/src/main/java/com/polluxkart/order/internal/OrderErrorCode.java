@@ -4,7 +4,10 @@ import com.polluxkart.shared.ErrorCategory;
 import com.polluxkart.shared.ErrorCode;
 import java.util.Locale;
 
-/** What a shopper meets when checkout cannot do what they asked. No order was made then. */
+/**
+ * What a shopper or an admin meets when checkout, or a move of an order, cannot do what they asked. Nothing changed
+ * then.
+ */
 public enum OrderErrorCode implements ErrorCode {
   /**
    * The address is not in the shopper's book: it was deleted, or it is somebody else's. Both answer alike, so that
@@ -20,7 +23,17 @@ public enum OrderErrorCode implements ErrorCode {
   /** The idempotency key came before with another address, way to pay or total. A mistake of the page. */
   ORDER_KEY_REUSED(ErrorCategory.INVALID_ARGUMENT, "This attempt came before with other choices"),
   /** Another request of the same attempt is still at work. The same request a moment later gets its order. */
-  ORDER_BEING_PLACED(ErrorCategory.CONFLICT, "This order is still being placed");
+  ORDER_BEING_PLACED(ErrorCategory.CONFLICT, "This order is still being placed"),
+  /** The transition table has no such move for this mover, such as a shopper who cancels a packed order. */
+  ILLEGAL_TRANSITION(ErrorCategory.FAILED_PRECONDITION, "This order cannot make that move"),
+  /** Somebody else moved the order first, since the mover looked at it. Look at it again. */
+  ORDER_STATUS_CHANGED(ErrorCategory.CONFLICT, "This order changed since you looked"),
+  /** No order has this id, or it is another shopper's. Both answer alike, so nobody learns that it exists. */
+  ORDER_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no such order"),
+  /** The idempotency key came before with another move of the order. A mistake of the page. */
+  MOVE_KEY_REUSED(ErrorCategory.INVALID_ARGUMENT, "This key came before with another move"),
+  /** An admin who cancels an order or declines a return says why, because the shopper is told the reason. */
+  MOVE_NOTE_NEEDED(ErrorCategory.INVALID_ARGUMENT, "Say in the note why");
 
   private final ErrorCategory category;
   private final String title;

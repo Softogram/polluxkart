@@ -13,7 +13,7 @@ export type Difference = components['schemas']['AuditAdminDifference']
 type Field = Difference['field']
 
 /** Where in the shop an action happened, for the groups of the list to choose from. */
-export const GROUPS = ['Accounts', 'Catalog', 'Stock', 'Delivery', 'Shipping'] as const
+export const GROUPS = ['Accounts', 'Catalog', 'Stock', 'Delivery', 'Shipping', 'Orders'] as const
 type Group = (typeof GROUPS)[number]
 
 /**
@@ -68,6 +68,7 @@ export const ACTIONS: Record<Action, { text: string; group: Group }> = {
   COURIER_CHANGED: { text: 'Courier changed', group: 'Shipping' },
   COURIER_HIDDEN: { text: 'Courier hidden from new parcels', group: 'Shipping' },
   COURIER_OFFERED: { text: 'Courier offered for new parcels again', group: 'Shipping' },
+  ORDER_STATUS_CHANGED: { text: 'Order moved to another status', group: 'Orders' },
 }
 
 export const isAction = (text: string): text is Action => Object.hasOwn(ACTIONS, text)
@@ -134,6 +135,19 @@ function covers(value: string): string {
 /** The pictures of a product as catalog writes them, each "<id> <description>", without the ids. */
 const PICTURE_ID = /(^|; )[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} /g
 const pictures = (value: string): string => value.replace(PICTURE_ID, '$1')
+
+/** Where the goods of an order are, in the words of the shop. */
+export const ORDER_STATUSES: Record<string, string> = {
+  PENDING_PAYMENT: 'Waiting for payment',
+  CONFIRMED: 'Confirmed',
+  PACKED: 'Packed',
+  SHIPPED: 'Shipped',
+  DELIVERED: 'Delivered',
+  RTO: 'Brought back by the courier',
+  RETURN_REQUESTED: 'Return asked for',
+  RETURNED: 'Returned',
+  CANCELLED: 'Cancelled',
+}
 
 const CATEGORY: Link = { noun: 'category', page: (id) => `/admin/categories/${id}` as Route }
 const BRAND: Link = { noun: 'brand', page: (id) => `/admin/brands/${id}` as Route }
@@ -244,6 +258,7 @@ export const FIELDS: Record<Field, FieldWords> = {
         status
       ] ?? status,
   },
+  ORDER_STATUS: { label: 'Status', text: (status) => ORDER_STATUSES[status] ?? status },
 }
 
 /** A part of a sentence: text, or a link to the page of what a value names. */
@@ -333,6 +348,8 @@ export function subjectOf({ action, subject }: Entry): { text: string; href?: Ro
   if (action.startsWith('COURIER_')) {
     return { text: 'The courier', href: `/admin/couriers/${subject}` as Route }
   }
+  // The page of an order comes with #147.
+  if (action === 'ORDER_STATUS_CHANGED') return { text: `Order ${subject}` }
   // The zones of the states had pages until delivery areas replaced them (#327).
   if (action === 'DELIVERY_ZONE_CHANGED' && Object.hasOwn(STATES, subject)) {
     return { text: `Delivery to ${STATES[subject as State]}` }

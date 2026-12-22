@@ -69,7 +69,7 @@ The rules that make that swap real are in [../design/high-level/service-boundari
 | **media** | Pictures that admins upload: the check, the files in three sizes, and where they are | `media` | none |
 | **inventory** | Stock on hand and reserved per SKU, reservations with expiry, stock movements, pincode serviceability | `inventory` | `StockLow`, `ReservationExpired` |
 | **cart** | Guest and signed-in carts, wishlist, cart merge on sign-in | `cart` | none |
-| **order** | Checkout quote, the tax engine, orders and order items, the order state machine, idempotency keys | `orders` | `OrderPlaced`, `OrderConfirmed`, `OrderCancelled`, `OrderShipped`, `OrderDelivered` |
+| **order** | Checkout quote, the tax engine, orders and order items, the order state machine, idempotency keys | `orders` | `OrderPlaced`, and one event for each move (#146): `OrderConfirmed`, `OrderPacked`, `OrderShipped`, `OrderDelivered`, `OrderSentBack`, `OrderReturnRequested`, `OrderReturned`, `OrderReturnDeclined`, `OrderCancelled` |
 | **payment** | Razorpay orders and payments, webhook events, refunds, reconciliation | `payment` | `PaymentCaptured`, `PaymentFailed`, `RefundProcessed` |
 | **invoice** | Store tax settings, GST invoices and credit notes, financial-year numbering, PDFs, GSTR-1 export | `invoice` | `InvoiceIssued` |
 | **shipping** | Shipments, couriers, tracking numbers, the provider seam for Shiprocket later | `shipping` | `ShipmentUpdated` |
