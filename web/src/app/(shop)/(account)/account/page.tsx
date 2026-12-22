@@ -37,6 +37,9 @@ export default async function AccountPage() {
       <NameForm name={account.name ?? null} />
       <ul className="space-y-2">
         <li>
+          <TextLink href="/account/orders">Your orders</TextLink>
+        </li>
+        <li>
           <TextLink href="/account/addresses">Your addresses</TextLink>
         </li>
         <li>

@@ -144,7 +144,8 @@ class OrderEmailsTest {
         .contains("\n1 item: ₹29,999\nDelivery: Free\nTotal: ₹29,999\nInclusive of GST: CGST ")
         .contains("\nPriya Sharma\nFlat 4B, Lotus Apartments\nNext to the post office\nSomewhere " + lucknow)
         .contains("\nUttar Pradesh\nPhone 98765 43210\n")
-        .contains("/orders/" + number + "/confirmation\n")
+        .contains("/account/orders/" + number + "\n")
+        .doesNotContain("/confirmation")
         .doesNotContain("Cash on Delivery fee", "Discount");
     assertThat(email.html()).contains(">Thank you, your order is placed</h1>", ">Galaxy A56, Black</span>");
   }

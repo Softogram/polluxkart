@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2026-12-23).**
+**Status: RUN (2026-12-23), every row passed in the full check of #352.**
 Ticket: #352 (E02-09).
 Design: [../low-level/issue-352-name-and-address.md](../low-level/issue-352-name-and-address.md)
 
@@ -49,7 +49,7 @@ Tests compare with the setting and not with a written name, so they still hold a
 |---|---|---|
 | W1 | The setting holds "Voltbay & Co" and `https://voltbay.example` | The logo in its two colours, titles, description, preview, structured data and messages of failures hold the new name and no "Pollux" |
 | W2 | `robots.ts` at the setting's address, at a staging address, at `polluxkart.com`, and without an address | Open only at the first |
-| W3 | The preview picture | PNG, 1200 by 630, below 100 KB, in the two colours of the theme |
+| W3 | The preview picture | PNG, 1200 by 630, below 100 KB, in the two colours of the theme, and with the space between two words of the name |
 | W4 | The logo against the first version's | The same drawing, with the setting's name in it |
 | W5 | Every page built on the server | Titles, main address, sitemap and robots as in the setting |
 
@@ -72,7 +72,11 @@ Done once by hand before the merge, and again by whoever fills in the owner's ch
 1. Put a name of two words and another address into `shop.json`, and run `make shop`.
 2. Run `shop-name`, the tests of the website and the tests of the API. All pass with no other edit.
 3. Search every page that the website builds, and every email in `api/notification/target/emails`, for "pollux". Only names of code are found.
-4. Change `shop.json` back.
+4. Start the whole shop with it, open every page of a visitor, a shopper and an admin in a browser, place an order, and read its email. "pollux" stands nowhere, and the order's number begins with the new letters.
+5. Change `shop.json` back.
+
+**On 2026-12-23, with "Voltbay & Co" and `https://voltbay.example`:** all of it held.
+The trial found one mistake in the shop, a space that the preview picture lost, and 14 tests that would have failed under another name. All are repaired.
 
 ## Planted mistakes
 

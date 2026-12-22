@@ -10,7 +10,7 @@ import org.jspecify.annotations.Nullable;
  * adds nothing up. It holds nothing of any other order.
  *
  * @param number such as PK2612-00042
- * @param page the page of the order, such as /orders/PK2612-00042/confirmation, which asks for the sign-in
+ * @param page the page of the order, such as /account/orders/PK2612-00042, which asks for the sign-in
  * @param lines in the order of the cart
  * @param units how many things the lines hold together
  * @param goods the lines before any discount

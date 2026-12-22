@@ -1,0 +1,145 @@
+import type { ReactNode } from 'react'
+import { ProductPicture } from '@/components/product/ProductPicture'
+import { Badge } from '@/components/ui/Badge'
+import { linesOf, readablePhone } from '@/lib/address'
+import { gstNote } from '@/lib/checkout'
+import { formatPaise } from '@/lib/format'
+import { itemsIn } from '@/lib/items'
+import { STATUSES, type OrderLine, type OrderStatus, type ShownOrder } from '@/lib/orders'
+
+/*
+ * The parts of one order as it was placed, which the confirmation page (#135) and the order's own page (#136)
+ * show alike. Every amount is the order's own, and nothing here adds anything up.
+ */
+
+type Kind = NonNullable<Parameters<typeof Badge>[0]['kind']>
+
+/** Only pairs that are easy to read: none of the faint ones of #48. */
+const KINDS: Record<OrderStatus, Kind> = {
+  PENDING_PAYMENT: 'warning',
+  CONFIRMED: 'secondary',
+  PACKED: 'secondary',
+  SHIPPED: 'secondary',
+  DELIVERED: 'success',
+  RTO: 'outline',
+  RETURN_REQUESTED: 'outline',
+  RETURNED: 'outline',
+  CANCELLED: 'outline',
+}
+
+/** The status of an order in a word, never in a colour alone. */
+export function StatusBadge({ status }: { status: OrderStatus }) {
+  return <Badge kind={KINDS[status]}>{STATUSES[status].word}</Badge>
+}
+
+/** What was ordered, line by line, as it was bought. */
+export function OrderLines({ order }: { order: Pick<ShownOrder, 'lines'> }) {
+  return (
+    <section aria-labelledby="lines" className="rounded-lg border border-border">
+      <h2 id="lines" className="p-4 pb-0 text-lg font-bold">
+        What you ordered
+      </h2>
+      <ul className="divide-y divide-border">
+        {order.lines.map((line, index) => (
+          // A line has no id of its own here, and the order never changes its lines.
+          <Line key={index} line={line} />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** The sums as the checkout showed them, with the one sentence of the GST. */
+export function OrderSums({ order }: { order: ShownOrder }) {
+  return (
+    <section aria-labelledby="sums" className="space-y-2 rounded-lg border border-border p-4">
+      <h2 id="sums" className="text-lg font-bold">
+        What it costs
+      </h2>
+      <dl className="space-y-2 text-sm">
+        <Row term={itemsIn(order.units)}>{formatPaise(order.goodsPaise)}</Row>
+        {order.discountPaise > 0 && <Row term="Discount">-{formatPaise(order.discountPaise)}</Row>}
+        <Row term="Delivery">
+          {order.deliveryFeePaise === 0 ? 'Free' : formatPaise(order.deliveryFeePaise)}
+        </Row>
+        {order.cashFeePaise > 0 && (
+          <Row term="Cash on Delivery fee">{formatPaise(order.cashFeePaise)}</Row>
+        )}
+        <div className="flex items-baseline justify-between gap-2 border-t border-border pt-2">
+          <dt className="text-base font-bold">Total</dt>
+          <dd className="font-heading text-xl font-bold">{formatPaise(order.totalPaise)}</dd>
+        </div>
+      </dl>
+      <p className="text-sm text-muted-foreground">{gstNote(order)}</p>
+    </section>
+  )
+}
+
+/** Where the parcel goes, as the address was when the order was placed. */
+export function DeliverTo({ order }: { order: Pick<ShownOrder, 'deliverTo'> }) {
+  return (
+    <section aria-labelledby="goes-to" className="space-y-1 rounded-lg border border-border p-4">
+      <h2 id="goes-to" className="text-lg font-bold">
+        Deliver to
+      </h2>
+      <address className="text-sm not-italic">
+        <span className="block font-medium">{order.deliverTo.name}</span>
+        {linesOf(order.deliverTo).map((line) => (
+          <span key={line} className="block">
+            {line}
+          </span>
+        ))}
+        <span className="block">Phone {readablePhone(order.deliverTo.phone)}</span>
+      </address>
+    </section>
+  )
+}
+
+/** One line as it was bought. No link: the product may have changed or gone since. */
+function Line({ line }: { line: OrderLine }) {
+  return (
+    <li className="flex gap-3 p-4">
+      <LinePicture line={line} />
+      <div className="min-w-0 grow space-y-1">
+        <p className="text-xs tracking-wide text-muted-foreground uppercase">{line.brand}</p>
+        <p className="font-medium break-words">
+          {line.name}
+          {line.choices && <span className="text-muted-foreground">, {line.choices}</span>}
+        </p>
+        <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+          <p>
+            Quantity {line.quantity}
+            <span className="text-muted-foreground">
+              {' '}
+              at {formatPaise(line.unitPricePaise)} each
+            </span>
+          </p>
+          <p className="font-heading font-bold">{formatPaise(line.amountPaise)}</p>
+        </div>
+      </div>
+    </li>
+  )
+}
+
+/** The picture that the checkout showed, or an empty square of its size. The name beside it says what it is. */
+export function LinePicture({ line }: { line: Pick<OrderLine, 'picture'> }) {
+  return line.picture ? (
+    <ProductPicture
+      files={line.picture.files}
+      alt=""
+      sizes="64px"
+      className="size-16 shrink-0 rounded-md border border-border"
+    />
+  ) : (
+    <div className="size-16 shrink-0 rounded-md border border-border" />
+  )
+}
+
+function Row({ term, children }: { term: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+      <dt>{term}</dt>
+      <dd className="font-medium">{children}</dd>
+    </div>
+  )
+}

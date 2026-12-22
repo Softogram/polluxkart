@@ -35,6 +35,7 @@ Schema: `orders` (`order` is a reserved word in SQL).
   The quote tells them in its part `cash`, placement refuses with `409 cod_not_available`, and a trigger counts the shopper's open cash orders under a lock of the shopper when the order is saved: [../../design/low-level/issue-134-cash-on-delivery.md](../../design/low-level/issue-134-cash-on-delivery.md).
 - **Ownership.** A shopper can see and act only on their own orders.
   **Built for reading one order (#135, 2026-12-22)** as `ShopperOrders` in `order.internal`: the query asks for the number and the shopper together, so another shopper's number answers `404 order_not_found`, exactly as a number that no order has.
+  **Built for the list of a shopper's orders (#136, 2026-12-22)** as `ShopperOrders.list`: the query asks only for the shopper of the session, ten on a page in a stable order, with one query for a page: [../../design/low-level/issue-136-shopper-order-history.md](../../design/low-level/issue-136-shopper-order-history.md).
 - **One email for each order, made from the order as it was saved.** A cash order gets "Your order is placed" from order's listener of `OrderPlaced`, and an order paid online gets "We have your payment" from its listener of `OrderConfirmed`.
   Each key names the order, so an event that comes twice writes one email.
   **Built (#135, 2026-12-22)** as `OrderEmails` in `order.internal`, with the page after Place order: [../../design/low-level/issue-135-order-confirmation.md](../../design/low-level/issue-135-order-confirmation.md).
@@ -53,7 +54,8 @@ Built (#131): `POST /api/v1/checkout/quote`, for a signed-in shopper.
 Built (#132): `GET` and `PUT /api/v1/admin/checkout/delivery-fee`, for admins.
 Built (#134): `GET` and `PUT /api/v1/admin/checkout/cash-on-delivery`, for admins.
 Built (#133): `POST /api/v1/orders`, for a signed-in shopper, with `Idempotency-Key`.
-Built (#135): `GET /api/v1/orders/{number}`, for the signed-in shopper whose order it is.
+Built (#135, and #136 added its payment status and history): `GET /api/v1/orders/{number}`, for the signed-in shopper whose order it is.
+Built (#136): `GET /api/v1/orders?page=1&size=10`, the signed-in shopper's own orders, the newest first.
 
 `POST /api/v1/checkout/quote`; `POST /api/v1/orders`; `GET /api/v1/orders`, `/orders/{number}`; `POST /api/v1/orders/{number}/payments`, `/payments/verify`, `/cancellation`, `/return-requests`.
 Admin: list with filters, pack, ship, deliver, record cash collected, cancel, accept or reject returns under `/api/v1/admin/orders/**`; the rules of the checkout under `/api/v1/admin/checkout/**`.

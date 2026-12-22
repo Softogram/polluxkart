@@ -200,7 +200,7 @@ class EmailTemplatesTest {
 
             See your order:
 
-            https://shop.test/orders/PK2612-00042/confirmation
+            https://shop.test/account/orders/PK2612-00042
 
             --\s
             {shop}
@@ -213,7 +213,7 @@ class EmailTemplatesTest {
         .contains(">Cash on Delivery fee</td>", ">₹49</td>", ">Free</td>")
         .contains(">Inclusive of GST: CGST ₹4,579.86 and SGST ₹4,579.85.</p>")
         .contains(">Lucknow 226001</span>", ">Uttar Pradesh</span>", ">Phone 98765 43210</span>")
-        .contains("<a href=\"https://shop.test/orders/PK2612-00042/confirmation\"")
+        .contains("<a href=\"https://shop.test/account/orders/PK2612-00042\"")
         .doesNotContain("Discount");
   }
 
@@ -246,7 +246,7 @@ class EmailTemplatesTest {
     var order =
         new EmailedOrder(
             "PK2612-00044",
-            "/orders/PK2612-00044/confirmation",
+            "/account/orders/PK2612-00044",
             List.of(new EmailedOrder.Line(harm, harm, harm, 1, new Money(100), new Money(100))),
             1,
             new Money(100),
@@ -275,7 +275,7 @@ class EmailTemplatesTest {
   static EmailedOrder cashOrder() {
     return new EmailedOrder(
         "PK2612-00042",
-        "/orders/PK2612-00042/confirmation",
+        "/account/orders/PK2612-00042",
         List.of(
             new EmailedOrder.Line(
                 "Samsung", "Galaxy A56", "Black, 128 GB", 2, new Money(2_999_900), new Money(5_999_800))),
@@ -299,7 +299,7 @@ class EmailTemplatesTest {
   static EmailedOrder toKerala() {
     return new EmailedOrder(
         "PK2612-00043",
-        "/orders/PK2612-00043/confirmation",
+        "/account/orders/PK2612-00043",
         List.of(
             new EmailedOrder.Line(
                 "Samsung", "Galaxy A56", "Black, 128 GB", 1, new Money(2_999_900), new Money(2_999_900)),

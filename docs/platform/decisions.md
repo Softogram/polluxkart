@@ -1459,11 +1459,34 @@ None of the six questions of the ticket changes what the shop promises, or touch
   The owner decided that shoppers see a support email and phone (2026-09-17, "Business details for the site, invoices and legal pages"); their values come into the shop with #171 and E17.
 - **The email links to the order's page,** which asks for the sign-in.
   Today that is the confirmation page; #136 may lead it to the order's own page.
+  Superseded on this point, 2026-12-22: the email leads to the order's own page ("The history of orders and the page of one order").
 - **A cancelled order is not thanked for:** its page says that it is cancelled.
 - **Amounts in emails are written as on the website,** `₹29,999` and `₹1,29,999.50`, in place of always two places of paise as #103 had suggested.
 - **`GET /api/v1/orders/{number}` is built now,** as #136 will need it.
 
 Design: [../design/low-level/issue-135-order-confirmation.md](../design/low-level/issue-135-order-confirmation.md).
+
+## The history of orders and the page of one order (2026-12-22)
+
+**Status: Delegated choice, 2026-12-22, while building E12-07 (#136).**
+None of the six questions of the ticket touches money or the law, or changes what the shop is, so each took the recommended option.
+
+- **A shopper's orders are listed at `/account/orders`, ten on a page, the newest first, without a filter or a search.**
+  Also possible: 20 or 24 on a page like the catalog, and a filter by status.
+- **The list shows every order, also an online order that was never paid and is cancelled.**
+  Also possible: hiding cancelled orders, which would make an order disappear without a word.
+- **Each status has a short word for its badge and one sentence for the order's page**, such as "Shipped" and "It is on its way to you. It comes in 2 to 4 days from the day of the order."
+  `RTO` reads "Back with us": "The courier could not deliver it and brought it back to us."
+- **The order's page, `/account/orders/<number>`, shows every step of the order's history with its day**, such as "Shipped on 24 December 2026".
+  Also possible: only the current status and the day of the order.
+- **The GST on the order's page is the one sentence of the checkout**, "Inclusive of GST: CGST ₹X and SGST ₹Y."; the taxable value and the rate of each line belong to the GST invoice (#156).
+- **Re-order from a past order is not in #136.**
+  The ticket left it out unless the owner adds it, and the parity checklist drops a line only by the owner's word, so the line stays open and #356 (E12-09) builds "Buy again", or the owner drops it.
+- **The email of an order leads to the order's page,** no longer to the confirmation page, because it is read later, when the history matters more than the thanks.
+  This supersedes the line "The email links to the order's page ... Today that is the confirmation page" of "The page after Place order, and the order emails (2026-12-22)".
+- **The page shows no action yet,** because none is built; cancelling (#137), paying (E13), returns (#151), tracking (#149) and the invoice (#156) each add their part.
+
+Design: [../design/low-level/issue-136-shopper-order-history.md](../design/low-level/issue-136-shopper-order-history.md).
 
 ## Cash on delivery at checkout (2026-12-22)
 
