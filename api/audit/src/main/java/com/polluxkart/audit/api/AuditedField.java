@@ -72,6 +72,12 @@ public enum AuditedField {
   DELIVERY_FEE_PAISE,
   /** An order whose goods come to this much or more is delivered free. Nothing when there is no such amount. */
   FREE_DELIVERY_FROM_PAISE,
+  /** The most that one order may cost when it is paid in cash, every fee included. */
+  CASH_MOST_TOTAL_PAISE,
+  /** How many orders paid in cash one shopper may have on their way at once. */
+  CASH_OPEN_ORDERS_MOST,
+  /** What paying in cash adds to an order, GST included. 0 for none. */
+  CASH_FEE_PAISE,
   /** Where the goods of an order are, such as CONFIRMED or SHIPPED. Never the note of a move, which a person typed. */
   ORDER_STATUS
 }

@@ -42,7 +42,7 @@ class TaxEngineStaysPureTest {
    * a fraction or a clock either.
    */
   private static final List<Class<?>> QUOTE =
-      List.of(Pricing.class, Quote.class, Charge.class, DeliveryFeeRule.class);
+      List.of(Pricing.class, Quote.class, Charge.class, DeliveryFeeRule.class, CashRule.class);
 
   private static final DescribedPredicate<JavaClass> THE_QUOTE =
       DescribedPredicate.describe(

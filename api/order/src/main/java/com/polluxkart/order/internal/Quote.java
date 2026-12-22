@@ -26,7 +26,9 @@ import org.jspecify.annotations.Nullable;
  * @param deliveryFee the delivery fee with its GST, as the rule of the delivery fee gives it for these goods
  * @param freeDeliveryFrom the value of goods from which delivery is free, to tell the shopper. Null when there is
  *     none, and when delivery is free for every order
- * @param cashOnDelivery whether the shopper may pay the courier in cash at this address
+ * @param cashFee the fee for paying in cash with its GST, when the shopper chose cash. {@link Charge#NONE} for online
+ *     payment
+ * @param cash whether this order may be paid in cash, and the rule of cash, for whichever way to pay was chosen
  * @param problems what stops the order, in a fixed order. Empty when it can be placed
  */
 public record Quote(
@@ -38,7 +40,8 @@ public record Quote(
     Charge deliveryFee,
     @Nullable Money freeDeliveryFrom,
     PaymentMethod paymentMethod,
-    boolean cashOnDelivery,
+    Charge cashFee,
+    Cash cash,
     List<Problem> problems) {
 
   /** What stops an order. Each one has its own sentence on the page. */
@@ -54,7 +57,46 @@ public record Quote(
     /** The shop does not deliver to the pincode, or admins have not decided yet whether it does. */
     NOT_DELIVERED,
     /** Cash on delivery was chosen, and the shop does not offer it at this address. */
-    CASH_NOT_OFFERED
+    CASH_NOT_OFFERED,
+    /** Cash on delivery was chosen, and the total with the fee for cash is above the highest total in cash (#134). */
+    CASH_ABOVE_LIMIT,
+    /** Cash on delivery was chosen, and the shopper has the most of open cash orders already (#134). */
+    CASH_ORDERS_AT_LIMIT;
+
+    /** A rule of cash on delivery, which paying online lifts. */
+    public boolean ofCash() {
+      return switch (this) {
+        case CASH_NOT_OFFERED, CASH_ABOVE_LIMIT, CASH_ORDERS_AT_LIMIT -> true;
+        case EMPTY_CART, LINES_TO_CHANGE, UNKNOWN_PINCODE, STATE_DOES_NOT_FIT, NOT_DELIVERED -> false;
+      };
+    }
+  }
+
+  /**
+   * Whether this order may be paid in cash, told also when the shopper chose to pay online, so that the page can say
+   * why not before they choose.
+   *
+   * @param refusals each rule of cash that does not hold, in the order of {@link Problem}: {@link
+   *     Problem#CASH_NOT_OFFERED} alone where the area does not offer cash, else either limit or both. Empty when the
+   *     order may be paid in cash
+   * @param fee what paying in cash adds to this order, GST included, also when online payment was chosen
+   * @param mostTotal the highest total in cash, to name it
+   * @param openOrdersMost the most of open cash orders of one shopper, to name it
+   * @param openOrders how many orders in cash this shopper has on their way now, to say it. It may be above the most
+   *     after an admin lowered it
+   */
+  public record Cash(List<Problem> refusals, Money fee, Money mostTotal, int openOrdersMost, int openOrders) {
+
+    public Cash {
+      refusals = List.copyOf(refusals);
+      Objects.requireNonNull(fee, "fee");
+      Objects.requireNonNull(mostTotal, "mostTotal");
+    }
+
+    /** Every rule of cash holds. */
+    public boolean allowed() {
+      return refusals.isEmpty();
+    }
   }
 
   /** Whether a line can be ordered as it is, in words that never say how many units there are. */
@@ -90,6 +132,11 @@ public record Quote(
     Objects.requireNonNull(supply, "supply");
     Objects.requireNonNull(deliveryFee, "deliveryFee");
     Objects.requireNonNull(paymentMethod, "paymentMethod");
+    Objects.requireNonNull(cashFee, "cashFee");
+    Objects.requireNonNull(cash, "cash");
+    if (paymentMethod == PaymentMethod.ONLINE && !cashFee.amount().equals(Money.ZERO)) {
+      throw new IllegalArgumentException("an order paid online pays no fee for cash");
+    }
     lines = List.copyOf(lines);
     problems = List.copyOf(problems);
   }
@@ -114,26 +161,26 @@ public record Quote(
     return ofLines(TaxedLine::discount);
   }
 
-  /** What the shopper pays: the goods less the discount, and the delivery fee, GST included. */
+  /** What the shopper pays: the goods less the discount, the delivery fee and any fee for cash, GST included. */
   public Money total() {
-    return ofLines(TaxedLine::net).plus(deliveryFee.amount());
+    return ofLines(TaxedLine::net).plus(deliveryFee.amount()).plus(cashFee.amount());
   }
 
-  /** The value of the goods and the fee without GST. */
+  /** The value of the goods and the fees without GST. */
   public Money taxable() {
-    return ofLines(TaxedLine::taxable).plus(deliveryFee.taxable());
+    return ofLines(TaxedLine::taxable).plus(deliveryFee.taxable()).plus(cashFee.taxable());
   }
 
   public Money cgst() {
-    return ofLines(TaxedLine::cgst).plus(deliveryFee.cgst());
+    return ofLines(TaxedLine::cgst).plus(deliveryFee.cgst()).plus(cashFee.cgst());
   }
 
   public Money sgst() {
-    return ofLines(TaxedLine::sgst).plus(deliveryFee.sgst());
+    return ofLines(TaxedLine::sgst).plus(deliveryFee.sgst()).plus(cashFee.sgst());
   }
 
   public Money igst() {
-    return ofLines(TaxedLine::igst).plus(deliveryFee.igst());
+    return ofLines(TaxedLine::igst).plus(deliveryFee.igst()).plus(cashFee.igst());
   }
 
   /** All the GST inside the total. */

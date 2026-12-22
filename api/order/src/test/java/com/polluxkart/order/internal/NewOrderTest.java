@@ -34,6 +34,7 @@ class NewOrderTest {
   private static final CatalogVersion PHONE = version("Galaxy A56", "Black", 29_999_00, 34_999_00, 1800, BOX);
   private static final CatalogVersion COVER = version("Clear Case", "", 29_999_00, 29_999_00, 500, null);
   private static final DeliveryFeeRule FEE = new DeliveryFeeRule(new Money(49_00), null);
+  private static final CashRule CASH = new CashRule(new Money(50_000_00), 2, new Money(29_00));
   private static final OrderId ORDER = new OrderId(UUID.fromString("0190a1b2-0000-7000-8000-0000000000a1"));
   private static final UserId PRIYA = new UserId(UUID.fromString("0190a1b2-0000-7000-8000-0000000000b2"));
   private static final ReservationId HELD = new ReservationId(UUID.fromString("0190a1b2-0000-7000-8000-0000000000c3"));
@@ -102,6 +103,32 @@ class NewOrderTest {
     assertThat(List.of(order.cgst(), order.sgst())).containsOnly(Money.ZERO);
     assertThat(order.igst()).isEqualTo(quote.igst());
     assertThat(order.total()).isEqualTo(quote.total());
+  }
+
+  /** The fee for cash goes into the order as the quote charged it, beside the delivery fee (#134). */
+  @Test
+  void aCashOrderKeepsItsFeeForCashAndAnOnlineOrderHasNone() {
+    Quote inCash = quote(IndianState.UTTAR_PRADESH, "Lucknow", PaymentMethod.CASH_ON_DELIVERY, line(PHONE, 1));
+    Quote online = quote(IndianState.UTTAR_PRADESH, "Lucknow", PaymentMethod.ONLINE, line(PHONE, 1));
+
+    NewOrder cash = NewOrder.of(ORDER, PRIYA, inCash, HELD, IndianState.UTTAR_PRADESH, NOW);
+    NewOrder paid = NewOrder.of(ORDER, PRIYA, online, HELD, IndianState.UTTAR_PRADESH, NOW);
+
+    assertThat(cash.cashFee()).isEqualTo(inCash.cashFee());
+    assertThat(cash.cashFee().amount()).isEqualTo(new Money(29_00));
+    assertThat(cash.total()).isEqualTo(new Money(29_999_00 + 49_00 + 29_00)).isEqualTo(inCash.total());
+    assertThat(sums(cash))
+        .containsExactly(
+            29_999_00L,
+            0L,
+            30_077_00L,
+            inCash.taxable().paise(),
+            inCash.cgst().paise(),
+            inCash.sgst().paise(),
+            0L);
+    assertThat(cash.taxable().plus(cash.cgst()).plus(cash.sgst()).plus(cash.igst())).isEqualTo(cash.total());
+    assertThat(paid.cashFee()).isEqualTo(Charge.NONE);
+    assertThat(paid.total()).isEqualTo(new Money(29_999_00 + 49_00));
   }
 
   @Test
@@ -186,6 +213,8 @@ class NewOrderTest {
         new DeliveryEstimate(DeliveryOutcome.IN_DAYS, district, state, 2, 4, true),
         pay,
         FEE,
+        CASH,
+        0,
         IndianState.UTTAR_PRADESH);
   }
 

@@ -64,6 +64,7 @@ export const ACTIONS: Record<Action, { text: string; group: Group }> = {
   DELIVERY_AREAS_REORDERED: { text: 'Order of the delivery areas changed', group: 'Delivery' },
   PINCODES_IMPORTED: { text: 'Pincodes imported', group: 'Delivery' },
   DELIVERY_FEE_CHANGED: { text: 'Delivery fee changed', group: 'Delivery' },
+  CASH_ON_DELIVERY_RULE_CHANGED: { text: 'Cash on Delivery rule changed', group: 'Delivery' },
   COURIER_ADDED: { text: 'Courier added', group: 'Shipping' },
   COURIER_CHANGED: { text: 'Courier changed', group: 'Shipping' },
   COURIER_HIDDEN: { text: 'Courier hidden from new parcels', group: 'Shipping' },
@@ -249,6 +250,15 @@ export const FIELDS: Record<Field, FieldWords> = {
     text: (paise) => counted(paise, formatPaise),
     none: 'none',
   },
+  CASH_MOST_TOTAL_PAISE: {
+    label: 'Highest total in cash',
+    text: (paise) => counted(paise, formatPaise),
+  },
+  CASH_OPEN_ORDERS_MOST: {
+    label: 'Orders in cash at once',
+    text: (count) => counted(count, number),
+  },
+  CASH_FEE_PAISE: { label: 'Fee for paying in cash', text: (paise) => counted(paise, formatPaise) },
   COURIER_NAME: { label: 'Name' },
   TRACKING_PAGE: { label: 'Tracking page', none: 'none' },
   COURIER_STATUS: {
@@ -329,6 +339,8 @@ export function subjectOf({ action, subject }: Entry): { text: string; href?: Ro
     }
     if (action === 'DELIVERY_FEE_CHANGED')
       return { text: 'Delivery fee', href: '/admin/delivery-fee' }
+    if (action === 'CASH_ON_DELIVERY_RULE_CHANGED')
+      return { text: 'Cash on Delivery', href: '/admin/cash-on-delivery' }
     return action === 'USER_SIGN_IN_BLOCKED'
       ? { text: 'An email address without an account' }
       : null

@@ -42,8 +42,21 @@ final class OrderWalk {
 
   /** An order waiting for its payment online, or confirmed for cash on delivery, with the first row of its history. */
   Placed placed(boolean cash) {
+    return placed(cash, new UserId(UUID.randomUUID()));
+  }
+
+  /** The same, of this shopper, who may have other orders. */
+  Placed placed(boolean cash, UserId of) {
+    return placedWhile(cash, of, () -> {});
+  }
+
+  /**
+   * The same, with work done after the order's rows are written and before they are committed. An order paid in cash
+   * holds its shopper's lock of {@code orders.cash_shoppers} for that long.
+   */
+  Placed placedWhile(boolean cash, UserId of, Runnable beforeTheCommit) {
     UUID id = UUID.randomUUID();
-    UUID shopper = UUID.randomUUID();
+    UUID shopper = of.value();
     String status = cash ? "CONFIRMED" : "PENDING_PAYMENT";
     Timestamp at = Timestamp.from(Instant.now());
     String number =
@@ -90,6 +103,7 @@ final class OrderWalk {
                   status,
                   shopper,
                   at);
+              beforeTheCommit.run();
               return saved;
             });
     return new Placed(new OrderId(id), Objects.requireNonNull(number), new UserId(shopper));
@@ -101,8 +115,19 @@ final class OrderWalk {
    */
   Placed at(OrderStatus status, UserId admin) {
     List<Transitions.Rule> way = wayTo(status);
-    OrderStatus start = way.isEmpty() ? status : way.get(0).from();
-    Placed order = placed(start == OrderStatus.CONFIRMED);
+    return walk(placed((way.isEmpty() ? status : way.get(0).from()) == OrderStatus.CONFIRMED), way, admin);
+  }
+
+  /**
+   * An order of this shopper at this status, paid in cash or online, walked there as {@link #at} walks. An order paid
+   * in cash never waits for a payment, so it cannot be at {@code PENDING_PAYMENT}.
+   */
+  Placed at(OrderStatus status, boolean cash, UserId shopper, UserId admin) {
+    List<OrderStatus> start = List.of(cash ? OrderStatus.CONFIRMED : OrderStatus.PENDING_PAYMENT);
+    return walk(placed(cash, shopper), way(status, start), admin);
+  }
+
+  private Placed walk(Placed order, List<Transitions.Rule> way, UserId admin) {
     for (Transitions.Rule step : way) {
       Mover.Kind kind = step.by().stream().sorted().findFirst().orElseThrow();
       Mover mover =
@@ -170,8 +195,12 @@ final class OrderWalk {
    * confirmed order starts confirmed for cash on delivery, so no way leads through the payment.
    */
   static List<Transitions.Rule> wayTo(OrderStatus status) {
+    return way(status, List.of(OrderStatus.CONFIRMED, OrderStatus.PENDING_PAYMENT));
+  }
+
+  private static List<Transitions.Rule> way(OrderStatus status, List<OrderStatus> starts) {
     Map<OrderStatus, Transitions.Rule> reachedBy = new EnumMap<>(OrderStatus.class);
-    var next = new ArrayDeque<OrderStatus>(List.of(OrderStatus.CONFIRMED, OrderStatus.PENDING_PAYMENT));
+    var next = new ArrayDeque<OrderStatus>(starts);
     var seen = new ArrayList<>(next);
     while (!next.isEmpty()) {
       OrderStatus from = next.poll();

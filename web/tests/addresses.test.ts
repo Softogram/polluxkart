@@ -218,6 +218,12 @@ const ANSWERS: Record<string, object> = {
   },
   '/api/v1/admin/inventory/low-stock-limit': { units: 3, version: 0 },
   '/api/v1/admin/checkout/delivery-fee': { feePaise: 4900, freeFromPaise: 50000, version: 2 },
+  '/api/v1/admin/checkout/cash-on-delivery': {
+    mostTotalPaise: 5000000,
+    openOrdersMost: 2,
+    feePaise: 0,
+    version: 0,
+  },
   '/api/v1/admin/users?page=1': {
     items: [
       {
@@ -542,6 +548,7 @@ describe('the addresses of the website', () => {
     ['/admin/delivery-areas/new', 'Add a delivery area'],
     ['/admin/delivery-areas/1', 'Everywhere else'],
     ['/admin/delivery-fee', 'Delivery fee'],
+    ['/admin/cash-on-delivery', 'Cash on Delivery'],
     ['/admin/couriers', 'Couriers'],
     ['/admin/couriers/new', 'Add a courier'],
     ['/admin/couriers/1', 'Swift Parcels'],
@@ -769,6 +776,7 @@ describe('what search engines and link previews see', () => {
         '/admin/couriers/new',
         '/admin/couriers/1',
         '/admin/delivery-fee',
+        '/admin/cash-on-delivery',
       ].map(seenAt),
     )
 
@@ -819,6 +827,7 @@ describe('what search engines and link previews see', () => {
       'Add a courier | PolluxKart',
       'A courier | PolluxKart',
       'Delivery fee | PolluxKart',
+      'Cash on Delivery | PolluxKart',
     ])
     expect(new Set(pages.map(({ description }) => description)).size).toBe(pages.length)
     for (const { title, description, previewTitle } of pages) {

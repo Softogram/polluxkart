@@ -117,8 +117,20 @@ export const QUOTE = {
   placeOfSupply: 'UTTAR_PRADESH',
   supply: 'WITHIN_STATE',
   paymentMethod: 'ONLINE',
-  cashOnDelivery: false,
+  cash: {
+    refusals: ['CASH_NOT_OFFERED'],
+    feePaise: 0,
+    mostTotalPaise: 5000000,
+    openOrdersMost: 2,
+    openOrders: 0,
+  },
   problems: [],
+} satisfies Quote
+
+/** QUOTE where the area offers cash, as a new shop has the rule of cash: up to ₹50,000, 2 orders at once, no fee. */
+export const WITH_CASH = {
+  ...QUOTE,
+  cash: { ...QUOTE.cash, refusals: [] },
 } satisfies Quote
 
 /** To Bengaluru, in another state: all the GST is IGST. */

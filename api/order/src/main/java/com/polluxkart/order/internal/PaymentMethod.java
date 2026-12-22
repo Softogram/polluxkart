@@ -4,6 +4,6 @@ package com.polluxkart.order.internal;
 public enum PaymentMethod {
   /** With Razorpay, before the order is packed: UPI, a card or net banking. */
   ONLINE,
-  /** In cash to the courier, where admins offer it (#327). Its own limits come with #134. */
+  /** In cash to the courier, where admins offer it (#327), within the rule of cash on delivery (#134). */
   CASH_ON_DELIVERY
 }

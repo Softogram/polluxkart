@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -22,6 +23,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param reservation the stock that inventory holds for it
  * @param lines in the order of the cart, the newest first, each with its position from 1
+ * @param cashFee the fee for paying in cash, with its GST. {@link Charge#NONE} for an order paid online
  * @param district where the directory puts the pincode
  * @param fewestDays from the order to the door, as the checkout promised
  */
@@ -34,6 +36,7 @@ public record NewOrder(
     PaymentStatus paymentStatus,
     List<Line> lines,
     Charge deliveryFee,
+    Charge cashFee,
     Supply supply,
     IndianState placeOfSupply,
     IndianState shop,
@@ -119,6 +122,7 @@ public record NewOrder(
         cash ? PaymentStatus.COD_PENDING : PaymentStatus.AWAITING,
         lines,
         quote.deliveryFee(),
+        quote.cashFee(),
         quote.supply(),
         quote.placeOfSupply(),
         shop,
@@ -142,25 +146,29 @@ public record NewOrder(
     return lines.stream().map(line -> line.taxed().discount()).reduce(Money.ZERO, Money::plus);
   }
 
-  /** What the shopper pays: the goods less the discount, and the delivery fee. */
+  /** What the shopper pays: the goods less the discount, the delivery fee and any fee for cash. */
   public Money total() {
-    return goods().minus(discount()).plus(deliveryFee.amount());
+    return goods().minus(discount()).plus(deliveryFee.amount()).plus(cashFee.amount());
   }
 
   public Money taxable() {
-    return lines.stream().map(line -> line.taxed().taxable()).reduce(deliveryFee.taxable(), Money::plus);
+    return ofLines(TaxedLine::taxable).plus(deliveryFee.taxable()).plus(cashFee.taxable());
   }
 
   public Money cgst() {
-    return lines.stream().map(line -> line.taxed().cgst()).reduce(deliveryFee.cgst(), Money::plus);
+    return ofLines(TaxedLine::cgst).plus(deliveryFee.cgst()).plus(cashFee.cgst());
   }
 
   public Money sgst() {
-    return lines.stream().map(line -> line.taxed().sgst()).reduce(deliveryFee.sgst(), Money::plus);
+    return ofLines(TaxedLine::sgst).plus(deliveryFee.sgst()).plus(cashFee.sgst());
   }
 
   public Money igst() {
-    return lines.stream().map(line -> line.taxed().igst()).reduce(deliveryFee.igst(), Money::plus);
+    return ofLines(TaxedLine::igst).plus(deliveryFee.igst()).plus(cashFee.igst());
+  }
+
+  private Money ofLines(Function<TaxedLine, Money> part) {
+    return lines.stream().map(line -> part.apply(line.taxed())).reduce(Money.ZERO, Money::plus);
   }
 
   /** Each version once, for inventory and for the cart. */
