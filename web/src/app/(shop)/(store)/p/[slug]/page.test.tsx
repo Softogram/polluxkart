@@ -2,8 +2,12 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { BottomBars } from '@/components/store/BottomBars'
 import { readAgain } from '@/lib/chosen-to-compare'
+import { forgetCart } from '@/lib/known-cart'
 import { standInApi } from '@/test/api'
+import { cartOf, BLACK } from '@/test/cart'
+import { watchSight, watchSizes } from '@/test/observers'
 import { BLACK_128, BLACK_256, GALAXY, GREEN_256 } from '@/test/product'
 import ProductPage, { generateMetadata } from './page'
 
@@ -391,6 +395,88 @@ describe('putting it into the cart', () => {
     await open()
 
     expect(button()).not.toBeNull()
+  })
+
+  // "Added to your cart." of the black one would stand under the button of the green one.
+  it('begins anew for another version', async () => {
+    const api = shopWith()
+    api.answers('post', '/api/v1/cart/items', cartOf([BLACK]))
+    const { rerender } = await open()
+    await userEvent.click(button()!)
+    await vi.waitFor(() => expect(screen.getByText(/^Added to your cart\./)).toBeDefined())
+
+    rerender(await ProductPage(at(['colour:Green, matte', 'storage:256 GB'])))
+
+    expect(price()).toContain('₹31,999.50')
+    expect(screen.queryByText(/^Added to your cart\./)).toBeNull()
+    forgetCart()
+  })
+})
+
+describe('the bar at the bottom of a phone', () => {
+  let sight: ReturnType<typeof watchSight>
+  beforeEach(() => {
+    sight = watchSight()
+    watchSizes()
+  })
+  afterEach(forgetCart)
+
+  /** The page in the frame of the shop, which has the band at the bottom, after the shopper read on. */
+  const openFar = async (spec?: string | string[]) => {
+    render(
+      <>
+        {await ProductPage(at(spec))}
+        <BottomBars>{null}</BottomBars>
+      </>,
+    )
+    sight.isInSight(false)
+    return screen.getByRole('region', { name: 'Price and cart' })
+  }
+
+  it('has the price of the version of the address, and adds that version with it', async () => {
+    const api = shopWith()
+    api.answers('post', '/api/v1/cart/items', cartOf([BLACK]))
+
+    const bar = await openFar(['colour:Green, matte', 'storage:256 GB'])
+    expect(bar.textContent).toMatch(/^₹31,999.50MRP ₹34,999Add to cart Samsung Galaxy A56/)
+    expect(bar.className).not.toContain('invisible')
+    await userEvent.click(within(bar).getByRole('button', { name: /^Add to cart/ }))
+
+    await vi.waitFor(() =>
+      expect(api.sent).toEqual([{ sku: GREEN_256, quantity: 1, priceSeenPaise: 3199950 }]),
+    )
+    // The price block's own button and its sentence stay as they were.
+    expect(within(screen.getByRole('main')).queryByText(/^Added to your cart/)).toBeNull()
+  })
+
+  it('says that a version is out of stock, and has no button', async () => {
+    shopWith({}, [GREEN_256])
+
+    const bar = await openFar('colour:Green, matte')
+
+    expect(bar.textContent).toBe('₹31,999.50MRP ₹34,999Out of stock')
+    expect(within(bar).queryByRole('button')).toBeNull()
+  })
+
+  it('has the button when nobody could check the stock', async () => {
+    const api = standInApi()
+    api.answers('get', PRODUCT, GALAXY)
+    api.refuses('get', AVAILABILITY, 'internal_error', 500)
+
+    const bar = await openFar()
+
+    expect(within(bar).getByRole('button', { name: /^Add to cart/ })).toBeDefined()
+  })
+
+  it('costs the API no call', async () => {
+    const api = shopWith()
+
+    await openFar()
+
+    expect(api.calls).toEqual([
+      'GET /api/v1/products/samsung-galaxy-a56',
+      `GET /api/v1/availability?sku=${BLACK_128}&sku=${GREEN_256}&sku=${BLACK_256}`,
+    ])
   })
 })
 

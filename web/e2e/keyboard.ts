@@ -16,8 +16,8 @@ export async function goByKeyboard(wanted: Locator, browserName: string) {
   throw new Error('the key never came there')
 }
 
-/** Runs inside the page. */
-function whatCoversTheFocus(): string | null {
+/** What stands over the middle of what has the focus, or null. Runs inside the page: `page.evaluate(...)`. */
+export function whatCoversTheFocus(): string | null {
   const focused = document.activeElement!
   if (focused === document.body) return null
   const { left, top, width, height } = focused.getBoundingClientRect()

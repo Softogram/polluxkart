@@ -230,7 +230,7 @@ If only one tab or filter is empty, say which.
   There is no "popularity" or "bestseller" label without real data behind it.
 - **Compare up to 4** (built in #115): a labelled box on each card, a bar at the bottom that counts, and a clear message when a fifth is added.
   The table marks rows that differ with a ground and the word "Different", and scrolls sideways on a phone while the names of the rows stay.
-- **Something that stays at the bottom of the screen** is `sticky` in the flow of the page, so it never covers the footer. Make room for the focus too, as `has-[#compare-bar]:scroll-pb-32` in `web/src/app/layout.tsx` does.
+- **Something that stays at the bottom of the screen** joins the one band at the bottom, `BottomBars` in `web/src/components/store/` (#341), which is `sticky` in the flow of the page, so it never covers the footer or another bar. A page puts its own bar there with a portal into `PAGE_BAR`, as `PriceBar` does. The band measures its height into `--bottom-bars`, the room that the browser keeps clear for the focus. Never make a bar sticky on its own.
 - **Delivery estimate by pincode** (built in #122): a labelled 6-digit input (`inputMode="numeric"`, `autoComplete="postal-code"`) under the stock line, and one sentence with the district, the state and the days, such as "Delivery to Lucknow, Uttar Pradesh in 2 to 4 days."
   Days, not dates: a date needs the shop's holidays and a cut-off time for orders, and nobody has given them.
   It is a client island, so the product page never reads a cookie, and the pincode is kept nowhere.
@@ -239,7 +239,7 @@ If only one tab or filter is empty, say which.
 - **Trust row:** GST invoice, brand warranty (the real duration from the product), returns (the real window from store settings) and secure payment.
   Every claim must be true for that product.
 - **Seller details and country of origin** appear on the product page, as polluxkart-commerce requires.
-- **Mobile product page:** a sticky bottom bar with the price and add to cart. It comes with the cart (#125).
+- **Mobile product page:** below `lg`, a bar with the price, the MRP and "Add to cart" stands in the band once the price block is out of sight (`PriceBar`, #341). For a version out of stock it says so and has no button.
 - **Cart:** quantity steppers with 44px buttons, notices for changed prices and out-of-stock lines, and totals only from the quote.
 
 ## Admin screens
