@@ -10,7 +10,7 @@ import { CouponForm } from '../CouponForm'
 export const metadata: Metadata = {
   title: 'Add a coupon',
   description:
-    'Add a coupon code that shoppers type at checkout in PolluxKart, for the people who run it.',
+    'Add a coupon code that shoppers type at checkout in the shop, for the people who run it.',
 }
 
 export default async function NewCouponPage() {

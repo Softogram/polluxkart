@@ -12,7 +12,7 @@ import { PauseOrResume } from './PauseOrResume'
 export const metadata: Metadata = {
   title: 'A coupon',
   description:
-    'Change or pause a coupon of PolluxKart, and see how often it was used, for the people who run it.',
+    'Change or pause a coupon of the shop, and see how often it was used, for the people who run it.',
 }
 
 export default async function CouponPage({ params }: PageProps<'/admin/coupons/[id]'>) {
