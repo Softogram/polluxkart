@@ -58,6 +58,7 @@ class RequestRulesTest {
     "GET,  /api/v1/orders,           0,      401",
     "POST, /api/v1/orders,           2,      403",
     "PUT,  /api/v1/me/consents/marketing-emails, 2, 403",
+    "POST, /api/v1/me/data-export,   0,      403",
     "POST, /api/v1/webhooks/nowhere, 2,      404",
     "POST, /api/v1/orders,           131073, 413",
     "GET,  /api/v1/health;x=1,       0,      400"

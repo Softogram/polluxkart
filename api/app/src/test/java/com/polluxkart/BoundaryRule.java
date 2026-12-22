@@ -87,7 +87,8 @@ enum BoundaryRule {
               .that()
               .areMetaAnnotatedWith(Controller.class)
               .and()
-              // The program itself answers for no service: the health check and the last error page.
+              // The program itself answers for no service, or for all of them: the health check, the last
+              // error page, and a shopper's copy of their data, which every service has a part of.
               .resideOutsideOfPackage(root)
               .should()
               .resideInAPackage(root + ".*.internal.web..")),

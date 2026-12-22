@@ -1,0 +1,75 @@
+package com.polluxkart;
+
+import com.polluxkart.audit.api.AuditHistoryApi;
+import com.polluxkart.audit.api.PersonalEntry;
+import com.polluxkart.cart.api.CartDataApi;
+import com.polluxkart.cart.api.SavedCart;
+import com.polluxkart.identity.api.AccountData;
+import com.polluxkart.identity.api.DataExportApi;
+import com.polluxkart.notification.api.Suppression;
+import com.polluxkart.notification.api.SuppressionsApi;
+import com.polluxkart.shared.UserId;
+import java.time.Clock;
+import java.util.List;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+/**
+ * Puts a shopper's copy of their data together from the part of each service (#166). Identity may call no other
+ * service that keeps a shopper's data (Rule 7), so the program does it, and adds no rule about what a part holds.
+ *
+ * <p>No transaction is open here: each service opens its own.
+ */
+@Component
+class DataExports {
+
+  private static final Logger LOG = LoggerFactory.getLogger(DataExports.class);
+
+  private final DataExportApi identity;
+  private final CartDataApi cart;
+  private final AuditHistoryApi audit;
+  private final SuppressionsApi suppressions;
+  private final Clock clock;
+
+  DataExports(
+      DataExportApi identity,
+      CartDataApi cart,
+      AuditHistoryApi audit,
+      SuppressionsApi suppressions,
+      Clock clock) {
+    this.identity = identity;
+    this.cart = cart;
+    this.audit = audit;
+    this.suppressions = suppressions;
+    this.clock = clock;
+  }
+
+  /** Writes the request down first, so that the limit counts it, and answers it once the file is whole. */
+  DataExport makeFor(UserId user) {
+    UUID request = identity.begin(user);
+    DataExport file;
+    try {
+      AccountData account = identity.accountOf(user, request);
+      SavedCart savedCart = cart.cartOf(user);
+      List<PersonalEntry> history = audit.historyOf(user);
+      Suppression stop = suppressions.of(account.email());
+      file = DataExport.of(clock.instant(), account, savedCart, history, stop);
+    } catch (RuntimeException failure) {
+      // No half file: the shopper gets the error, and the request does not count.
+      try {
+        identity.fail(user, request);
+      } catch (RuntimeException alsoFailed) {
+        failure.addSuppressed(alsoFailed);
+      }
+      throw failure;
+    }
+    identity.finish(user, request);
+    LOG.atInfo()
+        .addKeyValue("event", "data_exported")
+        .addKeyValue("userId", user.value())
+        .log("a copy of a shopper's data was made");
+    return file;
+  }
+}

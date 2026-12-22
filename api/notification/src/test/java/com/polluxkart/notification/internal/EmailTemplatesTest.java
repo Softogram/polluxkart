@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.polluxkart.notification.api.AlreadyRegisteredEmail;
 import com.polluxkart.notification.api.AuthenticatorSetUpEmail;
 import com.polluxkart.notification.api.ConfirmAddressEmail;
+import com.polluxkart.notification.api.DataExportedEmail;
 import com.polluxkart.notification.api.PasswordChangedEmail;
 import com.polluxkart.notification.api.ResetPasswordEmail;
 import com.polluxkart.shared.EmailAddress;
@@ -32,7 +33,8 @@ class EmailTemplatesTest {
           "already-registered", new AlreadyRegisteredEmail(),
           "reset-password", new ResetPasswordEmail("/reset-password#a1", UNTIL),
           "password-changed", new PasswordChangedEmail(UNTIL),
-          "authenticator-set-up", new AuthenticatorSetUpEmail(UNTIL));
+          "authenticator-set-up", new AuthenticatorSetUpEmail(UNTIL),
+          "data-exported", new DataExportedEmail(UNTIL));
 
   private final EmailTemplates templates =
       new EmailTemplates(new SiteSettings("https://shop.test"));
@@ -128,6 +130,32 @@ class EmailTemplatesTest {
     assertThat(email.text())
         .contains("was changed on 22 December 2026, 12:15 AM, Indian time.")
         .contains("If it was not you", "\nhttps://shop.test/forgot-password\n");
+    assertThat(email.html())
+        .contains("<span>22 December 2026, 12:15 AM</span>")
+        .contains("<a href=\"https://shop.test/forgot-password\"");
+  }
+
+  @Test
+  void theEmailAboutACopyOfTheData() {
+    var email = templates.fill("data-exported", PRIYA, new DataExportedEmail(UNTIL));
+
+    assertThat(email.subject()).isEqualTo("You downloaded a copy of your PolluxKart data");
+    assertThat(email.text())
+        .isEqualTo(
+            """
+            On 22 December 2026, 12:15 AM, Indian time, somebody who was signed in to your account downloaded a\
+             copy of the data that PolluxKart keeps about you.
+
+            If it was you, there is nothing to do.
+
+            If it was not you, choose a new password now. That signs out everybody who uses your account:
+
+            https://shop.test/forgot-password
+
+            --\s
+            PolluxKart
+            We never ask for your password or a code, not by email and not by phone.
+            """);
     assertThat(email.html())
         .contains("<span>22 December 2026, 12:15 AM</span>")
         .contains("<a href=\"https://shop.test/forgot-password\"");

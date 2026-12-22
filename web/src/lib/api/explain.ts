@@ -112,6 +112,8 @@ const SENTENCES: Record<ErrorCode, string> = {
     'There are not that many units in the shop that are free. Units held for orders cannot be taken away.',
   too_many_addresses:
     'You have as many addresses as we can keep. Please delete one that you no longer need.',
+  too_many_exports:
+    'You have downloaded five copies of your data today, which is the most for one day. Please try again tomorrow.',
   totp_required: 'Please enter the code from your authenticator app first.',
   tracking_number_invalid: 'A tracking number has one to forty letters, digits or signs.',
   tracking_page_invalid:

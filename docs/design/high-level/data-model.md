@@ -29,7 +29,7 @@ Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 | `authenticators` | **Built (#97).** The app on an admin's phone: `user_id` (primary key), `app_key` (encrypted), `last_step` (the last code that was used, empty until the first one), `created_at` |
 | `addresses` | **Built (#99).** `user_id`, `name`, `phone`, `line1`, `line2`, `landmark`, `city`, `state` (an `IndianState` in the code, which knows the GST number), `pincode CHECK (pincode ~ '^[1-9][0-9]{5}$')`, `created_at`, `chosen_at` (the last choice is the default) |
 | `consents` | **Built (#168).** `user_id`, `purpose CHECK IN ('TERMS_AND_PRIVACY','MARKETING_EMAILS')`, `policy_version`, `granted_at`, `withdrawn_at` (only this may change, and only once), at most one without an end for each shopper and purpose |
-| `data_requests` | `user_id`, `kind CHECK IN ('EXPORT','DELETE','CORRECT')`, `status`, timestamps |
+| `data_requests` | **Built (#166).** Each request for a copy of a shopper's data: `user_id`, `kind CHECK IN ('EXPORT')` (#167 adds `DELETE`), `status CHECK IN ('STARTED','DONE','FAILED')`, `asked_at`, `answered_at` (empty while `STARTED`, never before `asked_at`). Only the answer may change, and only once; a row is never deleted but with its account |
 
 ## catalog
 

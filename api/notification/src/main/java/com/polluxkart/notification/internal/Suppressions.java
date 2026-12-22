@@ -1,20 +1,18 @@
 package com.polluxkart.notification.internal;
 
+import com.polluxkart.notification.api.Suppression;
+import com.polluxkart.notification.api.SuppressionReason;
 import com.polluxkart.notification.api.SuppressionsApi;
 import com.polluxkart.shared.EmailAddress;
 import java.sql.Timestamp;
 import java.time.Clock;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /** The table of addresses that get no email. Capital letters make no difference. */
 @Component
 class Suppressions implements SuppressionsApi {
-
-  enum Reason {
-    BOUNCE,
-    COMPLAINT
-  }
 
   private final JdbcClient database;
   private final Clock clock;
@@ -25,7 +23,7 @@ class Suppressions implements SuppressionsApi {
   }
 
   /** A second time changes nothing, because the same report may come twice. */
-  void add(EmailAddress address, Reason reason) {
+  void add(EmailAddress address, SuppressionReason reason) {
     database
         .sql(
             """
@@ -49,6 +47,24 @@ class Suppressions implements SuppressionsApi {
         .param("email", address.value())
         .query(Boolean.class)
         .single();
+  }
+
+  @Override
+  public @Nullable Suppression of(EmailAddress address) {
+    return database
+        .sql(
+            """
+            SELECT reason, created_at FROM notification.email_suppressions
+             WHERE email = cast(:email AS citext)
+            """)
+        .param("email", address.value())
+        .query(
+            (row, number) ->
+                new Suppression(
+                    SuppressionReason.valueOf(row.getString("reason")),
+                    row.getTimestamp("created_at").toInstant()))
+        .optional()
+        .orElse(null);
   }
 
   @Override

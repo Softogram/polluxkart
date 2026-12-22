@@ -33,6 +33,8 @@ public enum AuditedAction {
   USER_MARKETING_EMAILS_ALLOWED,
   /** The shopper stopped offers and news by email. The earlier yes stays recorded with its end. */
   USER_MARKETING_EMAILS_STOPPED,
+  /** The shopper or admin downloaded a copy of their data on their account page (#166). */
+  USER_DATA_EXPORTED,
   CATEGORY_ADDED,
   CATEGORY_CHANGED,
   /** With all its specifications, which have no entries of their own. */

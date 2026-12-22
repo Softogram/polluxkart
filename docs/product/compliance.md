@@ -89,7 +89,7 @@ The calculation rules live in [../design/high-level/data-model.md](../design/hig
 
 - A plain-language notice at sign-up and in the privacy policy listing what is collected, why, and which processors see it (AWS, Razorpay, Google, error monitoring).
 - Consent for marketing is separate from what is needed to fulfil an order, and withdrawing it is as easy as giving it.
-- Shoppers can download their data, correct it, and delete their account.
+- Shoppers can download their data (built in #166, [the design](../design/low-level/issue-166-account-data-export.md)), correct it, and delete their account.
 - A named contact for data requests.
 - A breach response runbook and a data retention schedule.
 - Personal data never appears in logs.

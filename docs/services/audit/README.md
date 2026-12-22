@@ -19,7 +19,9 @@ Schema: `audit`.
 
 ## Interface
 
-Other services publish an `AuditEntry` in the transaction that makes the change. There is nothing to call.
+Other services publish an `AuditEntry` in the transaction that makes the change.
+
+`AuditHistoryApi.historyOf(user)` (#166) gives every entry about an account or by it, for the shopper's copy of their data. Audit decides itself who did it and what it was about, and says "an admin" or "another account" without their ids, so that nobody else's id leaves audit.
 
 ## Endpoints
 

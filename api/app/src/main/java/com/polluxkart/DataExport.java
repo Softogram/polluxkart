@@ -1,0 +1,343 @@
+package com.polluxkart;
+
+import com.polluxkart.audit.api.AuditEntry;
+import com.polluxkart.audit.api.PersonalEntry;
+import com.polluxkart.cart.api.SavedCart;
+import com.polluxkart.identity.api.AccountData;
+import com.polluxkart.identity.api.ConsentPurpose;
+import com.polluxkart.identity.api.DataRequestStatus;
+import com.polluxkart.identity.api.DeliveryAddress;
+import com.polluxkart.identity.api.Role;
+import com.polluxkart.notification.api.Suppression;
+import com.polluxkart.notification.api.SuppressionReason;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A shopper's copy of the personal data that the shop keeps about them (#166), with names in plain words. Each
+ * service gives its own part, and this only puts the parts together and adds the fixed sentences. It is made
+ * while the shopper waits and never kept.
+ *
+ * @param about what this file is
+ * @param cart null when the account has no cart
+ * @param history the newest first
+ * @param emailsStopped null when the shop's emails go to the address
+ * @param sharedWith the companies that handle this data for the shop
+ * @param leftOut what the shop keeps and does not put into the file, and why
+ * @param explained what each part is, and why the shop keeps it
+ */
+record DataExport(
+    String about,
+    Instant madeAt,
+    ExportedAccount account,
+    List<ExportedAddress> addresses,
+    List<ExportedDevice> devicesSignedIn,
+    List<ExportedLink> linksForANewPassword,
+    List<ExportedAgreement> agreements,
+    List<ExportedCopy> earlierCopies,
+    @Nullable ExportedCart cart,
+    List<ExportedEntry> history,
+    @Nullable ExportedStop emailsStopped,
+    List<ExportedCompany> sharedWith,
+    List<ExportedGap> leftOut,
+    List<ExportedPart> explained) {
+
+  static final String ABOUT =
+      "A copy of the personal data that PolluxKart keeps about you, made when you asked for it on your"
+          + " account page. The part \"explained\" at the end says what each part is.";
+
+  /**
+   * @param accountNumber what the shop's records and logs call the account by
+   * @param kind "shopper", or "admin" for somebody who looks after the shop
+   * @param open false when an admin closed the account
+   * @param appForCodesSince since when an admin's app shows the codes, or null
+   */
+  record ExportedAccount(
+      String accountNumber,
+      String email,
+      @Nullable String name,
+      String kind,
+      boolean open,
+      Instant joinedAt,
+      boolean signsInWithPassword,
+      boolean signsInWithGoogle,
+      @Nullable Instant appForCodesSince) {}
+
+  /**
+   * @param isDefault where orders go unless you choose another
+   * @param name of whoever takes the parcel
+   * @param state as the shop's records name it, such as UTTAR_PRADESH
+   */
+  record ExportedAddress(
+      boolean isDefault,
+      String name,
+      String phone,
+      String line1,
+      @Nullable String line2,
+      @Nullable String landmark,
+      String city,
+      String state,
+      String pincode,
+      Instant savedAt) {}
+
+  /** @param browser such as "Chrome on Android", or null when it did not say */
+  record ExportedDevice(@Nullable String browser, Instant signedInAt, Instant lastUsedAt) {}
+
+  record ExportedLink(Instant worksUntil) {}
+
+  /**
+   * @param to what you agreed to
+   * @param version which wording of the texts it was
+   * @param until when you stopped it, or null while it holds
+   */
+  record ExportedAgreement(String to, String version, Instant from, @Nullable Instant until) {}
+
+  /**
+   * @param answeredAt null when it was never finished
+   * @param outcome "made", "failed", or "not finished"
+   */
+  record ExportedCopy(Instant askedAt, @Nullable Instant answeredAt, String outcome) {}
+
+  /** @param lines the newest first */
+  record ExportedCart(Instant startedAt, Instant lastChangedAt, List<ExportedCartLine> lines) {}
+
+  /**
+   * @param versionNumber what the shop calls the version by
+   * @param product null when the shop no longer knows the version
+   */
+  record ExportedCartLine(
+      String versionNumber,
+      @Nullable String product,
+      @Nullable String brand,
+      @Nullable String choices,
+      int quantity,
+      Instant addedAt) {}
+
+  /**
+   * @param what the shop's code for it, such as USER_PASSWORD_CHANGED
+   * @param by who did it, never naming anybody else
+   * @param about what it was done to, or null when there is nothing
+   */
+  record ExportedEntry(
+      Instant at, String what, String by, @Nullable String about, List<ExportedChange> changes) {}
+
+  record ExportedChange(String what, @Nullable String before, @Nullable String after) {}
+
+  record ExportedStop(String because, Instant since) {}
+
+  record ExportedCompany(String company, String whatItDoes, String whatItGets) {}
+
+  record ExportedGap(String what, String why) {}
+
+  record ExportedPart(String part, String meaning) {}
+
+  static final ExportedCompany AWS =
+      new ExportedCompany(
+          "Amazon Web Services (AWS), in Mumbai",
+          "Runs the computers and the database of the shop, and sends its emails.",
+          "Everything in this file, because it is kept on its computers.");
+
+  static final ExportedCompany GOOGLE =
+      new ExportedCompany(
+          "Google",
+          "Tells the shop that you are you when you sign in with Google.",
+          "Google tells the shop your email address and that it is confirmed, and learns that you use"
+              + " PolluxKart.");
+
+  static final List<ExportedGap> LEFT_OUT =
+      List.of(
+          new ExportedGap(
+              "Passwords and keys",
+              "The shop keeps your password, the secret of an admin's app for codes, and the keys of your"
+                  + " sign-ins and of the links in our emails only in a scrambled form that cannot be turned"
+                  + " back. They are keys and not information about you, and a copy would help whoever steals"
+                  + " this file."),
+          new ExportedGap(
+              "The server's technical logs",
+              "They say what the server did, such as that somebody signed in, with your account number and"
+                  + " never your email address. They are kept to find faults and attacks, and not by person."),
+          new ExportedGap(
+              "Who else changed your account",
+              "When an admin changed something of your account, this file says \"an admin\", without their"
+                  + " name, email address or account number, because those are their personal data."),
+          new ExportedGap(
+              "The emails we sent you",
+              "Once an email has gone out, its text and your address are wiped. For 30 days the shop keeps"
+                  + " which kind of email it was and when, so that it is not sent twice."),
+          new ExportedGap(
+              "A cart in a browser where you were not signed in",
+              "It belongs to that browser until you sign in there, and then it joins your cart."));
+
+  static final List<ExportedPart> EXPLAINED =
+      List.of(
+          new ExportedPart(
+              "account", "Who you are to the shop. It lets you sign in, and the shop writes to its email address."),
+          new ExportedPart("addresses", "Where you want your orders to go. A courier gets one with each order."),
+          new ExportedPart(
+              "devicesSignedIn",
+              "Each browser that is signed in to your account, so that you can sign one out on your account"
+                  + " page."),
+          new ExportedPart(
+              "linksForANewPassword",
+              "Links that we emailed you to choose a new password, which still work."),
+          new ExportedPart(
+              "agreements",
+              "What you agreed to, which wording it was, and when, because the law asks the shop to show it."),
+          new ExportedPart(
+              "earlierCopies", "Each time you asked for a copy like this one, and how it was answered."),
+          new ExportedPart("cart", "What you put into your cart, kept until you buy it or take it out."),
+          new ExportedPart(
+              "history",
+              "What was done to your account and by your account, so that a change can always be traced."),
+          new ExportedPart(
+              "emailsStopped",
+              "Whether the shop stopped emailing your address, because emails to it came back or were called"
+                  + " spam."),
+          new ExportedPart("sharedWith", "The companies that handle your data for the shop."),
+          new ExportedPart("leftOut", "What the shop keeps and leaves out of this file, and why."));
+
+  static DataExport of(
+      Instant madeAt,
+      AccountData account,
+      @Nullable SavedCart cart,
+      List<PersonalEntry> history,
+      @Nullable Suppression stop) {
+    var companies = new ArrayList<ExportedCompany>(List.of(AWS));
+    if (account.linkedToGoogle()) {
+      companies.add(GOOGLE);
+    }
+    return new DataExport(
+        ABOUT,
+        madeAt,
+        new ExportedAccount(
+            account.account().value().toString(),
+            account.email().value(),
+            account.name(),
+            account.role() == Role.ADMIN ? "admin" : "shopper",
+            account.open(),
+            account.joinedAt(),
+            account.hasPassword(),
+            account.linkedToGoogle(),
+            account.authenticatorSince()),
+        account.addresses().stream().map(DataExport::address).toList(),
+        account.devices().stream()
+            .map(device -> new ExportedDevice(device.browser(), device.signedInAt(), device.lastUsedAt()))
+            .toList(),
+        account.newPasswordLinksUntil().stream().map(ExportedLink::new).toList(),
+        account.consents().stream()
+            .map(
+                consent ->
+                    new ExportedAgreement(
+                        purpose(consent.purpose()),
+                        consent.policyVersion(),
+                        consent.from(),
+                        consent.until()))
+            .toList(),
+        account.earlierRequests().stream()
+            .map(
+                request ->
+                    new ExportedCopy(request.askedAt(), request.answeredAt(), outcome(request.status())))
+            .toList(),
+        cart == null ? null : cart(cart),
+        history.stream().map(DataExport::entry).toList(),
+        stop == null ? null : new ExportedStop(because(stop.reason()), stop.since()),
+        List.copyOf(companies),
+        LEFT_OUT,
+        EXPLAINED);
+  }
+
+  private static ExportedAddress address(AccountData.KeptAddress kept) {
+    DeliveryAddress address = kept.address();
+    return new ExportedAddress(
+        kept.isDefault(),
+        address.name(),
+        address.phone(),
+        address.line1(),
+        address.line2(),
+        address.landmark(),
+        address.city(),
+        address.state().name(),
+        address.pincode(),
+        kept.savedAt());
+  }
+
+  private static ExportedCart cart(SavedCart cart) {
+    return new ExportedCart(
+        cart.createdAt(),
+        cart.changedAt(),
+        cart.lines().stream()
+            .map(
+                line ->
+                    new ExportedCartLine(
+                        line.sku().value().toString(),
+                        line.product(),
+                        line.brand(),
+                        line.choices(),
+                        line.quantity(),
+                        line.addedAt()))
+            .toList());
+  }
+
+  private static ExportedEntry entry(PersonalEntry entry) {
+    return new ExportedEntry(
+        entry.happenedAt(),
+        entry.action().name(),
+        by(entry.by()),
+        about(entry),
+        entry.changes().stream().map(DataExport::change).toList());
+  }
+
+  private static ExportedChange change(AuditEntry.Change change) {
+    return new ExportedChange(change.field().name(), change.before(), change.after());
+  }
+
+  private static String by(PersonalEntry.By by) {
+    return switch (by) {
+      case THEM -> "you";
+      case AN_ADMIN -> "an admin";
+      case ANOTHER_SHOPPER -> "another shopper";
+      case STRANGER -> "somebody who was not signed in";
+      case SHOP -> "the shop";
+      case OPERATOR -> "somebody who looks after the shop's server";
+    };
+  }
+
+  private static @Nullable String about(PersonalEntry entry) {
+    return switch (entry.about()) {
+      case THEIR_ACCOUNT -> "your account";
+      case ANOTHER_ACCOUNT -> "another account";
+      case OTHER -> entry.subject();
+      case NOTHING -> null;
+    };
+  }
+
+  private static String purpose(ConsentPurpose purpose) {
+    return switch (purpose) {
+      case TERMS_AND_PRIVACY -> "the terms and the privacy policy";
+      case MARKETING_EMAILS -> "offers and news by email";
+    };
+  }
+
+  private static String outcome(DataRequestStatus status) {
+    return switch (status) {
+      case DONE -> "made";
+      case FAILED -> "failed";
+      case STARTED -> "not finished";
+    };
+  }
+
+  private static String because(SuppressionReason reason) {
+    return switch (reason) {
+      case BOUNCE -> "Emails to your address came back: the mailbox does not exist.";
+      case COMPLAINT -> "One of our emails was called spam in your mailbox.";
+    };
+  }
+
+  /** Nobody's data belongs into a log. */
+  @Override
+  public String toString() {
+    return "[data export]";
+  }
+}

@@ -1,5 +1,6 @@
 package com.polluxkart.identity.internal.persistence;
 
+import com.polluxkart.identity.api.AccountData.KeptAddress;
 import com.polluxkart.identity.api.DeliveryAddress;
 import com.polluxkart.identity.internal.SavedAddress;
 import com.polluxkart.shared.IndianState;
@@ -129,5 +130,23 @@ public class Addresses {
             row.getString("city"),
             IndianState.valueOf(row.getString("state")),
             row.getString("pincode")));
+  }
+
+  /** The default one is the first, in the same order as {@link #ofUser}, with the day each was saved. */
+  public List<KeptAddress> keptOf(UserId user) {
+    return database
+        .sql(
+            """
+            SELECT * FROM identity.addresses WHERE user_id = :user
+             ORDER BY chosen_at DESC NULLS LAST, created_at, id
+            """)
+        .param("user", user.value())
+        .query(
+            (row, number) ->
+                new KeptAddress(
+                    savedAddress(row, number).address(),
+                    number == 0,
+                    row.getTimestamp("created_at").toInstant()))
+        .list();
   }
 }

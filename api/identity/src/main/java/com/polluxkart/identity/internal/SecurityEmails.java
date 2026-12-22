@@ -1,11 +1,13 @@
 package com.polluxkart.identity.internal;
 
 import com.polluxkart.identity.api.AuthenticatorSetUp;
+import com.polluxkart.identity.api.DataExported;
 import com.polluxkart.identity.api.PasswordChanged;
 import com.polluxkart.identity.api.PasswordResetAsked;
 import com.polluxkart.identity.internal.persistence.ResetLinks;
 import com.polluxkart.identity.internal.persistence.Users;
 import com.polluxkart.notification.api.AuthenticatorSetUpEmail;
+import com.polluxkart.notification.api.DataExportedEmail;
 import com.polluxkart.notification.api.NotificationApi;
 import com.polluxkart.notification.api.PasswordChangedEmail;
 import com.polluxkart.notification.api.ResetPasswordEmail;
@@ -21,7 +23,10 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 
-/** Writes the emails about passwords and codes, after whoever caused them has their answer. */
+/**
+ * Writes the emails about passwords, codes and copies of a shopper's data, after whoever caused them has their
+ * answer.
+ */
 @Component
 class SecurityEmails {
 
@@ -89,6 +94,17 @@ class SecurityEmails {
             .formatted(event.userId().value(), event.setUpAt().toEpochMilli()),
         emailOf(event.userId()),
         new AuthenticatorSetUpEmail(event.setUpAt()));
+  }
+
+  /** The key names the request, so a second delivery of the event writes no second email. */
+  @ApplicationModuleListener(
+      id = "identity.data_exported_email",
+      propagation = Propagation.NOT_SUPPORTED)
+  void on(DataExported event) {
+    notification.send(
+        "identity.data_exported/" + event.request(),
+        emailOf(event.userId()),
+        new DataExportedEmail(event.at()));
   }
 
   private EmailAddress emailOf(UserId user) {
