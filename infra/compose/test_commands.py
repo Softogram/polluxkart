@@ -15,14 +15,17 @@ import commands
 class FakeDocker:
     """Remembers each call, and answers where Docker runs."""
 
-    def __init__(self, host="unix:///var/run/docker.sock", fails=()):
+    def __init__(self, host="unix:///var/run/docker.sock", fails=(), images=()):
         self.host = host
         self.fails = fails
+        self.images = images
         self.calls = []
 
     def __call__(self, argv, env=None, capture_output=False, text=False, stdin=None):
         if argv[1] == "context":
             return SimpleNamespace(returncode=0, stdout=self.host + "\n")
+        if argv[1] == "image":
+            return SimpleNamespace(returncode=0 if argv[-1] in self.images else 1, stdout="sha256:1\n")
         self.calls.append((" ".join(argv[4:]), env))
         self.given = None if stdin is None else stdin.read()
         return SimpleNamespace(returncode=1 if argv[4] in self.fails else 0)
@@ -102,6 +105,28 @@ class CommandsTest(unittest.TestCase):
         self.assertIn("https://localhost:8443", said)
         self.assertIn("http://localhost:8025", said)
         self.assertIn("localhost:5433", said)
+
+    def test_up_starts_the_images_of_make_images_without_building(self) -> None:
+        docker = FakeDocker(images=("polluxkart-api:" + "a" * 40, "polluxkart-web:" + "a" * 40))
+        code, said = run("up", docker, environ={"POLLUXKART_IMAGES": "a" * 40})
+        self.assertEqual(code, 0, said)
+        self.assertEqual([call for call, _ in docker.calls], ["up --no-build --wait"])
+        given = docker.calls[0][1]
+        self.assertEqual(given["POLLUXKART_API_IMAGE"], "polluxkart-api:" + "a" * 40)
+        self.assertEqual(given["POLLUXKART_WEB_IMAGE"], "polluxkart-web:" + "a" * 40)
+
+    def test_up_with_images_that_are_not_there_starts_nothing(self) -> None:
+        docker = FakeDocker(images=("polluxkart-api:abc",))
+        code, said = run("up", docker, environ={"POLLUXKART_IMAGES": "abc"})
+        self.assertEqual((code, docker.calls), (1, []))
+        self.assertIn("There is no image polluxkart-web:abc. make images builds both", said)
+
+    def test_a_second_api_next_to_the_shop_is_the_same_image(self) -> None:
+        docker = FakeDocker()
+        run("admin priya@example.com", docker, environ={"POLLUXKART_IMAGES": "abc"})
+        self.assertEqual(docker.calls[0][1]["POLLUXKART_API_IMAGE"], "polluxkart-api:abc")
+        run("admin priya@example.com", docker)
+        self.assertNotIn("POLLUXKART_API_IMAGE", docker.calls[1][1])
 
     def test_up_that_fails_says_where_to_look_and_names_no_address(self) -> None:
         docker = FakeDocker(fails=("up",))

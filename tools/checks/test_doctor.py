@@ -15,7 +15,7 @@ from linters import LINTERS
 
 NEEDED = (
     "python3", "make", "git", "gh", "actionlint", "shellcheck", "gitleaks", "oasdiff", "pnpm",
-    "osv-scanner", "java", "docker",
+    "osv-scanner", "hadolint", "java", "docker",
 )
 
 
@@ -75,6 +75,7 @@ def _ok_versions():
         "oasdiff": "oasdiff version 1.46.0",
         "pnpm": "12.30.1",
         "osv-scanner": "osv-scanner version: 2.8.0",
+        "hadolint": "Haskell Dockerfile Linter 2.17.0",
         "java": "openjdk version 25.0.1",
         "docker": "Docker version 29.0.2",
     }

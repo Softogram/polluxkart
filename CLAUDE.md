@@ -77,6 +77,9 @@ Run before merging it.
 - `make pincodes FILE=...`: bring a file of the India Post directory of pincodes into that local shop.
 `infra/compose/sample-pincodes.csv` is a made-up one.
 Running it twice changes nothing.
+- `make images`: build the images of the API and the website for the servers, `polluxkart-api:<commit id>` and `polluxkart-web:<commit id>`, and check every layer for secrets.
+It refuses files that differ from the commit.
+`POLLUXKART_IMAGES=<commit id> make up` starts the shop from them.
 - `make gen-api`: write the API's description and the website's types again, after a change in `api/`.
 - `make ci-api`, `make ci-web`, `make ci-e2e`: only the checks of the backend, of the website, or of the whole shop in containers.
 `make ci` runs them all.

@@ -1287,6 +1287,28 @@ The other choices below were named in that comment.
 
 Design: [../design/low-level/issue-168-consents-marketing-preferences.md](../design/low-level/issue-168-consents-marketing-preferences.md).
 
+## The images for the servers (2026-12-22)
+
+**Status: Delegated choice, 2026-12-22, while building E06-04 (#86).**
+The ticket asked the owner three questions.
+How many old releases the registry keeps, and whether images are also published publicly, belong to the registry in AWS (#83, #84) and stay open on #86.
+The third, and the smaller questions below, were not very important in the sense of the owner's rule, so each took the recommended option.
+
+- **A known high or critical hole in an image's system packages stops a release when a repair exists for the image's own release of its system,** as for the code's own libraries. Holes that nobody has repaired yet are listed with each release, and stop nothing, because no rebuild can close them.
+  Also possible: stop on every high hole, which would have stopped every release on 2026-12-22 (44 holes, 36 without a repair for the release of the system that the image uses), or stop on none.
+- **Both images take the published repairs of their system while they build** (`apt-get upgrade`), and `make images` builds that step anew for each release. The first scan found 8 such repairs missing from the API's base.
+  Also possible: wait for the makers of the base, which took weeks for some.
+- **osv-scanner asks about the images in `make images` only, not in `make ci`,** so a hole published today in a base stops a release and never a pull request.
+- **Docker gets only the files that git knows,** sent by `tools/images/images.py`, and a file named like a secret stops the build. The `.dockerignore` files stay as a second lock.
+- **The tag is the whole commit id,** and `make images` refuses files that differ from the commit.
+  Also possible: the short id of 7 characters, or a tag such as `latest`, which says nothing about what is inside.
+- **Each start of the website makes the keys that Next.js would otherwise make when it builds,** so the image holds none (`web/keys.mjs`).
+- **The website's image holds Next.js's standalone output,** a third of the size: 438 MB in place of 1.03 GB. `next start` still works on it, and the website's tests use it.
+- **hadolint counts every rule, also those of style,** and a line that breaks one on purpose says why. Bases come only from Docker Hub.
+- **Images only for ARM,** as the ticket proposed.
+
+Design: [../design/low-level/issue-86-container-images.md](../design/low-level/issue-86-container-images.md).
+
 ## When an email bounces or is called spam (2026-12-20)
 
 **Status: Delegated choice, 2026-12-20, while building E08-02 (#102).**

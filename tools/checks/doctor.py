@@ -109,6 +109,14 @@ TOOLS = (
         "install_hint": "brew install osv-scanner",
     },
     {
+        "name": "hadolint",
+        "version_command": ["hadolint", "--version"],
+        "needed_now": True,
+        "minimum": _linter_version("hadolint"),
+        "purpose": "The dockerfile-lint check",
+        "install_hint": "brew install hadolint",
+    },
+    {
         "name": "java",
         "version_command": ["java", "-version"],
         "needed_now": True,

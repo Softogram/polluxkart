@@ -142,6 +142,7 @@ It covers GitHub Actions, Maven and pnpm. Docker images need no entry, because t
 An agent may do that merge; a major version bump still goes to the owner.
 GitHub's auto-merge is not switched on, so nothing merges itself.
 - Known vulnerabilities stop `make ci` when they are high or critical: `pnpm audit` for the website's libraries (#76), and `osv-scanner` for the backend's (#81).
+- `make images` stops a release when an image's system packages have a high or critical hole with a repair for that release of the system, and reads every layer of both images for secrets (#86, [decisions.md](decisions.md), "The images for the servers").
 - CodeQL, GitHub's code scanner, runs in advanced setup: `.github/workflows/codeql.yml` and `.github/codeql/codeql-config.yml`, reviewed like any other change.
 It does not run, because GitHub Actions is off (owner decision, 2026-12-20).
 - `legacy/` is not scanned. It is the first version, kept as reference and never deployed, and its alerts are dismissed with a dated reason.
