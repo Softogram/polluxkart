@@ -32,10 +32,15 @@ Schema: `notification`.
 | `PasswordChangedEmail` | Tells somebody that their password was changed, in case it was not they who did it |
 | `AuthenticatorSetUpEmail` | Tells an admin that an app shows codes for their account now, in case it was not they who set it up |
 | `DataExportedEmail` | Tells a shopper that a copy of their data was downloaded, in case it was not they (#166) |
+| `OrderPlacedEmail` | Thanks a shopper for an order paid in cash, with what they ordered, the sums and the address (#135) |
+| `PaymentConfirmedEmail` | Tells a shopper that the payment of an order paid online is through, with the same parts (#135) |
+
+Both hold an `EmailedOrder`: every amount as the order saved it, and the state already written in words.
+`Formats` writes the amounts as the website does, such as ₹1,23,456.50, and `parts/order.txt` and `parts/order.html` lay the order out once for both emails.
 
 A record names a page of the shop, such as `/verify-email#...`, and notification puts the address of the shop in front.
 
-The key has the form `service.what_it_is/id`, such as `order.confirmation_email/0198f0a2`. It is logged, so it never holds an address or a name.
+The key has the form `service.what_it_is/id`, such as `order.order_placed/0198f0a2`. It is logged, so it never holds an address or a name.
 
 `SuppressionsApi.lift` allows emails to an address again, and the command `allow-email` calls it ([runbook.md](../../platform/runbook.md)).
 `SuppressionsApi.of` says whether emails to an address are stopped, why and since when, for the shopper's copy of their data (#166).

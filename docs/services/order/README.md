@@ -34,6 +34,10 @@ Schema: `orders` (`order` is a reserved word in SQL).
   **Built (#134, 2026-12-22)** as `CashRule` and `CashOnDelivery` in `order.internal`, with the table `orders.cash_rule`: a highest total, a most of open cash orders for each shopper and a fee for cash, which admins set below the law's ₹2 lakh.
   The quote tells them in its part `cash`, placement refuses with `409 cod_not_available`, and a trigger counts the shopper's open cash orders under a lock of the shopper when the order is saved: [../../design/low-level/issue-134-cash-on-delivery.md](../../design/low-level/issue-134-cash-on-delivery.md).
 - **Ownership.** A shopper can see and act only on their own orders.
+  **Built for reading one order (#135, 2026-12-22)** as `ShopperOrders` in `order.internal`: the query asks for the number and the shopper together, so another shopper's number answers `404 order_not_found`, exactly as a number that no order has.
+- **One email for each order, made from the order as it was saved.** A cash order gets "Your order is placed" from order's listener of `OrderPlaced`, and an order paid online gets "We have your payment" from its listener of `OrderConfirmed`.
+  Each key names the order, so an event that comes twice writes one email.
+  **Built (#135, 2026-12-22)** as `OrderEmails` in `order.internal`, with the page after Place order: [../../design/low-level/issue-135-order-confirmation.md](../../design/low-level/issue-135-order-confirmation.md).
 
 ## Interface (planned)
 
@@ -49,13 +53,16 @@ Built (#131): `POST /api/v1/checkout/quote`, for a signed-in shopper.
 Built (#132): `GET` and `PUT /api/v1/admin/checkout/delivery-fee`, for admins.
 Built (#134): `GET` and `PUT /api/v1/admin/checkout/cash-on-delivery`, for admins.
 Built (#133): `POST /api/v1/orders`, for a signed-in shopper, with `Idempotency-Key`.
+Built (#135): `GET /api/v1/orders/{number}`, for the signed-in shopper whose order it is.
 
 `POST /api/v1/checkout/quote`; `POST /api/v1/orders`; `GET /api/v1/orders`, `/orders/{number}`; `POST /api/v1/orders/{number}/payments`, `/payments/verify`, `/cancellation`, `/return-requests`.
 Admin: list with filters, pack, ship, deliver, record cash collected, cancel, accept or reject returns under `/api/v1/admin/orders/**`; the rules of the checkout under `/api/v1/admin/checkout/**`.
 
 ## Events
 
-Publishes `OrderPlaced` (built, #133), `OrderConfirmed`, `OrderPacked`, `OrderShipped`, `OrderDelivered`, `OrderCancelled`, `OrderReturned`.
+Publishes `OrderPlaced` (built, #133), `OrderConfirmed` (built, #146, when a move confirms an order), `OrderPacked`, `OrderShipped`, `OrderDelivered`, `OrderCancelled`, `OrderReturned`.
+
+Listens to its own `OrderPlaced` (commits a cash order's reservation, #134, and writes its email, #135) and `OrderConfirmed` (writes the email of the payment, #135).
 
 ## Refuses
 

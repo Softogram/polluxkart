@@ -1,0 +1,7 @@
+Subject: Your order [(${email.order.number})] is placed
+
+Thank you, your order is placed.
+
+Your order number is [(${email.order.number})]. You pay [(${format.money(email.order.total)})] in cash when the parcel comes. We deliver it in [(${format.days(email.order.fewestDays, email.order.mostDays)})].
+
+[# th:insert="~{parts/order.txt}" /]

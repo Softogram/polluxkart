@@ -146,7 +146,7 @@ final class OrderWalk {
    * oldest first, and the audit entries published for it. Equal trails before and after mean that nothing changed.
    *
    * @param history each row as "from to mover", with "-" for the first row's missing from
-   * @param events the names of the events, such as OrderPacked, each once: as the listener of the tests got them,
+   * @param events the names of the events, such as OrderPacked, once each: as the listener of the tests got them,
    *     because the shop keeps an event once for each of its listeners
    */
   record Trail(String status, long version, List<String> history, List<String> events, int auditEntries) {}
@@ -167,8 +167,8 @@ final class OrderWalk {
         database.queryForList(
             """
             SELECT substring(event_type from '[A-Za-z]+$') FROM platform.event_publication
-             WHERE event_type LIKE 'com.polluxkart.order.api.%' AND listener_id LIKE 'test.seen_order_%'
-               AND serialized_event LIKE ?
+             WHERE event_type LIKE 'com.polluxkart.order.api.%' AND serialized_event LIKE ?
+               AND listener_id LIKE 'test.%'
              ORDER BY publication_date, id
             """,
             String.class,

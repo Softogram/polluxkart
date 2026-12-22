@@ -1,14 +1,19 @@
 package com.polluxkart.order.internal.persistence;
 
+import com.polluxkart.catalog.api.CatalogPicture;
 import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.order.api.SavedOrder;
 import com.polluxkart.order.internal.NewOrder;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.order.internal.PaymentMethod;
 import com.polluxkart.order.internal.PlacedOrder;
+import com.polluxkart.order.internal.ShownOrder;
+import com.polluxkart.order.internal.Supply;
+import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.SkuId;
+import com.polluxkart.shared.UserId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -197,6 +202,96 @@ public class OrderBook {
                     new Money(row.getLong("total_paise")),
                     row.getTimestamp("placed_at").toInstant()))
         .optional();
+  }
+
+  /**
+   * One order of a shopper, by its number, with two queries. The shopper is in the query, so another shopper's order is
+   * nothing, exactly as a number that no order has.
+   */
+  public Optional<ShownOrder> shownTo(UserId shopper, String number) {
+    return database
+        .sql(SHOWN + "WHERE number = :number AND user_id = :user")
+        .param("number", number)
+        .param("user", shopper.value())
+        .query((row, at) -> shown(row))
+        .optional()
+        .map(this::withLines);
+  }
+
+  /** One order by its id, as its emails tell of it, with two queries. Nothing when no order has this id. */
+  public Optional<ShownOrder> shown(OrderId order) {
+    return database
+        .sql(SHOWN + "WHERE id = :order")
+        .param("order", order.value())
+        .query((row, at) -> shown(row))
+        .optional()
+        .map(this::withLines);
+  }
+
+  private static final String SHOWN =
+      """
+      SELECT id, number, user_id, placed_at, status, payment_method, units, goods_paise, discount_paise,
+             delivery_fee_paise, cash_fee_paise, total_paise, supply, cgst_paise, sgst_paise, igst_paise, deliver_to,
+             phone, line1, line2, landmark, city, state, pincode, district, fewest_days, most_days
+        FROM orders.orders
+      """;
+
+  private static ShownOrder shown(ResultSet row) throws SQLException {
+    return new ShownOrder(
+        new OrderId(row.getObject("id", UUID.class)),
+        row.getString("number"),
+        new UserId(row.getObject("user_id", UUID.class)),
+        row.getTimestamp("placed_at").toInstant(),
+        OrderStatus.valueOf(row.getString("status")),
+        PaymentMethod.valueOf(row.getString("payment_method")),
+        List.of(),
+        row.getInt("units"),
+        new Money(row.getLong("goods_paise")),
+        new Money(row.getLong("discount_paise")),
+        new Money(row.getLong("delivery_fee_paise")),
+        new Money(row.getLong("cash_fee_paise")),
+        new Money(row.getLong("total_paise")),
+        Supply.valueOf(row.getString("supply")),
+        new Money(row.getLong("cgst_paise")),
+        new Money(row.getLong("sgst_paise")),
+        new Money(row.getLong("igst_paise")),
+        new ShownOrder.Address(
+            row.getString("deliver_to"),
+            row.getString("phone"),
+            row.getString("line1"),
+            row.getString("line2"),
+            row.getString("landmark"),
+            row.getString("city"),
+            IndianState.valueOf(row.getString("state")),
+            row.getString("pincode"),
+            row.getString("district")),
+        row.getInt("fewest_days"),
+        row.getInt("most_days"));
+  }
+
+  private ShownOrder withLines(ShownOrder order) {
+    List<ShownOrder.Line> lines =
+        database
+            .sql(
+                """
+                SELECT name, brand, choices, picture, quantity, unit_price_paise, amount_paise
+                  FROM orders.order_items WHERE order_id = :order ORDER BY position
+                """)
+            .param("order", order.id().value())
+            .query(
+                (row, at) -> {
+                  String picture = row.getString("picture");
+                  return new ShownOrder.Line(
+                      row.getString("name"),
+                      row.getString("brand"),
+                      row.getString("choices"),
+                      picture == null ? null : json.readValue(picture, CatalogPicture.class),
+                      row.getInt("quantity"),
+                      new Money(row.getLong("unit_price_paise")),
+                      new Money(row.getLong("amount_paise")));
+                })
+            .list();
+    return order.with(lines);
   }
 
   /** The reservation of an order that is paid in cash, which must stay held. Nothing for an order paid online. */

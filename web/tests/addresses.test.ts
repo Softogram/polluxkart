@@ -439,6 +439,49 @@ const ANSWERS: Record<string, object> = {
     marketingEmails: { given: false, since: null },
   },
   '/api/v1/wishlist': { items: [] },
+  '/api/v1/orders/PK2612-00042': {
+    number: 'PK2612-00042',
+    placedAt: '2026-12-22T09:30:00Z',
+    status: 'CONFIRMED',
+    paymentMethod: 'CASH_ON_DELIVERY',
+    lines: [
+      {
+        name: 'Galaxy A56',
+        brand: 'Samsung',
+        choices: 'Black',
+        picture: {
+          files: [{ address: 'https://media.polluxkart.com/a-320.jpg', width: 320, height: 240 }],
+          alt: 'Galaxy A56 from the front',
+        },
+        quantity: 2,
+        unitPricePaise: 2999900,
+        amountPaise: 5999800,
+      },
+    ],
+    units: 2,
+    goodsPaise: 5999800,
+    discountPaise: 0,
+    deliveryFeePaise: 0,
+    cashFeePaise: 0,
+    totalPaise: 5999800,
+    supply: 'BETWEEN_STATES',
+    cgstPaise: 0,
+    sgstPaise: 0,
+    igstPaise: 915224,
+    deliverTo: {
+      name: 'Priya Sharma',
+      phone: '9876543210',
+      line1: 'Flat 4B, Lotus Apartments',
+      line2: null,
+      landmark: null,
+      city: 'Pune',
+      state: 'MAHARASHTRA',
+      pincode: '411045',
+      district: 'Pune',
+    },
+    fewestDays: 2,
+    mostDays: 4,
+  },
   '/api/v1/me/addresses': {
     items: [
       {
@@ -493,6 +536,7 @@ beforeAll(async () => {
       return refuse(404, 'account_not_found')
     if (!answer && request.url!.startsWith('/api/v1/admin/promotions/coupons/'))
       return refuse(404, 'coupon_not_found')
+    if (!answer && request.url!.startsWith('/api/v1/orders/')) return refuse(404, 'order_not_found')
     if (!answer && request.url!.startsWith('/api/v1/admin/shipping/couriers/'))
       return refuse(404, 'courier_not_found')
     response
@@ -539,6 +583,7 @@ describe('the addresses of the website', () => {
     ['/compare', 'Nothing to compare yet'],
     ['/cart', 'Your cart'],
     ['/checkout', 'Checkout'],
+    ['/orders/PK2612-00042/confirmation', 'Thank you, your order is placed'],
     ['/compare?product=a56&product=a17', 'Compare products'],
     ['/c/phones', 'Phones'],
     ['/c/phones?brand=samsung', 'Phones'],
@@ -597,6 +642,8 @@ describe('the addresses of the website', () => {
     '/store',
     '/product/65a1b2c3',
     '/account/addresses/2',
+    '/orders/PK2612-00099/confirmation',
+    '/orders/not-a-number/confirmation',
     '/admin/categories/1/specifications/2',
     '/admin/brands/2',
     '/admin/couriers/2',
@@ -778,6 +825,7 @@ describe('what search engines and link previews see', () => {
         '/account/wishlist',
         '/cart',
         '/checkout',
+        '/orders/PK2612-00042/confirmation',
         '/admin',
         '/admin/products',
         '/admin/products/new',
@@ -832,6 +880,7 @@ describe('what search engines and link previews see', () => {
       'Your wishlist | PolluxKart',
       'Your cart | PolluxKart',
       'Checkout | PolluxKart',
+      'Your order | PolluxKart',
       'Admin | PolluxKart',
       'Products | PolluxKart',
       'Add a product | PolluxKart',
@@ -934,6 +983,7 @@ describe('what search engines and link previews see', () => {
     '/account/orders',
     '/cart',
     '/checkout',
+    '/orders/PK2612-00042/confirmation',
     '/search',
     '/compare',
     '/admin/orders',
@@ -1088,6 +1138,7 @@ const EXAMPLES: Record<string, string> = {
   '/account/addresses/[id]': '/account/addresses/1',
   '/brands/[slug]': '/brands/samsung',
   '/c/[slug]': '/c/phones',
+  '/orders/[number]/confirmation': '/orders/PK2612-00042/confirmation',
   '/compare': '/compare?product=a56&product=a17',
   '/p/[slug]': '/p/samsung-galaxy-a56',
 }

@@ -1316,6 +1316,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readOwnOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/product-addresses": {
         parameters: {
             query?: never;
@@ -2434,6 +2450,41 @@ export interface components {
             /** @enum {string} */
             paymentMethod: "ONLINE" | "CASH_ON_DELIVERY";
         };
+        OrderDeliverToView: {
+            city: string;
+            district: string;
+            landmark?: string | null;
+            line1: string;
+            line2?: string | null;
+            name: string;
+            phone: string;
+            pincode: string;
+            /** @enum {string} */
+            state: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH";
+        };
+        OrderLineView: {
+            /** Format: int64 */
+            amountPaise: number;
+            brand: string;
+            choices: string;
+            name: string;
+            picture?: components["schemas"]["OrderPictureView"] | null;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int64 */
+            unitPricePaise: number;
+        };
+        OrderPictureFileView: {
+            address: string;
+            /** Format: int32 */
+            height: number;
+            /** Format: int32 */
+            width: number;
+        };
+        OrderPictureView: {
+            alt: string;
+            files: components["schemas"]["OrderPictureFileView"][];
+        };
         OrderPlacedView: {
             number: string;
             /** @enum {string} */
@@ -2444,6 +2495,41 @@ export interface components {
             status: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "CANCELLED";
             /** Format: int64 */
             totalPaise: number;
+        };
+        OrderShownView: {
+            /** Format: int64 */
+            cashFeePaise: number;
+            /** Format: int64 */
+            cgstPaise: number;
+            deliverTo: components["schemas"]["OrderDeliverToView"];
+            /** Format: int64 */
+            deliveryFeePaise: number;
+            /** Format: int64 */
+            discountPaise: number;
+            /** Format: int32 */
+            fewestDays: number;
+            /** Format: int64 */
+            goodsPaise: number;
+            /** Format: int64 */
+            igstPaise: number;
+            lines: components["schemas"]["OrderLineView"][];
+            /** Format: int32 */
+            mostDays: number;
+            number: string;
+            /** @enum {string} */
+            paymentMethod: "ONLINE" | "CASH_ON_DELIVERY";
+            /** Format: date-time */
+            placedAt: string;
+            /** Format: int64 */
+            sgstPaise: number;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "CANCELLED";
+            /** @enum {string} */
+            supply: "WITHIN_STATE" | "BETWEEN_STATES";
+            /** Format: int64 */
+            totalPaise: number;
+            /** Format: int32 */
+            units: number;
         };
         PasswordChange: {
             currentPassword: string;
@@ -6268,6 +6354,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderPlacedView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readOwnOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderShownView"];
                 };
             };
             /** @description Every error */

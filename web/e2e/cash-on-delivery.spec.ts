@@ -130,11 +130,14 @@ async function payInCash(page: Page, admin: Page, look: () => Promise<void>) {
   await expect(costs).toContainText('You pay ₹10,048 in cash when the parcel comes.')
   await look()
 
-  // E3: placed, at the total with the fee.
+  // E3: placed, at the total with the fee, which the page of the order shows as its own line (#135).
   await costs.getByRole('button', { name: 'Place order' }).click()
-  const thanks = main.getByRole('status').filter({ hasText: 'Thank you, your order is placed' })
-  await expect(thanks).toContainText(/and it costs ₹10,048\./)
-  await expect(thanks).toContainText('You pay ₹10,048 in cash when the parcel comes.')
+  await expect(page).toHaveURL(/\/orders\/PK\d{4}-\d{5,}\/confirmation$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Thank you, your order is placed',
+  )
+  await expect(costs).toContainText('DeliveryFreeCash on Delivery fee₹49Total₹10,048')
+  await expect(main).toContainText('You pay ₹10,048 in cash when the parcel comes.')
   await look()
 
   // E4: another charger, while that order is on its way and the most is one.

@@ -106,8 +106,13 @@ async function useIt(page: Page, admin: Page, code: string, look: () => Promise<
   await expect(costs).toContainText('Total₹2,499')
   await look()
   await main.getByRole('button', { name: 'Place order' }).click()
-  await expect(page.getByRole('heading', { name: 'Thank you, your order is placed' })).toBeVisible()
-  await expect(main).toContainText('it costs ₹2,499')
+  // The page of the order (#135), whose sums keep the discount.
+  await expect(page).toHaveURL(/\/orders\/PK\d{4}-\d{5,}\/confirmation$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Your order waits for its payment',
+  )
+  await expect(costs).toContainText('Discount-₹500')
+  await expect(costs).toContainText('Total₹2,499')
 
   // The one use is taken: the next order of anybody is refused, with the reason.
   await post(page, '/api/v1/cart/items', { sku: sku!.id, quantity: 1 })

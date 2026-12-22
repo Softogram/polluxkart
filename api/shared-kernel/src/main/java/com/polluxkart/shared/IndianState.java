@@ -1,5 +1,9 @@
 package com.polluxkart.shared;
 
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.stream.Collectors;
+
 /**
  * The states and union territories. Identity needs them for an address, order for the tax, and invoice for
  * the place of supply: an order that stays in our own state has two halves of GST, and any other has one.
@@ -52,5 +56,12 @@ public enum IndianState {
   /** Two digits, which also begin every GST number of this state. */
   public String gstCode() {
     return gstCode;
+  }
+
+  /** Its name as people write it, such as "Uttar Pradesh" or "Jammu and Kashmir", for an email or a parcel. */
+  public String inWords() {
+    return Arrays.stream(name().split("_"))
+        .map(word -> word.equals("AND") ? "and" : word.charAt(0) + word.substring(1).toLowerCase(Locale.ROOT))
+        .collect(Collectors.joining(" "));
   }
 }

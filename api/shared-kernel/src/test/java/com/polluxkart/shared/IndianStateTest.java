@@ -2,7 +2,13 @@ package com.polluxkart.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -29,5 +35,21 @@ class IndianStateTest {
   })
   void theTaxOfficeKnowsThemByTheseNumbers(IndianState state, String gstCode) {
     assertThat(state.gstCode()).isEqualTo(gstCode);
+  }
+
+  /** An email writes a state as the website does, and the website's list is the one that people have read. */
+  @Test
+  void eachStateIsWrittenAsTheWebsiteWritesIt() throws IOException {
+    Map<String, String> website =
+        Pattern.compile("\\n  ([A-Z_]+): '([^']+)',")
+            .matcher(Files.readString(Path.of("../../web/src/lib/address.ts")))
+            .results()
+            .collect(Collectors.toMap(match -> match.group(1), match -> match.group(2)));
+
+    assertThat(website).as("the list of the website").hasSize(36);
+    assertThat(
+            Arrays.stream(IndianState.values())
+                .collect(Collectors.toMap(IndianState::name, IndianState::inWords)))
+        .isEqualTo(website);
   }
 }

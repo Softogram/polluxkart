@@ -220,7 +220,9 @@ class PlaceOrderTest {
     assertThat(saved.get("reservation_id")).isEqualTo(held.get("id"));
     assertThat(stockOf(database, black)).isEqualTo("20 on hand, 2 held");
     assertThat(stockOf(database, cover)).isEqualTo("20 on hand, 1 held");
-    assertThat(published(id)).isEqualTo(1);
+    assertThat(published(id))
+        .as("one event of the order, kept once for each of its listeners")
+        .containsExactlyInAnyOrder("order.commit_cash_order", "order.order_placed_email", "order.use_coupon");
     assertThat(cartLinesOf(shopper.id())).as("the ordered lines left the cart").isEmpty();
   }
 
@@ -627,15 +629,14 @@ class PlaceOrderTest {
         shopper);
   }
 
-  /** How many listeners got the event of this order. */
-  /** Events of the placed order, each once: the shop keeps a row for each listener, so this reads one listener's. */
-  private int published(UUID order) {
-    return database.queryForObject(
+  /** The listeners that got the event of this order, each as often as it got it. */
+  private List<String> published(UUID order) {
+    return database.queryForList(
         """
-        SELECT count(*) FROM platform.event_publication
-         WHERE event_type LIKE '%OrderPlaced' AND listener_id = 'order.commit_cash_order' AND serialized_event LIKE ?
+        SELECT listener_id FROM platform.event_publication
+         WHERE event_type LIKE '%OrderPlaced' AND serialized_event LIKE ?
         """,
-        Integer.class,
+        String.class,
         "%" + order + "%");
   }
 

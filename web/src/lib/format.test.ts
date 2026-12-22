@@ -7,6 +7,23 @@ it('writes an amount the way people in India read it', () => {
   expect(formatPaise(5)).toBe('₹0.05')
 })
 
+// The same table stands in api/notification's FormatsTest, so an email writes an amount as the website does.
+it.each([
+  [0, '₹0'],
+  [1, '₹0.01'],
+  [99, '₹0.99'],
+  [100, '₹1'],
+  [99900, '₹999'],
+  [100000, '₹1,000'],
+  [2999900, '₹29,999'],
+  [12999950, '₹1,29,999.50'],
+  [10000000, '₹1,00,000'],
+  [1000000000, '₹1,00,00,000'],
+  [99999999999, '₹99,99,99,999.99'],
+])('writes %i paise as %s, as an email does', (paise, written) => {
+  expect(formatPaise(paise)).toBe(written)
+})
+
 it('reads back what it wrote into a field', () => {
   for (const paise of [1, 10, 99, 100, 29_999_00, 1_29_999_50, 1_00_00_000_00]) {
     expect(paiseOf(amountOf(paise))).toBe(paise)
