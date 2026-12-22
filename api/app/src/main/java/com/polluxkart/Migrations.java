@@ -14,7 +14,7 @@ final class Migrations {
   static final List<String> SCHEMAS =
       List.of(
           "platform", "notification", "audit", "identity", "media", "catalog", "inventory", "cart",
-          "shipping");
+          "shipping", "orders");
 
   private final String folder;
   private final List<String> schemas;

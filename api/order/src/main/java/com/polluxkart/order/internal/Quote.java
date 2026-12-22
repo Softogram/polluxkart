@@ -23,7 +23,9 @@ import org.jspecify.annotations.Nullable;
  * @param placeOfSupply the state that the GST follows: the one that the directory knows for the pincode, or the
  *     address's own when the directory does not know the pincode
  * @param lines in the order of the cart, the newest first
- * @param deliveryFee the delivery fee with its GST. Zero until #132 sets the rule
+ * @param deliveryFee the delivery fee with its GST, as the rule of the delivery fee gives it for these goods
+ * @param freeDeliveryFrom the value of goods from which delivery is free, to tell the shopper. Null when there is
+ *     none, and when delivery is free for every order
  * @param cashOnDelivery whether the shopper may pay the courier in cash at this address
  * @param problems what stops the order, in a fixed order. Empty when it can be placed
  */
@@ -34,6 +36,7 @@ public record Quote(
     Supply supply,
     List<Line> lines,
     Charge deliveryFee,
+    @Nullable Money freeDeliveryFrom,
     PaymentMethod paymentMethod,
     boolean cashOnDelivery,
     List<Problem> problems) {

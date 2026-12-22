@@ -130,6 +130,13 @@ describe('the words of a value', () => {
     expect(pieceOf('DELIVERY_DAYS', '1 to 1')).toBe('1 day')
     expect(pieceOf('DELIVERY_RULE', 'NOT_DELIVERED')).toBe('Not delivered')
     expect(pieceOf('DELIVERY_RULE', 'IN_DAYS')).toBe('How many days')
+    expect(pieceOf('DELIVERY_FEE_PAISE', '4900')).toBe('₹49')
+    expect(pieceOf('DELIVERY_FEE_PAISE', '0')).toBe('₹0')
+    expect(pieceOf('FREE_DELIVERY_FROM_PAISE', '15000000')).toBe('₹1,50,000')
+    expect(pieceOf('FREE_DELIVERY_FROM_PAISE', null)).toBe('none')
+    expect(
+      changeInWords('DELIVERY_FEE_CHANGED', change('FREE_DELIVERY_FROM_PAISE', null, '50000')),
+    ).toEqual(['from ', 'none', ' to ', '₹500'])
   })
 
   it('write what a delivery area covers with the names of the states, and its place in the list', () => {
@@ -340,6 +347,13 @@ describe('what it was done to', () => {
     expect(about('LOW_STOCK_LIMIT_CHANGED', null)).toEqual({
       text: 'Low stock',
       href: '/admin/low-stock',
+    })
+  })
+
+  it('leads to the page of the delivery fee, which is one for the whole shop', () => {
+    expect(about('DELIVERY_FEE_CHANGED', null)).toEqual({
+      text: 'Delivery fee',
+      href: '/admin/delivery-fee',
     })
   })
 

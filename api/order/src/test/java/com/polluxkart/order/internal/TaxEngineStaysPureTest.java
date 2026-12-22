@@ -41,7 +41,8 @@ class TaxEngineStaysPureTest {
    * The quote's sums (#131) take what other services answered, so they are not plain Java alone, but they never touch
    * a fraction or a clock either.
    */
-  private static final List<Class<?>> QUOTE = List.of(Pricing.class, Quote.class, Charge.class);
+  private static final List<Class<?>> QUOTE =
+      List.of(Pricing.class, Quote.class, Charge.class, DeliveryFeeRule.class);
 
   private static final DescribedPredicate<JavaClass> THE_QUOTE =
       DescribedPredicate.describe(

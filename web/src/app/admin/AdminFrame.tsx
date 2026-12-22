@@ -22,6 +22,11 @@ export const AREAS = [
       'Where the shop delivers, in how many days, and where shoppers may pay in cash, area by area.',
   },
   {
+    href: '/admin/delivery-fee',
+    name: 'Delivery fee',
+    about: 'What an order pays for delivery, and from which value it is delivered free.',
+  },
+  {
     href: '/admin/couriers',
     name: 'Couriers',
     about: 'Who carries the parcels, and the page where shoppers follow each one.',

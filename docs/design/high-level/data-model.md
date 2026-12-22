@@ -113,6 +113,7 @@ The cart stores no price it will charge; the quote always uses current prices.
 | `order_items` | `order_id`, `sku_id`, snapshots of product name, variant, `hsn_code`, `gst_rate_bps`, `mrp_paise`, `unit_price_paise`, `quantity`, `line_discount_paise`, `taxable_paise`, `cgst_paise`, `sgst_paise`, `igst_paise`, `line_total_paise`, `CHECK (taxable_paise + cgst_paise + sgst_paise + igst_paise = line_total_paise)`, `CHECK ((igst_paise = 0) OR (cgst_paise = 0 AND sgst_paise = 0))` |
 | `order_status_history` | append-only: `order_id`, `from_status`, `to_status`, `actor_type`, `actor_id`, `note`, `created_at` |
 | `idempotency_keys` | `user_id`, `key`, `request_hash`, `response_body`, `expires_at`, `UNIQUE (user_id, key)` |
+| `delivery_fee_rule` | **Built (#132).** One row for the whole shop (`id boolean PRIMARY KEY CHECK (id)`): `fee_paise CHECK (fee_paise BETWEEN 0 AND 1000000)`, `free_from_paise` (empty for none) `CHECK (free_from_paise BETWEEN 1 AND 100000000)`, `version`. A new shop has 0 and none. `pk_app` may read and change it, never add or delete a row |
 
 Prices include GST, so `total_paise` already contains `tax_paise`; the tax is shown as a breakdown, not added on top.
 

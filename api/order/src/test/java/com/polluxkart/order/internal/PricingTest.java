@@ -72,7 +72,7 @@ class PricingTest {
             plenty(PHONE, CASE),
             bengaluru,
             PaymentMethod.ONLINE,
-            Money.ZERO,
+            DeliveryFeeRule.FREE,
             IndianState.UTTAR_PRADESH);
 
     assertThat(quote.supply()).isEqualTo(Supply.BETWEEN_STATES);
@@ -93,7 +93,7 @@ class PricingTest {
             plenty(CASE),
             IN_TWO_TO_FOUR_DAYS,
             PaymentMethod.ONLINE,
-            Money.ZERO,
+            DeliveryFeeRule.FREE,
             IndianState.UTTAR_PRADESH);
 
     assertThat(quote.placeOfSupply()).isEqualTo(IndianState.UTTAR_PRADESH);
@@ -112,7 +112,7 @@ class PricingTest {
             plenty(CASE),
             DeliveryEstimate.unknown(),
             PaymentMethod.ONLINE,
-            Money.ZERO,
+            DeliveryFeeRule.FREE,
             IndianState.UTTAR_PRADESH);
 
     assertThat(quote.placeOfSupply()).isEqualTo(IndianState.KARNATAKA);
@@ -148,7 +148,7 @@ class PricingTest {
             plenty(CASE),
             there,
             method,
-            Money.ZERO,
+            DeliveryFeeRule.FREE,
             IndianState.UTTAR_PRADESH);
 
     assertThat(quote.cashOnDelivery()).isEqualTo(cash);
@@ -174,7 +174,7 @@ class PricingTest {
                 new Available(PHONE.sku(), 1), new Available(CASE.sku(), 3), new Available(charger.sku(), 0)),
             IN_TWO_TO_FOUR_DAYS,
             PaymentMethod.ONLINE,
-            Money.ZERO,
+            DeliveryFeeRule.FREE,
             IndianState.UTTAR_PRADESH);
 
     assertThat(quote.lines())
@@ -200,7 +200,7 @@ class PricingTest {
             List.of(),
             IN_TWO_TO_FOUR_DAYS,
             PaymentMethod.ONLINE,
-            Money.ZERO,
+            DeliveryFeeRule.FREE,
             IndianState.UTTAR_PRADESH);
 
     assertThat(quote.lines()).extracting(Quote.Line::stock).containsExactly(Stock.OUT_OF_STOCK);
@@ -236,7 +236,7 @@ class PricingTest {
             List.of(),
             DeliveryEstimate.unknown(),
             PaymentMethod.CASH_ON_DELIVERY,
-            Money.ZERO,
+            DeliveryFeeRule.FREE,
             IndianState.UTTAR_PRADESH);
 
     assertThat(quote.problems())
@@ -251,35 +251,87 @@ class PricingTest {
                     List.of(),
                     lucknow,
                     PaymentMethod.CASH_ON_DELIVERY,
-                    Money.ZERO,
+                    DeliveryFeeRule.FREE,
                     IndianState.UTTAR_PRADESH)
                 .problems())
         .containsExactly(
             Problem.LINES_TO_CHANGE, Problem.STATE_DOES_NOT_FIT, Problem.NOT_DELIVERED, Problem.CASH_NOT_OFFERED);
   }
 
-  /** #132 gives the fee. Its GST is in every sum of the quote, so the total is goods and fee to the paisa. */
+  /**
+   * Rs 49 below one paisa more than the goods: the fee's GST is in every sum of the quote, so the total is goods and
+   * fee to the paisa.
+   */
   @Test
   void aDeliveryFeeIsInTheTotalAndItsGstInTheSums() {
-    Quote quote =
-        Pricing.quote(
-            LUCKNOW,
-            List.of(line(PHONE, 2), line(CASE, 1)),
-            List.of(PHONE, CASE),
-            plenty(PHONE, CASE),
-            IN_TWO_TO_FOUR_DAYS,
-            PaymentMethod.ONLINE,
-            new Money(4_900),
-            IndianState.UTTAR_PRADESH);
+    Quote quote = quote(List.of(line(PHONE, 2), line(CASE, 1)), IN_TWO_TO_FOUR_DAYS, rule(4_900, 11_899_901L));
 
     Charge fee = quote.deliveryFee();
     assertThat(fee.amount()).isEqualTo(new Money(4_900));
+    assertThat(fee).isEqualTo(Charge.of(new Money(4_900), priced(PHONE, 2, CASE, 1), Supply.WITHIN_STATE));
+    assertThat(quote.total()).isEqualTo(new Money(11_904_800));
     assertThat(fee.taxable().plus(fee.tax())).isEqualTo(new Money(4_900));
     assertThat(quote.total()).isEqualTo(new Money(11_899_900 + 4_900));
     assertThat(quote.taxable()).isEqualTo(new Money(10_084_661).plus(fee.taxable()));
     assertThat(quote.cgst()).isEqualTo(new Money(907_620).plus(fee.cgst()));
     assertThat(quote.sgst()).isEqualTo(new Money(907_619).plus(fee.sgst()));
     assertThat(quote.taxable().plus(quote.tax())).isEqualTo(quote.total());
+    assertThat(quote.freeDeliveryFrom()).isEqualTo(new Money(11_899_901));
+  }
+
+  /** Goods of exactly the value, or of one paisa more, are delivered free. */
+  @ParameterizedTest
+  @CsvSource({"11899900", "11899899"})
+  void goodsOfTheValueOrMoreAreDeliveredFree(long freeFrom) {
+    Quote quote = quote(List.of(line(PHONE, 2), line(CASE, 1)), IN_TWO_TO_FOUR_DAYS, rule(4_900, freeFrom));
+
+    assertThat(quote.deliveryFee()).isEqualTo(Charge.NONE);
+    assertThat(quote.total()).isEqualTo(new Money(11_899_900));
+    assertThat(quote.freeDeliveryFrom()).as("the shopper reads why it is free").isEqualTo(new Money(freeFrom));
+  }
+
+  /** Nothing on sale, nothing to deliver: no fee, and no fee without a line to tax it like. */
+  @Test
+  void nothingToDeliverPaysNoFee() {
+    Quote empty = quote(List.of(), IN_TWO_TO_FOUR_DAYS, rule(4_900, null));
+    Quote gone = quote(List.of(line(GONE, 1)), IN_TWO_TO_FOUR_DAYS, rule(4_900, null));
+
+    assertThat(empty.deliveryFee()).isEqualTo(Charge.NONE);
+    assertThat(empty.total()).isEqualTo(Money.ZERO);
+    assertThat(empty.problems()).containsExactly(Problem.EMPTY_CART);
+    assertThat(gone.deliveryFee()).isEqualTo(Charge.NONE);
+    assertThat(gone.total()).isEqualTo(Money.ZERO);
+    assertThat(gone.problems()).containsExactly(Problem.LINES_TO_CHANGE);
+  }
+
+  /** A line short of stock keeps its price in the total, so it counts towards free delivery too. */
+  @Test
+  void aLineShortOfStockCountsTowardsFreeDelivery() {
+    Quote quote =
+        Pricing.quote(
+            LUCKNOW,
+            List.of(line(PHONE, 2), line(CASE, 1)),
+            List.of(PHONE, CASE),
+            List.of(new Available(PHONE.sku(), 1), new Available(CASE.sku(), 5)),
+            IN_TWO_TO_FOUR_DAYS,
+            PaymentMethod.ONLINE,
+            rule(4_900, 11_899_900L),
+            IndianState.UTTAR_PRADESH);
+
+    assertThat(quote.lines()).extracting(Quote.Line::stock).containsExactly(Stock.SHORT_OF_STOCK, Stock.IN_STOCK);
+    assertThat(quote.deliveryFee()).isEqualTo(Charge.NONE);
+  }
+
+  /** With free delivery for every order, no value is told: nothing is free from it. */
+  @Test
+  void theValueFromWhichDeliveryIsFreeIsToldOnlyWhenDeliveryCostsSomething() {
+    List<CartLine> cart = List.of(line(CASE, 1));
+
+    assertThat(quote(cart, IN_TWO_TO_FOUR_DAYS, rule(4_900, 50_000L)).freeDeliveryFrom()).isEqualTo(new Money(50_000));
+    assertThat(quote(cart, IN_TWO_TO_FOUR_DAYS, rule(0, 50_000L)).freeDeliveryFrom()).isNull();
+    assertThat(quote(cart, IN_TWO_TO_FOUR_DAYS, rule(4_900, null)).freeDeliveryFrom()).isNull();
+    assertThat(quote(cart, IN_TWO_TO_FOUR_DAYS).freeDeliveryFrom()).isNull();
+    assertThat(quote(cart, IN_TWO_TO_FOUR_DAYS, rule(0, 50_000L)).deliveryFee()).isEqualTo(Charge.NONE);
   }
 
   /**
@@ -307,6 +359,7 @@ class PricingTest {
                 new Quote.Line(PHONE, 2, Stock.IN_STOCK, taxed.get(0)),
                 new Quote.Line(CASE, 1, Stock.IN_STOCK, taxed.get(1))),
             Charge.NONE,
+            null,
             PaymentMethod.ONLINE,
             false,
             List.of());
@@ -350,6 +403,10 @@ class PricingTest {
   }
 
   private static Quote quote(List<CartLine> cart, DeliveryEstimate delivery) {
+    return quote(cart, delivery, DeliveryFeeRule.FREE);
+  }
+
+  private static Quote quote(List<CartLine> cart, DeliveryEstimate delivery, DeliveryFeeRule fee) {
     List<CatalogVersion> known =
         cart.stream()
             .map(CartLine::sku)
@@ -362,8 +419,24 @@ class PricingTest {
         plenty(known.toArray(CatalogVersion[]::new)),
         delivery,
         PaymentMethod.ONLINE,
-        Money.ZERO,
+        fee,
         IndianState.UTTAR_PRADESH);
+  }
+
+  private static DeliveryFeeRule rule(long fee, Long freeFrom) {
+    return new DeliveryFeeRule(new Money(fee), freeFrom == null ? null : new Money(freeFrom));
+  }
+
+  /** The lines as the engine takes them: a version and its quantity, again and again. */
+  private static List<PricedLine> priced(Object... versionsAndQuantities) {
+    var lines = new java.util.ArrayList<PricedLine>();
+    for (int i = 0; i < versionsAndQuantities.length; i += 2) {
+      var version = (CatalogVersion) versionsAndQuantities[i];
+      lines.add(
+          new PricedLine(
+              version.price().times((Integer) versionsAndQuantities[i + 1]), new GstRate(version.gstRateBps())));
+    }
+    return lines;
   }
 
   private static List<Available> plenty(CatalogVersion... versions) {

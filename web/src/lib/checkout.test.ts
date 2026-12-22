@@ -6,6 +6,7 @@ import {
   chosenIn,
   correctionOf,
   deliveryNote,
+  freeDeliveryNote,
   isForCheckout,
   lineNote,
   problemNotes,
@@ -68,6 +69,17 @@ describe('the words of the checkout', () => {
         deliveryNote({ ...QUOTE.delivery, outcome, fewestDays: null, mostDays: null }),
       ).toBeNull()
     }
+  })
+
+  it('says from which value delivery is free, when the quote says one', () => {
+    expect(freeDeliveryNote({ ...QUOTE.delivery, freeFromPaise: 50000 })).toBe(
+      'Free delivery on orders of ₹500 or more.',
+    )
+    expect(freeDeliveryNote({ ...QUOTE.delivery, freeFromPaise: 149950 })).toBe(
+      'Free delivery on orders of ₹1,499.50 or more.',
+    )
+    expect(freeDeliveryNote(QUOTE.delivery)).toBeNull()
+    expect(freeDeliveryNote({ ...QUOTE.delivery, freeFromPaise: undefined })).toBeNull()
   })
 
   it('says why a line cannot be ordered, and never how many units there are', () => {

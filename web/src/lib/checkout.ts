@@ -4,6 +4,7 @@ import { browserApi } from './api/browser'
 import { unwrap } from './api/errors'
 import type { components } from './api/schema'
 import { daysOf } from './delivery'
+import { formatPaise } from './format'
 
 export type Quote = components['schemas']['CheckoutQuoteView']
 export type QuoteLine = components['schemas']['CheckoutLineView']
@@ -80,6 +81,16 @@ export function deliveryNote({
   if (outcome !== 'IN_DAYS' || fewestDays == null || mostDays == null || !district || !state)
     return null
   return `Delivery to ${district}, ${STATES[state]} in ${daysOf(fewestDays, mostDays)}.`
+}
+
+/**
+ * Such as "Free delivery on orders of ₹500 or more.", when the shop delivers free from a value. The quote says so only
+ * when delivery costs something below it.
+ */
+export function freeDeliveryNote({ freeFromPaise }: Delivery): string | null {
+  return freeFromPaise == null
+    ? null
+    : `Free delivery on orders of ${formatPaise(freeFromPaise)} or more.`
 }
 
 /** Why a line cannot be ordered as it is, in words that never say how many units there are. Null when it can. */

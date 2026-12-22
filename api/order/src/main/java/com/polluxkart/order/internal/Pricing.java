@@ -32,7 +32,7 @@ final class Pricing {
    * @param versions what catalog says of them now. A version that catalog does not know is left out, as the cart
    *     leaves it out
    * @param available how many units of each version on sale can be bought now
-   * @param deliveryFee the fee for delivery to this address, GST included
+   * @param deliveryFee the rule of the delivery fee, which this applies to the goods
    * @param shop the state that the shop is registered in
    */
   static Quote quote(
@@ -42,7 +42,7 @@ final class Pricing {
       List<Available> available,
       DeliveryEstimate delivery,
       PaymentMethod paymentMethod,
-      Money deliveryFee,
+      DeliveryFeeRule deliveryFee,
       IndianState shop) {
     Map<SkuId, CatalogVersion> known =
         versions.stream().collect(Collectors.toMap(CatalogVersion::sku, Function.identity()));
@@ -69,7 +69,8 @@ final class Pricing {
                 new GstRate(Objects.requireNonNull(version.gstRateBps(), "a version on sale has a rate"))));
       }
     }
-    List<TaxedLine> taxed = TaxEngine.order(priced, Money.ZERO, supply).lines();
+    TaxedOrder order = TaxEngine.order(priced, Money.ZERO, supply);
+    List<TaxedLine> taxed = order.lines();
     var lines = new ArrayList<Quote.Line>(found.size());
     int next = 0;
     for (int i = 0; i < found.size(); i++) {
@@ -111,7 +112,9 @@ final class Pricing {
         placeOfSupply,
         supply,
         lines,
-        Charge.of(deliveryFee, priced, supply),
+        // What the shopper pays for the goods, after any discount, decides the fee.
+        Charge.of(deliveryFee.feeFor(order.net()), priced, supply),
+        deliveryFee.freeFromToTell(),
         paymentMethod,
         cash,
         List.copyOf(problems));

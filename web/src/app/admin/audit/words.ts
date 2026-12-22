@@ -63,6 +63,7 @@ export const ACTIONS: Record<Action, { text: string; group: Group }> = {
   DELIVERY_AREA_REMOVED: { text: 'Delivery area removed', group: 'Delivery' },
   DELIVERY_AREAS_REORDERED: { text: 'Order of the delivery areas changed', group: 'Delivery' },
   PINCODES_IMPORTED: { text: 'Pincodes imported', group: 'Delivery' },
+  DELIVERY_FEE_CHANGED: { text: 'Delivery fee changed', group: 'Delivery' },
   COURIER_ADDED: { text: 'Courier added', group: 'Shipping' },
   COURIER_CHANGED: { text: 'Courier changed', group: 'Shipping' },
   COURIER_HIDDEN: { text: 'Courier hidden from new parcels', group: 'Shipping' },
@@ -228,6 +229,12 @@ export const FIELDS: Record<Field, FieldWords> = {
     text: (count) => counted(count, number),
     alone: true,
   },
+  DELIVERY_FEE_PAISE: { label: 'Delivery fee', text: (paise) => counted(paise, formatPaise) },
+  FREE_DELIVERY_FROM_PAISE: {
+    label: 'Free delivery from',
+    text: (paise) => counted(paise, formatPaise),
+    none: 'none',
+  },
   COURIER_NAME: { label: 'Name' },
   TRACKING_PAGE: { label: 'Tracking page', none: 'none' },
   COURIER_STATUS: {
@@ -305,6 +312,8 @@ export function subjectOf({ action, subject }: Entry): { text: string; href?: Ro
     if (action === 'DELIVERY_AREAS_REORDERED') {
       return { text: 'Delivery areas', href: '/admin/delivery-areas' }
     }
+    if (action === 'DELIVERY_FEE_CHANGED')
+      return { text: 'Delivery fee', href: '/admin/delivery-fee' }
     return action === 'USER_SIGN_IN_BLOCKED'
       ? { text: 'An email address without an account' }
       : null

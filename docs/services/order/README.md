@@ -6,7 +6,7 @@ Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
 ## Owns
 
-The checkout quote, the GST tax engine, orders and order items, order status history, the order state machine, and idempotency keys for order actions.
+The checkout quote, the GST tax engine, the rule of the delivery fee, orders and order items, order status history, the order state machine, and idempotency keys for order actions.
 Schema: `orders` (`order` is a reserved word in SQL).
 
 ## Promises
@@ -14,6 +14,8 @@ Schema: `orders` (`order` is a reserved word in SQL).
 - **One source of totals.** `POST /api/v1/checkout/quote` computes prices, discount, shipping, GST split and total from current data; the frontend only displays it.
   **Built (#131, 2026-12-22)** as `Quotes` and `Pricing` in `order.internal`, with the checkout page: [../../design/low-level/issue-131-checkout-quote-and-page.md](../../design/low-level/issue-131-checkout-quote-and-page.md).
   It says what stops an order in a list of `problems`, and the order is placed only when the list is empty.
+- **One rule of the delivery fee, which only the quote applies.** A fee, and an order value from which delivery is free, for all of India. Admins change it; a new shop delivers free.
+  **Built (#132, 2026-12-22)** as `DeliveryFeeRule` and `DeliveryFees` in `order.internal`: [../../design/low-level/issue-132-delivery-fee-rules.md](../../design/low-level/issue-132-delivery-fee-rules.md).
 - **No surprise charges.** Placing an order sends the total the shopper saw; if it differs from a fresh quote, the order is refused with `409 price_changed` and the new quote.
 - **One order per attempt.** Placing an order requires an `Idempotency-Key`; repeating it returns the same order.
 - **Stock before saving.** The order service asks inventory to reserve, then saves the order; if saving fails, it releases the reservation, and expiry is the safety net.
@@ -36,9 +38,10 @@ It runs the payment expiry job: for orders past their payment hold, it asks paym
 ## Endpoints (planned)
 
 Built (#131): `POST /api/v1/checkout/quote`, for a signed-in shopper.
+Built (#132): `GET` and `PUT /api/v1/admin/checkout/delivery-fee`, for admins.
 
 `POST /api/v1/checkout/quote`; `POST /api/v1/orders`; `GET /api/v1/orders`, `/orders/{number}`; `POST /api/v1/orders/{number}/payments`, `/payments/verify`, `/cancellation`, `/return-requests`.
-Admin: list with filters, pack, ship, deliver, record cash collected, cancel, accept or reject returns under `/api/v1/admin/orders/**`.
+Admin: list with filters, pack, ship, deliver, record cash collected, cancel, accept or reject returns under `/api/v1/admin/orders/**`; the rules of the checkout under `/api/v1/admin/checkout/**`.
 
 ## Events
 

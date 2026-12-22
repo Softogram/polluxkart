@@ -145,7 +145,8 @@ Line 1 is ₹2,999 at 18% (`299,900`), line 2 is ₹499 at an illustrative 5% (`
   The cart stores no prices, and the UI does no maths.
   **Built (#131, 2026-12-22)** as `Quotes.quote(shopper, address, paymentMethod)` in `order.internal`, with its rules in the pure `Pricing.quote`.
   It is always answered, with a list of `problems` (`EMPTY_CART`, `LINES_TO_CHANGE`, `UNKNOWN_PINCODE`, `STATE_DOES_NOT_FIT`, `NOT_DELIVERED`, `CASH_NOT_OFFERED`), and an order is placed only when `canBePlaced()`.
-  The place of supply is the directory's state of the pincode. The delivery fee is `Quotes.DELIVERY_FEE`, zero until #132, taxed by `Charge.of` like the goods.
+  The place of supply is the directory's state of the pincode.
+  The delivery fee comes from `DeliveryFeeRule.feeFor` (#132), read anew for each quote, and is taxed by `Charge.of` like the goods.
   Design: `docs/design/low-level/issue-131-checkout-quote-and-page.md`.
 - **`POST /api/v1/orders` requires an `Idempotency-Key` header and `expectedTotalPaise` in the body.**
   The server recomputes the quote, and if the total differs it returns 409 `price_changed` with the fresh quote and reserves nothing.
@@ -341,11 +342,16 @@ An RTO on a COD order has nothing to refund, and stock returns after the check.
 - The `shipping` service exposes a `ShippingProvider` interface with a manual implementation, so a Shiprocket adapter can replace it later without callers changing.
 - Serviceability and delivery estimates come from the pincode directory table, not a courier API.
 - The delivery fee rule is a store setting, computed only in the quote.
+  **Built (#132, 2026-12-22):** one rule for all of India in `orders.delivery_fee_rule`, a fee and an optional value from which delivery is free, which admins change at `/admin/delivery-fee`.
+  `DeliveryFeeRule.feeFor(goods)` is the only code that works out a fee: nothing to deliver pays 0, goods of exactly the value or more pay 0, anything below pays the fee.
+  The goods are `TaxedOrder.net()`, GST included and after any discount, without the fee.
+  A change counts from the next quote; placing an order (#133) answers `price_changed` when it moved the total.
+  Design: `docs/design/low-level/issue-132-delivery-fee-rules.md`.
 
 ## Open questions (not decided)
 
 - CA: GST on delivery and COD fees for mixed-rate orders; which rate applies if a rate changes between order and invoice; HSN digits; credit note series; GSTR-1 thresholds.
-- Owner: maximum COD value, open-COD cap, COD fee, delivery fee, return window, and whether a cancelled order gives a coupon use back. Shop state is Uttar Pradesh (2026-09-17, decisions.md: "Business details for the site, invoices and legal pages").
+- Owner: maximum COD value, open-COD cap, COD fee, the amounts of the delivery fee (asked on #132; admins type them in), return window, and whether a cancelled order gives a coupon use back. Shop state is Uttar Pradesh (2026-09-17, decisions.md: "Business details for the site, invoices and legal pages").
 
 ## Checklist before you open a pull request
 

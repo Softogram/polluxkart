@@ -11,6 +11,10 @@ export const post = (page: Page, address: string, data: object = {}, type = 'app
 export const put = (page: Page, address: string, data: object) =>
   send(page, 'PUT', address, data, 'application/json')
 
+/** Changes a part of something, such as how many of a version the cart holds. */
+export const patch = (page: Page, address: string, data: object) =>
+  send(page, 'PATCH', address, data, 'application/json')
+
 /** Deletes something, as an admin does on its page. */
 export const remove = (page: Page, address: string) =>
   send(page, 'DELETE', address, {}, 'application/json')
