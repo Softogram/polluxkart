@@ -2874,6 +2874,28 @@
         "required" : [ "city", "district", "line1", "name", "phone", "pincode", "state" ],
         "type" : "object"
       },
+      "OrderFirstView" : {
+        "properties" : {
+          "brand" : {
+            "type" : "string"
+          },
+          "choices" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "picture" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/OrderPictureView"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "brand", "choices", "name" ],
+        "type" : "object"
+      },
       "OrderLineView" : {
         "properties" : {
           "amountPaise" : {
@@ -2906,6 +2928,66 @@
           }
         },
         "required" : [ "amountPaise", "brand", "choices", "name", "quantity", "unitPricePaise" ],
+        "type" : "object"
+      },
+      "OrderListView" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderListedView"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ],
+        "type" : "object"
+      },
+      "OrderListedView" : {
+        "properties" : {
+          "first" : {
+            "$ref" : "#/components/schemas/OrderFirstView"
+          },
+          "lines" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "placedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "CANCELLED" ],
+            "type" : "string"
+          },
+          "totalPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "units" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "first", "lines", "number", "placedAt", "status", "totalPaise", "units" ],
         "type" : "object"
       },
       "OrderPictureFileView" : {
@@ -2994,6 +3076,12 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "history" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderStepView"
+            },
+            "type" : "array"
+          },
           "igstPaise" : {
             "format" : "int64",
             "type" : "integer"
@@ -3013,6 +3101,10 @@
           },
           "paymentMethod" : {
             "enum" : [ "ONLINE", "CASH_ON_DELIVERY" ],
+            "type" : "string"
+          },
+          "paymentStatus" : {
+            "enum" : [ "AWAITING", "CAPTURED", "FAILED", "COD_PENDING", "COD_COLLECTED", "REFUND_PENDING", "REFUNDED" ],
             "type" : "string"
           },
           "placedAt" : {
@@ -3040,7 +3132,25 @@
             "type" : "integer"
           }
         },
-        "required" : [ "cashFeePaise", "cgstPaise", "deliverTo", "deliveryFeePaise", "discountPaise", "fewestDays", "goodsPaise", "igstPaise", "lines", "mostDays", "number", "paymentMethod", "placedAt", "sgstPaise", "status", "supply", "totalPaise", "units" ],
+        "required" : [ "cashFeePaise", "cgstPaise", "deliverTo", "deliveryFeePaise", "discountPaise", "fewestDays", "goodsPaise", "history", "igstPaise", "lines", "mostDays", "number", "paymentMethod", "paymentStatus", "placedAt", "sgstPaise", "status", "supply", "totalPaise", "units" ],
+        "type" : "object"
+      },
+      "OrderStepView" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "from" : {
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "CANCELLED", null ],
+            "type" : [ "string", "null" ]
+          },
+          "to" : {
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "CANCELLED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "at", "to" ],
         "type" : "object"
       },
       "PasswordChange" : {
@@ -8531,6 +8641,55 @@
       }
     },
     "/api/v1/orders" : {
+      "get" : {
+        "operationId" : "listOwnOrders",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 10,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderListView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "order" ]
+      },
       "post" : {
         "operationId" : "placeOrder",
         "parameters" : [ {

@@ -101,9 +101,9 @@ class OrderConfirmationTest {
 
     assertThat(order.propertyNames())
         .containsExactly(
-            "number", "placedAt", "status", "paymentMethod", "lines", "units", "goodsPaise", "discountPaise",
-            "deliveryFeePaise", "cashFeePaise", "totalPaise", "supply", "cgstPaise", "sgstPaise", "igstPaise",
-            "deliverTo", "fewestDays", "mostDays");
+            "number", "placedAt", "status", "paymentMethod", "paymentStatus", "lines", "units", "goodsPaise",
+            "discountPaise", "deliveryFeePaise", "cashFeePaise", "totalPaise", "supply", "cgstPaise", "sgstPaise",
+            "igstPaise", "deliverTo", "fewestDays", "mostDays", "history");
     Map<String, Object> saved =
         database.queryForMap("SELECT * FROM orders.orders WHERE id = ?", idOf(database, number));
     assertThat(order.required("number").asString()).isEqualTo(number);
@@ -111,6 +111,7 @@ class OrderConfirmationTest {
         .isEqualTo(((java.sql.Timestamp) saved.get("placed_at")).toInstant().toString());
     assertThat(order.required("status").asString()).isEqualTo("CONFIRMED");
     assertThat(order.required("paymentMethod").asString()).isEqualTo("CASH_ON_DELIVERY");
+    assertThat(order.required("paymentStatus").asString()).isEqualTo(saved.get("payment_status"));
     assertThat(order.required("units").asInt()).isEqualTo(3);
     for (String[] field :
         new String[][] {
@@ -232,9 +233,9 @@ class OrderConfirmationTest {
     assertThat(read(browser, number).required("lines").get(0).required("name").asString()).isEqualTo("Galaxy A56");
   }
 
-  /** C8: two queries of orders, however many lines the order has. */
+  /** C8: three queries of orders, the order, its lines and its history, however many lines the order has (#136). */
   @Test
-  void anOrderIsReadWithTwoQueriesWhateverItHolds() {
+  void anOrderIsReadWithThreeQueriesWhateverItHolds() {
     add(browser, black, 1);
     String one = placedBy(browser, "CASH_ON_DELIVERY");
     add(browser, black, 1);
@@ -246,8 +247,8 @@ class OrderConfirmationTest {
     long ofThree = statements.causedBy(() -> read(browser, three), "orders");
 
     assertThat(read(browser, three).required("lines")).hasSize(3);
-    assertThat(ofOne).isEqualTo(2);
-    assertThat(ofThree).isEqualTo(2);
+    assertThat(ofOne).isEqualTo(3);
+    assertThat(ofThree).isEqualTo(3);
     assertThat(statements.causedBy(() -> read(browser, three), "catalog", "inventory", "cart", "media"))
         .as("the order keeps everything that it shows")
         .isZero();

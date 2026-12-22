@@ -18,8 +18,8 @@ It does not mean copying the old behaviour, which was often wrong (see [`audit-2
 - [ ] Checkout with saved addresses
 - [ ] Cash on delivery
 - [ ] Razorpay online payment
-- [ ] Order history
-- [ ] Re-order from a past order
+- [ ] Order history. Built (#136): `/account/orders` and the page of each order, ticked once it works on staging
+- [ ] Re-order from a past order. Not built yet: #356 (E12-09) builds "Buy again", or the owner drops it in writing (delegated choice, 2026-12-22, "The history of orders and the page of one order")
 
 ## Accounts
 

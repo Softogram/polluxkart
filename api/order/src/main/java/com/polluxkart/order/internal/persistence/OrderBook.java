@@ -3,9 +3,11 @@ package com.polluxkart.order.internal.persistence;
 import com.polluxkart.catalog.api.CatalogPicture;
 import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.order.api.SavedOrder;
+import com.polluxkart.order.internal.ListedOrder;
 import com.polluxkart.order.internal.NewOrder;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.order.internal.PaymentMethod;
+import com.polluxkart.order.internal.PaymentStatus;
 import com.polluxkart.order.internal.PlacedOrder;
 import com.polluxkart.order.internal.ShownOrder;
 import com.polluxkart.order.internal.Supply;
@@ -19,9 +21,11 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -205,8 +209,8 @@ public class OrderBook {
   }
 
   /**
-   * One order of a shopper, by its number, with two queries. The shopper is in the query, so another shopper's order is
-   * nothing, exactly as a number that no order has.
+   * One order of a shopper, by its number, with three queries: the order, its lines and its history. The shopper is in
+   * the query, so another shopper's order is nothing, exactly as a number that no order has.
    */
   public Optional<ShownOrder> shownTo(UserId shopper, String number) {
     return database
@@ -215,22 +219,22 @@ public class OrderBook {
         .param("user", shopper.value())
         .query((row, at) -> shown(row))
         .optional()
-        .map(this::withLines);
+        .map(this::withLinesAndHistory);
   }
 
-  /** One order by its id, as its emails tell of it, with two queries. Nothing when no order has this id. */
+  /** One order by its id, as its emails tell of it, with three queries. Nothing when no order has this id. */
   public Optional<ShownOrder> shown(OrderId order) {
     return database
         .sql(SHOWN + "WHERE id = :order")
         .param("order", order.value())
         .query((row, at) -> shown(row))
         .optional()
-        .map(this::withLines);
+        .map(this::withLinesAndHistory);
   }
 
   private static final String SHOWN =
       """
-      SELECT id, number, user_id, placed_at, status, payment_method, units, goods_paise, discount_paise,
+      SELECT id, number, user_id, placed_at, status, payment_method, payment_status, units, goods_paise, discount_paise,
              delivery_fee_paise, cash_fee_paise, total_paise, supply, cgst_paise, sgst_paise, igst_paise, deliver_to,
              phone, line1, line2, landmark, city, state, pincode, district, fewest_days, most_days
         FROM orders.orders
@@ -244,6 +248,7 @@ public class OrderBook {
         row.getTimestamp("placed_at").toInstant(),
         OrderStatus.valueOf(row.getString("status")),
         PaymentMethod.valueOf(row.getString("payment_method")),
+        PaymentStatus.valueOf(row.getString("payment_status")),
         List.of(),
         row.getInt("units"),
         new Money(row.getLong("goods_paise")),
@@ -266,10 +271,11 @@ public class OrderBook {
             row.getString("pincode"),
             row.getString("district")),
         row.getInt("fewest_days"),
-        row.getInt("most_days"));
+        row.getInt("most_days"),
+        List.of());
   }
 
-  private ShownOrder withLines(ShownOrder order) {
+  private ShownOrder withLinesAndHistory(ShownOrder order) {
     List<ShownOrder.Line> lines =
         database
             .sql(
@@ -291,7 +297,89 @@ public class OrderBook {
                       new Money(row.getLong("amount_paise")));
                 })
             .list();
-    return order.with(lines);
+    List<ShownOrder.Step> history =
+        database
+            .sql(
+                """
+                SELECT from_status, to_status, at FROM orders.order_status_history
+                 WHERE order_id = :order ORDER BY at, id
+                """)
+            .param("order", order.id().value())
+            .query(
+                (row, at) -> {
+                  String from = row.getString("from_status");
+                  return new ShownOrder.Step(
+                      from == null ? null : OrderStatus.valueOf(from),
+                      OrderStatus.valueOf(row.getString("to_status")),
+                      row.getTimestamp("at").toInstant());
+                })
+            .list();
+    return order.with(lines, history);
+  }
+
+  /**
+   * One page of a shopper's orders, the newest first and the larger id first between two of one moment, with one
+   * query however many orders the shopper has. The one statement counts the shopper's orders and takes the page, so
+   * both come from one snapshot of the database and always agree. It gives one row also for a page without orders, which
+   * carries only the count.
+   *
+   * @param skipped how many orders come before the page
+   */
+  public ListedOrder.Page listedFor(UserId shopper, int size, long skipped) {
+    List<Listed> rows =
+        database
+            .sql(
+                """
+                WITH mine AS (
+                    SELECT id, number, placed_at, status, units, total_paise
+                      FROM orders.orders WHERE user_id = :user
+                ), shown AS (
+                    SELECT * FROM mine ORDER BY placed_at DESC, id DESC LIMIT :size OFFSET :skipped
+                )
+                SELECT (SELECT count(*) FROM mine) AS total, o.id, o.number, o.placed_at, o.status, o.units,
+                       o.total_paise,
+                       (SELECT count(*) FROM orders.order_items i WHERE i.order_id = o.id) AS lines,
+                       first.name, first.brand, first.choices, first.picture
+                  FROM (VALUES (1)) AS one (n)
+                  LEFT JOIN shown o ON true
+                  LEFT JOIN LATERAL (
+                      SELECT name, brand, choices, picture FROM orders.order_items i
+                       WHERE i.order_id = o.id ORDER BY position LIMIT 1
+                  ) AS first ON true
+                 ORDER BY o.placed_at DESC, o.id DESC
+                """)
+            .param("user", shopper.value())
+            .param("size", size)
+            .param("skipped", skipped)
+            .query((row, at) -> listed(row))
+            .list();
+    return new ListedOrder.Page(
+        rows.stream().map(Listed::order).filter(Objects::nonNull).toList(), rows.getFirst().total());
+  }
+
+  /** One row of a page: the count of all the shopper's orders, and an order, or none on a page without one. */
+  private record Listed(long total, @Nullable ListedOrder order) {}
+
+  private Listed listed(ResultSet row) throws SQLException {
+    long total = row.getLong("total");
+    if (row.getObject("id") == null) {
+      return new Listed(total, null);
+    }
+    String picture = row.getString("picture");
+    return new Listed(
+        total,
+        new ListedOrder(
+            row.getString("number"),
+            row.getTimestamp("placed_at").toInstant(),
+            OrderStatus.valueOf(row.getString("status")),
+            row.getInt("units"),
+            new Money(row.getLong("total_paise")),
+            row.getInt("lines"),
+            new ListedOrder.First(
+                row.getString("name"),
+                row.getString("brand"),
+                row.getString("choices"),
+                picture == null ? null : json.readValue(picture, CatalogPicture.class))));
   }
 
   /** The reservation of an order that is paid in cash, which must stay held. Nothing for an order paid online. */

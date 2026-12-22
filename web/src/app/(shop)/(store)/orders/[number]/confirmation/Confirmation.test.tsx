@@ -127,8 +127,13 @@ describe('the order', () => {
       'SamsungGalaxy A56, Black, 128 GBQuantity 2 at ₹29,999 each₹59,998',
       'SpigenClear CaseQuantity 1 at ₹999.50 each₹999.50',
     ])
-    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/'])
+    // P15: the only links lead on shopping and to the list of orders, none to a product.
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/',
+      '/account/orders',
+    ])
     expect(screen.getByRole('link', { name: 'Go on shopping' })).toBeDefined()
+    expect(screen.getByRole('link', { name: 'All your orders' })).toBeDefined()
   })
 
   it('says where the parcel goes, as on a parcel', () => {

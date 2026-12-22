@@ -7,6 +7,7 @@ import { expect, test } from './shop'
 import { becomeShopper, PASSWORD, post, postOnce } from './shopper'
 
 const ORDER_PAGE = /\/orders\/PK\d{4}-\d{5,}\/confirmation$/
+const OWN_PAGE = /\/account\/orders\/PK\d{4}-\d{5,}$/
 
 test.beforeAll(() => {
   test.setTimeout(120_000)
@@ -98,7 +99,7 @@ async function orderAndLookBack(
   await expect(page).toHaveURL(/\/cart$/)
   await expect(main.getByRole('heading', { name: 'Your cart is empty' })).toBeVisible()
 
-  // B2: one email, with the number, which leads to the same page. The first one confirmed the address.
+  // B2: one email, with the number, which leads to the order's own page (#136). The first one confirmed the address.
   const [placed] = await emailsTo(email, 2)
   expect(placed!.Subject).toBe(`Your order ${number} is placed`)
   expect(placed!.Text).toContain(`Your order number is ${number}. You pay ₹19,998 in cash`)
@@ -109,7 +110,7 @@ async function orderAndLookBack(
     ),
   )
   const linked = pageIn(placed!)
-  expect(linked).toBe(`/orders/${number}/confirmation`)
+  expect(linked).toBe(`/account/orders/${number}`)
 
   // B4: another shopper gets the page "not found", and nothing of the order.
   const other = await browser.newContext()
@@ -125,7 +126,7 @@ async function orderAndLookBack(
     await other.close()
   }
 
-  // B5: from the email, signed out: sign in, and then the page of the order.
+  // B5 and B6 of #136: from the email, signed out: sign in, and then the order's own page.
   const away = await browser.newContext()
   try {
     const visitor = await away.newPage()
@@ -134,11 +135,11 @@ async function orderAndLookBack(
     await visitor.getByLabel('Email address').fill(email)
     await visitor.getByLabel('Password', { exact: true }).fill(PASSWORD)
     await visitor.keyboard.press('Enter')
-    await expect(visitor).toHaveURL(ORDER_PAGE)
-    await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(
-      'Thank you, your order is placed',
+    await expect(visitor).toHaveURL(OWN_PAGE)
+    await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(`Order ${number}`)
+    await expect(visitor.getByRole('main')).toContainText(
+      'Cash on Delivery: you pay ₹19,998 when the parcel comes.',
     )
-    await expect(visitor.getByRole('main')).toContainText(`Your order number is ${number}`)
   } finally {
     await away.close()
   }
