@@ -41,7 +41,7 @@ H8 and D1 place their orders through `POST /api/v1/orders`, as the checkout page
 | H3 | Twelve orders of one moment, read five at a time, twice | Every order once over three pages, the larger id first (as PostgreSQL orders a `uuid`), and the same pages on the second read |
 | H4 | A page behind the last one, and a shopper with no order | 200 with no items, `totalItems` 3 and `totalPages` 1; and no items, 0 and 0 |
 | H5 | `page` 0, -1, `abc`, 10001; `size` 0, 101, `abc` | 400 `validation_failed` for each; `size` 100 answers 200 |
-| H6 | A page of a shopper with 2 orders and one of a shopper with 25 orders of three lines | One query in the schema `orders` for each, and no query of another schema |
+| H6 | A page of a shopper with 2 orders, and the first and the last page of a shopper with 25 | One query in the schema `orders` for each, and no query of another schema |
 | H7 | Somebody signed out | 401 `unauthenticated` |
 | H8 | An order of three lines through checkout | `lines` 3, `units` and `totalPaise` equal to the order's row, `first` the first line of the cart with its picture; after the product is renamed, `first` still names it as it was bought |
 | H9 | An online order that was cancelled | In the list, with `CANCELLED` |
@@ -57,7 +57,7 @@ H8 and D1 place their orders through `POST /api/v1/orders`, as the checkout page
 | D2 | An order paid in cash, walked to `SHIPPED` by an admin with a note | Three steps, oldest first: null to `CONFIRMED`, `CONFIRMED` to `PACKED`, `PACKED` to `SHIPPED`; the note of the moves is nowhere in the answer |
 | D3 | An order waiting for its payment, walked to `CONFIRMED` | Two steps, null to `PENDING_PAYMENT` and `PENDING_PAYMENT` to `CONFIRMED`; `paymentStatus` equal to the order's row |
 | D4 | Shopper B reads A's walked order | 404, and none of A's steps |
-| D5 | Two moves of one moment | Both, in the order the database keeps them (`at`, then the id of the row) |
+| D5 | Two moves of one moment, the second written with the moment of the first | Both, read three times, in the order they were written: `at`, then the id of the row, which PostgreSQL makes from the time |
 
 ## The email (`OrderEmailsTest`, changed)
 

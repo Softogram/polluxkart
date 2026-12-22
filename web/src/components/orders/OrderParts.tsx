@@ -22,7 +22,7 @@ const KINDS: Record<OrderStatus, Kind> = {
   SHIPPED: 'secondary',
   DELIVERED: 'success',
   RTO: 'outline',
-  RETURN_REQUESTED: 'secondary',
+  RETURN_REQUESTED: 'outline',
   RETURNED: 'outline',
   CANCELLED: 'outline',
 }

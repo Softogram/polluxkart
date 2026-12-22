@@ -168,6 +168,8 @@ class OrderHistoryTest {
       List<String> read = new ArrayList<>();
       for (int page = 1; page <= 3; page++) {
         JsonNode answer = list(shopper.browser(), "?page=" + page + "&size=5");
+        assertThat(answer.required("page").asInt()).isEqualTo(page);
+        assertThat(answer.required("size").asInt()).isEqualTo(5);
         assertThat(answer.required("totalPages").asInt()).isEqualTo(3);
         read.addAll(numbersIn(answer));
       }
@@ -364,24 +366,31 @@ class OrderHistoryTest {
     assertThat(list(stranger, "").required("items")).isEmpty();
   }
 
-  /** D5: two moves of one moment come in the order that the database keeps them, by the id of the row. */
+  /**
+   * D5: two moves of one moment come in the order that they were written, by the id of the row, which PostgreSQL
+   * makes from the time. The second row is written as the shop writes one, with the moment of the first.
+   */
   @Test
   void movesOfOneMomentKeepTheirOrder() {
     Person shopper = people.shopper(port);
-    Placed order = walk.at(OrderStatus.PACKED, true, new UserId(shopper.id()), ADMIN);
-    List<String> kept =
-        database.queryForList(
-            """
-            SELECT coalesce(from_status, '-') || ' ' || to_status FROM orders.order_status_history
-             WHERE order_id = ? ORDER BY at, id
-            """,
-            String.class,
-            order.id().value());
+    Instant moment = Instant.now().truncatedTo(ChronoUnit.MILLIS).minusSeconds(600);
+    Placed order = walk.placedAt(true, new UserId(shopper.id()), moment, UUID.randomUUID());
+    database.update(
+        """
+        INSERT INTO orders.order_status_history (order_id, from_status, to_status, actor, actor_id, at, move_key)
+        VALUES (?, 'CONFIRMED', 'PACKED', 'ADMIN', ?, ?, ?)
+        """,
+        order.id().value(),
+        ADMIN.value(),
+        Timestamp.from(moment),
+        UUID.randomUUID());
 
     for (int round = 0; round < 3; round++) {
-      assertThat(stepsOf(read(shopper.browser(), order.number()))).containsExactlyElementsOf(kept);
+      JsonNode read = read(shopper.browser(), order.number());
+      assertThat(stepsOf(read)).containsExactly("- CONFIRMED", "CONFIRMED PACKED");
+      assertThat(read.required("history").valueStream().map(step -> step.required("at").asString()).distinct())
+          .containsExactly(moment.toString());
     }
-    assertThat(kept).hasSize(2);
   }
 
   /** A shop with two phones and a cover in stock, which delivers in Lucknow. */
