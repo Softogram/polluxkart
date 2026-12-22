@@ -76,7 +76,11 @@ test('a guest fills a cart from a list and from a page, and changes it', async (
     pocketCard.getByRole('link', { name: `Choose a version of Pocket ${own}` }),
   ).toBeVisible()
   await sleeveCard.getByRole('button', { name: `Add to cart Sleeve ${own}` }).click()
-  await expect(sleeveCard.getByRole('status')).toHaveText('Added to your cart. Go to your cart')
+  // The card's region of "Add to cart", and not the one of its heart, which stays empty.
+  await expect(sleeveCard.getByRole('status').filter({ hasText: 'Added' })).toHaveText(
+    'Added to your cart. Go to your cart',
+  )
+  await expect(sleeveCard.getByRole('status').filter({ hasNotText: 'Added' })).toHaveText('')
   await look()
 
   // The page of a version adds that version.

@@ -6,6 +6,7 @@ Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 The guest cart is BUILT (#125, 2026-12-21): [../../design/low-level/issue-125-guest-cart.md](../../design/low-level/issue-125-guest-cart.md).
 The signed-in cart and the merge on sign-in are BUILT (#126, 2026-12-22): [../../design/low-level/issue-126-signed-in-cart-merge.md](../../design/low-level/issue-126-signed-in-cart-merge.md).
 The notices of a changed price and of stock are BUILT (#127, 2026-12-22): [../../design/low-level/issue-127-cart-notices.md](../../design/low-level/issue-127-cart-notices.md).
+The wishlist is BUILT (#129, 2026-12-22): [../../design/low-level/issue-129-wishlist.md](../../design/low-level/issue-129-wishlist.md).
 
 ## Owns
 
@@ -23,7 +24,9 @@ Schema: `cart`.
 - A product that is not sold any more stays in the cart, without a price, until the shopper removes it.
 - Quantity per SKU is between 1 and 10, and a cart holds at most 50 SKUs.
 - A guest cart is kept 30 days after its last change.
-- The wishlist requires sign-in.
+- The wishlist requires sign-in, and belongs to the account, so it is the same on every device. The account comes from the session, never from the address or the body.
+- A wish is a whole product, not one version. One product stands once in a wishlist, in the place where it was first saved, and a wishlist holds at most 100.
+- Only a product on sale can be saved. A saved product that is not sold any more stays, without a price, until the shopper removes it.
 
 ## Interface (planned)
 
@@ -32,6 +35,7 @@ Schema: `cart`.
 Built (#131): `CartApi.linesOf(account)`, the lines of the account's own cart, newest first, each a version and its quantity with no price, for the checkout quote. A guest cart is never in it: a read of the cart merges it first (#126).
 
 Built (#166): `CartDataApi.cartOf(user)`, the account's cart with the names of its products, for the shopper's copy of their data. A guest cart is never in it.
+Built (#129): `CartDataApi.wishlistOf(user)`, the account's wishlist with the names of its products, for the same copy.
 
 ## Endpoints
 
@@ -39,11 +43,13 @@ Built (#125): `GET /api/v1/cart`, `POST /api/v1/cart/items`, `PATCH /api/v1/cart
 Built (#127): `PUT /api/v1/cart/items/{sku}/price-seen`, the "OK" on a notice of a new price.
 Each answers the whole cart, with every amount worked out from today's prices.
 
-Planned: `GET/POST/DELETE /api/v1/wishlist`.
+Built (#129): `GET /api/v1/wishlist`, `POST /api/v1/wishlist/items` with `{"product": "<id>"}`, `DELETE /api/v1/wishlist/items/{product}`.
+Each answers the whole wishlist, the newest first, with today's prices, and only somebody who is fully signed in may call them.
 
 ## What it asks the others
 
 - `CatalogApi.versions`: what each version in the cart is now, with its price, and whether it is on sale.
+- `CatalogApi.products`: what each product in the wishlist is now, with its lowest price, and whether it is on sale, at most 100 in one question (#129).
 - `InventoryApi.available`: whether a version can be bought now, before it goes in, and on every answer, once for all lines on sale. When it fails, the answer says `NOT_CHECKED` and an add is refused.
 - Who is signed in: the account that `SessionFilter` found for the request, with its role from `identity.api.Role`.
 
@@ -63,6 +69,7 @@ order will call cart to clear the ordered lines.
 - Adding a version that is out of stock (`out_of_stock`), past 10 of one version (`quantity_limit`), or a 51st version (`cart_full`).
 - Changing, or pressing "OK" on, a line that the cart does not hold (`not_in_cart`).
 - More than 100 new carts an hour from one internet connection (`rate_limited`).
+- Saving a product that is not on sale, or that catalog does not know (`product_not_on_sale`), and a 101st product (`wishlist_full`).
 
 ## See also (do not follow recursively)
 

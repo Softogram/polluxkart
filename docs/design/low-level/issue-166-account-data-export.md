@@ -96,6 +96,7 @@ A value that the shop does not have is `null`.
 | `agreements` | Every record of consent of #168, the oldest first: what for, which version of the texts, from when, and until when | `identity` |
 | `earlierCopies` | Every earlier request for a copy, the oldest first: when it was asked, when it was answered, and whether it was `made`, `failed` or `not finished` | `identity` |
 | `cart` | The account's cart: when it began and last changed, and each line with its product, brand, version, what makes the version different (such as "Black"), quantity and when it was added. `null` without a cart | `cart`, with the names from `catalog` |
+| `wishlist` | The products that the shopper saved for later (#129), the newest first: the product's number, its name, its brand, and when it was saved. Empty without any | `cart`, with the names from `catalog` |
 | `history` | Every entry of the audit log about the account or by the account, the newest first: when, what, who did it, about what, and what changed | `audit` |
 | `emailsStopped` | Whether the shop no longer emails the address because it bounced or was called spam, why, and since when. `null` when emails go there | `notification` |
 | `sharedWith` | The companies that handle this data for the shop, what they get, and why | `app` |
@@ -170,6 +171,7 @@ public interface DataExportApi {
 It asks `catalog` once for the names of all lines, as the cart page does.
 A version that catalog no longer knows keeps its line, with its id and without a name.
 A guest cart has no owner, so it is never in the file.
+`wishlistOf(UserId)` (#129) gives the account's wishlist, with one question to `catalog` for the names of all its products.
 
 ### `audit`: `AuditHistoryApi`
 
@@ -186,7 +188,7 @@ So no other person's number ever leaves `audit`.
 
 1. `identity.begin`: in one transaction, hold the account's row (`FOR NO KEY UPDATE`), count today's requests that did not fail, and write a new one as `STARTED`, or refuse.
    Holding the row makes two requests at the same moment wait for each other, so a sixth can never slip through.
-2. The parts: `identity.accountOf`, `cart.cartOf`, `audit.historyOf`, `notification.of`.
+2. The parts: `identity.accountOf`, `cart.cartOf`, `cart.wishlistOf`, `audit.historyOf`, `notification.of`.
 3. `identity.finish`: in one transaction, the record becomes `DONE` with the time it was answered, the entry `USER_DATA_EXPORTED` goes into the audit log, and the event `DataExported` is published.
    After the commit, identity's listener `identity.data_exported_email` sends the email, with the key `identity.data_exported/<id of the request>`, so a second delivery of the event sends no second email.
 4. The answer: the file.
@@ -251,7 +253,7 @@ So an admin who looks at a stolen account sees when a copy was made.
 
 `/account` gets a part "Your data" under "Your choices":
 
-- "You can download a copy of everything that PolluxKart keeps about you: your account, addresses, devices, cart, choices and the history of your account. We email you each time, and you can do it five times a day."
+- "You can download a copy of everything that PolluxKart keeps about you: your account, addresses, devices, cart, wishlist, choices and the history of your account. We email you each time, and you can do it five times a day."
 - The button "Download a copy of my data" (`kind="outline"`).
 - After the press, the browser saves `polluxkart-my-data-<day in India>.json` and a status line says "Your copy is downloading."
 - A refusal shows its sentence above the button, as every form does.
@@ -268,7 +270,7 @@ It saves exactly what the API answered, read and written again; nothing is added
 
 ## Edge cases
 
-- **An account without anything:** every list is empty, `cart` and `emailsStopped` are `null`, and Google is not in `sharedWith`.
+- **An account without anything:** every list is empty, the wishlist too, `cart` and `emailsStopped` are `null`, and Google is not in `sharedWith`.
 - **An account that only signs in with Google:** `signsInWithPassword` is `false`, and Google is in `sharedWith`.
 - **An admin:** the same file, with `kind` `admin`, the day their app for codes was set up, and the history of what they did in admin. What they did to other accounts says `another account`.
 - **Two presses at once:** both are answered, and both count. Ten at once with none before: five files and five refusals.
@@ -277,7 +279,7 @@ It saves exactly what the API answered, read and written again; nothing is added
 
 ## What is cut
 
-- **Orders, invoices, payments, shipments, reviews and the wishlist** do not exist yet. Each adds its part in its own ticket (see below).
+- **Orders, invoices, payments, shipments and reviews** do not exist yet. Each adds its part in its own ticket (see below).
 - **An admin screen for data requests.** The history of changes shows each copy.
 - **Correcting data** (E07-09, built) and **deleting the account** (#167).
 - **CSV files or a PDF.** One JSON file holds everything and opens in any text editor.
@@ -286,7 +288,7 @@ It saves exactly what the API answered, read and written again; nothing is added
 
 ## What a later ticket adds
 
-- **The wishlist (#129):** a list `wishlist` in `cart`'s part.
+- **The wishlist (#129):** BUILT (2026-12-22), the part `wishlist` above.
 - **Orders (E12, #133 and after):** a part `orders` from a new method of `order`'s interface, with lines, addresses as they were, and status history. `app` adds it to the file.
 - **Payments (E13):** what `payment` keeps of each payment, never a card number, and Razorpay in `sharedWith` with what it gets.
 - **Shipping (E14):** the couriers that got an address, in `sharedWith`.

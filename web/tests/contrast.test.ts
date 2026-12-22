@@ -16,6 +16,8 @@ const PAIRS: Pair[] = [
   ['destructive-foreground', 'destructive'],
   ['warning-foreground', 'warning'],
   ['destructive', 'background'],
+  // The reason beside a heart on a card, over the picture.
+  ['destructive', 'card'],
   ['primary-foreground', 'primary-dark', 'large'],
 ]
 

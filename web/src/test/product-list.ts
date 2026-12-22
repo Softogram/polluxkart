@@ -6,6 +6,7 @@ export type List = Schemas['ProductListView']
 
 /** Made up, like everything here. */
 export const PHONE: Card = {
+  id: '0190a1b2-0000-7000-8000-00000000a560',
   slug: 'samsung-galaxy-a56',
   name: 'Galaxy A56',
   brand: 'Samsung',
@@ -23,7 +24,11 @@ export const PHONE: Card = {
 
 /** As many as somebody needs, each with an address of its own. */
 export const phones = (many: number): Card[] =>
-  Array.from({ length: many }, (_, place) => ({ ...PHONE, slug: `phone-${place}` }))
+  Array.from({ length: many }, (_, place) => ({
+    ...PHONE,
+    id: `0190a1b2-0000-7000-8000-${String(place).padStart(12, '0')}`,
+    slug: `phone-${place}`,
+  }))
 
 export const NO_FILTERS: List['filters'] = {
   price: null,

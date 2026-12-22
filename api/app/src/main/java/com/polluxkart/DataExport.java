@@ -3,6 +3,7 @@ package com.polluxkart;
 import com.polluxkart.audit.api.AuditEntry;
 import com.polluxkart.audit.api.PersonalEntry;
 import com.polluxkart.cart.api.SavedCart;
+import com.polluxkart.cart.api.SavedWish;
 import com.polluxkart.identity.api.AccountData;
 import com.polluxkart.identity.api.ConsentPurpose;
 import com.polluxkart.identity.api.DataRequestStatus;
@@ -22,6 +23,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param about what this file is
  * @param cart null when the account has no cart
+ * @param wishlist the newest first
  * @param history the newest first
  * @param emailsStopped null when the shop's emails go to the address
  * @param sharedWith the companies that handle this data for the shop
@@ -38,6 +40,7 @@ record DataExport(
     List<ExportedAgreement> agreements,
     List<ExportedCopy> earlierCopies,
     @Nullable ExportedCart cart,
+    List<ExportedWish> wishlist,
     List<ExportedEntry> history,
     @Nullable ExportedStop emailsStopped,
     List<ExportedCompany> sharedWith,
@@ -116,6 +119,12 @@ record DataExport(
       Instant addedAt) {}
 
   /**
+   * @param productNumber what the shop calls the product by
+   * @param product its name, such as "Galaxy A56"
+   */
+  record ExportedWish(String productNumber, String product, String brand, Instant savedAt) {}
+
+  /**
    * @param what the shop's code for it, such as USER_PASSWORD_CHANGED
    * @param by who did it, never naming anybody else
    * @param about what it was done to, or null when there is nothing
@@ -189,6 +198,8 @@ record DataExport(
               "earlierCopies", "Each time you asked for a copy like this one, and how it was answered."),
           new ExportedPart("cart", "What you put into your cart, kept until you buy it or take it out."),
           new ExportedPart(
+              "wishlist", "The products that you saved for later, kept until you take them out."),
+          new ExportedPart(
               "history",
               "What was done to your account and by your account, so that a change can always be traced."),
           new ExportedPart(
@@ -202,6 +213,7 @@ record DataExport(
       Instant madeAt,
       AccountData account,
       @Nullable SavedCart cart,
+      List<SavedWish> wishlist,
       List<PersonalEntry> history,
       @Nullable Suppression stop) {
     var companies = new ArrayList<ExportedCompany>(List.of(AWS));
@@ -241,6 +253,12 @@ record DataExport(
                     new ExportedCopy(request.askedAt(), request.answeredAt(), outcome(request.status())))
             .toList(),
         cart == null ? null : cart(cart),
+        wishlist.stream()
+            .map(
+                wish ->
+                    new ExportedWish(
+                        wish.product().toString(), wish.name(), wish.brand(), wish.addedAt()))
+            .toList(),
         history.stream().map(DataExport::entry).toList(),
         stop == null ? null : new ExportedStop(because(stop.reason()), stop.since()),
         List.copyOf(companies),

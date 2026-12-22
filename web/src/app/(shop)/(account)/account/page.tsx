@@ -39,6 +39,9 @@ export default async function AccountPage() {
           <TextLink href="/account/addresses">Your addresses</TextLink>
         </li>
         <li>
+          <TextLink href="/account/wishlist">Your wishlist</TextLink>
+        </li>
+        <li>
           <TextLink href="/account/security">Your password and your devices</TextLink>
         </li>
       </ul>

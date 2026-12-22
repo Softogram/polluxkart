@@ -1093,6 +1093,25 @@ Design: [../design/low-level/issue-127-cart-notices.md](../design/low-level/issu
 
 Design: [../design/low-level/issue-126-signed-in-cart-merge.md](../design/low-level/issue-126-signed-in-cart-merge.md).
 
+## The wishlist (2026-12-22)
+
+**Status: Delegated choice, 2026-12-22, while building E11-05 (#129).** None of the questions of the ticket was very important in the sense of the owner's rule, so each took the recommended option.
+
+- **Only a signed-in shopper has a wishlist.** It belongs to the account, so it is the same on every device. Also possible: a wishlist of the browser for guests, which would need its own cookie and its own merge.
+- **A signed-out shopper who presses the heart signs in, and comes back to the same page with the product saved.** The product waits in the tab's sessionStorage for 30 minutes at most. Also possible: sign in, and press the heart again.
+- **A wish is a whole product, not one version.** Also possible: one version, which needs a heart for each and a choice before saving.
+- **A wishlist holds at most 100 products,** so one question to catalog answers for all of them, and the 101st is refused with `wishlist_full`. Also possible: no limit, which makes every read grow with the list.
+- **A wish shows today's price, and "No longer sold" when the product is not on sale.** It shows no stock, as cards in lists do not. Also possible: stock on each wish, from inventory.
+- **No sharing of a wishlist.** A link that shows it to others is a later ticket if shoppers ask.
+- **The heart's name says what pressing it will do,** "Add Galaxy A56 to your wishlist" or "Remove Galaxy A56 from your wishlist", and the heart is filled while the product is in. It has no `aria-pressed`, because the ARIA Authoring Practices advise against a toggle button whose name changes. Also possible: one name and `aria-pressed`.
+- **The filled heart is in the colour of the text,** so its state is told by its shape and needs no colour with a meaning of its own. Also possible: red, which the theme has only as the colour of danger.
+- **"Move to cart" for a product with exactly one version on sale, which then leaves the wishlist; "Choose a version" leads to the page of a product with several.** When the cart refuses, the wish stays and says why.
+- **Saving a product that is in already changes nothing, and it keeps its first place.**
+- **Every answer is the whole wishlist,** as the cart's is, so every heart of a page and the page of the wishlist show it without asking again.
+- **`ProductId` is a record in `catalog.api`, not in `shared-kernel`,** because only services that may use catalog need it. The answers of a product's page and of a card now name the product's `id`.
+
+Design: [../design/low-level/issue-129-wishlist.md](../design/low-level/issue-129-wishlist.md).
+
 ## In stock on the page of a product (2026-12-21)
 
 **Status: Delegated choice, 2026-12-21, while building E10-03 (#121).**

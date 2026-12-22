@@ -17,4 +17,15 @@ public interface CatalogApi {
    * @param skus at most {@link #MOST_VERSIONS}
    */
   List<CatalogVersion> versions(List<SkuId> skus);
+
+  /** The most products of one question. */
+  int MOST_PRODUCTS = 100;
+
+  /**
+   * What a shopper sees of these products now, such as in a wishlist: each once, in the order asked, with the same
+   * few queries however many. A product that catalog does not know is left out. Today's prices, always.
+   *
+   * @param products at most {@link #MOST_PRODUCTS}
+   */
+  List<CatalogProduct> products(List<ProductId> products);
 }

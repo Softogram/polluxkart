@@ -188,6 +188,7 @@ public class Offers {
         .query(
             (row, number) ->
                 new ProductCard(
+                    row.getObject("product", UUID.class),
                     row.getString("slug"),
                     row.getString("name"),
                     row.getString("brand"),

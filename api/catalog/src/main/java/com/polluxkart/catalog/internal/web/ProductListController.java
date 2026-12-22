@@ -93,6 +93,7 @@ class ProductListController {
   }
 
   /**
+   * @param id of the product, what a wishlist knows it by
    * @param slug the last part of its web address
    * @param category the one that it stands in, and not the one around that. Products of one can be compared
    * @param countryOfOrigin two letters, such as IN
@@ -103,6 +104,7 @@ class ProductListController {
    * @param discountPercent how much less than the MRP that is, rounded down
    */
   record Card(
+      UUID id,
       String slug,
       String name,
       String brand,
@@ -117,6 +119,7 @@ class ProductListController {
 
     static Card of(ProductCard card, List<Picture.File> files) {
       return new Card(
+          card.id(),
           card.slug(),
           card.name(),
           card.brand(),

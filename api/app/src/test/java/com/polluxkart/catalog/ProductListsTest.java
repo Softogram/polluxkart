@@ -109,6 +109,7 @@ class ProductListsTest {
 
     assertThat(card.propertyNames())
         .containsExactlyInAnyOrder(
+            "id",
             "slug",
             "name",
             "brand",

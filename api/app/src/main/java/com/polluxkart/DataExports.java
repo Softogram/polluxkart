@@ -4,6 +4,7 @@ import com.polluxkart.audit.api.AuditHistoryApi;
 import com.polluxkart.audit.api.PersonalEntry;
 import com.polluxkart.cart.api.CartDataApi;
 import com.polluxkart.cart.api.SavedCart;
+import com.polluxkart.cart.api.SavedWish;
 import com.polluxkart.identity.api.AccountData;
 import com.polluxkart.identity.api.DataExportApi;
 import com.polluxkart.notification.api.Suppression;
@@ -53,9 +54,10 @@ class DataExports {
     try {
       AccountData account = identity.accountOf(user, request);
       SavedCart savedCart = cart.cartOf(user);
+      List<SavedWish> wishlist = cart.wishlistOf(user);
       List<PersonalEntry> history = audit.historyOf(user);
       Suppression stop = suppressions.of(account.email());
-      file = DataExport.of(clock.instant(), account, savedCart, history, stop);
+      file = DataExport.of(clock.instant(), account, savedCart, wishlist, history, stop);
     } catch (RuntimeException failure) {
       // No half file: the shopper gets the error, and the request does not count.
       try {

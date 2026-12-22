@@ -46,6 +46,11 @@ export function ShopFooter({ categories }: { categories: ShownCategory[] }) {
                   Your addresses
                 </Link>
               </li>
+              <li>
+                <Link href="/account/wishlist" prefetch={false} className={ROW}>
+                  Your wishlist
+                </Link>
+              </li>
             </ul>
           </div>
         </nav>
