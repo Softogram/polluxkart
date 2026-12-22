@@ -1,0 +1,135 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from '@testing-library/react'
+import { afterEach, expect, it } from 'vitest'
+import type { ShownOrder } from '@/lib/orders'
+import { SHIPPED, SHOWN, WAITING } from '@/test/orders'
+import { OrderDetail } from './OrderDetail'
+
+afterEach(cleanup)
+
+const show = (order: ShownOrder = SHOWN) => render(<OrderDetail order={order} />)
+const standing = () => screen.getByRole('region', { name: /^Order / })
+const steps = () =>
+  within(screen.getByRole('region', { name: 'What happened' }))
+    .getAllByRole('listitem')
+    .map((step) => step.textContent)
+const text = () => document.body.textContent ?? ''
+
+// P9
+it('says where an order in cash stands, when it comes and what to pay at the door', () => {
+  show()
+
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Order PK2612-00042')
+  expect([...standing().querySelectorAll('p')].map((line) => line.textContent)).toEqual([
+    'We are getting it ready. It comes in 2 to 4 days from the day of the order.',
+    // A quarter past midnight in India, while it is still the 22nd in London.
+    'Placed on 23 December 2026',
+    'Cash on Delivery: you pay ₹61,046.50 when the parcel comes.',
+  ])
+  expect(within(standing()).getByText('Confirmed')).toBeDefined()
+  expect(steps()).toEqual(['Placed on 23 December 2026'])
+})
+
+it('says that an order paid online waits for its payment, and promises no days', () => {
+  show(WAITING)
+
+  expect(within(standing()).getByText('Waiting for payment')).toBeDefined()
+  expect(standing().textContent).toContain('When your payment is through, we send you an email.')
+  expect(standing().textContent).toContain('Online, not paid yet.')
+  expect(standing().textContent).not.toContain('days')
+})
+
+// P10
+it('lists every step of an order on its way, the oldest first, by its day in India', () => {
+  show(SHIPPED)
+
+  expect(within(standing()).getByText('Shipped')).toBeDefined()
+  expect(standing().textContent).toContain(
+    'It is on its way to you. It comes in 2 to 4 days from the day of the order.',
+  )
+  expect(steps()).toEqual([
+    'Placed on 23 December 2026',
+    'Packed on 24 December 2026',
+    'Shipped on 25 December 2026',
+  ])
+})
+
+it('names a payment online as a step of its own', () => {
+  show({
+    ...WAITING,
+    status: 'CONFIRMED',
+    paymentStatus: 'CAPTURED',
+    history: [
+      ...WAITING.history,
+      { from: 'PENDING_PAYMENT', to: 'CONFIRMED', at: '2026-12-23T04:00:00Z' },
+    ],
+  })
+
+  expect(steps()).toEqual(['Placed on 23 December 2026', 'Paid on 23 December 2026'])
+  expect(standing().textContent).toContain('Paid online.')
+})
+
+// P11
+it('says that a cancelled order is cancelled, and asks for no cash and promises no days', () => {
+  show({
+    ...SHOWN,
+    status: 'CANCELLED',
+    history: [...SHOWN.history, { from: 'CONFIRMED', to: 'CANCELLED', at: '2026-12-23T10:00:00Z' }],
+  })
+
+  expect(within(standing()).getByText('Cancelled')).toBeDefined()
+  expect([...standing().querySelectorAll('p')].map((line) => line.textContent)).toEqual([
+    'This order is cancelled.',
+    'Placed on 23 December 2026',
+    'Cash on Delivery.',
+  ])
+  expect(steps()).toEqual(['Placed on 23 December 2026', 'Cancelled on 23 December 2026'])
+})
+
+it('says that a delivered order paid in cash is paid', () => {
+  show({ ...SHIPPED, status: 'DELIVERED', paymentStatus: 'COD_COLLECTED' })
+
+  expect(standing().textContent).toContain('It was delivered.')
+  expect(standing().textContent).toContain('Paid in cash on delivery.')
+  expect(standing().textContent).not.toContain('you pay')
+})
+
+// P12
+it('shows the lines, the sums and the address as the confirmation page does, and links to no product', () => {
+  show()
+
+  const lines = within(screen.getByRole('region', { name: 'What you ordered' })).getAllByRole(
+    'listitem',
+  )
+  expect(lines.map((line) => line.textContent)).toEqual([
+    'SamsungGalaxy A56, Black, 128 GBQuantity 2 at ₹29,999 each₹59,998',
+    'SpigenClear CaseQuantity 1 at ₹999.50 each₹999.50',
+  ])
+  const sums = within(screen.getByRole('region', { name: 'What it costs' }))
+  expect(sums.getByText('Total').nextSibling?.textContent).toBe('₹61,046.50')
+  expect(screen.getByRole('region', { name: 'Deliver to' }).textContent).toContain('Lucknow 226001')
+  expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+    '/account/orders',
+  ])
+  expect(screen.getByRole('link', { name: 'All your orders' })).toBeDefined()
+})
+
+it('offers nothing that the shop does not do yet', () => {
+  show(SHIPPED)
+
+  expect(screen.queryByRole('button')).toBeNull()
+  for (const missing of ['Cancel', 'Track', 'Invoice', 'Return', 'Pay now', 'Buy again'])
+    expect(text()).not.toContain(missing)
+})
+
+it('shows what a shopper or an admin typed as text, never as markup', () => {
+  const typed = '<img src=x onerror="alert(1)">'
+  show({
+    ...SHOWN,
+    lines: [{ ...SHOWN.lines[0]!, name: typed }],
+    deliverTo: { ...SHOWN.deliverTo, name: typed },
+  })
+
+  expect(document.querySelector('img[src="x"]')).toBeNull()
+  expect(text()).toContain(typed)
+})

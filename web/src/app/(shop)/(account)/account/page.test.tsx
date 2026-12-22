@@ -56,6 +56,26 @@ it('says nothing about the terms for an account from before the records', async 
   expect(choices().getByRole('button').textContent).toBe('Send me offers and news by email')
 })
 
+// P14
+it('leads first to the orders, then to the rest of the account', async () => {
+  const api = standInApi()
+  api.answers('get', '/api/v1/me', ME)
+  api.answers('get', '/api/v1/me/consents', {
+    terms: null,
+    marketingEmails: { given: false, since: '2026-12-20T10:00:00Z' },
+  })
+
+  render(await AccountPage())
+
+  const links = within(screen.getAllByRole('list')[0]!).getAllByRole('link')
+  expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+    ['Your orders', '/account/orders'],
+    ['Your addresses', '/account/addresses'],
+    ['Your wishlist', '/account/wishlist'],
+    ['Your password and your devices', '/account/security'],
+  ])
+})
+
 it('offers a copy of the data under its own heading', async () => {
   const api = standInApi()
   api.answers('get', '/api/v1/me', ME)

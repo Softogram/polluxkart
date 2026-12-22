@@ -1,0 +1,47 @@
+import { DeliverTo, OrderLines, OrderSums, StatusBadge } from '@/components/orders/OrderParts'
+import { TextLink } from '@/components/ui/TextLink'
+import { dayOf, paymentOf, stepOf, whereItStands, type ShownOrder } from '@/lib/orders'
+
+/**
+ * One order of the shopper: where it stands and how it is paid, every step it took, and the order as it was placed.
+ * The page shows no action yet, because none is built: cancelling (#137), paying (E13), returns (#151), tracking (#149)
+ * and the invoice (#156) each bring their own.
+ */
+export function OrderDetail({ order }: { order: ShownOrder }) {
+  return (
+    <>
+      <section aria-labelledby="standing" className="space-y-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 id="standing" className="text-2xl font-bold">
+            {`Order ${order.number}`}
+          </h1>
+          <StatusBadge status={order.status} />
+        </div>
+        <p>{whereItStands(order)}</p>
+        <p className="text-muted-foreground">{`Placed on ${dayOf(order.placedAt)}`}</p>
+        <p>{paymentOf(order)}</p>
+      </section>
+
+      <section aria-labelledby="happened" className="space-y-2 rounded-lg border border-border p-4">
+        <h2 id="happened" className="text-lg font-bold">
+          What happened
+        </h2>
+        <ol className="space-y-1 text-sm">
+          {order.history.map((step) => (
+            <li key={`${step.at} ${step.to}`}>
+              {stepOf(step)} on {dayOf(step.at)}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <OrderLines order={order} />
+      <OrderSums order={order} />
+      <DeliverTo order={order} />
+
+      <TextLink href="/account/orders" standsAlone>
+        All your orders
+      </TextLink>
+    </>
+  )
+}

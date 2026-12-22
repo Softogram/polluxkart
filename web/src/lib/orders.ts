@@ -1,13 +1,119 @@
 import type { Route } from 'next'
 import type { components } from './api/schema'
+import { daysOf } from './delivery'
+import { formatPaise } from './format'
 
-/** One order of the shopper, as it was placed, and where it stands (#135). */
+/** One order of the shopper, as it was placed, and where it stands (#135), with its payment and history (#136). */
 export type ShownOrder = components['schemas']['OrderShownView']
 export type OrderLine = ShownOrder['lines'][number]
+export type OrderStep = ShownOrder['history'][number]
+export type OrderStatus = ShownOrder['status']
+export type PaymentStatus = ShownOrder['paymentStatus']
 
-/** The page after "Place order", which the email of the order leads to too. */
+/** One page of the shopper's orders, and one order in it (#136). */
+export type OrderList = components['schemas']['OrderListView']
+export type ListedOrder = OrderList['items'][number]
+
+/** The page after "Place order". */
 export const confirmationOf = (number: string): Route =>
   `/orders/${encodeURIComponent(number)}/confirmation` as Route
+
+/** The order's own page in the account, which its email leads to (#136). */
+export const orderPageOf = (number: string): Route =>
+  `/account/orders/${encodeURIComponent(number)}` as Route
+
+/** A page of the list of orders. The first page has no number in its address. */
+export const ordersPage = (page: number): Route =>
+  page === 1 ? '/account/orders' : `/account/orders?page=${page}`
+
+/** The parcel is still to come. */
+export const ON_ITS_WAY: readonly OrderStatus[] = ['CONFIRMED', 'PACKED', 'SHIPPED']
+
+/**
+ * The word of each status for its badge, and what it means for the shopper now. TypeScript refuses a status
+ * without its words, so a status that a later ticket adds never shows as a code.
+ */
+export const STATUSES: Record<OrderStatus, { word: string; now: string }> = {
+  PENDING_PAYMENT: {
+    word: 'Waiting for payment',
+    now: 'When your payment is through, we send you an email.',
+  },
+  CONFIRMED: { word: 'Confirmed', now: 'We are getting it ready.' },
+  PACKED: { word: 'Packed', now: 'It is packed and leaves us soon.' },
+  SHIPPED: { word: 'Shipped', now: 'It is on its way to you.' },
+  DELIVERED: { word: 'Delivered', now: 'It was delivered.' },
+  RTO: {
+    word: 'Back with us',
+    now: 'The courier could not deliver it and brought it back to us.',
+  },
+  RETURN_REQUESTED: {
+    word: 'Return requested',
+    now: 'You asked to return it, and we are looking at your request.',
+  },
+  RETURNED: { word: 'Returned', now: 'We have it back.' },
+  CANCELLED: { word: 'Cancelled', now: 'This order is cancelled.' },
+}
+
+/**
+ * What the order's page says first: where the order stands, and while the parcel is still to come, the days
+ * that the checkout promised. Days and never a date, counted from the day of the order, so that the sentence is
+ * still true on a page opened a week later.
+ */
+export function whereItStands(
+  order: Pick<ShownOrder, 'status' | 'fewestDays' | 'mostDays'>,
+): string {
+  const { now } = STATUSES[order.status]
+  if (!ON_ITS_WAY.includes(order.status)) return now
+  return `${now} It comes in ${daysOf(order.fewestDays, order.mostDays)} from the day of the order.`
+}
+
+const ONLINE: Record<PaymentStatus, string> = {
+  AWAITING: 'Online, not paid yet.',
+  CAPTURED: 'Paid online.',
+  FAILED: 'Online, the payment did not go through.',
+  // The database allows these two for cash only (orders_status_fits_payment), and says nothing online.
+  COD_PENDING: 'Online.',
+  COD_COLLECTED: 'Online.',
+  REFUND_PENDING: 'Paid online. The refund has started.',
+  REFUNDED: 'Paid online, and refunded.',
+}
+
+const IN_CASH: Record<PaymentStatus, string> = {
+  COD_PENDING: 'Cash on Delivery.',
+  COD_COLLECTED: 'Paid in cash on delivery.',
+  REFUND_PENDING: 'Paid in cash. The refund has started.',
+  REFUNDED: 'Paid in cash, and refunded.',
+  // The database allows these three online only (orders_status_fits_payment), and says nothing in cash.
+  AWAITING: 'Cash on Delivery.',
+  CAPTURED: 'Cash on Delivery.',
+  FAILED: 'Cash on Delivery.',
+}
+
+/** One sentence of how the order is paid, which asks for cash only while the parcel is still to come. */
+export function paymentOf(
+  order: Pick<ShownOrder, 'status' | 'paymentMethod' | 'paymentStatus' | 'totalPaise'>,
+): string {
+  if (order.paymentMethod === 'ONLINE') return ONLINE[order.paymentStatus]
+  if (order.paymentStatus === 'COD_PENDING' && ON_ITS_WAY.includes(order.status)) {
+    return `Cash on Delivery: you pay ${formatPaise(order.totalPaise)} when the parcel comes.`
+  }
+  return IN_CASH[order.paymentStatus]
+}
+
+/** One step of an order's history in words, by where it went, and by where it came from where that matters. */
+export function stepOf({ from, to }: Pick<OrderStep, 'from' | 'to'>): string {
+  if (from == null) return 'Placed'
+  if (from === 'PENDING_PAYMENT' && to === 'CONFIRMED') return 'Paid'
+  if (from === 'RETURN_REQUESTED' && to === 'DELIVERED') return 'Return not accepted'
+  return STATUSES[to].word
+}
+
+/** What follows the first line of an order in the list: nothing for one line, "and 2 more products". */
+export function moreLinesOf(lines: number): string {
+  if (lines <= 1) return ''
+  const more = lines - 1
+  return more === 1 ? 'and 1 more product' : `and ${more} more products`
+}
 
 const DAY = new Intl.DateTimeFormat('en-IN', {
   day: 'numeric',

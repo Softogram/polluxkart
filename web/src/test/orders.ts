@@ -1,4 +1,4 @@
-import type { ShownOrder } from '@/lib/orders'
+import type { ListedOrder, OrderList, ShownOrder } from '@/lib/orders'
 
 /** An order paid in cash inside Uttar Pradesh, the shop's state: a phone twice and a case, with a fee for cash. */
 export const SHOWN: ShownOrder = {
@@ -6,6 +6,7 @@ export const SHOWN: ShownOrder = {
   placedAt: '2026-12-22T18:45:00Z',
   status: 'CONFIRMED',
   paymentMethod: 'CASH_ON_DELIVERY',
+  paymentStatus: 'COD_PENDING',
   lines: [
     {
       name: 'Galaxy A56',
@@ -52,6 +53,7 @@ export const SHOWN: ShownOrder = {
   },
   fewestDays: 2,
   mostDays: 4,
+  history: [{ from: null, to: 'CONFIRMED', at: '2026-12-22T18:45:00Z' }],
 }
 
 /** The same order paid online, waiting for its payment, with a coupon and a delivery fee, to another state. */
@@ -60,6 +62,8 @@ export const WAITING: ShownOrder = {
   number: 'PK2612-00043',
   status: 'PENDING_PAYMENT',
   paymentMethod: 'ONLINE',
+  paymentStatus: 'AWAITING',
+  history: [{ from: null, to: 'PENDING_PAYMENT', at: '2026-12-22T18:45:00Z' }],
   discountPaise: 100000,
   deliveryFeePaise: 5000,
   cashFeePaise: 0,
@@ -69,4 +73,51 @@ export const WAITING: ShownOrder = {
   sgstPaise: 0,
   igstPaise: 915980,
   deliverTo: { ...SHOWN.deliverTo, city: 'Kochi', state: 'KERALA', pincode: '682001' },
+}
+
+/** The same cash order on its way: packed on the 24th and shipped on the 25th, days in India. */
+export const SHIPPED: ShownOrder = {
+  ...SHOWN,
+  status: 'SHIPPED',
+  history: [
+    ...SHOWN.history,
+    { from: 'CONFIRMED', to: 'PACKED', at: '2026-12-24T04:00:00Z' },
+    { from: 'PACKED', to: 'SHIPPED', at: '2026-12-25T06:30:00Z' },
+  ],
+}
+
+/** SHOWN as the list of orders shows it. */
+export const LISTED: ListedOrder = {
+  number: SHOWN.number,
+  placedAt: SHOWN.placedAt,
+  status: SHOWN.status,
+  units: SHOWN.units,
+  totalPaise: SHOWN.totalPaise,
+  lines: SHOWN.lines.length,
+  first: {
+    name: 'Galaxy A56',
+    brand: 'Samsung',
+    choices: 'Black, 128 GB',
+    picture: SHOWN.lines[0]!.picture ?? null,
+  },
+}
+
+/** A page of the list with SHOWN, and an older order of one line that waits for its payment. */
+export const LIST: OrderList = {
+  items: [
+    LISTED,
+    {
+      number: 'PK2612-00041',
+      placedAt: '2026-12-20T05:00:00Z',
+      status: 'PENDING_PAYMENT',
+      units: 1,
+      totalPaise: 99950,
+      lines: 1,
+      first: { name: 'Clear Case', brand: 'Spigen', choices: '', picture: null },
+    },
+  ],
+  page: 1,
+  size: 10,
+  totalItems: 2,
+  totalPages: 1,
 }

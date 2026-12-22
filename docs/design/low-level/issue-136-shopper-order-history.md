@@ -161,7 +161,8 @@ Each step stands with its day in India, such as "Shipped on 24 December 2026", t
 ### The order's page: `/account/orders/<number>`
 
 - **The heading** is "Order PK2612-00042", with the badge of its status beside it.
-- **Then where it stands:** the sentence of its status, "Placed on 22 December 2026.", and the sentence of the payment.
+  The tab's title is "One of your orders", apart from the confirmation page's "Your order".
+- **Then where it stands:** the sentence of its status, "Placed on 22 December 2026", and the sentence of the payment.
 - **What happened:** the steps of the history, the oldest first, each with its day.
 - **Then the order as it was placed,** the same three parts as the confirmation page, from one component: what was ordered (picture, brand, name with choices, "Quantity 2 at ₹29,999 each" and the amount), what it costs (the items, a discount when there is one, delivery, the Cash on Delivery fee when there is one, the total, and "Inclusive of GST: ..."), and where it goes.
   `OrderParts.tsx` in `web/src/components/orders/` holds them, and the confirmation page uses the same component, so both pages say the same.
@@ -187,6 +188,7 @@ Each step stands with its day in India, such as "Shipped on 24 December 2026", t
 | A new order is placed while the shopper is on page 2 | Page 2 begins one order later on its next read; the list is newest first, and nothing stands still while it grows |
 | `?page=7` with two pages | "There is no page 7 of your orders", and a link to the first page |
 | `?page=0`, `?page=abc`, `?size=101` | The API answers 400 `validation_failed`, and the website shows "not found" |
+| `?page=abc` or `?page=1.5` on the website | The page shows "not found" without asking the API. The list has a loading state above it, so the answer streams with status 200, and the account's pages are out of search engines anyway |
 | Shopper B opens shopper A's order's page | The page "not found", status 404, and none of A's order |
 | Shopper B asks for the list | Only B's own orders, because the list has no parameter that names a shopper |
 | A signed-out visitor opens the list or an order, also from the email | Sign in, then back to the same page |
