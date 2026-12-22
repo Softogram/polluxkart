@@ -1,0 +1,22 @@
+What you ordered:[# th:each="line : ${email.order.lines}"]
+- [(${line.brand})] [(${line.name})][# th:if="${!line.choices().isEmpty()}"], [(${line.choices})][/]: [(${line.quantity})] at [(${format.money(line.unitPrice)})] each, [(${format.money(line.amount)})][/]
+
+[(${format.items(email.order.units)})]: [(${format.money(email.order.goods)})]
+[# th:if="${email.order.discount().paise() > 0}"]Discount: -[(${format.money(email.order.discount)})]
+[/]Delivery: [(${format.delivery(email.order)})]
+[# th:if="${email.order.cashFee().paise() > 0}"]Cash on Delivery fee: [(${format.money(email.order.cashFee)})]
+[/]Total: [(${format.money(email.order.total)})]
+[(${format.gst(email.order)})]
+
+We deliver it to:
+[(${email.order.deliverTo.name})]
+[(${email.order.deliverTo.line1})]
+[# th:if="${email.order.deliverTo.line2 != null}"][(${email.order.deliverTo.line2})]
+[/][# th:if="${email.order.deliverTo.landmark != null}"][(${email.order.deliverTo.landmark})]
+[/][(${email.order.deliverTo.city})] [(${email.order.deliverTo.pincode})]
+[(${email.order.deliverTo.state})]
+Phone [(${format.phone(email.order.deliverTo.phone)})]
+
+See your order:
+
+[(${format.link(email.order.page)})]

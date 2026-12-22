@@ -44,7 +44,9 @@ export const STATES: Record<State, string> = {
 }
 
 /** The lines as they stand on a parcel. */
-export function linesOf(address: Address): string[] {
+export function linesOf(
+  address: Pick<Address, 'line1' | 'line2' | 'landmark' | 'city' | 'pincode' | 'state'>,
+): string[] {
   const { line1, line2, landmark, city, pincode, state } = address
   return [line1, line2, landmark, `${city} ${pincode}`, STATES[state]].filter(
     (line): line is string => Boolean(line),

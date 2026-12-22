@@ -73,6 +73,18 @@ export function placedNote({ paymentMethod, totalPaise }: PlacedOrder): string {
     : 'Your order waits for its payment.'
 }
 
+/** The GST that a total holds: CGST and SGST inside the shop's state, IGST to another. */
+export function gstNote({
+  supply,
+  cgstPaise,
+  sgstPaise,
+  igstPaise,
+}: Pick<Quote, 'supply' | 'cgstPaise' | 'sgstPaise' | 'igstPaise'>): string {
+  return supply === 'WITHIN_STATE'
+    ? `Inclusive of GST: CGST ${formatPaise(cgstPaise)} and SGST ${formatPaise(sgstPaise)}.`
+    : `Inclusive of GST: IGST ${formatPaise(igstPaise)}.`
+}
+
 /** What the shopper chose. It stands in the address of the page, so a reload keeps it. */
 export interface Chosen {
   address: string

@@ -7,9 +7,13 @@ import com.polluxkart.notification.api.AlreadyRegisteredEmail;
 import com.polluxkart.notification.api.AuthenticatorSetUpEmail;
 import com.polluxkart.notification.api.ConfirmAddressEmail;
 import com.polluxkart.notification.api.DataExportedEmail;
+import com.polluxkart.notification.api.EmailedOrder;
+import com.polluxkart.notification.api.OrderPlacedEmail;
 import com.polluxkart.notification.api.PasswordChangedEmail;
+import com.polluxkart.notification.api.PaymentConfirmedEmail;
 import com.polluxkart.notification.api.ResetPasswordEmail;
 import com.polluxkart.shared.EmailAddress;
+import com.polluxkart.shared.Money;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,7 +38,9 @@ class EmailTemplatesTest {
           "reset-password", new ResetPasswordEmail("/reset-password#a1", UNTIL),
           "password-changed", new PasswordChangedEmail(UNTIL),
           "authenticator-set-up", new AuthenticatorSetUpEmail(UNTIL),
-          "data-exported", new DataExportedEmail(UNTIL));
+          "data-exported", new DataExportedEmail(UNTIL),
+          "order-placed", new OrderPlacedEmail(cashOrder()),
+          "payment-confirmed", new PaymentConfirmedEmail(toKerala()));
 
   private final EmailTemplates templates =
       new EmailTemplates(new SiteSettings("https://shop.test"));
@@ -159,6 +165,165 @@ class EmailTemplatesTest {
     assertThat(email.html())
         .contains("<span>22 December 2026, 12:15 AM</span>")
         .contains("<a href=\"https://shop.test/forgot-password\"");
+  }
+
+  @Test
+  void theEmailOfAnOrderPaidInCash() {
+    var email = templates.fill("order-placed", PRIYA, new OrderPlacedEmail(cashOrder()));
+
+    assertThat(email.to()).isEqualTo(PRIYA);
+    assertThat(email.subject()).isEqualTo("Your order PK2612-00042 is placed");
+    assertThat(email.text())
+        .isEqualTo(
+            """
+            Thank you, your order is placed.
+
+            Your order number is PK2612-00042. You pay ₹60,047 in cash when the parcel comes. We deliver it in 2 to\
+             4 days.
+
+            What you ordered:
+            - Samsung Galaxy A56, Black, 128 GB: 2 at ₹29,999 each, ₹59,998
+
+            2 items: ₹59,998
+            Delivery: Free
+            Cash on Delivery fee: ₹49
+            Total: ₹60,047
+            Inclusive of GST: CGST ₹4,579.86 and SGST ₹4,579.85.
+
+            We deliver it to:
+            Priya Sharma
+            Flat 4B
+            Lucknow 226001
+            Uttar Pradesh
+            Phone 98765 43210
+
+            See your order:
+
+            https://shop.test/orders/PK2612-00042/confirmation
+
+            --\s
+            PolluxKart
+            We never ask for your password or a code, not by email and not by phone.
+            """);
+    assertThat(email.html())
+        .contains("<h1 style=", ">Thank you, your order is placed</h1>")
+        .contains("<strong>PK2612-00042</strong>", "<strong>₹60,047</strong> in cash")
+        .contains(">Galaxy A56, Black, 128 GB</span>", ">2 at ₹29,999 each</span>", ">₹59,998</td>")
+        .contains(">Cash on Delivery fee</td>", ">₹49</td>", ">Free</td>")
+        .contains(">Inclusive of GST: CGST ₹4,579.86 and SGST ₹4,579.85.</p>")
+        .contains(">Lucknow 226001</span>", ">Uttar Pradesh</span>", ">Phone 98765 43210</span>")
+        .contains("<a href=\"https://shop.test/orders/PK2612-00042/confirmation\"")
+        .doesNotContain("Discount");
+  }
+
+  @Test
+  void theEmailOfAPaymentToAnotherStateWithADiscountAndADeliveryFee() {
+    var email = templates.fill("payment-confirmed", PRIYA, new PaymentConfirmedEmail(toKerala()));
+
+    assertThat(email.subject()).isEqualTo("We have your payment for order PK2612-00043");
+    assertThat(email.text())
+        .startsWith(
+            "We have your payment of ₹30,048.50 for order PK2612-00043. We deliver it in 5 days.\n\nWhat you ordered:\n")
+        .contains(
+            "\n- Samsung Galaxy A56, Black, 128 GB: 1 at ₹29,999 each, ₹29,999\n"
+                + "- Spigen Clear Case: 1 at ₹999.50 each, ₹999.50\n\n2 items: ₹30,998.50\n")
+        .contains(
+            "\nDiscount: -₹1,000\nDelivery: ₹50\nTotal: ₹30,048.50\nInclusive of GST: IGST ₹4,583.67.\n")
+        .contains("\nFlat 4B\nLotus Apartments\nNear the temple\nKochi 682001\nKerala\n")
+        .doesNotContain("cash", "Cash", "CGST");
+    assertThat(email.html())
+        .contains(">We have your payment</h1>", ">Spigen</span>", ">Clear Case</span>")
+        .contains(">Discount</td>", ">-₹1,000</td>", ">₹50</td>", "IGST ₹4,583.67.")
+        .contains(">Lotus Apartments</span>", ">Near the temple</span>")
+        .doesNotContain("Cash on Delivery");
+  }
+
+  /** What a shopper or an admin typed, as the order keeps it. */
+  @Test
+  void whatAnOrderHoldsIsNeverMoreThanText() {
+    var harm = "<script>alert(1)</script> \"Priya\"\r\nBcc: everybody@example.com ${7 * 7} [[${7 * 7}]]";
+    var order =
+        new EmailedOrder(
+            "PK2612-00044",
+            "/orders/PK2612-00044/confirmation",
+            List.of(new EmailedOrder.Line(harm, harm, harm, 1, new Money(100), new Money(100))),
+            1,
+            new Money(100),
+            Money.ZERO,
+            Money.ZERO,
+            Money.ZERO,
+            new Money(100),
+            false,
+            Money.ZERO,
+            Money.ZERO,
+            new Money(15),
+            new EmailedOrder.Address(harm, "9876543210", harm, harm, harm, harm, "682001", "Kerala"),
+            1,
+            1);
+
+    var email = templates.fill("order-placed", PRIYA, new OrderPlacedEmail(order));
+
+    assertThat(email.html())
+        .contains("&lt;script&gt;alert(1)&lt;/script&gt; &quot;Priya&quot;")
+        .doesNotContain("<script", "49");
+    assertThat(email.subject()).isEqualTo("Your order PK2612-00044 is placed");
+    assertThat(email.text()).doesNotContain("49");
+  }
+
+  /** Two phones in cash inside the shop's own state, with a fee for cash. */
+  static EmailedOrder cashOrder() {
+    return new EmailedOrder(
+        "PK2612-00042",
+        "/orders/PK2612-00042/confirmation",
+        List.of(
+            new EmailedOrder.Line(
+                "Samsung", "Galaxy A56", "Black, 128 GB", 2, new Money(2_999_900), new Money(5_999_800))),
+        2,
+        new Money(5_999_800),
+        Money.ZERO,
+        Money.ZERO,
+        new Money(4_900),
+        new Money(6_004_700),
+        true,
+        new Money(457_986),
+        new Money(457_985),
+        Money.ZERO,
+        new EmailedOrder.Address(
+            "Priya Sharma", "9876543210", "Flat 4B", null, null, "Lucknow", "226001", "Uttar Pradesh"),
+        2,
+        4);
+  }
+
+  /** A phone and a cover to Kerala, paid online, with a discount and a fee of delivery. */
+  static EmailedOrder toKerala() {
+    return new EmailedOrder(
+        "PK2612-00043",
+        "/orders/PK2612-00043/confirmation",
+        List.of(
+            new EmailedOrder.Line(
+                "Samsung", "Galaxy A56", "Black, 128 GB", 1, new Money(2_999_900), new Money(2_999_900)),
+            new EmailedOrder.Line("Spigen", "Clear Case", "", 1, new Money(99_950), new Money(99_950))),
+        2,
+        new Money(3_099_850),
+        new Money(100_000),
+        new Money(5_000),
+        Money.ZERO,
+        new Money(3_004_850),
+        false,
+        Money.ZERO,
+        Money.ZERO,
+        new Money(458_367),
+        new EmailedOrder.Address(
+            "Priya Sharma",
+            "9876543210",
+            "Flat 4B",
+            "Lotus Apartments",
+            "Near the temple",
+            "Kochi",
+            "682001",
+            "Kerala"),
+        5,
+        5);
   }
 
   /** The files of this test are under src/test, and their values come from a shopper who means harm. */
