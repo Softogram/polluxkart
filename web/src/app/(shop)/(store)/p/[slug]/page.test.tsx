@@ -352,7 +352,7 @@ describe('whether it is in stock', () => {
 describe('putting it into the cart', () => {
   const button = () => screen.queryByRole('button', { name: 'Add to cart' })
 
-  it('adds the version of the address', async () => {
+  it('adds the version of the address, with the price that the page shows', async () => {
     const api = shopWith()
     api.answers('post', '/api/v1/cart/items', {
       lines: [],
@@ -364,7 +364,9 @@ describe('putting it into the cart', () => {
     await open(['colour:Green, matte', 'storage:256 GB'])
     await userEvent.click(button()!)
 
-    await vi.waitFor(() => expect(api.sent).toEqual([{ sku: GREEN_256, quantity: 1 }]))
+    await vi.waitFor(() =>
+      expect(api.sent).toEqual([{ sku: GREEN_256, quantity: 1, priceSeenPaise: 3199950 }]),
+    )
   })
 
   it('says why a version that is out of stock cannot go in', async () => {

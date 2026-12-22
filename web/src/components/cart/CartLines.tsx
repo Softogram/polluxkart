@@ -8,13 +8,19 @@ import { Empty } from '@/components/states/States'
 import { Button } from '@/components/ui/Button'
 import { explain } from '@/lib/api/explain'
 import {
+  changedNote,
   changeQuantity,
   itemsIn,
   leftOutNote,
   mergeNote,
   MOST_OF_ONE,
+  newNotices,
   pageOfLine,
+  priceNote,
   removeFromCart,
+  seePrice,
+  stockNote,
+  uncheckedNote,
   type Cart,
   type CartLine,
 } from '@/lib/cart'
@@ -22,7 +28,8 @@ import { formatPaise } from '@/lib/format'
 
 /**
  * The lines of the cart, and what they cost together. Each press sends one change, and the page shows the cart of
- * the answer: every amount comes from the server, which works it out from today's prices.
+ * the answer: every amount comes from the server, which works it out from today's prices. A line says when its price
+ * changed since the shopper chose it, and when it cannot be ordered as it is, so nothing waits for them at checkout.
  */
 export function CartLines({ cart: first }: { cart: Cart }) {
   const [cart, setCart] = useState(first)
@@ -33,17 +40,26 @@ export function CartLines({ cart: first }: { cart: Cart }) {
   const [news, setNews] = useState('')
   const heading = useRef<HTMLHeadingElement>(null)
 
-  async function change(line: CartLine, work: () => Promise<Cart>, done: string, isGone = false) {
+  /**
+   * @param done what the press did, for a screen reader, which then also hears every notice that the answer brings
+   * @param then where the keyboard goes on, when the button that was pressed is gone
+   */
+  async function change(
+    line: CartLine,
+    work: () => Promise<Cart>,
+    done: string,
+    then?: () => void,
+  ) {
     if (working.current) return
     working.current = true
     setBusy(line.sku)
     setMistake(null)
     setNews('')
     try {
-      setCart(await work())
-      setNews(done)
-      // Its buttons are gone, and the keyboard goes on from the top of the cart.
-      if (isGone) heading.current?.focus()
+      const next = await work()
+      setCart(next)
+      setNews([done, ...newNotices(cart, next)].join(' '))
+      then?.()
     } catch (error) {
       setMistake({ sku: line.sku, text: explain(error) })
     } finally {
@@ -75,7 +91,7 @@ export function CartLines({ cart: first }: { cart: Cart }) {
       <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold outline-none lg:col-span-3">
         Your cart
       </h1>
-      <LeftOut leftOut={cart.leftOut} />
+      <Notes cart={cart} />
       <ul className="divide-y divide-border rounded-lg border border-border lg:col-span-2">
         {cart.lines.map((line) => (
           <li key={line.sku} className="flex gap-3 p-3 sm:gap-4 sm:p-4">
@@ -83,12 +99,30 @@ export function CartLines({ cart: first }: { cart: Cart }) {
             <div className="min-w-0 grow space-y-2">
               <Name line={line} />
               {line.onSale ? (
-                <p className="text-sm text-muted-foreground">
+                <p
+                  id={priceOf(line)}
+                  tabIndex={-1}
+                  className="text-sm text-muted-foreground outline-none"
+                >
                   {formatPaise(line.pricePaise!)} each
                 </p>
               ) : (
                 <p className="text-sm font-medium text-destructive">No longer sold</p>
               )}
+              <PriceNote
+                line={line}
+                isBusy={busy !== null}
+                onSee={() =>
+                  void change(
+                    line,
+                    () => seePrice(line.sku, line.pricePaise!),
+                    `${line.name} stays in your cart at ${formatPaise(line.pricePaise!)} each.`,
+                    // The button is gone, and the price says what the shopper agreed to.
+                    () => document.getElementById(priceOf(line))?.focus(),
+                  )
+                }
+              />
+              <StockNote line={line} />
               <MergeNote line={line} />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 {line.onSale ? (
@@ -118,7 +152,8 @@ export function CartLines({ cart: first }: { cart: Cart }) {
                     line,
                     () => removeFromCart(line.sku),
                     `${line.name} is out of your cart.`,
-                    true,
+                    // Its buttons are gone, and the keyboard goes on from the top of the cart.
+                    () => heading.current?.focus(),
                   )
                 }
               >
@@ -161,10 +196,65 @@ function Picture({ line }: { line: CartLine }) {
   )
 }
 
-/** How many versions did not fit when the cart from before sign-in joined, until the next change. */
-function LeftOut({ leftOut }: { leftOut: number }) {
-  const note = leftOutNote(leftOut)
-  return note && <p className="text-sm lg:col-span-3">{note}</p>
+/** The place of a line's price, where the keyboard goes on after "OK". */
+const priceOf = (line: CartLine) => `price-${line.sku}`
+
+/**
+ * Above the lines: how many versions did not fit when the cart from before sign-in joined, how many lines changed
+ * since the shopper chose them, and that nobody could check the stock. Nothing when all is well.
+ */
+function Notes({ cart }: { cart: Cart }) {
+  const notes = [leftOutNote(cart.leftOut), changedNote(cart), uncheckedNote(cart)].filter(
+    (note) => note != null,
+  )
+  return (
+    notes.length > 0 && (
+      <div className="space-y-1 lg:col-span-3">
+        {notes.map((note) => (
+          <p key={note} className="text-sm">
+            {note}
+          </p>
+        ))}
+      </div>
+    )
+  )
+}
+
+interface PriceNoteProps {
+  line: CartLine
+  /** Another change is on its way. */
+  isBusy: boolean
+  onSee: () => void
+}
+
+/**
+ * When today's price is another than the one that the shopper chose the line at: both prices, and "OK", which keeps
+ * the line at today's. It stays until then, also when the shopper comes back days later.
+ */
+function PriceNote({ line, isBusy, onSee }: PriceNoteProps) {
+  const note = priceNote(line)
+  return (
+    note && (
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-sm font-medium">{note}</p>
+        {/* A name of its own, because a browser reads a hidden part of the text as a word apart: "OK , keep". */}
+        <Button
+          kind="outline"
+          aria-label={`OK, keep ${line.name} at the new price`}
+          aria-disabled={isBusy || undefined}
+          onClick={onSee}
+        >
+          OK
+        </Button>
+      </div>
+    )
+  )
+}
+
+/** When the line cannot be ordered as it is. It never says how many units there are. */
+function StockNote({ line }: { line: CartLine }) {
+  const note = stockNote(line)
+  return note && <p className="text-sm font-medium">{note}</p>
 }
 
 /** What joining the cart from before sign-in did to this line, until the shopper changes it. */

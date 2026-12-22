@@ -95,7 +95,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
                 in stock.
               </p>
             ) : (
-              <AddToCart sku={version.id} />
+              <AddToCart sku={version.id} priceSeenPaise={version.pricePaise} />
             )}
             <DeliveryCheck />
             <VersionChoices product={product} version={version} stock={stock} />

@@ -84,7 +84,8 @@ export function ProductCard({ product, choices, heading: Name = 'h2', first }: C
       {/* Above the link, which fills the whole card. */}
       <div className="relative mt-auto space-y-2 self-start">
         {onlyVersion ? (
-          <AddToCart sku={onlyVersion} name={name} isSmall />
+          // With one version, the price of the card is the price of that version.
+          <AddToCart sku={onlyVersion} priceSeenPaise={product.pricePaise} name={name} isSmall />
         ) : (
           // A card cannot know which of several versions the shopper wants.
           <Link

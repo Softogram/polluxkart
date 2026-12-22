@@ -463,6 +463,12 @@
       },
       "CartAddition" : {
         "properties" : {
+          "priceSeenPaise" : {
+            "format" : "int64",
+            "maximum" : 1000000000,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          },
           "quantity" : {
             "format" : "int32",
             "maximum" : 10,
@@ -532,7 +538,15 @@
               "type" : "null"
             } ]
           },
+          "priceChange" : {
+            "enum" : [ "UP", "DOWN", null ],
+            "type" : [ "string", "null" ]
+          },
           "pricePaise" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "priceSeenPaise" : {
             "format" : "int64",
             "type" : [ "integer", "null" ]
           },
@@ -546,6 +560,10 @@
           },
           "slug" : {
             "type" : "string"
+          },
+          "stock" : {
+            "enum" : [ "IN_STOCK", "SHORT_OF_STOCK", "OUT_OF_STOCK", "NOT_CHECKED", null ],
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "brand", "choices", "name", "onSale", "options", "quantity", "sku", "slug" ],
@@ -581,6 +599,18 @@
           }
         },
         "required" : [ "address", "height", "width" ],
+        "type" : "object"
+      },
+      "CartSeen" : {
+        "properties" : {
+          "priceSeenPaise" : {
+            "format" : "int64",
+            "maximum" : 1000000000,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "priceSeenPaise" ],
         "type" : "object"
       },
       "CartView" : {
@@ -6219,6 +6249,53 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/CartChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CartView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "cart" ]
+      }
+    },
+    "/api/v1/cart/items/{sku}/price-seen" : {
+      "put" : {
+        "operationId" : "seeCartPrice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sku",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CartSeen"
               }
             }
           },
