@@ -1,13 +1,20 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useLayoutEffect } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import '@/test/dialog'
 import { EMPTY_CART } from '@/lib/cart'
+import { askForCart, cartOfPage, forgetCart, useKnownCart } from '@/lib/known-cart'
 import { standInApi } from '@/test/api'
 import { BLACK, CASE, GONE, cartOf } from '@/test/cart'
+import { CartDrawer } from './CartDrawer'
 import { CartLines } from './CartLines'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  forgetCart()
+})
 
 const LINE = '/api/v1/cart/items/{sku}'
 const lines = () => screen.getAllByRole('listitem')
@@ -171,6 +178,7 @@ describe('removing', () => {
     const api = standInApi()
     api.answers('delete', LINE, EMPTY_CART)
     render(<CartLines cart={cartOf([CASE], 1, 99900)} />)
+    const status = screen.getByRole('status')
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove Clear Case' }))
 
@@ -178,6 +186,9 @@ describe('removing', () => {
       expect(screen.getByRole('heading', { name: 'Your cart is empty' })).toBeDefined(),
     )
     expect(screen.getByRole('link', { name: 'Go shopping' }).getAttribute('href')).toBe('/')
+    // The region that was there before, because a screen reader reads only such a one.
+    expect(screen.getByRole('status')).toBe(status)
+    expect(status.textContent).toBe('Clear Case is out of your cart.')
   })
 })
 
@@ -405,5 +416,65 @@ describe('the notices of price and stock', () => {
         'Galaxy A56: 3 in your cart. Galaxy A56: We do not have 3 of this in stock just now. Choose fewer, or remove it.',
       ),
     )
+  })
+})
+
+describe('with the count and the drawer', () => {
+  it('shows an answer of the cart that came after the page started, such as one of the drawer', async () => {
+    standInApi().answers('get', '/api/v1/cart', cartOf([CASE], 1, 99900))
+    render(<CartLines cart={cartOf([BLACK, CASE])} />)
+
+    await act(() => askForCart())
+
+    expect(lines()).toHaveLength(1)
+    expect(summary()).toContain('Subtotal (1 item)₹999')
+  })
+
+  it('shows the cart of the server first, and not one that the browser knew before', () => {
+    act(() => cartOfPage(cartOf([CASE], 1, 99900)))
+    const seen: string[] = []
+    // It looks before the page tells the count what it shows.
+    function Look() {
+      useLayoutEffect(() => void seen.push(document.body.textContent))
+      return null
+    }
+
+    render(
+      <>
+        <CartLines cart={cartOf([BLACK, CASE])} />
+        <Look />
+      </>,
+    )
+
+    expect(seen[0]).toContain('Galaxy A56')
+    expect(lines()).toHaveLength(2)
+  })
+
+  it('tells the count what it shows, without a request', () => {
+    const api = standInApi()
+
+    render(<CartLines cart={cartOf([BLACK, CASE], 3)} />)
+
+    expect(renderHook(() => useKnownCart()).result.current?.cart.units).toBe(3)
+    expect(api.calls).toEqual([])
+  })
+
+  it('uses no id that the drawer over it uses too', async () => {
+    const api = standInApi()
+    api.answers('get', '/api/v1/cart', cartOf([BLACK, CASE]))
+    render(
+      <>
+        <CartDrawer />
+        <CartLines cart={cartOf([BLACK, CASE])} />
+      </>,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: /^Cart/ }))
+
+    const drawer = screen.getByRole('dialog', { name: 'Your cart' })
+    await vi.waitFor(() => expect(within(drawer).getAllByRole('listitem')).toHaveLength(2))
+    const ids = [...document.querySelectorAll('[id]')].map(({ id }) => id)
+    expect(ids.filter((id) => id.endsWith('price-v-black'))).toHaveLength(2)
+    expect(new Set(ids).size).toBe(ids.length)
   })
 })

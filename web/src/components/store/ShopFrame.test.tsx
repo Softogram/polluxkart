@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { EMPTY_CART } from '@/lib/cart'
 import { choose } from '@/lib/chosen-to-compare'
+import { forgetCart } from '@/lib/known-cart'
 import type { ShownCategory } from '@/lib/shown-categories'
 import { standInApi } from '@/test/api'
 import { WhatWeSell } from './CategoryButtons'
@@ -13,7 +15,10 @@ vi.mock('next/navigation', async (original) => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  forgetCart()
+})
 
 const SHELF: ShownCategory[] = [
   { slug: 'audio', name: 'Audio', inside: [{ slug: 'earbuds', name: 'Earbuds' }] },
@@ -24,6 +29,7 @@ function shopWith(items: ShownCategory[]) {
   const api = standInApi()
   api.answers('get', '/api/v1/auth/session', { signedIn: false, name: null })
   api.answers('get', '/api/v1/categories', { items })
+  api.answers('get', '/api/v1/cart', EMPTY_CART)
   return api
 }
 
@@ -126,8 +132,13 @@ it('asks the API as often for 20 categories as for 2', async () => {
 
     const menu = screen.getByRole('navigation', { name: 'All categories', hidden: true })
     expect(linksIn(menu)).toHaveLength(2 * many)
+    // The header asks the last two from the browser, both at once.
     await vi.waitFor(() =>
-      expect(api.calls).toEqual(['GET /api/v1/categories', 'GET /api/v1/auth/session']),
+      expect([...api.calls].sort()).toEqual([
+        'GET /api/v1/auth/session',
+        'GET /api/v1/cart',
+        'GET /api/v1/categories',
+      ]),
     )
     cleanup()
   }
@@ -144,10 +155,9 @@ it('offers what we sell to somebody who found nothing, if we sell anything', () 
   expect(screen.queryByRole('heading')).toBeNull()
 })
 
-it('asks for the cart of somebody who is signed in, so that the cart from before joins it', async () => {
+it('asks once for the cart of somebody who is signed in, also so that the cart from before joins it', async () => {
   const api = shopWith(SHELF)
   api.answers('get', '/api/v1/auth/session', { signedIn: true, name: 'Priya Sharma' })
-  api.answers('get', '/api/v1/cart', { lines: [], units: 0, subtotalPaise: 0, leftOut: 0 })
   await open()
 
   await vi.waitFor(() => expect(api.calls).toContain('GET /api/v1/cart'))

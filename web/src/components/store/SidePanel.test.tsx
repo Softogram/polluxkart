@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { createRef } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '@/test/dialog'
+import { focusOn } from '@/lib/focus'
 import { SidePanel } from './SidePanel'
 
 beforeEach(() => {
@@ -58,4 +60,86 @@ it('tells the browser what its buttons do, for when our script is not there', ()
     ['show-modal', id],
     ['close', id],
   ])
+})
+
+describe('for a panel with more in it, such as the cart', () => {
+  const opened = vi.fn()
+  const title = createRef<HTMLHeadingElement>()
+
+  beforeEach(() => {
+    cleanup()
+    opened.mockClear()
+    render(
+      <SidePanel
+        title="Your cart"
+        button="Cart"
+        label="Cart, 3 items"
+        side="right"
+        isWide
+        onOpen={opened}
+        titleRef={title}
+      >
+        <p>The lines</p>
+      </SidePanel>,
+    )
+  })
+
+  const dialog = () => document.querySelector('dialog')!
+
+  it('comes in from the right, and is wider than the menu', () => {
+    expect(dialog().className).toContain('ml-auto')
+    expect(dialog().className).toContain('starting:open:translate-x-full')
+    expect(dialog().className).not.toContain('-translate-x-full')
+    expect(dialog().className).toContain('max-w-sm')
+    expect(dialog().className).not.toContain('max-w-xs')
+  })
+
+  it('names its button as it is told', () => {
+    expect(screen.getByRole('button', { name: 'Cart, 3 items' }).textContent).toBe('Cart')
+  })
+
+  it('says when its button opens it, once for each press', async () => {
+    const cart = screen.getByRole('button', { name: 'Cart, 3 items' })
+
+    await userEvent.click(cart)
+    expect(opened).toHaveBeenCalledTimes(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await userEvent.click(cart)
+
+    expect(opened).toHaveBeenCalledTimes(2)
+  })
+
+  it('lets its content give the focus to its title, which takes none of its own', async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Cart, 3 items' }))
+    const heading = screen.getByRole('heading', { name: 'Your cart' })
+    // A dialog that opens gives the focus to the first thing inside that can take it, and that is "Close".
+    expect(heading.hasAttribute('tabindex')).toBe(false)
+
+    focusOn(title.current)
+
+    expect(document.activeElement).toBe(heading)
+  })
+
+  it('shows beside its button what is given, outside the button', () => {
+    cleanup()
+    render(
+      <SidePanel title="Your cart" button="Cart" beside={<span>3</span>}>
+        <p>The lines</p>
+      </SidePanel>,
+    )
+
+    const cart = screen.getByRole('button', { name: 'Cart' })
+    expect(cart.textContent).toBe('Cart')
+    expect(cart.nextElementSibling?.textContent).toBe('3')
+    expect(cart.parentElement!.className).toContain('relative')
+  })
+})
+
+it('comes in from the left, as wide as a menu, and its title takes no focus, without being told', () => {
+  const dialog = document.querySelector('dialog')!
+  expect(dialog.className).toContain('starting:open:-translate-x-full')
+  expect(dialog.className).not.toContain('ml-auto')
+  expect(dialog.className).toContain('max-w-xs')
+  expect(screen.getByRole('heading', { hidden: true }).getAttribute('tabindex')).toBeNull()
+  expect(button().getAttribute('aria-label')).toBeNull()
 })
