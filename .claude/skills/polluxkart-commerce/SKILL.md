@@ -144,7 +144,7 @@ Line 1 is ₹2,999 at 18% (`299,900`), line 2 is ₹499 at an illustrative 5% (`
   It returns every line (price, quantity, discount, taxable value, rate, HSN, tax parts), delivery and any COD fee, the total, and COD eligibility with a reason code.
   The cart stores no prices, and the UI does no maths.
   **Built (#131, 2026-12-22)** as `Quotes.quote(shopper, address, paymentMethod)` in `order.internal`, with its rules in the pure `Pricing.quote`.
-  It is always answered, with a list of `problems` (`EMPTY_CART`, `LINES_TO_CHANGE`, `UNKNOWN_PINCODE`, `STATE_DOES_NOT_FIT`, `NOT_DELIVERED`, `CASH_NOT_OFFERED`), and an order is placed only when `canBePlaced()`.
+  It is always answered, with a list of `problems` (`EMPTY_CART`, `LINES_TO_CHANGE`, `UNKNOWN_PINCODE`, `STATE_DOES_NOT_FIT`, `NOT_DELIVERED`, `CASH_NOT_OFFERED`, `CASH_ABOVE_LIMIT`, `CASH_ORDERS_AT_LIMIT`), and an order is placed only when `canBePlaced()`.
   The place of supply is the directory's state of the pincode.
   The delivery fee comes from `DeliveryFeeRule.feeFor` (#132), read anew for each quote, and is taxed by `Charge.of` like the goods.
   Design: `docs/design/low-level/issue-131-checkout-quote-and-page.md`.
@@ -288,9 +288,13 @@ COD is allowed only when every rule holds, checked in the quote and again at pla
 - the delivery pincode is serviceable and marked COD-capable;
 - the shopper's open COD orders are below the cap (store setting).
 
-The quote returns `codEligible` with a reason code, so checkout can explain a refusal.
-Built so far (#131): `cashOnDelivery` says whether the area offers cash, and `CASH_NOT_OFFERED` when cash was chosen where it is not. The limits above join as more problems (#134).
-Any COD fee is a quote line shown before the shopper picks a payment method, never added at the end.
+**Built (#134, 2026-12-22).** The quote's part `cash` names each rule that does not hold (`refusals`), also when online payment is chosen, with the fee, the limits and the shopper's open cash orders, so checkout explains a refusal before the choice.
+When cash is chosen, each refusal is also a problem: `CASH_NOT_OFFERED` alone where the area offers no cash, else `CASH_ABOVE_LIMIT` and `CASH_ORDERS_AT_LIMIT`.
+Placement answers `409 cod_not_available`, before `order_not_ready`.
+The rule is one row, `orders.cash_rule`, that admins set at `/admin/cash-on-delivery`; the open orders at most times the highest total stays below ₹2 lakh (section 269ST of the Income-tax Act, 1961), checked by `CashRule` and by the database.
+Open means `CONFIRMED`, `PACKED` or `SHIPPED`, counted by the one function `orders.open_cash_orders`.
+The highest total is compared in the quote only, like the delivery fee; the most of open orders is counted again when the order is saved, by the trigger `orders_within_cash_limit` under a lock of the shopper's row in `orders.cash_shoppers`, so orders placed at once never pass it.
+Any COD fee is a quote line shown before the shopper picks a payment method, never added at the end: the fee for cash is a second `Charge`, `cashFee`, taxed like the goods and kept in the order's `cash_fee_*` columns.
 An RTO on a COD order has nothing to refund, and stock returns after the check.
 
 ## 10. GST invoices and credit notes

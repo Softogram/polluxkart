@@ -10,6 +10,7 @@ import com.polluxkart.inventory.api.Available;
 import com.polluxkart.inventory.api.DeliveryEstimate;
 import com.polluxkart.inventory.api.InventoryApi;
 import com.polluxkart.inventory.api.Pincode;
+import com.polluxkart.order.internal.persistence.CashRules;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.SkuId;
@@ -22,8 +23,8 @@ import org.springframework.stereotype.Service;
  * The checkout quote: what a shopper's cart costs, delivered to one of their own addresses, from today's prices,
  * stock and delivery areas. It writes nothing and holds nothing.
  *
- * <p>It asks five questions of other services, however many lines the cart has, and one of its own table, the rule
- * of the delivery fee. It opens no transaction of its own, because no service may be called inside one
+ * <p>It asks five questions of other services, however many lines the cart has, and two of its own tables: the rule
+ * of the delivery fee, and the rule of cash on delivery with the shopper's open cash orders. It opens no transaction of its own, because no service may be called inside one
  * ({@code ServiceCallGuard}).
  */
 @Service
@@ -40,18 +41,21 @@ public class Quotes {
   private final CatalogApi catalog;
   private final InventoryApi inventory;
   private final DeliveryFees deliveryFees;
+  private final CashRules cashRules;
 
   Quotes(
       ShoppersApi shoppers,
       CartApi cart,
       CatalogApi catalog,
       InventoryApi inventory,
-      DeliveryFees deliveryFees) {
+      DeliveryFees deliveryFees,
+      CashRules cashRules) {
     this.shoppers = shoppers;
     this.cart = cart;
     this.catalog = catalog;
     this.inventory = inventory;
     this.deliveryFees = deliveryFees;
+    this.cashRules = cashRules;
   }
 
   /**
@@ -74,6 +78,9 @@ public class Quotes {
     DeliveryEstimate delivery = inventory.deliveryEstimate(new Pincode(to.pincode()));
     // Read anew for every quote, so that a change of the rule counts from the next one on.
     DeliveryFeeRule fee = deliveryFees.rule().rule();
-    return Pricing.quote(to, lines, versions, available, delivery, paymentMethod, fee, SHOP);
+    // Also when online payment was chosen, so that the page can say before the choice whether cash is possible.
+    CashRules.ForShopper cash = cashRules.forShopper(shopper.value());
+    return Pricing.quote(
+        to, lines, versions, available, delivery, paymentMethod, fee, cash.rule(), cash.openOrders(), SHOP);
   }
 }

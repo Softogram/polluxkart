@@ -27,6 +27,11 @@ export const AREAS = [
     about: 'What an order pays for delivery, and from which value it is delivered free.',
   },
   {
+    href: '/admin/cash-on-delivery',
+    name: 'Cash on Delivery',
+    about: 'How much one order may cost in cash, how many a shopper may have at once, and its fee.',
+  },
+  {
     href: '/admin/couriers',
     name: 'Couriers',
     about: 'Who carries the parcels, and the page where shoppers follow each one.',

@@ -87,6 +87,11 @@ public enum AuditedAction {
   /** What an order pays for delivery, and from which value it is delivered free. It has no subject. */
   DELIVERY_FEE_CHANGED,
   /**
+   * When an order may be paid in cash: the highest total, the most of open cash orders of one shopper, and the fee for
+   * cash (#134). It has no subject.
+   */
+  CASH_ON_DELIVERY_RULE_CHANGED,
+  /**
    * An order moved from one status to the next (#146), by an admin, its shopper or the shop itself. The subject is
    * the order's number, such as PK2612-00042.
    */

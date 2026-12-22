@@ -13,6 +13,7 @@ import { linesOf, readablePhone, type Address } from '@/lib/address'
 import { ApiError } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import { pageOfLine } from '@/lib/cart'
+import { cashHint, cashRefusedNotes, type Cash } from '@/lib/cash-on-delivery'
 import {
   askForQuote,
   ASKS_FOR_A_FRESH_QUOTE,
@@ -108,8 +109,7 @@ export function Checkout({ addresses, chosen: first }: Props) {
         />
         <PaymentChoice
           chosen={chosen.pay}
-          // Only where admins offer it, and while it is chosen, so that a choice never vanishes unseen.
-          offersCash={quote.answer?.cashOnDelivery === true || chosen.pay === 'CASH_ON_DELIVERY'}
+          cash={quote.answer?.cash ?? null}
           onChoose={(pay) => choose({ ...chosen, pay })}
         />
         {quote.answer ? <Lines quote={quote.answer} /> : quote.failure === null && <LinesWaiting />}
@@ -212,7 +212,12 @@ type Told =
   | { kind: 'failed'; error: unknown }
 
 /** The refusals that the page answers with their sentence beside the button. */
-const SAID_BESIDE_THE_BUTTON = ['not_enough_stock', 'order_not_ready', 'order_being_placed']
+const SAID_BESIDE_THE_BUTTON = [
+  'not_enough_stock',
+  'order_not_ready',
+  'order_being_placed',
+  'cod_not_available',
+]
 
 /**
  * Places the order at the total that the quote shows. One key goes with each attempt: the same again after a failure,
@@ -363,12 +368,24 @@ function AddressChoice({ addresses, chosen, onChoose }: AddressChoiceProps) {
 
 interface PaymentChoiceProps {
   chosen: PaymentMethod
-  offersCash: boolean
+  /** What the last quote told about cash, or null before the first one. */
+  cash: Cash | null
   onChoose: (pay: PaymentMethod) => void
 }
 
-function PaymentChoice({ chosen, offersCash, onChoose }: PaymentChoiceProps) {
+/**
+ * Cash on Delivery stands where this order may be paid in cash, and while it is chosen, so that a choice never
+ * vanishes unseen: "Before you can order" says then why it cannot be. Where the area offers cash but a limit stops
+ * this order, its sentence stands in place of the choice instead. A choice that cannot be chosen is never shown
+ * switched off, because a switched-off control drops the keyboard.
+ */
+function PaymentChoice({ chosen, cash, onChoose }: PaymentChoiceProps) {
+  const isCashChosen = chosen === 'CASH_ON_DELIVERY'
+  const offersCash = isCashChosen || cash?.refusals.length === 0
   const methods: PaymentMethod[] = offersCash ? ['ONLINE', 'CASH_ON_DELIVERY'] : ['ONLINE']
+  const refused = cash !== null && !isCashChosen ? cashRefusedNotes(cash) : []
+  const hintOf = (method: PaymentMethod) =>
+    method === 'CASH_ON_DELIVERY' ? cashHint(cash?.feePaise ?? 0) : PAYMENT_METHODS[method].hint
   return (
     <fieldset className="space-y-2 rounded-lg border border-border p-4">
       <legend className="px-1 text-lg font-bold">How you pay</legend>
@@ -382,10 +399,15 @@ function PaymentChoice({ chosen, offersCash, onChoose }: PaymentChoiceProps) {
           label={
             <span className="block py-2">
               <span className="block font-medium">{PAYMENT_METHODS[method].name}</span>
-              <span className="block text-muted-foreground">{PAYMENT_METHODS[method].hint}</span>
+              <span className="block text-muted-foreground">{hintOf(method)}</span>
             </span>
           }
         />
+      ))}
+      {refused.map((note) => (
+        <p key={note} className="text-sm">
+          {note}
+        </p>
       ))}
     </fieldset>
   )
@@ -472,8 +494,9 @@ interface SummaryProps {
 }
 
 /**
- * Every amount of the order, as the API worked it out: the goods, the discount, delivery and the total, with the GST
- * that the total holds. Then what stops the order, each with the way to put it right.
+ * Every amount of the order, as the API worked it out: the goods, the discount, delivery, the fee for cash when cash
+ * is chosen, and the total, with the GST that the total holds. Then what stops the order, each with the way to put it
+ * right.
  */
 function Summary({ quote, address, isWaiting }: SummaryProps) {
   const notes = problemNotes(quote, address)
@@ -486,6 +509,9 @@ function Summary({ quote, address, isWaiting }: SummaryProps) {
         <Row term="Delivery" note={freeDeliveryNote(quote.delivery)}>
           {quote.delivery.feePaise === 0 ? 'Free' : formatPaise(quote.delivery.feePaise)}
         </Row>
+        {quote.paymentMethod === 'CASH_ON_DELIVERY' && quote.cash.feePaise > 0 && (
+          <Row term="Cash on Delivery fee">{formatPaise(quote.cash.feePaise)}</Row>
+        )}
         <div className="flex items-baseline justify-between gap-2 border-t border-border pt-2">
           <dt className="text-base font-bold">Total</dt>
           <dd className="font-heading text-xl font-bold">{formatPaise(quote.totalPaise)}</dd>

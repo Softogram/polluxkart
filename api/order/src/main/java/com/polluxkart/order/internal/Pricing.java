@@ -33,6 +33,8 @@ final class Pricing {
    *     leaves it out
    * @param available how many units of each version on sale can be bought now
    * @param deliveryFee the rule of the delivery fee, which this applies to the goods
+   * @param cashRule the rule of cash on delivery
+   * @param openCashOrders how many orders paid in cash the shopper has on their way now
    * @param shop the state that the shop is registered in
    */
   static Quote quote(
@@ -43,6 +45,8 @@ final class Pricing {
       DeliveryEstimate delivery,
       PaymentMethod paymentMethod,
       DeliveryFeeRule deliveryFee,
+      CashRule cashRule,
+      int openCashOrders,
       IndianState shop) {
     Map<SkuId, CatalogVersion> known =
         versions.stream().collect(Collectors.toMap(CatalogVersion::sku, Function.identity()));
@@ -85,7 +89,22 @@ final class Pricing {
               version, quantity, stockOf(units.getOrDefault(version.sku(), 0), quantity), taxed.get(next++)));
     }
 
-    boolean cash = delivery.cashOnDelivery();
+    // What the shopper pays for the goods, after any discount, decides the fee.
+    Charge delivered = Charge.of(deliveryFee.feeFor(order.net()), priced, supply);
+    Money cashFee = cashRule.feeFor(order.net());
+    Quote.Cash cash =
+        new Quote.Cash(
+            cashRefusals(
+                delivery.cashOnDelivery(),
+                // What the courier would collect.
+                order.net().plus(delivered.amount()).plus(cashFee),
+                openCashOrders,
+                cashRule),
+            cashFee,
+            cashRule.mostTotal(),
+            cashRule.openOrdersMost(),
+            openCashOrders);
+    boolean inCash = paymentMethod == PaymentMethod.CASH_ON_DELIVERY;
     Set<Quote.Problem> problems = EnumSet.noneOf(Quote.Problem.class);
     if (lines.isEmpty()) {
       problems.add(Quote.Problem.EMPTY_CART);
@@ -103,8 +122,8 @@ final class Pricing {
         || delivery.outcome() == DeliveryOutcome.NOT_DECIDED) {
       problems.add(Quote.Problem.NOT_DELIVERED);
     }
-    if (paymentMethod == PaymentMethod.CASH_ON_DELIVERY && !cash) {
-      problems.add(Quote.Problem.CASH_NOT_OFFERED);
+    if (inCash) {
+      problems.addAll(cash.refusals());
     }
     return new Quote(
         address,
@@ -112,12 +131,33 @@ final class Pricing {
         placeOfSupply,
         supply,
         lines,
-        // What the shopper pays for the goods, after any discount, decides the fee.
-        Charge.of(deliveryFee.feeFor(order.net()), priced, supply),
+        delivered,
         deliveryFee.freeFromToTell(),
         paymentMethod,
+        // Taxed like the goods, as the delivery fee is.
+        inCash ? Charge.of(cashFee, priced, supply) : Charge.NONE,
         cash,
         List.copyOf(problems));
+  }
+
+  /**
+   * The rules of cash that do not hold, in the order of the problems. Where the area does not offer cash, the limits
+   * are not looked at, because no change of the cart could help.
+   *
+   * @param total what the courier would collect: the goods after any discount, the delivery fee and the fee for cash
+   */
+  static List<Quote.Problem> cashRefusals(boolean offeredHere, Money total, int openCashOrders, CashRule rule) {
+    if (!offeredHere) {
+      return List.of(Quote.Problem.CASH_NOT_OFFERED);
+    }
+    var refusals = new ArrayList<Quote.Problem>(2);
+    if (total.compareTo(rule.mostTotal()) > 0) {
+      refusals.add(Quote.Problem.CASH_ABOVE_LIMIT);
+    }
+    if (openCashOrders >= rule.openOrdersMost()) {
+      refusals.add(Quote.Problem.CASH_ORDERS_AT_LIMIT);
+    }
+    return refusals;
   }
 
   /** From the units that inventory says can be bought now, which a shopper never sees. */

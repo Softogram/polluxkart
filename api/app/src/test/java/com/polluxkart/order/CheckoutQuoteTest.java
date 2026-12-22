@@ -138,7 +138,10 @@ class CheckoutQuoteTest {
     assertThat(quote.required("placeOfSupply").asString()).isEqualTo("UTTAR_PRADESH");
     assertThat(quote.required("supply").asString()).isEqualTo("WITHIN_STATE");
     assertThat(quote.required("paymentMethod").asString()).isEqualTo("ONLINE");
-    assertThat(quote.required("cashOnDelivery").asBoolean()).isFalse();
+    // Told also when online is chosen: this area offers no cash (#134).
+    assertThat(quote.required("cash").toString())
+        .isEqualTo(
+            "{\"refusals\":[\"CASH_NOT_OFFERED\"],\"feePaise\":0,\"mostTotalPaise\":5000000,\"openOrdersMost\":2,\"openOrders\":0}");
     assertThat(quote.required("problems")).isEmpty();
   }
 
@@ -313,10 +316,12 @@ class CheckoutQuoteTest {
     JsonNode inCash = quote(shopper.browser(), home, "CASH_ON_DELIVERY");
     JsonNode notThere = quote(shopper.browser(), office, "CASH_ON_DELIVERY");
 
-    assertThat(inCash.required("cashOnDelivery").asBoolean()).isTrue();
+    assertThat(inCash.required("cash").required("refusals")).isEmpty();
     assertThat(inCash.required("problems")).isEmpty();
     assertThat(inCash.required("delivery").required("fewestDays").asInt()).isEqualTo(1);
-    assertThat(notThere.required("cashOnDelivery").asBoolean()).isFalse();
+    assertThat(notThere.required("cash").required("refusals"))
+        .extracting(JsonNode::asString)
+        .containsExactly("CASH_NOT_OFFERED");
     assertThat(notThere.required("problems")).extracting(JsonNode::asString).containsExactly("CASH_NOT_OFFERED");
     assertThat(quote(shopper.browser(), office, "ONLINE").required("problems")).isEmpty();
   }

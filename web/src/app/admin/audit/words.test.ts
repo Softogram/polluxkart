@@ -169,6 +169,18 @@ describe('the words of a value', () => {
     ).toEqual(['from ', 'none', ' to ', '₹500'])
   })
 
+  // W8
+  it('write the parts of the rule of Cash on Delivery in rupees and orders', () => {
+    expect(pieceOf('CASH_MOST_TOTAL_PAISE', '5000000')).toBe('₹50,000')
+    expect(pieceOf('CASH_MOST_TOTAL_PAISE', '19999999')).toBe('₹1,99,999.99')
+    expect(pieceOf('CASH_OPEN_ORDERS_MOST', '2')).toBe('2')
+    expect(pieceOf('CASH_FEE_PAISE', '4900')).toBe('₹49')
+    expect(pieceOf('CASH_FEE_PAISE', '0')).toBe('₹0')
+    expect(
+      changeInWords('CASH_ON_DELIVERY_RULE_CHANGED', change('CASH_OPEN_ORDERS_MOST', '2', '1')),
+    ).toEqual(['from ', '2', ' to ', '1'])
+  })
+
   it('write what a delivery area covers with the names of the states, and its place in the list', () => {
     expect(
       pieceOf(
@@ -388,6 +400,13 @@ describe('what it was done to', () => {
     expect(about('DELIVERY_FEE_CHANGED', null)).toEqual({
       text: 'Delivery fee',
       href: '/admin/delivery-fee',
+    })
+  })
+
+  it('leads to the page of Cash on Delivery, whose rule is one for the whole shop', () => {
+    expect(about('CASH_ON_DELIVERY_RULE_CHANGED', null)).toEqual({
+      text: 'Cash on Delivery',
+      href: '/admin/cash-on-delivery',
     })
   })
 
