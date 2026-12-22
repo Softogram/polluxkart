@@ -16,10 +16,12 @@ Schema: `orders` (`order` is a reserved word in SQL).
   It says what stops an order in a list of `problems`, and the order is placed only when the list is empty.
 - **One rule of the delivery fee, which only the quote applies.** A fee, and an order value from which delivery is free, for all of India. Admins change it; a new shop delivers free.
   **Built (#132, 2026-12-22)** as `DeliveryFeeRule` and `DeliveryFees` in `order.internal`: [../../design/low-level/issue-132-delivery-fee-rules.md](../../design/low-level/issue-132-delivery-fee-rules.md).
-- **No surprise charges.** Placing an order sends the total the shopper saw; if it differs from a fresh quote, the order is refused with `409 price_changed` and the new quote.
+- **No surprise charges.** Placing an order sends the total the shopper saw; if it differs from a fresh quote, the order is refused with `409 price_changed`, and the page asks for the new quote.
 - **One order per attempt.** Placing an order requires an `Idempotency-Key`; repeating it returns the same order.
 - **Stock before saving.** The order service asks inventory to reserve, then saves the order; if saving fails, it releases the reservation, and expiry is the safety net.
 - **Snapshots.** Each order item keeps the product name, variant, HSN code, GST rate, MRP and price it was sold at, and the order keeps the delivery address as it was.
+  **Built (#133, 2026-12-22)** as `Placements` in `order.internal`, with the tables `orders.attempts`, `orders`, `order_items` and `order_status_history`, and "Place order" on the checkout page: [../../design/low-level/issue-133-order-placement.md](../../design/low-level/issue-133-order-placement.md).
+  A cash order's reservation is committed by order's own listener of `OrderPlaced`, and the shopper's copy of their data holds their orders.
 - **Tax engine.** A pure function: prices include GST; taxable value and tax per line; CGST and SGST for same-state delivery, IGST otherwise; deterministic paisa rounding. Rules and worked examples: [../../design/high-level/data-model.md](../../design/high-level/data-model.md).
   **Built (#130, 2026-12-21)** as `TaxEngine` in `order.internal`: [../../design/low-level/issue-130-gst-tax-engine.md](../../design/low-level/issue-130-gst-tax-engine.md).
 - **State machine.** Every status change goes through one transition table; illegal moves are refused with `409 illegal_transition`; every accepted change writes history and audit. See [../../design/high-level/order-lifecycle.md](../../design/high-level/order-lifecycle.md).
@@ -39,13 +41,14 @@ It runs the payment expiry job: for orders past their payment hold, it asks paym
 
 Built (#131): `POST /api/v1/checkout/quote`, for a signed-in shopper.
 Built (#132): `GET` and `PUT /api/v1/admin/checkout/delivery-fee`, for admins.
+Built (#133): `POST /api/v1/orders`, for a signed-in shopper, with `Idempotency-Key`.
 
 `POST /api/v1/checkout/quote`; `POST /api/v1/orders`; `GET /api/v1/orders`, `/orders/{number}`; `POST /api/v1/orders/{number}/payments`, `/payments/verify`, `/cancellation`, `/return-requests`.
 Admin: list with filters, pack, ship, deliver, record cash collected, cancel, accept or reject returns under `/api/v1/admin/orders/**`; the rules of the checkout under `/api/v1/admin/checkout/**`.
 
 ## Events
 
-Publishes `OrderPlaced`, `OrderConfirmed`, `OrderPacked`, `OrderShipped`, `OrderDelivered`, `OrderCancelled`, `OrderReturned`.
+Publishes `OrderPlaced` (built, #133), `OrderConfirmed`, `OrderPacked`, `OrderShipped`, `OrderDelivered`, `OrderCancelled`, `OrderReturned`.
 
 ## Refuses
 

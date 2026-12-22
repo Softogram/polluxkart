@@ -191,7 +191,7 @@ The API returns Problem Details with a stable `code`, a `requestId` and, for val
 - `explain(error)` in `explain.ts` returns a plain sentence.
   Showing a raw code, a status number or the API's `detail` text to a shopper is a bug.
 - Branch on `code`, using the names the spec declares.
-  For example, `price_changed` shows the fresh quote, `out_of_stock` marks the cart line, and a signed-out code sends the shopper to log in.
+  For example, `price_changed` asks for a fresh quote and names both totals, `out_of_stock` marks the cart line, and a signed-out code sends the shopper to log in.
 - The code `unreachable` means that no answer came, and it gets its own sentence: "We could not reach PolluxKart. Check your connection and try again."
 - An unknown code, and `unreadable_answer` (something other than the API answered), gets a generic sentence plus the request id, so support can find the log line.
 - A new error code without a sentence in `explain.ts` fails the type check.
@@ -219,13 +219,14 @@ The address to return to after signing in comes from the link, so anybody can wr
 - An error code that is about one field, such as `password_too_common`, goes into `FIELD_OF` in `explain.ts`.
 - A password field is a `PasswordInput`, which can show what was typed. Never ask for a password twice.
 - A length that the API also checks has a test that compares the two, as `RegisterForm.test.tsx` does.
-- What takes the place of a form after sending starts with a `NewTitle`, which takes the focus, so a screen reader reads it out.
+- What takes the place of a form after sending starts with a `NewTitle`, which takes the focus, so a screen reader reads it out. Inside a page that keeps its own heading, use `<Empty takesFocus>` or `<NewTitle level={2}>`.
+- A button that is pressed and stays on the page, such as "Place order" or the cart's quantity buttons, says that it cannot be pressed with `aria-disabled` and ignores the press, and never uses `disabled`: a disabled button drops the focus, and Tab goes on from the footer. When a button that had the focus is replaced, move the focus to what took its place.
 - A secret in a link stands after the `#`, as in `/verify-email#...`, so it never reaches a log or another website.
 - Every input sits in a `Field`, which gives it a visible label and connects the hint and the error: `<Field label="Pincode" error={...}>{(field) => <Input {...field} />}</Field>`. Placeholders are not labels.
 - The submit button is `<Button type="submit" pending={...}>`. It takes no second press and shows progress.
 - `ConfirmDialog` asks before something that cannot be undone or that moves money. Name the order and the amount.
 - Order placement sends an `Idempotency-Key` created once per attempt and reused on retry, plus `expectedTotalPaise` from the quote on screen.
-  After a `price_changed` response, show the new quote and create a new key when the shopper confirms.
+  After a `price_changed` response, ask for a fresh quote, show it, and make a new key for the next press (the checkout page does, #133).
   Details are in polluxkart-commerce.
 
 **A list of products with filters** is always `ProductList` (`web/src/components/product/`, #112). It brings the filters, what is chosen, the count, the cards and the pages, works without JavaScript, and leads from a page behind the last one to the first.

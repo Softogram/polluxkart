@@ -142,17 +142,13 @@ OrderEntity get(@PathVariable UUID id) { return orderRepository.findById(id).orE
 
 // RIGHT
 @PostMapping("/api/v1/orders")
-ResponseEntity<OrderResponse> place(@AuthenticationPrincipal UserId user,
-                                    @RequestHeader("Idempotency-Key") UUID idempotencyKey,
-                                    @Valid @RequestBody PlaceOrderRequest body) {
-    var command = new PlaceOrder(user.id(), idempotencyKey.toString(), body.cartId(), body.addressId(),
-            body.paymentMethod(), body.expectedTotalPaise());
-    return switch (placement.place(command)) {
-        case Placed placed -> ResponseEntity.created(URI.create("/api/v1/orders/" + placed.order().number()))
-                .body(OrderResponse.from(placed.order()));
-        case PriceChanged changed -> throw OrderErrors.priceChanged(changed.quote());   // 409 price_changed with a fresh quote
-        case OutOfStock out -> throw OrderErrors.outOfStock(out.shortfalls());          // 409 out_of_stock
-    };
+@ResponseStatus(HttpStatus.CREATED)
+PlacedView placeOrder(@AuthenticationPrincipal UserId shopper,
+                      @RequestHeader("Idempotency-Key") UUID idempotencyKey,   // missing or no UUID: 400 validation_failed
+                      @Valid @RequestBody Asked asked) {
+    // The cart is the account's own. A changed total is 409 price_changed, too few left 409 not_enough_stock (#133).
+    return PlacedView.of(placements.place(shopper, idempotencyKey,
+            new PlaceOrder(asked.addressId(), asked.paymentMethod(), new Money(asked.expectedTotalPaise()))));
 }
 
 @GetMapping("/api/v1/orders/{orderNumber}")

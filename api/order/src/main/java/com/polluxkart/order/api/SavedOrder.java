@@ -1,0 +1,51 @@
+package com.polluxkart.order.api;
+
+import com.polluxkart.shared.Money;
+import java.time.Instant;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * An order as the shop keeps it, for the shopper's copy of their data.
+ *
+ * @param number such as PK2612-00042
+ * @param status where the goods are, such as PENDING_PAYMENT
+ * @param paymentMethod ONLINE or CASH_ON_DELIVERY
+ * @param total what the shopper pays, GST included
+ * @param deliverTo the address as it was when the order was placed
+ * @param lines in the order of the cart
+ */
+public record SavedOrder(
+    String number,
+    Instant placedAt,
+    String status,
+    String paymentMethod,
+    Money total,
+    Address deliverTo,
+    List<Line> lines) {
+
+  public SavedOrder {
+    lines = List.copyOf(lines);
+  }
+
+  /**
+   * @param name of whoever takes the parcel
+   * @param state such as UTTAR_PRADESH
+   */
+  public record Address(
+      String name,
+      String phone,
+      String line1,
+      @Nullable String line2,
+      @Nullable String landmark,
+      String city,
+      String state,
+      String pincode) {}
+
+  /**
+   * @param product its name, such as "Galaxy A56"
+   * @param choices such as "Black, 128 GB". Empty for a product with one version
+   * @param unitPrice what one cost, GST included
+   */
+  public record Line(String product, String brand, String choices, int quantity, Money unitPrice) {}
+}

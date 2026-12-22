@@ -62,6 +62,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   method_not_allowed: GENERAL,
   name_without_letters:
     'Please use at least one letter from A to Z, because the web address is made from the name.',
+  not_enough_stock:
+    'Too few are left of something in your order, because others bought it meanwhile. Please look at your order again.',
   not_in_cart: 'This is not in your cart any more. Please load the page again.',
   not_on_sale: 'This is not on sale any more, so it cannot go into your cart.',
   note_needed: 'Please say in the note what happened.',
@@ -69,8 +71,12 @@ const SENTENCES: Record<ErrorCode, string> = {
   not_found: 'We could not find what you were looking for.',
   order_does_not_fit:
     'The list of areas changed while you looked at it. Please load the page again and move the area once more.',
+  order_being_placed: 'We are still placing your order. Please wait a moment and try again.',
   // Only a mistake between our own services causes these two, when an order holds stock.
   order_holds_stock: GENERAL,
+  // Only a mistake of our own page causes this: it makes a new key for other choices.
+  order_key_reused: GENERAL,
+  order_not_ready: 'Something in your order needs a look first. Please check it on this page.',
   out_of_stock: 'This is out of stock just now, so it cannot go into your cart.',
   password_too_common: 'This password is easy to guess. Please choose another one.',
   payload_too_large: 'This is too large to send. Please shorten it, or choose a smaller file.',
@@ -80,6 +86,7 @@ const SENTENCES: Record<ErrorCode, string> = {
     'This is no picture that we can read. Please save it again with another program, or choose another one.',
   picture_wrong_size: 'This picture is too small or too large. Please choose another one.',
   price_above_mrp: 'Nobody may sell above the MRP. Please check both amounts.',
+  price_changed: 'The total changed since you looked. Please check your order and place it again.',
   product_category_fixed:
     'Its specifications belong to the category that it is in. Please remove them first, and then choose another category.',
   product_exists:

@@ -57,7 +57,7 @@ Every error from `/api/v1/**` looks like this, and nothing else.
 - `code` is the stable value the frontend switches on.
 - `requestId` equals the `X-Request-Id` response header and the `requestId` field in our logs (see `polluxkart-observability`).
 - `errors` appears only for field problems, and `field` is the JSON path the client sent, so the Next.js form can show the message under the right input.
-- A code may carry extra members declared for it in the OpenAPI spec, for example `price_changed` carries `quote`, the fresh quote the shopper must confirm.
+- A code may carry extra members declared for it in the OpenAPI spec; none does yet. `price_changed` was planned to carry the fresh quote, and the page asks for one instead, so every error keeps one shape (#133, delegated choice 2026-12-22).
 - We never send `detail`, because free-text detail is exactly where internal messages leak.
 
 ## Typed error codes per service (decided 2026-09-13)
@@ -74,7 +74,7 @@ public interface ErrorCode {
 public class ServiceException extends RuntimeException {
     private final ErrorCode errorCode;
     // the message passed to super(...) is for logs only and never reaches a client
-    // planned: a wire-safe details record, added by the first ticket whose error carries data (price_changed)
+    // planned: a wire-safe details record, added by the first ticket whose error carries data
 }
 
 public enum OrderErrorCode implements ErrorCode {
@@ -249,7 +249,7 @@ record RazorpaySettings(@NotNull URI baseUrl, @NotBlank String keyId,
 `ApiError` in `web/src/lib/api/errors.ts` carries `code`, `status`, `requestId` and field errors, and `explain(error)` in `explain.ts` turns a code into shopper wording (full rules in `polluxkart-frontend`).
 A new code in `ErrorCode` fails the website's type check until it has its sentence there.
 
-- Branch on `code` only: `validation_failed` goes onto the form fields through `mistakesIn`, and `price_changed` shows the fresh quote.
+- Branch on `code` only: `validation_failed` goes onto the form fields through `mistakesIn`, and `price_changed` asks for a fresh quote and names both totals.
 - An unknown code shows a generic sentence plus `requestId`, so a shopper can quote it to support.
 - The UI never displays `title` and never branches on it.
 

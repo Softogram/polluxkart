@@ -9,6 +9,8 @@ import com.polluxkart.identity.api.AccountData;
 import com.polluxkart.identity.api.DataExportApi;
 import com.polluxkart.notification.api.Suppression;
 import com.polluxkart.notification.api.SuppressionsApi;
+import com.polluxkart.order.api.OrderDataApi;
+import com.polluxkart.order.api.SavedOrder;
 import com.polluxkart.shared.UserId;
 import java.time.Clock;
 import java.util.List;
@@ -30,6 +32,7 @@ class DataExports {
 
   private final DataExportApi identity;
   private final CartDataApi cart;
+  private final OrderDataApi orders;
   private final AuditHistoryApi audit;
   private final SuppressionsApi suppressions;
   private final Clock clock;
@@ -37,11 +40,13 @@ class DataExports {
   DataExports(
       DataExportApi identity,
       CartDataApi cart,
+      OrderDataApi orders,
       AuditHistoryApi audit,
       SuppressionsApi suppressions,
       Clock clock) {
     this.identity = identity;
     this.cart = cart;
+    this.orders = orders;
     this.audit = audit;
     this.suppressions = suppressions;
     this.clock = clock;
@@ -55,9 +60,10 @@ class DataExports {
       AccountData account = identity.accountOf(user, request);
       SavedCart savedCart = cart.cartOf(user);
       List<SavedWish> wishlist = cart.wishlistOf(user);
+      List<SavedOrder> placed = orders.ordersOf(user);
       List<PersonalEntry> history = audit.historyOf(user);
       Suppression stop = suppressions.of(account.email());
-      file = DataExport.of(clock.instant(), account, savedCart, wishlist, history, stop);
+      file = DataExport.of(clock.instant(), account, savedCart, wishlist, placed, history, stop);
     } catch (RuntimeException failure) {
       // No half file: the shopper gets the error, and the request does not count.
       try {

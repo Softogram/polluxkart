@@ -107,15 +107,25 @@ public final class Store {
         units);
   }
 
-  void archive(String product) {
+  public void archive(String product) {
     done(admin.post(shelf.change(product, "/archive"), Map.of()));
   }
 
-  void reprice(String product, String sku, String code, long pricePaise, String colourChoice) {
+  public void reprice(String product, String sku, String code, long pricePaise, String colourChoice) {
     done(
         admin.put(
             shelf.change(product, "/skus/" + sku),
             Shelf.sku(code, pricePaise, Map.of(colour, colourChoice))));
+  }
+
+  /** Another name for a product in the phones, as an admin writes it. */
+  public void rename(String product, String name) {
+    done(admin.put(shelf.change(product, ""), form(name, phones, samsung)));
+  }
+
+  /** A new picture in place of those that the product had. */
+  public void newPicture(String product, String alt) {
+    done(shelf.illustrate(product, shown(shelf.picture(), alt)));
   }
 
   void switchOff(String product, String sku, String code, long pricePaise, String colourChoice) {

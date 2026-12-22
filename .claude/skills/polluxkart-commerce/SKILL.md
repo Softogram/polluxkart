@@ -149,7 +149,7 @@ Line 1 is ₹2,999 at 18% (`299,900`), line 2 is ₹499 at an illustrative 5% (`
   The delivery fee comes from `DeliveryFeeRule.feeFor` (#132), read anew for each quote, and is taxed by `Charge.of` like the goods.
   Design: `docs/design/low-level/issue-131-checkout-quote-and-page.md`.
 - **`POST /api/v1/orders` requires an `Idempotency-Key` header and `expectedTotalPaise` in the body.**
-  The server recomputes the quote, and if the total differs it returns 409 `price_changed` with the fresh quote and reserves nothing.
+  The server recomputes the quote, and if the total differs it returns 409 `price_changed` and reserves nothing; the page then asks for a fresh quote and names both totals (#133, delegated choice 2026-12-22).
 - The same key with the same body returns the first result and never creates a second order.
   The same key with a different body is refused.
 - The order snapshots what it was sold with: product name, SKU, MRP, price, quantity, HSN, rate, tax parts, discount share, address, place of supply and the shop's state.

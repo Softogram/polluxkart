@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { CASE, GONE, HOME, OFFICE, QUOTE } from '@/test/checkout'
+import { ApiError } from '@/lib/api/errors'
+import { explain } from '@/lib/api/explain'
+import { CASE, GONE, HOME, OFFICE, PLACED, QUOTE } from '@/test/checkout'
 import {
   afterSaving,
+  attemptFor,
   checkoutWith,
   chosenIn,
   correctionOf,
@@ -9,6 +12,8 @@ import {
   freeDeliveryNote,
   isForCheckout,
   lineNote,
+  placedNote,
+  priceChangedNote,
   problemNotes,
   type Problem,
 } from './checkout'
@@ -153,5 +158,52 @@ describe('the words of the checkout', () => {
     )
 
     expect(notes.map(({ text }) => text.split(' ')[0])).toEqual(['Some', 'Cash'])
+  })
+})
+
+describe('placing an order', () => {
+  it('is one attempt for one address, way to pay and total, and another for any other', () => {
+    const home = { address: HOME.id, pay: 'ONLINE' } as const
+    const attempts = [
+      attemptFor(home, 6111100),
+      attemptFor({ ...home, address: OFFICE.id }, 6111100),
+      attemptFor({ ...home, pay: 'CASH_ON_DELIVERY' }, 6111100),
+      attemptFor(home, 6111101),
+    ]
+
+    expect(attemptFor(home, 6111100)).toBe(attempts[0])
+    expect(new Set(attempts).size).toBe(4)
+  })
+
+  it('names both totals after a changed price, as the API worked them out', () => {
+    expect(priceChangedNote(6111100, 5911100)).toBe(
+      'The total changed from ₹61,111 to ₹59,111 since you looked. Please check your order and place it again.',
+    )
+    expect(priceChangedNote(6111100, 6111100)).toBe(
+      'The total changed since you looked. Please check your order and place it again.',
+    )
+  })
+
+  it('says what happens next with the order', () => {
+    expect(placedNote(PLACED)).toBe('Your order waits for its payment.')
+    expect(placedNote({ ...PLACED, paymentMethod: 'CASH_ON_DELIVERY', status: 'CONFIRMED' })).toBe(
+      'You pay ₹61,111 in cash when the parcel comes.',
+    )
+  })
+
+  // W8: a shopper meets these four, so each says what to do; the fifth is a mistake of our own page.
+  it('has a sentence of its own for every refusal that a shopper can meet', () => {
+    const general = explain(new ApiError({ code: 'internal_error', status: 500, requestId: null }))
+    for (const code of [
+      'price_changed',
+      'not_enough_stock',
+      'order_not_ready',
+      'order_being_placed',
+    ] as const) {
+      expect(explain(new ApiError({ code, status: 409, requestId: null }))).not.toBe(general)
+    }
+    expect(explain(new ApiError({ code: 'order_key_reused', status: 400, requestId: null }))).toBe(
+      general,
+    )
   })
 })

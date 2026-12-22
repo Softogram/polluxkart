@@ -81,6 +81,16 @@
       <artifactId>jakarta.validation-api</artifactId>
     </dependency>
     <dependency>
+      <!-- Writes the picture of an ordered line as JSON. -->
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <dependency>
+      <!-- A line in the log when a step after the save of an order fails. -->
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+    </dependency>
+    <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
       <scope>test</scope>

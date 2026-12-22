@@ -11,6 +11,7 @@ export type QuoteLine = components['schemas']['CheckoutLineView']
 export type Delivery = components['schemas']['CheckoutDeliveryView']
 export type PaymentMethod = Quote['paymentMethod']
 export type Problem = Quote['problems'][number]
+export type PlacedOrder = components['schemas']['OrderPlacedView']
 
 /*
  * The checkout asks the API for every amount, for the address and the way to pay that the shopper chose. The API
@@ -20,6 +21,55 @@ export type Problem = Quote['problems'][number]
 /** The quote, from the browser, because only a change goes there with the token against other websites. */
 export const askForQuote = (addressId: string, paymentMethod: PaymentMethod): Promise<Quote> =>
   unwrap(browserApi.POST('/api/v1/checkout/quote', { body: { addressId, paymentMethod } }))
+
+/**
+ * Places the order of the cart, at exactly the total that the page shows, which the API checks against a fresh quote.
+ * The same key sends the same attempt again, and gets the same order: after a failure, the page sends it again with
+ * the key that it had.
+ */
+export const placeOrder = (
+  key: string,
+  { address, pay }: Chosen,
+  expectedTotalPaise: number,
+): Promise<PlacedOrder> =>
+  unwrap(
+    browserApi.POST('/api/v1/orders', {
+      params: { header: { 'Idempotency-Key': key } },
+      body: { addressId: address, paymentMethod: pay, expectedTotalPaise },
+    }),
+  )
+
+/**
+ * What an attempt to place an order is for: the address, the way to pay and the total. Another of them is another
+ * attempt, with a key of its own.
+ */
+export const attemptFor = ({ address, pay }: Chosen, totalPaise: number): string =>
+  `${address} ${pay} ${totalPaise}`
+
+/**
+ * Refusals after which what the page shows is old, so it asks for a fresh quote: a new total, too few left of
+ * something, or something else that stops the order.
+ */
+export const ASKS_FOR_A_FRESH_QUOTE: readonly string[] = [
+  'price_changed',
+  'not_enough_stock',
+  'order_not_ready',
+]
+
+/** After a changed price, with both totals, once the fresh quote has come. */
+export function priceChangedNote(fromPaise: number, toPaise: number): string {
+  if (fromPaise === toPaise) {
+    return 'The total changed since you looked. Please check your order and place it again.'
+  }
+  return `The total changed from ${formatPaise(fromPaise)} to ${formatPaise(toPaise)} since you looked. Please check your order and place it again.`
+}
+
+/** What happens next with an order that is placed. */
+export function placedNote({ paymentMethod, totalPaise }: PlacedOrder): string {
+  return paymentMethod === 'CASH_ON_DELIVERY'
+    ? `You pay ${formatPaise(totalPaise)} in cash when the parcel comes.`
+    : 'Your order waits for its payment.'
+}
 
 /** What the shopper chose. It stands in the address of the page, so a reload keeps it. */
 export interface Chosen {

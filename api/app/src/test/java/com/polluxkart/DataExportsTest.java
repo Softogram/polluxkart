@@ -12,6 +12,7 @@ import com.polluxkart.identity.api.DataExportApi;
 import com.polluxkart.identity.api.Role;
 import com.polluxkart.notification.api.Suppression;
 import com.polluxkart.notification.api.SuppressionsApi;
+import com.polluxkart.order.api.OrderDataApi;
 import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.UserId;
 import java.time.Clock;
@@ -83,6 +84,21 @@ class DataExportsTest {
   }
 
   @Test
+  void ordersThatFailGiveNoHalfFileEither() {
+    var broken = new IllegalStateException("the order's database is away");
+    var exports =
+        exports(
+            cart(user -> null),
+            user -> {
+              throw broken;
+            },
+            user -> List.of());
+
+    assertThatThrownBy(() -> exports.makeFor(PRIYA)).isSameAs(broken);
+    assertThat(asked).containsExactly("begin", "accountOf " + REQUEST, "fail " + REQUEST);
+  }
+
+  @Test
   void theFailureIsWhatTheShopperGetsEvenWhenWritingItDownFailsToo() {
     var broken = new IllegalStateException("the audit's database is away");
     var exports =
@@ -95,6 +111,7 @@ class DataExportsTest {
               }
             },
             cart(user -> null),
+            user -> List.of(),
             user -> {
               throw broken;
             },
@@ -123,6 +140,9 @@ class DataExportsTest {
                   throw new AssertionError("cart was asked");
                 }),
             user -> {
+              throw new AssertionError("order was asked");
+            },
+            user -> {
               throw new AssertionError("audit was asked");
             },
             suppressions(),
@@ -135,7 +155,12 @@ class DataExportsTest {
   // Helpers.
 
   private DataExports exports(CartDataApi cart, AuditHistoryApi audit) {
-    return new DataExports(new Identity(), cart, audit, suppressions(), Clock.fixed(NOW, ZoneOffset.UTC));
+    return exports(cart, user -> List.of(), audit);
+  }
+
+  private DataExports exports(CartDataApi cart, OrderDataApi orders, AuditHistoryApi audit) {
+    return new DataExports(
+        new Identity(), cart, orders, audit, suppressions(), Clock.fixed(NOW, ZoneOffset.UTC));
   }
 
   /** A cart whose wishlist is empty. */
