@@ -298,7 +298,7 @@
             "type" : [ "string", "null" ]
           },
           "field" : {
-            "enum" : [ "USER_ROLE", "USER_STATUS", "CATEGORY_NAME", "CATEGORY_PARENT", "HSN_CODE", "GST_RATE", "SPEC_LABEL", "SPEC_GROUP", "SPEC_UNIT", "SPEC_CHOICES", "SPEC_FILTERABLE", "SPEC_COMPARABLE", "SPEC_VARIANT", "BRAND_NAME", "PRODUCT_NAME", "PRODUCT_CATEGORY", "PRODUCT_BRAND", "MODEL_NUMBER", "DESCRIPTION", "WARRANTY_MONTHS", "COUNTRY_OF_ORIGIN", "MAKER", "PIECES", "PICTURES", "SPEC_VALUES", "SKU_CODE", "MRP_PAISE", "PRICE_PAISE", "WEIGHT_GRAMS", "SKU_ACTIVE", "SKU_OPTIONS", "STOCK_ON_HAND", "STOCK_CAUSE", "LOW_STOCK_LIMIT", "DELIVERY_RULE", "DELIVERY_DAYS", "CASH_ON_DELIVERY", "AREA_NAME", "AREA_COVERS", "AREA_ORDER", "PINCODES", "PINCODES_CHANGED", "COURIER_NAME", "TRACKING_PAGE", "COURIER_STATUS", "DELIVERY_FEE_PAISE", "FREE_DELIVERY_FROM_PAISE", "ORDER_STATUS" ],
+            "enum" : [ "USER_ROLE", "USER_STATUS", "CATEGORY_NAME", "CATEGORY_PARENT", "HSN_CODE", "GST_RATE", "SPEC_LABEL", "SPEC_GROUP", "SPEC_UNIT", "SPEC_CHOICES", "SPEC_FILTERABLE", "SPEC_COMPARABLE", "SPEC_VARIANT", "BRAND_NAME", "PRODUCT_NAME", "PRODUCT_CATEGORY", "PRODUCT_BRAND", "MODEL_NUMBER", "DESCRIPTION", "WARRANTY_MONTHS", "COUNTRY_OF_ORIGIN", "MAKER", "PIECES", "PICTURES", "SPEC_VALUES", "SKU_CODE", "MRP_PAISE", "PRICE_PAISE", "WEIGHT_GRAMS", "SKU_ACTIVE", "SKU_OPTIONS", "STOCK_ON_HAND", "STOCK_CAUSE", "LOW_STOCK_LIMIT", "DELIVERY_RULE", "DELIVERY_DAYS", "CASH_ON_DELIVERY", "AREA_NAME", "AREA_COVERS", "AREA_ORDER", "PINCODES", "PINCODES_CHANGED", "COURIER_NAME", "TRACKING_PAGE", "COURIER_STATUS", "DELIVERY_FEE_PAISE", "FREE_DELIVERY_FROM_PAISE", "ORDER_STATUS", "COUPON_CODE", "COUPON_KIND", "COUPON_PERCENT", "COUPON_AMOUNT_PAISE", "COUPON_MINIMUM_ORDER_PAISE", "COUPON_MAXIMUM_DISCOUNT_PAISE", "COUPON_STARTS_ON", "COUPON_ENDS_ON", "COUPON_TOTAL_LIMIT", "COUPON_PER_SHOPPER_LIMIT", "COUPON_STATUS" ],
             "type" : "string"
           }
         },
@@ -308,7 +308,7 @@
       "AuditAdminEntry" : {
         "properties" : {
           "action" : {
-            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "USER_MARKETING_EMAILS_ALLOWED", "USER_MARKETING_EMAILS_STOPPED", "USER_DATA_EXPORTED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED", "DELIVERY_FEE_CHANGED", "ORDER_STATUS_CHANGED" ],
+            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "USER_MARKETING_EMAILS_ALLOWED", "USER_MARKETING_EMAILS_STOPPED", "USER_DATA_EXPORTED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED", "DELIVERY_FEE_CHANGED", "ORDER_STATUS_CHANGED", "COUPON_ADDED", "COUPON_CHANGED", "COUPON_PAUSED", "COUPON_RESUMED" ],
             "type" : "string"
           },
           "actor" : {
@@ -867,12 +867,34 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "couponCode" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
           "paymentMethod" : {
             "enum" : [ "ONLINE", "CASH_ON_DELIVERY" ],
             "type" : "string"
           }
         },
         "required" : [ "addressId", "paymentMethod" ],
+        "type" : "object"
+      },
+      "CheckoutCouponView" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "minimumOrderPaise" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "outcome" : {
+            "enum" : [ "APPLIES", "NOT_FOUND", "PAUSED", "NOT_STARTED", "EXPIRED", "USED_UP", "ALREADY_USED", "BELOW_MINIMUM" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "outcome" ],
         "type" : "object"
       },
       "CheckoutDeliveryView" : {
@@ -1047,6 +1069,13 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "coupon" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CheckoutCouponView"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "delivery" : {
             "$ref" : "#/components/schemas/CheckoutDeliveryView"
           },
@@ -1078,7 +1107,7 @@
           },
           "problems" : {
             "items" : {
-              "enum" : [ "EMPTY_CART", "LINES_TO_CHANGE", "UNKNOWN_PINCODE", "STATE_DOES_NOT_FIT", "NOT_DELIVERED", "CASH_NOT_OFFERED" ],
+              "enum" : [ "EMPTY_CART", "LINES_TO_CHANGE", "UNKNOWN_PINCODE", "STATE_DOES_NOT_FIT", "NOT_DELIVERED", "CASH_NOT_OFFERED", "COUPON_REFUSED" ],
               "type" : "string"
             },
             "type" : "array"
@@ -1202,6 +1231,220 @@
           }
         },
         "required" : [ "acceptedAt", "version" ],
+        "type" : "object"
+      },
+      "CouponAdminAdded" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id" ],
+        "type" : "object"
+      },
+      "CouponAdminListView" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CouponAdminView"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "CouponAdminNewCoupon" : {
+        "properties" : {
+          "amountPaise" : {
+            "format" : "int64",
+            "maximum" : 10000000,
+            "minimum" : 100,
+            "type" : [ "integer", "null" ]
+          },
+          "code" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "endsOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "kind" : {
+            "enum" : [ "PERCENT", "FIXED" ],
+            "type" : "string"
+          },
+          "maximumDiscountPaise" : {
+            "format" : "int64",
+            "maximum" : 10000000,
+            "minimum" : 100,
+            "type" : [ "integer", "null" ]
+          },
+          "minimumOrderPaise" : {
+            "format" : "int64",
+            "maximum" : 100000000,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          },
+          "perShopperLimit" : {
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "percent" : {
+            "format" : "int32",
+            "maximum" : 90,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          },
+          "startsOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "totalLimit" : {
+            "format" : "int32",
+            "maximum" : 1000000,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "code", "kind", "perShopperLimit", "startsOn" ],
+        "type" : "object"
+      },
+      "CouponAdminStatusForm" : {
+        "properties" : {
+          "status" : {
+            "enum" : [ "ACTIVE", "PAUSED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
+        "type" : "object"
+      },
+      "CouponAdminTerms" : {
+        "properties" : {
+          "amountPaise" : {
+            "format" : "int64",
+            "maximum" : 10000000,
+            "minimum" : 100,
+            "type" : [ "integer", "null" ]
+          },
+          "endsOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "kind" : {
+            "enum" : [ "PERCENT", "FIXED" ],
+            "type" : "string"
+          },
+          "maximumDiscountPaise" : {
+            "format" : "int64",
+            "maximum" : 10000000,
+            "minimum" : 100,
+            "type" : [ "integer", "null" ]
+          },
+          "minimumOrderPaise" : {
+            "format" : "int64",
+            "maximum" : 100000000,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          },
+          "perShopperLimit" : {
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "percent" : {
+            "format" : "int32",
+            "maximum" : 90,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          },
+          "startsOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "totalLimit" : {
+            "format" : "int32",
+            "maximum" : 1000000,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "kind", "perShopperLimit", "startsOn" ],
+        "type" : "object"
+      },
+      "CouponAdminView" : {
+        "properties" : {
+          "amountPaise" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "endsOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "PERCENT", "FIXED" ],
+            "type" : "string"
+          },
+          "maximumDiscountPaise" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "minimumOrderPaise" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "perShopperLimit" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "percent" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "standing" : {
+            "enum" : [ "RUNNING", "PAUSED", "NOT_STARTED", "ENDED", "USED_UP" ],
+            "type" : "string"
+          },
+          "startsOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "PAUSED" ],
+            "type" : "string"
+          },
+          "totalLimit" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "uses" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "code", "createdAt", "id", "kind", "perShopperLimit", "standing", "startsOn", "status", "uses", "version" ],
         "type" : "object"
       },
       "CourierAdminAdded" : {
@@ -1647,8 +1890,14 @@
       },
       "DataExportExportedOrder" : {
         "properties" : {
+          "coupon" : {
+            "type" : [ "string", "null" ]
+          },
           "deliverTo" : {
             "$ref" : "#/components/schemas/DataExportExportedOrderAddress"
+          },
+          "discount" : {
+            "type" : [ "string", "null" ]
           },
           "history" : {
             "items" : {
@@ -2498,6 +2747,11 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "couponCode" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
           "expectedTotalPaise" : {
             "format" : "int64",
             "minimum" : 0,
@@ -2616,7 +2870,7 @@
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "account_is_admin", "account_not_found", "address_not_found", "area_covers_nothing", "area_name_taken", "area_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "cart_full", "cash_needs_delivery", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "concurrent_update", "courier_exists", "courier_not_found", "csrf_invalid", "days_do_not_fit", "delivery_address_not_found", "everywhere_else_stays", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "idempotency_key_reused", "illegal_transition", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "move_key_reused", "move_note_needed", "name_without_letters", "not_acceptable", "not_enough_stock", "not_found", "not_in_cart", "not_on_sale", "note_needed", "order_being_placed", "order_does_not_fit", "order_holds_stock", "order_key_reused", "order_not_found", "order_not_ready", "order_status_changed", "out_of_stock", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "price_changed", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_on_sale", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "quantity_limit", "rate_limited", "reservation_not_found", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "stock_too_low", "too_many_addresses", "too_many_exports", "totp_required", "tracking_number_invalid", "tracking_page_invalid", "tracking_page_not_https", "tracking_page_number_too_early", "tracking_page_without_number", "unauthenticated", "unsupported_media_type", "validation_failed", "wishlist_full", "wrong_code", "wrong_current_password", "wrong_password" ],
+            "enum" : [ "account_is_admin", "account_not_found", "address_not_found", "area_covers_nothing", "area_name_taken", "area_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "cart_full", "cash_needs_delivery", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "concurrent_update", "coupon_code_invalid", "coupon_dates_invalid", "coupon_exists", "coupon_limit_below_uses", "coupon_not_found", "coupon_refused", "coupon_value_invalid", "courier_exists", "courier_not_found", "csrf_invalid", "days_do_not_fit", "delivery_address_not_found", "everywhere_else_stays", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "idempotency_key_reused", "illegal_transition", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "move_key_reused", "move_note_needed", "name_without_letters", "not_acceptable", "not_enough_stock", "not_found", "not_in_cart", "not_on_sale", "note_needed", "order_being_placed", "order_does_not_fit", "order_holds_stock", "order_key_reused", "order_not_found", "order_not_ready", "order_status_changed", "out_of_stock", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "price_changed", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_on_sale", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "quantity_limit", "rate_limited", "reservation_not_found", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "stock_too_low", "too_many_addresses", "too_many_exports", "totp_required", "tracking_number_invalid", "tracking_page_invalid", "tracking_page_not_https", "tracking_page_number_too_early", "tracking_page_without_number", "unauthenticated", "unsupported_media_type", "validation_failed", "wishlist_full", "wrong_code", "wrong_current_password", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -3842,7 +4096,7 @@
           "name" : "action",
           "required" : false,
           "schema" : {
-            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "USER_MARKETING_EMAILS_ALLOWED", "USER_MARKETING_EMAILS_STOPPED", "USER_DATA_EXPORTED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED", "DELIVERY_FEE_CHANGED", "ORDER_STATUS_CHANGED" ],
+            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "USER_MARKETING_EMAILS_ALLOWED", "USER_MARKETING_EMAILS_STOPPED", "USER_DATA_EXPORTED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED", "DELIVERY_FEE_CHANGED", "ORDER_STATUS_CHANGED", "COUPON_ADDED", "COUPON_CHANGED", "COUPON_PAUSED", "COUPON_RESUMED" ],
             "type" : [ "string", "null" ]
           }
         }, {
@@ -5776,6 +6030,193 @@
           }
         },
         "tags" : [ "media" ]
+      }
+    },
+    "/api/v1/admin/promotions/coupons" : {
+      "get" : {
+        "operationId" : "readCoupons",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CouponAdminListView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "promotion" ]
+      },
+      "post" : {
+        "operationId" : "addCoupon",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CouponAdminNewCoupon"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CouponAdminAdded"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "promotion" ]
+      }
+    },
+    "/api/v1/admin/promotions/coupons/{id}" : {
+      "get" : {
+        "operationId" : "readCoupon",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CouponAdminView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "promotion" ]
+      },
+      "put" : {
+        "operationId" : "changeCoupon",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CouponAdminTerms"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "promotion" ]
+      }
+    },
+    "/api/v1/admin/promotions/coupons/{id}/status" : {
+      "put" : {
+        "operationId" : "changeCouponStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CouponAdminStatusForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "promotion" ]
       }
     },
     "/api/v1/admin/shipping/couriers" : {

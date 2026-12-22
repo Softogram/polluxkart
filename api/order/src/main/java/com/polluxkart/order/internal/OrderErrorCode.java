@@ -18,6 +18,11 @@ public enum OrderErrorCode implements ErrorCode {
   ORDER_NOT_READY(ErrorCategory.FAILED_PRECONDITION, "Something stops this order"),
   /** The fresh quote's total is not the one that the shopper saw: the page shows the new one and asks again. */
   PRICE_CHANGED(ErrorCategory.FAILED_PRECONDITION, "The total changed since you looked"),
+  /**
+   * The coupon cannot be used any more, since the quote: its last use went to another order, it was paused, or admins
+   * changed what it takes off. The page asks for a fresh quote, which says why. Nothing is held.
+   */
+  COUPON_REFUSED(ErrorCategory.FAILED_PRECONDITION, "This coupon cannot be used on this order"),
   /** Other shoppers took the last units between the quote and the press. Nothing is held. */
   NOT_ENOUGH_STOCK(ErrorCategory.FAILED_PRECONDITION, "Too few are left of something in your order"),
   /** The idempotency key came before with another address, way to pay or total. A mistake of the page. */

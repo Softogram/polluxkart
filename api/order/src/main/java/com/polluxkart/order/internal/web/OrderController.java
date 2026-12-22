@@ -10,8 +10,10 @@ import com.polluxkart.shared.UserId;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -47,7 +49,11 @@ class OrderController {
         placements.place(
             shopper,
             idempotencyKey,
-            new PlaceOrder(asked.addressId(), asked.paymentMethod(), new Money(asked.expectedTotalPaise()))));
+            new PlaceOrder(
+                asked.addressId(),
+                asked.paymentMethod(),
+                new Money(asked.expectedTotalPaise()),
+                asked.couponCode())));
   }
 
   /**
@@ -55,9 +61,13 @@ class OrderController {
    * @param paymentMethod as for the quote
    * @param expectedTotalPaise the total of the quote that the page showed. Another total is refused with {@code
    *     price_changed}
+   * @param couponCode the code of the quote, as the shopper typed it. Null or empty for none
    */
   record Asked(
-      @NotNull UUID addressId, @NotNull PaymentMethod paymentMethod, @NotNull @PositiveOrZero Long expectedTotalPaise) {}
+      @NotNull UUID addressId,
+      @NotNull PaymentMethod paymentMethod,
+      @NotNull @PositiveOrZero Long expectedTotalPaise,
+      @Nullable @Size(max = 40) String couponCode) {}
 
   /**
    * @param number such as PK2612-00042, which the shopper and the shop call the order by

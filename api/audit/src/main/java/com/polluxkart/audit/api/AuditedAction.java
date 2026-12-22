@@ -90,5 +90,13 @@ public enum AuditedAction {
    * An order moved from one status to the next (#146), by an admin, its shopper or the shop itself. The subject is
    * the order's number, such as PK2612-00042.
    */
-  ORDER_STATUS_CHANGED
+  ORDER_STATUS_CHANGED,
+  /** An admin made a coupon (#162). The subject is its id. */
+  COUPON_ADDED,
+  /** What it takes off, from which order, when, or how often. The subject is its id. */
+  COUPON_CHANGED,
+  /** Checkout refuses it from now on. Orders that used it keep it. */
+  COUPON_PAUSED,
+  /** Checkout takes it again. */
+  COUPON_RESUMED
 }

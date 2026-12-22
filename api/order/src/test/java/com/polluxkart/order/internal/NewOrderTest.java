@@ -186,7 +186,8 @@ class NewOrderTest {
         new DeliveryEstimate(DeliveryOutcome.IN_DAYS, district, state, 2, 4, true),
         pay,
         FEE,
-        IndianState.UTTAR_PRADESH);
+        IndianState.UTTAR_PRADESH,
+        null);
   }
 
   private static CartLine line(CatalogVersion version, int quantity) {

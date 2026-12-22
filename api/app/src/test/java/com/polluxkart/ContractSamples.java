@@ -6,8 +6,15 @@ import com.polluxkart.inventory.api.Pincode;
 import com.polluxkart.inventory.api.Reservation;
 import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.inventory.api.ReserveStock;
+import com.polluxkart.promotion.api.CouponCheck;
+import com.polluxkart.promotion.api.CouponKind;
+import com.polluxkart.promotion.api.CouponOutcome;
+import com.polluxkart.promotion.api.CouponTerms;
+import com.polluxkart.promotion.api.Redemption;
+import com.polluxkart.promotion.api.RedemptionOutcome;
 import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.IndianState;
+import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.SkuId;
 import java.lang.reflect.InvocationTargetException;
@@ -72,7 +79,17 @@ final class ContractSamples {
         .with(
             Reservation.reserved(
                 new ReservationId(new UUID(9, 10)), Instant.parse("2026-12-21T10:30:00.123456Z")),
-            Reservation.outOfStock(List.of(new SkuId(new UUID(11, 12)))));
+            Reservation.outOfStock(List.of(new SkuId(new UUID(11, 12)))))
+        // A percent coupon has a percent and may have a maximum, a fixed one an amount and never a maximum.
+        .with(
+            new CouponTerms(CouponKind.PERCENT, 10, null, new Money(100_000), new Money(50_000)),
+            new CouponTerms(CouponKind.FIXED, null, new Money(50_000), null, null))
+        // Only a coupon that applies tells its terms.
+        .with(
+            CouponCheck.applies("SAVE10", new CouponTerms(CouponKind.PERCENT, 10, null, null, new Money(50_000))),
+            CouponCheck.refused("OLD10", CouponOutcome.EXPIRED))
+        // Only a refusal has a reason, and never APPLIES.
+        .with(Redemption.of(RedemptionOutcome.REDEEMED), Redemption.refused(CouponOutcome.USED_UP));
   }
 
   /** Several samples of one record are for a record whose fields are never all filled at once. */

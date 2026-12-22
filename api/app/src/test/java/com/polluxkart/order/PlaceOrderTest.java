@@ -627,11 +627,12 @@ class PlaceOrderTest {
   }
 
   /** How many listeners got the event of this order. */
+  /** Events of the placed order, each once: the shop keeps a row for each listener, so this reads one listener's. */
   private int published(UUID order) {
     return database.queryForObject(
         """
         SELECT count(*) FROM platform.event_publication
-         WHERE event_type LIKE '%OrderPlaced' AND serialized_event LIKE ?
+         WHERE event_type LIKE '%OrderPlaced' AND listener_id = 'order.commit_cash_order' AND serialized_event LIKE ?
         """,
         Integer.class,
         "%" + order + "%");

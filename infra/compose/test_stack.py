@@ -364,6 +364,27 @@ class StackTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         return done.stdout.strip()
 
+    def test_no_coupon_code_is_in_the_files_that_the_website_serves(self) -> None:
+        # The first version kept its codes in the browser's code (legacy/frontend/src/pages/CartPage.jsx), where anybody
+        # could read them. Now only the API knows codes (#162). The search reads every file of the image but its
+        # packages, and it must find the field of the checkout, so that it is known to look in the right files.
+        search = (
+            "import { readdirSync, readFileSync } from 'node:fs';"
+            " const files = readdirSync('/web', { recursive: true, withFileTypes: true })"
+            "   .filter((entry) => entry.isFile() && !entry.parentPath.includes('node_modules'))"
+            "   .map((entry) => entry.parentPath + '/' + entry.name);"
+            " const found = {};"
+            " for (const word of ['SUMMER50', 'NEW15', 'FREESHIP', 'Coupon code'])"
+            "   found[word] = files.filter((file) => readFileSync(file).includes(word)).length;"
+            " console.log(JSON.stringify(found))"
+        )
+        web = self.compose("ps", "--quiet", "web").stdout.strip()
+        found = json.loads(self.in_container(web, search))
+        self.assertEqual({word: found[word] for word in ("SUMMER50", "NEW15", "FREESHIP")}, {
+            "SUMMER50": 0, "NEW15": 0, "FREESHIP": 0,
+        })
+        self.assertGreater(found["Coupon code"], 0, "the search did not reach the code of the checkout")
+
     def test_the_same_website_image_starts_with_the_settings_of_staging_and_of_production(self) -> None:
         asked = (
             "const robots = await (await fetch('http://127.0.0.1:3000/robots.txt')).text();"

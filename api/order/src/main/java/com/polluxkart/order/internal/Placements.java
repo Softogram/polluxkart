@@ -8,6 +8,9 @@ import com.polluxkart.inventory.api.ReserveStock;
 import com.polluxkart.order.api.OrderPlaced;
 import com.polluxkart.order.internal.persistence.Attempts;
 import com.polluxkart.order.internal.persistence.OrderBook;
+import com.polluxkart.promotion.api.PromotionApi;
+import com.polluxkart.promotion.api.RedeemCoupon;
+import com.polluxkart.promotion.api.Redemption;
 import com.polluxkart.shared.Limit;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.RateLimiter;
@@ -31,11 +34,12 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Places an order: exactly one for each attempt of a shopper, at exactly the total that they saw, with its stock held
  * by inventory before it is saved.
  *
- * <p>Inventory and the order cannot share a transaction, so this opens none around the whole: each step commits on
- * its own, and a failure after the stock is held gives it back. The row of the attempt decides between two runs of
- * one attempt, so no order is saved twice and no stock is given back that a saved order holds. What a crash leaves
- * behind, the sweeper of reservations (#124) and the next repeat of the attempt clear up. The design:
- * docs/design/low-level/issue-133-order-placement.md.
+ * <p>Promotion, inventory and the order cannot share a transaction, so this opens none around the whole: each step
+ * commits on its own, and a failure after the coupon's use or the stock is held gives them back. The row of the
+ * attempt decides between two runs of one attempt, so no order is saved twice and nothing is given back that a saved
+ * order holds. What a crash leaves behind, the sweepers of reservations (#124) and of coupons (#162) and the next
+ * repeat of the attempt clear up. The design: docs/design/low-level/issue-133-order-placement.md and
+ * docs/design/low-level/issue-162-coupons.md.
  */
 @Service
 public class Placements {
@@ -58,6 +62,7 @@ public class Placements {
 
   private final Quotes quotes;
   private final InventoryApi inventory;
+  private final PromotionApi promotion;
   private final CartApi cart;
   private final Attempts attempts;
   private final OrderBook book;
@@ -69,6 +74,7 @@ public class Placements {
   Placements(
       Quotes quotes,
       InventoryApi inventory,
+      PromotionApi promotion,
       CartApi cart,
       Attempts attempts,
       OrderBook book,
@@ -78,6 +84,7 @@ public class Placements {
       PlatformTransactionManager transactions) {
     this.quotes = quotes;
     this.inventory = inventory;
+    this.promotion = promotion;
     this.cart = cart;
     this.attempts = attempts;
     this.book = book;
@@ -91,8 +98,8 @@ public class Placements {
    * @param key the idempotency key of the attempt, which the page makes once for an address, a way to pay and a total
    * @return the order, also for every repeat of the attempt that placed it
    * @throws ServiceException {@code order_key_reused}, {@code delivery_address_not_found}, {@code order_not_ready},
-   *     {@code price_changed}, {@code not_enough_stock}, {@code order_being_placed}, or {@code rate_limited}. No order
-   *     is made then, and no stock stays held for it
+   *     {@code price_changed}, {@code coupon_refused}, {@code not_enough_stock}, {@code order_being_placed}, or {@code
+   *     rate_limited}. No order is made then, and neither a use of a coupon nor stock stays held for it
    */
   public PlacedOrder place(UserId shopper, UUID key, PlaceOrder asked) {
     String fingerprint = asked.fingerprint();
@@ -116,7 +123,9 @@ public class Placements {
     // 3. Exactly what the shopper saw, or nothing. A refusal stops the run, and nothing is held yet.
     Quote quote;
     try {
-      quote = quotes.quote(shopper, asked.address(), asked.paymentMethod());
+      quote =
+          quotes.quote(
+              shopper, asked.address(), asked.paymentMethod(), asked.coupon(), new OrderId(run.orderId()));
     } catch (RuntimeException failed) {
       return stop(shopper, key, run).orderOr(failed);
     }
@@ -135,7 +144,41 @@ public class Placements {
                       + " paise, and the quote is "
                       + quote.total().paise()));
     }
-    // 4. The stock, in inventory's own transaction.
+    // 4. The coupon's use, in promotion's own transaction, before the stock, under the coupon's lock: so many shoppers
+    // at once never take more uses than it allows. A coupon in a quote that can be placed applies.
+    Quote.Coupon coupon = quote.coupon();
+    boolean couponHeld = false;
+    if (coupon != null) {
+      Redemption redeemed;
+      try {
+        redeemed =
+            promotion.redeem(
+                new RedeemCoupon(
+                    new OrderId(run.orderId()), shopper, coupon.code(), quote.goods(), quote.discount()));
+      } catch (RuntimeException failed) {
+        // Promotion may have held it before its answer was lost. A use is given back by its order, so this need not
+        // wait for the sweeper: otherwise the hold would refuse the shopper's own next try for 30 minutes.
+        return stopAndGiveBack(shopper, key, run, null, true).orderOr(failed);
+      }
+      switch (redeemed.outcome()) {
+        case REDEEMED -> couponHeld = true;
+        case RELEASED -> {
+          // A run that died held it, and the sweeper gave it back since. The next repeat starts a new run.
+          return stop(shopper, key, run)
+              .orderOr(
+                  new ServiceException(
+                      OrderErrorCode.ORDER_BEING_PLACED, "the coupon's use of the run was released"));
+        }
+        case REFUSED, CHANGED -> {
+          return stop(shopper, key, run)
+              .orderOr(
+                  new ServiceException(
+                      OrderErrorCode.COUPON_REFUSED,
+                      "promotion answers " + redeemed.outcome() + " " + redeemed.refusal()));
+        }
+      }
+    }
+    // 5. The stock, in inventory's own transaction.
     Reservation held;
     try {
       held =
@@ -149,18 +192,18 @@ public class Placements {
                   HOLD_MINUTES));
     } catch (RuntimeException failed) {
       // Inventory may have held it before it failed. The sweeper gives that back, and a new run holds anew.
-      return stop(shopper, key, run).orderOr(failed);
+      return stopAndGiveBack(shopper, key, run, null, couponHeld).orderOr(failed);
     }
     switch (held.outcome()) {
       case OUT_OF_STOCK -> {
-        return stop(shopper, key, run)
+        return stopAndGiveBack(shopper, key, run, null, couponHeld)
             .orderOr(
                 new ServiceException(
                     OrderErrorCode.NOT_ENOUGH_STOCK, "inventory has too few of " + held.outOfStock()));
       }
       case RELEASED -> {
         // A run that died held it, and the sweeper gave it back since. The next repeat starts a new run.
-        return stop(shopper, key, run)
+        return stopAndGiveBack(shopper, key, run, null, couponHeld)
             .orderOr(
                 new ServiceException(
                     OrderErrorCode.ORDER_BEING_PLACED, "the reservation of the run was released"));
@@ -168,7 +211,7 @@ public class Placements {
       case RESERVED -> {}
     }
     ReservationId reservation = held.id();
-    // 5. The order, its lines, its history and its event, together with the end of the run.
+    // 6. The order, its lines, its history and its event, together with the end of the run.
     NewOrder order =
         NewOrder.of(
             new OrderId(run.orderId()),
@@ -182,12 +225,7 @@ public class Placements {
     try {
       saved = transaction.execute(status -> save(shopper, key, order));
     } catch (RuntimeException failed) {
-      Ended ended = stop(shopper, key, run);
-      // Only the stop that won gives the stock back: otherwise it belongs to an order that another run saved.
-      if (ended.byThis()) {
-        giveBack(reservation, run);
-      }
-      return ended.orderOr(failed);
+      return stopAndGiveBack(shopper, key, run, reservation, couponHeld).orderOr(failed);
     }
     if (saved.isEmpty()) {
       // Another run of the attempt ended this one first.
@@ -197,7 +235,7 @@ public class Placements {
                   new ServiceException(
                       OrderErrorCode.ORDER_BEING_PLACED, "another run ended the run of " + run.orderId()));
     }
-    // 6. The order stands, whatever the cart says.
+    // 7. The order stands, whatever the cart says. Its listeners make the coupon's use count for good.
     try {
       cart.takeOut(shopper, order.skus());
     } catch (RuntimeException failed) {
@@ -335,6 +373,42 @@ public class Placements {
           .addKeyValue("orderId", run.orderId())
           .log("the attempt of an order could not be stopped");
       return new Ended(false, null);
+    }
+  }
+
+  /**
+   * Stops the run, and gives back what it holds when this stop won: then no run can save its order any more. Only the
+   * stop that won gives anything back: otherwise it belongs to an order that another run of the attempt saved.
+   *
+   * @param reservation the run's stock, or null when it is not known whether inventory holds any, which its sweeper
+   *     then gives back
+   * @param couponHeld the run holds a use of a coupon, or may hold one: promotion gives back a use by its order, and
+   *     answers NONE when it holds none
+   */
+  private Ended stopAndGiveBack(
+      UserId shopper, UUID key, Run run, @Nullable ReservationId reservation, boolean couponHeld) {
+    Ended ended = stop(shopper, key, run);
+    if (ended.byThis()) {
+      if (reservation != null) {
+        giveBack(reservation, run);
+      }
+      if (couponHeld) {
+        giveBackCoupon(run);
+      }
+    }
+    return ended;
+  }
+
+  /** The coupon's use of a run whose order was never saved. Should that fail too, the sweeper gives it back (#162). */
+  private void giveBackCoupon(Run run) {
+    try {
+      promotion.release(new OrderId(run.orderId()));
+    } catch (RuntimeException failed) {
+      LOG.atWarn()
+          .setCause(failed)
+          .addKeyValue("event", "order_coupon_not_released")
+          .addKeyValue("orderId", run.orderId())
+          .log("the coupon's use of an order that was not saved waits for the sweeper");
     }
   }
 

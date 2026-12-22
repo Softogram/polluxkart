@@ -73,5 +73,27 @@ public enum AuditedField {
   /** An order whose goods come to this much or more is delivered free. Nothing when there is no such amount. */
   FREE_DELIVERY_FROM_PAISE,
   /** Where the goods of an order are, such as CONFIRMED or SHIPPED. Never the note of a move, which a person typed. */
-  ORDER_STATUS
+  ORDER_STATUS,
+  /** The code of a coupon, in capitals, which never changes. */
+  COUPON_CODE,
+  /** PERCENT for a share of the goods, FIXED for an amount. */
+  COUPON_KIND,
+  /** The share of the goods that a PERCENT coupon takes off, in whole percent. */
+  COUPON_PERCENT,
+  /** What a FIXED coupon takes off, GST included. */
+  COUPON_AMOUNT_PAISE,
+  /** The goods of an order must come to this much or more. Nothing when there is no minimum. */
+  COUPON_MINIMUM_ORDER_PAISE,
+  /** The most that a PERCENT coupon takes off one order. Nothing when there is no such limit. */
+  COUPON_MAXIMUM_DISCOUNT_PAISE,
+  /** The first day in India on which it can be used, such as 2026-12-25. */
+  COUPON_STARTS_ON,
+  /** The last day in India on which it can be used. Nothing for no end. */
+  COUPON_ENDS_ON,
+  /** How many orders may use it at all. Nothing for no limit. */
+  COUPON_TOTAL_LIMIT,
+  /** How many orders of one shopper may use it. */
+  COUPON_PER_SHOPPER_LIMIT,
+  /** ACTIVE, or PAUSED when checkout refuses it. */
+  COUPON_STATUS
 }

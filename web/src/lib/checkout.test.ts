@@ -4,10 +4,12 @@ import { explain } from '@/lib/api/explain'
 import { CASE, GONE, HOME, OFFICE, PLACED, QUOTE } from '@/test/checkout'
 import {
   afterSaving,
+  ASKS_FOR_A_FRESH_QUOTE,
   attemptFor,
   checkoutWith,
   chosenIn,
   correctionOf,
+  couponNote,
   deliveryNote,
   freeDeliveryNote,
   isForCheckout,
@@ -116,6 +118,11 @@ describe('the words of the checkout', () => {
       'Cash on Delivery is not offered at this address. Please choose to pay online.',
       null,
     ],
+    [
+      'COUPON_REFUSED',
+      'The coupon does not work on this order. Please remove it, or choose another one.',
+      null,
+    ],
   ])('says in words what %s means, and where to put it right', (problem, text, fix) => {
     const [note] = problemNotes({ ...QUOTE, problems: [problem] }, OFFICE)
 
@@ -175,6 +182,19 @@ describe('placing an order', () => {
     expect(new Set(attempts).size).toBe(4)
   })
 
+  it('is another attempt with another coupon, or without one', () => {
+    const home = { address: HOME.id, pay: 'ONLINE' } as const
+    const attempts = [
+      attemptFor(home, 6111100),
+      attemptFor(home, 6111100, 'DIWALI10'),
+      attemptFor(home, 6111100, 'NEWYEAR'),
+    ]
+
+    expect(attemptFor(home, 6111100, null)).toBe(attempts[0])
+    expect(attemptFor(home, 6111100, 'DIWALI10')).toBe(attempts[1])
+    expect(new Set(attempts).size).toBe(3)
+  })
+
   it('names both totals after a changed price, as the API worked them out', () => {
     expect(priceChangedNote(6111100, 5911100)).toBe(
       'The total changed from ₹61,111 to ₹59,111 since you looked. Please check your order and place it again.',
@@ -191,7 +211,7 @@ describe('placing an order', () => {
     )
   })
 
-  // W8: a shopper meets these four, so each says what to do; the fifth is a mistake of our own page.
+  // W8: a shopper meets these five, so each says what to do; the last is a mistake of our own page.
   it('has a sentence of its own for every refusal that a shopper can meet', () => {
     const general = explain(new ApiError({ code: 'internal_error', status: 500, requestId: null }))
     for (const code of [
@@ -199,11 +219,49 @@ describe('placing an order', () => {
       'not_enough_stock',
       'order_not_ready',
       'order_being_placed',
+      'coupon_refused',
     ] as const) {
       expect(explain(new ApiError({ code, status: 409, requestId: null }))).not.toBe(general)
     }
     expect(explain(new ApiError({ code: 'order_key_reused', status: 400, requestId: null }))).toBe(
       general,
     )
+  })
+})
+
+describe('a coupon at checkout', () => {
+  const coupon = (
+    outcome: Parameters<typeof couponNote>[0]['outcome'],
+    minimumOrderPaise: number | null = null,
+  ) => ({
+    code: 'DIWALI10',
+    outcome,
+    minimumOrderPaise,
+  })
+
+  it.each([
+    ['APPLIES', 'DIWALI10 takes ₹500 off your order.'],
+    ['NOT_FOUND', 'There is no coupon DIWALI10. Please check the code.'],
+    ['PAUSED', 'The coupon DIWALI10 cannot be used just now.'],
+    ['NOT_STARTED', 'The coupon DIWALI10 cannot be used yet.'],
+    ['EXPIRED', 'The coupon DIWALI10 has ended.'],
+    ['USED_UP', 'The coupon DIWALI10 has been used as often as it may be.'],
+    ['ALREADY_USED', 'You have used the coupon DIWALI10 as often as one shopper may.'],
+  ] as const)('says what %s means, with the discount that the API worked out', (outcome, text) => {
+    expect(couponNote(coupon(outcome), 50000)).toBe(text)
+    expect(text).not.toMatch(/[A-Z]{2,}_|_[A-Z]{2,}|\u2014/)
+  })
+
+  it('names the smallest goods that the coupon is for, as the API sent it', () => {
+    expect(couponNote(coupon('BELOW_MINIMUM', 200000), 0)).toBe(
+      'The coupon DIWALI10 is for goods of ₹2,000 or more.',
+    )
+    expect(couponNote(coupon('BELOW_MINIMUM'), 0)).toBe(
+      'Your order is too small for the coupon DIWALI10.',
+    )
+  })
+
+  it('asks for a fresh quote after a coupon that stopped working between the quote and the order', () => {
+    expect(ASKS_FOR_A_FRESH_QUOTE).toContain('coupon_refused')
   })
 })

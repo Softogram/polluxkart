@@ -48,6 +48,14 @@ final class Checkout {
     return JSON.readTree(answer.body());
   }
 
+  /** The quote with the code that the shopper typed into the field of the page. */
+  static JsonNode quote(Browser shopper, String address, String paymentMethod, String coupon) {
+    Answer answer =
+        shopper.post(QUOTE, Map.of("addressId", address, "paymentMethod", paymentMethod, "couponCode", coupon));
+    assertThat(answer.status()).as(answer.body()).isEqualTo(200);
+    return JSON.readTree(answer.body());
+  }
+
   /** The total that the page shows. */
   static long totalOf(Browser shopper, String address, String paymentMethod) {
     return quote(shopper, address, paymentMethod).required("totalPaise").asLong();
@@ -59,6 +67,14 @@ final class Checkout {
 
   static Answer place(Browser shopper, String key, String address, String paymentMethod, long totalPaise) {
     return shopper.postOnce(ORDERS, key, asked(address, paymentMethod, totalPaise));
+  }
+
+  /** Places the order of a quote with a coupon, as the page sends it: the code as the shopper typed it. */
+  static Answer place(
+      Browser shopper, String key, String address, String paymentMethod, long totalPaise, String coupon) {
+    var asked = new HashMap<String, Object>(asked(address, paymentMethod, totalPaise));
+    asked.put("couponCode", coupon);
+    return shopper.postOnce(ORDERS, key, asked);
   }
 
   /** The answer of an order that was placed. */
@@ -90,6 +106,14 @@ final class Checkout {
         sku);
   }
 
+  /** The status of the order's use of a coupon, or null when it took none. */
+  static String couponUseOf(JdbcTemplate database, UUID order) {
+    List<String> found =
+        database.queryForList(
+            "SELECT status FROM promotion.coupon_redemptions WHERE order_id = ?", String.class, order);
+    return found.isEmpty() ? null : found.getFirst();
+  }
+
   /** Each reservation of an order, as its status. */
   static List<String> reservationsOf(JdbcTemplate database, UUID order) {
     return database.queryForList(
@@ -100,7 +124,7 @@ final class Checkout {
 
   /**
    * What placing an order could write besides its attempt, so that a refusal can be seen to write nothing: orders,
-   * their lines and history, reservations, stock, and the lines of carts.
+   * their lines and history, reservations, stock, the lines of carts, and the uses of coupons.
    */
   static List<Map<String, Object>> everything(JdbcTemplate database) {
     return database.queryForList(
@@ -112,6 +136,8 @@ final class Checkout {
         UNION ALL SELECT 'reservation', cast(id AS text), status FROM inventory.stock_reservations
         UNION ALL SELECT 'stock', cast(sku_id AS text), on_hand || ' ' || reserved FROM inventory.stock
         UNION ALL SELECT 'cart line', cast(sku_id AS text), cast(quantity AS text) FROM cart.cart_items
+        UNION ALL SELECT 'coupon use', cast(order_id AS text), status FROM promotion.coupon_redemptions
+        UNION ALL SELECT 'coupon', code, cast(uses AS text) FROM promotion.coupons
         ORDER BY 1, 2, 3
         """);
   }

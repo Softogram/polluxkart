@@ -121,7 +121,8 @@ Delivery to Bengaluru, Karnataka (29) is IGST.
 ## 4. Discounts are allocated across lines before tax
 
 A coupon's discount reduces taxable value, so it is split across the eligible lines first, and each line is then taxed on its net value.
-The invoice shows the discount (CA confirms the presentation).
+The invoice shows the discount (CA confirms the presentation, asked through the owner on #159).
+**Built (#162, 2026-12-22):** `Pricing.quote` splits a coupon's discount across the lines on sale, and `PricingTest` matches the worked example below to the paisa.
 
 Allocation uses the largest remainder method, `TaxEngine.discountShares` (a fee uses `TaxEngine.split`, which does not cap):
 1. Each line's share is `floor(D * v_i / V)`, where `D` is the discount, `v_i` the line value and `V` the eligible total.
@@ -144,7 +145,8 @@ Line 1 is ₹2,999 at 18% (`299,900`), line 2 is ₹499 at an illustrative 5% (`
   It returns every line (price, quantity, discount, taxable value, rate, HSN, tax parts), delivery and any COD fee, the total, and COD eligibility with a reason code.
   The cart stores no prices, and the UI does no maths.
   **Built (#131, 2026-12-22)** as `Quotes.quote(shopper, address, paymentMethod)` in `order.internal`, with its rules in the pure `Pricing.quote`.
-  It is always answered, with a list of `problems` (`EMPTY_CART`, `LINES_TO_CHANGE`, `UNKNOWN_PINCODE`, `STATE_DOES_NOT_FIT`, `NOT_DELIVERED`, `CASH_NOT_OFFERED`), and an order is placed only when `canBePlaced()`.
+  It is always answered, with a list of `problems` (`EMPTY_CART`, `LINES_TO_CHANGE`, `UNKNOWN_PINCODE`, `STATE_DOES_NOT_FIT`, `NOT_DELIVERED`, `CASH_NOT_OFFERED`, and `COUPON_REFUSED` since #162), and an order is placed only when `canBePlaced()`.
+  Since #162 it takes the typed `couponCode` too, and answers `coupon` with the code and why it does or does not apply.
   The place of supply is the directory's state of the pincode.
   The delivery fee comes from `DeliveryFeeRule.feeFor` (#132), read anew for each quote, and is taxed by `Charge.of` like the goods.
   Design: `docs/design/low-level/issue-131-checkout-quote-and-page.md`.
@@ -325,6 +327,14 @@ An RTO on a COD order has nothing to refund, and stock returns after the check.
 - Test: 50 threads racing for the last 5 uses produce exactly 5 redemptions.
 - Codes never live in the browser.
   The legacy site hard-coded them in JavaScript and never applied them to orders.
+- **Built (#162, 2026-12-22)** in the promotion service, `PromotionApi` with `check`, `redeem`, `use` and `release`.
+  A use is one row of `promotion.coupon_redemptions`, keyed by the order's id, so one order takes one coupon once.
+  The counter `uses` changes only through triggers, `coupons_uses_within_limit` holds the total, and a trigger refuses a shopper's use past their limit, so the database holds the limits even when code is wrong.
+  Placement takes the use after its quote and before the stock, and gives it back at every stop after that, also when promotion's answer was lost.
+  The goods always keep ₹1 to pay, the minimum is compared before the discount, and the delivery fee is never discounted.
+  A cancelled order gives its use back; RTO and returns keep it.
+  `infra/compose/test_stack.py` checks that no legacy code is in the built website.
+  Design: `docs/design/low-level/issue-162-coupons.md`; choices: `decisions.md`, "Coupons (2026-12-22)".
 
 ## 12. Consumer Protection (E-Commerce) Rules 2020 and dark patterns
 
@@ -353,7 +363,7 @@ An RTO on a COD order has nothing to refund, and stock returns after the check.
 ## Open questions (not decided)
 
 - CA: GST on delivery and COD fees for mixed-rate orders; which rate applies if a rate changes between order and invoice; HSN digits; credit note series; GSTR-1 thresholds.
-- Owner: maximum COD value, open-COD cap, COD fee, the amounts of the delivery fee (asked on #132; admins type them in), return window, and whether a cancelled order gives a coupon use back. Shop state is Uttar Pradesh (2026-09-17, decisions.md: "Business details for the site, invoices and legal pages").
+- Owner: maximum COD value, open-COD cap, COD fee, the amounts of the delivery fee (asked on #132; admins type them in), and the return window. A cancelled order gives its coupon use back (delegated choice, #162). Shop state is Uttar Pradesh (2026-09-17, decisions.md: "Business details for the site, invoices and legal pages").
 
 ## Checklist before you open a pull request
 

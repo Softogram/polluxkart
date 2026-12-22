@@ -35,6 +35,16 @@ const SENTENCES: Record<ErrorCode, string> = {
   courier_exists:
     'There is a courier with this name already. Please choose another name, or go back and change that one.',
   courier_not_found: 'We could not find this courier. Please go back to the list of couriers.',
+  coupon_code_invalid: 'A code has three to twenty letters and digits, without spaces or signs.',
+  coupon_dates_invalid: 'The last day cannot come before the first day.',
+  coupon_exists: 'There is a coupon with this code already. Please choose another code.',
+  coupon_limit_below_uses:
+    'More orders have used this coupon already. Please choose a limit of at least as many.',
+  coupon_not_found: 'We could not find this coupon. Please go back to the list of coupons.',
+  coupon_refused:
+    'This coupon cannot be used on this order any more. Please look at your order again.',
+  coupon_value_invalid:
+    'Please check the amounts. A share is a whole percent from one to ninety, and an amount is from one rupee to one lakh.',
   concurrent_update:
     'Somebody changed this at the same time. Please load the page again and repeat your change.',
   delivery_address_not_found:
@@ -160,6 +170,10 @@ const FIELD_OF: Partial<Record<ErrorCode, string>> = {
   cash_needs_delivery: 'cashOnDelivery',
   category_exists: 'name',
   courier_exists: 'name',
+  coupon_code_invalid: 'code',
+  coupon_exists: 'code',
+  coupon_dates_invalid: 'endsOn',
+  coupon_limit_below_uses: 'totalLimit',
   category_too_deep: 'parent',
   cause_does_not_fit: 'cause',
   days_do_not_fit: 'mostDays',

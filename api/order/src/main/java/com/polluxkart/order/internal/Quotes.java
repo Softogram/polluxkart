@@ -10,21 +10,28 @@ import com.polluxkart.inventory.api.Available;
 import com.polluxkart.inventory.api.DeliveryEstimate;
 import com.polluxkart.inventory.api.InventoryApi;
 import com.polluxkart.inventory.api.Pincode;
+import com.polluxkart.promotion.api.CouponCheck;
+import com.polluxkart.promotion.api.PromotionApi;
 import com.polluxkart.shared.IndianState;
+import com.polluxkart.shared.Limit;
+import com.polluxkart.shared.OrderId;
+import com.polluxkart.shared.RateLimiter;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.SkuId;
 import com.polluxkart.shared.UserId;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
  * The checkout quote: what a shopper's cart costs, delivered to one of their own addresses, from today's prices,
  * stock and delivery areas. It writes nothing and holds nothing.
  *
- * <p>It asks five questions of other services, however many lines the cart has, and one of its own table, the rule
- * of the delivery fee. It opens no transaction of its own, because no service may be called inside one
- * ({@code ServiceCallGuard}).
+ * <p>It asks five questions of other services, however many lines the cart has, a sixth of promotion when the
+ * shopper typed a coupon code, and one of its own table, the rule of the delivery fee. It opens no transaction of its
+ * own, because no service may be called inside one ({@code ServiceCallGuard}).
  */
 @Service
 public class Quotes {
@@ -35,35 +42,59 @@ public class Quotes {
    */
   static final IndianState SHOP = IndianState.UTTAR_PRADESH;
 
+  /**
+   * Quotes with a coupon code, of one shopper. A page asks again after each choice, which a person never does 60 times
+   * in 15 minutes; somebody who guesses codes does (delegated choice, 2026-12-22).
+   */
+  static final Limit COUPON_CHECKS = new Limit("coupon_checks_per_account", 60, Duration.ofMinutes(15));
+
   private final ShoppersApi shoppers;
   private final CartApi cart;
   private final CatalogApi catalog;
   private final InventoryApi inventory;
   private final DeliveryFees deliveryFees;
+  private final PromotionApi promotion;
+  private final RateLimiter limiter;
 
   Quotes(
       ShoppersApi shoppers,
       CartApi cart,
       CatalogApi catalog,
       InventoryApi inventory,
-      DeliveryFees deliveryFees) {
+      DeliveryFees deliveryFees,
+      PromotionApi promotion,
+      RateLimiter limiter) {
     this.shoppers = shoppers;
     this.cart = cart;
     this.catalog = catalog;
     this.inventory = inventory;
     this.deliveryFees = deliveryFees;
+    this.promotion = promotion;
+    this.limiter = limiter;
   }
 
   /**
    * @param address one of the shopper's own saved addresses
+   * @param coupon the code that the shopper typed. Null or blank for none
+   * @param placing the order that this quote is for, while it is being placed; null for the page's quote
    * @throws ServiceException {@code delivery_address_not_found} when it is not in their book, also when it is
-   *     somebody else's
+   *     somebody else's, and {@code rate_limited} for too many quotes with a code
    */
-  public Quote quote(UserId shopper, UUID address, PaymentMethod paymentMethod) {
+  public Quote quote(
+      UserId shopper,
+      UUID address,
+      PaymentMethod paymentMethod,
+      @Nullable String coupon,
+      @Nullable OrderId placing) {
     DeliveryAddress to = shoppers.addressOf(shopper, address);
     if (to == null) {
       throw new ServiceException(
           OrderErrorCode.DELIVERY_ADDRESS_NOT_FOUND, "no address " + address + " in the shopper's book");
+    }
+    CouponCheck check = null;
+    if (coupon != null && !coupon.isBlank()) {
+      limiter.count(COUPON_CHECKS, shopper.value().toString());
+      check = promotion.check(shopper, coupon, placing);
     }
     List<CartLine> lines = cart.linesOf(shopper);
     // A cart holds at most 50 lines, and catalog and inventory answer for 100 at once.
@@ -74,6 +105,6 @@ public class Quotes {
     DeliveryEstimate delivery = inventory.deliveryEstimate(new Pincode(to.pincode()));
     // Read anew for every quote, so that a change of the rule counts from the next one on.
     DeliveryFeeRule fee = deliveryFees.rule().rule();
-    return Pricing.quote(to, lines, versions, available, delivery, paymentMethod, fee, SHOP);
+    return Pricing.quote(to, lines, versions, available, delivery, paymentMethod, fee, SHOP, check);
   }
 }

@@ -599,3 +599,159 @@ describe('placing the order', () => {
     expect(orderKeys(api)[1]).toBe(orderKeys(api)[0])
   })
 })
+
+describe('a coupon at checkout', () => {
+  const field = () => screen.findByLabelText('Coupon code')
+  const couponBox = () => within(screen.getByRole('region', { name: 'Coupon' }))
+  /** Of a quote that the API worked out with the code. */
+  const withCoupon = (
+    outcome: NonNullable<Quote['coupon']>['outcome'],
+    more: Partial<Quote> = {},
+  ) =>
+    ({
+      ...QUOTE,
+      coupon: { code: 'DIWALI10', outcome, minimumOrderPaise: null },
+      ...(outcome === 'APPLIES'
+        ? { discountPaise: 50000, totalPaise: 6061100 }
+        : { problems: ['COUPON_REFUSED'] as Quote['problems'] }),
+      ...more,
+    }) satisfies Quote
+
+  async function apply(code: string) {
+    await userEvent.type(await field(), code)
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
+  }
+
+  it('sends the code as typed with the quote, and shows the discount and the total that the API worked out', async () => {
+    const api = shop()
+    open()
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+
+    api.answers('post', QUOTE_PATH, withCoupon('APPLIES'))
+    await apply(' diwali10 ')
+
+    await vi.waitFor(async () => expect(await shown()).toContain('Discount-₹500'))
+    expect(await shown()).toContain('Total₹60,611')
+    expect(couponBox().getByRole('status').textContent).toBe('DIWALI10 takes ₹500 off your order.')
+    expect(api.sent).toEqual([
+      { addressId: HOME.id, paymentMethod: 'ONLINE' },
+      { addressId: HOME.id, paymentMethod: 'ONLINE', couponCode: 'diwali10' },
+    ])
+    // It stays out of the address of the page, so that no link carries it on.
+    expect(window.location.search).not.toMatch(/diwali/i)
+  })
+
+  it('asks again without the code after "Remove", and the field is empty for another', async () => {
+    const api = shop()
+    open()
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+    api.answers('post', QUOTE_PATH, withCoupon('APPLIES'))
+    await apply('DIWALI10')
+    await vi.waitFor(async () => expect(await shown()).toContain('Discount-₹500'))
+
+    api.answers('post', QUOTE_PATH, QUOTE)
+    await userEvent.click(couponBox().getByRole('button', { name: 'Remove' }))
+
+    await vi.waitFor(async () => expect(await shown()).not.toContain('Discount'))
+    expect(api.sent.at(-1)).toEqual({ addressId: HOME.id, paymentMethod: 'ONLINE' })
+    expect(((await field()) as HTMLInputElement).value).toBe('')
+  })
+
+  it('says why a code does not work, and the order cannot be placed with it', async () => {
+    const api = shop()
+    open()
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+    api.answers('post', QUOTE_PATH, withCoupon('USED_UP'))
+
+    await apply('DIWALI10')
+
+    await vi.waitFor(() =>
+      expect(couponBox().getByRole('status').textContent).toBe(
+        'The coupon DIWALI10 has been used as often as it may be.',
+      ),
+    )
+    expect(await shown()).toContain(
+      'The coupon does not work on this order. Please remove it, or choose another one.',
+    )
+    expect(placeButton().getAttribute('aria-disabled')).toBe('true')
+    await userEvent.click(placeButton())
+    await settled()
+    expect(ordersSent(api)).toEqual([])
+  })
+
+  it('names the smallest goods that a coupon is for, as the API sent it', async () => {
+    const api = shop()
+    open()
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+    api.answers('post', QUOTE_PATH, {
+      ...withCoupon('BELOW_MINIMUM'),
+      coupon: { code: 'DIWALI10', outcome: 'BELOW_MINIMUM', minimumOrderPaise: 10000000 },
+    })
+
+    await apply('DIWALI10')
+
+    await vi.waitFor(() =>
+      expect(couponBox().getByRole('status').textContent).toBe(
+        'The coupon DIWALI10 is for goods of ₹1,00,000 or more.',
+      ),
+    )
+  })
+
+  it('sends nothing for an empty field, and says what to do', async () => {
+    const api = shop()
+    open()
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+
+    await apply('   ')
+    await settled()
+
+    expect(screen.getByText('Please type the code first.')).toBeDefined()
+    expect(quoted(api)).toHaveLength(1)
+  })
+
+  it('places the order with the code that the quote checked, and another coupon is another attempt', async () => {
+    const api = shop()
+    api.refuses('post', ORDERS, 'service_unavailable', 503)
+    open()
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+    await press()
+    await screen.findByRole('alert')
+
+    api.answers('post', QUOTE_PATH, withCoupon('APPLIES'))
+    api.answers('post', ORDERS, { ...PLACED, totalPaise: 6061100 })
+    await apply('diwali10')
+    await vi.waitFor(async () => expect(await shown()).toContain('Total₹60,611'))
+    await press()
+
+    await screen.findByRole('heading', { name: 'Thank you, your order is placed' })
+    expect(api.sent.at(-1)).toEqual({
+      addressId: HOME.id,
+      paymentMethod: 'ONLINE',
+      expectedTotalPaise: 6061100,
+      couponCode: 'DIWALI10',
+    })
+    expect(new Set(orderKeys(api)).size).toBe(2)
+  })
+
+  it('says so when the coupon stopped working between the quote and the order, and asks for a fresh quote', async () => {
+    const api = shop()
+    api.refuses('post', ORDERS, 'coupon_refused', 409)
+    open()
+    await vi.waitFor(async () => expect(await shown()).toContain('₹61,111'))
+    api.answers('post', QUOTE_PATH, withCoupon('APPLIES'))
+    await apply('DIWALI10')
+    await vi.waitFor(async () => expect(await shown()).toContain('Total₹60,611'))
+
+    api.answers('post', QUOTE_PATH, withCoupon('USED_UP'))
+    await press()
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'This coupon cannot be used on this order any more. Please look at your order again.',
+    )
+    await vi.waitFor(() =>
+      expect(couponBox().getByRole('status').textContent).toBe(
+        'The coupon DIWALI10 has been used as often as it may be.',
+      ),
+    )
+  })
+})

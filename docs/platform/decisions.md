@@ -1332,6 +1332,46 @@ The other questions of the ticket took the recommended option.
 
 Design: [../design/low-level/issue-133-order-placement.md](../design/low-level/issue-133-order-placement.md).
 
+## Coupons (2026-12-22)
+
+**Status: Delegated choice, 2026-12-22, while building E16-03 (#162).**
+The ticket's eight questions were settled with the narrower option where the risks differ, and the answers are written on #162.
+How a discount stands on the GST invoice waits for the owner's chartered accountant (#159).
+The amounts, codes and days of every coupon are the owner's: admins type them in `/admin/coupons`, and a new shop has none.
+
+- **Two kinds at launch: a share of the goods (1% to 90%, with an optional most off one order) and an amount off the goods (₹1 to ₹1 lakh).**
+  Also possible: free delivery, buy one get one, or a coupon for one category or brand, each a kind of its own later.
+- **One coupon for each order.** The order's id is the key of its use.
+  Also possible: several, which needs an order of applying them.
+- **A coupon takes off the goods only, never the delivery fee.**
+  Also possible: a discount of the fee too, which would be a free-delivery kind.
+- **A cancelled order gives its use back; an order sent back by the courier, or returned, keeps it.**
+  A cancellation is before the goods left, so nothing was sold; a return was a sale.
+  Also possible: never give a use back, which punishes a shopper for a cancellation that the shop may have made.
+- **No coupon for chosen shoppers or for a first order only.** The limit for each shopper (1 to 100) is the only rule of shoppers.
+  Also possible: a list of shoppers for each coupon, with a way to tell them.
+- **The checkout says exactly why a code does not work:** not found, paused, not started, ended, used up, used up by this shopper, or below its smallest order, which it names.
+  A code that does not work stops the order until the shopper removes it, so nobody pays a total without the discount that they asked for.
+  Also possible: one sentence for every refusal, which hides from guessers whether a code exists; the limit below makes guessing slow instead.
+- **The admin form asks first before a coupon of half the goods or more, or of ₹5,000 or more.**
+  Also possible: ask before every coupon, which trains admins to press "Yes" without reading.
+- **A code has 3 to 20 letters and digits, kept in capitals.** A code typed in small letters or with spaces is the same code, and a code never changes.
+- **The goods always keep ₹1 to pay,** because Razorpay takes no payment below ₹1.
+  Also possible: a total of zero, which would need an order without a payment.
+- **The smallest order is compared with the goods, GST included and before the discount.**
+  The delivery fee compares the goods after it (#132), so a coupon can bring back the fee.
+- **The days are days in India:** a coupon starts at midnight in India of its first day and ends at midnight after its last.
+- **A quote with a code counts toward a limit of 60 in 15 minutes for each account,** so that nobody guesses codes by trying them.
+  A quote without a code does not count.
+- **A use is held for 30 minutes while its order is placed,** as long as the stock of an online order (#133), and the sweeper gives back a use that is still held after that.
+  A placement that stops after the use was taken gives it back at once, also when promotion's answer was lost.
+- **Limits hold in the database:** the counter of uses changes only through triggers, a CHECK keeps it within the total, and a trigger refuses a shopper's use past their limit.
+  The code takes a row lock on the coupon first, so that 50 shoppers at once never take more than the limit.
+- **A coupon is paused, never deleted,** so that every order keeps the code that it was sold with.
+- **A coupon's terms change from the next checkout.** Orders already placed keep their discount, and a quote older than the change is refused with `price_changed`.
+
+Design: [../design/low-level/issue-162-coupons.md](../design/low-level/issue-162-coupons.md).
+
 ## The states of an order (2026-12-22)
 
 **Status: Delegated choice, 2026-12-22, while building E14-01 (#146).**
