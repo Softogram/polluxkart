@@ -37,6 +37,20 @@ class TaxEngineStaysPureTest {
           TaxedLine.class,
           TaxedOrder.class);
 
+  /**
+   * The quote's sums (#131) take what other services answered, so they are not plain Java alone, but they never touch
+   * a fraction or a clock either.
+   */
+  private static final List<Class<?>> QUOTE = List.of(Pricing.class, Quote.class, Charge.class);
+
+  private static final DescribedPredicate<JavaClass> THE_QUOTE =
+      DescribedPredicate.describe(
+          "the sums of the quote",
+          type ->
+              QUOTE.stream()
+                  .map(Class::getName)
+                  .anyMatch(name -> type.getName().equals(name) || type.getName().startsWith(name + "$")));
+
   /** The engine's classes, and the classes that the compiler makes inside them, such as for a switch. */
   private static final DescribedPredicate<JavaClass> THE_ENGINE =
       DescribedPredicate.describe(
@@ -76,6 +90,13 @@ class TaxEngineStaysPureTest {
   @Test
   void neverWorksWithFractions() {
     noFractions(THE_ENGINE).check(ORDER);
+  }
+
+  @Test
+  void theSumsOfTheQuoteNeverWorkWithFractionsOrAClock() {
+    assertThat(ORDER.stream().filter(THE_QUOTE).map(JavaClass::reflect)).containsAll(QUOTE);
+    noFractions(THE_QUOTE).check(ORDER);
+    noClock(THE_QUOTE).check(ORDER);
   }
 
   @Test

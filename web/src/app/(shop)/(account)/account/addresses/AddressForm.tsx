@@ -8,24 +8,33 @@ import { useForm } from '@/components/ui/useForm'
 import { STATES, type Address } from '@/lib/address'
 import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
+import { afterSaving } from '@/lib/checkout'
 
 const FIELDS = ['name', 'phone', 'line1', 'line2', 'landmark', 'pincode', 'city', 'state'] as const
 
+interface Props {
+  /** To change, or none for a new one. */
+  address?: Address
+  /** It was opened from the checkout, and leads back there with the address chosen (#131). */
+  forCheckout?: boolean
+}
+
 /** For a new address, or to change one. */
-export function AddressForm({ address }: { address?: Address }) {
+export function AddressForm({ address, forCheckout = false }: Props) {
   const router = useRouter()
   const [leaving, startLeaving] = useTransition()
   const { form, mistakes, pending } = useForm(FIELDS, async (values) => {
     const body = { ...values, state: values.state as Address['state'] }
-    await unwrap(
-      address
-        ? browserApi.PUT('/api/v1/me/addresses/{id}', {
-            params: { path: { id: address.id } },
-            body,
-          })
-        : browserApi.POST('/api/v1/me/addresses', { body }),
-    )
-    startLeaving(() => router.push('/account/addresses'))
+    let saved
+    if (address) {
+      await unwrap(
+        browserApi.PUT('/api/v1/me/addresses/{id}', { params: { path: { id: address.id } }, body }),
+      )
+      saved = address.id
+    } else {
+      saved = (await unwrap(browserApi.POST('/api/v1/me/addresses', { body }))).id
+    }
+    startLeaving(() => router.push(afterSaving(forCheckout, saved)))
   })
   const wrong = mistakes.fields
 

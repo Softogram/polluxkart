@@ -4,6 +4,7 @@ import { PageFailed } from '@/components/states/PageFailed'
 import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
+import { isForCheckout } from '@/lib/checkout'
 import { AddressForm } from '../AddressForm'
 
 export const metadata: Metadata = {
@@ -12,8 +13,13 @@ export const metadata: Metadata = {
     'Correct one of your addresses at PolluxKart. Orders that you placed stay as they are.',
 }
 
-export default async function ChangeAddressPage({ params }: PageProps<'/account/addresses/[id]'>) {
+/** From the checkout, it leads back there with the corrected address. */
+export default async function ChangeAddressPage({
+  params,
+  searchParams,
+}: PageProps<'/account/addresses/[id]'>) {
   const { id } = await params
+  const forCheckout = isForCheckout(await searchParams)
   let addresses
   try {
     addresses = (await unwrap(serverApi.GET('/api/v1/me/addresses'))).items
@@ -26,9 +32,13 @@ export default async function ChangeAddressPage({ params }: PageProps<'/account/
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-4 py-12">
       <h1 className="text-2xl font-bold">Change an address</h1>
-      <AddressForm address={address} />
+      <AddressForm address={address} forCheckout={forCheckout} />
       <p className="text-sm">
-        <TextLink href="/account/addresses">Back to your addresses</TextLink>
+        {forCheckout ? (
+          <TextLink href="/checkout">Back to the checkout</TextLink>
+        ) : (
+          <TextLink href="/account/addresses">Back to your addresses</TextLink>
+        )}
       </p>
     </main>
   )

@@ -948,6 +948,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/checkout/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["quoteCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/compare": {
         parameters: {
             query?: never;
@@ -1618,6 +1634,107 @@ export interface components {
             name: string;
             slug: string;
         };
+        CheckoutAsked: {
+            /** Format: uuid */
+            addressId: string;
+            /** @enum {string} */
+            paymentMethod: "ONLINE" | "CASH_ON_DELIVERY";
+        };
+        CheckoutDeliveryView: {
+            /** Format: int64 */
+            cgstPaise: number;
+            district?: string | null;
+            /** Format: int64 */
+            feePaise: number;
+            /** Format: int32 */
+            fewestDays?: number | null;
+            /** Format: int64 */
+            igstPaise: number;
+            /** Format: int32 */
+            mostDays?: number | null;
+            /** @enum {string} */
+            outcome: "IN_DAYS" | "NOT_DELIVERED" | "NOT_DECIDED" | "UNKNOWN_PINCODE";
+            /** Format: int64 */
+            sgstPaise: number;
+            /** @enum {string|null} */
+            state?: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH" | null;
+            /** Format: int64 */
+            taxablePaise: number;
+        };
+        CheckoutLineView: {
+            /** Format: int64 */
+            amountPaise?: number | null;
+            brand: string;
+            /** Format: int64 */
+            cgstPaise?: number | null;
+            choices: string;
+            /** Format: int64 */
+            discountPaise?: number | null;
+            /** Format: int32 */
+            gstRateBps?: number | null;
+            hsnCode?: string | null;
+            /** Format: int64 */
+            igstPaise?: number | null;
+            /** Format: int64 */
+            mrpPaise?: number | null;
+            name: string;
+            options: {
+                [key: string]: string;
+            };
+            picture?: components["schemas"]["CheckoutPictureView"] | null;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int64 */
+            sgstPaise?: number | null;
+            /** Format: uuid */
+            sku: string;
+            slug: string;
+            /** @enum {string} */
+            stock: "IN_STOCK" | "SHORT_OF_STOCK" | "OUT_OF_STOCK" | "NOT_ON_SALE";
+            /** Format: int64 */
+            taxablePaise?: number | null;
+            /** Format: int64 */
+            unitPricePaise?: number | null;
+        };
+        CheckoutPictureFileView: {
+            address: string;
+            /** Format: int32 */
+            height: number;
+            /** Format: int32 */
+            width: number;
+        };
+        CheckoutPictureView: {
+            alt: string;
+            files: components["schemas"]["CheckoutPictureFileView"][];
+        };
+        CheckoutQuoteView: {
+            cashOnDelivery: boolean;
+            /** Format: int64 */
+            cgstPaise: number;
+            delivery: components["schemas"]["CheckoutDeliveryView"];
+            /** Format: int64 */
+            discountPaise: number;
+            /** Format: int64 */
+            goodsPaise: number;
+            /** Format: int64 */
+            igstPaise: number;
+            lines: components["schemas"]["CheckoutLineView"][];
+            /** @enum {string} */
+            paymentMethod: "ONLINE" | "CASH_ON_DELIVERY";
+            /** @enum {string} */
+            placeOfSupply: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH";
+            problems: ("EMPTY_CART" | "LINES_TO_CHANGE" | "UNKNOWN_PINCODE" | "STATE_DOES_NOT_FIT" | "NOT_DELIVERED" | "CASH_NOT_OFFERED")[];
+            /** Format: int64 */
+            sgstPaise: number;
+            /** @enum {string} */
+            supply: "WITHIN_STATE" | "BETWEEN_STATES";
+            /** Format: int64 */
+            taxablePaise: number;
+            /** Format: int64 */
+            totalPaise: number;
+            /** Format: int32 */
+            units: number;
+        };
         ComparisonRow: {
             group: string;
             /** @enum {string} */
@@ -2059,7 +2176,7 @@ export interface components {
         };
         Problem: {
             /** @enum {string} */
-            code: "account_is_admin" | "account_not_found" | "address_not_found" | "area_covers_nothing" | "area_name_taken" | "area_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "cart_full" | "cash_needs_delivery" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "cause_does_not_fit" | "concurrent_update" | "courier_exists" | "courier_not_found" | "csrf_invalid" | "days_do_not_fit" | "everywhere_else_stays" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "idempotency_key_reused" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "name_without_letters" | "not_acceptable" | "not_found" | "not_in_cart" | "not_on_sale" | "note_needed" | "order_does_not_fit" | "order_holds_stock" | "out_of_stock" | "password_too_common" | "payload_too_large" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_on_sale" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "products_not_comparable" | "quantity_limit" | "rate_limited" | "reservation_not_found" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "stock_too_low" | "too_many_addresses" | "too_many_exports" | "totp_required" | "tracking_number_invalid" | "tracking_page_invalid" | "tracking_page_not_https" | "tracking_page_number_too_early" | "tracking_page_without_number" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wishlist_full" | "wrong_code" | "wrong_current_password" | "wrong_password";
+            code: "account_is_admin" | "account_not_found" | "address_not_found" | "area_covers_nothing" | "area_name_taken" | "area_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "cart_full" | "cash_needs_delivery" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "cause_does_not_fit" | "concurrent_update" | "courier_exists" | "courier_not_found" | "csrf_invalid" | "days_do_not_fit" | "delivery_address_not_found" | "everywhere_else_stays" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "idempotency_key_reused" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "name_without_letters" | "not_acceptable" | "not_found" | "not_in_cart" | "not_on_sale" | "note_needed" | "order_does_not_fit" | "order_holds_stock" | "out_of_stock" | "password_too_common" | "payload_too_large" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_on_sale" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "products_not_comparable" | "quantity_limit" | "rate_limited" | "reservation_not_found" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "stock_too_low" | "too_many_addresses" | "too_many_exports" | "totp_required" | "tracking_number_invalid" | "tracking_page_invalid" | "tracking_page_not_https" | "tracking_page_number_too_early" | "tracking_page_without_number" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wishlist_full" | "wrong_code" | "wrong_current_password" | "wrong_password";
             errors?: components["schemas"]["ProblemField"][] | null;
             requestId: string;
             /** Format: int32 */
@@ -4926,6 +5043,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductListView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    quoteCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutAsked"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutQuoteView"];
                 };
             };
             /** @description Every error */

@@ -32,6 +32,8 @@ Schema: `cart`.
 
 `CartApi`: get a cart's lines (SKU ids and quantities) for quoting; clear the lines that became an order.
 
+Built (#131): `CartApi.linesOf(account)`, the lines of the account's own cart, newest first, each a version and its quantity with no price, for the checkout quote. A guest cart is never in it: a read of the cart merges it first (#126).
+
 Built (#166): `CartDataApi.cartOf(user)`, the account's cart with the names of its products, for the shopper's copy of their data. A guest cart is never in it.
 Built (#129): `CartDataApi.wishlistOf(user)`, the account's wishlist with the names of its products, for the same copy.
 

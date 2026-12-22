@@ -37,6 +37,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   courier_not_found: 'We could not find this courier. Please go back to the list of couriers.',
   concurrent_update:
     'Somebody changed this at the same time. Please load the page again and repeat your change.',
+  delivery_address_not_found:
+    'This address is not in your address book any more. Please choose another one, or add it again.',
   days_do_not_fit:
     'Days are whole numbers from one to thirty, and the first is not more than the second.',
   csrf_invalid: 'This page was open for too long. Please load it again and repeat your last step.',

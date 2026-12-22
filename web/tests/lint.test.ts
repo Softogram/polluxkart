@@ -60,6 +60,31 @@ describe('a page', () => {
     expect(await problemsIn(code)).toEqual([expect.stringContaining('never reaches a shopper')])
   })
 
+  it.each([
+    'export const total = (a: { amountPaise: number }, feePaise: number) => a.amountPaise + feePaise',
+    'export const twice = (pricePaise: number) => pricePaise * 2',
+    'export const rupees = (line: { pricePaise: number }) => line.pricePaise / 100',
+    'export const left = (paise: number) => 100 - paise',
+    'export function sum(totalPaise: number) { totalPaise += 1; return totalPaise }',
+    'export function next(line: { amountPaise: number }) { line.amountPaise++ }',
+  ])('is refused when it works out an amount: %s', async (code) => {
+    expect(await problemsIn(code)).toEqual([expect.stringContaining('never works out an amount')])
+  })
+
+  it.each([
+    'export const isFree = (feePaise: number) => feePaise === 0',
+    'export const shown = (line: { discountPaise: number }) => line.discountPaise > 0',
+    'export const more = (quantity: number) => quantity + 1',
+  ])('may compare amounts and count things: %s', async (code) => {
+    expect(await problemsIn(code)).toEqual([])
+  })
+
+  it('may turn paise into text in the one file for it', async () => {
+    expect(
+      await problemsIn('export const rupees = (paise: number) => paise / 100', 'src/lib/format.ts'),
+    ).toEqual([])
+  })
+
   it('may use a client', async () => {
     expect(await problemsIn("serverApi.GET('/api/v1/health')")).toEqual([])
   })

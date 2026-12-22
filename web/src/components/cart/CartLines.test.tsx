@@ -39,7 +39,10 @@ describe('the lines', () => {
     expect(lineOf('Clear Case').getByRole('link').textContent).toBe('Clear Case')
     // The made-up sums of the answer, and not those of the lines.
     expect(summary()).toBe(
-      'Subtotal (3 items)₹60,997Inclusive of all taxes.Delivery is worked out at checkout.',
+      'Subtotal (3 items)₹60,997Inclusive of all taxes.Delivery is worked out at checkout.Go to checkout',
+    )
+    expect(screen.getByRole('link', { name: 'Go to checkout' }).getAttribute('href')).toBe(
+      '/checkout',
     )
   })
 

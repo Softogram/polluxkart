@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-21): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), the front page (#111), the pages of categories (#112) and brands (#114) with their filters, the page of a product (#113), what search engines and WhatsApp read of it (#116), the comparison (#115), the sitemap (#117), the stock of each version with its receipts, adjustments and history (#119), the page of the versions that run low (#120), and whether each version is in stock on the page of a product (#121). Everything else under `web/` is planned.
+Built so far (2026-12-21): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), the front page (#111), the pages of categories (#112) and brands (#114) with their filters, the page of a product (#113), what search engines and WhatsApp read of it (#116), the comparison (#115), the sitemap (#117), the stock of each version with its receipts, adjustments and history (#119), the page of the versions that run low (#120), whether each version is in stock on the page of a product (#121), and the checkout with every amount from the quote (#131). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -115,9 +115,13 @@ The legacy site showed a default 4.5, which Indian consumer rules treat as a fak
 
 **The UI never computes money.**
 Line totals, discounts, delivery, GST and the grand total come from `POST /api/v1/checkout/quote` and are displayed as returned.
-The frontend does no arithmetic on any `*Paise` field.
+The frontend does no arithmetic on any `*Paise` field, and `pnpm lint` refuses `+`, `-`, `*`, `/`, `%` and `++` on any name that ends in `Paise` or `paise` outside `format.ts` (#131). A comparison such as `feePaise === 0` is allowed.
 The only code that touches a paise value is `web/src/lib/format.ts`, which turns it into text for display (`formatPaise`) or for JSON-LD (`paiseToDecimalString`), and reads the amount that an admin typed (`paiseOf`).
 The discount percentage next to an MRP also comes from the API, and the rules are in polluxkart-commerce.
+
+**The checkout** (`web/src/app/(shop)/(store)/checkout/`, #131) reads the address book on the server, then the cart and the quote from the browser (`askForQuote` in `web/src/lib/checkout.ts`).
+Its choices stand in the address of the page (`checkoutWith`, `chosenIn`), and the address form leads back to it with `?for=checkout`.
+The quote's `problems` say what stops the order, and `problemNotes` puts each in words with the way to put it right.
 
 ## A screen's request count must not grow with the catalog
 

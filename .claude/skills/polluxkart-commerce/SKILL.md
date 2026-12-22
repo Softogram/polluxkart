@@ -143,6 +143,10 @@ Line 1 is ₹2,999 at 18% (`299,900`), line 2 is ₹499 at an illustrative 5% (`
   It reads current prices, stock, coupon, address and payment method.
   It returns every line (price, quantity, discount, taxable value, rate, HSN, tax parts), delivery and any COD fee, the total, and COD eligibility with a reason code.
   The cart stores no prices, and the UI does no maths.
+  **Built (#131, 2026-12-22)** as `Quotes.quote(shopper, address, paymentMethod)` in `order.internal`, with its rules in the pure `Pricing.quote`.
+  It is always answered, with a list of `problems` (`EMPTY_CART`, `LINES_TO_CHANGE`, `UNKNOWN_PINCODE`, `STATE_DOES_NOT_FIT`, `NOT_DELIVERED`, `CASH_NOT_OFFERED`), and an order is placed only when `canBePlaced()`.
+  The place of supply is the directory's state of the pincode. The delivery fee is `Quotes.DELIVERY_FEE`, zero until #132, taxed by `Charge.of` like the goods.
+  Design: `docs/design/low-level/issue-131-checkout-quote-and-page.md`.
 - **`POST /api/v1/orders` requires an `Idempotency-Key` header and `expectedTotalPaise` in the body.**
   The server recomputes the quote, and if the total differs it returns 409 `price_changed` with the fresh quote and reserves nothing.
 - The same key with the same body returns the first result and never creates a second order.
@@ -282,6 +286,7 @@ COD is allowed only when every rule holds, checked in the quote and again at pla
 - the shopper's open COD orders are below the cap (store setting).
 
 The quote returns `codEligible` with a reason code, so checkout can explain a refusal.
+Built so far (#131): `cashOnDelivery` says whether the area offers cash, and `CASH_NOT_OFFERED` when cash was chosen where it is not. The limits above join as more problems (#134).
 Any COD fee is a quote line shown before the shopper picks a payment method, never added at the end.
 An RTO on a COD order has nothing to refund, and stock returns after the check.
 

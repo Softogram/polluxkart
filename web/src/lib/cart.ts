@@ -101,7 +101,7 @@ export function newNotices(before: Cart, after: Cart): string[] {
 }
 
 /** The page of the version in the line, so the shopper sees again what they chose. */
-export const pageOfLine = ({ slug, options }: CartLine): Route =>
+export const pageOfLine = ({ slug, options }: Pick<CartLine, 'slug' | 'options'>): Route =>
   pageOfProduct(
     slug,
     Object.entries(options).map(([key, value]) => `${key}:${value}`),

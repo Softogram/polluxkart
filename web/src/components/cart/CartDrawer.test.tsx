@@ -252,7 +252,7 @@ describe('the drawer', () => {
     expect(inside.getByRole('link', { name: 'Go shopping' }).getAttribute('href')).toBe('/')
   })
 
-  it('shows the sum and the way to the cart first, then the sentences and the lines', async () => {
+  it('shows the sum and the ways to the checkout and the cart first, then the sentences and the lines', async () => {
     const up = { ...BLACK, priceChange: 'UP', priceSeenPaise: 2799900 } as const
     const short = { ...CASE, quantity: 3, stock: 'SHORT_OF_STOCK' } as const
     headerWith(cartOf([up, short], 5, 6299700, 2))
@@ -263,9 +263,12 @@ describe('the drawer', () => {
     const summary = await inside.findByRole('region', { name: 'Summary' })
     // The sums of the answer, and not those of the lines.
     expect(summary.textContent).toBe(
-      'Subtotal (5 items)₹62,997Inclusive of all taxes.Delivery is worked out at checkout.View cart',
+      'Subtotal (5 items)₹62,997Inclusive of all taxes.Delivery is worked out at checkout.Go to checkoutView cart',
     )
     expect(within(summary).getByRole('heading', { level: 3 })).toBeDefined()
+    expect(inside.getByRole('link', { name: 'Go to checkout' }).getAttribute('href')).toBe(
+      '/checkout',
+    )
     expect(inside.getByRole('link', { name: 'View cart' }).getAttribute('href')).toBe('/cart')
     const notes = [
       inside.getByText(

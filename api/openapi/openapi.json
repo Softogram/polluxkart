@@ -861,6 +861,248 @@
         "required" : [ "inside", "name", "slug" ],
         "type" : "object"
       },
+      "CheckoutAsked" : {
+        "properties" : {
+          "addressId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "paymentMethod" : {
+            "enum" : [ "ONLINE", "CASH_ON_DELIVERY" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "addressId", "paymentMethod" ],
+        "type" : "object"
+      },
+      "CheckoutDeliveryView" : {
+        "properties" : {
+          "cgstPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "district" : {
+            "type" : [ "string", "null" ]
+          },
+          "feePaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "fewestDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "igstPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "mostDays" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "outcome" : {
+            "enum" : [ "IN_DAYS", "NOT_DELIVERED", "NOT_DECIDED", "UNKNOWN_PINCODE" ],
+            "type" : "string"
+          },
+          "sgstPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "state" : {
+            "enum" : [ "JAMMU_AND_KASHMIR", "HIMACHAL_PRADESH", "PUNJAB", "CHANDIGARH", "UTTARAKHAND", "HARYANA", "DELHI", "RAJASTHAN", "UTTAR_PRADESH", "BIHAR", "SIKKIM", "ARUNACHAL_PRADESH", "NAGALAND", "MANIPUR", "MIZORAM", "TRIPURA", "MEGHALAYA", "ASSAM", "WEST_BENGAL", "JHARKHAND", "ODISHA", "CHHATTISGARH", "MADHYA_PRADESH", "GUJARAT", "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU", "MAHARASHTRA", "KARNATAKA", "GOA", "LAKSHADWEEP", "KERALA", "TAMIL_NADU", "PUDUCHERRY", "ANDAMAN_AND_NICOBAR_ISLANDS", "TELANGANA", "ANDHRA_PRADESH", "LADAKH", null ],
+            "type" : [ "string", "null" ]
+          },
+          "taxablePaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cgstPaise", "feePaise", "igstPaise", "outcome", "sgstPaise", "taxablePaise" ],
+        "type" : "object"
+      },
+      "CheckoutLineView" : {
+        "properties" : {
+          "amountPaise" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "brand" : {
+            "type" : "string"
+          },
+          "cgstPaise" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "choices" : {
+            "type" : "string"
+          },
+          "discountPaise" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "gstRateBps" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "hsnCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "igstPaise" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "mrpPaise" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "options" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "picture" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CheckoutPictureView"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "quantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sgstPaise" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "sku" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "stock" : {
+            "enum" : [ "IN_STOCK", "SHORT_OF_STOCK", "OUT_OF_STOCK", "NOT_ON_SALE" ],
+            "type" : "string"
+          },
+          "taxablePaise" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "unitPricePaise" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "brand", "choices", "name", "options", "quantity", "sku", "slug", "stock" ],
+        "type" : "object"
+      },
+      "CheckoutPictureFileView" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "height" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "width" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "address", "height", "width" ],
+        "type" : "object"
+      },
+      "CheckoutPictureView" : {
+        "properties" : {
+          "alt" : {
+            "type" : "string"
+          },
+          "files" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CheckoutPictureFileView"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "alt", "files" ],
+        "type" : "object"
+      },
+      "CheckoutQuoteView" : {
+        "properties" : {
+          "cashOnDelivery" : {
+            "type" : "boolean"
+          },
+          "cgstPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "delivery" : {
+            "$ref" : "#/components/schemas/CheckoutDeliveryView"
+          },
+          "discountPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "goodsPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "igstPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CheckoutLineView"
+            },
+            "type" : "array"
+          },
+          "paymentMethod" : {
+            "enum" : [ "ONLINE", "CASH_ON_DELIVERY" ],
+            "type" : "string"
+          },
+          "placeOfSupply" : {
+            "enum" : [ "JAMMU_AND_KASHMIR", "HIMACHAL_PRADESH", "PUNJAB", "CHANDIGARH", "UTTARAKHAND", "HARYANA", "DELHI", "RAJASTHAN", "UTTAR_PRADESH", "BIHAR", "SIKKIM", "ARUNACHAL_PRADESH", "NAGALAND", "MANIPUR", "MIZORAM", "TRIPURA", "MEGHALAYA", "ASSAM", "WEST_BENGAL", "JHARKHAND", "ODISHA", "CHHATTISGARH", "MADHYA_PRADESH", "GUJARAT", "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU", "MAHARASHTRA", "KARNATAKA", "GOA", "LAKSHADWEEP", "KERALA", "TAMIL_NADU", "PUDUCHERRY", "ANDAMAN_AND_NICOBAR_ISLANDS", "TELANGANA", "ANDHRA_PRADESH", "LADAKH" ],
+            "type" : "string"
+          },
+          "problems" : {
+            "items" : {
+              "enum" : [ "EMPTY_CART", "LINES_TO_CHANGE", "UNKNOWN_PINCODE", "STATE_DOES_NOT_FIT", "NOT_DELIVERED", "CASH_NOT_OFFERED" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "sgstPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "supply" : {
+            "enum" : [ "WITHIN_STATE", "BETWEEN_STATES" ],
+            "type" : "string"
+          },
+          "taxablePaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "units" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cashOnDelivery", "cgstPaise", "delivery", "discountPaise", "goodsPaise", "igstPaise", "lines", "paymentMethod", "placeOfSupply", "problems", "sgstPaise", "supply", "taxablePaise", "totalPaise", "units" ],
+        "type" : "object"
+      },
       "ComparisonRow" : {
         "properties" : {
           "group" : {
@@ -2176,7 +2418,7 @@
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "account_is_admin", "account_not_found", "address_not_found", "area_covers_nothing", "area_name_taken", "area_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "cart_full", "cash_needs_delivery", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "concurrent_update", "courier_exists", "courier_not_found", "csrf_invalid", "days_do_not_fit", "everywhere_else_stays", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "idempotency_key_reused", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "not_in_cart", "not_on_sale", "note_needed", "order_does_not_fit", "order_holds_stock", "out_of_stock", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_on_sale", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "quantity_limit", "rate_limited", "reservation_not_found", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "stock_too_low", "too_many_addresses", "too_many_exports", "totp_required", "tracking_number_invalid", "tracking_page_invalid", "tracking_page_not_https", "tracking_page_number_too_early", "tracking_page_without_number", "unauthenticated", "unsupported_media_type", "validation_failed", "wishlist_full", "wrong_code", "wrong_current_password", "wrong_password" ],
+            "enum" : [ "account_is_admin", "account_not_found", "address_not_found", "area_covers_nothing", "area_name_taken", "area_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "cart_full", "cash_needs_delivery", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "concurrent_update", "courier_exists", "courier_not_found", "csrf_invalid", "days_do_not_fit", "delivery_address_not_found", "everywhere_else_stays", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "idempotency_key_reused", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "name_without_letters", "not_acceptable", "not_found", "not_in_cart", "not_on_sale", "note_needed", "order_does_not_fit", "order_holds_stock", "out_of_stock", "password_too_common", "payload_too_large", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_on_sale", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "quantity_limit", "rate_limited", "reservation_not_found", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "stock_too_low", "too_many_addresses", "too_many_exports", "totp_required", "tracking_number_invalid", "tracking_page_invalid", "tracking_page_not_https", "tracking_page_number_too_early", "tracking_page_without_number", "unauthenticated", "unsupported_media_type", "validation_failed", "wishlist_full", "wrong_code", "wrong_current_password", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -6628,6 +6870,44 @@
           }
         },
         "tags" : [ "catalog" ]
+      }
+    },
+    "/api/v1/checkout/quote" : {
+      "post" : {
+        "operationId" : "quoteCheckout",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CheckoutAsked"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CheckoutQuoteView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "order" ]
       }
     },
     "/api/v1/compare" : {

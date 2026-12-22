@@ -23,6 +23,27 @@ const outsideTheTheme = [
   })),
 )
 
+// An address built by hand has no type, so a change in the API would go unnoticed.
+// The clients take addresses too, as the first argument of GET, POST and so on.
+const throughTheClients = [
+  {
+    selector:
+      ':not(CallExpression[callee.property.name=/^(GET|POST|PUT|PATCH|DELETE)$/]) > Literal[value=/^.?api.v1/]',
+    message,
+  },
+  { selector: 'TemplateElement[value.raw=/api.v1/]', message },
+]
+
+// Every amount that a shopper reads comes from the API, which works out the tax as an invoice needs it (#131). The
+// website only turns paise into text, in src/lib/format.ts. A comparison is no sum, so it is allowed.
+const PAISE = '/[pP]aise$/'
+const OPERATORS = ['+', '-', '*', '/', '%', '**', '+=', '-=', '*=', '/=', '%=', '**=']
+const noSums = {
+  selector: `:matches(BinaryExpression, AssignmentExpression):matches(${OPERATORS.map((operator) => `[operator="${operator}"]`).join(', ')}):matches([left.name=${PAISE}], [right.name=${PAISE}], [left.property.name=${PAISE}], [right.property.name=${PAISE}]), UpdateExpression:matches([argument.name=${PAISE}], [argument.property.name=${PAISE}])`,
+  message:
+    'The website never works out an amount: the API does, and src/lib/format.ts turns it into text.',
+}
+
 export default defineConfig([
   globalIgnores(['.next/', 'next-env.d.ts', 'src/lib/api/schema.d.ts']),
   {
@@ -65,19 +86,13 @@ export default defineConfig([
           ],
         },
       ],
-      // An address built by hand has no type, so a change in the API would go unnoticed.
-      // The clients take addresses too, as the first argument of GET, POST and so on.
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector:
-            ':not(CallExpression[callee.property.name=/^(GET|POST|PUT|PATCH|DELETE)$/]) > Literal[value=/^.?api.v1/]',
-          message,
-        },
-        { selector: 'TemplateElement[value.raw=/api.v1/]', message },
-        ...outsideTheTheme,
-      ],
+      'no-restricted-syntax': ['error', ...throughTheClients, ...outsideTheTheme, noSums],
     },
+  },
+  {
+    // The one file that turns paise into text, and an amount that an admin typed into paise.
+    files: ['src/lib/format.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...throughTheClients, ...outsideTheTheme] },
   },
   {
     files: ['**/*.test.{ts,tsx}', 'e2e/**'],
