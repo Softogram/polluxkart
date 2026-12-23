@@ -516,6 +516,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["searchOrdersAsAdmin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readOrderAsAdmin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/promotions/coupons": {
         parameters: {
             query?: never;
@@ -1556,6 +1588,94 @@ export interface components {
         AdminCodeNewAuthenticator: {
             address: string;
             key: string;
+        };
+        AdminOrderFirstView: {
+            brand: string;
+            choices: string;
+            name: string;
+        };
+        AdminOrderListView: {
+            items: components["schemas"]["AdminOrderListedView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        AdminOrderListedView: {
+            first: components["schemas"]["AdminOrderFirstView"];
+            /** Format: int32 */
+            lines: number;
+            number: string;
+            /** @enum {string} */
+            paymentMethod: "ONLINE" | "CASH_ON_DELIVERY";
+            /** @enum {string} */
+            paymentStatus: "AWAITING" | "CAPTURED" | "FAILED" | "COD_PENDING" | "COD_COLLECTED" | "REFUND_PENDING" | "REFUNDED";
+            /** Format: date-time */
+            placedAt: string;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "CANCELLED";
+            /** Format: int64 */
+            totalPaise: number;
+            /** Format: int32 */
+            units: number;
+        };
+        AdminOrderStepView: {
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            by: "SHOPPER" | "ADMIN" | "SYSTEM";
+            /** Format: uuid */
+            byId?: string | null;
+            /** @enum {string|null} */
+            from?: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "CANCELLED" | null;
+            note?: string | null;
+            /** @enum {string} */
+            to: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "CANCELLED";
+        };
+        AdminOrderView: {
+            /** Format: int64 */
+            cashFeePaise: number;
+            /** Format: int64 */
+            cgstPaise: number;
+            couponCode?: string | null;
+            deliverTo: components["schemas"]["OrderDeliverToView"];
+            /** Format: int64 */
+            deliveryFeePaise: number;
+            /** Format: int64 */
+            discountPaise: number;
+            /** Format: int32 */
+            fewestDays: number;
+            /** Format: int64 */
+            goodsPaise: number;
+            history: components["schemas"]["AdminOrderStepView"][];
+            /** Format: int64 */
+            igstPaise: number;
+            lines: components["schemas"]["OrderLineView"][];
+            /** Format: int32 */
+            mostDays: number;
+            number: string;
+            /** @enum {string} */
+            paymentMethod: "ONLINE" | "CASH_ON_DELIVERY";
+            /** @enum {string} */
+            paymentStatus: "AWAITING" | "CAPTURED" | "FAILED" | "COD_PENDING" | "COD_COLLECTED" | "REFUND_PENDING" | "REFUNDED";
+            /** Format: date-time */
+            placedAt: string;
+            /** Format: int64 */
+            sgstPaise: number;
+            /** Format: uuid */
+            shopperId: string;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "CANCELLED";
+            /** @enum {string} */
+            supply: "WITHIN_STATE" | "BETWEEN_STATES";
+            /** Format: int64 */
+            totalPaise: number;
+            /** Format: int32 */
+            units: number;
         };
         AdminPeopleName: {
             /** Format: uuid */
@@ -4612,6 +4732,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PictureAdminView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    searchOrdersAsAdmin: {
+        parameters: {
+            query?: {
+                number?: string | null;
+                status?: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "CANCELLED" | null;
+                paymentMethod?: "ONLINE" | "CASH_ON_DELIVERY" | null;
+                paymentStatus?: "AWAITING" | "CAPTURED" | "FAILED" | "COD_PENDING" | "COD_COLLECTED" | "REFUND_PENDING" | "REFUNDED" | null;
+                shopper?: string | null;
+                from?: string | null;
+                to?: string | null;
+                sort?: "NEWEST" | "OLDEST";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderListView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readOrderAsAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderView"];
                 };
             };
             /** @description Every error */

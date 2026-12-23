@@ -1466,6 +1466,30 @@ None of the six questions of the ticket changes what the shop promises, or touch
 
 Design: [../design/low-level/issue-135-order-confirmation.md](../design/low-level/issue-135-order-confirmation.md).
 
+## Orders in admin (2026-12-23)
+
+**Status: Delegated choice, 2026-12-23, while building E14-02 (#147).**
+None of the seven questions of the ticket touches money, the law or the owner's accounts, or changes what the shop is, so each took the recommended option.
+Where a question decided how much personal data an admin sees, the narrower option was taken, as for the accounts (#164).
+
+- **The list of all orders at `/admin/orders` names no person:** the number, the moment, the status, the payment, the first product, the items and the total, the newest first, 50 on a page.
+  Also possible: the shopper's name and phone number in each row, as the first version had.
+- **Its filters are the status, the way to pay, the payment status, a day from and a day until in India, a part of the order's number, and the orders of one account.**
+  Also possible: a filter by state or pincode, which no daily task needs yet.
+- **No search by a shopper's name, phone number or email address.**
+  An admin finds the account first (#164), and its orders with "Orders of this account".
+  Also possible: a search over the personal data of every order, which would put it into the addresses of the pages.
+- **"Waiting to be packed" is one link,** to confirmed orders, the oldest first.
+  Also possible: a page of its own with the same rows.
+- **No export to a spreadsheet at launch,** as the ticket's scope says.
+- **The page of one order shows the name, the phone number and the address straight away,** because whoever packs the parcel needs them.
+  Also possible: a button that shows them first.
+- **No private notes on an order in #147:** they would be new personal data with rules of their own.
+  The note of each move of the history (#146) is shown.
+- **The page of one order has no button yet;** packing, shipping, delivering and cancelling each add theirs (#149 to #153).
+
+Design: [../design/low-level/issue-147-admin-order-list-and-detail.md](../design/low-level/issue-147-admin-order-list-and-detail.md).
+
 ## The history of orders and the page of one order (2026-12-22)
 
 **Status: Delegated choice, 2026-12-22, while building E12-07 (#136).**

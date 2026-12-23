@@ -38,6 +38,12 @@ it('opens for an admin', async () => {
   expect(page.getByRole('link', { name: 'History of changes' }).getAttribute('href')).toBe(
     '/admin/audit',
   )
+  // The daily work comes first.
+  const [orders] = page.getAllByRole('listitem')
+  expect(within(orders!).getByRole('link').getAttribute('href')).toBe('/admin/orders')
+  expect(orders!.textContent).toBe(
+    'OrdersEvery order, to find the ones to pack and send, and to answer a shopper about theirs.',
+  )
 })
 
 it('does not exist for a shopper', async () => {

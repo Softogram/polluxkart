@@ -419,8 +419,12 @@ export function subjectOf({ action, subject }: Entry): { text: string; href?: Ro
   if (action.startsWith('COUPON_')) {
     return { text: 'The coupon', href: `/admin/coupons/${subject}` as Route }
   }
-  // The page of an order comes with #147.
-  if (action === 'ORDER_STATUS_CHANGED') return { text: `Order ${subject}` }
+  if (action === 'ORDER_STATUS_CHANGED') {
+    return {
+      text: `Order ${subject}`,
+      href: `/admin/orders/${encodeURIComponent(subject)}` as Route,
+    }
+  }
   // The zones of the states had pages until delivery areas replaced them (#327).
   if (action === 'DELIVERY_ZONE_CHANGED' && Object.hasOwn(STATES, subject)) {
     return { text: `Delivery to ${STATES[subject as State]}` }

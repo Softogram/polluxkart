@@ -232,15 +232,17 @@ public class OrderBook {
         .map(this::withLinesAndHistory);
   }
 
-  private static final String SHOWN =
+  /** The columns of an order as it is shown, also to admins (#147), who see its coupon too. */
+  static final String SHOWN =
       """
       SELECT id, number, user_id, placed_at, status, payment_method, payment_status, units, goods_paise, discount_paise,
              delivery_fee_paise, cash_fee_paise, total_paise, supply, cgst_paise, sgst_paise, igst_paise, deliver_to,
-             phone, line1, line2, landmark, city, state, pincode, district, fewest_days, most_days
+             phone, line1, line2, landmark, city, state, pincode, district, fewest_days, most_days, coupon_code
         FROM orders.orders
       """;
 
-  private static ShownOrder shown(ResultSet row) throws SQLException {
+  /** One row of {@link #SHOWN}, without its lines and history. */
+  static ShownOrder shown(ResultSet row) throws SQLException {
     return new ShownOrder(
         new OrderId(row.getObject("id", UUID.class)),
         row.getString("number"),
@@ -276,27 +278,7 @@ public class OrderBook {
   }
 
   private ShownOrder withLinesAndHistory(ShownOrder order) {
-    List<ShownOrder.Line> lines =
-        database
-            .sql(
-                """
-                SELECT name, brand, choices, picture, quantity, unit_price_paise, amount_paise
-                  FROM orders.order_items WHERE order_id = :order ORDER BY position
-                """)
-            .param("order", order.id().value())
-            .query(
-                (row, at) -> {
-                  String picture = row.getString("picture");
-                  return new ShownOrder.Line(
-                      row.getString("name"),
-                      row.getString("brand"),
-                      row.getString("choices"),
-                      picture == null ? null : json.readValue(picture, CatalogPicture.class),
-                      row.getInt("quantity"),
-                      new Money(row.getLong("unit_price_paise")),
-                      new Money(row.getLong("amount_paise")));
-                })
-            .list();
+    List<ShownOrder.Line> lines = linesOf(order.id());
     List<ShownOrder.Step> history =
         database
             .sql(
@@ -315,6 +297,30 @@ public class OrderBook {
                 })
             .list();
     return order.with(lines, history);
+  }
+
+  /** The lines of an order as they were sold, in the order of the cart, with one query. */
+  List<ShownOrder.Line> linesOf(OrderId order) {
+    return database
+        .sql(
+            """
+            SELECT name, brand, choices, picture, quantity, unit_price_paise, amount_paise
+              FROM orders.order_items WHERE order_id = :order ORDER BY position
+            """)
+        .param("order", order.value())
+        .query(
+            (row, at) -> {
+              String picture = row.getString("picture");
+              return new ShownOrder.Line(
+                  row.getString("name"),
+                  row.getString("brand"),
+                  row.getString("choices"),
+                  picture == null ? null : json.readValue(picture, CatalogPicture.class),
+                  row.getInt("quantity"),
+                  new Money(row.getLong("unit_price_paise")),
+                  new Money(row.getLong("amount_paise")));
+            })
+        .list();
   }
 
   /**

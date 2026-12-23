@@ -378,6 +378,92 @@ const ANSWERS: Record<string, object> = {
     ],
     nextCursor: null,
   },
+  '/api/v1/admin/orders?page=1': {
+    items: [
+      {
+        number: 'PK2612-00042',
+        placedAt: '2026-12-22T09:30:00Z',
+        status: 'CONFIRMED',
+        paymentMethod: 'CASH_ON_DELIVERY',
+        paymentStatus: 'COD_PENDING',
+        units: 2,
+        totalPaise: 5999800,
+        lines: 1,
+        first: { name: 'Galaxy A56', brand: 'Samsung', choices: 'Black' },
+      },
+    ],
+    page: 1,
+    size: 50,
+    totalItems: 1,
+    totalPages: 1,
+  },
+  '/api/v1/admin/orders/PK2612-00042': {
+    number: 'PK2612-00042',
+    placedAt: '2026-12-22T09:30:00Z',
+    status: 'PACKED',
+    paymentMethod: 'CASH_ON_DELIVERY',
+    paymentStatus: 'COD_PENDING',
+    shopperId: '1',
+    lines: [
+      {
+        name: 'Galaxy A56',
+        brand: 'Samsung',
+        choices: 'Black',
+        picture: null,
+        quantity: 2,
+        unitPricePaise: 2999900,
+        amountPaise: 5999800,
+      },
+    ],
+    units: 2,
+    goodsPaise: 5999800,
+    couponCode: 'DIWALI10',
+    discountPaise: 500000,
+    deliveryFeePaise: 0,
+    cashFeePaise: 4900,
+    totalPaise: 5504700,
+    supply: 'BETWEEN_STATES',
+    cgstPaise: 0,
+    sgstPaise: 0,
+    igstPaise: 839700,
+    deliverTo: {
+      name: 'Priya Sharma',
+      phone: '9876543210',
+      line1: 'Flat 4B, Lotus Apartments',
+      line2: null,
+      landmark: null,
+      city: 'Pune',
+      state: 'MAHARASHTRA',
+      pincode: '411045',
+      district: 'Pune',
+    },
+    fewestDays: 2,
+    mostDays: 4,
+    history: [
+      {
+        from: null,
+        to: 'CONFIRMED',
+        by: 'SHOPPER',
+        byId: '1',
+        note: null,
+        at: '2026-12-22T09:30:00Z',
+      },
+      {
+        from: 'CONFIRMED',
+        to: 'PACKED',
+        by: 'ADMIN',
+        byId: 'a1',
+        note: 'Packed with a spare charger',
+        at: '2026-12-22T11:00:00Z',
+      },
+    ],
+  },
+  '/api/v1/admin/users/names?id=1&id=a1': {
+    items: [
+      { id: '1', name: 'Priya Sharma' },
+      { id: 'a1', name: 'Ramesh Gupta' },
+    ],
+  },
   '/api/v1/admin/users/names?id=a2&id=a1': {
     items: [
       { id: 'a1', name: 'Ramesh Gupta' },
@@ -558,6 +644,8 @@ beforeAll(async () => {
     if (!answer && request.url!.startsWith('/api/v1/admin/promotions/coupons/'))
       return refuse(404, 'coupon_not_found')
     if (!answer && request.url!.startsWith('/api/v1/orders/')) return refuse(404, 'order_not_found')
+    if (!answer && request.url!.startsWith('/api/v1/admin/orders/'))
+      return refuse(404, 'order_not_found')
     if (!answer && request.url!.startsWith('/api/v1/admin/shipping/couriers/'))
       return refuse(404, 'courier_not_found')
     response
@@ -639,6 +727,8 @@ describe('the addresses of the website', () => {
     ['/admin/products/1/versions/1', 'Change A56 of Galaxy A56'],
     ['/admin/products/1/versions/1/stock', 'Stock of Galaxy A56 (code A56)'],
     ['/admin/low-stock', 'Low stock'],
+    ['/admin/orders', 'Orders'],
+    ['/admin/orders/PK2612-00042', 'Order PK2612-00042'],
     ['/admin/users', 'Accounts'],
     ['/admin/users/1', 'priya.sharma@example.com'],
     ['/admin/audit', 'History of changes'],
@@ -689,6 +779,7 @@ describe('the addresses of the website', () => {
     '/admin/couriers/2',
     '/admin/couriers/not-an-id',
     '/admin/coupons/2',
+    '/admin/orders/PK2612-00099',
     '/admin/users/2',
     '/admin/users/not-an-id',
     '/admin/products/1/versions/2',
@@ -878,6 +969,8 @@ describe('what search engines and link previews see', () => {
         '/admin/products/1/versions/new',
         '/admin/products/1/versions/1',
         '/admin/products/1/versions/1/stock',
+        '/admin/orders',
+        '/admin/orders/PK2612-00042',
         '/admin/users',
         '/admin/users/1',
         '/admin/audit',
@@ -935,6 +1028,8 @@ describe('what search engines and link previews see', () => {
       `Add a version | ${SHOP_NAME}`,
       `Change a version | ${SHOP_NAME}`,
       `Stock of a version | ${SHOP_NAME}`,
+      `Orders | ${SHOP_NAME}`,
+      `An order | ${SHOP_NAME}`,
       `Accounts | ${SHOP_NAME}`,
       `An account | ${SHOP_NAME}`,
       `History of changes | ${SHOP_NAME}`,

@@ -399,8 +399,11 @@ describe('what it was done to', () => {
     }
   })
 
-  it('names an order by its number, with no link until an order has a page of its own', () => {
-    expect(about('ORDER_STATUS_CHANGED', 'PK2612-00042')).toEqual({ text: 'Order PK2612-00042' })
+  it('names an order by its number, with a link to its page', () => {
+    expect(about('ORDER_STATUS_CHANGED', 'PK2612-00042')).toEqual({
+      text: 'Order PK2612-00042',
+      href: '/admin/orders/PK2612-00042',
+    })
   })
 
   it('names the state of an entry from before delivery areas, whose page is gone', () => {

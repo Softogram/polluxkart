@@ -1,0 +1,115 @@
+import type { Metadata, Route } from 'next'
+import type { ReactNode } from 'react'
+import { DeliverTo, OrderLines, OrderSums, StatusBadge } from '@/components/orders/OrderParts'
+import { PageFailed } from '@/components/states/PageFailed'
+import { TextLink } from '@/components/ui/TextLink'
+import { unwrap } from '@/lib/api/errors'
+import { serverApi } from '@/lib/api/server'
+import { readableMoment } from '@/lib/dates'
+import { daysOf } from '@/lib/delivery'
+import { stepOf } from '@/lib/orders'
+import { SHOP_NAME } from '@/lib/shop'
+import { AdminFrame } from '../../AdminFrame'
+import { moverOf, orderPage, paymentInWords, type AdminOrder } from '../words'
+
+export const metadata: Metadata = {
+  title: 'An order',
+  description: `One order of ${SHOP_NAME}, with whom it goes to and what to pack, for the people who run it.`,
+}
+
+/**
+ * One order of any shopper, with everything to pack and send it (#147). It only shows: packing, shipping and
+ * cancelling each bring their own button with their tickets. There is no loading page above it, so an order
+ * that does not exist never answers with status 200 first.
+ */
+export default async function OrderPage({ params }: PageProps<'/admin/orders/[number]'>) {
+  const { number } = await params
+  let order: AdminOrder
+  let names: ReadonlyMap<string, string>
+  try {
+    order = await unwrap(
+      serverApi.GET('/api/v1/admin/orders/{number}', { params: { path: { number } } }),
+    )
+    // The shopper and every admin who moved it, with one call. An account that was deleted is not in the answer.
+    const ids = [
+      ...new Set([
+        order.shopperId,
+        ...order.history.flatMap(({ by, byId }) => (by === 'ADMIN' && byId ? [byId] : [])),
+      ]),
+    ]
+    const named = await unwrap(
+      serverApi.GET('/api/v1/admin/users/names', { params: { query: { id: ids } } }),
+    )
+    names = new Map(named.items.map(({ id, name }) => [id, name]))
+  } catch (error) {
+    return <PageFailed error={error} page={orderPage(number)} />
+  }
+  const shopper = names.get(order.shopperId)
+
+  return (
+    <AdminFrame>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 className="text-2xl font-bold">{`Order ${order.number}`}</h1>
+        <StatusBadge status={order.status} />
+      </div>
+      <dl className="space-y-3">
+        <Detail term="Placed">{readableMoment(order.placedAt)}</Detail>
+        <Detail term="Payment">{paymentInWords(order)}</Detail>
+        <Detail term="Promised">
+          {`${daysOf(order.fewestDays, order.mostDays)} from the day of the order`}
+        </Detail>
+        <Detail term="Account">
+          {shopper === undefined ? (
+            'An account that was deleted'
+          ) : (
+            <TextLink href={`/admin/users/${order.shopperId}` as Route} standsAlone>
+              {shopper}
+            </TextLink>
+          )}
+        </Detail>
+      </dl>
+
+      <OrderLines order={order} heading="What was ordered" />
+      <OrderSums order={order} coupon={order.couponCode} />
+      <DeliverTo order={order} />
+
+      <section aria-labelledby="happened" className="space-y-2 rounded-lg border border-border p-4">
+        <h2 id="happened" className="text-lg font-bold">
+          What happened
+        </h2>
+        <ol className="space-y-3 text-sm">
+          {order.history.map((step) => (
+            <li key={`${step.at} ${step.to}`} className="space-y-1">
+              <p>
+                <span className="font-medium">{stepOf(step)}</span>
+                {` ${moverOf(step, names)}, ${readableMoment(step.at)}`}
+              </p>
+              {step.note && <p className="text-muted-foreground wrap-anywhere">{step.note}</p>}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <p className="flex flex-wrap gap-x-6 text-sm">
+        <TextLink
+          href={`/admin/audit?${new URLSearchParams({ subject: order.number })}` as Route}
+          standsAlone
+        >
+          Everything done to this order
+        </TextLink>
+        <TextLink href="/admin/orders" standsAlone>
+          Back to the orders
+        </TextLink>
+      </p>
+    </AdminFrame>
+  )
+}
+
+function Detail({ term, children }: { term: string; children: ReactNode }) {
+  return (
+    <div className="sm:flex sm:gap-6">
+      <dt className="font-medium sm:w-40 sm:shrink-0">{term}</dt>
+      <dd className="wrap-anywhere">{children}</dd>
+    </div>
+  )
+}
