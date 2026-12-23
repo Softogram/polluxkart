@@ -60,6 +60,8 @@ description = "2026-09-20: example key copied from the Razorpay documentation"
 paths = ['''^api/payment/src/test/resources/razorpay-docs-example\.json$''']
 ```
 
+A path is the file's path from the top of the repository, in the hook and in `make ci` alike, so begin it with `^`.
+
 Three rules are checked, and each one fails the scan when broken:
 
 1. The description must start with a real date in `YYYY-MM-DD` form, then a colon, then a reason.
