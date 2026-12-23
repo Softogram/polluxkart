@@ -1,0 +1,274 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { standInApi } from '@/test/api'
+import type { AdminOrder } from '../words'
+import OrderPage from './page'
+
+vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }))
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<object>()),
+  usePathname: () => '/admin/orders/PK2612-00042',
+  useRouter: () => ({}),
+}))
+
+afterEach(cleanup)
+
+const ORDER = '/api/v1/admin/orders/{number}'
+const NAMES = '/api/v1/admin/users/names'
+
+/** Paid in cash with a coupon, packed and shipped by an admin, and delivered, as the courier told the shop. */
+const DELIVERED = {
+  number: 'PK2612-00042',
+  placedAt: '2026-12-22T09:30:00Z',
+  status: 'DELIVERED',
+  paymentMethod: 'CASH_ON_DELIVERY',
+  paymentStatus: 'COD_COLLECTED',
+  shopperId: 'priya',
+  lines: [
+    {
+      name: 'Galaxy A56',
+      brand: 'Samsung',
+      choices: 'Black',
+      picture: null,
+      quantity: 2,
+      unitPricePaise: 2_999_900,
+      amountPaise: 5_999_800,
+    },
+    {
+      name: 'Clear Case',
+      brand: 'Spigen',
+      choices: '',
+      picture: null,
+      quantity: 1,
+      unitPricePaise: 99_900,
+      amountPaise: 99_900,
+    },
+  ],
+  units: 3,
+  goodsPaise: 6_099_700,
+  couponCode: 'DIWALI10',
+  discountPaise: 100_000,
+  deliveryFeePaise: 0,
+  cashFeePaise: 4_900,
+  totalPaise: 6_004_600,
+  supply: 'WITHIN_STATE',
+  cgstPaise: 457_976,
+  sgstPaise: 457_975,
+  igstPaise: 0,
+  deliverTo: {
+    name: 'Priya Sharma',
+    phone: '9876543210',
+    line1: 'Flat 4B, Lotus Apartments',
+    line2: 'Gomti Nagar',
+    landmark: 'Near the park',
+    city: 'Lucknow',
+    state: 'UTTAR_PRADESH',
+    pincode: '226010',
+    district: 'Lucknow',
+  },
+  fewestDays: 2,
+  mostDays: 4,
+  history: [
+    step(null, 'CONFIRMED', 'SHOPPER', 'priya', null, '2026-12-22T09:30:00Z'),
+    step(
+      'CONFIRMED',
+      'PACKED',
+      'ADMIN',
+      'ramesh',
+      'Packed with a spare charger',
+      '2026-12-22T11:00:00Z',
+    ),
+    step('PACKED', 'SHIPPED', 'ADMIN', 'ramesh', null, '2026-12-22T13:15:00Z'),
+    step(
+      'SHIPPED',
+      'DELIVERED',
+      'SYSTEM',
+      null,
+      'Delivered, said the courier',
+      '2026-12-23T08:00:00Z',
+    ),
+  ],
+} satisfies AdminOrder
+
+type Step = AdminOrder['history'][number]
+
+function step(
+  from: Step['from'],
+  to: Step['to'],
+  by: Step['by'],
+  byId: string | null,
+  note: string | null,
+  at: string,
+): Step {
+  return { from, to, by, byId, note, at }
+}
+
+const NAMED = {
+  items: [
+    { id: 'priya', name: 'Priya Sharma' },
+    { id: 'ramesh', name: 'Ramesh Kumar' },
+  ],
+}
+
+const open = async (number = 'PK2612-00042') =>
+  render(
+    await OrderPage({
+      params: Promise.resolve({ number }),
+      searchParams: Promise.resolve({}),
+    }),
+  )
+
+/** Each term above the parts of the order, with what stands beside it. */
+function details(): Record<string, string> {
+  return Object.fromEntries(
+    screen
+      .getAllByRole('term')
+      .filter((term) => term.closest('section') === null)
+      .map((term) => [term.textContent, term.nextElementSibling?.textContent ?? '']),
+  )
+}
+
+const part = (name: string) => screen.getByRole('region', { name })
+
+// P10
+it('shows everything to pack and send the order, and who did what to it', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, DELIVERED)
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  const heading = screen.getByRole('heading', { level: 1 })
+  expect(heading.textContent).toBe('Order PK2612-00042')
+  expect(heading.parentElement?.textContent).toContain('Delivered')
+  expect(details()).toEqual({
+    Placed: '22 December 2026 at 3:00 pm',
+    Payment: 'Cash on Delivery, collected',
+    Promised: '2 to 4 days from the day of the order',
+    Account: 'Priya Sharma',
+  })
+  expect(screen.getByRole('link', { name: 'Priya Sharma' }).getAttribute('href')).toBe(
+    '/admin/users/priya',
+  )
+  expect(
+    within(part('What was ordered'))
+      .getAllByRole('listitem')
+      .map((line) => line.textContent),
+  ).toEqual([expect.stringContaining('Galaxy A56, Black'), expect.stringContaining('Clear Case')])
+  const sums = within(part('What it costs'))
+  expect(sums.getByText('Discount, coupon DIWALI10').nextElementSibling?.textContent).toBe(
+    '-₹1,000',
+  )
+  expect(sums.getByText('Cash on Delivery fee').nextElementSibling?.textContent).toBe('₹49')
+  const address = part('Deliver to').textContent
+  for (const line of ['Priya Sharma', 'Flat 4B, Lotus Apartments', 'Gomti Nagar', '226010']) {
+    expect(address).toContain(line)
+  }
+  expect(address).toContain('98765 43210')
+  expect(
+    within(part('What happened'))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent),
+  ).toEqual([
+    'Placed by the shopper, 22 December 2026 at 3:00 pm',
+    'Packed by Ramesh Kumar, 22 December 2026 at 4:30 pmPacked with a spare charger',
+    'Shipped by Ramesh Kumar, 22 December 2026 at 6:45 pm',
+    'Delivered by the shop, 23 December 2026 at 1:30 pmDelivered, said the courier',
+  ])
+  expect(
+    screen.getByRole('link', { name: 'Everything done to this order' }).getAttribute('href'),
+  ).toBe('/admin/audit?subject=PK2612-00042')
+  expect(screen.getByRole('link', { name: 'Back to the orders' }).getAttribute('href')).toBe(
+    '/admin/orders',
+  )
+  // The names of the shopper and of every admin, each once, with one call.
+  expect(api.calls).toEqual([
+    'GET /api/v1/admin/orders/PK2612-00042',
+    `GET ${NAMES}?id=priya&id=ramesh`,
+  ])
+})
+
+it('names the cash to collect while the parcel is still to come', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...DELIVERED,
+    status: 'SHIPPED',
+    paymentStatus: 'COD_PENDING',
+    history: DELIVERED.history.slice(0, 3),
+  })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(details().Payment).toBe('Cash on Delivery, ₹60,046 to collect')
+})
+
+// P11
+it('names accounts that were deleted, without a link', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, DELIVERED)
+  api.answers('get', NAMES, { items: [] })
+
+  await open()
+
+  expect(details().Account).toBe('An account that was deleted')
+  expect(screen.queryByRole('link', { name: /account that was deleted/ })).toBeNull()
+  expect(within(part('What happened')).getAllByRole('listitem')[1]?.textContent).toContain(
+    'Packed by an admin whose account was deleted',
+  )
+})
+
+it('shows no discount and no fee for cash that the order does not have', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...DELIVERED,
+    status: 'PENDING_PAYMENT',
+    paymentMethod: 'ONLINE',
+    paymentStatus: 'AWAITING',
+    couponCode: null,
+    discountPaise: 0,
+    cashFeePaise: 0,
+    totalPaise: 6_099_700,
+    history: DELIVERED.history.slice(0, 1),
+  })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(details().Payment).toBe('Online, not paid yet')
+  const sums = part('What it costs').textContent
+  expect(sums).not.toContain('Discount')
+  expect(sums).not.toContain('Cash on Delivery fee')
+  expect(api.calls).toEqual(['GET /api/v1/admin/orders/PK2612-00042', `GET ${NAMES}?id=priya`])
+})
+
+// P12
+it('is not found for a number that no order has', async () => {
+  standInApi().refuses('get', ORDER, 'order_not_found', 404)
+
+  await expect(open('PK2612-00099')).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404')
+})
+
+it('says what went wrong, with the reference', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  standInApi().refuses('get', ORDER, 'service_unavailable', 503)
+
+  await open()
+
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+  expect(screen.getByText(/request-1/)).toBeTruthy()
+  expect(screen.queryByText('Deliver to')).toBeNull()
+})
+
+// P13
+it('offers nothing to do yet: each move brings its own button with its ticket', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, DELIVERED)
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(within(screen.getByRole('main')).queryAllByRole('button')).toEqual([])
+  expect(screen.getByRole('main').querySelector('form')).toBeNull()
+})

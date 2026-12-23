@@ -8,6 +8,7 @@ import { serverApi } from '@/lib/api/server'
 import { readableMoment } from '@/lib/dates'
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
+import { ordersOf } from '../../orders/words'
 import { ROLES, waysToSignIn } from '../words'
 import { StatusButton } from './StatusButton'
 
@@ -73,6 +74,9 @@ export default async function AccountPage({ params }: PageProps<'/admin/users/[i
       </section>
 
       <p className="flex flex-wrap gap-x-6 text-sm">
+        <TextLink href={ordersOf(account.id)} standsAlone>
+          Orders of this account
+        </TextLink>
         <TextLink
           href={`/admin/audit?${new URLSearchParams({ subject: account.id })}` as Route}
           standsAlone

@@ -32,12 +32,22 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
   return <Badge kind={KINDS[status]}>{STATUSES[status].word}</Badge>
 }
 
-/** What was ordered, line by line, as it was bought. */
-export function OrderLines({ order }: { order: Pick<ShownOrder, 'lines'> }) {
+/**
+ * What was ordered, line by line, as it was bought.
+ *
+ * @param heading "What you ordered" for the shopper, and "What was ordered" for admins (#147)
+ */
+export function OrderLines({
+  order,
+  heading = 'What you ordered',
+}: {
+  order: Pick<ShownOrder, 'lines'>
+  heading?: string
+}) {
   return (
     <section aria-labelledby="lines" className="rounded-lg border border-border">
       <h2 id="lines" className="p-4 pb-0 text-lg font-bold">
-        What you ordered
+        {heading}
       </h2>
       <ul className="divide-y divide-border">
         {order.lines.map((line, index) => (
@@ -49,8 +59,26 @@ export function OrderLines({ order }: { order: Pick<ShownOrder, 'lines'> }) {
   )
 }
 
-/** The sums as the checkout showed them, with the one sentence of the GST. */
-export function OrderSums({ order }: { order: ShownOrder }) {
+type Sums = Pick<
+  ShownOrder,
+  | 'units'
+  | 'goodsPaise'
+  | 'discountPaise'
+  | 'deliveryFeePaise'
+  | 'cashFeePaise'
+  | 'totalPaise'
+  | 'supply'
+  | 'cgstPaise'
+  | 'sgstPaise'
+  | 'igstPaise'
+>
+
+/**
+ * The sums as the checkout showed them, with the one sentence of the GST.
+ *
+ * @param coupon the code that took the discount off, which admins see (#147). The shopper typed it themselves
+ */
+export function OrderSums({ order, coupon }: { order: Sums; coupon?: string | null }) {
   return (
     <section aria-labelledby="sums" className="space-y-2 rounded-lg border border-border p-4">
       <h2 id="sums" className="text-lg font-bold">
@@ -58,7 +86,11 @@ export function OrderSums({ order }: { order: ShownOrder }) {
       </h2>
       <dl className="space-y-2 text-sm">
         <Row term={itemsIn(order.units)}>{formatPaise(order.goodsPaise)}</Row>
-        {order.discountPaise > 0 && <Row term="Discount">-{formatPaise(order.discountPaise)}</Row>}
+        {order.discountPaise > 0 && (
+          <Row term={coupon ? `Discount, coupon ${coupon}` : 'Discount'}>
+            -{formatPaise(order.discountPaise)}
+          </Row>
+        )}
         <Row term="Delivery">
           {order.deliveryFeePaise === 0 ? 'Free' : formatPaise(order.deliveryFeePaise)}
         </Row>

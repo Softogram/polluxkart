@@ -68,6 +68,9 @@ it('shows a shopper in plain words, and offers to disable the account', async ()
   expect(
     screen.getByRole('link', { name: 'Everything done to this account' }).getAttribute('href'),
   ).toBe('/admin/audit?subject=priya')
+  expect(screen.getByRole('link', { name: 'Orders of this account' }).getAttribute('href')).toBe(
+    '/admin/orders?shopper=priya',
+  )
   expect(api.calls).toEqual(['GET /api/v1/admin/users/priya'])
 })
 

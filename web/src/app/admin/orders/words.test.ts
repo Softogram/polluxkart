@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest'
+import type { OrderStatus, PaymentStatus } from '@/lib/orders'
+import {
+  inWords,
+  moverOf,
+  ordersOf,
+  orderPage,
+  pageWith,
+  PAYMENTS,
+  paymentInWords,
+  type PaymentMethod,
+} from './words'
+
+const order = (
+  paymentMethod: PaymentMethod,
+  paymentStatus: PaymentStatus,
+  status: OrderStatus = 'CONFIRMED',
+) => ({ status, paymentMethod, paymentStatus, totalPaise: 6_004_700 })
+
+// W1
+describe('the payment in words, for whoever packs the order', () => {
+  it.each([
+    ['AWAITING', 'Online, not paid yet'],
+    ['CAPTURED', 'Paid online'],
+    ['FAILED', 'Online, the payment failed'],
+    ['REFUND_PENDING', 'Paid online, the refund has started'],
+    ['REFUNDED', 'Paid online, and refunded'],
+  ] as const)('online and %s: %s', (payment, words) => {
+    expect(paymentInWords(order('ONLINE', payment))).toBe(words)
+  })
+
+  it.each(['CONFIRMED', 'PACKED', 'SHIPPED'] as const)(
+    'names the cash to collect while the parcel is still to come (%s)',
+    (status) => {
+      expect(paymentInWords(order('CASH_ON_DELIVERY', 'COD_PENDING', status))).toBe(
+        'Cash on Delivery, ₹60,047 to collect',
+      )
+    },
+  )
+
+  it.each(['CANCELLED', 'RTO', 'DELIVERED'] as const)(
+    'asks for no cash once the parcel is not coming (%s)',
+    (status) => {
+      expect(paymentInWords(order('CASH_ON_DELIVERY', 'COD_PENDING', status))).toBe(
+        'Cash on Delivery, nothing collected',
+      )
+    },
+  )
+
+  it.each([
+    ['COD_COLLECTED', 'Cash on Delivery, collected'],
+    ['REFUND_PENDING', 'Paid in cash, the refund has started'],
+    ['REFUNDED', 'Paid in cash, and refunded'],
+  ] as const)('in cash and %s: %s', (payment, words) => {
+    expect(paymentInWords(order('CASH_ON_DELIVERY', payment, 'DELIVERED'))).toBe(words)
+  })
+
+  it('says only the way for a pair that the database never allows', () => {
+    expect(paymentInWords(order('ONLINE', 'COD_PENDING'))).toBe('Online')
+    expect(paymentInWords(order('CASH_ON_DELIVERY', 'CAPTURED'))).toBe('Cash on Delivery')
+  })
+})
+
+// W2
+it('names every payment status of the filter once', () => {
+  const words = Object.values(PAYMENTS)
+  expect(Object.keys(PAYMENTS).sort()).toEqual([
+    'AWAITING',
+    'CAPTURED',
+    'COD_COLLECTED',
+    'COD_PENDING',
+    'FAILED',
+    'REFUNDED',
+    'REFUND_PENDING',
+  ])
+  expect(new Set(words).size).toBe(words.length)
+})
+
+// W3
+describe('who made a move', () => {
+  const names = new Map([['ramesh', 'Ramesh Kumar']])
+
+  it.each([
+    [{ by: 'SHOPPER', byId: 'priya' }, 'by the shopper'],
+    [{ by: 'ADMIN', byId: 'ramesh' }, 'by Ramesh Kumar'],
+    [{ by: 'ADMIN', byId: 'gone' }, 'by an admin whose account was deleted'],
+    [{ by: 'SYSTEM', byId: null }, 'by the shop'],
+  ] as const)('%o is %s', (step, words) => {
+    expect(moverOf(step, names)).toBe(words)
+  })
+})
+
+describe('the addresses of orders', () => {
+  it('lead to one order and to the orders of one account', () => {
+    expect(orderPage('PK2612-00042')).toBe('/admin/orders/PK2612-00042')
+    expect(orderPage('a/b?c')).toBe('/admin/orders/a%2Fb%3Fc')
+    expect(ordersOf('priya')).toBe('/admin/orders?shopper=priya')
+  })
+
+  it('keep the other filters, in the order of their names, and begin a new filter at its first page', () => {
+    const filters = new URLSearchParams('page=3&shopper=priya&status=CONFIRMED')
+
+    expect(pageWith(filters, 'page', '4')).toBe(
+      '/admin/orders?page=4&shopper=priya&status=CONFIRMED',
+    )
+    expect(pageWith(filters, 'page', '1')).toBe('/admin/orders?shopper=priya&status=CONFIRMED')
+    expect(pageWith(filters, 'number', '42')).toBe(
+      '/admin/orders?number=42&shopper=priya&status=CONFIRMED',
+    )
+    expect(pageWith(filters, 'status')).toBe('/admin/orders?shopper=priya')
+    expect(pageWith(new URLSearchParams('sort=OLDEST'), 'sort', 'NEWEST')).toBe('/admin/orders')
+  })
+
+  it('name each filter in words, with the list without it', () => {
+    const filters = new URLSearchParams(
+      'from=2026-12-01&number=0042&page=2&paymentMethod=CASH_ON_DELIVERY&paymentStatus=COD_PENDING&shopper=priya&sort=OLDEST&status=CONFIRMED&to=2026-12-31',
+    )
+
+    expect(
+      Object.fromEntries(inWords(filters, 'Priya Sharma').map((f) => [f.text, f.without])),
+    ).toEqual({
+      'Number with 0042':
+        '/admin/orders?from=2026-12-01&paymentMethod=CASH_ON_DELIVERY&paymentStatus=COD_PENDING&shopper=priya&sort=OLDEST&status=CONFIRMED&to=2026-12-31',
+      'Status: Confirmed':
+        '/admin/orders?from=2026-12-01&number=0042&paymentMethod=CASH_ON_DELIVERY&paymentStatus=COD_PENDING&shopper=priya&sort=OLDEST&to=2026-12-31',
+      'Way to pay: Cash on Delivery':
+        '/admin/orders?from=2026-12-01&number=0042&paymentStatus=COD_PENDING&shopper=priya&sort=OLDEST&status=CONFIRMED&to=2026-12-31',
+      'Payment: Cash to collect':
+        '/admin/orders?from=2026-12-01&number=0042&paymentMethod=CASH_ON_DELIVERY&shopper=priya&sort=OLDEST&status=CONFIRMED&to=2026-12-31',
+      'The orders of Priya Sharma':
+        '/admin/orders?from=2026-12-01&number=0042&paymentMethod=CASH_ON_DELIVERY&paymentStatus=COD_PENDING&sort=OLDEST&status=CONFIRMED&to=2026-12-31',
+      'From 1 December 2026':
+        '/admin/orders?number=0042&paymentMethod=CASH_ON_DELIVERY&paymentStatus=COD_PENDING&shopper=priya&sort=OLDEST&status=CONFIRMED&to=2026-12-31',
+      'Until 31 December 2026':
+        '/admin/orders?from=2026-12-01&number=0042&paymentMethod=CASH_ON_DELIVERY&paymentStatus=COD_PENDING&shopper=priya&sort=OLDEST&status=CONFIRMED',
+      'The oldest first':
+        '/admin/orders?from=2026-12-01&number=0042&paymentMethod=CASH_ON_DELIVERY&paymentStatus=COD_PENDING&shopper=priya&status=CONFIRMED&to=2026-12-31',
+      'Page 2':
+        '/admin/orders?from=2026-12-01&number=0042&paymentMethod=CASH_ON_DELIVERY&paymentStatus=COD_PENDING&shopper=priya&sort=OLDEST&status=CONFIRMED&to=2026-12-31',
+    })
+  })
+
+  it('name an account that was deleted, and a value that they do not know as it is', () => {
+    const filters = new URLSearchParams('shopper=gone&status=LOST')
+
+    expect(inWords(filters, null).map(({ text }) => text)).toEqual([
+      'Status: LOST',
+      'The orders of an account that was deleted',
+    ])
+  })
+})

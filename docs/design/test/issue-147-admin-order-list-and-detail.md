@@ -107,7 +107,7 @@ A count across the whole table is never asserted.
 | B1 | A shopper places one order online and one in cash; an admin opens "Orders" from the menu and searches the cash order's number | One row, with "Confirmed" and the payment to collect; `look()` finds nothing wrong |
 | B2 | The admin opens it | The heading, the lines, "What it costs", "Deliver to" with the phone, and "What happened" with "Placed" by the shopper; no button; `look()` |
 | B3 | From the order to the account, and from the account to its orders | The account's page; "Orders of this account" lists both orders, the newest first, under "The orders of" the account; `look()` |
-| B4 | "Waiting to be packed" with the account's filter | The cash order, and not the online one, which waits for its payment |
+| B4 | Under the account's filter, the status "Confirmed" and the oldest first, sent with the form | The address keeps the account; the cash order, and not the online one, which waits for its payment |
 | B5 | A shopper opens `/admin/orders` and the order's page | "We could not find this page", and neither the number nor the name of the order |
 
 ## What a failure of each part gives
