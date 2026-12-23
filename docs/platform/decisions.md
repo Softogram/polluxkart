@@ -1539,6 +1539,26 @@ None of the six questions of the ticket touches money or the law, or changes wha
 
 Design: [../design/low-level/issue-136-shopper-order-history.md](../design/low-level/issue-136-shopper-order-history.md).
 
+## Buying again from a past order (2026-12-23)
+
+**Status: Delegated choice, 2026-12-23, while building E12-09 (#356).**
+None of these touches money, the law or the owner's accounts, or changes what the shop is, so each took the recommended option.
+
+- **"Buy again" is wanted at launch,** because the parity checklist needs the first version's "Re-order from a past order", and only the owner may drop a line of it in writing.
+  Also possible: leaving it out until the owner says.
+- **It stands on the page of every order of the shopper, whatever its status,** and nowhere else: not on the list of orders, not in an email (the ticket's scope).
+- **The lines still on sale go in at today's prices,** each in its old quantity, at most 10, and the cart remembers the order's price of one as the price seen, so its notice says when today's price differs (#127).
+- **A line that the cart holds already keeps the larger of the two quantities, never their sum,** and the lower of the two prices seen, as the merge of a guest cart does (#126).
+  So a double press, a press in a second tab, or two at once put each line in once, without an `Idempotency-Key`.
+  Also possible: adding the quantities with a key for each press, which a second tab would add again.
+- **A line goes in when at least one unit can be bought, in its old quantity,** and the page says when fewer are in stock, in words and never as a number.
+  Also possible: lowering the quantity to the stock, which would tell how many units the shop has.
+- **Lines go in in the order of the order until the cart holds 50 versions;** each line that cannot go in is named with its reason: no longer on sale, out of stock, or the cart is full.
+  A line off sale or out of stock changes nothing in the cart, also when the cart holds it.
+- **The shopper stays on the order's page,** which says how many lines are in the cart and names the others, with a link to the cart; the count in the header follows at once.
+
+Design: [../design/low-level/issue-356-buy-again.md](../design/low-level/issue-356-buy-again.md).
+
 ## Cash on delivery at checkout (2026-12-22)
 
 **Status: Delegated choice, 2026-12-22, while building E12-05 (#134).**

@@ -117,9 +117,23 @@ it('shows the lines, the sums and the address as the confirmation page does, and
 it('offers nothing that the shop does not do yet', () => {
   show(SHIPPED)
 
-  expect(screen.queryByRole('button')).toBeNull()
-  for (const missing of ['Cancel', 'Track', 'Invoice', 'Return', 'Pay now', 'Buy again'])
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Buy again'])
+  for (const missing of ['Cancel', 'Track', 'Invoice', 'Return', 'Pay now'])
     expect(text()).not.toContain(missing)
+})
+
+// P1 of docs/design/test/issue-356-buy-again.md
+it.each([
+  ['a confirmed order', SHOWN],
+  ['an order waiting for its payment', WAITING],
+  ['a shipped order', SHIPPED],
+  ['a cancelled order', { ...SHOWN, status: 'CANCELLED' } satisfies ShownOrder],
+])('offers to buy %s again, right under where it stands', (_, order) => {
+  show(order)
+
+  const button = screen.getByRole('button', { name: 'Buy again' })
+  expect(button.closest('div')?.previousElementSibling).toBe(standing())
+  expect(screen.getByRole('status').textContent).toBe('')
 })
 
 it('shows what a shopper or an admin typed as text, never as markup', () => {

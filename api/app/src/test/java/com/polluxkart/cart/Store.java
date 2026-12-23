@@ -87,7 +87,7 @@ public final class Store {
   }
 
   /** Units that went missing, as an admin writes them off. */
-  void lose(String sku, int units) {
+  public void lose(String sku, int units) {
     Answer answer =
         admin.postOnce(
             "/api/v1/admin/inventory/stock/" + sku + "/adjustments",
@@ -128,7 +128,7 @@ public final class Store {
     done(shelf.illustrate(product, shown(shelf.picture(), alt)));
   }
 
-  void switchOff(String product, String sku, String code, long pricePaise, String colourChoice) {
+  public void switchOff(String product, String sku, String code, long pricePaise, String colourChoice) {
     var form = Shelf.sku(code, pricePaise, Map.of(colour, colourChoice));
     form.put("active", false);
     done(admin.put(shelf.change(product, "/skus/" + sku), form));
