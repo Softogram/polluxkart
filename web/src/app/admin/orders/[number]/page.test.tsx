@@ -89,6 +89,7 @@ const DELIVERED = {
       '2026-12-23T08:00:00Z',
     ),
   ],
+  payments: [],
 } satisfies AdminOrder
 
 type Step = AdminOrder['history'][number]
@@ -202,6 +203,86 @@ it('names the cash to collect while the parcel is still to come', async () => {
   await open()
 
   expect(details().Payment).toBe('Cash on Delivery, ₹60,046 to collect')
+})
+
+// W25 of #139
+it('shows no payments of an order that was never paid online', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, DELIVERED)
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(screen.queryByRole('region', { name: 'Payments' })).toBeNull()
+})
+
+// W25 of #139
+it('shows every attempt to pay with its ids, and warns of one that does not fit the order', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...DELIVERED,
+    paymentMethod: 'ONLINE',
+    paymentStatus: 'CAPTURED',
+    payments: [
+      {
+        attempt: 1,
+        status: 'MISMATCHED',
+        amountPaise: 6_004_600,
+        startedAt: '2026-12-22T09:30:00Z',
+        razorpayOrderId: 'order_Qs9vE2kXb1T0aZ',
+        razorpayPaymentId: 'pay_Qs9vE2kXb1T0aY',
+        capturedAt: null,
+        mismatch: {
+          kind: 'AMOUNT',
+          takenPaise: 6_004_599,
+          currency: 'INR',
+          at: '2026-12-22T09:32:00Z',
+        },
+      },
+      {
+        attempt: 2,
+        status: 'CAPTURED',
+        amountPaise: 6_004_600,
+        startedAt: '2026-12-22T09:33:00Z',
+        razorpayOrderId: 'order_Qs9vE2kXb1T0aX',
+        razorpayPaymentId: 'pay_Qs9vE2kXb1T0aW',
+        capturedAt: '2026-12-22T09:35:00Z',
+        mismatch: null,
+      },
+      {
+        attempt: 3,
+        status: 'NOT_CREATED',
+        amountPaise: 6_004_600,
+        startedAt: '2026-12-22T09:36:00Z',
+        razorpayOrderId: null,
+        razorpayPaymentId: null,
+        capturedAt: null,
+        mismatch: null,
+      },
+    ],
+  })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(
+    within(part('Payments'))
+      .getAllByRole('listitem')
+      .map((item) => [...item.children].map((line) => line.textContent)),
+  ).toEqual([
+    [
+      'A payment that does not fit this order ₹60,046, started 22 December 2026 at 3:00 pm',
+      'Razorpay has a payment of ₹60,045.99, and this order costs ₹60,046. Seen 22 December 2026 at 3:02 pm.',
+      'Order at Razorpay: order_Qs9vE2kXb1T0aZ',
+      'Payment at Razorpay: pay_Qs9vE2kXb1T0aY',
+    ],
+    [
+      'Paid ₹60,046, started 22 December 2026 at 3:03 pm, paid 22 December 2026 at 3:05 pm',
+      'Order at Razorpay: order_Qs9vE2kXb1T0aX',
+      'Payment at Razorpay: pay_Qs9vE2kXb1T0aW',
+    ],
+    ['Could not be started at Razorpay ₹60,046, started 22 December 2026 at 3:06 pm'],
+  ])
 })
 
 // P11

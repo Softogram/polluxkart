@@ -7,6 +7,7 @@ import com.polluxkart.payment.RazorpayStandIn;
 import com.polluxkart.payment.internal.GatewayFailure;
 import com.polluxkart.payment.internal.GatewayFailure.Kind;
 import com.polluxkart.payment.internal.PaymentGateway.ProviderOrder;
+import com.polluxkart.payment.internal.PaymentGateway.ProviderPayment;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.Secret;
 import ch.qos.logback.classic.Level;
@@ -19,6 +20,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -26,6 +28,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -189,6 +192,74 @@ class RazorpayGatewayTest {
     } finally {
       elsewhere.stop(0);
     }
+  }
+
+  /** G7 of #139: a payment, as Razorpay has it, in each state that one can have. */
+  @ParameterizedTest
+  @CsvSource({"captured,CAPTURED", "authorized,NOT_CAPTURED", "refunded,REFUNDED"})
+  void fetchesAPaymentAsRazorpayHasIt(String outcome, ProviderPayment.State state) {
+    boolean refunded = outcome.equals("refunded");
+    String order = RazorpayStandIn.order(AMOUNT.paise()).required("id").asString();
+    String payment =
+        RazorpayStandIn.pay(order, Map.of("outcome", refunded ? "captured" : outcome, "amount", 100, "currency", "USD"))
+            .required("payment")
+            .required("id")
+            .asString();
+    if (refunded) {
+      RazorpayStandIn.api("POST", "/v1/payments/" + payment + "/refund", Map.of());
+    }
+
+    ProviderPayment found = gateway(RazorpayStandIn.address(), RazorpayStandIn.KEY_SECRET).fetchPayment(payment);
+
+    assertThat(found).isEqualTo(new ProviderPayment(payment, order, 100, "USD", state));
+  }
+
+  /** G7 of #139: a payment that failed took nothing. */
+  @Test
+  void aFailedPaymentIsNotCaptured() {
+    String order = RazorpayStandIn.order(AMOUNT.paise()).required("id").asString();
+    String payment =
+        RazorpayStandIn.pay(order, Map.of("outcome", "failed")).required("payment").required("id").asString();
+
+    assertThat(gateway(RazorpayStandIn.address(), RazorpayStandIn.KEY_SECRET).fetchPayment(payment).state())
+        .isEqualTo(ProviderPayment.State.NOT_CAPTURED);
+  }
+
+  /** G8 of #139: an answer that this shop does not understand is a failure, never a payment. */
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "{'id':'pay_AnotherOne0000','order_id':'order_Qs9vE2kXb1T0aZ','amount':100,'currency':'INR','status':'captured'}",
+        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':null,'amount':100,'currency':'INR','status':'captured'}",
+        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':'100','currency':'INR','status':'captured'}",
+        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':100.5,'currency':'INR','status':'captured'}",
+        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','currency':'INR','status':'captured'}",
+        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':100,'status':'captured'}",
+        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':100,'currency':'INR','status':'settled'}",
+        "['captured']",
+        "not JSON",
+        ""
+      })
+  void anAnswerThatIsNoPaymentIsAFailure(String answer) throws IOException {
+    String address = answering(answer.replace('\'', '"'));
+
+    assertThatThrownBy(() -> gateway(address, RazorpayStandIn.KEY_SECRET).fetchPayment("pay_Qs9vE2kXb1T0aZ"))
+        .isInstanceOfSatisfying(GatewayFailure.class, failure -> assertThat(failure.kind()).isEqualTo(Kind.UNEXPECTED));
+  }
+
+  /** G9, G10 of #139: neither inside a transaction nor for what is no payment's id is anything asked. */
+  @Test
+  void refusesToFetchInsideATransactionOrWithoutAnId() {
+    // Nobody is at this address, so a request would be a GatewayFailure.
+    var gateway = gateway("http://127.0.0.1:1", RazorpayStandIn.KEY_SECRET);
+    for (String id : new String[] {"", "pay_", "order_Qs9vE2kXb1T0aZ", "pay_../../v1/orders", "pay_Qs9vE2kXb1T0aZ?"}) {
+      assertThatThrownBy(() -> gateway.fetchPayment(id)).as(id).isInstanceOf(IllegalArgumentException.class);
+    }
+    TransactionSynchronizationManager.setActualTransactionActive(true);
+
+    assertThatThrownBy(() -> gateway.fetchPayment("pay_Qs9vE2kXb1T0aZ"))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("inside an open transaction");
   }
 
   private static RazorpayGateway gateway(String address, String secret) {

@@ -22,12 +22,30 @@ export const startPayment = (number: string, key: string): Promise<StartedPaymen
     }),
   )
 
-/** What Razorpay's window gives the page when the shopper paid. #139 checks it on the server. */
+/** What Razorpay's window gives the page when the shopper paid. It proves nothing until the API checked it. */
 export interface RazorpayPaid {
   razorpay_payment_id: string
   razorpay_order_id: string
   razorpay_signature: string
 }
+
+/** What the API says of a payment that the window reported (#139). */
+export type CheckedPayment = components['schemas']['OrderCheckedView']
+
+/**
+ * Sends the API what the window reported. The Razorpay order that the window names stays out: the API knows its own.
+ * The same report can be sent again and again, and is answered with what is true then.
+ */
+export const verifyPayment = (number: string, paid: RazorpayPaid): Promise<CheckedPayment> =>
+  unwrap(
+    browserApi.POST('/api/v1/orders/{number}/payments/verify', {
+      params: { path: { number } },
+      body: {
+        razorpayPaymentId: paid.razorpay_payment_id,
+        razorpaySignature: paid.razorpay_signature,
+      },
+    }),
+  )
 
 /** The options of Razorpay's window, as its documentation of Checkout names them. */
 export interface WindowOptions {

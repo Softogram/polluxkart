@@ -171,7 +171,10 @@ class DataExportsTest {
             "INR",
             AttemptStatus.CREATED,
             "order_StrayAttempt00",
-            NOW);
+            NOW,
+            null,
+            null,
+            null);
     var exports =
         new DataExports(
             new Identity(),

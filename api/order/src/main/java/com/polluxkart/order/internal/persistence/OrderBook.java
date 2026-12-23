@@ -7,6 +7,7 @@ import com.polluxkart.order.internal.BoughtAgain;
 import com.polluxkart.order.internal.ListedOrder;
 import com.polluxkart.order.internal.NewOrder;
 import com.polluxkart.order.internal.OrderStatus;
+import com.polluxkart.order.internal.PayableOrder;
 import com.polluxkart.order.internal.PaymentMethod;
 import com.polluxkart.order.internal.PaymentStatus;
 import com.polluxkart.order.internal.PlacedOrder;
@@ -427,6 +428,34 @@ public class OrderBook {
                     row.getString("brand"),
                     row.getString("choices")))
         .list();
+  }
+
+  /** What a payment of this order needs to know of it. Nothing when no order has this id. */
+  public Optional<PayableOrder> payable(OrderId order) {
+    return database
+        .sql("SELECT status, total_paise, reservation_id FROM orders.orders WHERE id = :order")
+        .param("order", order.value())
+        .query(
+            (row, number) ->
+                new PayableOrder(
+                    OrderStatus.valueOf(row.getString("status")),
+                    new Money(row.getLong("total_paise")),
+                    new ReservationId(row.getObject("reservation_id", UUID.class))))
+        .optional();
+  }
+
+  /**
+   * Writes that the money of an order paid online is taken, and holds the order until the transaction ends. Only
+   * together with the move that confirms it. An order whose payment is known already stays as it is.
+   */
+  public void markCaptured(OrderId order) {
+    database
+        .sql(
+            """
+            UPDATE orders.orders SET payment_status = 'CAPTURED' WHERE id = :order AND payment_status = 'AWAITING'
+            """)
+        .param("order", order.value())
+        .update();
   }
 
   /** The versions of an order, each once. */

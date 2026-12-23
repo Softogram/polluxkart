@@ -109,6 +109,8 @@ Standard library Python; it runs the pinned `gitleaks`.
 **Tracked files only.**
 `gitleaks dir` also reads files git ignores, which would flag a contributor's own local `.env`.
 So `scan.py ci` copies the files `git ls-files` lists into a temporary folder, scans that folder, and deletes it.
+It scans from inside the folder (2026-12-23, #139), so a file has the same path there as in the repository, and an allow-list entry that begins with `^` fits it.
+Before, such an entry worked in the pre-commit hook and never in `make ci`.
 
 **Output.**
 For each finding: the rule name, file and line, and for commits the commit id, with the value redacted.

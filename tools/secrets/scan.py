@@ -198,15 +198,18 @@ def _gitleaks_argv(root, subcommand, extra):
     ]
 
 
-def _run_gitleaks(root, subcommand, extra, run=subprocess.run, which=shutil.which):
-    """Run gitleaks and return its findings, already redacted by gitleaks."""
+def _run_gitleaks(root, subcommand, extra, run=subprocess.run, which=shutil.which, cwd=None):
+    """Run gitleaks and return its findings, already redacted by gitleaks.
+
+    It runs in the repository, or in cwd, with the repository's settings.
+    """
     if which("gitleaks") is None:
         raise ScanError(NOT_INSTALLED)
     handle, report_path = tempfile.mkstemp(prefix="polluxkart-gitleaks-", suffix=".json")
     os.close(handle)
     try:
         argv = _gitleaks_argv(root, subcommand, extra) + ["--report-path", report_path]
-        completed = run(argv, cwd=root, capture_output=True, text=True)
+        completed = run(argv, cwd=cwd or root, capture_output=True, text=True)
         try:
             with open(report_path, "r", encoding="utf-8") as report:
                 text = report.read().strip()
@@ -303,7 +306,9 @@ def scan_tracked_files(root, run=subprocess.run, which=shutil.which):
 
     gitleaks dir would also read ignored files such as a contributor's own
     .env, so the tracked files are copied into a temporary folder, scanned
-    there, and the folder is deleted whatever happens.
+    there, and the folder is deleted whatever happens. gitleaks runs inside
+    the folder, so it names each file as the repository does, and an allow-list
+    path means the same file here as in the scans of commits.
     """
     paths = tracked_files(root, run=run)
     temp = tempfile.mkdtemp(prefix="polluxkart-secrets-")
@@ -315,10 +320,7 @@ def scan_tracked_files(root, run=subprocess.run, which=shutil.which):
             target = os.path.join(temp, path)
             os.makedirs(os.path.dirname(target), exist_ok=True)
             shutil.copyfile(source, target)
-        findings = _run_gitleaks(root, "dir", [temp], run=run, which=which)
-        for item in findings:
-            item["File"] = _relative(item.get("File") or "", temp)
-        return findings
+        return _run_gitleaks(root, "dir", ["."], run=run, which=which, cwd=temp)
     finally:
         shutil.rmtree(temp, ignore_errors=True)
 

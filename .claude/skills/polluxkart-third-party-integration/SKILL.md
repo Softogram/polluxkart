@@ -103,7 +103,7 @@ RestClient razorpayRestClient(RestClient.Builder builder, RazorpayProperties pro
 
 | Call | Safe to repeat? | Policy |
 |---|---|---|
-| Razorpay fetch payment or order | yes, it only reads | retry |
+| Razorpay fetch payment or order | yes, it only reads | at most three requests, and no new one once the time for an answer is used up (built, `RazorpayGateway.fetchPayment`, #139) |
 | Razorpay create order | no idempotency key documented | no retry; the timed-out attempt row is closed and the shopper's next try creates a new one, since a Razorpay order nobody pays costs nothing |
 | Razorpay refund | yes, with the header `X-Refund-Idempotency` that Razorpay documents (found in #78, 2026-12-21): the same key and body give back the same refund, another body gives 409. The stand-in imitates it | retry with the same key; the reconciliation job still checks refund status before a refund with a new key |
 | SES send email | no, a retry may send twice | the outbox job retries later, 30 times in 24 hours; a rare duplicate email is better than a lost order email |
@@ -149,19 +149,16 @@ public PaymentAttempt start(Order order) {
 
 **Converge to the same end state whichever arrives first (decided 2026-09-13).**
 The shopper's browser verify call and Razorpay's webhook can arrive in either order, or at the same moment.
-Both call one method, and a conditional update lets exactly one of them make the change.
+Both call one method, `Captures.settle` in payment (built, #139), and a conditional update lets exactly one of them make the change.
 
 ```java
-@Transactional  // database only: the payment was already fetched from Razorpay and its amount, currency and capture checked
-public void markCaptured(PaymentAttemptId id, Money amount) {
-    int changed = jdbc.update("""
-            UPDATE payment.payments SET status = 'CAPTURED', captured_at = now()
-            WHERE id = ? AND status IN ('CREATED', 'AUTHORIZED')""", id.value());
-    if (changed == 1) {
-        events.publishEvent(new PaymentCaptured(id, amount));  // one order confirmation, one email
+// Database only: the payment was already fetched from Razorpay, and its order, amount and currency checked.
+transaction.executeWithoutResult(status -> {
+    if (attempts.captured(attempt.id(), payment.id(), now)) {   // UPDATE ... WHERE status IN ('CREATED', 'AUTHORIZED', 'MISMATCHED')
+        events.publishEvent(new PaymentCaptured(attempt.order(), attempt.id(), attempt.amount(), now));  // one confirmation, one email
     }
-    // changed == 0: the other path got here first, which is already the end state we want
-}
+    // false: the other path got here first, which is already the end state we want
+});
 ```
 
 Required tests: verify-then-webhook and webhook-then-verify end in identical rows, and 10 concurrent replays of one event give exactly 1 transition and 1 email (see `polluxkart-testing`).

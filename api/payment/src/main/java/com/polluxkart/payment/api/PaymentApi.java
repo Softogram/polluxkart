@@ -2,7 +2,7 @@ package com.polluxkart.payment.api;
 
 /**
  * What the order service may ask payment to do. payment never calls order: it is told the amount, and later tells
- * what became of the money with events (#139).
+ * what became of the money with {@link PaymentCaptured} (#139).
  */
 public interface PaymentApi {
 
@@ -17,4 +17,13 @@ public interface PaymentApi {
    * closed, and a new key may start the next one.
    */
   StartedPayment start(StartPayment command);
+
+  /**
+   * Checks what Razorpay's window reported about a payment of this order: the signature first, against the Razorpay
+   * orders that payment stored, then the payment itself, which Razorpay is asked for with no transaction open. Sent
+   * again, or by ten at once, it takes the money into account once and publishes {@link PaymentCaptured} once.
+   *
+   * <p>Every failure is an outcome, and never an exception.
+   */
+  VerifiedPayment verify(VerifyPayment command);
 }

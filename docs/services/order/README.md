@@ -38,6 +38,9 @@ Schema: `orders` (`order` is a reserved word in SQL).
   **Built for the list of a shopper's orders (#136, 2026-12-22)** as `ShopperOrders.list`: the query asks only for the shopper of the session, ten on a page in a stable order, with one query for a page: [../../design/low-level/issue-136-shopper-order-history.md](../../design/low-level/issue-136-shopper-order-history.md).
 - **A payment only for an order that waits for it.** Starting a payment reads the shopper's own order, refuses one that does not wait for its payment online with `409`, and passes payment the order's stored total: the request carries no amount.
   **Built (#138, 2026-12-23)** as `OrderPayments` in `order.internal`, with the page `/orders/<number>/pay` that opens Razorpay's window: [../../design/low-level/issue-138-create-razorpay-payment.md](../../design/low-level/issue-138-create-razorpay-payment.md).
+- **A paid order is confirmed once, whoever says it first.** The shopper's request and the event `PaymentCaptured` both call `PaidOrders`: it commits the reservation, then marks the order `CAPTURED` and moves it to `CONFIRMED` in one transaction.
+  An order that cannot be confirmed any more stays as it is, and the error line `captured_payment_without_order` says so.
+  **Built (#139, 2026-12-23)** as `PaidOrders` in `order.internal`: [../../design/low-level/issue-139-verify-payment.md](../../design/low-level/issue-139-verify-payment.md).
 - **One email for each order, made from the order as it was saved.** A cash order gets "Your order is placed" from order's listener of `OrderPlaced`, and an order paid online gets "We have your payment" from its listener of `OrderConfirmed`.
   Each key names the order, so an event that comes twice writes one email.
   **Built (#135, 2026-12-22)** as `OrderEmails` in `order.internal`, with the page after Place order: [../../design/low-level/issue-135-order-confirmation.md](../../design/low-level/issue-135-order-confirmation.md).
@@ -59,18 +62,19 @@ Built (#133): `POST /api/v1/orders`, for a signed-in shopper, with `Idempotency-
 Built (#135, and #136 added its payment status and history): `GET /api/v1/orders/{number}`, for the signed-in shopper whose order it is.
 Built (#136): `GET /api/v1/orders?page=1&size=10`, the signed-in shopper's own orders, the newest first.
 Built (#138): `POST /api/v1/orders/{number}/payments`, for the signed-in shopper whose order it is, with `Idempotency-Key` and no body.
+Built (#139): `POST /api/v1/orders/{number}/payments/verify`, for the signed-in shopper whose order it is, with what Razorpay's window reported. Admins read the attempts to pay in `GET /api/v1/admin/orders/{number}`.
 Built (#356): `POST /api/v1/orders/{number}/buy-again`, for the signed-in shopper whose order it is, with no body: the lines still on sale go into their cart through `CartApi.putIn`, and the answer names what became of each line.
 Built (#147): `GET /api/v1/admin/orders` with its filters, and `GET /api/v1/admin/orders/{number}`, for admins.
 Built (#163): `GET /api/v1/admin/orders/summary`, the numbers of the dashboard for admins: what waits to be packed with its cash, and the orders of today and of the last seven days in India by status, in one query.
 
-`POST /api/v1/checkout/quote`; `POST /api/v1/orders`; `GET /api/v1/orders`, `/orders/{number}`; `POST /api/v1/orders/{number}/payments`, `/payments/verify`, `/cancellation`, `/return-requests`.
+`POST /api/v1/checkout/quote`; `POST /api/v1/orders`; `GET /api/v1/orders`, `/orders/{number}`; `POST /api/v1/orders/{number}/payments`, `/payments/verify`, `/buy-again`, `/cancellation`, `/return-requests`.
 Admin: list with filters, pack, ship, deliver, record cash collected, cancel, accept or reject returns under `/api/v1/admin/orders/**`; the rules of the checkout under `/api/v1/admin/checkout/**`.
 
 ## Events
 
 Publishes `OrderPlaced` (built, #133), `OrderConfirmed` (built, #146, when a move confirms an order), `OrderPacked`, `OrderShipped`, `OrderDelivered`, `OrderCancelled`, `OrderReturned`.
 
-Listens to its own `OrderPlaced` (commits a cash order's reservation, #134, and writes its email, #135) and `OrderConfirmed` (writes the email of the payment, #135).
+Listens to its own `OrderPlaced` (commits a cash order's reservation, #134, and writes its email, #135) and `OrderConfirmed` (writes the email of the payment, #135), and to payment's `PaymentCaptured` (confirms the order, #139).
 
 ## Refuses
 

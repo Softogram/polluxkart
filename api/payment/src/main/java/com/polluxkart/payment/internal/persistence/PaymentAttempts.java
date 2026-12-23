@@ -1,6 +1,7 @@
 package com.polluxkart.payment.internal.persistence;
 
 import com.polluxkart.payment.api.AttemptStatus;
+import com.polluxkart.payment.api.PaymentMismatch;
 import com.polluxkart.shared.Money;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -14,8 +15,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * The attempts to pay orders, and the one amount of each order. An attempt starts {@code CREATING} and ends once, as
- * {@code CREATED} or {@code NOT_CREATED}: the database refuses every other change.
+ * The attempts to pay orders, and the one amount of each order. An attempt only moves on: from {@code CREATING} to
+ * {@code CREATED} or {@code NOT_CREATED}, and once the shopper paid to {@code AUTHORIZED}, {@code CAPTURED} or {@code
+ * MISMATCHED}. The database refuses every other change. Each change here names the statuses that it may start from, so
+ * of two at once only one is made.
  */
 @Repository
 public class PaymentAttempts {
@@ -33,10 +36,16 @@ public class PaymentAttempts {
       AttemptStatus status,
       @Nullable String razorpayOrderId,
       @Nullable String failure,
-      Instant startedAt) {}
+      Instant startedAt,
+      @Nullable String razorpayPaymentId,
+      @Nullable Instant capturedAt,
+      @Nullable PaymentMismatch mismatch) {}
 
   private static final String COLUMNS =
-      "id, order_id, attempt, amount_paise, currency, status, razorpay_order_id, failure, started_at";
+      """
+      id, order_id, attempt, amount_paise, currency, status, razorpay_order_id, failure, started_at, \
+      razorpay_payment_id, captured_at, mismatch, mismatch_paise, mismatch_currency, mismatch_at\
+      """;
 
   private final JdbcClient database;
 
@@ -149,6 +158,55 @@ public class PaymentAttempts {
         == 1;
   }
 
+  /** The shopper paid, by a report that Razorpay signed. Only while nothing is known of a payment. */
+  public boolean authorized(UUID id, String razorpayPaymentId) {
+    return database
+            .sql(
+                """
+                UPDATE payment.payments SET status = 'AUTHORIZED', razorpay_payment_id = :payment
+                 WHERE id = :id AND status = 'CREATED'
+                """)
+            .param("id", id)
+            .param("payment", razorpayPaymentId)
+            .update()
+        == 1;
+  }
+
+  /** Razorpay took the money. False when it was written before, by this payment or by another one. */
+  public boolean captured(UUID id, String razorpayPaymentId, Instant now) {
+    return database
+            .sql(
+                """
+                UPDATE payment.payments SET status = 'CAPTURED', razorpay_payment_id = :payment, captured_at = :now
+                 WHERE id = :id AND status IN ('CREATED', 'AUTHORIZED', 'MISMATCHED')
+                """)
+            .param("id", id)
+            .param("payment", razorpayPaymentId)
+            .param("now", Timestamp.from(now))
+            .update()
+        == 1;
+  }
+
+  /** Razorpay named something else than was asked. False when the attempt is captured, or a mismatch already. */
+  public boolean mismatched(UUID id, String razorpayPaymentId, PaymentMismatch mismatch) {
+    return database
+            .sql(
+                """
+                UPDATE payment.payments
+                   SET status = 'MISMATCHED', razorpay_payment_id = :payment, mismatch = :kind,
+                       mismatch_paise = :paise, mismatch_currency = :currency, mismatch_at = :at
+                 WHERE id = :id AND status IN ('CREATED', 'AUTHORIZED')
+                """)
+            .param("id", id)
+            .param("payment", razorpayPaymentId)
+            .param("kind", mismatch.kind().name())
+            .param("paise", mismatch.paise())
+            .param("currency", mismatch.currency())
+            .param("at", Timestamp.from(mismatch.at()))
+            .update()
+        == 1;
+  }
+
   /** Every attempt of these orders, the oldest first. */
   public List<Attempt> of(List<UUID> orders) {
     if (orders.isEmpty()) {
@@ -171,6 +229,25 @@ public class PaymentAttempts {
         AttemptStatus.valueOf(row.getString("status")),
         row.getString("razorpay_order_id"),
         row.getString("failure"),
-        row.getTimestamp("started_at").toInstant());
+        row.getTimestamp("started_at").toInstant(),
+        row.getString("razorpay_payment_id"),
+        momentIn(row, "captured_at"),
+        mismatch(row));
+  }
+
+  private static @Nullable PaymentMismatch mismatch(ResultSet row) throws SQLException {
+    String kind = row.getString("mismatch");
+    return kind == null
+        ? null
+        : new PaymentMismatch(
+            PaymentMismatch.Kind.valueOf(kind),
+            row.getLong("mismatch_paise"),
+            row.getString("mismatch_currency"),
+            row.getTimestamp("mismatch_at").toInstant());
+  }
+
+  private static @Nullable Instant momentIn(ResultSet row, String column) throws SQLException {
+    Timestamp moment = row.getTimestamp(column);
+    return moment == null ? null : moment.toInstant();
   }
 }
