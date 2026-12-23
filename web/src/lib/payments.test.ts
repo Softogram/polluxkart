@@ -67,6 +67,14 @@ describe("Razorpay's window", () => {
     expect(options).not.toHaveProperty('prefill')
     expect(options.handler).toBe(paid)
     expect(options.modal).toEqual({ ondismiss: closed })
+    // The key is the API's, whichever it is, and never one that the page knows itself.
+    expect(
+      windowOptions(
+        'PK2612-00043',
+        { ...STARTED, keyId: 'rzp_test_MadeUpAnother00' },
+        { paid, closed },
+      ).key,
+    ).toBe('rzp_test_MadeUpAnother00')
   })
 
   it('says until when the order waits, as people in India read it', () => {

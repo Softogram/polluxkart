@@ -8,6 +8,7 @@ import static com.polluxkart.order.Checkout.placed;
 import static com.polluxkart.order.Checkout.totalOf;
 import static com.polluxkart.order.Checkout.withoutRequestId;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.polluxkart.Browser;
 import com.polluxkart.Browser.Answer;
@@ -21,9 +22,18 @@ import com.polluxkart.inventory.internal.AreaPlace;
 import com.polluxkart.inventory.internal.DeliveryAreas;
 import com.polluxkart.order.internal.OrderWalk.Placed;
 import com.polluxkart.payment.RazorpayStandIn;
+import com.polluxkart.payment.api.AttemptStatus;
+import com.polluxkart.payment.api.PaymentApi;
+import com.polluxkart.payment.api.PaymentDataApi;
+import com.polluxkart.payment.api.SavedPayment;
+import com.polluxkart.payment.api.StartOutcome;
+import com.polluxkart.payment.api.StartPayment;
+import com.polluxkart.payment.api.StartedPayment;
 import com.polluxkart.shared.IndianState;
+import com.polluxkart.shared.Money;
 import com.polluxkart.shared.UserId;
 import java.sql.Timestamp;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -75,6 +85,9 @@ class PaymentCreationTest {
   @Autowired private OrderStates states;
   @Autowired private PincodeDirectoryApi directory;
   @Autowired private DeliveryAreas areas;
+  @Autowired private PaymentApi payments;
+  @Autowired private PaymentDataApi paymentData;
+  @Autowired private ShopperOrders shopperOrders;
 
   private OrderWalk walk;
 
@@ -176,6 +189,25 @@ class PaymentCreationTest {
     assertThat(receiptsAtRazorpay(order)).hasSize(1);
   }
 
+  /** P16: one key for two orders of the shopper starts an attempt of each, with a Razorpay order of each. */
+  @Test
+  void oneKeyForTwoOrdersStartsAnAttemptOfEach() {
+    Person shopper = people.shopper(port);
+    Placed first = awaiting(shopper, Instant.now());
+    Placed second = awaiting(shopper, Instant.now());
+    String key = UUID.randomUUID().toString();
+
+    JsonNode one = JSON.readTree(pay(shopper.browser(), first.number(), key).body());
+    Answer other = pay(shopper.browser(), second.number(), key);
+
+    assertThat(other.status()).as(other.body()).isEqualTo(201);
+    JsonNode two = JSON.readTree(other.body());
+    assertThat(two.required("razorpayOrderId").asString()).isNotEqualTo(one.required("razorpayOrderId").asString());
+    assertThat(attemptsOf(first)).isEqualTo(1);
+    assertThat(attemptsOf(second)).isEqualTo(1);
+    assertThat(receiptsAtRazorpay(second)).containsExactly(two.required("razorpayOrderId").asString());
+  }
+
   /** P4: a new key starts the order's next attempt, and leaves the first as it was. */
   @Test
   void aNewKeyStartsTheNextAttempt() {
@@ -248,6 +280,23 @@ class PaymentCreationTest {
       assertThat(nothingWrittenFor(order)).isTrue();
       assertThat(statusOf(order)).isEqualTo(before);
     }
+  }
+
+  /**
+   * P7b: an order that still waits but whose money is in, as between Razorpay's capture and its move to CONFIRMED
+   * (#139), is not paid a second time, and nothing is written.
+   */
+  @Test
+  void anOrderWhoseMoneyIsInIsNotPaidAgain() {
+    Person shopper = people.shopper(port);
+    Placed captured = walk.placed(false, new UserId(shopper.id()));
+    database.update("UPDATE orders.orders SET payment_status = 'CAPTURED' WHERE id = ?", captured.id().value());
+
+    Answer answer = pay(shopper.browser(), captured.number(), UUID.randomUUID().toString());
+
+    assertThat(answer.status()).isEqualTo(409);
+    assertThat(answer.code()).isEqualTo("order_not_awaiting_payment");
+    assertThat(nothingWrittenFor(captured)).isTrue();
   }
 
   /** P8: the time to pay ends 25 minutes after the order was placed. */
@@ -345,6 +394,65 @@ class PaymentCreationTest {
             database.queryForObject(
                 "SELECT count(*) FROM orders.order_status_history WHERE order_id = ?", Integer.class, order.id().value()))
         .isEqualTo(1);
+  }
+
+  /**
+   * P14: payment keeps the amount that it was first asked for an order. Asked for another, it refuses, and writes and
+   * asks Razorpay nothing. An order's total never changes, so only a mistake of the order service could ask so.
+   */
+  @Test
+  void paymentRefusesAnotherAmountForAnOrder() {
+    Person shopper = people.shopper(port);
+    Placed order = awaiting(shopper, Instant.now());
+    pay(shopper.browser(), order.number(), UUID.randomUUID().toString());
+
+    assertThatThrownBy(
+            () ->
+                payments.start(
+                    new StartPayment(order.id(), order.number(), new Money(TOTAL - 1), UUID.randomUUID())))
+        .isInstanceOf(IllegalStateException.class);
+    assertThat(attemptsOf(order)).isEqualTo(1);
+    assertThat(receiptsAtRazorpay(order)).hasSize(1);
+  }
+
+  /**
+   * P15: order shows no window for an answer of payment with another amount or currency than the order's total. Only a
+   * mistake of payment could answer so, so payment is played here by the test.
+   */
+  @Test
+  void orderRefusesAPaymentOfAnotherAmount() {
+    Person shopper = people.shopper(port);
+    Placed order = awaiting(shopper, Instant.now());
+    for (StartedPayment wrong :
+        List.of(
+            new StartedPayment(
+                StartOutcome.CREATED, 1, "order_Qs9vE2kXb1T0aZ", RazorpayStandIn.KEY_ID, new Money(TOTAL - 1), "INR"),
+            new StartedPayment(
+                StartOutcome.CREATED, 1, "order_Qs9vE2kXb1T0aZ", RazorpayStandIn.KEY_ID, new Money(TOTAL), "USD"))) {
+      var orderPayments = new OrderPayments(shopperOrders, command -> wrong, Clock.systemUTC());
+
+      assertThatThrownBy(() -> orderPayments.start(new UserId(shopper.id()), order.number(), UUID.randomUUID()))
+          .as(wrong.toString())
+          .isInstanceOf(IllegalStateException.class);
+    }
+  }
+
+  /** A3: payment gives the attempts of the orders that it is asked about, the oldest first, and of no other. */
+  @Test
+  void paymentGivesTheAttemptsOfTheOrdersAskedAboutOnly() {
+    Person shopper = people.shopper(port);
+    Person other = people.shopper(port);
+    Placed mine = awaiting(shopper, Instant.now());
+    Placed theirs = awaiting(other, Instant.now());
+    pay(shopper.browser(), mine.number(), UUID.randomUUID().toString());
+    pay(shopper.browser(), mine.number(), UUID.randomUUID().toString());
+    pay(other.browser(), theirs.number(), UUID.randomUUID().toString());
+
+    List<SavedPayment> found = paymentData.paymentsOf(List.of(mine.id()));
+
+    assertThat(found).extracting(SavedPayment::order).containsOnly(mine.id());
+    assertThat(found).extracting(SavedPayment::attempt).containsExactly(1, 2);
+    assertThat(found).extracting(SavedPayment::status).containsOnly(AttemptStatus.CREATED);
   }
 
   // ------------------------------------------------------------------------------------------------ helpers

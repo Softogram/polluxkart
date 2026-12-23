@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { openAnew } from '@/lib/open-anew'
 import type { WindowOptions } from '@/lib/payments'
@@ -200,5 +201,35 @@ describe('the page that pays an order', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('The time to pay is over')
     expect(screen.queryByRole('button')).toBeNull()
     expect(windows[0]!.closed).toBe(1)
+  })
+
+  // W9
+  it("stays over when Razorpay's own window says it closed after the time", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    standInApi().answers('post', PAYMENTS, { ...STARTED, secondsLeft: 2 })
+    paying()
+    await vi.waitFor(() => expect(windows).toHaveLength(1))
+
+    await act(() => vi.advanceTimersByTimeAsync(2000))
+    act(() => windows[0]!.options.modal.ondismiss())
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('The time to pay is over')
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  // W2: React runs the start of a page twice while it is developed, and the page asks once.
+  it('asks once and opens one window in strict mode', async () => {
+    const api = standInApi()
+    api.answers('post', PAYMENTS, STARTED)
+
+    render(
+      <StrictMode>
+        <Pay number="PK2612-00043" script={SCRIPT} />
+      </StrictMode>,
+    )
+
+    await vi.waitFor(() => expect(windows).toHaveLength(1))
+    expect(windows[0]!.opened).toBe(1)
+    expect(posts(api)).toHaveLength(1)
   })
 })

@@ -7,6 +7,7 @@ import com.polluxkart.shared.Money;
 import java.net.http.HttpClient;
 import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -129,7 +130,7 @@ public class RazorpayGateway implements PaymentGateway {
   }
 
   private static JsonNode read(String answer) {
-    JsonNode order = readQuietly(answer == null ? new byte[0] : answer.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    JsonNode order = readQuietly(answer == null ? new byte[0] : answer.getBytes(StandardCharsets.UTF_8));
     if (!order.isObject()) {
       throw failed(Kind.UNEXPECTED, null, "razorpay_answer_unexpected", null, null);
     }

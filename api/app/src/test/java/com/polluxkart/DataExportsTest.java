@@ -13,7 +13,11 @@ import com.polluxkart.identity.api.Role;
 import com.polluxkart.notification.api.Suppression;
 import com.polluxkart.notification.api.SuppressionsApi;
 import com.polluxkart.order.api.OrderDataApi;
+import com.polluxkart.payment.api.AttemptStatus;
+import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.shared.EmailAddress;
+import com.polluxkart.shared.Money;
+import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
 import java.time.Clock;
 import java.time.Instant;
@@ -154,6 +158,34 @@ class DataExportsTest {
 
     assertThatThrownBy(() -> exports.makeFor(PRIYA)).hasMessage("too many today");
     assertThat(asked).containsExactly("begin");
+  }
+
+  /** A4 of #138: payment is asked about the shopper's own orders, and an attempt of another order stays out. */
+  @Test
+  void anAttemptOfAnotherOrderStaysOutAndNamesNobody() {
+    var stray =
+        new SavedPayment(
+            new OrderId(UUID.randomUUID()),
+            1,
+            new Money(2_999_900),
+            "INR",
+            AttemptStatus.CREATED,
+            "order_StrayAttempt00",
+            NOW);
+    var exports =
+        new DataExports(
+            new Identity(),
+            cart(user -> null),
+            user -> List.of(),
+            placed -> List.of(stray),
+            user -> List.of(),
+            suppressions(),
+            Clock.fixed(NOW, ZoneOffset.UTC));
+
+    DataExport file = exports.makeFor(PRIYA);
+
+    assertThat(file.payments()).isEmpty();
+    assertThat(file.sharedWith()).extracting(DataExport.ExportedCompany::company).doesNotContain("Razorpay");
   }
 
   // Helpers.

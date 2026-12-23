@@ -69,9 +69,8 @@ public class OrderPayments {
    */
   public Started start(UserId shopper, String number, UUID idempotencyKey) {
     ShownOrder order = orders.one(shopper, number);
-    if (order.status() != OrderStatus.PENDING_PAYMENT
-        || order.paymentMethod() != PaymentMethod.ONLINE
-        || order.paymentStatus() != PaymentStatus.AWAITING) {
+    // An order paid in cash never awaits a payment: orders_status_fits_payment allows AWAITING to online orders alone.
+    if (order.status() != OrderStatus.PENDING_PAYMENT || order.paymentStatus() != PaymentStatus.AWAITING) {
       throw new ServiceException(
           OrderErrorCode.ORDER_NOT_AWAITING_PAYMENT, "the order is " + order.status() + ", " + order.paymentStatus());
     }

@@ -94,7 +94,8 @@ The first four are checked by order before it calls payment, so none of them wri
 `OrderPayments.start` in `order.internal` opens no transaction, because it calls another service (`ServiceCallGuard`).
 
 1. **The order is the shopper's own,** read with `ShopperOrders.one(shopper, number)` (#135): another shopper's order is `order_not_found`, exactly as a number that no order has.
-2. **It waits for its payment:** `PENDING_PAYMENT`, paid `ONLINE`, payment status `AWAITING`.
+2. **It waits for its payment:** `PENDING_PAYMENT`, payment status `AWAITING`.
+   The orders table allows `AWAITING` only to an order paid `ONLINE` (`orders_status_fits_payment`), so a cash order never gets this far.
    Creating a payment changes no status of the order.
 3. **There is time:** at least 2 minutes before `payBefore`.
 4. **payment is asked** with `PaymentApi.start(StartPayment)`: the order's id and number, its stored total, and the key.

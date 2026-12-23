@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -149,6 +150,45 @@ class RazorpayGatewayTest {
             () -> gateway("http://127.0.0.1:1", RazorpayStandIn.KEY_SECRET).createOrder(AMOUNT, UUID.randomUUID(), "PK2612-00042"))
         .isInstanceOfSatisfying(GatewayFailure.class, failure -> assertThat(failure.kind()).isEqualTo(Kind.UNREACHABLE));
     assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(3));
+  }
+
+  /** G6: an answer that sends the request to another address is not followed, so the key never goes there. */
+  @Test
+  void aRedirectIsNotFollowed() throws IOException {
+    var reached = new AtomicInteger();
+    var elsewhere = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    elsewhere.createContext(
+        "/",
+        exchange -> {
+          reached.incrementAndGet();
+          exchange.getRequestBody().readAllBytes();
+          exchange.sendResponseHeaders(200, -1);
+          exchange.close();
+        });
+    elsewhere.start();
+    try {
+      server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+      server.createContext(
+          "/",
+          exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            exchange
+                .getResponseHeaders()
+                .add("Location", "http://127.0.0.1:" + elsewhere.getAddress().getPort() + "/v1/orders");
+            exchange.sendResponseHeaders(307, -1);
+            exchange.close();
+          });
+      server.start();
+      String address = "http://127.0.0.1:" + server.getAddress().getPort();
+
+      assertThatThrownBy(
+              () -> gateway(address, RazorpayStandIn.KEY_SECRET).createOrder(AMOUNT, UUID.randomUUID(), "PK2612-00042"))
+          .isInstanceOfSatisfying(
+              GatewayFailure.class, failure -> assertThat(failure.kind()).isEqualTo(Kind.UNEXPECTED));
+      assertThat(reached).hasValue(0);
+    } finally {
+      elsewhere.stop(0);
+    }
   }
 
   private static RazorpayGateway gateway(String address, String secret) {

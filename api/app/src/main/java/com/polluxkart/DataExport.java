@@ -304,11 +304,13 @@ record DataExport(
     if (account.linkedToGoogle()) {
       companies.add(GOOGLE);
     }
-    if (!payments.isEmpty()) {
-      companies.add(RAZORPAY);
-    }
     Map<OrderId, String> numbers = new HashMap<>();
     orders.forEach(order -> numbers.put(order.id(), order.number()));
+    // Only the attempts of the shopper's own orders, whatever payment gave, and Razorpay only when it has one.
+    List<SavedPayment> own = payments.stream().filter(payment -> numbers.containsKey(payment.order())).toList();
+    if (!own.isEmpty()) {
+      companies.add(RAZORPAY);
+    }
     return new DataExport(
         ABOUT,
         madeAt,
@@ -349,8 +351,7 @@ record DataExport(
                         wish.product().toString(), wish.name(), wish.brand(), wish.addedAt()))
             .toList(),
         orders.stream().map(DataExport::order).toList(),
-        payments.stream()
-            .filter(payment -> numbers.containsKey(payment.order()))
+        own.stream()
             .map(
                 payment ->
                     new ExportedPayment(

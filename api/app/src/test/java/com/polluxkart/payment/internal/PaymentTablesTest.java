@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.polluxkart.IntegrationTest;
+import com.polluxkart.TableOwner;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.UUID;
@@ -79,6 +80,8 @@ class PaymentTablesTest {
         "UPDATE payment.payments SET status = 'CREATED', failure = NULL, razorpay_order_id = 'order_Qs9vE2kXb1T0aY' WHERE id = ?",
         other);
     assertRefused("payments_end_once", "UPDATE payment.payments SET razorpay_order_id = 'order_Qs9vE2kXb1T0aY' WHERE id = ?", attempt);
+    // A change of an attempt at work that does not end it.
+    assertRefused("payments_end_once", "UPDATE payment.payments SET status = 'CREATING' WHERE id = ?", begin(3, AMOUNT));
   }
 
   /** T3: each status has exactly the columns that it says. */
@@ -118,10 +121,13 @@ class PaymentTablesTest {
   /** T5: the forms and ranges of the columns. */
   @Test
   void theColumnsKeepTheirForms() {
-    assertRefused(
-        "payments_razorpay_order_form",
-        "UPDATE payment.payments SET status = 'CREATED', razorpay_order_id = 'pay_Qs9vE2kXb1T0aZ', ended_at = now() WHERE id = ?",
-        attempt);
+    for (String id :
+        new String[] {"pay_Qs9vE2kXb1T0aZ", "order_Qs9vE2kXb1T0a", "order_Qs9vE2kXb1T0aZ1", "order_Qs9vE2-Xb1T0aZ"}) {
+      assertRefused(
+          "payments_razorpay_order_form",
+          "UPDATE payment.payments SET status = 'CREATED', razorpay_order_id = '" + id + "', ended_at = now() WHERE id = ?",
+          attempt);
+    }
     assertThatThrownBy(() -> begin(0, AMOUNT)).hasMessageContaining("payments_attempt_range");
     assertThatThrownBy(() -> begin(11, AMOUNT)).hasMessageContaining("payments_attempt_range");
     assertThatThrownBy(
@@ -139,6 +145,52 @@ class PaymentTablesTest {
     assertThatThrownBy(
             () -> database.update("UPDATE payment.payables SET attempts = attempts + 2 WHERE order_id = ?", order))
         .hasMessageContaining("payables_count_up");
+  }
+
+  /** T6: one number, one key and one Razorpay order for each attempt of an order. */
+  @Test
+  void eachAttemptHasItsOwnNumberKeyAndRazorpayOrder() {
+    assertThatThrownBy(() -> begin(1, AMOUNT)).hasMessageContaining("payments_attempt_once");
+    UUID key = database.queryForObject("SELECT idempotency_key FROM payment.payments WHERE id = ?", UUID.class, attempt);
+    assertThatThrownBy(
+            () ->
+                database.update(
+                    """
+                    INSERT INTO payment.payments
+                           (order_id, attempt, idempotency_key, amount_paise, currency, status, started_at)
+                    VALUES (?, 2, ?, ?, 'INR', 'CREATING', now())
+                    """,
+                    order,
+                    key,
+                    AMOUNT))
+        .hasMessageContaining("payments_key_once");
+    // An id of its own: the tests of this class share one database.
+    String razorpayOrder = "order_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
+    String created =
+        "UPDATE payment.payments SET status = 'CREATED', razorpay_order_id = '"
+            + razorpayOrder
+            + "', ended_at = now() WHERE id = ?";
+    database.update(created, attempt);
+    assertRefused("payments_razorpay_order_once", created, begin(2, AMOUNT));
+  }
+
+  /** T7: the rules stand behind the rights of the shop: the tables' owner, who may change every column, meets them. */
+  @Test
+  void theTablesOwnerMeetsTheSameRules() {
+    // Each change ends the attempt as the shop does, so only the column that it changes besides can be refused.
+    String ends = "UPDATE payment.payments SET status = 'NOT_CREATED', failure = 'BUSY', ended_at = now()";
+    String where = " WHERE id = '" + attempt + "'";
+
+    assertThat(TableOwner.tries(ends + where)).isEmpty();
+    assertThat(TableOwner.tries(ends + ", amount_paise = 100" + where)).contains("payments_end_once");
+    assertThat(TableOwner.tries(ends + ", started_at = now() - interval '1 day'" + where)).contains("payments_end_once");
+    assertThat(TableOwner.tries(ends + ", attempt = 2" + where)).contains("payments_end_once");
+    assertThat(
+            TableOwner.tries(
+                "UPDATE payment.payables SET attempts = attempts + 1, amount_paise = 100 WHERE order_id = '"
+                    + order
+                    + "'"))
+        .contains("payables_count_up");
   }
 
   private UUID begin(int number, long amount) {

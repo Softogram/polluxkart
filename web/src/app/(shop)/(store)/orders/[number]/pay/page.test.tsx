@@ -59,8 +59,21 @@ it('is not found for an order of somebody else, as for a number that no order ha
   await expect(shown(WAITING.number)).rejects.toThrow('is not found')
 })
 
-it('leads an order that does not wait for its payment to its confirmation', async () => {
-  standInApi().answers('get', '/api/v1/orders/{number}', SHOWN)
+it.each([
+  ['a cash order', SHOWN],
+  ['an order that is not pending', { ...WAITING, status: 'CANCELLED' as const }],
+  ['an order paid in cash', { ...WAITING, paymentMethod: 'CASH_ON_DELIVERY' as const }],
+  ['an order whose payment is in', { ...WAITING, paymentStatus: 'CAPTURED' as const }],
+])('leads %s to its confirmation', async (_, order) => {
+  standInApi().answers('get', '/api/v1/orders/{number}', order)
 
-  await expect(shown(SHOWN.number)).rejects.toThrow(`goes to /orders/${SHOWN.number}/confirmation`)
+  await expect(shown(order.number)).rejects.toThrow(`goes to /orders/${order.number}/confirmation`)
+})
+
+it('sends a visitor who is not signed in to sign in, and back to this page', async () => {
+  standInApi().refuses('get', '/api/v1/orders/{number}', 'unauthenticated', 401)
+
+  await expect(shown(WAITING.number)).rejects.toThrow(
+    `goes to /login?next=${encodeURIComponent(`/orders/${WAITING.number}/pay`)}`,
+  )
 })

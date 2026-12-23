@@ -23,7 +23,7 @@ Every amount is compared as a whole number of paise, exactly, with the order's o
 | Kind | Where | Run by |
 |---|---|---|
 | Integration | `api/app/src/test/java/com/polluxkart/order/internal/PaymentCreationTest.java` and `PaymentFailuresTest.java`, `payment/internal/RazorpayGatewayTest.java`, `payment/internal/PaymentTablesTest.java`, and the changed `SettingsTest`, `DataExportTest` and `WhoMayCallWhatTest` | `./mvnw -B test -pl app -am` in `api/` |
-| Unit | `api/payment/src/test/java/com/polluxkart/payment/internal/RazorpaySettingsTest.java` | the same |
+| Settings | The rules of `RazorpaySettings`, in `SettingsTest`, which starts the program with each wrong value as a server would | the same |
 | Contract | `ServiceContractsTest` sends `StartPayment`, `StartedPayment` and `PaymentDataApi`'s records through JSON and back | the same |
 | Component | `web/src/lib/payments.test.ts`, `web/src/app/(shop)/(store)/orders/[number]/pay/` (`Pay.test.tsx`, `page.test.tsx`), the checkout's test, `web/src/proxy.test.ts`, and the page and settings in `web/tests/addresses.test.ts` | `pnpm test` in `web/` |
 | Browser | `web/e2e/pay.spec.ts` | `make ci-e2e` |
@@ -42,12 +42,16 @@ Orders that wait for their payment are written by `OrderWalk` (#146) for real ac
 | P5 | Shopper B asks to pay shopper A's order, and anybody a number that no order has | 404 `order_not_found`, the two bodies equal without their request ids; no row in `payables` or `payments` for A's order |
 | P6 | No session; no key; a key that is no UUID | 401 `unauthenticated`; 400 `validation_failed` naming the header; 400; nothing written |
 | P7 | A cash order (`CONFIRMED`), an online order walked to `CONFIRMED`, and one walked to `CANCELLED` | 409 `order_not_awaiting_payment` for each; nothing written; their statuses unchanged |
+| P7b | An online order that is still `PENDING_PAYMENT` but whose payment status is `CAPTURED`, as between Razorpay's capture and its move (#139) | 409 `order_not_awaiting_payment`; nothing written |
 | P8 | An order placed 10 minutes ago | `payBefore` is exactly 25 minutes after its `placed_at`; `secondsLeft` is 900, within 5 seconds |
 | P9 | Orders placed 23 minutes and 1 second ago, and 22 minutes 59 seconds ago | The first 409 `payment_too_late` with nothing written, the second 201 |
 | P10 | Ten keys one after the other, then an eleventh | Attempts 1 to 10, then 409 `payment_attempts_used_up`; ten rows |
 | P11 | Ten keys at the same moment | Ten 201s with the attempts 1 to 10, each once; ten rows; no 500 |
 | P12 | One key ten times at the same moment | Every answer is 201 with one attempt, or 409 `payment_being_created`; at least one 201; one row |
 | P13 | The shop's own order is never moved | After P1, the order's status, payment status and version are as placed, and its history has one row |
+| P14 | Payment is asked, from its interface, for an order it already holds, with another amount | `IllegalStateException`; still one attempt, and one order at the stand-in |
+| P15 | Payment, played by the test, answers with an amount one paisa less than the total, or in `USD` | Order shows no window: `IllegalStateException` for each |
+| P16 | One key for two orders of one shopper | An attempt of each, with a Razorpay order of each |
 
 ## When Razorpay fails (`PaymentFailuresTest`)
 
@@ -74,8 +78,9 @@ The tests' settings give Razorpay 2 seconds to answer, so a late answer takes 3.
 | G3 | A wrong key secret | `REFUSED` with status 401, a log line `razorpay_refused` naming the status, not the secret |
 | G4 | A small server of the test answers 200 with another amount, another currency, the status `paid`, an id that is not `order_` and 14 letters or digits, and no JSON | `UNEXPECTED` for each |
 | G5 | No server at the address | `UNREACHABLE` within the time to connect |
+| G6 | A small server answers 307 to another small server | `UNEXPECTED`, and the second server is never reached, so the key never goes there |
 
-## The settings (`RazorpaySettingsTest`, `SettingsTest`)
+## The settings (`SettingsTest`)
 
 | Id | Case | Expected |
 |---|---|---|
@@ -93,10 +98,12 @@ The tests' settings give Razorpay 2 seconds to answer, so a late answer takes 3.
 | Id | Case | Expected |
 |---|---|---|
 | T1 | `pk_app` deletes a row of either table, or changes an attempt's amount, order, number, key or start | Refused |
-| T2 | An attempt `CREATED` moved back to `CREATING`, or `NOT_CREATED` to `CREATED` | Refused by the trigger |
+| T2 | An attempt `CREATED` moved back to `CREATING`, `NOT_CREATED` to `CREATED`, or one at work changed without ending it | Refused by the trigger |
 | T3 | A `CREATED` attempt without a Razorpay id, a `NOT_CREATED` one without a failure, a `CREATING` one with an id | Refused, each by its own rule |
 | T4 | An attempt whose amount is not its order's row's | Refused by the foreign key |
-| T5 | A Razorpay order id of another shape, an attempt 0 or 11, a currency other than INR, an amount below ₹1 | Refused |
+| T5 | A Razorpay order id that does not start with `order_`, or has 13 or 15 letters and digits, or a dash; an attempt 0 or 11; a currency other than INR; an amount below ₹1 | Refused |
+| T6 | A second attempt 1 of an order, a second attempt with the same key, and two attempts with one Razorpay order | Refused, each by its own rule |
+| T7 | The tables' owner, who may change every column, changes an attempt's amount, start or number, or a payable's amount with its count | Refused by the triggers |
 
 ## Who may call it, and the copy of a shopper's data
 
@@ -104,6 +111,8 @@ The tests' settings give Razorpay 2 seconds to answer, so a late answer takes 3.
 |---|---|---|
 | A1 | `WhoMayCallWhatTest` | `POST /api/v1/orders/{number}/payments` is for a signed-in shopper |
 | A2 | Two shoppers with an attempt each ask for their copy (`DataExportTest`) | Each part `payments` holds only their own attempt, with the order's number, the attempt, amount, status and time; neither file holds the other's Razorpay order id; Razorpay stands in `sharedWith` |
+| A3 | Payment's own data, asked about one shopper's order beside another shopper's order (`PaymentCreationTest`) | Only the attempts of that order, 1 then 2 |
+| A4 | Payment answers with an attempt of an order that is not the shopper's (`DataExportsTest`) | The copy holds no payment, and names no Razorpay |
 
 ## The website
 
