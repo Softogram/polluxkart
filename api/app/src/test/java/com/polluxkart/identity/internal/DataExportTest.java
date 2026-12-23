@@ -18,6 +18,8 @@ import com.polluxkart.order.internal.Move;
 import com.polluxkart.order.internal.Mover;
 import com.polluxkart.order.internal.OrderStates;
 import com.polluxkart.order.internal.OrderStatus;
+import com.polluxkart.payment.api.PaymentDataApi;
+import com.polluxkart.payment.api.SavedPaymentMessage;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.OurShop;
 import com.polluxkart.shared.UserId;
@@ -108,6 +110,7 @@ class DataExportTest extends IdentityIntegrationTest {
   @Autowired private Sessions sessions;
   @Autowired private DataExportApi exports;
   @Autowired private OrderStates states;
+  @Autowired private PaymentDataApi payments;
   @Autowired private PlatformTransactionManager transactions;
 
   /** Why an admin cancelled Priya's order, which only her copy holds. */
@@ -308,6 +311,10 @@ class DataExportTest extends IdentityIntegrationTest {
         .singleElement()
         .satisfies(message -> assertThat(message.path("asSent").asString()).isEqualTo(rahulsMessage));
     assertThat(priyasFile).doesNotContain("order_RahulsAttempt0");
+    assertThat(payments.messagesOf(List.of(priyasOrder)))
+        .as("payment gives the messages of the orders asked about, and no others")
+        .extracting(SavedPaymentMessage::body)
+        .containsExactly(priyasMessage);
     assertThat(texts(priyas.path("sharedWith"), "company"))
         .containsExactly("Amazon Web Services (AWS), in Mumbai", "Razorpay");
     assertThat(texts(rahuls.path("sharedWith"), "company"))

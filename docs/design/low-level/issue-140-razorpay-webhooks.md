@@ -173,7 +173,7 @@ Every step can be done twice without harm, as the shop's jobs and listeners must
 `POLLUXKART_RAZORPAY_WEBHOOK_SECRET` joins `RazorpaySettings` as `webhookSecret`, a `Secret` that prints as `[secret]`.
 The shop does not start without it, nor with one of fewer than 16 characters, nor with the key secret itself, which would let one leak open both doors.
 The local shop and the tests use the stand-in's made-up `only-for-the-stand-in-webhooks`.
-On a server it comes from the secrets store; the owner types the same value into Razorpay's dashboard (runbook, "The webhook secret").
+On a server it comes from the secrets store; the owner types the same value into Razorpay's dashboard (runbook, "Razorpay's messages fail or wait").
 
 ## Keeping the messages for 90 days
 
@@ -202,7 +202,7 @@ The last two were asked on #140 on 2026-12-23, because one touches personal data
 
 - **#143 (payments that hang):** a row of `payment.payment_events` without an outcome after an hour is a message whose listener gave up. Ask Razorpay about its attempt as about any `AUTHORIZED` or `CREATED` one.
 - **#144 (late and double payments):** begins where `payment_captured_twice` and `captured_payment_without_order` are logged, whichever way the payment came in.
-- **#145 (refunds):** acts on `refund.processed` and `refund.failed`: change `RazorpayGateway.eventIn` to name them, and give them a step of the listener. The refund's id stands in `payload.refund.entity.id`.
+- **#145 (refunds):** acts on `refund.processed` and `refund.failed`: change `RazorpayEvents.read` to name them, and give them a step of the listener. The refund's id stands in `payload.refund.entity.id`.
 - **#177 (alarms):** `webhook_signature_failed`, `webhook_unexpected`, and `event_given_up` with the listener `payment.settle_razorpay_event`.
 - **E18-08 and E19-02:** the webhook in Razorpay's dashboard with the five events, its secret in the secrets store, and the address of the shop with `/api/v1/webhooks/razorpay`. Razorpay sends only to the ports 80 and 443.
 

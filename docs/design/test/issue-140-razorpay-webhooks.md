@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2026-12-23).**
+**Status: RUN (2026-12-23), every row passed in the full check of #140.**
 Ticket: #140 (E13-03).
 Design: [../low-level/issue-140-razorpay-webhooks.md](../low-level/issue-140-razorpay-webhooks.md)
 
@@ -94,7 +94,7 @@ Design: [../low-level/issue-140-razorpay-webhooks.md](../low-level/issue-140-raz
 
 | Id | Case | Expected |
 |---|---|---|
-| D1 | Each of two shoppers has a message about their attempt, and one message names no attempt of the shop | Each copy's part `paymentMessages` holds its own message exactly as it came, and nothing of the other's or of the stranger's |
+| D1 | Each of two shoppers has a message about their attempt, and one message names no attempt of the shop | Each copy's part `paymentMessages` holds its own message exactly as it came, and nothing of the other's or of the stranger's. `PaymentDataApi.messagesOf` asked about one order gives that order's message alone, so the copy's own filter is not the only guard |
 | K1 | In the local shop, the stand-in sends its messages by itself | Each first try answered 200, and kept as `NOT_OURS`, because that order was made at the stand-in alone |
 | A8 | `addresses.test.ts`: the website's calls of the API, page by page | None of them goes to `/api/v1/webhooks/` |
 
