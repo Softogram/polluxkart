@@ -1,0 +1,249 @@
+package com.polluxkart.order.internal.web;
+
+import com.polluxkart.order.internal.AdminListedOrder;
+import com.polluxkart.order.internal.AdminOrder;
+import com.polluxkart.order.internal.AdminOrders;
+import com.polluxkart.order.internal.Mover;
+import com.polluxkart.order.internal.OrderStatus;
+import com.polluxkart.order.internal.PaymentMethod;
+import com.polluxkart.order.internal.PaymentStatus;
+import com.polluxkart.order.internal.ShownOrder;
+import com.polluxkart.order.internal.Supply;
+import com.polluxkart.order.internal.web.OrderController.DeliverToView;
+import com.polluxkart.order.internal.web.OrderController.LineView;
+import com.polluxkart.shared.Tidy;
+import com.polluxkart.shared.UserId;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Every order of the shop, for admins who pack and send them (#147). It only reads. Each answer names its fields one
+ * by one: the list names no person, and the page of one order names whom the parcel goes to.
+ */
+@RestController
+@RequestMapping("/api/v1/admin/orders")
+class AdminOrderController {
+
+  private final AdminOrders orders;
+
+  AdminOrderController(AdminOrders orders) {
+    this.orders = orders;
+  }
+
+  /**
+   * The orders that match, 50 at a time unless asked otherwise. Every filter is optional, and all that are given must
+   * hold. Between two orders of one moment the id decides, so every order stands on exactly one page.
+   *
+   * @param number a part of the order's number, in any letters
+   * @param shopper the id of the account that placed them
+   * @param from the first day, in India
+   * @param to the last day, in India, which counts in full
+   * @param sort NEWEST or OLDEST first
+   * @param page counts from 1. A page behind the last one has no items
+   */
+  @GetMapping
+  ListView searchOrdersAsAdmin(
+      @RequestParam(required = false) @Nullable @Size(max = 20) String number,
+      @RequestParam(required = false) @Nullable OrderStatus status,
+      @RequestParam(required = false) @Nullable PaymentMethod paymentMethod,
+      @RequestParam(required = false) @Nullable PaymentStatus paymentStatus,
+      @RequestParam(required = false) @Nullable UUID shopper,
+      @RequestParam(required = false) @Nullable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+          LocalDate from,
+      @RequestParam(required = false) @Nullable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+          LocalDate to,
+      @RequestParam(defaultValue = "NEWEST") AdminOrders.Sort sort,
+      @RequestParam(defaultValue = "1") @Min(1) @Max(10_000) int page,
+      @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size) {
+    var filter =
+        new AdminOrders.Filter(
+            Tidy.text(number),
+            status,
+            paymentMethod,
+            paymentStatus,
+            shopper == null ? null : new UserId(shopper),
+            from,
+            to);
+    AdminListedOrder.Page found = orders.find(filter, sort, page, size);
+    return new ListView(
+        found.items().stream().map(ListedView::of).toList(),
+        page,
+        size,
+        found.total(),
+        Math.toIntExact(Math.ceilDiv(found.total(), size)));
+  }
+
+  /** One order of any shopper, with whom it goes to. A number that no order has answers 404 {@code order_not_found}. */
+  @GetMapping("/{number}")
+  View readOrderAsAdmin(@PathVariable String number) {
+    return View.of(orders.one(number));
+  }
+
+  /**
+   * @param page counts from 1, as asked
+   * @param totalItems how many orders match in all
+   * @param totalPages 0 when none matches
+   */
+  record ListView(List<ListedView> items, int page, int size, long totalItems, int totalPages) {}
+
+  /**
+   * One order in the list, as it was saved. It names no person.
+   *
+   * @param number such as PK2612-00042, which leads to the order's page
+   * @param units how many things the lines hold together
+   * @param totalPaise what the shopper pays, GST included
+   * @param lines how many lines the order has
+   * @param first the first line, in the order of the cart
+   */
+  record ListedView(
+      String number,
+      Instant placedAt,
+      OrderStatus status,
+      PaymentMethod paymentMethod,
+      PaymentStatus paymentStatus,
+      int units,
+      long totalPaise,
+      int lines,
+      FirstView first) {
+
+    static ListedView of(AdminListedOrder order) {
+      var first = order.first();
+      return new ListedView(
+          order.number(),
+          order.placedAt(),
+          order.status(),
+          order.paymentMethod(),
+          order.paymentStatus(),
+          order.units(),
+          order.total().paise(),
+          order.lines(),
+          new FirstView(first.name(), first.brand(), first.choices()));
+    }
+  }
+
+  /**
+   * The first line of an order, as it was sold. Its product may have changed or gone since.
+   *
+   * @param choices such as "Black, 128 GB". Empty for a product with one version
+   */
+  record FirstView(String name, String brand, String choices) {}
+
+  /**
+   * One order with everything that is needed to pack and send it. Every amount is in paise, GST included, as the order
+   * saved it, and the fields that its shopper's page has mean the same here.
+   *
+   * @param number such as PK2612-00042
+   * @param shopperId the account that placed it, whose name the website asks for
+   * @param lines in the order of the cart
+   * @param units how many things the lines hold together
+   * @param goodsPaise the lines before any discount
+   * @param couponCode the code of the coupon that took the discount off. Null for none
+   * @param discountPaise what the coupon took off. 0 for none
+   * @param deliveryFeePaise 0 when delivery is free
+   * @param cashFeePaise what paying in cash added. 0 for none, and for an order paid online
+   * @param totalPaise what the shopper pays: the goods less the discount, the delivery fee and the fee for cash
+   * @param supply whether the GST is CGST and SGST, or IGST
+   * @param deliverTo whom the parcel goes to, as the address was when the order was placed
+   * @param fewestDays from the order to the door, as the checkout promised
+   * @param mostDays never fewer than fewestDays
+   * @param history every move, the oldest first, beginning with the status that the order was placed in
+   */
+  record View(
+      String number,
+      Instant placedAt,
+      OrderStatus status,
+      PaymentMethod paymentMethod,
+      PaymentStatus paymentStatus,
+      UUID shopperId,
+      List<LineView> lines,
+      int units,
+      long goodsPaise,
+      @Nullable String couponCode,
+      long discountPaise,
+      long deliveryFeePaise,
+      long cashFeePaise,
+      long totalPaise,
+      Supply supply,
+      long cgstPaise,
+      long sgstPaise,
+      long igstPaise,
+      DeliverToView deliverTo,
+      int fewestDays,
+      int mostDays,
+      List<StepView> history) {
+
+    static View of(AdminOrder found) {
+      ShownOrder order = found.order();
+      var to = order.deliverTo();
+      return new View(
+          order.number(),
+          order.placedAt(),
+          order.status(),
+          order.paymentMethod(),
+          order.paymentStatus(),
+          order.shopper().value(),
+          order.lines().stream().map(LineView::of).toList(),
+          order.units(),
+          order.goods().paise(),
+          found.coupon(),
+          order.discount().paise(),
+          order.deliveryFee().paise(),
+          order.cashFee().paise(),
+          order.total().paise(),
+          order.supply(),
+          order.cgst().paise(),
+          order.sgst().paise(),
+          order.igst().paise(),
+          new DeliverToView(
+              to.name(),
+              to.phone(),
+              to.line1(),
+              to.line2(),
+              to.landmark(),
+              to.city(),
+              to.state(),
+              to.pincode(),
+              to.district()),
+          order.fewestDays(),
+          order.mostDays(),
+          found.history().stream().map(StepView::of).toList());
+    }
+  }
+
+  /**
+   * One move of an order, with who made it.
+   *
+   * @param from null for the first, the status that the order was placed in
+   * @param to the status that the order took
+   * @param by SHOPPER, ADMIN or SYSTEM, the shop itself
+   * @param byId the account of the shopper or the admin. Null for the shop
+   * @param note what the mover wrote. Null for none
+   * @param at when it happened
+   */
+  record StepView(
+      @Nullable OrderStatus from,
+      OrderStatus to,
+      Mover.Kind by,
+      @Nullable UUID byId,
+      @Nullable String note,
+      Instant at) {
+
+    static StepView of(AdminOrder.Step step) {
+      UserId mover = step.by().user();
+      return new StepView(
+          step.from(), step.to(), step.by().kind(), mover == null ? null : mover.value(), step.note(), step.at());
+    }
+  }
+}
