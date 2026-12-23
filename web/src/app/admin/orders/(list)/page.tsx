@@ -111,7 +111,9 @@ export default async function OrdersPage({ searchParams }: PageProps<'/admin/ord
               <span className="font-medium wrap-anywhere">
                 {`The orders of ${owner ?? 'an account that was deleted'}`}
               </span>
-              <TextLink href={pageWith(filters, 'shopper')}>Show every order</TextLink>
+              <TextLink href={pageWith(filters, 'shopper')} standsAlone>
+                Show every order
+              </TextLink>
             </p>
           )}
           <Filters filters={filters} />
@@ -260,7 +262,9 @@ function Row({ order }: { order: AdminListedOrder }) {
     <tr>
       <td className="space-y-1 py-3 pr-4 align-top wrap-anywhere">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <TextLink href={orderPage(order.number)}>{order.number}</TextLink>
+          <TextLink href={orderPage(order.number)} standsAlone>
+            {order.number}
+          </TextLink>
           <StatusBadge status={order.status} />
         </p>
         <p className="text-muted-foreground">

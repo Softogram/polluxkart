@@ -62,7 +62,9 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
           {shopper === undefined ? (
             'An account that was deleted'
           ) : (
-            <TextLink href={`/admin/users/${order.shopperId}` as Route}>{shopper}</TextLink>
+            <TextLink href={`/admin/users/${order.shopperId}` as Route} standsAlone>
+              {shopper}
+            </TextLink>
           )}
         </Detail>
       </dl>

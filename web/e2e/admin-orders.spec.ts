@@ -20,18 +20,19 @@ test('an admin finds an order, packs it with what its page says, and finds the o
 }) => {
   // The command that makes somebody an admin starts a second copy of the API.
   test.slow()
-  const admin = await browser.newPage()
-  await becomeAdmin(admin)
+  // The admin has the page that look() looks at. The shopper needs no look: #136 looks at their pages.
+  const shopper = await browser.newPage()
+  await becomeAdmin(page)
   try {
-    await findAndLook(page, admin, look)
+    await findAndLook(shopper, page, look)
   } finally {
     // The areas as a new shop has them, also when the test failed.
-    await startAfresh(admin)
-    await admin.close()
+    await startAfresh(page)
+    await shopper.close()
   }
 })
 
-async function findAndLook(page: Page, admin: Page, look: () => Promise<void>) {
+async function findAndLook(shopper: Page, admin: Page, look: () => Promise<void>) {
   const own = ownLetters()
   await onlyEverywhereElse(admin, {
     rule: 'IN_DAYS',
@@ -51,22 +52,22 @@ async function findAndLook(page: Page, admin: Page, look: () => Promise<void>) {
   await postOnce(admin, `/api/v1/admin/inventory/stock/${sku!.id}/receipts`, { quantity: 5 })
 
   // A shopper places one order online, which waits for its payment, then one in cash.
-  await becomeShopper(page)
-  await post(page, '/api/v1/me/addresses', {
+  await becomeShopper(shopper)
+  await post(shopper, '/api/v1/me/addresses', {
     ...{ name: 'Priya Sharma', phone: '9876543210', line1: 'Flat 4B, Lotus', line2: '' },
     ...{ landmark: '', city: 'Sample Town', state: 'UTTAR_PRADESH', pincode: '999001' },
   })
   const place = async (cash: boolean) => {
-    const main = page.getByRole('main')
-    await post(page, '/api/v1/cart/items', { sku: sku!.id, quantity: 1 })
-    await page.goto('/checkout')
+    const main = shopper.getByRole('main')
+    await post(shopper, '/api/v1/cart/items', { sku: sku!.id, quantity: 1 })
+    await shopper.goto('/checkout')
     if (cash) await main.getByRole('radio', { name: /Cash on Delivery/ }).check()
     await main
       .getByRole('region', { name: 'What it costs' })
       .getByRole('button', { name: 'Place order' })
       .click()
-    await expect(page).toHaveURL(/\/orders\/[A-Z]{2}\d{4}-\d{5,}\/confirmation$/)
-    return NUMBER.exec(page.url())![0]
+    await expect(shopper).toHaveURL(/\/orders\/[A-Z]{2}\d{4}-\d{5,}\/confirmation$/)
+    return NUMBER.exec(shopper.url())![0]
   }
   const online = await place(false)
   const cash = await place(true)
@@ -140,10 +141,10 @@ async function findAndLook(page: Page, admin: Page, look: () => Promise<void>) {
 
   // B5: the shopper learns nothing at either address of admins.
   for (const address of ['/admin/orders', `/admin/orders/${cash}`]) {
-    const answer = await page.goto(address)
+    const answer = await shopper.goto(address)
     expect(answer!.status()).toBe(404)
-    await expect(page.getByRole('main')).toContainText('We could not find this page')
-    await expect(page.locator('body')).not.toContainText(cash)
-    await expect(page.locator('body')).not.toContainText('Priya')
+    await expect(shopper.getByRole('main')).toContainText('We could not find this page')
+    await expect(shopper.locator('body')).not.toContainText(cash)
+    await expect(shopper.locator('body')).not.toContainText('Priya')
   }
 }

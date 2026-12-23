@@ -121,6 +121,20 @@ class AdminOrdersTest {
             "Priya", "9876543210", "Lotus", "Lucknow", "226001", a.id().toString(), b.id().toString(), "PRADESH");
   }
 
+  /** L1: the first line of an order is the first of the cart, with the count of its lines and things. */
+  @Test
+  void theFirstLineIsTheFirstOfTheCart() {
+    LocalDate day = ownDay();
+    placed(idOf(people.shopper(port)), noonOf(day), 3, false, false);
+
+    JsonNode item = list(onlyOn(day)).required("items").get(0);
+
+    assertThat(item.required("lines").asInt()).isEqualTo(3);
+    assertThat(item.required("units").asInt()).isEqualTo(3);
+    assertThat(item.required("totalPaise").asLong()).isEqualTo(3 * 2_999_900L);
+    assertThat(item.required("first").required("name").asString()).isEqualTo("Galaxy A56 1");
+  }
+
   /** L2: ties and pages, the newest first and the oldest first, each read twice. */
   @Test
   void everyOrderStandsOnExactlyOnePageBothWays() {
@@ -601,7 +615,8 @@ class AdminOrdersTest {
                           sgst,
                           Timestamp.from(when),
                           coupon ? "DIWALI10" : null);
-                  for (int position = 1; position <= lines; position++) {
+                  // The last line first, so that the database keeps them in another order than the cart.
+                  for (int position = lines; position >= 1; position--) {
                     boolean off = coupon && position == 1;
                     database.update(
                         """
