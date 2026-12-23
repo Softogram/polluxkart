@@ -26,7 +26,7 @@ Design: [../low-level/issue-140-razorpay-webhooks.md](../low-level/issue-140-raz
 | Contract | `ServiceContractsTest` sends `PaymentDataApi.messagesOf` and its record through JSON and back | the same |
 | Stack | `infra/compose/test_stack.py`: the stand-in's own messages in the local shop | `make ci` |
 | Website | `web/tests/addresses.test.ts`: no page of the website calls Razorpay's door | `pnpm test` in `web/` |
-| Browser | `web/e2e/pay.spec.ts` unchanged: from now on each payment there is settled twice, by the page and by the stand-in's messages | `make ci-e2e` |
+| Browser | `web/e2e/pay.spec.ts`: from now on each payment there is settled twice, by the page and by the stand-in's messages, and B1 below | `make ci-e2e` |
 
 ## The signature (`RazorpaySignatureTest`)
 
@@ -73,7 +73,7 @@ Design: [../low-level/issue-140-razorpay-webhooks.md](../low-level/issue-140-raz
 
 | Id | Case | Expected |
 |---|---|---|
-| X1 | Razorpay answers 503 to every question about the payment, and `payment.captured` is posted | 200 within a second; the row without an outcome; the attempt `AUTHORIZED`; one line `payment_not_checked`. Razorpay answers again, the listener is handed the message once more, and the order is confirmed |
+| X1 | Razorpay answers 503 to every question about the payment, and `payment.captured` is posted | 200 within a second; the row without an outcome; the attempt `AUTHORIZED`; one line `payment_not_checked`. Razorpay answers again, the listener is handed the message once more, and the order is confirmed. 101 older failed events of others stand in the database meanwhile, because the library reads only the oldest 100 by default, and the first full check of #140 failed on that |
 | X2 | The attempt is captured by this payment already, and Razorpay answers nothing | `SETTLED`, without a question to Razorpay |
 | X3 | The listener is handed one row twice at the same moment; and a run broke off after the capture, before it wrote the outcome | One capture, one move, one email; the second asks Razorpay nothing |
 | X4 | While the listener asks Razorpay, which waits a second | No session of `pk_app` is `idle in transaction` |
@@ -97,6 +97,7 @@ Design: [../low-level/issue-140-razorpay-webhooks.md](../low-level/issue-140-raz
 | D1 | Each of two shoppers has a message about their attempt, and one message names no attempt of the shop | Each copy's part `paymentMessages` holds its own message exactly as it came, and nothing of the other's or of the stranger's. `PaymentDataApi.messagesOf` asked about one order gives that order's message alone, so the copy's own filter is not the only guard |
 | K1 | In the local shop, the stand-in sends its messages by itself | Each first try answered 200, and kept as `NOT_OURS`, because that order was made at the stand-in alone |
 | A8 | `addresses.test.ts`: the website's calls of the API, page by page | None of them goes to `/api/v1/webhooks/` |
+| B1 | In a real browser, a shopper pays and the page's report is changed on its way (E5 of #139) | The report is refused and the page says not to pay again, and the stand-in's own signed message confirms the order all the same, because the money was taken |
 
 ## What is not covered, and why
 

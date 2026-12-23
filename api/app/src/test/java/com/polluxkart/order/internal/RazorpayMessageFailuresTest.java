@@ -18,6 +18,7 @@ import com.polluxkart.order.internal.Paying.Report;
 import com.polluxkart.payment.RazorpayStandIn;
 import com.polluxkart.payment.internal.RazorpayEventKept;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -108,13 +109,22 @@ class RazorpayMessageFailuresTest {
         .satisfies(line -> assertThat(line.path("failure").asString()).isEqualTo("BUSY"));
 
     RazorpayStandIn.answerAgain();
-    failed.resubmit(
-        ResubmissionOptions.defaults()
-            .withFilter(publication -> publication.getEvent() instanceof RazorpayEventKept kept && kept.event().equals(row)));
+    // The library reads the oldest failed events first, 100 by default, and filters only those. The other tests
+    // leave more than 100 in the database that they share, and then this one was never read (full check of #140).
+    List<UUID> others = olderFailedEvents(101);
+    try {
+      failed.resubmit(
+          ResubmissionOptions.defaults()
+              .withBatchSize(Integer.MAX_VALUE)
+              .withFilter(
+                  publication -> publication.getEvent() instanceof RazorpayEventKept kept && kept.event().equals(row)));
 
-    assertThat(paying.factsOf(order)).isEqualTo(CONFIRMED);
-    assertThat(paying.capturesOf(order)).isEqualTo(1);
-    onlyRow("SETTLED");
+      assertThat(paying.factsOf(order)).isEqualTo(CONFIRMED);
+      assertThat(paying.capturesOf(order)).isEqualTo(1);
+      onlyRow("SETTLED");
+    } finally {
+      others.forEach(id -> database.update("DELETE FROM platform.event_publication WHERE id = ?", id));
+    }
   }
 
   /** X2: an attempt that this payment captured already needs no question to Razorpay. */
@@ -213,6 +223,26 @@ class RazorpayMessageFailuresTest {
     List<Map<String, Object>> rows = messages.rowsOf(report.payment());
     assertThat(rows).singleElement().satisfies(row -> assertThat(row).containsEntry("outcome", outcome));
     return (UUID) rows.getFirst().get("id");
+  }
+
+  /** Failed runs of the listener for messages that are not this test's, older than any of the tests' events. */
+  private List<UUID> olderFailedEvents(int count) {
+    List<UUID> ids = new ArrayList<>();
+    for (int i = 0; i < count; i++) {
+      UUID id = UUID.randomUUID();
+      database.update(
+          """
+          INSERT INTO platform.event_publication
+                 (id, listener_id, event_type, serialized_event, publication_date, status, completion_attempts,
+                  last_resubmission_date)
+          VALUES (?, 'payment.settle_razorpay_event', ?, ?, '2000-01-01T00:00:00Z', 'FAILED', 1, '2000-01-01T00:00:00Z')
+          """,
+          id,
+          RazorpayEventKept.class.getName(),
+          "{\"event\":\"" + UUID.randomUUID() + "\"}");
+      ids.add(id);
+    }
+    return ids;
   }
 
   private void faults(Map<String, ?> fault) {

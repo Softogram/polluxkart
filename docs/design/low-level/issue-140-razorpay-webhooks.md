@@ -157,6 +157,7 @@ Every step can be done twice without harm, as the shop's jobs and listeners must
 ## Edge cases
 
 - **The page and the message at the same moment:** both reach `Captures.settle`; its conditional update lets one write `CAPTURED` and publish `PaymentCaptured`, and the other changes nothing. One move, one email.
+- **The page's report was changed on its way, but the money was taken:** the report is refused, and the page tells the shopper not to pay again (#139). Razorpay's message then confirms the order, because the shop asks Razorpay itself (`pay.spec.ts`, B1).
 - **The message first, the page after:** the page's check finds the attempt captured by its payment, and answers `PAID` without asking Razorpay (#139).
 - **Ten copies of one message at once:** one row, one listener run, one capture.
 - **`payment.authorized` after `payment.captured`:** step 3 or the conditional update; nothing changes.
