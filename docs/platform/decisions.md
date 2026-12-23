@@ -466,9 +466,29 @@ Design: [../design/low-level/issue-49-theme-tokens.md](../design/low-level/issue
 
 Design: [../design/low-level/issue-51-logo.md](../design/low-level/issue-51-logo.md).
 
+## Dark text on the teal buttons (2026-12-23)
+
+**Status: Owner decision, 2026-12-23, answering #48 in a Claude Code session.**
+The owner chose the recommended option.
+
+- **Every teal button has dark text,** the theme's own `foreground`, in place of white.
+  White on our teal is hard to read, above all for older shoppers and in sunlight: about 2.2 to 1, where 4.5 to 1 is the minimum.
+  Dark text on it is about 6.9 to 1.
+- **No colour value changes.** Only which colour of the theme stands on the teal.
+- **The same goes for all other text on teal:** the teal badge and the count on the cart button.
+- **The build refuses white on teal from now on,** in the code and on real pages in the browser tests.
+- **The other four faint pairs stay as they were,** because the owner answered the teal buttons only: teal text on white, `muted-foreground` on `muted`, the success colour, and the teal focus ring.
+  They are looked at again before launch.
+
+**Delegated choice, 2026-12-23:** the admin pages follow the same answer, because they use the same buttons and are not a second theme. The ticket asked about this too.
+
+Design: [../design/low-level/issue-48-dark-text-on-teal.md](../design/low-level/issue-48-dark-text-on-teal.md).
+
 ## Text that is hard to read (2026-12-20)
 
 **Status: Delegated choice, 2026-12-20, while building E02-03 (#50). The owner's answer to #48 replaces it.**
+
+**Revised 2026-12-23, for the teal buttons only:** the owner chose dark text on them. See "Dark text on the teal buttons" above. The other four pairs stay as below.
 
 Five colour pairs of the first version are too faint to read easily, above all white text on our teal buttons.
 The owner's rule is that colours do not change, so **all five stay as they were for now.**
@@ -1107,7 +1127,7 @@ Design: [../design/low-level/issue-341-product-bottom-bar.md](../design/low-leve
 - **On a phone it comes in from the side, as on a laptop,** from the right edge where the cart button stands, so the shop has one motion for a panel. Also possible: up from the bottom on a phone.
 - **"View cart" only, until checkout exists (#131).** Then the drawer can gain "Go to checkout".
   **2026-12-22:** the checkout exists, and the drawer has "Go to checkout" above "View cart" (#131).
-- **The count is the number of things in the cart,** the same as "Subtotal (3 items)", with "9+" above 9 and the first version's colours, white on teal, until the owner answers #48. A screen reader hears "Cart, 12 items". The number stands over the corner of the icon, beside the button, so the button shows only "Cart", which its name holds word for word.
+- **The count is the number of things in the cart,** the same as "Subtotal (3 items)", with "9+" above 9 and the first version's colours, white on teal, until the owner answers #48. **Revised 2026-12-23:** dark text on teal, as the owner chose for the buttons ("Dark text on the teal buttons"). A screen reader hears "Cart, 12 items". The number stands over the corner of the icon, beside the button, so the button shows only "Cart", which its name holds word for word.
 - **The count reads the whole cart from the browser,** with the request of the page of the cart, once on each page that the browser loads. Also possible: an address in the API for the number alone, which would do the same work and could differ from the drawer.
 - **The answer of the request that left last wins,** in the count, the drawer and the page of the cart.
 - **The drawer asks for the cart anew each time it opens,** and shows the subtotal and "View cart" above the lines.
@@ -1784,7 +1804,7 @@ Design: [../design/low-level/issue-102-email-bounces-complaints.md](../design/lo
 
 - **Every email has one look:** our name in the colours of the logo, a heading, the text, one button, and a last line that says what we never ask for.
 - **An email loads nothing,** neither a picture nor a font. So the logo is our name as text, and nobody learns when somebody opens an email. Where our fonts are missing, it is Arial.
-- **The button has dark text on our teal,** because white on it is too faint to read. The buttons of the website stay as they are until #48 is answered.
+- **The button has dark text on our teal,** because white on it is too faint to read. The buttons of the website stay as they are until #48 is answered. **Revised 2026-12-23:** the website's buttons have dark text too ("Dark text on the teal buttons").
 - **The shop calls itself PolluxKart in emails.** The registered name, the address and the GSTIN stand on the website and on each invoice. **Revised 2026-12-22:** the shop gets a new name, and emails take it from `shop.json`. See "A new name, a new address and a new AWS account" above. **Revised 2026-12-23:** the name stays PolluxKart. See "The name stays PolluxKart, at polluxkart.com, in a new AWS account" above.
 - **No greeting by name.** The first email must not have one, because anybody can type a stranger's address. The others say the same without it.
 - **English only, like the website.**

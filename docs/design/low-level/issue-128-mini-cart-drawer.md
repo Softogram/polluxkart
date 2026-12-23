@@ -58,7 +58,8 @@ From building it:
    Above 9 it shows "9+", as the first version did, and a screen reader hears the real number.
    The number stands over the corner of the icon, beside the button and not inside it, so the button shows only "Cart", which its name "Cart, 3 items" holds.
    Inside the button, it showed "3Cart", which no name holds word for word, and the browser test found that (see the test plan).
-   It has the first version's colours, white on teal, one of the five faint pairs that wait for the owner's answer to #48.
+   It had the first version's colours, white on teal, one of the five faint pairs that waited for the owner's answer to #48.
+   Since 2026-12-23 it has dark text on teal, as the owner chose for the buttons ([issue-48-dark-text-on-teal.md](issue-48-dark-text-on-teal.md)).
 6. **The count asks `GET /api/v1/cart` from the browser,** the same request as the page of the cart. The API gets no new address.
    Also possible: an address that answers only the number. It would still have to merge a guest cart (#126) and count only what is on sale, so it would do the same work, and its number could differ from the drawer's.
 7. **The answer of the request that left last wins,** wherever it shows: the count, the drawer and the page of the cart.

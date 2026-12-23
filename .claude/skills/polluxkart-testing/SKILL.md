@@ -184,7 +184,7 @@ Its answers have the types of the real API: a missing or invented field fails `p
 - **`retries: 0`, because a flaky test is a bug in the test or the app.**
   Find the cause and fix it; never add retries, `waitForTimeout` or a longer timeout to hide it.
 - Use assertions that wait for a condition (`await expect(locator).toBeVisible()`), never fixed sleeps.
-- **axe, an automated accessibility checker, must find nothing at all,** whatever it calls the impact. Only the colour pairs of #48 are let through, from the list in `web/tests/colours.ts`.
+- **axe, an automated accessibility checker, must find nothing at all,** whatever it calls the impact. Only the four faint colour pairs that #48 left open are let through, from `KEPT_FOR_NOW` in `web/tests/colours.ts`. White on teal is refused since the owner chose dark text on teal (2026-12-23).
 - Required journeys: cash on delivery checkout, stubbed Razorpay payment, keyboard-only checkout, guest cart merge on login, admin ships an order, invoice download, password reset read from Mailpit, Google sign-in through the mock.
 - Each test creates its own user and data through the app, and nothing depends on data another test left behind.
 - `make up` gives each worktree its own name and ports, so two agents' stacks never share containers or databases. Read the address that it prints.

@@ -46,6 +46,7 @@ The dialog keeps the keyboard inside, closes with Escape, and gives the focus ba
 
 Each colour pair stands in one place, at the top of `Button.tsx` or `Badge.tsx`.
 When the owner answers #48, one line changes.
+**2026-12-23:** the owner chose dark text on teal, and one line of each changed ([issue-48-dark-text-on-teal.md](issue-48-dark-text-on-teal.md)).
 
 ## Edge cases and failure behaviour
 

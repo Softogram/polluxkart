@@ -130,6 +130,7 @@ For each request flow the feature exposes:
 - [issue-51-logo.md](issue-51-logo.md) - E02-04, the logo and the icons (RUN, 2026-12-20)
 - [issue-352-name-and-address.md](issue-352-name-and-address.md) - E02-09, the shop's name and web address: another name in every page, title and email, and the check that finds a written one (RUN, 2026-12-23)
 - [issue-365-kept-name-and-address.md](issue-365-kept-name-and-address.md) - E02-10, the kept address in the setting: the real shop listed, every copy closed (RUN, 2026-12-23)
+- [issue-48-dark-text-on-teal.md](issue-48-dark-text-on-teal.md) - E02-01, dark text on teal: measured from the theme, white on teal refused in the code and on real pages, and the four kept pairs still let through (RUN, 2026-12-24)
 - [issue-50-contrast-test.md](issue-50-contrast-test.md) - E02-03, which text is easy to read on which background (RUN, 2026-12-20)
 - [issue-53-base-components.md](issue-53-base-components.md) - E02-06, buttons, links, badges and form fields (RUN, 2026-12-20)
 - [issue-52-list-states.md](issue-52-list-states.md) - E02-05, loading, empty, no matches and error (RUN, 2026-12-20)

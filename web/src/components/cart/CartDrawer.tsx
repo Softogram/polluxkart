@@ -90,7 +90,7 @@ function Count({ units }: { units: number }) {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute top-1 left-6 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground tabular-nums"
+      className="pointer-events-none absolute top-1 left-6 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-foreground tabular-nums"
     >
       {units > 9 ? '9+' : units}
     </span>

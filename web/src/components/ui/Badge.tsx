@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 
 const KINDS = {
-  primary: 'border-transparent bg-primary text-primary-foreground',
+  // Dark text on teal, as on the buttons (#48).
+  primary: 'border-transparent bg-primary text-foreground',
   secondary: 'border-transparent bg-secondary text-secondary-foreground',
   destructive: 'border-transparent bg-destructive text-destructive-foreground',
   warning: 'border-transparent bg-warning text-warning-foreground',
