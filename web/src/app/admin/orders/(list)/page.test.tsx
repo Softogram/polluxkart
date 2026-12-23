@@ -101,7 +101,7 @@ it('lists each order with what an admin needs to tell them apart, and no person'
 // P2
 it('asks for what the address says, and keeps it in the fields', async () => {
   const api = standInApi()
-  api.answers('get', ORDERS, listOf([IN_CASH], { page: 2, totalItems: 51, totalPages: 2 }))
+  api.answers('get', ORDERS, listOf([IN_CASH], { page: 2, totalItems: 1051, totalPages: 22 }))
 
   await show({
     number: '0042',
@@ -126,7 +126,8 @@ it('asks for what the address says, and keeps it in the fields', async () => {
   expect(search.getByLabelText<HTMLInputElement>('From').value).toBe('2026-12-01')
   expect(search.getByLabelText<HTMLInputElement>('Until').value).toBe('2026-12-31')
   expect(search.getByLabelText<HTMLSelectElement>('Order').value).toBe('OLDEST')
-  expect(screen.getByText('51 orders, the oldest first')).toBeTruthy()
+  // Grouped as the dashboard groups the number that links here (#163).
+  expect(screen.getByText('1,051 orders, the oldest first')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Previous page' }).getAttribute('href')).toBe(
     '/admin/orders?from=2026-12-01&number=0042&paymentMethod=CASH_ON_DELIVERY&paymentStatus=COD_PENDING&sort=OLDEST&status=CONFIRMED&to=2026-12-31',
   )

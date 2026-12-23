@@ -2,6 +2,7 @@ package com.polluxkart.order.internal.web;
 
 import com.polluxkart.order.internal.AdminListedOrder;
 import com.polluxkart.order.internal.AdminOrder;
+import com.polluxkart.order.internal.AdminOrderSummary;
 import com.polluxkart.order.internal.AdminOrders;
 import com.polluxkart.order.internal.Mover;
 import com.polluxkart.order.internal.OrderStatus;
@@ -88,11 +89,73 @@ class AdminOrderController {
         Math.toIntExact(Math.ceilDiv(found.total(), size)));
   }
 
+  /**
+   * The numbers of the dashboard (#163), counted with one query: what waits to be packed, and the orders placed today
+   * and in the last seven days, in India, by where each stands now. Each number is the count, or the sum of the totals,
+   * of the list of orders with the filters that its fields name. It names no person and no order.
+   */
+  @GetMapping("/summary")
+  SummaryView summarizeOrdersAsAdmin() {
+    return SummaryView.of(orders.summary());
+  }
+
   /** One order of any shopper, with whom it goes to. A number that no order has answers 404 {@code order_not_found}. */
   @GetMapping("/{number}")
   View readOrderAsAdmin(@PathVariable String number) {
     return View.of(orders.one(number));
   }
+
+  /**
+   * @param toPack the confirmed orders, whenever they were placed: {@code ?status=CONFIRMED}
+   * @param placedToday the orders placed today, in India: {@code ?from=&to=}, both this day
+   * @param placedInSevenDays the orders placed today and in the six days before it
+   */
+  record SummaryView(ToPackView toPack, PlacedView placedToday, PlacedView placedInSevenDays) {
+
+    static SummaryView of(AdminOrderSummary summary) {
+      var toPack = summary.toPack();
+      return new SummaryView(
+          new ToPackView(toPack.orders(), toPack.inCash(), toPack.cashToCollect().paise()),
+          PlacedView.of(summary.today()),
+          PlacedView.of(summary.sevenDays()));
+    }
+  }
+
+  /**
+   * @param orders confirmed: paid online, or to be paid in cash at the door
+   * @param inCash those of them to be paid in cash at the door: {@code ?status=CONFIRMED&paymentStatus=COD_PENDING}
+   * @param cashToCollectPaise what the couriers collect for those, GST included
+   */
+  record ToPackView(long orders, long inCash, long cashToCollectPaise) {}
+
+  /**
+   * The orders placed from one day to another, in India, both counted in full: {@code ?from=&to=}. Every order counts,
+   * whatever happened to it since, with the total that its shopper pays as it was placed.
+   *
+   * @param totalPaise what their shoppers pay together, GST, delivery and the fee for cash included
+   * @param byStatus the same orders by where each stands now, in the order of the lifecycle, and only the statuses
+   *     that some order has. Together they make orders and totalPaise
+   */
+  record PlacedView(LocalDate from, LocalDate to, long orders, long totalPaise, List<StatusCountView> byStatus) {
+
+    static PlacedView of(AdminOrderSummary.Placed placed) {
+      return new PlacedView(
+          placed.from(),
+          placed.to(),
+          placed.orders(),
+          placed.total().paise(),
+          placed.byStatus().stream()
+              .map(one -> new StatusCountView(one.status(), one.orders(), one.total().paise()))
+              .toList());
+    }
+  }
+
+  /**
+   * The orders of one status in a period: {@code ?from=&to=&status=}.
+   *
+   * @param totalPaise what their shoppers pay together, GST included
+   */
+  record StatusCountView(OrderStatus status, long orders, long totalPaise) {}
 
   /**
    * @param page counts from 1, as asked

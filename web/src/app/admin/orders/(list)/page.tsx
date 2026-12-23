@@ -122,7 +122,7 @@ export default async function OrdersPage({ searchParams }: PageProps<'/admin/ord
           ) : (
             <>
               <p className="text-sm text-muted-foreground">
-                {`${totalItems === 1 ? 'One order' : `${totalItems} orders`}, ${SORTS[sort].toLowerCase()}`}
+                {`${totalItems === 1 ? 'One order' : `${totalItems.toLocaleString('en-IN')} orders`}, ${SORTS[sort].toLowerCase()}`}
               </p>
               <Table orders={items} sort={sort} />
               <Pages

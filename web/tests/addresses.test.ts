@@ -378,6 +378,29 @@ const ANSWERS: Record<string, object> = {
     ],
     nextCursor: null,
   },
+  '/api/v1/admin/orders/summary': {
+    toPack: { orders: 3, inCash: 2, cashToCollectPaise: 6009600 },
+    placedToday: {
+      from: '2026-12-23',
+      to: '2026-12-23',
+      orders: 2,
+      totalPaise: 6004700,
+      byStatus: [
+        { status: 'PENDING_PAYMENT', orders: 1, totalPaise: 2999900 },
+        { status: 'CONFIRMED', orders: 1, totalPaise: 3004800 },
+      ],
+    },
+    placedInSevenDays: {
+      from: '2026-12-17',
+      to: '2026-12-23',
+      orders: 4,
+      totalPaise: 12009400,
+      byStatus: [
+        { status: 'PENDING_PAYMENT', orders: 1, totalPaise: 2999900 },
+        { status: 'CONFIRMED', orders: 3, totalPaise: 9009500 },
+      ],
+    },
+  },
   '/api/v1/admin/orders?page=1': {
     items: [
       {
@@ -1496,6 +1519,33 @@ describe('a page that asks the API', () => {
       '/api/v1/admin/inventory/low-stock-limit',
       '/api/v1/admin/catalog/skus/on-sale?size=100',
       '/api/v1/admin/inventory/stock?sku=1&sku=2',
+    ])
+  })
+
+  it('shows the numbers of a normal day on the home of the admin area, each a link to its list', async () => {
+    received = []
+
+    const html = read(await (await fetch(`${shop}/admin`)).text())
+
+    expect(html).toContain('href="/admin/orders?sort=OLDEST&status=CONFIRMED">3 orders</a>')
+    expect(html).toContain(
+      'href="/admin/orders?paymentStatus=COD_PENDING&sort=OLDEST&status=CONFIRMED">2 paid in cash</a>',
+    )
+    expect(html).toContain('₹60,096 to collect')
+    expect(html).toContain('href="/admin/orders?from=2026-12-23&to=2026-12-23">2 orders</a>')
+    expect(html).toContain('₹60,047')
+    expect(html).toContain(
+      'href="/admin/orders?from=2026-12-17&status=CONFIRMED&to=2026-12-23">Confirmed</a>',
+    )
+    expect(html).toContain('17 to 23 December 2026')
+    expect(html).toContain('href="/admin/low-stock">1 version</a>')
+    // One call for the orders; the stock asks as /admin/low-stock does.
+    expect(received.map(({ call }) => call).toSorted()).toEqual([
+      '/api/v1/admin/catalog/skus/on-sale?size=100',
+      '/api/v1/admin/inventory/low-stock-limit',
+      '/api/v1/admin/inventory/stock?sku=1&sku=2',
+      '/api/v1/admin/orders/summary',
+      '/api/v1/me',
     ])
   })
 

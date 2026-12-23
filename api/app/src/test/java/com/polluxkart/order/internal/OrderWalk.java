@@ -1,6 +1,7 @@
 package com.polluxkart.order.internal;
 
 import com.polluxkart.shared.OrderId;
+import com.polluxkart.shared.OurShop;
 import com.polluxkart.shared.UserId;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -125,6 +126,98 @@ final class OrderWalk {
               return saved;
             });
     return new Placed(new OrderId(id), Objects.requireNonNull(number), new UserId(shopper));
+  }
+
+  /**
+   * An order as placing writes it, in one transaction as {@code pk_app}: lines of one phone at Rs 29,999 each, the
+   * first with Rs 5,000 off by the coupon DIWALI10 when there is one, and a fee for cash of Rs 49 when it is paid in
+   * cash, inside Uttar Pradesh, to an address with every line. So the totals differ: for the tests of lists and sums
+   * (#147, #163).
+   */
+  Placed placedAt(UserId shopper, Instant when, int lines, boolean coupon, boolean cash) {
+    UUID id = UUID.randomUUID();
+    long goods = 2_999_900L * lines;
+    long discount = coupon ? 500_000L : 0;
+    long fee = cash ? 4_900L : 0;
+    // A line of Rs 29,999 holds 25,422.88 and twice 2,288.06 of GST; less the coupon, 21,185.59, 1,906.71 and 1,906.70.
+    long taxable = 2_542_288L * lines - (coupon ? 2_542_288L - 2_118_559L : 0) + (cash ? 4_153 : 0);
+    long cgst = 228_806L * lines - (coupon ? 228_806L - 190_671L : 0) + (cash ? 374 : 0);
+    long sgst = 228_806L * lines - (coupon ? 228_806L - 190_670L : 0) + (cash ? 373 : 0);
+    String status = cash ? "CONFIRMED" : "PENDING_PAYMENT";
+    String number =
+        transaction
+            .execute(
+                state -> {
+                  String saved =
+                      database.queryForObject(
+                          """
+                          INSERT INTO orders.orders (
+                              id, number, user_id, status, payment_method, payment_status, reservation_id, units,
+                              goods_paise, discount_paise, delivery_fee_paise, delivery_taxable_paise,
+                              delivery_cgst_paise, delivery_sgst_paise, delivery_igst_paise, cash_fee_paise,
+                              cash_fee_taxable_paise, cash_fee_cgst_paise, cash_fee_sgst_paise, total_paise,
+                              taxable_paise, cgst_paise, sgst_paise, igst_paise, supply, place_of_supply, shop_state,
+                              deliver_to, phone, line1, line2, landmark, city, state, pincode, district, fewest_days,
+                              most_days, placed_at, coupon_code)
+                          VALUES (?, ? || lpad(nextval('orders.order_numbers')::text, 5, '0'), ?, ?, ?, ?,
+                                  gen_random_uuid(), ?, ?, ?, 0, 0, 0, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'WITHIN_STATE',
+                                  'UTTAR_PRADESH', 'UTTAR_PRADESH', 'Priya Sharma', '9876543210',
+                                  'Flat 4B, Lotus Apartments', 'Gomti Nagar', 'Near the park', 'Lucknow',
+                                  'UTTAR_PRADESH', '226010', 'Lucknow', 2, 4, ?, ?)
+                          RETURNING number
+                          """,
+                          String.class,
+                          id,
+                          OurShop.LETTERS + "2612-",
+                          shopper.value(),
+                          status,
+                          cash ? "CASH_ON_DELIVERY" : "ONLINE",
+                          cash ? "COD_PENDING" : "AWAITING",
+                          lines,
+                          goods,
+                          discount,
+                          fee,
+                          cash ? 4_153 : 0,
+                          cash ? 374 : 0,
+                          cash ? 373 : 0,
+                          goods - discount + fee,
+                          taxable,
+                          cgst,
+                          sgst,
+                          Timestamp.from(when),
+                          coupon ? "DIWALI10" : null);
+                  // The last line first, so that the database keeps them in another order than the cart.
+                  for (int position = lines; position >= 1; position--) {
+                    boolean off = coupon && position == 1;
+                    database.update(
+                        """
+                        INSERT INTO orders.order_items (
+                            order_id, position, sku_id, slug, name, brand, choices, hsn_code, gst_rate_bps, mrp_paise,
+                            unit_price_paise, quantity, amount_paise, discount_paise, taxable_paise, cgst_paise,
+                            sgst_paise, igst_paise)
+                        VALUES (?, ?, gen_random_uuid(), 'galaxy-a56', ?, 'Samsung', 'Black', '8517', 1800, 3499900,
+                                2999900, 1, 2999900, ?, ?, ?, ?, 0)
+                        """,
+                        id,
+                        position,
+                        "Galaxy A56 " + position,
+                        off ? 500_000 : 0,
+                        off ? 2_118_559 : 2_542_288,
+                        off ? 190_671 : 228_806,
+                        off ? 190_670 : 228_806);
+                  }
+                  database.update(
+                      """
+                      INSERT INTO orders.order_status_history (order_id, from_status, to_status, actor, actor_id, at)
+                      VALUES (?, NULL, ?, 'SHOPPER', ?, ?)
+                      """,
+                      id,
+                      status,
+                      shopper.value(),
+                      Timestamp.from(when));
+                  return saved;
+                });
+    return new Placed(new OrderId(id), Objects.requireNonNull(number), shopper);
   }
 
   /**
