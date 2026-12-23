@@ -180,12 +180,13 @@ async function placeAndPay(page: Page, admin: Page, look: () => Promise<void>, b
   await expect(main.getByRole('button')).toHaveCount(0)
   await look()
   await main.getByRole('link', { name: 'See your order' }).click()
+  await expect(page).toHaveURL(new RegExp(`/account/orders/${second}$`))
   // The message comes by itself, and the shop asks Razorpay about it before it confirms: look again until then.
+  // Each look loads the order's own page: a reload of the page that pays it would lead to its confirmation.
+  const standing = main.getByRole('region', { name: `Order ${second}` })
   await expect(async () => {
-    await page.reload()
-    await expect(main.getByRole('region', { name: `Order ${second}` })).toContainText('Confirmed', {
-      timeout: 1_000,
-    })
+    await page.goto(`/account/orders/${second}`)
+    await expect(standing).toContainText('Confirmed', { timeout: 1_000 })
   }).toPass({ timeout: 20_000 })
-  await expect(main.getByRole('region', { name: `Order ${second}` })).toContainText('Paid online')
+  await expect(standing).toContainText('Paid online')
 }
