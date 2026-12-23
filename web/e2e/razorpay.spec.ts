@@ -89,7 +89,7 @@ const checkoutPage = (orderId: string) => `<!doctype html>
         const checkout = new Razorpay({
           key: '${KEY_ID}',
           order_id: '${orderId}',
-          name: SHOP_NAME,
+          name: ${JSON.stringify(SHOP_NAME)},
           handler: (response) => window.said.push({ kind: 'paid', response }),
           modal: { ondismiss: () => window.said.push({ kind: 'dismissed' }) },
         })
