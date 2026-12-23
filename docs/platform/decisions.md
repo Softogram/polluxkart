@@ -20,6 +20,29 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## Dependabot pull requests are not checked on GitHub (2026-12-23)
+
+**Status: Owner decision, 2026-12-23, in a Claude Code session.**
+
+- **#245 is closed as not planned.** It would have run `make ci` on Dependabot pull requests with GitHub Actions, which is switched off for the whole repository ("GitHub Actions is off", 2026-12-20).
+- **Whoever merges a Dependabot pull request runs `make ci` on its branch, on the laptop, for good.** No workflow will take this over.
+
+This revises the lines of "Who merges a Dependabot pull request" (2026-09-23) and "A Dependabot pull request runs `make ci` before merge" (2026-09-29) that waited for the Dependabot-only workflow.
+
+## The old polluxkart-client repository is archived (2026-12-23)
+
+**Status: Owner decision, 2026-12-23, in a Claude Code session.**
+
+- **The first version's `polluxkart-client` repository is archived** (#47). Archived means that GitHub keeps it readable and refuses any change to it.
+
+## The other Dependabot pull requests for legacy/ are closed too (2026-12-24)
+
+**Status: Delegated choice, 2026-12-24, while building #368.**
+
+- **#250, #251 and #254 to #258 are closed, not merged,** as the owner decided for #243 and #244 ("How the `legacy/` alerts are actually stopped", 2026-10-01). They too change only `legacy/backend/`. The other option was to merge them after running `make ci` on each.
+
+Where "How the `legacy/` alerts are actually stopped" speaks of one rule, there are two since 2026-12-23, one for each file, because one rule cannot name two files. See [security.md](security.md), "Alerts from `legacy/`".
+
 ## The name stays PolluxKart, at polluxkart.com, in a new AWS account (2026-12-23)
 
 **Status: Owner decision, 2026-12-23, answering questions in a Claude Code session.**
@@ -2014,6 +2037,8 @@ So "green" on such a pull request meant only that `approval-gate` had passed.
 Until the Dependabot-only CI workflow exists, whoever merges runs `make ci` on the branch by hand first.
 See "A Dependabot pull request runs `make ci` before merge" (2026-09-29).
 
+**Revised 2026-12-23:** that workflow will not be built. See "Dependabot pull requests are not checked on GitHub".
+
 **Revised 2026-12-20:** no check is required on GitHub any more, so "green" means that `make ci` passed on the laptop, on that branch. See "Checks run on the laptop only".
 
 **What this is not.**
@@ -2025,6 +2050,36 @@ whether this covers a major version bump of a GitHub Action or only minor and pa
 whether a security update is merged the same way;
 and whether reading the bumped dependency's changelog is required before merging.
 Until those are answered, an agent merges minor and patch updates and leaves a major to the owner, which is the narrower reading.
+
+## How the `legacy/` alerts are actually stopped (2026-10-01)
+
+**Status: Owner decision, 2026-10-01, answering three questions while planning E00-14 (#247).** It completes "Dependabot alerts from `legacy/` are stopped at the source" (2026-10-01), which said which GitHub setting does the job had to be confirmed on GitHub rather than assumed.
+
+- **A rule that closes each alert automatically is accepted as "stopped at the source".** Also offered: bring the deletion of `legacy/` forward instead, or keep dismissing each alert by hand.
+- **The update pull requests are watched for a fortnight before any file is changed.** If they stop on their own, `.github/dependabot.yml` is never touched. If they do not, the test rule is relaxed so one entry may leave `target-branch` out. Also offered: relax that test rule now, or switch the repository-wide Dependabot security updates setting off.
+- **Dependabot pull requests #243 and #244 are closed, not merged**, each with a comment naming #247. Also offered: run `make ci` on both branches and merge them first.
+
+**What was confirmed on GitHub, since the earlier entry said it must be.**
+Nothing in any file in this repository can stop an alert being raised. Alerts come from GitHub's dependency graph; `.github/dependabot.yml` only shapes pull requests.
+The one mechanism that reaches alerts by path is a repository-level Dependabot auto-triage rule, a setting that closes matching alerts automatically.
+It has no API at all, so only the owner can create it, by hand, in the repository's settings.
+**The manifest path in such a rule must be written out in full. A wildcard does not match**: on the live repository `manifest:legacy/backend/requirements.txt` matched all 13 open alerts and `manifest:legacy/*` matched none.
+That is the opposite of CodeQL, whose config file does accept `legacy/**`, which makes it the easiest thing here to get wrong, and a rule that never fires looks exactly like no rule at all.
+
+**Why the alerts are closed rather than prevented.**
+A rule does not stop an alert being created. The alert arrives and GitHub closes it within minutes, recording the resolution `auto-dismissed`, which is hidden from the default Open list and listed by the filter `resolution:auto-dismissed`.
+Nobody touches an alert again and the Open count stays at zero, which is the whole point, but the alerts are not literally never produced. The owner accepted that reading.
+
+**Why the pull requests are watched rather than configured away.**
+An `ignore` rule in `.github/dependabot.yml` does reach security update pull requests, but only in an entry that does not set `target-branch`: GitHub's documentation says that when `target-branch` is used, the settings for that package manager no longer affect any pull request raised for a security update.
+`tools/checks/test_workflow_pins.py` currently fails any entry without `target-branch`, so the repository's own test forbids the only shape that would work.
+Relaxing a test rule permanently, to solve a problem that may already be solved, was the wrong order. GitHub's own rule form says Dependabot opens pull requests "to resolve open alerts", and an auto-dismissed alert is not open, so a fortnight of watching turns that reading into a measurement.
+
+**CodeQL needs nothing.** `.github/codeql/codeql-config.yml` already excludes `legacy/**`, so findings from the first version are never produced.
+
+**Deleting `legacy/` stays on the table** for when the rebuild no longer reads from it, and it is still the only thing that ends this completely. The 44 alerts recorded against the old path `backend/requirements.txt` all went to state `fixed` when that folder moved, which is what deletion would do to the rest.
+
+Design: [../design/low-level/issue-247-legacy-dependabot-alerts.md](../design/low-level/issue-247-legacy-dependabot-alerts.md).
 
 ## Secret scanning (2026-09-14)
 **Status: Owner decision, 2026-09-14, answering five questions while planning E00-07 (#37).**
@@ -2125,7 +2180,7 @@ Design updates: [../design/low-level/issue-34-makefile-ci-doctor.md](../design/l
 
 ## A Dependabot pull request runs `make ci` before merge (2026-09-29)
 
-**Status: Superseded 2026-12-20** by "Checks run on the laptop only", before the workflow was built. Whoever merges a Dependabot pull request runs `make ci` on its branch by hand. The reasons below still explain why that matters.
+**Status: Superseded 2026-12-20** by "Checks run on the laptop only", before the workflow was built. Whoever merges a Dependabot pull request runs `make ci` on its branch by hand. The owner closed the ticket of the workflow, #245, on 2026-12-23. The reasons below still explain why that matters.
 
 Was an owner decision of 2026-09-29, answering the first open question on #237. It narrowed "Local `make ci` is the pull-request gate" (2026-09-16) for Dependabot pull requests only.
 
