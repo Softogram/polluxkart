@@ -139,10 +139,14 @@ async function findAndLook(shopper: Page, admin: Page, look: () => Promise<void>
   await expect(main.getByRole('table')).toContainText(cash)
   await expect(main.getByRole('table')).not.toContainText(online)
 
-  // B5: the shopper learns nothing at either address of admins.
-  for (const address of ['/admin/orders', `/admin/orders/${cash}`]) {
+  // B5: the shopper learns nothing at either address of admins. The list streams its loading boxes with status
+  // 200 before the API's refusal turns it into "not found" (#136); the page of one order has none, so it is 404.
+  for (const [address, status] of [
+    ['/admin/orders', 200],
+    [`/admin/orders/${cash}`, 404],
+  ] as const) {
     const answer = await shopper.goto(address)
-    expect(answer!.status()).toBe(404)
+    expect(answer!.status()).toBe(status)
     await expect(shopper.getByRole('main')).toContainText('We could not find this page')
     await expect(shopper.locator('body')).not.toContainText(cash)
     await expect(shopper.locator('body')).not.toContainText('Priya')

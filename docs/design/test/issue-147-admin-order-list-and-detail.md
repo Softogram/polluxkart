@@ -108,7 +108,7 @@ A count across the whole table is never asserted.
 | B2 | The admin opens it | The heading, the lines, "What it costs", "Deliver to" with the phone, and "What happened" with "Placed" by the shopper; no button; `look()` |
 | B3 | From the order to the account, and from the account to its orders | The account's page; "Orders of this account" lists both orders, the newest first, under "The orders of" the account; `look()` |
 | B4 | Under the account's filter, the status "Confirmed" and the oldest first, sent with the form | The address keeps the account; the cash order, and not the online one, which waits for its payment |
-| B5 | A shopper opens `/admin/orders` and the order's page | "We could not find this page", and neither the number nor the name of the order |
+| B5 | A shopper opens `/admin/orders` and the order's page | "We could not find this page", and neither the number nor the name of the order; the order's page answers 404, and the list 200, because its loading boxes are sent before the API refuses (as on `/account/orders`, #136) |
 
 ## What a failure of each part gives
 
@@ -131,4 +131,32 @@ The migration adds one index and no table, and the migrations from empty run it 
 
 ## Seen failing
 
-Filled in after the planted mistakes, with what each test noticed.
+87 mistakes were planted in the code one after another, to see that a test fails for each: 40 in the API and 47 in the website.
+Each run began with the code as it is, which no test refused.
+
+**The API** (`AdminOrdersTest`, `AdminOrdersStayBehindTheAdminDoorTest`, `OrderHistoryTest`, `WhoMayCallWhatTest`): 39 of 40 were noticed.
+
+- The number: the whole number only, capitals only, `LIKE` instead of `strpos`, spaces kept, 200 letters allowed (L4, L6, L8, L10).
+- Each filter left out, and `OR` instead of `AND` (L3 to L7).
+- India days: from after midnight, until midnight included, days in UTC, the last day not counted (L5, and most tests, which name their own days).
+- Order and pages: always the newest or the oldest first, ties by chance or the other way, pages that overlap, page 2 that is page 1, the size ignored, pages of 20, the oldest first by default, a size of 1000 and a page of 100000 allowed (L2, L9 to L11).
+- Counts and lines: the count of the page instead of all, one line for every order, the last line as the first, the pages counted down (L1, L9, L11).
+- One order: no coupon read or shown, no note, nobody who made a move, the newest move first, another shopper's id, an unknown number as a failure of the shop (D1 to D4, D6).
+- **Not noticed, and equivalent:** the last `ORDER BY` of the list taken away.
+  The page arrives sorted from the part of the query that chooses it, and PostgreSQL keeps that order in every plan of this query, so no test can tell.
+  The line stays, because only it promises the order.
+
+Writing these mistakes showed that no list test had an order with several lines, so "the last line as the first" and "one line for every order" could not have been noticed.
+L1's second test was written then, before the run, with an order that keeps its lines in the database from the last to the first.
+
+**The website** (the pages and words of orders, the account page, the history's words, the admin home, the shopper's pages of an order): 45 of 47 were noticed.
+
+- The payment's words, who made a move, the addresses of orders and the words of each filter (W1 to W3).
+- Each filter not asked of the API, the names asked always or of the wrong account, the empty state with filters, the account lost by the form or kept by "Show every order", the order of the list always said to be the newest first, a row without its brand, its payment, its items or "and 1 more product", pages that lose the filters (P1 to P9).
+- The page of one order: admins or the shopper not named, names asked twice, a link to another account, the account unnamed, no note, no coupon, the shopper's heading, the history of changes of the account instead of the order, the promise of the fewest days twice (P10, P11).
+- Elsewhere: the coupon never named, admins' heading on the shopper's pages, no "Orders of this account", no link from the history of changes, "Orders" not first (P14 to P16, and the tests of #135 and #136).
+- **Not noticed, and equivalent:** the name of the account taken from the first name of the answer instead of by its id, and the names asked for every mover instead of admins only.
+  The list asks for one id, and the API answers only the ids asked; a shopper's move is the order's own shopper, whose id is asked anyway.
+
+**In a real browser** (`admin-orders.spec.ts`, on a phone, an iPhone and a laptop), the first run found what no component test could: the number of each order in the list, and the account on the order's page, were links 20 pixels high, and a link that stands on its own needs 44 for a thumb.
+They stand alone now.
