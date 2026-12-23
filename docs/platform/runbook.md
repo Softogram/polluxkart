@@ -108,7 +108,8 @@ Dependabot opens one grouped pull request per ecosystem every Monday morning, an
 - **A grouped pull request that breaks a check** is closed, or split by commenting `@dependabot ignore <dependency>` so the rest can go in. Do not merge it red.
 - **A security update needing a new major version** still arrives, because a known hole outweighs an upgrade surprise. It gets the same checks.
 - **A CodeQL alert** can appear in the Security tab only after a run, and there are none while GitHub Actions is off. For one that is there already: Fix it, or dismiss it with a reason starting with today's date.
-- **An alert under `legacy/`** is dismissed with reason "not used" (Dependabot) or "won't fix" (CodeQL) and the comment "YYYY-MM-DD: legacy/ is the first version, kept as reference and never deployed". `legacy/` is not scanned by CodeQL, so only older alerts and Dependabot alerts appear.
+- **A Dependabot alert under `legacy/`** is closed by GitHub itself. See below.
+- **A CodeQL alert under `legacy/`** can only be an old one, because CodeQL does not scan it. Dismiss it with reason "won't fix" and the comment "YYYY-MM-DD: legacy/ is the first version, kept as reference and never deployed".
 
 Applying the settings, with an admin login, after the files merge:
 
@@ -118,6 +119,28 @@ make rulesets-check
 ```
 
 CodeQL does not run while GitHub Actions is off. That command turns CodeQL default setup off. It must be off before the `codeql` workflow can upload results, because GitHub refuses results from advanced setup while default setup is on.
+
+### Alerts from `legacy/`
+
+Two rules on GitHub close them ([security.md](security.md), "Alerts from `legacy/`").
+No file in the repository shows whether the rules still stand, so look at the alerts.
+This only reads:
+
+```
+gh api "repos/Softogram/polluxkart/dependabot/alerts?state=open&per_page=100" --paginate \
+  --jq '.[] | "\(.number) \(.dependency.manifest_path) \(.security_advisory.severity)"'
+```
+
+Keep `--paginate`, because one page does not hold every alert.
+
+- **No line:** all is well.
+- **A line with a path outside `legacy/`:** a real alert. Handle it as any other.
+- **A line with a path under `legacy/`:** a rule is deleted, switched off or no longer matches, or `legacy/` has a new dependency file that no rule names.
+  Look at Settings, Advanced Security, Dependabot rules, and compare each path letter for letter.
+  Only the owner, or an agent that the owner asks, changes a rule.
+
+When `api/` or `web/` gets its first alert, check that it stays open.
+To read what the rules closed, open the alerts page with the filter `resolution:auto-dismissed`.
 
 ## Change the shop's name or address
 

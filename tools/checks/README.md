@@ -79,6 +79,10 @@ GitHub Actions is the exception: its majors are still proposed, so its entry has
 
 `test_workflow_pins.py` fails if a Maven, npm or Docker entry leaves out its group or its major-version ignore, so a later ticket cannot forget them.
 
+**A new dependency file inside `legacy/` needs a rule of its own on GitHub,** with its path written in full, such as `manifest:legacy/backend/requirements.txt`.
+A wildcard does not match.
+See [security.md](../../docs/platform/security.md), "Alerts from `legacy/`".
+
 ## Adding a CodeQL language when a new folder arrives
 
 The same tickets add their language to the matrix in `.github/workflows/codeql.yml`: `java-kotlin` with `api/`, `javascript-typescript` with `web/`, both with `build-mode: none`.
