@@ -176,6 +176,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   unreadable_answer: GENERAL,
   unsupported_media_type: GENERAL,
   validation_failed: 'Please check what you entered.',
+  // Only Razorpay's servers call the address for its messages, never a page of the shop.
+  webhook_signature_invalid: GENERAL,
   wishlist_full: 'Your wishlist is full. Remove something from it to save this.',
   wrong_code:
     'This code is not right, or you have used it already. Wait until the app shows the next one, and enter that.',

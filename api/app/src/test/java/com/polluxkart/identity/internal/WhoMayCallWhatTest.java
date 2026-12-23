@@ -59,7 +59,9 @@ class WhoMayCallWhatTest extends IdentityIntegrationTest {
           "POST /api/v1/cart/items",
           "PATCH /api/v1/cart/items/{sku}",
           "DELETE /api/v1/cart/items/{sku}",
-          "PUT /api/v1/cart/items/{sku}/price-seen");
+          "PUT /api/v1/cart/items/{sku}/price-seen",
+          // Razorpay's servers: the signature over the bytes is the only proof (#140).
+          "POST /api/v1/webhooks/razorpay");
 
   /** For their own account. Something that only an admin should do belongs below {@link #ADMIN_AREA}. */
   private static final Set<String> SIGNED_IN =

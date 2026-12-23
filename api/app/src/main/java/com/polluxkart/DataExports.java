@@ -13,6 +13,8 @@ import com.polluxkart.order.api.OrderDataApi;
 import com.polluxkart.order.api.SavedOrder;
 import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.payment.api.SavedPayment;
+import com.polluxkart.payment.api.SavedPaymentMessage;
+import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
 import java.time.Clock;
 import java.util.List;
@@ -67,10 +69,13 @@ class DataExports {
       List<SavedWish> wishlist = cart.wishlistOf(user);
       List<SavedOrder> placed = orders.ordersOf(user);
       // payment knows no shopper: it is asked about the shopper's own orders.
-      List<SavedPayment> paid = payments.paymentsOf(placed.stream().map(SavedOrder::id).toList());
+      List<OrderId> ids = placed.stream().map(SavedOrder::id).toList();
+      List<SavedPayment> paid = payments.paymentsOf(ids);
+      List<SavedPaymentMessage> messages = payments.messagesOf(ids);
       List<PersonalEntry> history = audit.historyOf(user);
       Suppression stop = suppressions.of(account.email());
-      file = DataExport.of(clock.instant(), account, savedCart, wishlist, placed, paid, history, stop);
+      file =
+          DataExport.of(clock.instant(), account, savedCart, wishlist, placed, paid, messages, history, stop);
     } catch (RuntimeException failure) {
       // No half file: the shopper gets the error, and the request does not count.
       try {

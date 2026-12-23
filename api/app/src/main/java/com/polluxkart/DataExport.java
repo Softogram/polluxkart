@@ -13,6 +13,7 @@ import com.polluxkart.notification.api.Suppression;
 import com.polluxkart.notification.api.SuppressionReason;
 import com.polluxkart.order.api.SavedOrder;
 import com.polluxkart.payment.api.SavedPayment;
+import com.polluxkart.payment.api.SavedPaymentMessage;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.OurShop;
@@ -34,6 +35,7 @@ import org.jspecify.annotations.Nullable;
  * @param wishlist the newest first
  * @param orders the newest first
  * @param payments every attempt to pay one of the orders, the oldest first
+ * @param paymentMessages Razorpay's messages about those attempts, the oldest first
  * @param history the newest first
  * @param emailsStopped null when the shop's emails go to the address
  * @param sharedWith the companies that handle this data for the shop
@@ -53,6 +55,7 @@ record DataExport(
     List<ExportedWish> wishlist,
     List<ExportedOrder> orders,
     List<ExportedPayment> payments,
+    List<ExportedPaymentMessage> paymentMessages,
     List<ExportedEntry> history,
     @Nullable ExportedStop emailsStopped,
     List<ExportedCompany> sharedWith,
@@ -197,6 +200,17 @@ record DataExport(
       @Nullable Instant takenAt) {}
 
   /**
+   * One of Razorpay's messages to the shop about a payment of yours (#140).
+   *
+   * @param order the number of the order
+   * @param attempt which attempt to pay it, counted from 1
+   * @param event what happened, in Razorpay's words, such as payment.captured
+   * @param asSent the message, exactly as Razorpay sent it
+   */
+  record ExportedPaymentMessage(
+      String order, int attempt, @Nullable String event, Instant receivedAt, String asSent) {}
+
+  /**
    * @param status such as PACKED
    * @param by "you", "an admin" or "the shop", never which admin
    * @param note the few words of why that came with it, or null
@@ -296,6 +310,11 @@ record DataExport(
               "Each attempt to pay one of your orders online, and what became of it, so that every rupee can be"
                   + " traced. The shop keeps them with the orders."),
           new ExportedPart(
+              "paymentMessages",
+              "Each message that Razorpay sent the shop about a payment of yours, as it came, because it is how"
+                  + " the shop learns that your money was taken. It can hold what you gave Razorpay, such as your"
+                  + " email address, phone number or UPI address. The shop keeps each for 90 days."),
+          new ExportedPart(
               "history",
               "What was done to your account and by your account, so that a change can always be traced."),
           new ExportedPart(
@@ -312,6 +331,7 @@ record DataExport(
       List<SavedWish> wishlist,
       List<SavedOrder> orders,
       List<SavedPayment> payments,
+      List<SavedPaymentMessage> messages,
       List<PersonalEntry> history,
       @Nullable Suppression stop) {
     var companies = new ArrayList<ExportedCompany>(List.of(AWS));
@@ -322,6 +342,8 @@ record DataExport(
     orders.forEach(order -> numbers.put(order.id(), order.number()));
     // Only the attempts of the shopper's own orders, whatever payment gave, and Razorpay only when it has one.
     List<SavedPayment> own = payments.stream().filter(payment -> numbers.containsKey(payment.order())).toList();
+    List<SavedPaymentMessage> ownMessages =
+        messages.stream().filter(message -> numbers.containsKey(message.order())).toList();
     if (!own.isEmpty()) {
       companies.add(RAZORPAY);
     }
@@ -377,6 +399,16 @@ record DataExport(
                         payment.razorpayOrderId(),
                         payment.razorpayPaymentId(),
                         payment.capturedAt()))
+            .toList(),
+        ownMessages.stream()
+            .map(
+                message ->
+                    new ExportedPaymentMessage(
+                        numbers.get(message.order()),
+                        message.attempt(),
+                        message.event(),
+                        message.receivedAt(),
+                        message.body()))
             .toList(),
         history.stream().map(DataExport::entry).toList(),
         stop == null ? null : new ExportedStop(because(stop.reason()), stop.since()),

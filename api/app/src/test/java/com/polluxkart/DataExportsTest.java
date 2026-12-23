@@ -14,7 +14,9 @@ import com.polluxkart.notification.api.Suppression;
 import com.polluxkart.notification.api.SuppressionsApi;
 import com.polluxkart.order.api.OrderDataApi;
 import com.polluxkart.payment.api.AttemptStatus;
+import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.payment.api.SavedPayment;
+import com.polluxkart.payment.api.SavedPaymentMessage;
 import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
@@ -116,7 +118,7 @@ class DataExportsTest {
             },
             cart(user -> null),
             user -> List.of(),
-            orders -> List.of(),
+            payments(orders -> List.of()),
             user -> {
               throw broken;
             },
@@ -147,9 +149,10 @@ class DataExportsTest {
             user -> {
               throw new AssertionError("order was asked");
             },
-            orders -> {
-              throw new AssertionError("payment was asked");
-            },
+            payments(
+                orders -> {
+                  throw new AssertionError("payment was asked");
+                }),
             user -> {
               throw new AssertionError("audit was asked");
             },
@@ -180,7 +183,7 @@ class DataExportsTest {
             new Identity(),
             cart(user -> null),
             user -> List.of(),
-            placed -> List.of(stray),
+            payments(placed -> List.of(stray)),
             user -> List.of(),
             suppressions(),
             Clock.fixed(NOW, ZoneOffset.UTC));
@@ -191,7 +194,48 @@ class DataExportsTest {
     assertThat(file.sharedWith()).extracting(DataExport.ExportedCompany::company).doesNotContain("Razorpay");
   }
 
+  /** D1 of #140: a message of Razorpay's about another order stays out of the copy. */
+  @Test
+  void aMessageOfAnotherOrderStaysOut() {
+    var stray =
+        new SavedPaymentMessage(new OrderId(UUID.randomUUID()), 1, "payment.captured", NOW, "{\"vpa\":\"someone@okaxis\"}");
+    var exports =
+        new DataExports(
+            new Identity(),
+            cart(user -> null),
+            user -> List.of(),
+            payments(placed -> List.of(), placed -> List.of(stray)),
+            user -> List.of(),
+            suppressions(),
+            Clock.fixed(NOW, ZoneOffset.UTC));
+
+    DataExport file = exports.makeFor(PRIYA);
+
+    assertThat(file.paymentMessages()).isEmpty();
+  }
+
   // Helpers.
+
+  /** Payment with these attempts, and no message of Razorpay's. */
+  private static PaymentDataApi payments(Function<List<OrderId>, List<SavedPayment>> attempts) {
+    return payments(attempts, orders -> List.of());
+  }
+
+  private static PaymentDataApi payments(
+      Function<List<OrderId>, List<SavedPayment>> attempts,
+      Function<List<OrderId>, List<SavedPaymentMessage>> messages) {
+    return new PaymentDataApi() {
+      @Override
+      public List<SavedPayment> paymentsOf(List<OrderId> orders) {
+        return attempts.apply(orders);
+      }
+
+      @Override
+      public List<SavedPaymentMessage> messagesOf(List<OrderId> orders) {
+        return messages.apply(orders);
+      }
+    };
+  }
 
   private DataExports exports(CartDataApi cart, AuditHistoryApi audit) {
     return exports(cart, user -> List.of(), audit);
@@ -202,7 +246,7 @@ class DataExportsTest {
         new Identity(),
         cart,
         orders,
-        placed -> List.of(),
+        payments(placed -> List.of()),
         audit,
         suppressions(),
         Clock.fixed(NOW, ZoneOffset.UTC));

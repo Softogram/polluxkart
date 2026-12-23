@@ -78,6 +78,7 @@ services:
       POLLUXKART_RAZORPAY_ADDRESS: http://razorpay:8070
       POLLUXKART_RAZORPAY_KEY_ID: &razorpay-key-id rzp_test_StandInOnly000
       POLLUXKART_RAZORPAY_KEY_SECRET: &razorpay-key-secret only-for-the-stand-in-of-razorpay
+      POLLUXKART_RAZORPAY_WEBHOOK_SECRET: &razorpay-webhook-secret only-for-the-stand-in-webhooks
     volumes: ["pictures:/var/tmp"]
     extra_hosts: &your-machine ["host.docker.internal:host-gateway"]
     depends_on:
@@ -90,10 +91,10 @@ services:
     command: ["node", "/stand-in/stand-in.mjs"]
     user: node
     environment:
-      # The API's made-up keys. The webhook secret joins the API with #140.
+      # The API's made-up keys, and the secret that signs the messages it sends the API (#140).
       RAZORPAY_KEY_ID: *razorpay-key-id
       RAZORPAY_KEY_SECRET: *razorpay-key-secret
-      RAZORPAY_WEBHOOK_SECRET: &razorpay-webhook-secret only-for-the-stand-in-webhooks
+      RAZORPAY_WEBHOOK_SECRET: *razorpay-webhook-secret
       RAZORPAY_WEBHOOK_ADDRESS: http://${POLLUXKART_API_AT:-api:8080}/api/v1/webhooks/razorpay
     ports: ["127.0.0.1:${POLLUXKART_RAZORPAY_PORT:-8070}:8070"]
     volumes: ["../razorpay-stand-in:/stand-in:ro"]

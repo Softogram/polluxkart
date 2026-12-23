@@ -21,6 +21,7 @@ import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.OurShop;
 import com.polluxkart.shared.UserId;
+import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
@@ -96,6 +97,7 @@ class DataExportTest extends IdentityIntegrationTest {
           "wishlist",
           "orders",
           "payments",
+          "paymentMessages",
           "history",
           "emailsStopped",
           "sharedWith",
@@ -160,6 +162,10 @@ class DataExportTest extends IdentityIntegrationTest {
          WHERE order_id = ?
         """,
         rahulsOrder);
+    // D1 of #140: Razorpay told the shop of each payment, and of one that is nobody's attempt.
+    String priyasMessage = message("payment.authorized", "pay_PriyasPayment0", "order_PriyasAttempt0", "priya.sharma@okaxis");
+    String rahulsMessage = message("payment.captured", "pay_RahulsPayment0", "order_RahulsAttempt0", "rahul.verma@oksbi");
+    message("payment.captured", "pay_StrangersPaymt", "order_NobodysAttempt", "stranger@okicici");
     // A guest's cart belongs to a browser, and to nobody's account.
     Browser guest = browser();
     assertThat(guest.post(ITEMS, Map.of("sku", phone.get(1), "quantity", 3)).status()).isEqualTo(200);
@@ -176,8 +182,11 @@ class DataExportTest extends IdentityIntegrationTest {
 
     String priyasFile = JSON.writeValueAsString(priyas);
     String rahulsFile = JSON.writeValueAsString(rahuls);
-    Logs.assertNeverMention(priyasFile, everyValue(rahul, List.of(google), adminsOwn, priya.secrets()));
-    Logs.assertNeverMention(rahulsFile, everyValue(priya, List.of(), adminsOwn, rahul.secrets()));
+    Logs.assertNeverMention(
+        priyasFile,
+        everyValue(rahul, List.of(google, "rahul.verma@oksbi", "stranger@okicici"), adminsOwn, priya.secrets()));
+    Logs.assertNeverMention(
+        rahulsFile, everyValue(priya, List.of("priya.sharma@okaxis", "stranger@okicici"), adminsOwn, rahul.secrets()));
     assertThat(priyasFile).contains(priya.personal());
     assertThat(rahulsFile).contains(rahul.personal());
 
@@ -286,6 +295,18 @@ class DataExportTest extends IdentityIntegrationTest {
     assertThat(paid.path("paymentAtRazorpay").asString()).isEqualTo("pay_RahulsPayment0");
     assertThat(Instant.parse(paid.path("takenAt").asString())).isEqualTo(Instant.parse("2026-12-23T10:30:00Z"));
     assertThat(rahulsFile).as("Priya's attempts are hers").doesNotContain("order_PriyasAttempt0");
+    assertThat(priyas.path("paymentMessages"))
+        .singleElement()
+        .satisfies(
+            message -> {
+              assertThat(message.path("order").asString()).isEqualTo(order.path("number").asString());
+              assertThat(message.path("attempt").asInt()).isEqualTo(1);
+              assertThat(message.path("event").asString()).isEqualTo("payment.authorized");
+              assertThat(message.path("asSent").asString()).as("exactly as it came").isEqualTo(priyasMessage);
+            });
+    assertThat(rahuls.path("paymentMessages"))
+        .singleElement()
+        .satisfies(message -> assertThat(message.path("asSent").asString()).isEqualTo(rahulsMessage));
     assertThat(priyasFile).doesNotContain("order_RahulsAttempt0");
     assertThat(texts(priyas.path("sharedWith"), "company"))
         .containsExactly("Amazon Web Services (AWS), in Mumbai", "Razorpay");
@@ -399,6 +420,7 @@ class DataExportTest extends IdentityIntegrationTest {
     assertThat(file.path("cart").isNull()).isTrue();
     assertThat(file.path("wishlist")).isEmpty();
     assertThat(file.path("orders")).isEmpty();
+    assertThat(file.path("paymentMessages")).isEmpty();
     assertThat(file.path("emailsStopped").isNull()).isTrue();
     assertThat(file.path("sharedWith")).hasSize(1);
   }
@@ -754,6 +776,32 @@ class DataExportTest extends IdentityIntegrationTest {
 
   private String emailOf(UUID account) {
     return database.queryForObject("SELECT email FROM identity.users WHERE id = ?", String.class, account);
+  }
+
+  /** One of Razorpay's messages about a payment of this Razorpay order, as payment keeps one (#140). */
+  private String message(String event, String payment, String razorpayOrder, String upi) {
+    String body =
+        "{\"entity\":\"event\",\"event\":\""
+            + event
+            + "\",\"payload\":{\"payment\":{\"entity\":{\"id\":\""
+            + payment
+            + "\",\"order_id\":\""
+            + razorpayOrder
+            + "\",\"vpa\":\""
+            + upi
+            + "\"}}}}";
+    database.update(
+        """
+        INSERT INTO payment.payment_events
+               (razorpay_event_id, event, body, razorpay_payment_id, razorpay_order_id, received_at, outcome, handled_at)
+        VALUES (?, ?, ?, ?, ?, now(), 'SETTLED', now())
+        """,
+        "evt_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14),
+        event,
+        body.getBytes(StandardCharsets.UTF_8),
+        payment,
+        razorpayOrder);
+    return body;
   }
 
   /** An attempt to pay the order that Razorpay created, as payment writes one. */

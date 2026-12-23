@@ -182,6 +182,8 @@ ResponseEntity<Void> webhook(@RequestBody byte[] rawBody,
 ```
 
 - A missing webhook secret stops the app at boot (see `polluxkart-error-handling`).
+  Built (#140) as `RazorpaySettings.webhookSecret`: at least 16 characters, and never the key secret, so one leak does not open both doors.
+- The example's shape is built (#140) as `RazorpayWebhookController` and `RazorpayMessages.receive` in payment. Both headers are optional there, so a missing one answers `webhook_signature_invalid` or keeps the message under its hash, rather than a 400 of Spring's own.
 - The checkout verify call checks Razorpay's signature the same way, then fetches the payment and confirms amount, currency, order id and capture before confirming anything.
 - **Never trust a price, discount, shipping fee, tax or total sent by the client.**
 

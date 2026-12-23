@@ -181,6 +181,16 @@ public final class RazorpayStandIn {
     return Hmac.of(KEY_SECRET, orderId + "|" + paymentId);
   }
 
+  /** The signature that Razorpay sends with a message of these bytes: signed with the webhook secret (#140). */
+  public static String signedMessage(byte[] body) {
+    return Hmac.of(WEBHOOK_SECRET, body);
+  }
+
+  /** A signature of these bytes with another secret, as a forger who has the wrong one makes it. */
+  public static String signedWith(String secret, byte[] body) {
+    return Hmac.of(secret, body);
+  }
+
   /** What Razorpay would have sent the shop about this payment, oldest first. */
   public static List<JsonNode> events(String paymentId) {
     return list(control("GET", "/_stub/events?payment_id=" + paymentId, null));

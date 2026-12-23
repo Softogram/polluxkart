@@ -154,7 +154,7 @@ Asked on #130 on 2026-12-21, with a recommendation for each.
 |---|---|
 | `payables` | **Built (#138).** `order_id` (the key), `amount_paise` and `currency`: what the order costs, once for all its attempts |
 | `payments` | **Built (#138, #139).** `UNIQUE (order_id, attempt)`, `UNIQUE (order_id, idempotency_key)`, `amount_paise`, `currency`, `razorpay_order_id UNIQUE`, `razorpay_payment_id UNIQUE`, `captured_at`, what was wrong with a payment (`mismatch`, `mismatch_paise`, `mismatch_currency`, `mismatch_at`), `status CHECK IN ('CREATING','CREATED','NOT_CREATED','AUTHORIZED','CAPTURED','MISMATCHED')`; the trigger `payments_only_move_on` allows eight moves and no other |
-| `payment_events` | append-only, except `processed_at` and `error`: `provider_event_id UNIQUE`, `event_type`, `raw_payload`, `signature_valid`, `received_at`, `processed_at`, `error` |
+| `payment_events` | **Built (#140, 2026-12-23).** Razorpay's messages whose signature fits, as they came: `razorpay_event_id UNIQUE`, `event`, `body` (the exact bytes), `body_sha256 UNIQUE` (worked out by the database), `razorpay_payment_id`, `razorpay_order_id`, `received_at`, and `outcome` with `handled_at`, written once. Nothing else changes, and a row goes only after 90 days. A message whose signature does not fit is never kept. Design: [../low-level/issue-140-razorpay-webhooks.md](../low-level/issue-140-razorpay-webhooks.md) |
 | `refunds` | `payment_id`, `provider_refund_id UNIQUE`, `amount_paise`, `status`, `reason` |
 
 ## invoice

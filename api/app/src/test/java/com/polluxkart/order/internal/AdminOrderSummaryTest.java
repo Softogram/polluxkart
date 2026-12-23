@@ -12,6 +12,9 @@ import com.polluxkart.Statements;
 import com.polluxkart.order.internal.OrderWalk.Placed;
 import com.polluxkart.order.internal.persistence.OrdersForAdmins;
 import com.polluxkart.payment.api.PaymentDataApi;
+import com.polluxkart.payment.api.SavedPayment;
+import com.polluxkart.payment.api.SavedPaymentMessage;
+import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
 import java.time.Clock;
 import java.time.Instant;
@@ -334,8 +337,16 @@ class AdminOrderSummaryTest {
   /** The summary as the shop's clock would give it at this moment. It needs nothing of payment. */
   private AdminOrderSummary summaryAt(Instant now) {
     PaymentDataApi neverAsked =
-        orders -> {
-          throw new AssertionError("the summary asks payment");
+        new PaymentDataApi() {
+          @Override
+          public List<SavedPayment> paymentsOf(List<OrderId> orders) {
+            throw new AssertionError("the summary asks payment");
+          }
+
+          @Override
+          public List<SavedPaymentMessage> messagesOf(List<OrderId> orders) {
+            throw new AssertionError("the summary asks payment");
+          }
         };
     return new AdminOrders(ordersForAdmins, neverAsked, Clock.fixed(now, ZoneOffset.UTC)).summary();
   }
