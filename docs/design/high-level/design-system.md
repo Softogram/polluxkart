@@ -7,7 +7,7 @@ Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 ## The rule that overrides everything else on this page
 
 **The store's colours, fonts and theme stay exactly as they are (owner decision, 2026-09-13).**
-Only the name and the logo change before launch (owner decision, 2026-12-22): the owner chooses the name in #353 and picks a logo in #354.
+Only the logo changes before launch (owner decision, 2026-12-23): the owner picks a new one for the name PolluxKart in #354.
 The first plan proposed three new visual directions; the owner rejected that.
 The rebuild improves layout, usability, accessibility and speed, never the brand's look.
 Design tools and skills may shape layout, components, spacing rhythm and accessibility; if one suggests a palette or font, ignore it.

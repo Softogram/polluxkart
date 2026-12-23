@@ -9,6 +9,7 @@ import com.polluxkart.identity.internal.google.GoogleSettings;
 import com.polluxkart.media.internal.MediaSettings;
 import com.polluxkart.notification.internal.NotificationSettings;
 import com.polluxkart.notification.internal.SiteSettings;
+import com.polluxkart.shared.OurShop;
 import com.polluxkart.payment.RazorpayStandIn;
 import com.polluxkart.payment.internal.razorpay.RazorpaySettings;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -85,6 +86,17 @@ class SettingsTest {
       assertThat(
               shop.getBean(JdbcTemplate.class).queryForObject("SELECT current_user", String.class))
           .isEqualTo("pk_app");
+    }
+  }
+
+  /** On the real server, this setting is the address of shop.json. */
+  @Test
+  void theShopsOwnAddressIsAcceptedAsThePublicAddress() throws IOException {
+    settings.putAll(example());
+    settings.put("POLLUXKART_SITE_PUBLIC_URL", OurShop.ADDRESS);
+
+    try (var context = start(EverySetting.class)) {
+      assertThat(context.getBean(SiteSettings.class).publicUrl()).isEqualTo(OurShop.ADDRESS);
     }
   }
 
