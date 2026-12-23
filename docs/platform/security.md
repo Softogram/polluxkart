@@ -145,9 +145,32 @@ GitHub's auto-merge is not switched on, so nothing merges itself.
 - `make images` stops a release when an image's system packages have a high or critical hole with a repair for that release of the system, and reads every layer of both images for secrets (#86, [decisions.md](decisions.md), "The images for the servers").
 - CodeQL, GitHub's code scanner, runs in advanced setup: `.github/workflows/codeql.yml` and `.github/codeql/codeql-config.yml`, reviewed like any other change.
 It does not run, because GitHub Actions is off (owner decision, 2026-12-20).
-- `legacy/` is not scanned. It is the first version, kept as reference and never deployed, and its alerts are dismissed with a dated reason.
+- CodeQL does not scan `legacy/`. It is the first version, kept as reference and never deployed.
+- GitHub closes the Dependabot alerts from `legacy/` by itself. See "Alerts from `legacy/`" below.
 - GitHub Actions pinned to full commit SHAs with read-only default permissions, checked by the `workflow-pins` check in `make ci`.
 - An OWASP ZAP baseline scan runs nightly against staging.
+
+## Alerts from `legacy/`
+
+A **Dependabot alert** is GitHub's warning that a listed library has a known weakness.
+An **auto-triage rule** is a setting of the repository on GitHub that closes matching alerts by itself.
+
+Two such rules stand under Settings, Advanced Security, Dependabot rules (owner decisions, 2026-10-01).
+Claude made them on 2026-12-23 with the owner's login, because the owner asked for it.
+
+| Rule | Matches | Action |
+|---|---|---|
+| `legacy reference code: backend` | `manifest:legacy/backend/requirements.txt` | Dismiss, indefinitely |
+| `legacy reference code: frontend` | `manifest:legacy/frontend/package.json` | Dismiss, indefinitely |
+
+- **What they hide:** every alert for a library of those two files, whatever its severity.
+That is safe only because the first version is never deployed.
+- **Why two:** one rule joins its filters with "and", so one rule that names both files would match nothing.
+- **The path is written in full.** A wildcard, such as `manifest:legacy/*`, is accepted and never matches.
+- **A closed alert is not gone.** The alerts page lists them with the filter `resolution:auto-dismissed`.
+- Alerts for any other file, such as those of `api/` and `web/`, stay open as usual.
+
+How to check that the rules still work: [runbook.md](runbook.md), "Alerts from `legacy/`".
 
 ## Infrastructure
 

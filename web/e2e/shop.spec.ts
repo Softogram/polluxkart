@@ -11,6 +11,12 @@ for (const [what, html, problem] of [
   ['a picture without a text', '<img src="/icon.svg">', /^image-alt: /],
   ['text that is too faint', '<p style="color: #999">Free delivery</p>', /^color-contrast: /],
   [
+    // The owner chose dark text on our teal (#48, 2026-12-23), so white on it is no longer let through.
+    'white text on our teal',
+    '<p style="background: hsl(var(--primary)); color: hsl(var(--primary-foreground))">Buy</p>',
+    /^color-contrast: /,
+  ],
+  [
     'a button that is too small for a thumb',
     '<button style="width: 30px; height: 44px">+</button>',
     /^"\+" is 30 by 44px/,
@@ -42,9 +48,21 @@ test('a small box to tick is fine when its label is large enough', async ({ page
   expect(await problemsOf(page)).toEqual([])
 })
 
-test('a colour pair that the owner still has to decide about is let through', async ({ page }) => {
+test('dark text on our teal, as on every teal button, is easy to read', async ({ page }) => {
   await page.locator('main').evaluate((main) => {
-    main.insertAdjacentHTML('beforeend', '<p class="bg-primary text-primary-foreground">Buy</p>')
+    main.insertAdjacentHTML(
+      'beforeend',
+      '<p style="background: hsl(var(--primary)); color: hsl(var(--foreground))">Buy</p>',
+    )
+  })
+
+  expect(await problemsOf(page)).toEqual([])
+})
+
+test('a faint colour pair that the first version had is still let through', async ({ page }) => {
+  // Teal text on white, one of the four pairs that are looked at again before launch.
+  await page.locator('main').evaluate((main) => {
+    main.insertAdjacentHTML('beforeend', '<p style="color: hsl(var(--primary))">Free delivery</p>')
   })
 
   expect(await problemsOf(page)).toEqual([])

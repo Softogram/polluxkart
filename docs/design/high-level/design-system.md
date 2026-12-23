@@ -2,7 +2,7 @@
 
 Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 
-**Status: the fixed theme is an owner decision (2026-09-13). The contrast pairings are an open question for the owner, and stay as in the first version until then. The patterns and rules below are PROPOSED and confirmed in their tickets.**
+**Status: the fixed theme is an owner decision (2026-09-13). The teal buttons have dark text (owner decision, 2026-12-23, #48); the other four faint pairs stay as in the first version until they are looked at again before launch. The patterns and rules below are PROPOSED and confirmed in their tickets.**
 
 ## The rule that overrides everything else on this page
 
@@ -26,7 +26,7 @@ When `legacy/` is deleted at launch, these values will already live in `web/src/
 | Token | Value | Used for |
 |---|---|---|
 | `primary` | `174 72% 45%` | Teal brand colour: primary buttons, links, highlights |
-| `primary-foreground` | `0 0% 100%` | Text on primary (see the open question below) |
+| `primary-foreground` | `0 0% 100%` | Kept unchanged, and no longer used on teal: the teal buttons take `foreground` (see the contrast pairs below) |
 | `primary-glow` | `174 72% 55%` | Gradient end, hover glow |
 | `primary-dark` | `174 72% 35%` | Darker teal |
 | `accent` | `90 60% 50%` | Lime accent |
@@ -74,29 +74,31 @@ Components never use raw colours or sizes, only tokens.
 Fonts are self-hosted through Next.js font loading instead of a render-blocking stylesheet import, which changes how they load, not how they look.
 The logo SVG gets unique gradient ids per render, because the original reused the same ids and broke when the logo appeared twice on one page.
 
-## Open question for the owner (asked 2026-09-13 in #48, not yet answered)
+## The contrast pairs (asked 2026-09-13 in #48, the teal buttons answered 2026-12-23)
 
 Contrast ratio measures how easily text stands out from its background.
 The accessibility minimum (WCAG AA) is 4.5 to 1 for normal text and 3 to 1 for large text and focus outlines.
 Every token pair in the theme was measured on 2026-09-13, and these pairs, which the first version used, fall short:
 
-| Pair | Ratio | Where it appears |
-|---|---|---|
-| White (`primary-foreground`) on teal (`primary`) | about 2.2 to 1 | Primary buttons |
-| Teal (`primary`) text on white | about 2.2 to 1 | Links, prices, the "Kart" in the wordmark (a logo is exempt) |
-| `muted-foreground` on `muted` | about 4.3 to 1 | Secondary text on soft grey panels |
-| White on `success`, or `success` text on white | about 2.6 to 1 | Success badges and messages |
-| Teal focus ring (`ring`) on white | about 2.2 to 1 | Keyboard focus outline |
+| Pair | Ratio | Where it appears | Answer |
+|---|---|---|---|
+| White (`primary-foreground`) on teal (`primary`) | about 2.2 to 1 | Primary buttons | **Dark `foreground` text on teal, about 6.9 to 1** (owner decision, 2026-12-23). Also on the teal badge and the count of the cart |
+| Teal (`primary`) text on white | about 2.2 to 1 | Links, prices, the "Kart" in the wordmark (a logo is exempt) | Kept for now |
+| `muted-foreground` on `muted` | about 4.3 to 1 | Secondary text on soft grey panels | Kept for now |
+| White on `success`, or `success` text on white | about 2.6 to 1 | Success badges and messages | Kept for now |
+| Teal focus ring (`ring`) on white | about 2.2 to 1 | Keyboard focus outline | Kept for now |
 
-For comparison, the theme's own dark text (`foreground`) on teal is about 6.9 to 1.
+For comparison, the theme's own dark text (`foreground`) on teal is about 6.9 to 1, and that is what the teal buttons now show.
 
-Options that keep the palette unchanged, for the owner to choose per pair:
+Options that keep the palette unchanged, for each pair that is looked at again before launch:
 1. **Swap the pairing within the existing palette**, for example dark `foreground` text on teal buttons, `primary-dark` for large teal text only (about 3.5 to 1, below the 4.5 to 1 small text needs), `foreground` for secondary text on `muted` panels. No new colour is introduced.
 2. **Keep the pairing as it is today** and accept the accessibility failure for that element.
 
-**Until the owner chooses, all of them stay as in the first version** (delegated choice, 2026-12-20, [decisions.md](../../platform/decisions.md), "Text that is hard to read").
+**The owner answered the teal buttons on 2026-12-23** ([decisions.md](../../platform/decisions.md), "Dark text on the teal buttons").
+**The other four stay as in the first version** (delegated choice, 2026-12-20, "Text that is hard to read"), and are looked at again before launch.
 An answer changes one line per pair, because each pair comes from one shared component.
-A test measures every text and background pair the site uses, and lists these five as exceptions.
+A test measures every text and background pair the site uses, and lists the four as exceptions.
+It refuses white on teal, in the code and on real pages.
 
 ## The four states every list and page shows
 

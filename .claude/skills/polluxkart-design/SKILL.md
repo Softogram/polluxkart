@@ -1,6 +1,6 @@
 ---
 name: polluxkart-design
-description: Use before writing or changing any visual markup, Tailwind class, colour, font, spacing, icon, logo use, animation, copy string, or loading, empty or error state in `web/`, on the storefront or in admin. Covers the fixed PolluxKart theme and its exact tokens, how they map into Tailwind v4, the contrast question the owner must answer, the four states, honest numbers, motion and focus rules, electronics storefront patterns, admin table rules and the writing voice. Pair it with polluxkart-frontend for the React and data side.
+description: Use before writing or changing any visual markup, Tailwind class, colour, font, spacing, icon, logo use, animation, copy string, or loading, empty or error state in `web/`, on the storefront or in admin. Covers the fixed PolluxKart theme and its exact tokens, how they map into Tailwind v4, dark text on teal and the four faint pairs still open, the four states, honest numbers, motion and focus rules, electronics storefront patterns, admin table rules and the writing voice. Pair it with polluxkart-frontend for the React and data side.
 ---
 
 # PolluxKart: design system and UI writing
@@ -43,7 +43,7 @@ Hex codes are rounded conversions for reading only, and the HSL value is the sou
 | Token | HSL | About | Role |
 | --- | --- | --- | --- |
 | `--primary` | `174 72% 45%` | `#20c5b5` | Brand teal for primary fills and active states |
-| `--primary-foreground` | `0 0% 100%` | white | Text meant for teal fills (see the contrast question) |
+| `--primary-foreground` | `0 0% 100%` | white | Kept unchanged, and never used on teal: teal fills take `foreground` (#48) |
 | `--primary-glow` | `174 72% 55%` | `#3adfce` | Gradient end and glow |
 | `--primary-dark` | `174 72% 35%` | `#199a8d` | Darker teal |
 | `--accent` | `90 60% 50%` | `#80cc33` | Lime accent, also shadcn hover and menu focus fills |
@@ -149,7 +149,7 @@ Measured 2026-09-13 with the WCAG 2 formula on the exact tokens:
 | --- | --- | --- | --- |
 | `foreground` on `background` | 14.89 | pass | pass |
 | `primary-foreground` (white) on `primary` | 2.15 | **fail** | **fail** |
-| `foreground` on `primary` | 6.91 | pass | pass |
+| `foreground` on `primary` | 6.91 | pass | pass, and what every teal button shows (#48) |
 | white on `primary-dark` | 3.49 | fail | pass |
 | `primary` text on `background` | 2.15 | **fail** | **fail** |
 | `muted-foreground` on `background` | 4.67 | pass | pass |
@@ -161,23 +161,30 @@ Measured 2026-09-13 with the WCAG 2 formula on the exact tokens:
 | `warning-foreground` on `warning` | 8.18 | pass | pass |
 | `ring` (teal) against `background` | 2.15 | not text | **fail** |
 
-### Five pairs stay too faint until the owner answers
+### Dark text on teal (owner decision, 2026-12-23)
 
 White text on the teal primary is about 2.2:1 and fails WCAG AA.
-Teal text links, `muted-foreground` on `muted`, the success colour and the teal focus ring are below their thresholds too.
-Each has an in-palette pairing to offer, and ticket #48 asks the owner about each one.
+The owner chose dark `foreground` text on teal, about 6.9:1, answering #48 (`docs/platform/decisions.md`, "Dark text on the teal buttons").
+The teal `Button`, the teal `Badge` and the count of the cart take `text-foreground`, in the shop and in admin.
+`--primary-foreground` keeps its value, white, and is never put on teal: the contrast test and the browser tests refuse it.
 
-**Until the owner answers, build them as they were in the first version** (delegated choice, 2026-12-20, `docs/platform/decisions.md`, "Text that is hard to read").
+### Four pairs stay too faint until they are looked at again before launch
+
+Teal text links, `muted-foreground` on `muted`, the success colour and the teal focus ring are below their thresholds.
+Each has an in-palette pairing to offer, and the owner answered only the teal buttons.
+
+**Build them as they were in the first version** (delegated choice, 2026-12-20, `docs/platform/decisions.md`, "Text that is hard to read").
 The owner's rule is that the look does not change, so nobody swaps a pair on their own.
 Every pair comes from a shared component, so an answer changes one line.
-Never use one of the five in a new place where the theme has a readable pair: take `foreground` for secondary text on a `muted` panel, and a word in `foreground` beside a success-coloured icon.
+Never use one of the four in a new place where the theme has a readable pair: take `foreground` for secondary text on a `muted` panel, and a word in `foreground` beside a success-coloured icon.
 
 ### The contrast test
 
 `web/tests/contrast.test.ts` (#50) lists every text and background pair, and computes its ratio from `globals.css`.
 It fails below 4.5, or below 3.0 for large text and outlines.
 It also reads the class lists in `web/src`, and fails when a pair is not listed. Add the pair to `PAIRS`.
-The five faint ones are in `KEPT_FOR_NOW`. Never add one there without a decision.
+The four faint ones are in `KEPT_FOR_NOW`. Never add one there without a decision.
+White on teal is in `REFUSED`, because the owner chose dark text on teal (#48), and it never goes back into `KEPT_FOR_NOW`.
 The browser tests also run axe's `color-contrast` rule on real pages, which catches pairs made with opacity.
 
 ## There are four states, and shipping only one is the bug
@@ -208,7 +215,7 @@ If only one tab or filter is empty, say which.
   This is built: every animation and transition ends at once, and `hover-lift` does not move.
   This is a behaviour rule, not a token change.
 - Never remove the focus outline.
-  `globals.css` gives every interactive element the same ring, whose colour is part of the owner's contrast question. Components add nothing.
+  `globals.css` gives every interactive element the same ring, whose colour is one of the four faint pairs still open. Components add nothing.
 - Anything interactive is a real `<button>` or `<a>`, a clickable `<div>` is a bug, and a button is never nested inside a link.
 - Do not disable a control that answers a question.
   An out-of-stock variant chip stays selectable and shows "Out of stock", rather than being greyed out with no reason (built in #121, `VersionChoices`).

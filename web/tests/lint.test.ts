@@ -46,7 +46,7 @@ describe('a page', () => {
   })
 
   it.each([
-    'bg-primary text-primary-foreground hover:bg-primary/90',
+    'bg-primary text-foreground hover:bg-primary/90',
     'data-[state=open]:animate-fade-in',
     'text-sm border-2 text-chart-1',
   ])('may use the theme: %s', async (classes) => {

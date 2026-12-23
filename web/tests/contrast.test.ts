@@ -1,6 +1,6 @@
 import { globSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { channels, KEPT_FOR_NOW, theme, type Pair } from './colours'
+import { channels, KEPT_FOR_NOW, REFUSED, theme, type Pair } from './colours'
 
 /**
  * Every text colour that stands on a background. Text needs a contrast of 4.5 to be easy to read,
@@ -19,6 +19,8 @@ const PAIRS: Pair[] = [
   // The reason beside a heart on a card, over the picture.
   ['destructive', 'card'],
   ['primary-foreground', 'primary-dark', 'large'],
+  // The teal buttons, the teal badge and the count of the cart (owner decision, 2026-12-23, #48).
+  ['foreground', 'primary'],
 ]
 
 const needed = (kind?: string) => (kind ? 3 : 4.5)
@@ -33,6 +35,12 @@ describe('the contrast', () => {
     expect(ratio, 'it is enough now, so move it to PAIRS').toBeLessThan(needed(kind))
   })
 
+  it.each(REFUSED)('of %s on %s is refused, and not kept for now', (text, background) => {
+    const pair = [text, background]
+    expect(contrast(text, background)).toBeLessThan(4.5)
+    expect([...PAIRS, ...KEPT_FOR_NOW].map((listed) => listed.slice(0, 2))).not.toContainEqual(pair)
+  })
+
   it('of every pair in the code is listed here', () => {
     const listed = [...PAIRS, ...KEPT_FOR_NOW].map(
       ([text, background]) => `${text} on ${background}`,
@@ -41,6 +49,11 @@ describe('the contrast', () => {
       (file) => pairsIn(readFileSync(file, 'utf8')).map((pair) => `${pair}, in ${file}`),
     )
 
+    const refused = REFUSED.map(([text, background]) => `${text} on ${background}`)
+    expect(
+      used.filter((pair) => refused.includes(pair.split(',')[0]!)),
+      'the owner chose another pair for these (#48)',
+    ).toEqual([])
     expect(used.filter((pair) => !listed.includes(pair.split(',')[0]!))).toEqual([])
   })
 })

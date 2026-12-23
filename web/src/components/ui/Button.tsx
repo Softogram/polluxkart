@@ -2,7 +2,8 @@ import { LoaderCircle } from 'lucide-react'
 import type { ComponentProps } from 'react'
 
 const KINDS = {
-  primary: 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90',
+  // Dark text, because white on our teal is too faint to read (owner decision, 2026-12-23, #48).
+  primary: 'bg-primary text-foreground shadow-sm hover:bg-primary/90',
   destructive: 'bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90',
   outline: 'border border-input shadow-sm hover:bg-accent hover:text-accent-foreground',
   secondary: 'bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80',

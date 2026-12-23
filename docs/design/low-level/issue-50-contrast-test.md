@@ -39,3 +39,4 @@ Both are delegated choices (2026-12-20), in [decisions.md](../../platform/decisi
 
 1. **Does the build fail for a pair that nobody listed?** Yes. Otherwise a new faint pair would go unnoticed.
 2. **Do exceptions stay?** Until the owner answers #48, and at the latest until the check before launch.
+   **2026-12-23:** the owner answered the teal buttons with dark text, so white on teal left the exceptions and is refused (`REFUSED` in `web/tests/colours.ts`). Four exceptions stay until the check before launch ([issue-48-dark-text-on-teal.md](issue-48-dark-text-on-teal.md)).

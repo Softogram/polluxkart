@@ -20,6 +20,29 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## Dependabot pull requests are not checked on GitHub (2026-12-23)
+
+**Status: Owner decision, 2026-12-23, in a Claude Code session.**
+
+- **#245 is closed as not planned.** It would have run `make ci` on Dependabot pull requests with GitHub Actions, which is switched off for the whole repository ("GitHub Actions is off", 2026-12-20).
+- **Whoever merges a Dependabot pull request runs `make ci` on its branch, on the laptop, for good.** No workflow will take this over.
+
+This revises the lines of "Who merges a Dependabot pull request" (2026-09-23) and "A Dependabot pull request runs `make ci` before merge" (2026-09-29) that waited for the Dependabot-only workflow.
+
+## The old polluxkart-client repository is archived (2026-12-23)
+
+**Status: Owner decision, 2026-12-23, in a Claude Code session.**
+
+- **The first version's `polluxkart-client` repository is archived** (#47). Archived means that GitHub keeps it readable and refuses any change to it.
+
+## The other Dependabot pull requests for legacy/ are closed too (2026-12-24)
+
+**Status: Delegated choice, 2026-12-24, while building #368.**
+
+- **#250, #251 and #254 to #258 are closed, not merged,** as the owner decided for #243 and #244 ("How the `legacy/` alerts are actually stopped", 2026-10-01). They too change only `legacy/backend/`. The other option was to merge them after running `make ci` on each.
+
+Where "How the `legacy/` alerts are actually stopped" speaks of one rule, there are two since 2026-12-23, one for each file, because one rule cannot name two files. See [security.md](security.md), "Alerts from `legacy/`".
+
 ## The name stays PolluxKart, at polluxkart.com, in a new AWS account (2026-12-23)
 
 **Status: Owner decision, 2026-12-23, answering questions in a Claude Code session.**
@@ -466,9 +489,29 @@ Design: [../design/low-level/issue-49-theme-tokens.md](../design/low-level/issue
 
 Design: [../design/low-level/issue-51-logo.md](../design/low-level/issue-51-logo.md).
 
+## Dark text on the teal buttons (2026-12-23)
+
+**Status: Owner decision, 2026-12-23, answering #48 in a Claude Code session.**
+The owner chose the recommended option.
+
+- **Every teal button has dark text,** the theme's own `foreground`, in place of white.
+  White on our teal is hard to read, above all for older shoppers and in sunlight: about 2.2 to 1, where 4.5 to 1 is the minimum.
+  Dark text on it is about 6.9 to 1.
+- **No colour value changes.** Only which colour of the theme stands on the teal.
+- **The same goes for all other text on teal:** the teal badge and the count on the cart button.
+- **The build refuses white on teal from now on,** in the code and on real pages in the browser tests.
+- **The other four faint pairs stay as they were,** because the owner answered the teal buttons only: teal text on white, `muted-foreground` on `muted`, the success colour, and the teal focus ring.
+  They are looked at again before launch.
+
+**Delegated choice, 2026-12-23:** the admin pages follow the same answer, because they use the same buttons and are not a second theme. The ticket asked about this too.
+
+Design: [../design/low-level/issue-48-dark-text-on-teal.md](../design/low-level/issue-48-dark-text-on-teal.md).
+
 ## Text that is hard to read (2026-12-20)
 
 **Status: Delegated choice, 2026-12-20, while building E02-03 (#50). The owner's answer to #48 replaces it.**
+
+**Revised 2026-12-23, for the teal buttons only:** the owner chose dark text on them. See "Dark text on the teal buttons" above. The other four pairs stay as below.
 
 Five colour pairs of the first version are too faint to read easily, above all white text on our teal buttons.
 The owner's rule is that colours do not change, so **all five stay as they were for now.**
@@ -1107,7 +1150,7 @@ Design: [../design/low-level/issue-341-product-bottom-bar.md](../design/low-leve
 - **On a phone it comes in from the side, as on a laptop,** from the right edge where the cart button stands, so the shop has one motion for a panel. Also possible: up from the bottom on a phone.
 - **"View cart" only, until checkout exists (#131).** Then the drawer can gain "Go to checkout".
   **2026-12-22:** the checkout exists, and the drawer has "Go to checkout" above "View cart" (#131).
-- **The count is the number of things in the cart,** the same as "Subtotal (3 items)", with "9+" above 9 and the first version's colours, white on teal, until the owner answers #48. A screen reader hears "Cart, 12 items". The number stands over the corner of the icon, beside the button, so the button shows only "Cart", which its name holds word for word.
+- **The count is the number of things in the cart,** the same as "Subtotal (3 items)", with "9+" above 9 and the first version's colours, white on teal, until the owner answers #48. **Revised 2026-12-23:** dark text on teal, as the owner chose for the buttons ("Dark text on the teal buttons"). A screen reader hears "Cart, 12 items". The number stands over the corner of the icon, beside the button, so the button shows only "Cart", which its name holds word for word.
 - **The count reads the whole cart from the browser,** with the request of the page of the cart, once on each page that the browser loads. Also possible: an address in the API for the number alone, which would do the same work and could differ from the drawer.
 - **The answer of the request that left last wins,** in the count, the drawer and the page of the cart.
 - **The drawer asks for the cart anew each time it opens,** and shows the subtotal and "View cart" above the lines.
@@ -1808,7 +1851,7 @@ Design: [../design/low-level/issue-102-email-bounces-complaints.md](../design/lo
 
 - **Every email has one look:** our name in the colours of the logo, a heading, the text, one button, and a last line that says what we never ask for.
 - **An email loads nothing,** neither a picture nor a font. So the logo is our name as text, and nobody learns when somebody opens an email. Where our fonts are missing, it is Arial.
-- **The button has dark text on our teal,** because white on it is too faint to read. The buttons of the website stay as they are until #48 is answered.
+- **The button has dark text on our teal,** because white on it is too faint to read. The buttons of the website stay as they are until #48 is answered. **Revised 2026-12-23:** the website's buttons have dark text too ("Dark text on the teal buttons").
 - **The shop calls itself PolluxKart in emails.** The registered name, the address and the GSTIN stand on the website and on each invoice. **Revised 2026-12-22:** the shop gets a new name, and emails take it from `shop.json`. See "A new name, a new address and a new AWS account" above. **Revised 2026-12-23:** the name stays PolluxKart. See "The name stays PolluxKart, at polluxkart.com, in a new AWS account" above.
 - **No greeting by name.** The first email must not have one, because anybody can type a stranger's address. The others say the same without it.
 - **English only, like the website.**
@@ -2018,6 +2061,8 @@ So "green" on such a pull request meant only that `approval-gate` had passed.
 Until the Dependabot-only CI workflow exists, whoever merges runs `make ci` on the branch by hand first.
 See "A Dependabot pull request runs `make ci` before merge" (2026-09-29).
 
+**Revised 2026-12-23:** that workflow will not be built. See "Dependabot pull requests are not checked on GitHub".
+
 **Revised 2026-12-20:** no check is required on GitHub any more, so "green" means that `make ci` passed on the laptop, on that branch. See "Checks run on the laptop only".
 
 **What this is not.**
@@ -2029,6 +2074,36 @@ whether this covers a major version bump of a GitHub Action or only minor and pa
 whether a security update is merged the same way;
 and whether reading the bumped dependency's changelog is required before merging.
 Until those are answered, an agent merges minor and patch updates and leaves a major to the owner, which is the narrower reading.
+
+## How the `legacy/` alerts are actually stopped (2026-10-01)
+
+**Status: Owner decision, 2026-10-01, answering three questions while planning E00-14 (#247).** It completes "Dependabot alerts from `legacy/` are stopped at the source" (2026-10-01), which said which GitHub setting does the job had to be confirmed on GitHub rather than assumed.
+
+- **A rule that closes each alert automatically is accepted as "stopped at the source".** Also offered: bring the deletion of `legacy/` forward instead, or keep dismissing each alert by hand.
+- **The update pull requests are watched for a fortnight before any file is changed.** If they stop on their own, `.github/dependabot.yml` is never touched. If they do not, the test rule is relaxed so one entry may leave `target-branch` out. Also offered: relax that test rule now, or switch the repository-wide Dependabot security updates setting off.
+- **Dependabot pull requests #243 and #244 are closed, not merged**, each with a comment naming #247. Also offered: run `make ci` on both branches and merge them first.
+
+**What was confirmed on GitHub, since the earlier entry said it must be.**
+Nothing in any file in this repository can stop an alert being raised. Alerts come from GitHub's dependency graph; `.github/dependabot.yml` only shapes pull requests.
+The one mechanism that reaches alerts by path is a repository-level Dependabot auto-triage rule, a setting that closes matching alerts automatically.
+It has no API at all, so only the owner can create it, by hand, in the repository's settings.
+**The manifest path in such a rule must be written out in full. A wildcard does not match**: on the live repository `manifest:legacy/backend/requirements.txt` matched all 13 open alerts and `manifest:legacy/*` matched none.
+That is the opposite of CodeQL, whose config file does accept `legacy/**`, which makes it the easiest thing here to get wrong, and a rule that never fires looks exactly like no rule at all.
+
+**Why the alerts are closed rather than prevented.**
+A rule does not stop an alert being created. The alert arrives and GitHub closes it within minutes, recording the resolution `auto-dismissed`, which is hidden from the default Open list and listed by the filter `resolution:auto-dismissed`.
+Nobody touches an alert again and the Open count stays at zero, which is the whole point, but the alerts are not literally never produced. The owner accepted that reading.
+
+**Why the pull requests are watched rather than configured away.**
+An `ignore` rule in `.github/dependabot.yml` does reach security update pull requests, but only in an entry that does not set `target-branch`: GitHub's documentation says that when `target-branch` is used, the settings for that package manager no longer affect any pull request raised for a security update.
+`tools/checks/test_workflow_pins.py` currently fails any entry without `target-branch`, so the repository's own test forbids the only shape that would work.
+Relaxing a test rule permanently, to solve a problem that may already be solved, was the wrong order. GitHub's own rule form says Dependabot opens pull requests "to resolve open alerts", and an auto-dismissed alert is not open, so a fortnight of watching turns that reading into a measurement.
+
+**CodeQL needs nothing.** `.github/codeql/codeql-config.yml` already excludes `legacy/**`, so findings from the first version are never produced.
+
+**Deleting `legacy/` stays on the table** for when the rebuild no longer reads from it, and it is still the only thing that ends this completely. The 44 alerts recorded against the old path `backend/requirements.txt` all went to state `fixed` when that folder moved, which is what deletion would do to the rest.
+
+Design: [../design/low-level/issue-247-legacy-dependabot-alerts.md](../design/low-level/issue-247-legacy-dependabot-alerts.md).
 
 ## Secret scanning (2026-09-14)
 **Status: Owner decision, 2026-09-14, answering five questions while planning E00-07 (#37).**
@@ -2129,7 +2204,7 @@ Design updates: [../design/low-level/issue-34-makefile-ci-doctor.md](../design/l
 
 ## A Dependabot pull request runs `make ci` before merge (2026-09-29)
 
-**Status: Superseded 2026-12-20** by "Checks run on the laptop only", before the workflow was built. Whoever merges a Dependabot pull request runs `make ci` on its branch by hand. The reasons below still explain why that matters.
+**Status: Superseded 2026-12-20** by "Checks run on the laptop only", before the workflow was built. Whoever merges a Dependabot pull request runs `make ci` on its branch by hand. The owner closed the ticket of the workflow, #245, on 2026-12-23. The reasons below still explain why that matters.
 
 Was an owner decision of 2026-09-29, answering the first open question on #237. It narrowed "Local `make ci` is the pull-request gate" (2026-09-16) for Dependabot pull requests only.
 
