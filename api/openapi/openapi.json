@@ -264,6 +264,213 @@
         "required" : [ "address", "key" ],
         "type" : "object"
       },
+      "AdminOrderFirstView" : {
+        "properties" : {
+          "brand" : {
+            "type" : "string"
+          },
+          "choices" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "brand", "choices", "name" ],
+        "type" : "object"
+      },
+      "AdminOrderListView" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AdminOrderListedView"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ],
+        "type" : "object"
+      },
+      "AdminOrderListedView" : {
+        "properties" : {
+          "first" : {
+            "$ref" : "#/components/schemas/AdminOrderFirstView"
+          },
+          "lines" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "paymentMethod" : {
+            "enum" : [ "ONLINE", "CASH_ON_DELIVERY" ],
+            "type" : "string"
+          },
+          "paymentStatus" : {
+            "enum" : [ "AWAITING", "CAPTURED", "FAILED", "COD_PENDING", "COD_COLLECTED", "REFUND_PENDING", "REFUNDED" ],
+            "type" : "string"
+          },
+          "placedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "CANCELLED" ],
+            "type" : "string"
+          },
+          "totalPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "units" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "first", "lines", "number", "paymentMethod", "paymentStatus", "placedAt", "status", "totalPaise", "units" ],
+        "type" : "object"
+      },
+      "AdminOrderStepView" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "by" : {
+            "enum" : [ "SHOPPER", "ADMIN", "SYSTEM" ],
+            "type" : "string"
+          },
+          "byId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "from" : {
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "CANCELLED", null ],
+            "type" : [ "string", "null" ]
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "to" : {
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "CANCELLED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "at", "by", "to" ],
+        "type" : "object"
+      },
+      "AdminOrderView" : {
+        "properties" : {
+          "cashFeePaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cgstPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "couponCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "deliverTo" : {
+            "$ref" : "#/components/schemas/OrderDeliverToView"
+          },
+          "deliveryFeePaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "discountPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "fewestDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "goodsPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "history" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AdminOrderStepView"
+            },
+            "type" : "array"
+          },
+          "igstPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderLineView"
+            },
+            "type" : "array"
+          },
+          "mostDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "paymentMethod" : {
+            "enum" : [ "ONLINE", "CASH_ON_DELIVERY" ],
+            "type" : "string"
+          },
+          "paymentStatus" : {
+            "enum" : [ "AWAITING", "CAPTURED", "FAILED", "COD_PENDING", "COD_COLLECTED", "REFUND_PENDING", "REFUNDED" ],
+            "type" : "string"
+          },
+          "placedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "sgstPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "shopperId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "CANCELLED" ],
+            "type" : "string"
+          },
+          "supply" : {
+            "enum" : [ "WITHIN_STATE", "BETWEEN_STATES" ],
+            "type" : "string"
+          },
+          "totalPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "units" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cashFeePaise", "cgstPaise", "deliverTo", "deliveryFeePaise", "discountPaise", "fewestDays", "goodsPaise", "history", "igstPaise", "lines", "mostDays", "number", "paymentMethod", "paymentStatus", "placedAt", "sgstPaise", "shopperId", "status", "supply", "totalPaise", "units" ],
+        "type" : "object"
+      },
       "AdminPeopleName" : {
         "properties" : {
           "id" : {
@@ -6459,6 +6666,159 @@
           }
         },
         "tags" : [ "media" ]
+      }
+    },
+    "/api/v1/admin/orders" : {
+      "get" : {
+        "operationId" : "searchOrdersAsAdmin",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "number",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "CANCELLED" ],
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "paymentMethod",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "ONLINE", "CASH_ON_DELIVERY" ],
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "paymentStatus",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "AWAITING", "CAPTURED", "FAILED", "COD_PENDING", "COD_COLLECTED", "REFUND_PENDING", "REFUNDED" ],
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "shopper",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "default" : "NEWEST",
+            "enum" : [ "NEWEST", "OLDEST" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderListView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "order" ]
+      }
+    },
+    "/api/v1/admin/orders/{number}" : {
+      "get" : {
+        "operationId" : "readOrderAsAdmin",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "number",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "order" ]
       }
     },
     "/api/v1/admin/promotions/coupons" : {
