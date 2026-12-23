@@ -1380,6 +1380,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{number}/buy-again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["buyOrderAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{number}/payments": {
         parameters: {
             query?: never;
@@ -2644,6 +2660,23 @@ export interface components {
             expectedTotalPaise: number;
             /** @enum {string} */
             paymentMethod: "ONLINE" | "CASH_ON_DELIVERY";
+        };
+        OrderBoughtAgainView: {
+            /** Format: int32 */
+            inCart: number;
+            /** Format: int32 */
+            leftOut: number;
+            lines: components["schemas"]["OrderBoughtLineView"][];
+        };
+        OrderBoughtLineView: {
+            brand: string;
+            choices: string;
+            fewerInStock: boolean;
+            name: string;
+            /** @enum {string} */
+            outcome: "PUT_IN" | "ALREADY_IN_CART" | "NOT_ON_SALE" | "OUT_OF_STOCK" | "CART_FULL";
+            /** Format: int32 */
+            quantity: number;
         };
         OrderDeliverToView: {
             city: string;
@@ -6767,6 +6800,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderShownView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    buyOrderAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderBoughtAgainView"];
                 };
             };
             /** @description Every error */

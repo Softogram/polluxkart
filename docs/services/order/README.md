@@ -59,6 +59,7 @@ Built (#133): `POST /api/v1/orders`, for a signed-in shopper, with `Idempotency-
 Built (#135, and #136 added its payment status and history): `GET /api/v1/orders/{number}`, for the signed-in shopper whose order it is.
 Built (#136): `GET /api/v1/orders?page=1&size=10`, the signed-in shopper's own orders, the newest first.
 Built (#138): `POST /api/v1/orders/{number}/payments`, for the signed-in shopper whose order it is, with `Idempotency-Key` and no body.
+Built (#356): `POST /api/v1/orders/{number}/buy-again`, for the signed-in shopper whose order it is, with no body: the lines still on sale go into their cart through `CartApi.putIn`, and the answer names what became of each line.
 Built (#147): `GET /api/v1/admin/orders` with its filters, and `GET /api/v1/admin/orders/{number}`, for admins.
 Built (#163): `GET /api/v1/admin/orders/summary`, the numbers of the dashboard for admins: what waits to be packed with its cash, and the orders of today and of the last seven days in India by status, in one query.
 

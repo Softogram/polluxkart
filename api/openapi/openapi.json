@@ -3158,6 +3158,52 @@
         "required" : [ "addressId", "expectedTotalPaise", "paymentMethod" ],
         "type" : "object"
       },
+      "OrderBoughtAgainView" : {
+        "properties" : {
+          "inCart" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "leftOut" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderBoughtLineView"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "inCart", "leftOut", "lines" ],
+        "type" : "object"
+      },
+      "OrderBoughtLineView" : {
+        "properties" : {
+          "brand" : {
+            "type" : "string"
+          },
+          "choices" : {
+            "type" : "string"
+          },
+          "fewerInStock" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "outcome" : {
+            "enum" : [ "PUT_IN", "ALREADY_IN_CART", "NOT_ON_SALE", "OUT_OF_STOCK", "CART_FULL" ],
+            "type" : "string"
+          },
+          "quantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "brand", "choices", "fewerInStock", "name", "outcome", "quantity" ],
+        "type" : "object"
+      },
       "OrderDeliverToView" : {
         "properties" : {
           "city" : {
@@ -9283,6 +9329,42 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/OrderShownView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "order" ]
+      }
+    },
+    "/api/v1/orders/{number}/buy-again" : {
+      "post" : {
+        "operationId" : "buyOrderAgain",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "number",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderBoughtAgainView"
                 }
               }
             },

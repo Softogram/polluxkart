@@ -1,6 +1,9 @@
 package com.polluxkart.order.internal.web;
 
+import com.polluxkart.cart.api.PutLine;
 import com.polluxkart.catalog.api.CatalogPicture;
+import com.polluxkart.order.internal.BoughtAgain;
+import com.polluxkart.order.internal.BuyingAgain;
 import com.polluxkart.order.internal.ListedOrder;
 import com.polluxkart.order.internal.OrderPayments;
 import com.polluxkart.order.internal.OrderStatus;
@@ -46,11 +49,14 @@ class OrderController {
   private final Placements placements;
   private final ShopperOrders orders;
   private final OrderPayments payments;
+  private final BuyingAgain buyingAgain;
 
-  OrderController(Placements placements, ShopperOrders orders, OrderPayments payments) {
+  OrderController(
+      Placements placements, ShopperOrders orders, OrderPayments payments, BuyingAgain buyingAgain) {
     this.placements = placements;
     this.orders = orders;
     this.payments = payments;
+    this.buyingAgain = buyingAgain;
   }
 
   /**
@@ -120,6 +126,52 @@ class OrderController {
       @PathVariable String number,
       @RequestHeader("Idempotency-Key") UUID idempotencyKey) {
     return PaymentView.of(payments.start(shopper, number, idempotencyKey));
+  }
+
+  /**
+   * "Buy again" (#356): the lines of the shopper's own order that are still on sale go into their cart, each in its
+   * old quantity, at today's prices, and the answer says for every line what became of it. A line that the cart holds
+   * already keeps the larger quantity, so a second press changes nothing. It reads no body.
+   *
+   * <p>Another shopper's order answers 404 {@code order_not_found}, exactly as a number that no order has, and no cart
+   * is touched.
+   */
+  @PostMapping("/api/v1/orders/{number}/buy-again")
+  BoughtAgainView buyOrderAgain(@AuthenticationPrincipal UserId shopper, @PathVariable String number) {
+    return BoughtAgainView.of(buyingAgain.buyAgain(shopper, number));
+  }
+
+  /**
+   * What "Buy again" did. It holds no price: the cart's own answer has today's.
+   *
+   * @param lines every line of the order, in the order of the order
+   * @param inCart how many of them the cart holds now
+   * @param leftOut how many could not go in
+   */
+  record BoughtAgainView(List<BoughtLineView> lines, int inCart, int leftOut) {
+
+    static BoughtAgainView of(BoughtAgain bought) {
+      return new BoughtAgainView(
+          bought.lines().stream().map(BoughtLineView::of).toList(), bought.inCart(), bought.leftOut());
+    }
+  }
+
+  /**
+   * One line of the order, named as it was sold.
+   *
+   * @param choices such as "Black, 128 GB". Empty for a product with one version
+   * @param quantity as many as the order held
+   * @param outcome PUT_IN when it went in or its quantity was raised to the order's, ALREADY_IN_CART when the cart
+   *     held as many already, NOT_ON_SALE, OUT_OF_STOCK, or CART_FULL when the cart holds 50 different versions
+   * @param fewerInStock whether the cart now holds more of it than can be bought just now
+   */
+  record BoughtLineView(
+      String name, String brand, String choices, int quantity, PutLine.Outcome outcome, boolean fewerInStock) {
+
+    static BoughtLineView of(BoughtAgain.Line line) {
+      return new BoughtLineView(
+          line.name(), line.brand(), line.choices(), line.quantity(), line.outcome(), line.fewerInStock());
+    }
   }
 
   /**
