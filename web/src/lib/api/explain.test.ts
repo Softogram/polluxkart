@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { SHOP_NAME } from '@/lib/shop'
 import { ApiError, type ErrorCode, type FieldError } from './errors'
 import { explain, mistakesIn } from './explain'
 
@@ -25,7 +26,9 @@ describe('explain', () => {
       const sentence = explain(failedWith(code))
 
       expect(sentence).toMatch(/^[A-Z].*\.$/)
-      expect(sentence).not.toMatch(/_|\d|error|request|server|token|JSON/i)
+      expect(sentence.replaceAll(SHOP_NAME, '')).not.toMatch(
+        /_|\d|error|request|server|token|JSON/i,
+      )
     },
   )
 
@@ -47,7 +50,9 @@ describe('explain', () => {
     vi.stubGlobal('window', {})
     const inTheBrowser = explain(failedWith('unreachable'))
 
-    expect(inTheBrowser).toBe('We could not reach PolluxKart. Check your connection and try again.')
+    expect(inTheBrowser).toBe(
+      `We could not reach ${SHOP_NAME}. Check your connection and try again.`,
+    )
     expect(onTheServer).toBe(explain(failedWith('service_unavailable')))
   })
 })

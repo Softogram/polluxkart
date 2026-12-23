@@ -91,9 +91,10 @@ limiter.countConnection(ANYBODY); // the same for the internet connection that a
 Every error has the same shape, called Problem Details, with a `code` that never changes:
 
 ```json
-{"type":"https://polluxkart.com/problems/not_found","title":"Not found","status":404,"code":"not_found","requestId":"..."}
+{"type":"https://polluxkart.example/problems/not_found","title":"Not found","status":404,"code":"not_found","requestId":"..."}
 ```
 
+- The address in `type` is the shop's own, from `shop.json`. It names the kind of problem and opens nothing.
 - To refuse something, a service throws `ServiceException` with a code from its own enum. The message is for our logs and is never sent.
 - Use a code from `CommonErrorCode` when one fits. Each new code needs wording on the website too.
 - Do not log an exception that you throw on. `ProblemResponses` logs each failure once.
@@ -213,7 +214,7 @@ The two on port 8081 can be reached only from the same machine, or from inside t
 
 | Folder | What it holds |
 |---|---|
-| `shared-kernel/` | The few types that mean the same thing everywhere: money, three ids, `EmailAddress`, the error types, `Secret`, and how to limit something or repeat it |
+| `shared-kernel/` | The few types that mean the same thing everywhere: money, three ids, `EmailAddress`, the error types, `Secret`, the shop's name and address in `OurShop`, and how to limit something or repeat it |
 | `app/` | The program that wires the services together. It has no business rules |
 | every other folder | One service. Its own README links to its rules |
 

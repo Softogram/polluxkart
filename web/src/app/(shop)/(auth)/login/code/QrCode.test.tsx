@@ -7,7 +7,7 @@ import { QrCode } from './QrCode'
 afterEach(cleanup)
 
 it('can be read by a camera', () => {
-  const text = `otpauth://totp/polluxkart.com:priya%40example.com?secret=${'MADE'.repeat(8)}`
+  const text = `otpauth://totp/shop.test:priya%40example.com?secret=${'MADE'.repeat(8)}`
   render(<QrCode text={text} label="Scan me" />)
   const picture = screen.getByRole('img', { name: 'Scan me' })
   const size = Number(picture.getAttribute('viewBox')!.split(' ')[2])

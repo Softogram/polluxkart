@@ -9,7 +9,8 @@ Progress is recorded in the "Status" column of each phase, dated.
 
 - The first version is in `legacy/`, merged into `development` in pull request #7.
 - `development` is the default branch; `main` is the release branch.
-- polluxkart.com is going into maintenance, and the first version's server is being retired.
+- `polluxkart.com`, the first version's address, is going into maintenance, and its server is being retired.
+  Since 2026-12-22 it is left to run out, and the shop gets a new name and address (#353).
 - No rebuilt code exists yet. This documentation tree and the agent skills are the first deliverables.
 
 ## How work is done

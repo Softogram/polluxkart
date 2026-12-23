@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{parts/layout.html :: email('You already have an account', ~{::content})}">
   <th:block th:fragment="content">
     <p>
-      Somebody entered this email address to create an account at PolluxKart.
+      Somebody entered this email address to create an account at [[${shop}]].
       It has one already, so nothing was changed.
     </p>
     <p>If it was you, sign in here:</p>

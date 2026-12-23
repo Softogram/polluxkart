@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PageFailed } from '@/components/states/PageFailed'
 import { TextLink } from '@/components/ui/TextLink'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../../../AdminFrame'
 import { DeleteSku } from '../../../ProductActions'
 import { readProduct } from '../../../read'
@@ -9,7 +10,7 @@ import { SkuForm } from '../../../SkuForm'
 
 export const metadata: Metadata = {
   title: 'Change a version',
-  description: 'Change a version of a product of PolluxKart, for the people who run it.',
+  description: `Change a version of a product of ${SHOP_NAME}, for the people who run it.`,
 }
 
 export default async function SkuPage({

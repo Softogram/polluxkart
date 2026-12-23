@@ -41,7 +41,7 @@ The owner rejected that word (2026-09-13) because it describes where the code ru
 
 ```
 api/                         (planned) Maven parent: versions, plugins, module list
-├── shared-kernel/           com.polluxkart.shared - Money, typed ids, EmailAddress, ErrorCode, ServiceException, Secret, Job, Limit. Nothing else.
+├── shared-kernel/           com.polluxkart.shared - Money, typed ids, EmailAddress, ErrorCode, ServiceException, Secret, Job, Limit, OurShop. Nothing else.
 ├── identity/   catalog/   media/      inventory/   cart/
 ├── order/      payment/   invoice/    shipping/    promotion/
 ├── review/     notification/          audit/
@@ -104,6 +104,7 @@ Entry points are controllers, the in-process api implementation, event listeners
 - JPA entities never leave `internal`: not in `api` records, not in events, not in controller signatures.
 - Use constructor injection only, never `@Autowired` on a field, so a missing dependency fails at startup and a test can build the class by hand.
 - Do not create `common`, `util` or `helpers` packages; name a package for what it provides.
+- **The shop's name and address:** `OurShop.NAME` and `OurShop.ADDRESS`, never written by hand. `make shop` writes the class from `shop.json` (#352).
 
 ## Contracts are wire-safe
 

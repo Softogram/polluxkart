@@ -63,10 +63,12 @@ export default defineConfig([
   },
   {
     files: ['src/**'],
-    // The logo is the one drawing with colours of its own.
+    // The logo is the one drawing with colours of its own. The preview of a link is a picture, where no style
+    // sheet reaches, and a test compares its colours with the theme's.
     ignores: [
       'src/lib/api/**',
       'src/components/brand/Logo.tsx',
+      'src/app/opengraph-image.tsx',
       'src/test/**',
       '**/*.test.{ts,tsx}',
     ],

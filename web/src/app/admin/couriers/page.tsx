@@ -8,11 +8,12 @@ import { buttonStyle } from '@/components/ui/Button'
 import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../AdminFrame'
 
 export const metadata: Metadata = {
   title: 'Couriers',
-  description: 'The couriers that carry the parcels of PolluxKart, for the people who run it.',
+  description: `The couriers that carry the parcels of ${SHOP_NAME}, for the people who run it.`,
 }
 
 /** The offered couriers first, then the hidden ones, each part by name, as the API sends them. */

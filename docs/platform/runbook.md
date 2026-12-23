@@ -8,7 +8,8 @@ Sections for the rebuilt system are filled in as each part ships.
 
 ## Current state (2026-09-13)
 
-- The store is in maintenance: polluxkart.com shows a static page and takes no orders.
+- The store is in maintenance: `polluxkart.com`, the first version's address, shows a static page and takes no orders.
+  It is left to run out (owner decision, 2026-12-22).
 - The first version's backend server is being retired, and its API address removed from DNS.
 - No rebuilt service is deployed yet.
 
@@ -117,6 +118,23 @@ make rulesets-check
 ```
 
 CodeQL does not run while GitHub Actions is off. That command turns CodeQL default setup off. It must be off before the `codeql` workflow can upload results, because GitHub refuses results from advanced setup while default setup is on.
+
+## Give the shop its new name and address
+
+Once the owner has chosen both (#353):
+
+1. Put them into `shop.json`, at the top of the repository.
+   The address begins with `https://` and has nothing after the name.
+2. Run `make shop`, which writes them into the API and the website.
+3. Run `make ci`.
+   It refuses a name that does not fit, and names every file that still writes an old one.
+4. When it says that "a" stands before a name that begins with a vowel, write "an" there.
+5. Look at the front page on a phone's screen, at one email, and at the preview picture of a link, at `/opengraph-image` of the shop on your laptop.
+6. The browser tab and iPhones show the "K" of the first logo until the new one is in place (#354).
+
+On the servers, `SITE_PUBLIC_URL` and `POLLUXKART_SITE_PUBLIC_URL` of the real shop hold the same address as `shop.json`.
+While they differ, search engines are kept out.
+Orders placed from then on begin with two letters of the new name.
 
 ## Make somebody an admin
 

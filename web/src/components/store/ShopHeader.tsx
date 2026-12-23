@@ -2,6 +2,7 @@ import { Menu as MenuIcon } from 'lucide-react'
 import Link from 'next/link'
 import { Logo } from '@/components/brand/Logo'
 import { CartDrawer } from '@/components/cart/CartDrawer'
+import { SHOP_NAME } from '@/lib/shop'
 import type { ShownCategory } from '@/lib/shown-categories'
 import { AccountLink } from './AccountLink'
 import { CategoryLink } from './CategoryLink'
@@ -21,7 +22,11 @@ export function ShopHeader({ categories }: { categories: ShownCategory[] }) {
             </SidePanel>
           </div>
         )}
-        <Link href="/" aria-label="PolluxKart home" className="inline-flex min-h-11 items-center">
+        <Link
+          href="/"
+          aria-label={`${SHOP_NAME} home`}
+          className="inline-flex min-h-11 items-center"
+        >
           <Logo />
         </Link>
         <div className="order-last w-full lg:order-none lg:w-auto lg:grow">

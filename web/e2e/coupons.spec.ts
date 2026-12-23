@@ -107,7 +107,7 @@ async function useIt(page: Page, admin: Page, code: string, look: () => Promise<
   await look()
   await main.getByRole('button', { name: 'Place order' }).click()
   // The page of the order (#135), whose sums keep the discount.
-  await expect(page).toHaveURL(/\/orders\/PK\d{4}-\d{5,}\/confirmation$/)
+  await expect(page).toHaveURL(/\/orders\/[A-Z]{2}\d{4}-\d{5,}\/confirmation$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Your order waits for its payment',
   )

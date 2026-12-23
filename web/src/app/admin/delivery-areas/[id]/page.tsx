@@ -7,14 +7,14 @@ import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { shortOf } from '@/lib/delivery'
 import type { Detail } from '@/lib/delivery-areas'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
 import { DeleteArea, RestForm } from '../AreaActions'
 import { AreaForm } from '../AreaForm'
 
 export const metadata: Metadata = {
   title: 'A delivery area',
-  description:
-    'What a delivery area of PolluxKart covers, and what its shoppers read, for the people who run it.',
+  description: `What a delivery area of ${SHOP_NAME} covers, and what its shoppers read, for the people who run it.`,
 }
 
 /** One area: the pincodes it answers for, and its form. */

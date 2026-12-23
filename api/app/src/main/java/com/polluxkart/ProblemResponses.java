@@ -2,6 +2,7 @@ package com.polluxkart;
 
 import com.polluxkart.shared.ErrorCategory;
 import com.polluxkart.shared.ErrorCode;
+import com.polluxkart.shared.OurShop;
 import com.polluxkart.shared.ServiceException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -25,7 +26,8 @@ class ProblemResponses {
 
   private static final Logger LOG = LoggerFactory.getLogger(ProblemResponses.class);
   private static final String LOGGED = ProblemResponses.class.getName() + ".logged";
-  private static final String TYPE = "https://polluxkart.com/problems/";
+  /** The same on every copy of the shop, because it names a kind of problem and not a page. */
+  private static final String TYPE = OurShop.ADDRESS + "/problems/";
 
   private final JsonMapper json;
 

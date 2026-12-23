@@ -99,6 +99,13 @@ class OrderRulesTest {
         .isEqualTo(1);
   }
 
+  /** They come from the shop's name, which changes before launch (#353). */
+  @Test
+  void theNumberOfAnOrderMayBeginWithAnyTwoLetters() {
+    order.put("number", order.get("number").toString().replaceFirst("^..", "VB"));
+    saved();
+  }
+
   /** T1: the sums of an order. */
   @Test
   void anOrderWhoseSumsDoNotAddUpIsRefused() {
@@ -231,8 +238,9 @@ class OrderRulesTest {
     assertThat(refusal(order(Map.of("payment_status", "COD_PENDING")), line))
         .as("cash that an online order never collects")
         .contains("orders_status_fits_payment");
-    assertThat(refusal(order(Map.of("number", "PK-1")), line)).contains("orders_number_form");
-    assertThat(refusal(order(Map.of("number", "PK2612-0042")), line)).contains("orders_number_form");
+    for (String number : List.of("PK-1", "PK2612-0042", "2612-00042", "P2612-00042", "PKX2612-00042", "pk2612-00042")) {
+      assertThat(refusal(order(Map.of("number", number)), line)).as(number).contains("orders_number_form");
+    }
     assertThat(refusal(order(Map.of("pincode", "022600")), line)).contains("orders_pincode_form");
     assertThatThrownBy(
             () ->

@@ -4,6 +4,7 @@ import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { asTree } from '@/lib/category'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
 import { CategoryForm } from '../CategoryForm'
 import { DeleteCategory } from '../DeleteCategory'
@@ -11,7 +12,7 @@ import { SpecFieldList } from '../SpecFieldList'
 
 export const metadata: Metadata = {
   title: 'Change a category',
-  description: 'Change a category of PolluxKart, for the people who run it.',
+  description: `Change a category of ${SHOP_NAME}, for the people who run it.`,
 }
 
 export default async function CategoryPage({ params }: PageProps<'/admin/categories/[id]'>) {

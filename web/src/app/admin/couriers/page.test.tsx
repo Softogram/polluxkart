@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { SHOP_NAME } from '@/lib/shop'
 import { standInApi } from '@/test/api'
 import type { Courier } from './CourierForm'
 import CouriersPage from './page'
@@ -67,6 +68,6 @@ it('says so when the list cannot be read', async () => {
   render(await CouriersPage())
 
   expect(
-    screen.getByText('PolluxKart is not available for a moment. Please try again soon.'),
+    screen.getByText(`${SHOP_NAME} is not available for a moment. Please try again soon.`),
   ).toBeTruthy()
 })

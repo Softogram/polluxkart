@@ -3,6 +3,7 @@ package com.polluxkart;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import com.polluxkart.shared.OurShop;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -84,7 +85,7 @@ class RequestRulesTest {
     // Only a change refused for its token brings a new one, so that the website can try again.
     assertThat(answer.headers().firstValue("Set-Cookie").isPresent()).isEqualTo(status == 403);
     if (status >= 400) {
-      assertThat(answer.body()).startsWith("{\"type\":\"https://polluxkart.com/problems/");
+      assertThat(answer.body()).startsWith("{\"type\":\"" + OurShop.ADDRESS + "/problems/");
     }
   }
 

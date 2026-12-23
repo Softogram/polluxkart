@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
+import { SHOP_NAME } from '@/lib/shop'
 import { SpecFieldPage } from '../SpecFieldPage'
 
 export const metadata: Metadata = {
   title: 'Change a specification',
-  description: 'Change a specification of a category of PolluxKart, for the people who run it.',
+  description: `Change a specification of a category of ${SHOP_NAME}, for the people who run it.`,
 }
 
 export default async function ChangeSpecFieldPage({

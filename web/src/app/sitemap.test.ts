@@ -8,7 +8,7 @@ vi.mock('next/server', async (original) => ({
   connection: () => Promise.resolve(),
 }))
 
-beforeEach(() => void vi.stubEnv('SITE_PUBLIC_URL', 'https://polluxkart.com'))
+beforeEach(() => void vi.stubEnv('SITE_PUBLIC_URL', 'https://shop.test'))
 afterEach(() => {
   vi.unstubAllEnvs()
   vi.restoreAllMocks()
@@ -43,17 +43,17 @@ describe('the list for search engines', () => {
 
     expect(await sitemap()).toEqual(
       ['', 'about', 'c/audio', 'c/earbuds', 'c/cables', 'brands/boat', 'p/p1', 'p/p2'].map(
-        (page) => ({ url: `https://polluxkart.com/${page}` }),
+        (page) => ({ url: `https://shop.test/${page}` }),
       ),
     )
   })
 
   it('names the copy of the shop that it belongs to', async () => {
-    vi.stubEnv('SITE_PUBLIC_URL', 'https://staging.polluxkart.com')
+    vi.stubEnv('SITE_PUBLIC_URL', 'https://staging.shop.test')
     shopWith(1)
 
     const hosts = (await sitemap()).map(({ url }) => new URL(url).host)
-    expect(new Set(hosts)).toEqual(new Set(['staging.polluxkart.com']))
+    expect(new Set(hosts)).toEqual(new Set(['staging.shop.test']))
   })
 
   it('asks for one part of the products after another', async () => {

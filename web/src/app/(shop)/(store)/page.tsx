@@ -4,6 +4,7 @@ import { Message } from '@/components/states/Message'
 import { CategoryLink } from '@/components/store/CategoryLink'
 import { catalogApi } from '@/lib/api/catalog'
 import { unwrap } from '@/lib/api/errors'
+import { SHOP_NAME } from '@/lib/shop'
 import { shownCategories, type ShownCategory } from '@/lib/shown-categories'
 
 /** Fills rows of two, three and four. */
@@ -37,7 +38,7 @@ export default async function HomePage() {
     <main className="mx-auto max-w-5xl space-y-12 px-4 py-6">
       <div className="space-y-2 rounded-xl gradient-hero px-4 py-8 sm:px-8 sm:py-12">
         <h1 className="text-3xl font-bold sm:text-4xl">Electronics online in India</h1>
-        <p>PolluxKart is a shop run by a family business.</p>
+        <p>{SHOP_NAME} is a shop run by a family business.</p>
       </div>
       {newest.items.length === 0 ? (
         <Message icon={PackageOpen} title="Our first products are coming">

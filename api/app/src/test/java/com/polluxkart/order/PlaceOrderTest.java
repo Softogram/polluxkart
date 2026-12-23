@@ -30,6 +30,7 @@ import com.polluxkart.inventory.api.PincodeDirectoryApi;
 import com.polluxkart.inventory.internal.AreaPlace;
 import com.polluxkart.inventory.internal.DeliveryAreas;
 import com.polluxkart.shared.IndianState;
+import com.polluxkart.shared.OurShop;
 import com.polluxkart.shared.UserId;
 import java.sql.Connection;
 import java.time.Duration;
@@ -138,7 +139,7 @@ class PlaceOrderTest {
 
     assertThat(total).isEqualTo(8_999_700L);
     assertThat(order.propertyNames()).containsExactly("number", "status", "paymentMethod", "totalPaise", "placedAt");
-    assertThat(order.required("number").asString()).matches("PK[0-9]{4}-[0-9]{5,}");
+    assertThat(order.required("number").asString()).matches(OurShop.LETTERS + "[0-9]{4}-[0-9]{5,}");
     assertThat(order.required("status").asString()).isEqualTo("PENDING_PAYMENT");
     assertThat(order.required("paymentMethod").asString()).isEqualTo("ONLINE");
     assertThat(order.required("totalPaise").asLong()).isEqualTo(total);

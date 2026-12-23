@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.polluxkart.shared.ErrorCategory;
 import com.polluxkart.shared.ErrorCode;
+import com.polluxkart.shared.OurShop;
 import com.polluxkart.shared.ServiceException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -94,9 +95,9 @@ class ApiErrorsTest {
     assertThat(body(get("/api/v1/test/price-changed")))
         .isEqualTo(
             """
-            {"type":"https://polluxkart.com/problems/price_changed",\
+            {"type":"%s/problems/price_changed",\
             "title":"Prices changed since your quote","status":409,"code":"price_changed",\
-            "requestId":"request-1"}""");
+            "requestId":"request-1"}""".formatted(OurShop.ADDRESS));
   }
 
   @Test
@@ -247,7 +248,7 @@ class ApiErrorsTest {
     assertThat(response.getResponseHeaders().getContentType())
         .isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
     assertThat(body(response))
-        .startsWith("{\"type\":\"https://polluxkart.com/problems/" + code + "\",\"title\":\"")
+        .startsWith("{\"type\":\"" + OurShop.ADDRESS + "/problems/" + code + "\",\"title\":\"")
         .contains("\"status\":" + status + ",\"code\":\"" + code + "\",\"requestId\":\"request-1\"")
         .doesNotContain("detail", "instance", "timestamp", "trace", LEAK);
   }

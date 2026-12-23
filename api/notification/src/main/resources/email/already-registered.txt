@@ -1,6 +1,6 @@
-Subject: You already have a PolluxKart account
+Subject: You already have a [(${shop})] account
 
-Somebody entered this email address to create an account at PolluxKart. It has one already, so nothing was changed.
+Somebody entered this email address to create an account at [(${shop})]. It has one already, so nothing was changed.
 
 If it was you, sign in here:
 

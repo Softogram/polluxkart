@@ -4,12 +4,13 @@ import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { asTree } from '@/lib/category'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
 import { CategoryForm } from '../CategoryForm'
 
 export const metadata: Metadata = {
   title: 'Add a category',
-  description: 'Add a category to PolluxKart, for the people who run it.',
+  description: `Add a category to ${SHOP_NAME}, for the people who run it.`,
 }
 
 export default async function NewCategoryPage() {

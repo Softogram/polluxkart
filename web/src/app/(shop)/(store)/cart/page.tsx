@@ -3,10 +3,11 @@ import { CartLines } from '@/components/cart/CartLines'
 import { PageFailed } from '@/components/states/PageFailed'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
+import { SHOP_NAME } from '@/lib/shop'
 
 export const metadata: Metadata = {
   title: 'Your cart',
-  description: 'What you have chosen at PolluxKart, at the prices of today.',
+  description: `What you have chosen at ${SHOP_NAME}, at the prices of today.`,
 }
 
 /** Built for every visit with the visitor's own cookie, so it is always this browser's cart, at today's prices. */

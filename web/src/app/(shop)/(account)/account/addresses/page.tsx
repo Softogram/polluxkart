@@ -2,11 +2,12 @@ import type { Metadata } from 'next'
 import { PageFailed } from '@/components/states/PageFailed'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
+import { SHOP_NAME } from '@/lib/shop'
 import { AddressList } from './AddressList'
 
 export const metadata: Metadata = {
   title: 'Your addresses',
-  description: 'Where you want your orders from PolluxKart. Add, change or delete an address.',
+  description: `Where you want your orders from ${SHOP_NAME}. Add, change or delete an address.`,
 }
 
 export default async function AddressesPage() {

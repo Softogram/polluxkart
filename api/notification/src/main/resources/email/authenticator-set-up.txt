@@ -1,6 +1,6 @@
-Subject: An app for your PolluxKart codes was set up
+Subject: An app for your [(${shop})] codes was set up
 
-An app on a phone shows the codes for your admin account at PolluxKart since [(${format.moment(email.setUpAt)})], Indian time.
+An app on a phone shows the codes for your admin account at [(${shop})] since [(${format.moment(email.setUpAt)})], Indian time.
 
 If it was you, there is nothing to do.
 

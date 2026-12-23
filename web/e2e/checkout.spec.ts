@@ -170,7 +170,7 @@ async function checkOut(page: Page, admin: Page, look: () => Promise<void>, brow
   // the order at the new total. Then the page of the order (#135), which says that it waits for its payment.
   await expect(place).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/\/orders\/PK\d{4}-\d{5,}\/confirmation$/)
+  await expect(page).toHaveURL(/\/orders\/[A-Z]{2}\d{4}-\d{5,}\/confirmation$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Your order waits for its payment',
   )

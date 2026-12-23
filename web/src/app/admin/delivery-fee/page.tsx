@@ -3,12 +3,13 @@ import { PageFailed } from '@/components/states/PageFailed'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { ruleInWords } from '@/lib/delivery-fee'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../AdminFrame'
 import { FeeForm } from './FeeForm'
 
 export const metadata: Metadata = {
   title: 'Delivery fee',
-  description: 'What an order at PolluxKart pays for delivery, and from which value it is free.',
+  description: `What an order at ${SHOP_NAME} pays for delivery, and from which value it is free.`,
 }
 
 /** The rule of the delivery fee for the whole shop, which only the checkout applies. */

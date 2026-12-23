@@ -3,13 +3,14 @@ import { redirect } from 'next/navigation'
 import { PageFailed } from '@/components/states/PageFailed'
 import { ApiError, unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
+import { SHOP_NAME } from '@/lib/shop'
 import { codeAddress, pageAfterSignIn } from '@/lib/sign-in'
 import { CodeForm } from './CodeForm'
 import { SetUpApp } from './SetUpApp'
 
 export const metadata: Metadata = {
   title: 'Enter your code',
-  description: 'The second step of signing in, for the people who run PolluxKart.',
+  description: `The second step of signing in, for the people who run ${SHOP_NAME}.`,
 }
 
 /** Where an admin goes on after the password. A page that the API refuses without a code leads here. */
@@ -28,7 +29,7 @@ export default async function CodePage({ searchParams }: PageProps<'/login/code'
   return app.setUp ? (
     <>
       <h1 className="text-2xl font-bold">Enter your code</h1>
-      <p>Open the authenticator app on your phone. It shows six digits for PolluxKart.</p>
+      <p>Open the authenticator app on your phone. It shows six digits for {SHOP_NAME}.</p>
       <CodeForm next={next} />
       <p className="text-sm">
         Did you lose your phone? Ask whoever runs the server. They can let you set up another one.

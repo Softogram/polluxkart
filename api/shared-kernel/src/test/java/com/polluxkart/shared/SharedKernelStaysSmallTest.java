@@ -39,7 +39,8 @@ class SharedKernelStaysSmallTest {
               "com.polluxkart.shared.EncryptionKey",
               "com.polluxkart.shared.Limit",
               "com.polluxkart.shared.RateLimiter",
-              "com.polluxkart.shared.Job");
+              "com.polluxkart.shared.Job",
+              "com.polluxkart.shared.OurShop");
     }
   }
 }

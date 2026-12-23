@@ -95,7 +95,7 @@ describe('Failed', () => {
   })
 
   it('leaves the reference out when there is none', () => {
-    render(<Failed reference={null}>We could not reach PolluxKart.</Failed>)
+    render(<Failed reference={null}>We could not reach the shop.</Failed>)
 
     expect(screen.queryByText(/Reference/)).toBeNull()
   })

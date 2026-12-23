@@ -2,6 +2,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { OrderList } from '@/lib/orders'
+import { SHOP_NAME } from '@/lib/shop'
 import { standInApi } from '@/test/api'
 import { LIST, LISTED } from '@/test/orders'
 import LoadingOrders from './loading'
@@ -175,7 +176,7 @@ it('says what went wrong, with the reference', async () => {
 
   await show()
 
-  expect(screen.getByRole('alert').textContent).toContain('PolluxKart is not available')
+  expect(screen.getByRole('alert').textContent).toContain(`${SHOP_NAME} is not available`)
   expect(document.body.textContent).toContain('request-1')
   expect(screen.queryByRole('list')).toBeNull()
 })

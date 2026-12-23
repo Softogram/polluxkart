@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Pages } from '@/components/ui/Pages'
 import { TextLink } from '@/components/ui/TextLink'
 import { filtersIn } from '@/lib/filters'
+import { SHOP_NAME } from '@/lib/shop'
 import {
   fewerThan,
   nameOf,
@@ -23,7 +24,7 @@ import { MOST_LOOKED_AT, readLowStock } from './read'
 
 export const metadata: Metadata = {
   title: 'Low stock',
-  description: 'The versions that PolluxKart runs out of soon, for the people who run it.',
+  description: `The versions that ${SHOP_NAME} runs out of soon, for the people who run it.`,
 }
 
 const ON_A_PAGE = 50

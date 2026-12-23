@@ -5,7 +5,7 @@ import { ownLetters, sell } from './shelf'
 import { expect, test } from './shop'
 import { becomeShopper, PASSWORD, post, postOnce } from './shopper'
 
-const NUMBER = /PK\d{4}-\d{5,}/
+const NUMBER = /[A-Z]{2}\d{4}-\d{5,}/
 
 test.beforeAll(() => {
   test.setTimeout(120_000)
@@ -69,7 +69,7 @@ async function orderTwiceAndLook(
       .getByRole('region', { name: 'What it costs' })
       .getByRole('button', { name: 'Place order' })
       .click()
-    await expect(page).toHaveURL(/\/orders\/PK\d{4}-\d{5,}\/confirmation$/)
+    await expect(page).toHaveURL(/\/orders\/[A-Z]{2}\d{4}-\d{5,}\/confirmation$/)
     return NUMBER.exec(page.url())![0]
   }
 
