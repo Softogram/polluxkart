@@ -11,6 +11,9 @@ import com.polluxkart.order.internal.ShownOrder;
 import com.polluxkart.order.internal.Supply;
 import com.polluxkart.order.internal.web.OrderController.DeliverToView;
 import com.polluxkart.order.internal.web.OrderController.LineView;
+import com.polluxkart.payment.api.AttemptStatus;
+import com.polluxkart.payment.api.PaymentMismatch;
+import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.shared.Tidy;
 import com.polluxkart.shared.UserId;
 import jakarta.validation.constraints.Max;
@@ -159,6 +162,7 @@ class AdminOrderController {
    * @param fewestDays from the order to the door, as the checkout promised
    * @param mostDays never fewer than fewestDays
    * @param history every move, the oldest first, beginning with the status that the order was placed in
+   * @param payments every attempt to pay it online, the oldest first. Empty for an order in cash
    */
   record View(
       String number,
@@ -182,7 +186,8 @@ class AdminOrderController {
       DeliverToView deliverTo,
       int fewestDays,
       int mostDays,
-      List<StepView> history) {
+      List<StepView> history,
+      List<AttemptView> payments) {
 
     static View of(AdminOrder found) {
       ShownOrder order = found.order();
@@ -218,9 +223,52 @@ class AdminOrderController {
               to.district()),
           order.fewestDays(),
           order.mostDays(),
-          found.history().stream().map(StepView::of).toList());
+          found.history().stream().map(StepView::of).toList(),
+          found.payments().stream().map(AttemptView::of).toList());
     }
   }
+
+  /**
+   * One attempt to pay an order online (#139).
+   *
+   * @param attempt counts the order's attempts from 1
+   * @param amountPaise what the shop asked for: the order's total
+   * @param razorpayOrderId by which Razorpay knows the attempt. Null when Razorpay did not create it
+   * @param razorpayPaymentId by which the owner finds the payment at Razorpay. Null until the shopper paid
+   * @param capturedAt when the shop learned that the money is taken. Null until then
+   * @param mismatch what was not as asked. Null for none
+   */
+  record AttemptView(
+      int attempt,
+      AttemptStatus status,
+      long amountPaise,
+      Instant startedAt,
+      @Nullable String razorpayOrderId,
+      @Nullable String razorpayPaymentId,
+      @Nullable Instant capturedAt,
+      @Nullable MismatchView mismatch) {
+
+    static AttemptView of(SavedPayment payment) {
+      PaymentMismatch wrong = payment.mismatch();
+      return new AttemptView(
+          payment.attempt(),
+          payment.status(),
+          payment.amount().paise(),
+          payment.startedAt(),
+          payment.razorpayOrderId(),
+          payment.razorpayPaymentId(),
+          payment.capturedAt(),
+          wrong == null ? null : new MismatchView(wrong.kind(), wrong.paise(), wrong.currency(), wrong.at()));
+    }
+  }
+
+  /**
+   * A payment that is not what the shop asked for.
+   *
+   * @param takenPaise what Razorpay said that it took, in the smallest unit of its currency
+   * @param currency such as INR
+   */
+  record MismatchView(PaymentMismatch.Kind kind, long takenPaise, String currency, Instant at) {}
 
   /**
    * One move of an order, with who made it.

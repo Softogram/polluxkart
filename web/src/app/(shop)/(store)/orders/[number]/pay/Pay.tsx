@@ -1,6 +1,6 @@
 'use client'
 
-import { CircleAlert, CreditCard, PackageCheck, TimerOff } from 'lucide-react'
+import { CircleAlert, CreditCard, SearchCheck, TimerOff } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { Message } from '@/components/states/Message'
@@ -8,17 +8,18 @@ import { Button, buttonStyle } from '@/components/ui/Button'
 import { ApiError, type ErrorCode } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import { formatPaise } from '@/lib/format'
-import { openAnew } from '@/lib/open-anew'
-import { confirmationOf, orderPageOf } from '@/lib/orders'
+import { orderPageOf } from '@/lib/orders'
 import {
   loadRazorpay,
   readableUntil,
   startPayment,
   windowOptions,
   WindowNotLoaded,
+  type RazorpayPaid,
   type RazorpayWindow,
   type StartedPayment,
 } from '@/lib/payments'
+import { CheckPayment } from './CheckPayment'
 
 /** The answers that say this order cannot be paid here: trying again would get the same. */
 const REFUSALS: readonly ErrorCode[] = [
@@ -31,9 +32,10 @@ type State =
   | { kind: 'starting' }
   | { kind: 'open'; payment: StartedPayment }
   | { kind: 'closed'; payment: StartedPayment }
-  | { kind: 'paid' }
+  | { kind: 'paid'; report: RazorpayPaid }
   | { kind: 'over' }
   | { kind: 'refused'; error: ApiError }
+  | { kind: 'being checked'; error: ApiError }
   | { kind: 'unavailable'; error: ApiError }
   | { kind: 'failed'; error: unknown }
   | { kind: 'not loaded' }
@@ -47,7 +49,8 @@ interface PayProps {
 /**
  * Starts the payment of the order once for each visit, and opens Razorpay's window for it by itself. Every amount is
  * the API's. Closing the window keeps the same Razorpay order, so "Pay" opens it again without a request; only a
- * failure of Razorpay needs a new attempt, with a new key.
+ * failure of Razorpay needs a new attempt, with a new key. Once the window reports a payment, the page only checks it
+ * (#139), and nothing here offers to pay again.
  */
 export function Pay({ number, script }: PayProps) {
   // One key for each visit, and a new one only after Razorpay did not create its order.
@@ -70,14 +73,9 @@ export function Pay({ number, script }: PayProps) {
       ])
       const paying = new Razorpay(
         windowOptions(number, payment, {
-          paid: () => {
-            setState({ kind: 'paid' })
-            // The confirmation page, in place of this one, so the back button does not lead to a paid order's
-            // window. #139 checks the payment on the server first.
-            void openAnew(confirmationOf(number))
-          },
+          paid: (report) => setState({ kind: 'paid', report }),
           closed: () =>
-            setState(timeIsOver.current ? { kind: 'over' } : { kind: 'closed', payment }),
+            unlessPaid(timeIsOver.current ? { kind: 'over' } : { kind: 'closed', payment }),
         }),
       )
       shown.current = paying
@@ -88,12 +86,19 @@ export function Pay({ number, script }: PayProps) {
       if (error instanceof WindowNotLoaded) setState({ kind: 'not loaded' })
       else if (error instanceof ApiError && REFUSALS.includes(error.code))
         setState({ kind: 'refused', error })
+      else if (error instanceof ApiError && error.code === 'payment_being_checked')
+        setState({ kind: 'being checked', error })
       else if (error instanceof ApiError && error.code === 'payment_unavailable')
         setState({ kind: 'unavailable', error })
       else setState({ kind: 'failed', error })
     } finally {
       busy.current = false
     }
+  }
+
+  /** A payment that was made is checked, also when the window closes after it or the time runs out. */
+  function unlessPaid(next: State) {
+    setState((now) => (now.kind === 'paid' ? now : next))
   }
 
   /** Razorpay's window closes itself then, and this page offers no "Pay" any more. */
@@ -103,7 +108,7 @@ export function Pay({ number, script }: PayProps) {
       () => {
         timeIsOver.current = true
         shown.current?.close()
-        setState((now) => (now.kind === 'paid' ? now : { kind: 'over' }))
+        unlessPaid({ kind: 'over' })
       },
       Math.max(0, seconds) * 1000,
     )
@@ -159,18 +164,7 @@ export function Pay({ number, script }: PayProps) {
         </Message>
       )
     case 'paid':
-      return (
-        <div role="status">
-          <Message
-            icon={PackageCheck}
-            title="Thank you, your payment is on its way"
-            isPage
-            takesFocus
-          >
-            <p className="text-muted-foreground">We are opening your order.</p>
-          </Message>
-        </div>
-      )
+      return <CheckPayment number={number} report={state.report} />
     case 'over':
       return (
         <Message icon={TimerOff} title="The time to pay is over" isPage takesFocus>
@@ -183,6 +177,13 @@ export function Pay({ number, script }: PayProps) {
     case 'refused':
       return (
         <Message icon={CircleAlert} title="This order cannot be paid here" isPage takesFocus>
+          <p className="text-muted-foreground">{explain(state.error)}</p>
+          {order}
+        </Message>
+      )
+    case 'being checked':
+      return (
+        <Message icon={SearchCheck} title="We are checking your payment" isPage takesFocus>
           <p className="text-muted-foreground">{explain(state.error)}</p>
           {order}
         </Message>

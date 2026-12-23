@@ -39,6 +39,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -68,6 +69,7 @@ class AdminOrdersTest {
 
   @LocalServerPort private int port;
   @Autowired private People people;
+  @Autowired private ApplicationContext shop;
   @Autowired private JdbcTemplate database;
   @Autowired private PlatformTransactionManager transactions;
   @Autowired private OrderStates states;
@@ -414,7 +416,9 @@ class AdminOrdersTest {
             "deliverTo",
             "fewestDays",
             "mostDays",
-            "history");
+            "history",
+            "payments");
+    assertThat(read.required("payments")).as("an order in cash").isEmpty();
     Map<String, Object> row = database.queryForMap("SELECT * FROM orders.orders WHERE id = ?", order.id().value());
     assertThat(read.required("number").asString()).isEqualTo(order.number());
     assertThat(read.required("shopperId").asString()).isEqualTo(shopper.id().toString());
@@ -503,6 +507,56 @@ class AdminOrdersTest {
         .containsExactlyElementsOf(times);
     assertThat(read.required("status").asString()).isEqualTo("SHIPPED");
     assertThat(read.required("paymentStatus").asString()).isEqualTo(paymentStatusOf(order));
+  }
+
+  /** A6 of #139: every attempt to pay this order, with what Razorpay calls it and what was wrong, and no other order's. */
+  @Test
+  void theAttemptsToPayStandOnTheOrder() {
+    Paying paying = new Paying(shop, people, port);
+    Person shopper = people.shopper(port);
+    Placed order = paying.waiting(shopper);
+    Placed other = paying.waiting(shopper);
+    String first = paying.begin(shopper, order);
+    String second = paying.begin(shopper, order);
+    paying.begin(shopper, other);
+    var wrong = Paying.paid(first, Map.of("outcome", "captured", "amount", 100));
+    var right = Paying.paid(second);
+    Paying.check(shopper, order, wrong);
+    Paying.assertPaid(Paying.check(shopper, order, right));
+
+    JsonNode payments = read(order.number()).required("payments");
+
+    assertThat(payments).hasSize(2);
+    JsonNode mismatched = payments.get(0);
+    assertThat(mismatched.propertyNames())
+        .containsExactly(
+            "attempt",
+            "status",
+            "amountPaise",
+            "startedAt",
+            "razorpayOrderId",
+            "razorpayPaymentId",
+            "capturedAt",
+            "mismatch");
+    assertThat(mismatched.required("attempt").asInt()).isEqualTo(1);
+    assertThat(mismatched.required("status").asString()).isEqualTo("MISMATCHED");
+    assertThat(mismatched.required("amountPaise").asLong()).isEqualTo(Paying.TOTAL);
+    assertThat(mismatched.required("razorpayOrderId").asString()).isEqualTo(first);
+    assertThat(mismatched.required("razorpayPaymentId").asString()).isEqualTo(wrong.payment());
+    assertThat(mismatched.required("capturedAt").isNull()).isTrue();
+    assertThat(mismatched.required("mismatch").propertyNames())
+        .containsExactly("kind", "takenPaise", "currency", "at");
+    assertThat(mismatched.required("mismatch").required("kind").asString()).isEqualTo("AMOUNT");
+    assertThat(mismatched.required("mismatch").required("takenPaise").asLong()).isEqualTo(100);
+    assertThat(mismatched.required("mismatch").required("currency").asString()).isEqualTo("INR");
+    JsonNode captured = payments.get(1);
+    assertThat(captured.required("attempt").asInt()).isEqualTo(2);
+    assertThat(captured.required("status").asString()).isEqualTo("CAPTURED");
+    assertThat(captured.required("razorpayOrderId").asString()).isEqualTo(second);
+    assertThat(captured.required("razorpayPaymentId").asString()).isEqualTo(right.payment());
+    assertThat(Instant.parse(captured.required("capturedAt").asString()))
+        .isEqualTo(((Timestamp) paying.attemptOf(order, 2).get("captured_at")).toInstant());
+    assertThat(captured.required("mismatch").isNull()).isTrue();
   }
 
   /** D3: an order without a coupon. */

@@ -439,6 +439,7 @@ const ANSWERS: Record<string, object> = {
     },
     fewestDays: 2,
     mostDays: 4,
+    payments: [],
     history: [
       {
         from: null,

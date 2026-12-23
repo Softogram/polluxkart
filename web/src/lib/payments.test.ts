@@ -2,12 +2,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SHOP_NAME } from '@/lib/shop'
 import { standInApi } from '@/test/api'
-import { SCRIPT, STARTED } from '@/test/payments'
+import { REPORT, SCRIPT, STARTED } from '@/test/payments'
 import {
   loadRazorpay,
   payPageOf,
   readableUntil,
   startPayment,
+  verifyPayment,
   windowOptions,
   WindowNotLoaded,
 } from './payments'
@@ -32,6 +33,27 @@ describe('starting a payment', () => {
 
   it('leads to the page of its order', () => {
     expect(payPageOf('PK2612-00043')).toBe('/orders/PK2612-00043/pay')
+  })
+})
+
+describe('checking a payment', () => {
+  // W16
+  it('sends what the window reported, without the Razorpay order that it names', async () => {
+    const api = standInApi()
+    api.answers('post', '/api/v1/orders/{number}/payments/verify', { state: 'PAID' })
+
+    expect(await verifyPayment('PK2612-00043', REPORT)).toEqual({ state: 'PAID' })
+
+    expect(api.calls).toEqual([
+      'GET /api/v1/csrf',
+      'POST /api/v1/orders/PK2612-00043/payments/verify',
+    ])
+    expect(api.sent).toEqual([
+      {
+        razorpayPaymentId: REPORT.razorpay_payment_id,
+        razorpaySignature: REPORT.razorpay_signature,
+      },
+    ])
   })
 })
 

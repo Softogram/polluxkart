@@ -30,7 +30,8 @@ public record StartedPayment(
     if (created != (razorpayOrderId != null) || created != (keyId != null)) {
       throw new IllegalArgumentException("a created payment has its Razorpay order and key, and nothing else does");
     }
-    if ((outcome == StartOutcome.ATTEMPTS_USED_UP) != (attempt == 0) || attempt < 0) {
+    boolean refused = outcome == StartOutcome.ATTEMPTS_USED_UP || outcome == StartOutcome.BEING_CHECKED;
+    if (refused != (attempt == 0) || attempt < 0) {
       throw new IllegalArgumentException("only a payment that was not started has no attempt");
     }
   }

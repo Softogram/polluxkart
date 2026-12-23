@@ -4,14 +4,18 @@ import com.polluxkart.payment.internal.GatewayFailure;
 import com.polluxkart.payment.internal.GatewayFailure.Kind;
 import com.polluxkart.payment.internal.PaymentGateway;
 import com.polluxkart.shared.Money;
+import com.polluxkart.shared.Secret;
 import java.net.http.HttpClient;
 import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatusCode;
@@ -28,8 +32,9 @@ import tools.jackson.databind.json.JsonMapper;
  * Talks to Razorpay's API, or to a stand-in at another address that answers in Razorpay's words. The only class
  * that knows Razorpay's paths, field names and statuses.
  *
- * <p>Every request has both time limits, and none is sent twice by itself. The key secret goes into the header of
- * each request and nowhere else. A failure is logged with its kind and status, and with Razorpay's {@code code},
+ * <p>Every request has both time limits. One that changes something is never sent twice by itself, and one that only
+ * reads is, a few times. The key secret goes into the header of each request, into the check of a signature, and nowhere
+ * else. A failure is logged with its kind and status, and with Razorpay's {@code code},
  * {@code reason} and {@code field} when it says them; never with Razorpay's {@code description}, which may change its
  * words, nor with what was sent.
  */
@@ -38,16 +43,34 @@ public class RazorpayGateway implements PaymentGateway {
 
   private static final Logger LOG = LoggerFactory.getLogger(RazorpayGateway.class);
 
+  private static final Pattern CURRENCY = Pattern.compile("[A-Z]{3}");
+
   /** As Razorpay writes the id of an order. */
   private static final Pattern ORDER_ID = Pattern.compile("order_[A-Za-z0-9]{14}");
+
+  /** As Razorpay writes the id of a payment. */
+  private static final Pattern PAYMENT_ID = Pattern.compile("pay_[A-Za-z0-9]{14}");
+
+  /** How often Razorpay is asked for a payment, at most, before the shopper is told that it did not answer. */
+  private static final int MOST_TRIES = 3;
+
+  /** The wait before the second try, in milliseconds. The one before the third is twice as long. */
+  private static final long FIRST_PAUSE = 200;
+
+  private static final String NO_ORDER = "Razorpay did not create its order";
+  private static final String NO_PAYMENT = "Razorpay did not say what became of a payment";
 
   private static final JsonMapper JSON = new JsonMapper();
 
   private final String keyId;
+  private final Secret keySecret;
+  private final Duration answerWithin;
   private final RestClient razorpay;
 
   RazorpayGateway(RazorpaySettings settings) {
     this.keyId = settings.keyId();
+    this.keySecret = settings.keySecret();
+    this.answerWithin = settings.answerWithin();
     var requests =
         new JdkClientHttpRequestFactory(
             HttpClient.newBuilder()
@@ -77,9 +100,14 @@ public class RazorpayGateway implements PaymentGateway {
     asked.put("currency", "INR");
     asked.put("receipt", receipt.toString());
     asked.put("notes", Map.of("order_number", orderNumber));
-    String answer = send("/v1/orders", asked);
-
-    JsonNode order = read(answer);
+    JsonNode order =
+        read(
+            NO_ORDER,
+            razorpay
+                .post()
+                .uri("/v1/orders")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(JSON.writeValueAsString(asked)));
     String id = order.path("id").asString("");
     long paise = order.path("amount").asLong(-1);
     if (!ORDER_ID.matcher(id).matches()
@@ -87,28 +115,94 @@ public class RazorpayGateway implements PaymentGateway {
         || !"INR".equals(order.path("currency").asString(""))
         || !"created".equals(order.path("status").asString(""))
         || !receipt.toString().equals(order.path("receipt").asString(""))) {
-      throw failed(Kind.UNEXPECTED, null, "razorpay_answer_unexpected", order, null);
+      throw unexpected(NO_ORDER, order);
     }
     return new ProviderOrder(id, new Money(paise));
   }
 
-  /** Sends one POST, once. A 2xx answer comes back as its text, anything else as a failure. */
-  private String send(String path, Map<String, Object> body) {
+  @Override
+  public boolean genuine(String razorpayOrderId, String razorpayPaymentId, String signature) {
+    byte[] signed = (razorpayOrderId + "|" + razorpayPaymentId).getBytes(StandardCharsets.UTF_8);
+    return RazorpaySignature.fits(keySecret, signed, signature);
+  }
+
+  @Override
+  public ProviderPayment fetchPayment(String razorpayPaymentId) {
+    refuseInsideATransaction();
+    if (!PAYMENT_ID.matcher(razorpayPaymentId).matches()) {
+      throw new IllegalArgumentException("not the id of a payment of Razorpay's");
+    }
+    long started = System.nanoTime();
+    for (int tried = 1; ; tried++) {
+      try {
+        return paymentIn(
+            razorpayPaymentId, read(NO_PAYMENT, razorpay.get().uri("/v1/payments/{id}", razorpayPaymentId)));
+      } catch (GatewayFailure failure) {
+        boolean soon = failure.kind() == Kind.UNREACHABLE || failure.kind() == Kind.BUSY;
+        boolean inTime = System.nanoTime() - started < answerWithin.toNanos();
+        if (!soon || !inTime || tried == MOST_TRIES || !paused(tried)) {
+          throw failure;
+        }
+      }
+    }
+  }
+
+  /** Waits a little, a different little each time so that many requests do not come back together. */
+  private static boolean paused(int tried) {
     try {
-      return razorpay
-          .post()
-          .uri(path)
-          .contentType(MediaType.APPLICATION_JSON)
+      Thread.sleep((FIRST_PAUSE << (tried - 1)) + ThreadLocalRandom.current().nextLong(FIRST_PAUSE / 2));
+      return true;
+    } catch (InterruptedException stopped) {
+      Thread.currentThread().interrupt();
+      return false;
+    }
+  }
+
+  private static ProviderPayment paymentIn(String asked, JsonNode payment) {
+    JsonNode amount = payment.path("amount");
+    String order = payment.path("order_id").asString("");
+    String currency = payment.path("currency").asString("");
+    ProviderPayment.State state =
+        switch (payment.path("status").asString("")) {
+          case "created", "authorized", "failed" -> ProviderPayment.State.NOT_CAPTURED;
+          case "captured" -> ProviderPayment.State.CAPTURED;
+          case "refunded" -> ProviderPayment.State.REFUNDED;
+          default -> null;
+        };
+    if (!asked.equals(payment.path("id").asString(""))
+        || !ORDER_ID.matcher(order).matches()
+        || !amount.isIntegralNumber()
+        || !amount.canConvertToLong()
+        || !CURRENCY.matcher(currency).matches()
+        || state == null) {
+      throw unexpected(NO_PAYMENT, payment);
+    }
+    return new ProviderPayment(asked, order, amount.asLong(), currency, state);
+  }
+
+  /** Sends one request, once, and reads the JSON object of a 2xx answer. Anything else is a failure. */
+  private static JsonNode read(String failing, RestClient.RequestHeadersSpec<?> request) {
+    String answer = send(failing, request);
+    JsonNode found = readQuietly(answer == null ? new byte[0] : answer.getBytes(StandardCharsets.UTF_8));
+    if (!found.isObject()) {
+      throw unexpected(failing, null);
+    }
+    return found;
+  }
+
+  private static @Nullable String send(String failing, RestClient.RequestHeadersSpec<?> request) {
+    try {
+      return request
           .accept(MediaType.APPLICATION_JSON)
-          .body(JSON.writeValueAsString(body))
           .retrieve()
           .onStatus(
               HttpStatusCode::isError,
-              (request, response) -> {
+              (sent, response) -> {
                 int status = response.getStatusCode().value();
                 JsonNode error = readQuietly(response.getBody().readAllBytes());
                 boolean busy = status == 429 || status >= 500;
                 throw failed(
+                    failing,
                     busy ? Kind.BUSY : Kind.REFUSED,
                     status,
                     busy ? "razorpay_unavailable" : "razorpay_refused",
@@ -123,18 +217,10 @@ public class RazorpayGateway implements PaymentGateway {
           causedBy(lost, HttpConnectTimeoutException.class)
               ? Kind.UNREACHABLE
               : causedBy(lost, HttpTimeoutException.class) ? Kind.TIMED_OUT : Kind.UNREACHABLE;
-      throw failed(kind, null, "razorpay_unavailable", null, null);
-    } catch (RuntimeException unexpected) {
-      throw failed(Kind.UNEXPECTED, null, "razorpay_answer_unexpected", null, null);
+      throw failed(failing, kind, null, "razorpay_unavailable", null, null);
+    } catch (RuntimeException unreadable) {
+      throw unexpected(failing, null);
     }
-  }
-
-  private static JsonNode read(String answer) {
-    JsonNode order = readQuietly(answer == null ? new byte[0] : answer.getBytes(StandardCharsets.UTF_8));
-    if (!order.isObject()) {
-      throw failed(Kind.UNEXPECTED, null, "razorpay_answer_unexpected", null, null);
-    }
-    return order;
   }
 
   private static JsonNode readQuietly(byte[] text) {
@@ -158,11 +244,12 @@ public class RazorpayGateway implements PaymentGateway {
    * The failure, after its one line in the log: a warning when Razorpay may do it later, an error when it is a
    * mistake of ours or Razorpay said something that we did not ask for.
    *
-   * @param answer Razorpay's order, when it answered with one that was not what was asked
+   * @param failing what Razorpay did not do, for the log
+   * @param answer Razorpay's order or payment, when it answered with one that was not what was asked
    * @param error Razorpay's {@code error} object, when it answered with one
    */
   private static GatewayFailure failed(
-      Kind kind, Integer status, String event, JsonNode answer, JsonNode error) {
+      String failing, Kind kind, Integer status, String event, JsonNode answer, JsonNode error) {
     var line =
         (kind == Kind.REFUSED || kind == Kind.UNEXPECTED ? LOG.atError() : LOG.atWarn())
             .addKeyValue("event", event)
@@ -182,8 +269,12 @@ public class RazorpayGateway implements PaymentGateway {
           line.addKeyValue("razorpay_status", answer.path("status").asString(""))
               .addKeyValue("razorpay_currency", answer.path("currency").asString(""));
     }
-    line.log("Razorpay did not create its order");
-    return new GatewayFailure(kind, "Razorpay did not create its order: " + kind);
+    line.log(failing);
+    return new GatewayFailure(kind, failing + ": " + kind);
+  }
+
+  private static GatewayFailure unexpected(String failing, @Nullable JsonNode answer) {
+    return failed(failing, Kind.UNEXPECTED, null, "razorpay_answer_unexpected", answer, null);
   }
 
   private static void refuseInsideATransaction() {

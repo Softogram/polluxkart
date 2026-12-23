@@ -9,6 +9,10 @@ import { ON_ITS_WAY, STATUSES, type OrderStatus, type PaymentStatus } from '@/li
 export type AdminOrder = components['schemas']['AdminOrderView']
 export type AdminStep = AdminOrder['history'][number]
 
+/** One attempt to pay an order online, and what was wrong with a payment of it (#139). */
+export type AdminAttempt = AdminOrder['payments'][number]
+export type Mismatch = NonNullable<AdminAttempt['mismatch']>
+
 /** One page of the orders that match, and one order in it, which names no person. */
 export type AdminOrderList = components['schemas']['AdminOrderListView']
 export type AdminListedOrder = AdminOrderList['items'][number]
@@ -88,6 +92,37 @@ export function paymentInWords(order: {
     return `Cash on Delivery, ${formatPaise(order.totalPaise)} to collect`
   }
   return IN_CASH[order.paymentStatus]
+}
+
+/** Where an attempt to pay stands, for whoever compares it with Razorpay's dashboard. */
+export const ATTEMPTS: Record<AdminAttempt['status'], string> = {
+  CREATING: 'Being started at Razorpay',
+  CREATED: 'Started, and not paid',
+  NOT_CREATED: 'Could not be started at Razorpay',
+  AUTHORIZED: 'Paid by the shopper, and not yet taken by Razorpay',
+  CAPTURED: 'Paid',
+  MISMATCHED: 'A payment that does not fit this order',
+}
+
+/** What was wrong with a payment: what Razorpay took, beside what the order costs. */
+export function mismatchInWords(mismatch: Mismatch, amountPaise: number): string {
+  const taken = amountIn(mismatch.currency, mismatch.takenPaise)
+  switch (mismatch.kind) {
+    case 'AMOUNT':
+    case 'CURRENCY':
+      return `Razorpay has a payment of ${taken}, and this order costs ${formatPaise(amountPaise)}.`
+    case 'ORDER':
+      return `Razorpay says that this payment of ${taken} is for something else.`
+    case 'REFUNDED':
+      return `Razorpay gave the ${taken} of this payment back.`
+  }
+}
+
+/** An amount in the smallest unit of any currency, as Razorpay has it. Rupees look as everywhere in the shop. */
+function amountIn(currency: string, smallest: number): string {
+  if (currency === 'INR') return formatPaise(smallest)
+  const format = new Intl.NumberFormat('en-IN', { style: 'currency', currency })
+  return format.format(smallest / 10 ** (format.resolvedOptions().maximumFractionDigits ?? 2))
 }
 
 /**

@@ -7,10 +7,19 @@ import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { readableMoment } from '@/lib/dates'
 import { daysOf } from '@/lib/delivery'
+import { formatPaise } from '@/lib/format'
 import { stepOf } from '@/lib/orders'
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
-import { moverOf, orderPage, paymentInWords, type AdminOrder } from '../words'
+import {
+  ATTEMPTS,
+  mismatchInWords,
+  moverOf,
+  orderPage,
+  paymentInWords,
+  type AdminAttempt,
+  type AdminOrder,
+} from '../words'
 
 export const metadata: Metadata = {
   title: 'An order',
@@ -73,6 +82,22 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
       <OrderSums order={order} coupon={order.couponCode} />
       <DeliverTo order={order} />
 
+      {order.payments.length > 0 && (
+        <section
+          aria-labelledby="payments"
+          className="space-y-2 rounded-lg border border-border p-4"
+        >
+          <h2 id="payments" className="text-lg font-bold">
+            Payments
+          </h2>
+          <ol className="divide-y divide-border">
+            {order.payments.map((attempt) => (
+              <Attempt key={attempt.attempt} attempt={attempt} />
+            ))}
+          </ol>
+        </section>
+      )}
+
       <section aria-labelledby="happened" className="space-y-2 rounded-lg border border-border p-4">
         <h2 id="happened" className="text-lg font-bold">
           What happened
@@ -102,6 +127,36 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
         </TextLink>
       </p>
     </AdminFrame>
+  )
+}
+
+/** One attempt to pay online, with the ids that find it in Razorpay's dashboard. */
+function Attempt({ attempt }: { attempt: AdminAttempt }) {
+  const { amountPaise, startedAt, capturedAt, razorpayOrderId, razorpayPaymentId, mismatch } =
+    attempt
+  return (
+    <li className="space-y-1 py-3 text-sm first:pt-0 last:pb-0">
+      <p>
+        <span className="font-medium">{ATTEMPTS[attempt.status]}</span>
+        {` ${formatPaise(amountPaise)}, started ${readableMoment(startedAt)}`}
+        {capturedAt && `, paid ${readableMoment(capturedAt)}`}
+      </p>
+      {mismatch && (
+        <p className="rounded-md border border-warning px-4 py-3">
+          {`${mismatchInWords(mismatch, amountPaise)} Seen ${readableMoment(mismatch.at)}.`}
+        </p>
+      )}
+      {razorpayOrderId && (
+        <p className="text-muted-foreground">
+          Order at Razorpay: <span className="font-mono break-all">{razorpayOrderId}</span>
+        </p>
+      )}
+      {razorpayPaymentId && (
+        <p className="text-muted-foreground">
+          Payment at Razorpay: <span className="font-mono break-all">{razorpayPaymentId}</span>
+        </p>
+      )}
+    </li>
   )
 }
 

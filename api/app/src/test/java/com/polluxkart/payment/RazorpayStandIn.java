@@ -171,6 +171,16 @@ public final class RazorpayStandIn {
     return control("POST", "/_stub/orders/" + orderId + "/payments", choice);
   }
 
+  /** A payment that waited, or was only authorized, moves on: captured, or failed. */
+  public static void settle(String paymentId, String outcome) {
+    control("POST", "/_stub/payments/" + paymentId + "/settle", Map.of("outcome", outcome));
+  }
+
+  /** The signature that Razorpay's window reports with a payment of this order of Razorpay's. */
+  public static String signed(String orderId, String paymentId) {
+    return Hmac.of(KEY_SECRET, orderId + "|" + paymentId);
+  }
+
   /** What Razorpay would have sent the shop about this payment, oldest first. */
   public static List<JsonNode> events(String paymentId) {
     return list(control("GET", "/_stub/events?payment_id=" + paymentId, null));

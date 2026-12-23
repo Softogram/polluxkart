@@ -6,12 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { openAnew } from '@/lib/open-anew'
 import type { WindowOptions } from '@/lib/payments'
 import { standInApi } from '@/test/api'
-import { SCRIPT, STARTED } from '@/test/payments'
+import { REPORT, SCRIPT, STARTED } from '@/test/payments'
 import { Pay } from './Pay'
 
 vi.mock('@/lib/open-anew', () => ({ openAnew: vi.fn(() => new Promise(() => {})) }))
 
 const PAYMENTS = '/api/v1/orders/{number}/payments'
+const VERIFY = '/api/v1/orders/{number}/payments/verify'
 
 /** Razorpay's window as its script makes it: what it was opened with, and how often. */
 const windows: { options: WindowOptions; opened: number; closed: number }[] = []
@@ -68,24 +69,60 @@ describe('the page that pays an order', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Pay for your order')
   })
 
-  // W3
-  it('opens the confirmation anew once the shopper paid', async () => {
-    standInApi().answers('post', PAYMENTS, STARTED)
+  // W3, and W17 of #139
+  it('opens the confirmation anew only once the API says that the order is paid', async () => {
+    const api = standInApi()
+    api.answers('post', PAYMENTS, STARTED)
+    api.answers('post', VERIFY, { state: 'PAID' })
     paying()
     await vi.waitFor(() => expect(windows).toHaveLength(1))
 
-    act(() =>
-      windows[0]!.options.handler({
-        razorpay_payment_id: 'pay_Qs9vE2kXb1T0aY',
-        razorpay_order_id: STARTED.razorpayOrderId,
-        razorpay_signature: 'signed',
-      }),
-    )
+    act(() => windows[0]!.options.handler(REPORT))
 
-    expect(openAnew).toHaveBeenCalledExactlyOnceWith('/orders/PK2612-00043/confirmation')
-    expect(screen.getByRole('status').textContent).toContain(
-      'Thank you, your payment is on its way',
+    const heading = screen.getByRole('heading', { level: 1 })
+    expect(heading.textContent).toBe('Checking your payment')
+    expect(document.activeElement).toBe(heading)
+    expect(openAnew).not.toHaveBeenCalled()
+    await vi.waitFor(() =>
+      expect(openAnew).toHaveBeenCalledExactlyOnceWith('/orders/PK2612-00043/confirmation'),
     )
+    expect(screen.getByRole('status').textContent).toContain('Thank you, your payment is through')
+    expect(posts(api)).toEqual([
+      'POST /api/v1/orders/PK2612-00043/payments',
+      'POST /api/v1/orders/PK2612-00043/payments/verify',
+    ])
+  })
+
+  // W22 of #139
+  it('checks a payment that was made, also when the window closes after it and the time is over', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const api = standInApi()
+    api.answers('post', PAYMENTS, { ...STARTED, secondsLeft: 3 })
+    api.answers('post', VERIFY, { state: 'WAITING' })
+    paying()
+    await vi.waitFor(() => expect(windows).toHaveLength(1))
+
+    act(() => windows[0]!.options.handler(REPORT))
+    act(() => windows[0]!.options.modal.ondismiss())
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Checking your payment')
+    await act(() => vi.advanceTimersByTimeAsync(4000))
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Checking your payment')
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  // W23 of #139
+  it('opens no window while a payment of the order is checked', async () => {
+    standInApi().refuses('post', PAYMENTS, 'payment_being_checked', 409)
+    paying()
+
+    const heading = await screen.findByRole('heading', { name: 'We are checking your payment' })
+
+    expect(document.activeElement).toBe(heading)
+    expect(document.body.textContent).toContain('Please do not pay again.')
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.getByRole('link', { name: 'See your order' })).toBeDefined()
+    expect(windows).toHaveLength(0)
   })
 
   // W4, W10

@@ -1,10 +1,12 @@
 package com.polluxkart.order.internal;
 
 import com.polluxkart.order.internal.persistence.OrdersForAdmins;
+import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
@@ -70,9 +72,11 @@ public class AdminOrders {
   }
 
   private final OrdersForAdmins orders;
+  private final PaymentDataApi payments;
 
-  AdminOrders(OrdersForAdmins orders) {
+  AdminOrders(OrdersForAdmins orders, PaymentDataApi payments) {
     this.orders = orders;
+    this.payments = payments;
   }
 
   /**
@@ -89,12 +93,14 @@ public class AdminOrders {
   }
 
   /**
-   * One order, of any shopper, with three queries.
+   * One order, of any shopper, with three queries, and its attempts to pay, for which payment is asked.
    *
    * @throws ServiceException {@code order_not_found} when no order has this number
    */
   public AdminOrder one(String number) {
-    return orders.one(number)
-        .orElseThrow(() -> new ServiceException(OrderErrorCode.ORDER_NOT_FOUND, "no order has this number"));
+    AdminOrder found =
+        orders.one(number)
+            .orElseThrow(() -> new ServiceException(OrderErrorCode.ORDER_NOT_FOUND, "no order has this number"));
+    return found.with(payments.paymentsOf(List.of(found.order().id())));
   }
 }

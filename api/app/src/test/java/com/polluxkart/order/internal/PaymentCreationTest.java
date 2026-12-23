@@ -29,6 +29,8 @@ import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.payment.api.StartOutcome;
 import com.polluxkart.payment.api.StartPayment;
 import com.polluxkart.payment.api.StartedPayment;
+import com.polluxkart.payment.api.VerifiedPayment;
+import com.polluxkart.payment.api.VerifyPayment;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.UserId;
@@ -88,6 +90,7 @@ class PaymentCreationTest {
   @Autowired private PaymentApi payments;
   @Autowired private PaymentDataApi paymentData;
   @Autowired private ShopperOrders shopperOrders;
+  @Autowired private PaidOrders paidOrders;
 
   private OrderWalk walk;
 
@@ -429,7 +432,7 @@ class PaymentCreationTest {
                 StartOutcome.CREATED, 1, "order_Qs9vE2kXb1T0aZ", RazorpayStandIn.KEY_ID, new Money(TOTAL - 1), "INR"),
             new StartedPayment(
                 StartOutcome.CREATED, 1, "order_Qs9vE2kXb1T0aZ", RazorpayStandIn.KEY_ID, new Money(TOTAL), "USD"))) {
-      var orderPayments = new OrderPayments(shopperOrders, command -> wrong, Clock.systemUTC());
+      var orderPayments = new OrderPayments(shopperOrders, answering(wrong), paidOrders, Clock.systemUTC());
 
       assertThatThrownBy(() -> orderPayments.start(new UserId(shopper.id()), order.number(), UUID.randomUUID()))
           .as(wrong.toString())
@@ -456,6 +459,21 @@ class PaymentCreationTest {
   }
 
   // ------------------------------------------------------------------------------------------------ helpers
+
+  /** Payment, played by the test: it starts every payment with this answer. */
+  private static PaymentApi answering(StartedPayment started) {
+    return new PaymentApi() {
+      @Override
+      public StartedPayment start(StartPayment command) {
+        return started;
+      }
+
+      @Override
+      public VerifiedPayment verify(VerifyPayment command) {
+        throw new AssertionError("nothing is checked here");
+      }
+    };
+  }
 
   private Placed awaiting(Person shopper, Instant placedAt) {
     return walk.placedAt(false, new UserId(shopper.id()), placedAt.truncatedTo(ChronoUnit.MILLIS), UUID.randomUUID());
