@@ -20,9 +20,22 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## The name stays PolluxKart, at polluxkart.com, in a new AWS account (2026-12-23)
+
+**Status: Owner decision, 2026-12-23, answering questions in a Claude Code session.**
+
+- **The shop keeps the name PolluxKart.** The new name of 2026-12-22 is off.
+- **The address stays `polluxkart.com`.** The owner renews it, and buys `polluxkart.in` too, which forwards to it (#353).
+- **The hosting is new:** everything is built in a new AWS account in Mumbai (#42). Its main login is an address in the shop's Gmail, not one on `polluxkart.com`.
+- **The logo still gets new designs,** for the name PolluxKart (#354). The colours, fonts, theme and layout stay.
+
+This replaces the name and the address of "A new name, a new address and a new AWS account (2026-12-22)". The new AWS account of that entry stays.
+
 ## A new name, a new address and a new AWS account (2026-12-22)
 
 **Status: Owner decision, 2026-12-22, answering questions in a Claude Code session.**
+
+**Revised 2026-12-23:** the name stays PolluxKart and the address `polluxkart.com`. See "The name stays PolluxKart, at polluxkart.com, in a new AWS account" above. The new AWS account stays.
 
 - **A new AWS account,** still in Mumbai, with a completely new setup. Nothing is carried over from the old account.
 - **The old AWS account is left as it is for now,** and is decided later.
@@ -35,6 +48,8 @@ The process that uses this log is in [development-process.md](development-proces
 
 **Delegated choice, 2026-12-22:** GST invoices, the footer and the legal pages show the registered legal name from the GST certificate, as the law requires, and the pages show the new shop name as the brand.
 
+**Revised 2026-12-23:** it holds with the name PolluxKart as the brand.
+
 ## One setting for the shop's name and one for its address (2026-12-23)
 
 **Status: Delegated choice, 2026-12-23, while building E02-09 (#352).**
@@ -43,6 +58,8 @@ The process that uses this log is in [development-process.md](development-proces
   Also possible: a setting of each server, which can be forgotten on one of them.
 - **The address is `https://polluxkart.example` until the new one is bought.**
   Nobody can ever own an address that ends in `.example`, while anybody can buy `polluxkart.com` once it has run out.
+
+**Superseded 2026-12-23:** `shop.json` holds `https://polluxkart.com`, which the owner keeps. See "The name stays PolluxKart, at polluxkart.com, in a new AWS account" above.
   Also possible: the address of a laptop, which would let search engines list any laptop's copy.
 - **`make ci` refuses a file that writes the name or the address itself,** and the first ones for ever.
 - **A name has at most 16 characters:** words of letters and digits, with a space, `&` or `-` between them. A longer one may not fit into the preview picture of a link.
@@ -441,6 +458,8 @@ Design: [../design/low-level/issue-49-theme-tokens.md](../design/low-level/issue
 
 **Revised 2026-12-22:** the owner picks a new logo (#354). Until then this one stays. See "A new name, a new address and a new AWS account" above.
 
+**Revised 2026-12-23:** the new logo is for the name PolluxKart. See "The name stays PolluxKart, at polluxkart.com, in a new AWS account" above.
+
 - **The icon in the browser tab is the first version's file,** with its soft glow, and not a new drawing without it.
 - **iPhones get a picture file of the same icon.** They never showed the first version's, because they cannot read that kind of file.
 - **Screen readers say "PolluxKart home"** for a logo that leads to the home page.
@@ -520,7 +539,7 @@ Design: [../design/low-level/issue-73-content-security-policy.md](../design/low-
 
 - **Titles read "About us | PolluxKart".** The front page is "PolluxKart | Electronics online in India".
 - **The front page's description:** "PolluxKart is an electronics shop run by a family business in India. Every order comes with a GST invoice."
-- **The main address is `polluxkart.com`.** `www.polluxkart.com` will lead there. It is shorter, and every document uses it already. **Superseded 2026-12-22:** the shop gets a new address, and this one runs out. See "A new name, a new address and a new AWS account" above.
+- **The main address is `polluxkart.com`.** `www.polluxkart.com` will lead there. It is shorter, and every document uses it already. **Superseded 2026-12-22:** the shop gets a new address, and this one runs out. See "A new name, a new address and a new AWS account" above. **Revised 2026-12-23:** the address stays `polluxkart.com`. See "The name stays PolluxKart, at polluxkart.com, in a new AWS account" above.
 - **A shared link without a product photo shows our logo** and "Electronics online in India", on white.
 - **Only the real shop is listed.** Every copy, such as staging, asks search engines to stay out.
 - **Account, cart, checkout, search and admin pages are not listed.**
@@ -1790,7 +1809,7 @@ Design: [../design/low-level/issue-102-email-bounces-complaints.md](../design/lo
 - **Every email has one look:** our name in the colours of the logo, a heading, the text, one button, and a last line that says what we never ask for.
 - **An email loads nothing,** neither a picture nor a font. So the logo is our name as text, and nobody learns when somebody opens an email. Where our fonts are missing, it is Arial.
 - **The button has dark text on our teal,** because white on it is too faint to read. The buttons of the website stay as they are until #48 is answered.
-- **The shop calls itself PolluxKart in emails.** The registered name, the address and the GSTIN stand on the website and on each invoice. **Revised 2026-12-22:** the shop gets a new name, and emails take it from `shop.json`. See "A new name, a new address and a new AWS account" above.
+- **The shop calls itself PolluxKart in emails.** The registered name, the address and the GSTIN stand on the website and on each invoice. **Revised 2026-12-22:** the shop gets a new name, and emails take it from `shop.json`. See "A new name, a new address and a new AWS account" above. **Revised 2026-12-23:** the name stays PolluxKart. See "The name stays PolluxKart, at polluxkart.com, in a new AWS account" above.
 - **No greeting by name.** The first email must not have one, because anybody can type a stranger's address. The others say the same without it.
 - **English only, like the website.**
 - **An invoice is linked and not attached.** An attachment stays in inboxes for years and is passed on with the email. The link asks for the sign-in.
@@ -1878,6 +1897,8 @@ The calculation, numbering and credit-note rules are proposed in [../design/high
 **Status: Owner decision, 2026-09-13:** "don't change any color or theme of the website, it stays as it is".
 
 **Revised 2026-12-22:** the name and the logo change. The colours, fonts, theme and layout stay fixed. See "A new name, a new address and a new AWS account" above.
+
+**Revised 2026-12-23:** only the logo changes; the name stays PolluxKart. See "The name stays PolluxKart, at polluxkart.com, in a new AWS account" above.
 
 The first plan proposed three new visual directions; the owner rejected that.
 Several existing colour pairs fail accessibility contrast; which in-palette pairing to use for each is an **open question for the owner** in [../design/high-level/design-system.md](../design/high-level/design-system.md).
@@ -2194,7 +2215,7 @@ Test plan: [../design/test/issue-55-backend-versions-spike.md](../design/test/is
 
 **Status: Owner decision, 2026-09-17, answering the questions while planning E01-06 (#45).**
 
-- **Shoppers see the GST-registered legal name.** There is no separate trading name. Also offered: a different trading name for shoppers. **Superseded 2026-12-22:** the shop gets a new name as its brand, while invoices, the footer and the legal pages show the legal name. See "A new name, a new address and a new AWS account" above.
+- **Shoppers see the GST-registered legal name.** There is no separate trading name. Also offered: a different trading name for shoppers. **Superseded 2026-12-22:** the shop gets a new name as its brand, while invoices, the footer and the legal pages show the legal name. See "A new name, a new address and a new AWS account" above. **Revised 2026-12-23:** the brand is PolluxKart. See "The name stays PolluxKart, at polluxkart.com, in a new AWS account" above.
 - **The business is registered in Uttar Pradesh.** Deliveries inside Uttar Pradesh charge CGST and SGST; deliveries to another state charge IGST. Also offered: another Indian state as on the GST certificate.
 - **Shoppers see a support email and phone, not opening hours.** Also offered: email, phone and hours, or email only.
 - **Until the site tickets copy them, the values stay in the private operations reference.** Also offered: somewhere else the owner named.

@@ -6,6 +6,9 @@ Parent: [low-level/](README.md) | Index: [docs/](../../README.md)
 Ticket: #352 (E02-09), part of epic #12.
 Test plan: [../test/issue-352-name-and-address.md](../test/issue-352-name-and-address.md)
 
+**Revised 2026-12-23 (#365):** the owner kept the name PolluxKart and the address `polluxkart.com`, so `shop.json` holds `https://polluxkart.com`.
+This document says what was built before that decision.
+
 ## Words used below
 
 - **The setting:** the file `shop.json` at the top of the repository, with the shop's name and its web address.

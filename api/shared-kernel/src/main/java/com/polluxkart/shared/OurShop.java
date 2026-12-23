@@ -16,7 +16,7 @@ public final class OurShop {
   public static final String LETTERS = "PK";
 
   /** Where the real shop is. Every copy of it, such as staging, has another public address in its settings. */
-  public static final String ADDRESS = "https://polluxkart.example";
+  public static final String ADDRESS = "https://polluxkart.com";
 
   private OurShop() {}
 }

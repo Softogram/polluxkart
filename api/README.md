@@ -91,7 +91,7 @@ limiter.countConnection(ANYBODY); // the same for the internet connection that a
 Every error has the same shape, called Problem Details, with a `code` that never changes:
 
 ```json
-{"type":"https://polluxkart.example/problems/not_found","title":"Not found","status":404,"code":"not_found","requestId":"..."}
+{"type":"https://polluxkart.com/problems/not_found","title":"Not found","status":404,"code":"not_found","requestId":"..."}
 ```
 
 - The address in `type` is the shop's own, from `shop.json`. It names the kind of problem and opens nothing.

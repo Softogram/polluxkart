@@ -11,7 +11,7 @@ Account ids, resource ids and live DNS records are deliberately absent; they bel
 |---|---|---|---|
 | Local | `http://localhost:8000`, and `https://localhost:8443` for Safari, through Docker Compose, see [infra/compose](../../../infra/compose/README.md) | your working tree | Development and `make ci`, with stubs for every vendor |
 | Staging | `staging.` in front of the shop's address, behind basic auth except webhooks, not indexed | every merge into `development` | A real domain for email, Google sign-in and Razorpay test webhooks; nightly end-to-end runs |
-| Production | The shop's address, from [shop.json](../../../shop.json); the owner buys it in #353 | merges into `main`, after manual approval | The store |
+| Production | The shop's address, from [shop.json](../../../shop.json); the owner renews it in #353 | merges into `main`, after manual approval | The store |
 
 Staging and production are built from the same Terraform module with different sizes.
 

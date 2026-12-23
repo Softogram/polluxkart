@@ -26,4 +26,4 @@ A name has words of letters and digits, with a space, `&` or `-` between them, a
 Anything else needs care in an email's sender or in code, so whoever needs it looks at those first.
 
 Design: [../../docs/design/low-level/issue-352-name-and-address.md](../../docs/design/low-level/issue-352-name-and-address.md).
-How to give the shop its new name: [../../docs/platform/runbook.md](../../docs/platform/runbook.md).
+How to change the name or the address: [../../docs/platform/runbook.md](../../docs/platform/runbook.md).
