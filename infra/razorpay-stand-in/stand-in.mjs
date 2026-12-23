@@ -68,6 +68,7 @@ const matches = (pattern, path) => {
 const routes = [
   // Razorpay's API, with the key id and key secret as a user and password.
   ['POST', '/v1/orders', ({ body }) => book.createOrder(body)],
+  ['GET', '/v1/orders', ({ query }) => book.ordersWithReceipt(query.receipt)],
   ['GET', '/v1/orders/:id', ({ id }) => book.order(id)],
   ['GET', '/v1/orders/:id/payments', ({ id }) => book.paymentsOf(id)],
   ['GET', '/v1/payments/:id', ({ id }) => book.payment(id)],

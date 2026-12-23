@@ -161,7 +161,7 @@ Prose and enforcement drift apart silently, and prose is what the next reader tr
 - [ ] A text and background pair that fails contrast (white on the teal primary does) is raised with the owner, never solved by picking a new colour.
 - [ ] **Accessibility:** every control has an accessible name, no button sits inside a link, images have alt text, focus is visible, tap targets are at least 44 px, and no action is hover-only.
 - [ ] No dark patterns: no false urgency, pre-ticked boxes or invented reviews, and `aggregateRating` appears only with real reviews.
-- [ ] Only first-party scripts load, Razorpay Checkout.js loads only on `/checkout`, and the Content Security Policy is not loosened.
+- [ ] Only first-party scripts load, Razorpay Checkout.js loads only on `/orders/<number>/pay` (#138), and the Content Security Policy is not loosened.
 - [ ] `dangerouslySetInnerHTML` never receives content a user can influence.
 
 ## Tests (`polluxkart-testing`)

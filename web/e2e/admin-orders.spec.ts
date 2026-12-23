@@ -66,7 +66,10 @@ async function findAndLook(shopper: Page, admin: Page, look: () => Promise<void>
       .getByRole('region', { name: 'What it costs' })
       .getByRole('button', { name: 'Place order' })
       .click()
-    await expect(shopper).toHaveURL(/\/orders\/[A-Z]{2}\d{4}-\d{5,}\/confirmation$/)
+    // An order paid online goes on to the page that pays it (#138), a cash order to its confirmation.
+    await expect(shopper).toHaveURL(
+      new RegExp(`/orders/${NUMBER.source}/${cash ? 'confirmation' : 'pay'}$`),
+    )
     return NUMBER.exec(shopper.url())![0]
   }
   const online = await place(false)

@@ -12,12 +12,16 @@ import com.polluxkart.identity.api.Role;
 import com.polluxkart.notification.api.Suppression;
 import com.polluxkart.notification.api.SuppressionReason;
 import com.polluxkart.order.api.SavedOrder;
+import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.shared.Money;
+import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.OurShop;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -29,6 +33,7 @@ import org.jspecify.annotations.Nullable;
  * @param cart null when the account has no cart
  * @param wishlist the newest first
  * @param orders the newest first
+ * @param payments every attempt to pay one of the orders, the oldest first
  * @param history the newest first
  * @param emailsStopped null when the shop's emails go to the address
  * @param sharedWith the companies that handle this data for the shop
@@ -47,6 +52,7 @@ record DataExport(
     @Nullable ExportedCart cart,
     List<ExportedWish> wishlist,
     List<ExportedOrder> orders,
+    List<ExportedPayment> payments,
     List<ExportedEntry> history,
     @Nullable ExportedStop emailsStopped,
     List<ExportedCompany> sharedWith,
@@ -168,6 +174,19 @@ record DataExport(
   record ExportedOrderLine(String product, String brand, String choices, int quantity, String priceOfOne) {}
 
   /**
+   * One attempt to pay an order online. The shop never sees what you type into Razorpay's window.
+   *
+   * @param order the number of the order
+   * @param attempt counts the attempts of the order from 1
+   * @param amount such as "29999.00 rupees"
+   * @param status CREATING while Razorpay is asked, CREATED once its window can take the payment, NOT_CREATED when
+   *     Razorpay could not be asked
+   * @param atRazorpay what Razorpay calls it, such as order_Qs9vE2kXb1T0aZ. Null until Razorpay created it
+   */
+  record ExportedPayment(
+      String order, int attempt, String amount, String status, Instant startedAt, @Nullable String atRazorpay) {}
+
+  /**
    * @param status such as PACKED
    * @param by "you", "an admin" or "the shop", never which admin
    * @param note the few words of why that came with it, or null
@@ -205,6 +224,13 @@ record DataExport(
           "Google tells the shop your email address and that it is confirmed, and learns that you use "
               + OurShop.NAME
               + ".");
+
+  static final ExportedCompany RAZORPAY =
+      new ExportedCompany(
+          "Razorpay",
+          "Takes the payments of orders that are paid online.",
+          "The shop tells Razorpay the amount and the number of the order. Razorpay gets what you type into its"
+              + " window, such as your card or UPI address, from you, and keeps it under its own privacy notice.");
 
   static final List<ExportedGap> LEFT_OUT =
       List.of(
@@ -256,6 +282,10 @@ record DataExport(
                   + " and each step that it took since, with the note that came with it."
                   + " The shop keeps orders for its accounts, which the tax law asks for."),
           new ExportedPart(
+              "payments",
+              "Each attempt to pay one of your orders online, and what became of it, so that every rupee can be"
+                  + " traced. The shop keeps them with the orders."),
+          new ExportedPart(
               "history",
               "What was done to your account and by your account, so that a change can always be traced."),
           new ExportedPart(
@@ -271,11 +301,19 @@ record DataExport(
       @Nullable SavedCart cart,
       List<SavedWish> wishlist,
       List<SavedOrder> orders,
+      List<SavedPayment> payments,
       List<PersonalEntry> history,
       @Nullable Suppression stop) {
     var companies = new ArrayList<ExportedCompany>(List.of(AWS));
     if (account.linkedToGoogle()) {
       companies.add(GOOGLE);
+    }
+    Map<OrderId, String> numbers = new HashMap<>();
+    orders.forEach(order -> numbers.put(order.id(), order.number()));
+    // Only the attempts of the shopper's own orders, whatever payment gave, and Razorpay only when it has one.
+    List<SavedPayment> own = payments.stream().filter(payment -> numbers.containsKey(payment.order())).toList();
+    if (!own.isEmpty()) {
+      companies.add(RAZORPAY);
     }
     return new DataExport(
         ABOUT,
@@ -317,6 +355,17 @@ record DataExport(
                         wish.product().toString(), wish.name(), wish.brand(), wish.addedAt()))
             .toList(),
         orders.stream().map(DataExport::order).toList(),
+        own.stream()
+            .map(
+                payment ->
+                    new ExportedPayment(
+                        numbers.get(payment.order()),
+                        payment.attempt(),
+                        rupees(payment.amount()),
+                        payment.status().name(),
+                        payment.startedAt(),
+                        payment.razorpayOrderId()))
+            .toList(),
         history.stream().map(DataExport::entry).toList(),
         stop == null ? null : new ExportedStop(because(stop.reason()), stop.since()),
         List.copyOf(companies),

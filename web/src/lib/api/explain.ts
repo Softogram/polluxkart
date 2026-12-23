@@ -96,12 +96,21 @@ const SENTENCES: Record<ErrorCode, string> = {
   // Only a mistake of our own page causes this: it makes a new key for other choices.
   order_key_reused: GENERAL,
   order_not_ready: 'Something in your order needs a look first. Please check it on this page.',
+  order_not_awaiting_payment:
+    'This order does not wait for a payment, so there is nothing to pay here.',
   order_not_found: 'We could not find this order.',
   order_status_changed:
     'Somebody changed this order since you looked. Please load the page and look at it again.',
   out_of_stock: 'This is out of stock just now, so it cannot go into your cart.',
   password_too_common: 'This password is easy to guess. Please choose another one.',
   payload_too_large: 'This is too large to send. Please shorten it, or choose a smaller file.',
+  payment_attempts_used_up:
+    'This order cannot be paid here any more, and nothing was charged. Please place a new order.',
+  payment_being_created: 'We are still starting your payment. Please wait a moment and try again.',
+  payment_too_late:
+    'The time to pay this order is over, and nothing was charged. Please place a new order.',
+  payment_unavailable:
+    'We could not reach our payment partner just now. Your order is saved, and nothing was charged.',
   product_not_on_sale: 'This product is not on sale any more, so it cannot go into your wishlist.',
   picture_store_unavailable: 'The picture could not be saved. Please try again in a moment.',
   picture_unreadable:

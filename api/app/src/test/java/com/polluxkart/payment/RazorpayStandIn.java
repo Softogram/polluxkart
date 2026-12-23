@@ -12,6 +12,9 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.boot.test.util.TestPropertyValues;
+import org.springframework.context.ApplicationContextInitializer;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.MountableFile;
@@ -77,6 +80,27 @@ public final class RazorpayStandIn {
   /** In place of {@code https://api.razorpay.com}. */
   public static String address() {
     return "http://localhost:" + SERVER.getFirstMappedPort();
+  }
+
+  /** Points the program's Razorpay adapter at the stand-in, with the keys of the tests' settings. */
+  public static final class Connect implements ApplicationContextInitializer<ConfigurableApplicationContext> {
+    @Override
+    public void initialize(ConfigurableApplicationContext context) {
+      TestPropertyValues.of("polluxkart.razorpay.address=" + address()).applyTo(context);
+    }
+  }
+
+  /** Forgets every fault, so that the next test meets a stand-in that answers. */
+  public static void answerAgain() {
+    control("DELETE", "/_stub/faults", null);
+  }
+
+  /** The next request to this address of Razorpay's API, by this method, meets a fault: {@code status}, {@code delay_ms} or {@code drop}. */
+  public static void fault(String method, String path, Map<String, ?> fault) {
+    var asked = new HashMap<String, Object>(fault);
+    asked.put("method", method);
+    asked.put("path", path);
+    control("POST", "/_stub/faults", asked);
   }
 
   /** An answer: its status, its exact text, and that text read as JSON. */

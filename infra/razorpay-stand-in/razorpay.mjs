@@ -166,6 +166,15 @@ export class Book {
     return orderView(this.#order(id))
   }
 
+  /** The orders with this receipt, the newest first, as Razorpay's list of orders filters them. */
+  ordersWithReceipt(receipt) {
+    if (typeof receipt !== 'string' || !receipt) {
+      throw new Refusal(400, 'The stand-in lists orders of one receipt only.', { field: 'receipt' })
+    }
+    const found = [...this.orders.values()].filter((order) => order.receipt === receipt).reverse()
+    return collection(found.map(orderView))
+  }
+
   paymentsOf(orderId) {
     const order = this.#order(orderId)
     return collection([...this.payments.values()].filter((payment) => payment.order_id === order.id).map(paymentView))
