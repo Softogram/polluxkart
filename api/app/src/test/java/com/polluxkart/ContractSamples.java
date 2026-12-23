@@ -6,6 +6,9 @@ import com.polluxkart.inventory.api.Pincode;
 import com.polluxkart.inventory.api.Reservation;
 import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.inventory.api.ReserveStock;
+import com.polluxkart.payment.api.PaymentCaptured;
+import com.polluxkart.payment.api.VerifiedPayment;
+import com.polluxkart.payment.api.VerifyOutcome;
 import com.polluxkart.promotion.api.CouponCheck;
 import com.polluxkart.promotion.api.CouponKind;
 import com.polluxkart.promotion.api.CouponOutcome;
@@ -88,6 +91,16 @@ final class ContractSamples {
         .with(
             CouponCheck.applies("SAVE10", new CouponTerms(CouponKind.PERCENT, 10, null, null, new Money(50_000))),
             CouponCheck.refused("OLD10", CouponOutcome.EXPIRED))
+        // Only a captured payment says what was taken.
+        .with(
+            new VerifiedPayment(
+                VerifyOutcome.CAPTURED,
+                new PaymentCaptured(
+                    new OrderId(new UUID(13, 14)),
+                    new UUID(15, 16),
+                    new Money(2_999_900),
+                    Instant.parse("2026-12-23T10:30:00.123456Z"))),
+            new VerifiedPayment(VerifyOutcome.NOT_GENUINE, null))
         // Only a refusal has a reason, and never APPLIES.
         .with(Redemption.of(RedemptionOutcome.REDEEMED), Redemption.refused(CouponOutcome.USED_UP));
   }

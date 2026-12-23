@@ -11,6 +11,7 @@ import com.polluxkart.People.Person;
 import com.polluxkart.Statements;
 import com.polluxkart.order.internal.OrderWalk.Placed;
 import com.polluxkart.order.internal.persistence.OrdersForAdmins;
+import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.shared.UserId;
 import java.time.Clock;
 import java.time.Instant;
@@ -330,9 +331,13 @@ class AdminOrderSummaryTest {
     long tomorrow;
   }
 
-  /** The summary as the shop's clock would give it at this moment. */
+  /** The summary as the shop's clock would give it at this moment. It needs nothing of payment. */
   private AdminOrderSummary summaryAt(Instant now) {
-    return new AdminOrders(ordersForAdmins, Clock.fixed(now, ZoneOffset.UTC)).summary();
+    PaymentDataApi neverAsked =
+        orders -> {
+          throw new AssertionError("the summary asks payment");
+        };
+    return new AdminOrders(ordersForAdmins, neverAsked, Clock.fixed(now, ZoneOffset.UTC)).summary();
   }
 
   /** A period of the answer as its count and value, then each of its rows. */

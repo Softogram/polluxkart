@@ -19,6 +19,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
@@ -121,6 +122,39 @@ class OrderController {
       @RequestHeader("Idempotency-Key") UUID idempotencyKey) {
     return PaymentView.of(payments.start(shopper, number, idempotencyKey));
   }
+
+  /**
+   * Checks what Razorpay's window reported after the shopper paid, and confirms the order once the money is taken. The
+   * page may send the same report again, also at the same moment: it needs no {@code Idempotency-Key}, because the
+   * payment's own id makes a repeat harmless, and the answer may change from WAITING to PAID.
+   *
+   * <p>Another shopper's order answers 404 {@code order_not_found}, exactly as a number that no order has. A report
+   * that Razorpay did not sign for this order answers 400 {@code payment_not_verified}, a payment of another amount 409
+   * {@code payment_being_checked}, and when Razorpay does not answer 503 {@code payment_check_unavailable}. None of
+   * them confirms the order.
+   */
+  @PostMapping("/api/v1/orders/{number}/payments/verify")
+  CheckedView verifyPayment(
+      @AuthenticationPrincipal UserId shopper, @PathVariable String number, @Valid @RequestBody Report report) {
+    return new CheckedView(
+        payments.verify(shopper, number, report.razorpayPaymentId(), report.razorpaySignature()));
+  }
+
+  /**
+   * What Razorpay's window reported. The window names a Razorpay order too, which is not read: the shop checks
+   * against the one that it stored.
+   *
+   * @param razorpayPaymentId such as pay_IH4NVgf4Dreq1l
+   * @param razorpaySignature 64 hexadecimal digits
+   */
+  record Report(
+      @NotNull @Pattern(regexp = "pay_[A-Za-z0-9]{14}") String razorpayPaymentId,
+      @NotNull @Pattern(regexp = "[0-9a-f]{64}") String razorpaySignature) {}
+
+  /**
+   * @param state PAID once the order is confirmed. WAITING while Razorpay has not taken the money yet: ask again
+   */
+  record CheckedView(OrderPayments.Checked state) {}
 
   /**
    * What Razorpay's window needs to take the payment, and nothing more.

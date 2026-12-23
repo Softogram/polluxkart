@@ -466,6 +466,27 @@ class AllowListTest(unittest.TestCase):
             after = box.scan_ci()
             self.assertEqual(after.returncode, 0, after.stdout + after.stderr)
 
+    def test_a3_8_an_entry_names_a_path_from_the_top_of_the_repository(self):
+        """The README's example begins with ^, so it must fit in every scan, and only that one file."""
+        entry = (
+            "[extend]\nuseDefault = true\n\n[[allowlists]]\n"
+            'description = "2026-12-23: example key in a test"\n'
+            "paths = ['''^fixtures/example\\.py$''']\n"
+        )
+        with _Sandbox() as box:
+            box.set_origin_development()
+            box.write(".gitleaks.toml", entry)
+            box.write("fixtures/example.py", 'TOKEN = "%s"\n' % fake_secret())
+            box.commit("fixture", [".gitleaks.toml", "fixtures/example.py"])
+            allowed = box.scan_ci()
+            self.assertEqual(allowed.returncode, 0, allowed.stdout + allowed.stderr)
+            box.write("app/fixtures/example.py", 'TOKEN = "%s"\n' % fake_secret())
+            box.commit("the same name in another folder", ["app/fixtures/example.py"])
+            elsewhere = box.scan_ci()
+            self.assertEqual(elsewhere.returncode, 1, elsewhere.stdout)
+            self.assertIn("app/fixtures/example.py:1", elsewhere.stdout)
+            self.assertNotIn("  fixtures/example.py", elsewhere.stdout)
+
     def test_a3_9_inline_marker_in_code_fails(self):
         with _Sandbox() as box:
             box.write("config.py", "value = 1  # %s\n" % scan.INLINE_MARKER)

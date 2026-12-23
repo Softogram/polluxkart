@@ -7,6 +7,9 @@ import com.polluxkart.IntegrationTest;
 import com.polluxkart.TableOwner;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -72,16 +75,16 @@ class PaymentTablesTest {
         "UPDATE payment.payments SET status = 'NOT_CREATED', failure = 'BUSY', ended_at = now() WHERE id = ?", other);
 
     assertRefused(
-        "payments_end_once",
+        "payments_only_move_on",
         "UPDATE payment.payments SET status = 'CREATING', razorpay_order_id = NULL, ended_at = NULL WHERE id = ?",
         attempt);
     assertRefused(
-        "payments_end_once",
+        "payments_only_move_on",
         "UPDATE payment.payments SET status = 'CREATED', failure = NULL, razorpay_order_id = 'order_Qs9vE2kXb1T0aY' WHERE id = ?",
         other);
-    assertRefused("payments_end_once", "UPDATE payment.payments SET razorpay_order_id = 'order_Qs9vE2kXb1T0aY' WHERE id = ?", attempt);
+    assertRefused("payments_only_move_on", "UPDATE payment.payments SET razorpay_order_id = 'order_Qs9vE2kXb1T0aY' WHERE id = ?", attempt);
     // A change of an attempt at work that does not end it.
-    assertRefused("payments_end_once", "UPDATE payment.payments SET status = 'CREATING' WHERE id = ?", begin(3, AMOUNT));
+    assertRefused("payments_only_move_on", "UPDATE payment.payments SET status = 'CREATING' WHERE id = ?", begin(3, AMOUNT));
   }
 
   /** T3: each status has exactly the columns that it says. */
@@ -165,7 +168,7 @@ class PaymentTablesTest {
                     AMOUNT))
         .hasMessageContaining("payments_key_once");
     // An id of its own: the tests of this class share one database.
-    String razorpayOrder = "order_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
+    String razorpayOrder = newId("order_");
     String created =
         "UPDATE payment.payments SET status = 'CREATED', razorpay_order_id = '"
             + razorpayOrder
@@ -182,15 +185,153 @@ class PaymentTablesTest {
     String where = " WHERE id = '" + attempt + "'";
 
     assertThat(TableOwner.tries(ends + where)).isEmpty();
-    assertThat(TableOwner.tries(ends + ", amount_paise = 100" + where)).contains("payments_end_once");
-    assertThat(TableOwner.tries(ends + ", started_at = now() - interval '1 day'" + where)).contains("payments_end_once");
-    assertThat(TableOwner.tries(ends + ", attempt = 2" + where)).contains("payments_end_once");
+    assertThat(TableOwner.tries(ends + ", amount_paise = 100" + where)).contains("payments_only_move_on");
+    assertThat(TableOwner.tries(ends + ", started_at = now() - interval '1 day'" + where)).contains("payments_only_move_on");
+    assertThat(TableOwner.tries(ends + ", attempt = 2" + where)).contains("payments_only_move_on");
     assertThat(
             TableOwner.tries(
                 "UPDATE payment.payables SET attempts = attempts + 1, amount_paise = 100 WHERE order_id = '"
                     + order
                     + "'"))
         .contains("payables_count_up");
+  }
+
+  /** What each status holds, so that only the move itself can be refused. */
+  private static final Map<String, String> HOLDS =
+      Map.of(
+          "CREATING", "",
+          "CREATED", "razorpay_order_id = '%1$s', ended_at = coalesce(ended_at, now())",
+          "NOT_CREATED", "failure = 'BUSY', ended_at = now()",
+          "AUTHORIZED", "razorpay_payment_id = '%2$s'",
+          "CAPTURED", "razorpay_payment_id = '%2$s', captured_at = now()",
+          "MISMATCHED",
+              "razorpay_payment_id = '%2$s', mismatch = 'AMOUNT', mismatch_paise = 1, mismatch_currency = 'INR',"
+                  + " mismatch_at = now()");
+
+  /** The way to each status. */
+  private static final Map<String, List<String>> WAYS =
+      Map.of(
+          "CREATING", List.of(),
+          "CREATED", List.of("CREATED"),
+          "NOT_CREATED", List.of("NOT_CREATED"),
+          "AUTHORIZED", List.of("CREATED", "AUTHORIZED"),
+          "CAPTURED", List.of("CREATED", "CAPTURED"),
+          "MISMATCHED", List.of("CREATED", "MISMATCHED"));
+
+  private static final Set<String> MOVES =
+      Set.of(
+          "CREATING CREATED",
+          "CREATING NOT_CREATED",
+          "CREATED AUTHORIZED",
+          "CREATED CAPTURED",
+          "CREATED MISMATCHED",
+          "AUTHORIZED CAPTURED",
+          "AUTHORIZED MISMATCHED",
+          "MISMATCHED CAPTURED");
+
+  /** T8 of #139: of the 36 moves between two statuses, exactly the eight of the design. */
+  @Test
+  void anAttemptMovesOnlyAlongItsWays() {
+    int number = 1;
+    for (String from : WAYS.keySet()) {
+      for (String to : WAYS.keySet()) {
+        if (number == 10) {
+          anAttemptIsAtWork();
+          number = 1;
+        }
+        UUID id = at(from, ++number);
+        if (MOVES.contains(from + " " + to)) {
+          moved(id, to);
+          assertThat(statusOf(id)).isEqualTo(to);
+        } else {
+          assertThatThrownBy(() -> moved(id, to))
+              .as(from + " to " + to)
+              .hasMessageContaining("payments_only_move_on");
+          assertThat(statusOf(id)).isEqualTo(from);
+        }
+      }
+    }
+  }
+
+  /** T9 of #139: each status after a payment has exactly the columns that it says. */
+  @Test
+  void aPaidAttemptHasWhatItSays() {
+    UUID created = at("CREATED", 2);
+    String payment = newId("pay_");
+    assertRefused("payments_paid_has_its_payment", "UPDATE payment.payments SET status = 'AUTHORIZED' WHERE id = ?", created);
+    assertRefused(
+        "payments_captured_has_its_moment",
+        "UPDATE payment.payments SET status = 'CAPTURED', razorpay_payment_id = '" + payment + "' WHERE id = ?",
+        created);
+    assertRefused(
+        "payments_mismatch_says_what",
+        "UPDATE payment.payments SET status = 'MISMATCHED', razorpay_payment_id = '" + payment + "' WHERE id = ?",
+        created);
+    assertRefused(
+        "payments_mismatch_says_what",
+        "UPDATE payment.payments SET status = 'MISMATCHED', mismatch = 'AMOUNT', razorpay_payment_id = '"
+            + payment
+            + "' WHERE id = ?",
+        created);
+    assertRefused(
+        "payments_mismatch_known",
+        "UPDATE payment.payments SET status = 'MISMATCHED', mismatch = 'COLOUR', mismatch_paise = 1,"
+            + " mismatch_currency = 'INR', mismatch_at = now(), razorpay_payment_id = '"
+            + payment
+            + "' WHERE id = ?",
+        created);
+    for (String id : new String[] {"order_Qs9vE2kXb1T0aZ", "pay_Qs9vE2kXb1T0a", "pay_Qs9vE2kXb1T0aZ1", "pay_Qs9vE2-Xb1T0aZ"}) {
+      assertRefused(
+          "payments_razorpay_payment_form",
+          "UPDATE payment.payments SET status = 'AUTHORIZED', razorpay_payment_id = '" + id + "' WHERE id = ?",
+          created);
+    }
+    String paid = "UPDATE payment.payments SET status = 'AUTHORIZED', razorpay_payment_id = '" + payment + "' WHERE id = ?";
+    database.update(paid, created);
+    assertRefused("payments_razorpay_payment_once", paid, at("CREATED", 3));
+  }
+
+  /** T10 of #139: a later move leaves what was written before. */
+  @Test
+  void aLaterMoveChangesNothingThatWasWritten() {
+    UUID mismatched = at("MISMATCHED", 2);
+    String captured = "UPDATE payment.payments SET status = 'CAPTURED', captured_at = now()";
+    for (String change :
+        List.of(
+            "razorpay_order_id = '" + newId("order_") + "'",
+            "ended_at = now() + interval '1 day'",
+            "mismatch = 'CURRENCY'",
+            "mismatch_paise = 2",
+            "mismatch_currency = 'USD'",
+            "mismatch_at = now() + interval '1 day'",
+            "mismatch = NULL, mismatch_paise = NULL, mismatch_currency = NULL, mismatch_at = NULL")) {
+      assertRefused("payments_only_move_on", captured + ", " + change + " WHERE id = ?", mismatched);
+    }
+    database.update(captured + " WHERE id = ?", mismatched);
+  }
+
+  /** An attempt that was moved to this status, along its way. */
+  private UUID at(String status, int number) {
+    UUID id = begin(number, AMOUNT);
+    WAYS.get(status).forEach(step -> moved(id, step));
+    return id;
+  }
+
+  private void moved(UUID id, String to) {
+    String holds = HOLDS.get(to).formatted(newId("order_"), newId("pay_"));
+    // An attempt that has its Razorpay order keeps it.
+    String kept = holds.replaceAll("razorpay_order_id = ('[^']+')", "razorpay_order_id = coalesce(razorpay_order_id, $1)");
+    database.update(
+        "UPDATE payment.payments SET status = '" + to + "'" + (kept.isEmpty() ? "" : ", " + kept) + " WHERE id = ?", id);
+  }
+
+  private String statusOf(UUID id) {
+    return database.queryForObject("SELECT status FROM payment.payments WHERE id = ?", String.class, id);
+  }
+
+  /** An id as Razorpay writes them, new each time: the tests of this class share one database. */
+  private static String newId(String prefix) {
+    return prefix + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
   }
 
   private UUID begin(int number, long amount) {

@@ -68,7 +68,19 @@ public enum OrderErrorCode implements ErrorCode {
    * Razorpay did not answer in time, could not be reached, was busy or refused. The attempt is closed, the order and
    * its stock stay as they were, and nothing was charged. A new key starts the next attempt.
    */
-  PAYMENT_UNAVAILABLE(ErrorCategory.UNAVAILABLE, "Payments cannot be started just now");
+  PAYMENT_UNAVAILABLE(ErrorCategory.UNAVAILABLE, "Payments cannot be started just now"),
+  /**
+   * What the page sent about a payment is not signed by Razorpay for this order. Nothing changed. It does not prove
+   * that no money left the shopper's account.
+   */
+  PAYMENT_NOT_VERIFIED(ErrorCategory.INVALID_ARGUMENT, "This payment could not be confirmed"),
+  /**
+   * Money for this order is with Razorpay, and somebody or something still has to look at it: it is not taken yet, it is
+   * another amount, or the order cannot be confirmed any more. The shopper must not pay again.
+   */
+  PAYMENT_BEING_CHECKED(ErrorCategory.FAILED_PRECONDITION, "A payment of this order is being checked"),
+  /** Razorpay did not say what became of the payment. The same request a moment later may get its answer. */
+  PAYMENT_CHECK_UNAVAILABLE(ErrorCategory.UNAVAILABLE, "Payments cannot be checked just now");
 
   private final ErrorCategory category;
   private final String title;

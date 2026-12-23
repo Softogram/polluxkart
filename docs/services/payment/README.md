@@ -3,7 +3,7 @@
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
 **Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S6.**
-Creating a payment is built (#138, 2026-12-23); checking it, webhooks, refunds and reconciliation are not yet.
+Creating a payment (#138) and checking what Razorpay's window reports (#139) are built since 2026-12-23; webhooks, refunds and reconciliation are not yet.
 
 ## Owns
 
@@ -18,7 +18,8 @@ Schema: `payment`.
   **Built (#138, 2026-12-23)** as `Payments` in `payment.internal`, with the tables `payment.payables` and `payment.payments`, and the adapter `RazorpayGateway`.
   An attempt is written first, Razorpay's order is asked for once with no transaction open, and the answer or the reason it failed is written after.
   One key gives one attempt, and an order has at most 10: [../../design/low-level/issue-138-create-razorpay-payment.md](../../design/low-level/issue-138-create-razorpay-payment.md).
-- **Verification** checks the HMAC signature of the order and payment ids in constant time, then fetches the payment from Razorpay and confirms amount, currency (INR) and captured status before telling the order service.
+- **Verification** checks the HMAC signature of the order and payment ids in constant time, then fetches the payment from Razorpay and confirms its Razorpay order, amount, currency (INR) and captured status before telling the order service.
+  **Built (#139, 2026-12-23)** as `Payments.verify` and `Captures` in `payment.internal`: an attempt becomes `CAPTURED` once, together with the event `PaymentCaptured`, and everything that does not fit is kept on its row: [../../design/low-level/issue-139-verify-payment.md](../../design/low-level/issue-139-verify-payment.md).
 - **Webhooks** check the signature over the exact raw bytes received, store the event with its provider event id (unique), and do nothing on a repeat.
 - Whichever arrives first, the browser's verification or the webhook, the order ends in the same state.
 - A reconciliation job asks Razorpay about attempts stuck for more than 30 minutes and publishes what it finds.
@@ -31,7 +32,8 @@ Schema: `payment`.
 ## Interface (planned)
 
 `PaymentApi`, called only by order: create a payment attempt for an order and amount; verify a checkout result; fetch the latest status for an order (asking Razorpay when needed); refund with an idempotency key.
-Built (#138): `PaymentApi.start`, which creates the attempt, and `PaymentDataApi.paymentsOf`, which gives a shopper's attempts to the copy of their data.
+Built (#138): `PaymentApi.start`, which creates the attempt, and `PaymentDataApi.paymentsOf`, which gives a shopper's attempts to the copy of their data and an order's attempts to its page in admin (#139).
+Built (#139): `PaymentApi.verify`, which checks a payment that Razorpay's window reported.
 payment never calls order; it publishes events that order listens to.
 
 ## Endpoints (planned)
@@ -49,16 +51,19 @@ It can also do what Razorpay does rarely: answer late, fail, send one message te
 
 ## Events
 
-Publishes `PaymentCaptured`, `PaymentFailed`, `RefundProcessed`, `PaymentAmountMismatch`.
+Publishes `PaymentCaptured` (built, #139), `PaymentFailed`, `RefundProcessed`.
+A payment that does not fit its order has no event: it stands on the attempt, on the order's page in admin, and in the error line `payment_mismatch`.
 
 ## Refuses
 
 - A verification whose signature fails or whose fetched amount differs from the order total; the mismatch is flagged for an admin, and the order is not confirmed.
 - A webhook with an invalid signature.
 - Creating a payment for someone else's order, or for an order not awaiting payment.
+- Creating a payment while an attempt of the order is authorized, captured or does not fit (built, #139): the shopper's money may be on its way.
 
 ## See also (do not follow recursively)
 
 - [../../design/high-level/order-lifecycle.md](../../design/high-level/order-lifecycle.md) - payment status and order status together
 - [../../design/low-level/issue-78-razorpay-stub.md](../../design/low-level/issue-78-razorpay-stub.md) - the stand-in for Razorpay
 - [../../design/low-level/issue-138-create-razorpay-payment.md](../../design/low-level/issue-138-create-razorpay-payment.md) - creating a payment
+- [../../design/low-level/issue-139-verify-payment.md](../../design/low-level/issue-139-verify-payment.md) - checking a payment

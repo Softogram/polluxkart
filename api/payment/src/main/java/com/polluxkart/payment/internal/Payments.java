@@ -1,12 +1,17 @@
 package com.polluxkart.payment.internal;
 
+import com.polluxkart.payment.api.AttemptStatus;
 import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.payment.api.StartOutcome;
 import com.polluxkart.payment.api.StartPayment;
 import com.polluxkart.payment.api.StartedPayment;
+import com.polluxkart.payment.api.VerifiedPayment;
+import com.polluxkart.payment.api.VerifyOutcome;
+import com.polluxkart.payment.api.VerifyPayment;
 import com.polluxkart.payment.internal.PaymentGateway.ProviderOrder;
+import com.polluxkart.payment.internal.PaymentGateway.ProviderPayment;
 import com.polluxkart.payment.internal.persistence.PaymentAttempts;
 import com.polluxkart.payment.internal.persistence.PaymentAttempts.Attempt;
 import com.polluxkart.shared.Money;
@@ -24,9 +29,10 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Starts attempts to pay orders. Each request opens no transaction of its own around the whole: a short one claims the
- * attempt, Razorpay is asked with none open, and a second short one writes what Razorpay said. A slow Razorpay then
- * holds no database connection and no lock.
+ * Starts attempts to pay orders, and checks what Razorpay's window reports about them. Each request opens no
+ * transaction of its own around the whole: a short one writes what is about to happen, Razorpay is asked with none
+ * open, and a second short one writes what Razorpay said. A slow Razorpay then holds no database connection and no
+ * lock.
  */
 @Service
 class Payments implements PaymentApi, PaymentDataApi {
@@ -42,16 +48,19 @@ class Payments implements PaymentApi, PaymentDataApi {
 
   private final PaymentAttempts attempts;
   private final PaymentGateway gateway;
+  private final Captures captures;
   private final TransactionTemplate transaction;
   private final Clock clock;
 
   Payments(
       PaymentAttempts attempts,
       PaymentGateway gateway,
+      Captures captures,
       PlatformTransactionManager transactions,
       Clock clock) {
     this.attempts = attempts;
     this.gateway = gateway;
+    this.captures = captures;
     this.transaction = new TransactionTemplate(transactions);
     this.clock = clock;
   }
@@ -94,6 +103,9 @@ class Payments implements PaymentApi, PaymentDataApi {
       throw new IllegalStateException(
           "order " + command.order().value() + " was asked to pay another amount than before: its total never changes");
     }
+    if (attempts.of(List.of(command.order().value())).stream().anyMatch(attempt -> attempt.status().paid())) {
+      return new Claim(beingChecked(payable.amount()), null, 0);
+    }
     var earlier = attempts.byKey(command.order().value(), command.idempotencyKey());
     if (earlier.isPresent()) {
       return new Claim(answerFor(earlier.get(), now), null, 0);
@@ -127,7 +139,12 @@ class Payments implements PaymentApi, PaymentDataApi {
         // Its own request ended it meanwhile.
         yield answerFor(attempts.byId(attempt.id()), now);
       }
+      case AUTHORIZED, CAPTURED, MISMATCHED -> beingChecked(attempt.amount());
     };
+  }
+
+  private static StartedPayment beingChecked(Money amount) {
+    return new StartedPayment(StartOutcome.BEING_CHECKED, 0, null, null, amount, "INR");
   }
 
   private StartedPayment created(int attempt, String razorpayOrderId, Money amount) {
@@ -136,6 +153,49 @@ class Payments implements PaymentApi, PaymentDataApi {
 
   private static StartedPayment notCreated(int attempt, Money amount) {
     return new StartedPayment(StartOutcome.NOT_CREATED, attempt, null, null, amount, "INR");
+  }
+
+  @Override
+  public VerifiedPayment verify(VerifyPayment command) {
+    Attempt attempt = signedFor(command);
+    if (attempt == null) {
+      LOG.atWarn()
+          .addKeyValue("event", "payment_signature_refused")
+          .addKeyValue("orderId", command.order().value())
+          .log("the report of a payment is not signed for this order, and changes nothing");
+      return new VerifiedPayment(VerifyOutcome.NOT_GENUINE, null);
+    }
+    if (attempt.status() == AttemptStatus.CAPTURED
+        && command.razorpayPaymentId().equals(attempt.razorpayPaymentId())) {
+      return Captures.answerOf(attempt);
+    }
+    // Kept before Razorpay is asked, so that the shop remembers the payment also when no answer comes.
+    transaction.execute(status -> attempts.authorized(attempt.id(), command.razorpayPaymentId()));
+    ProviderPayment said;
+    try {
+      said = gateway.fetchPayment(command.razorpayPaymentId());
+    } catch (GatewayFailure failed) {
+      LOG.atWarn()
+          .addKeyValue("event", "payment_not_checked")
+          .addKeyValue("orderId", attempt.orderId())
+          .addKeyValue("attempt", attempt.attempt())
+          .addKeyValue("failure", failed.kind().name())
+          .log("Razorpay did not say what became of a payment");
+      return new VerifiedPayment(VerifyOutcome.UNAVAILABLE, null);
+    }
+    return captures.settle(attempt, said);
+  }
+
+  /** The attempt of this order whose Razorpay order the report is signed for. Null when it is none of them. */
+  private @Nullable Attempt signedFor(VerifyPayment command) {
+    return attempts.of(List.of(command.order().value())).stream()
+        .filter(
+            attempt ->
+                attempt.razorpayOrderId() != null
+                    && gateway.genuine(
+                        attempt.razorpayOrderId(), command.razorpayPaymentId(), command.razorpaySignature()))
+        .findFirst()
+        .orElse(null);
   }
 
   @Override
@@ -150,7 +210,10 @@ class Payments implements PaymentApi, PaymentDataApi {
                     attempt.currency(),
                     attempt.status(),
                     attempt.razorpayOrderId(),
-                    attempt.startedAt()))
+                    attempt.startedAt(),
+                    attempt.razorpayPaymentId(),
+                    attempt.capturedAt(),
+                    attempt.mismatch()))
         .toList();
   }
 }

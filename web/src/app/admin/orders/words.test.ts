@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { OrderStatus, PaymentStatus } from '@/lib/orders'
 import {
   inWords,
+  mismatchInWords,
   moverOf,
   ordersOf,
   orderPage,
   pageWith,
   PAYMENTS,
   paymentInWords,
+  type Mismatch,
   type PaymentMethod,
 } from './words'
 
@@ -77,6 +79,33 @@ it('names every payment status of the filter once', () => {
 })
 
 // W3
+// W25 of #139
+describe('a payment that does not fit its order', () => {
+  const mismatch = (kind: Mismatch['kind'], currency = 'INR', takenPaise = 6_004_600) => ({
+    kind,
+    takenPaise,
+    currency,
+    at: '2026-12-22T09:32:00Z',
+  })
+
+  it.each([
+    [mismatch('AMOUNT'), 'Razorpay has a payment of ₹60,046, and this order costs ₹60,047.'],
+    [
+      mismatch('CURRENCY', 'USD', 6_004_700),
+      'Razorpay has a payment of $60,047.00, and this order costs ₹60,047.',
+    ],
+    // A yen has no smaller unit.
+    [
+      mismatch('CURRENCY', 'JPY', 6_004_700),
+      'Razorpay has a payment of JP¥60,04,700, and this order costs ₹60,047.',
+    ],
+    [mismatch('ORDER'), 'Razorpay says that this payment of ₹60,046 is for something else.'],
+    [mismatch('REFUNDED'), 'Razorpay gave the ₹60,046 of this payment back.'],
+  ])('%o', (wrong, words) => {
+    expect(mismatchInWords(wrong, 6_004_700)).toBe(words)
+  })
+})
+
 describe('who made a move', () => {
   const names = new Map([['ramesh', 'Ramesh Kumar']])
 

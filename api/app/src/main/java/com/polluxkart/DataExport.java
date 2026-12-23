@@ -180,11 +180,21 @@ record DataExport(
    * @param attempt counts the attempts of the order from 1
    * @param amount such as "29999.00 rupees"
    * @param status CREATING while Razorpay is asked, CREATED once its window can take the payment, NOT_CREATED when
-   *     Razorpay could not be asked
+   *     Razorpay could not be asked, AUTHORIZED once you paid, CAPTURED once the money is taken, MISMATCHED when
+   *     Razorpay named something else than the shop asked for
    * @param atRazorpay what Razorpay calls it, such as order_Qs9vE2kXb1T0aZ. Null until Razorpay created it
+   * @param paymentAtRazorpay what Razorpay calls your payment, such as pay_IH4NVgf4Dreq1l. Null until you paid
+   * @param takenAt when the shop learned that the money is taken. Null until then
    */
   record ExportedPayment(
-      String order, int attempt, String amount, String status, Instant startedAt, @Nullable String atRazorpay) {}
+      String order,
+      int attempt,
+      String amount,
+      String status,
+      Instant startedAt,
+      @Nullable String atRazorpay,
+      @Nullable String paymentAtRazorpay,
+      @Nullable Instant takenAt) {}
 
   /**
    * @param status such as PACKED
@@ -364,7 +374,9 @@ record DataExport(
                         rupees(payment.amount()),
                         payment.status().name(),
                         payment.startedAt(),
-                        payment.razorpayOrderId()))
+                        payment.razorpayOrderId(),
+                        payment.razorpayPaymentId(),
+                        payment.capturedAt()))
             .toList(),
         history.stream().map(DataExport::entry).toList(),
         stop == null ? null : new ExportedStop(because(stop.reason()), stop.since()),

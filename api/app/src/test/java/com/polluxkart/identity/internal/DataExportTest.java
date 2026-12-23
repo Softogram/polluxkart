@@ -153,6 +153,13 @@ class DataExportTest extends IdentityIntegrationTest {
     UUID rahulsOrder = database.queryForObject("SELECT id FROM orders.orders WHERE user_id = ?", UUID.class, rahulId);
     attempted(priyasOrder.value(), 5_999_800L, "order_PriyasAttempt0");
     attempted(rahulsOrder, totalOf(rahulsOrder), "order_RahulsAttempt0");
+    database.update(
+        """
+        UPDATE payment.payments
+           SET status = 'CAPTURED', razorpay_payment_id = 'pay_RahulsPayment0', captured_at = '2026-12-23T10:30:00Z'
+         WHERE order_id = ?
+        """,
+        rahulsOrder);
     // A guest's cart belongs to a browser, and to nobody's account.
     Browser guest = browser();
     assertThat(guest.post(ITEMS, Map.of("sku", phone.get(1), "quantity", 3)).status()).isEqualTo(200);
@@ -270,7 +277,14 @@ class DataExportTest extends IdentityIntegrationTest {
     assertThat(payment.path("amount").asString()).isEqualTo("59998.00 rupees");
     assertThat(payment.path("status").asString()).isEqualTo("CREATED");
     assertThat(payment.path("atRazorpay").asString()).isEqualTo("order_PriyasAttempt0");
+    assertThat(payment.path("paymentAtRazorpay").isNull()).as("nothing is paid yet").isTrue();
+    assertThat(payment.path("takenAt").isNull()).isTrue();
     assertThat(texts(rahuls.path("payments"), "atRazorpay")).containsExactly("order_RahulsAttempt0");
+    // A7 of #139: Rahul's is paid, and his copy says by what and when.
+    JsonNode paid = rahuls.path("payments").get(0);
+    assertThat(paid.path("status").asString()).isEqualTo("CAPTURED");
+    assertThat(paid.path("paymentAtRazorpay").asString()).isEqualTo("pay_RahulsPayment0");
+    assertThat(Instant.parse(paid.path("takenAt").asString())).isEqualTo(Instant.parse("2026-12-23T10:30:00Z"));
     assertThat(rahulsFile).as("Priya's attempts are hers").doesNotContain("order_PriyasAttempt0");
     assertThat(priyasFile).doesNotContain("order_RahulsAttempt0");
     assertThat(texts(priyas.path("sharedWith"), "company"))

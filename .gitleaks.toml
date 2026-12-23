@@ -10,3 +10,9 @@ useDefault = true
 # [[allowlists]]
 # description = "YYYY-MM-DD: why this is not a secret"
 # paths = ['''^api/payment/src/test/resources/razorpay-docs-example\.json$''']
+
+[[allowlists]]
+description = "2026-12-23: the made-up key of the signature example that Razorpay publishes in its libraries' documentation"
+condition = "AND"
+paths = ['''^api/payment/src/test/java/com/polluxkart/payment/internal/razorpay/RazorpaySignatureTest\.java$''']
+regexes = ['''^EnLs21M47BllR3X8PSFtjtbd$''']

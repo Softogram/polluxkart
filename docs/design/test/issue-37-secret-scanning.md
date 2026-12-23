@@ -63,6 +63,7 @@ Terms such as gitleaks, finding, allow list, redact and push protection are expl
 | A3.6 | `description = "2026-09-20:"` (no reason) | Fails |
 | A3.7 | An entry using `commits = [...]` | Fails: commit ids change on squash merge |
 | A3.8 | End-to-end: a false alarm allow-listed by path with a dated reason, then the same file scanned | gitleaks passes it. Partner: S1.2 | 
+| A3.8 | End-to-end (2026-12-23, #139): an entry whose path begins with `^`, then `scan.py ci` | Fits that file, and not a file of the same name in another folder |
 | A3.9 | A tracked Python file containing `# gitleaks:allow` | Fails, naming file and line |
 | A3.10 | A Markdown file mentioning the marker inside backticks | Passes. Partner: A3.9 |
 | A3.11 | A Markdown file with the marker outside backticks | Fails |

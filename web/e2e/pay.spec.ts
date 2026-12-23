@@ -2,6 +2,7 @@ import type { Browser, Page, Response } from '@playwright/test'
 import { SHOP_NAME } from '../src/lib/shop'
 import { importSample, onlyEverywhereElse, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
+import { emailsTo } from './inbox'
 import { ownLetters, sell } from './shelf'
 import { expect, test } from './shop'
 import { becomeShopper, post, postOnce } from './shopper'
@@ -12,6 +13,9 @@ const WINDOW_AT = process.env.POLLUXKART_RAZORPAY_HTTPS ?? 'https://localhost:84
 const NUMBER = /[A-Z]{2}\d{4}-\d{5,}/
 const PAY_PAGE = new RegExp(`/orders/${NUMBER.source}/pay$`)
 const ORDER_PAGE = new RegExp(`/orders/${NUMBER.source}/confirmation$`)
+
+// The report that somebody changed is refused, and the browser writes that down (E5 of #139).
+test.use({ expectedErrors: [/status of 400/] })
 
 test.beforeAll(() => {
   test.setTimeout(120_000)
@@ -61,7 +65,7 @@ async function placeAndPay(page: Page, admin: Page, look: () => Promise<void>, b
   const [sku] = ((await product.json()) as { skus: { id: string }[] }).skus
   await postOnce(admin, `/api/v1/admin/inventory/stock/${sku!.id}/receipts`, { quantity: 5 })
 
-  await becomeShopper(page)
+  const shopper = await becomeShopper(page)
   await post(page, '/api/v1/me/addresses', {
     ...{ name: 'Priya Sharma', phone: '9876543210', line1: 'Flat 4B, Lotus', line2: '' },
     ...{ landmark: '', city: 'Sample Town', state: 'UTTAR_PRADESH', pincode: '999001' },
@@ -117,14 +121,14 @@ async function placeAndPay(page: Page, admin: Page, look: () => Promise<void>, b
   expect(await windowFor(page)).toBe(razorpayOrder)
   expect(startings()).toHaveLength(1)
 
-  // E1: paid, the page of the order opens in its place, and says what comes next. Checking the payment is #139.
+  // E1: paid, the shop checks the payment (#139), and the page of the order opens in its place, confirmed.
   await paying.getByLabel('Card').check()
   await paying.getByRole('button', { name: 'Pay', exact: true }).click()
   await expect(page).toHaveURL(ORDER_PAGE)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Your order waits for its payment',
+    'Thank you, your order is placed',
   )
-  await expect(main).toContainText('When your payment is through, we send you an email.')
+  await expect(main).toContainText('We deliver it in 2 to 4 days.')
   await expect(main.getByRole('region', { name: 'What it costs' })).toContainText('Total₹19,998')
 
   // E3: the page of the order, asked for anew, loads nothing of Razorpay's either.
@@ -134,6 +138,12 @@ async function placeAndPay(page: Page, admin: Page, look: () => Promise<void>, b
   expect(confirmation).not.toContain('razorpay')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   expect(fromTheStandIn()).toEqual([])
+
+  // Paid once, the page that pays it leads to its confirmation, and the shopper gets the email of the payment.
+  await page.goto(`/orders/${number}/pay`)
+  await expect(page).toHaveURL(ORDER_PAGE)
+  const emails = await emailsTo(shopper, 2)
+  expect(emails[0]!.Text).toContain(number)
 
   // E4: another shopper gets the page that pays it "not found", and nothing of the order.
   const other = await browser.newContext()
@@ -148,4 +158,28 @@ async function placeAndPay(page: Page, admin: Page, look: () => Promise<void>, b
   } finally {
     await other.close()
   }
+
+  // E5 of #139: a report that somebody changed on its way confirms nothing, and nobody is asked to pay again.
+  await post(page, '/api/v1/cart/items', { sku: sku!.id, quantity: 1 })
+  await page.goto('/checkout')
+  await costs.getByRole('button', { name: 'Place order' }).click()
+  await expect(page).toHaveURL(PAY_PAGE)
+  const second = NUMBER.exec(page.url())![0]
+  await page.route('**/payments/verify', async (route) => {
+    const report = route.request().postDataJSON() as { razorpaySignature: string }
+    const { razorpaySignature: signed } = report
+    const forged = signed.slice(0, -1) + (signed.endsWith('0') ? '1' : '0')
+    await route.continue({ postData: { ...report, razorpaySignature: forged } })
+  })
+  await paying.getByRole('button', { name: 'Pay', exact: true }).click()
+  const refused = page.getByRole('heading', { level: 1 })
+  await expect(refused).toHaveText('We could not confirm this payment')
+  await expect(refused).toBeFocused()
+  await expect(main).toContainText('please do not pay again')
+  await expect(main.getByRole('button')).toHaveCount(0)
+  await look()
+  await main.getByRole('link', { name: 'See your order' }).click()
+  await expect(main.getByRole('region', { name: `Order ${second}` })).toContainText(
+    'Waiting for payment',
+  )
 }

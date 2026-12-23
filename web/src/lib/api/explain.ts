@@ -106,7 +106,13 @@ const SENTENCES: Record<ErrorCode, string> = {
   payload_too_large: 'This is too large to send. Please shorten it, or choose a smaller file.',
   payment_attempts_used_up:
     'This order cannot be paid here any more, and nothing was charged. Please place a new order.',
+  payment_being_checked:
+    'We have a payment for this order and are checking it. Please do not pay again.',
   payment_being_created: 'We are still starting your payment. Please wait a moment and try again.',
+  payment_check_unavailable:
+    'We could not check your payment just now. Please do not pay again, and check again in a moment.',
+  payment_not_verified:
+    'This payment does not fit your order. If money left your account, please do not pay again, and tell us the number of your order.',
   payment_too_late:
     'The time to pay this order is over, and nothing was charged. Please place a new order.',
   payment_unavailable:

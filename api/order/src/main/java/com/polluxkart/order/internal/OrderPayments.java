@@ -3,6 +3,8 @@ package com.polluxkart.order.internal;
 import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.StartPayment;
 import com.polluxkart.payment.api.StartedPayment;
+import com.polluxkart.payment.api.VerifiedPayment;
+import com.polluxkart.payment.api.VerifyPayment;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
@@ -14,7 +16,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /**
- * A shopper's payments of their own orders (#138). Order checks whose order it is and whether it waits for its
+ * A shopper's payments of their own orders (#138, #139). Order checks whose order it is and whether it waits for its
  * payment, then asks payment with the order's stored total: payment never asks order, and never takes an amount from
  * a browser.
  *
@@ -50,13 +52,23 @@ public class OrderPayments {
       Instant payBefore,
       long secondsLeft) {}
 
+  /** What a shopper is told of a payment that is genuine and right so far. */
+  public enum Checked {
+    /** The money is taken, and the order is confirmed. */
+    PAID,
+    /** Razorpay has not taken the money yet. The same question a moment later may get another answer. */
+    WAITING
+  }
+
   private final ShopperOrders orders;
   private final PaymentApi payments;
+  private final PaidOrders paid;
   private final Clock clock;
 
-  OrderPayments(ShopperOrders orders, PaymentApi payments, Clock clock) {
+  OrderPayments(ShopperOrders orders, PaymentApi payments, PaidOrders paid, Clock clock) {
     this.orders = orders;
     this.payments = payments;
+    this.paid = paid;
     this.clock = clock;
   }
 
@@ -65,7 +77,8 @@ public class OrderPayments {
    *
    * @throws ServiceException {@code order_not_found} for another shopper's order, as for one that does not exist;
    *     {@code order_not_awaiting_payment}, {@code payment_too_late}, {@code payment_attempts_used_up}, {@code
-   *     payment_being_created}; and {@code payment_unavailable} when Razorpay did not create its order
+   *     payment_being_created}; {@code payment_being_checked} while a payment of the order is with Razorpay already;
+   *     and {@code payment_unavailable} when Razorpay did not create its order
    */
   public Started start(UserId shopper, String number, UUID idempotencyKey) {
     ShownOrder order = orders.one(shopper, number);
@@ -103,6 +116,41 @@ public class OrderPayments {
               OrderErrorCode.PAYMENT_UNAVAILABLE, "Razorpay did not create attempt " + started.attempt());
       case ATTEMPTS_USED_UP ->
           throw new ServiceException(OrderErrorCode.PAYMENT_ATTEMPTS_USED_UP, "the order has every attempt");
+      case BEING_CHECKED ->
+          throw new ServiceException(
+              OrderErrorCode.PAYMENT_BEING_CHECKED, "an attempt of the order has a payment already");
+    };
+  }
+
+  /**
+   * Checks what Razorpay's window reported about a payment of the shopper's own order, and confirms the order once the
+   * money is taken. Sent again, it answers with where the payment stands then, and changes nothing twice.
+   *
+   * @throws ServiceException {@code order_not_found} for another shopper's order, as for one that does not exist;
+   *     {@code payment_not_verified} when Razorpay did not sign the report for this order; {@code
+   *     payment_being_checked} when the payment is not what was asked, or its order cannot be confirmed; and {@code
+   *     payment_check_unavailable} when Razorpay did not say
+   */
+  public Checked verify(UserId shopper, String number, String razorpayPaymentId, String razorpaySignature) {
+    ShownOrder order = orders.one(shopper, number);
+
+    VerifiedPayment said = payments.verify(new VerifyPayment(order.id(), razorpayPaymentId, razorpaySignature));
+
+    return switch (said.outcome()) {
+      case CAPTURED -> {
+        if (!paid.confirm(Objects.requireNonNull(said.captured()))) {
+          throw new ServiceException(
+              OrderErrorCode.PAYMENT_BEING_CHECKED, "the money is taken, and the order cannot be confirmed");
+        }
+        yield Checked.PAID;
+      }
+      case NOT_CAPTURED_YET -> Checked.WAITING;
+      case NOT_GENUINE ->
+          throw new ServiceException(OrderErrorCode.PAYMENT_NOT_VERIFIED, "the report is not signed for this order");
+      case MISMATCHED ->
+          throw new ServiceException(OrderErrorCode.PAYMENT_BEING_CHECKED, "the payment is not what was asked");
+      case UNAVAILABLE ->
+          throw new ServiceException(OrderErrorCode.PAYMENT_CHECK_UNAVAILABLE, "Razorpay did not say");
     };
   }
 }

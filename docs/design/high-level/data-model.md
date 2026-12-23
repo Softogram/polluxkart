@@ -152,7 +152,8 @@ Asked on #130 on 2026-12-21, with a recommendation for each.
 
 | Table | Key columns and constraints |
 |---|---|
-| `payments` | `order_id`, `attempt_number`, `provider_order_id UNIQUE`, `provider_payment_id UNIQUE`, `amount_paise`, `currency CHECK (currency = 'INR')`, `status CHECK IN ('CREATED','AUTHORIZED','CAPTURED','FAILED')`, `UNIQUE (order_id, attempt_number)` |
+| `payables` | **Built (#138).** `order_id` (the key), `amount_paise` and `currency`: what the order costs, once for all its attempts |
+| `payments` | **Built (#138, #139).** `UNIQUE (order_id, attempt)`, `UNIQUE (order_id, idempotency_key)`, `amount_paise`, `currency`, `razorpay_order_id UNIQUE`, `razorpay_payment_id UNIQUE`, `captured_at`, what was wrong with a payment (`mismatch`, `mismatch_paise`, `mismatch_currency`, `mismatch_at`), `status CHECK IN ('CREATING','CREATED','NOT_CREATED','AUTHORIZED','CAPTURED','MISMATCHED')`; the trigger `payments_only_move_on` allows eight moves and no other |
 | `payment_events` | append-only, except `processed_at` and `error`: `provider_event_id UNIQUE`, `event_type`, `raw_payload`, `signature_valid`, `received_at`, `processed_at`, `error` |
 | `refunds` | `payment_id`, `provider_refund_id UNIQUE`, `amount_paise`, `status`, `reason` |
 

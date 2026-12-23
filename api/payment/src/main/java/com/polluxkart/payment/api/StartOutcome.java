@@ -9,5 +9,7 @@ public enum StartOutcome {
   /** Razorpay did not create it: no answer in time, no connection, busy, or a refusal. The attempt is closed. */
   NOT_CREATED,
   /** The order has {@link PaymentApi#MOST_ATTEMPTS} attempts already. Nothing was started. */
-  ATTEMPTS_USED_UP
+  ATTEMPTS_USED_UP,
+  /** Money for the order is with Razorpay already, or was, and it is being checked. Nothing was started. */
+  BEING_CHECKED
 }

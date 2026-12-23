@@ -1571,6 +1571,28 @@ The other questions of the ticket took the recommended option.
 
 Design: [../design/low-level/issue-134-cash-on-delivery.md](../design/low-level/issue-134-cash-on-delivery.md).
 
+## Checking a payment (2026-12-23)
+
+**Status: Delegated choice, 2026-12-23, while building E13-02 (#139).**
+Whether Razorpay captures by itself as soon as the shopper pays decides when money counts as taken, so it was asked on #139 on 2026-12-23.
+The recommended option is built meanwhile, and nobody waits: Razorpay captures by itself, which is the default of an account, and only a `captured` payment counts as paid.
+The other three questions of the ticket took the recommended option.
+
+- **When Razorpay took another amount than the order costs, the order in admin shows a warning with both amounts, and an error line in the log can raise an alarm.** The order is never confirmed.
+  Also possible: an email to the owner as well. It can join later, and Razorpay fixes the amount of its order, so this should never happen.
+- **While a payment is checked, the shopper reads "Checking your payment".** The page asks up to four times by itself within about 15 seconds. Then it says that the check goes on and not to pay again, with "Check again" and "See your order".
+- **When the signature does not fit, the shopper is not offered to pay again straight away,** because that does not prove that no money left the account.
+  Also possible: "Pay again" at once, which could take the money twice.
+
+Settled while building it:
+
+- **No new payment starts while one of the order is authorized, captured or does not match** (409 `payment_being_checked`), so nobody pays twice after a check that got no answer.
+- **The check needs no `Idempotency-Key`,** unlike the other changes of a payment: the payment's own id makes a repeat harmless, and the answer to a repeat must be able to change from "waiting" to "paid".
+- **The stock is kept before the order is confirmed,** so an order is never confirmed for units that went back on the shelf.
+- **A captured payment whose order cannot be confirmed stays recorded, and the order stays as it is,** with an error line, until #144 brings the refund.
+
+Design: [../design/low-level/issue-139-verify-payment.md](../design/low-level/issue-139-verify-payment.md).
+
 ## Creating a payment (2026-12-23)
 
 **Status: Delegated choice, 2026-12-23, while building E13-01 (#138).**

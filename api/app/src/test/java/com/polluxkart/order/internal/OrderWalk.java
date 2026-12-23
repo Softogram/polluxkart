@@ -56,7 +56,7 @@ final class OrderWalk {
    * holds its shopper's lock of {@code orders.cash_shoppers} for that long.
    */
   Placed placedWhile(boolean cash, UserId of, Runnable beforeTheCommit) {
-    return placed(cash, of, Instant.now(), UUID.randomUUID(), beforeTheCommit);
+    return placed(cash, of, Instant.now(), UUID.randomUUID(), UUID.randomUUID(), beforeTheCommit);
   }
 
   /**
@@ -64,10 +64,16 @@ final class OrderWalk {
    * moment are kept apart by their ids alone (#136).
    */
   Placed placedAt(boolean cash, UserId of, Instant when, UUID id) {
-    return placed(cash, of, when, id, () -> {});
+    return placed(cash, of, when, id, UUID.randomUUID(), () -> {});
   }
 
-  private Placed placed(boolean cash, UserId of, Instant when, UUID id, Runnable beforeTheCommit) {
+  /** An order that waits for its payment online, and holds the units of this reservation of inventory's (#139). */
+  Placed placedHolding(UserId of, UUID id, UUID reservation) {
+    return placed(false, of, Instant.now(), id, reservation, () -> {});
+  }
+
+  private Placed placed(
+      boolean cash, UserId of, Instant when, UUID id, UUID reservation, Runnable beforeTheCommit) {
     UUID shopper = of.value();
     String status = cash ? "CONFIRMED" : "PENDING_PAYMENT";
     Timestamp at = Timestamp.from(when);
@@ -84,7 +90,7 @@ final class OrderWalk {
                           igst_paise, supply, place_of_supply, shop_state, deliver_to, phone, line1, city, state,
                           pincode, district, fewest_days, most_days, placed_at)
                       VALUES (?, 'PK2612-' || lpad(nextval('orders.order_numbers')::text, 5, '0'), ?, ?, ?, ?,
-                              gen_random_uuid(), 1, 2999900, 0, 0, 0, 0, 0, 0, 2999900, 2542288, 228806, 228806, 0,
+                              ?, 1, 2999900, 0, 0, 0, 0, 0, 0, 2999900, 2542288, 228806, 228806, 0,
                               'WITHIN_STATE', 'UTTAR_PRADESH', 'UTTAR_PRADESH', 'Priya Sharma', '9876543210',
                               'Flat 4B, Lotus Apartments', 'Lucknow', 'UTTAR_PRADESH', '226001', 'Lucknow', 2, 4, ?)
                       RETURNING number
@@ -95,6 +101,7 @@ final class OrderWalk {
                       status,
                       cash ? "CASH_ON_DELIVERY" : "ONLINE",
                       cash ? "COD_PENDING" : "AWAITING",
+                      reservation,
                       at);
               database.update(
                   """

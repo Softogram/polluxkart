@@ -202,7 +202,8 @@ public record CreateAddressRequest(
 
 ## Idempotency-Key on orders and payments (decided 2026-09-13)
 
-- `POST /api/v1/orders` and every payment mutation (create a payment attempt, verify, retry, refund) require an `Idempotency-Key` header holding a UUID.
+- `POST /api/v1/orders` and every payment mutation (create a payment attempt, retry, refund) require an `Idempotency-Key` header holding a UUID.
+- Checking a payment (`POST /api/v1/orders/{number}/payments/verify`, #139) takes none: the payment's own id is unique in the database, and the same question must be able to get a newer answer.
 - The frontend creates the key once per attempt and reuses it for retries and double clicks.
 - A missing or malformed key is a 400.
 - The key is stored in the owning service's `idempotency_keys` table, under UNIQUE `(user_id, idempotency_key)`, with a hash of the request body, in the same transaction as the order or payment it protects (`polluxkart-postgres-jpa`).

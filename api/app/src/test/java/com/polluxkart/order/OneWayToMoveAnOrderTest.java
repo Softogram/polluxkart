@@ -61,19 +61,29 @@ class OneWayToMoveAnOrderTest {
         .check(SHOP);
   }
 
-  /** A2: no SQL of the shop's code changes an order, and only two classes add rows to its history. */
+  /**
+   * A2: one statement of the shop's code changes an order, and only its payment status, once its payment is captured
+   * (#139). Only two classes add rows to its history.
+   */
   @Test
   void noOtherCodeChangesAnOrderOrAddsAMove() {
     List<Path> code = javaOfTheShop();
     assertThat(code).as("the shop's Java code under %s", API).hasSizeGreaterThan(100);
 
-    assertThat(code).filteredOn(file -> CHANGES_AN_ORDER.matcher(read(file)).find()).isEmpty();
+    assertThat(code)
+        .filteredOn(file -> CHANGES_AN_ORDER.matcher(read(file)).find())
+        .extracting(file -> file.getFileName().toString())
+        .containsExactly("OrderBook.java");
     assertThat(code)
         .filteredOn(file -> ADDS_A_MOVE.matcher(read(file)).find())
         .extracting(file -> file.getFileName().toString())
         .containsExactlyInAnyOrder("StatusHistory.java", "OrderBook.java");
     String book =
         read(API.resolve("order/src/main/java/com/polluxkart/order/internal/persistence/OrderBook.java"));
+    assertThat(CHANGES_AN_ORDER.matcher(book).results().count()).as("one statement changes an order").isEqualTo(1);
+    assertThat(book)
+        .contains(
+            "UPDATE orders.orders SET payment_status = 'CAPTURED' WHERE id = :order AND payment_status = 'AWAITING'\n");
     assertThat(ADDS_A_MOVE.matcher(book).results().count()).as("OrderBook adds the first row only").isEqualTo(1);
     assertThat(book).contains("VALUES (:order, NULL, :status, 'SHOPPER', :user, :at)");
   }

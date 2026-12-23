@@ -1,5 +1,6 @@
 package com.polluxkart.order.internal;
 
+import com.polluxkart.payment.api.SavedPayment;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -7,17 +8,25 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * One order as an admin is shown it (#147): everything that its shopper sees, and also the coupon's code, and who made
- * each move of its history with its note.
+ * each move of its history with its note, and its attempts to pay (#139).
  *
  * @param order as its shopper is shown it, with the same history as {@code history}, without who made each move
  * @param coupon the code that the shopper typed, as the coupon has it. Null for none
  * @param history every move, the oldest first, beginning with the status that the order was placed in
+ * @param payments every attempt to pay it online, the oldest first, as payment keeps them. Empty for an order in cash
  */
-public record AdminOrder(ShownOrder order, @Nullable String coupon, List<Step> history) {
+public record AdminOrder(
+    ShownOrder order, @Nullable String coupon, List<Step> history, List<SavedPayment> payments) {
 
   public AdminOrder {
     Objects.requireNonNull(order, "order");
     history = List.copyOf(history);
+    payments = List.copyOf(payments);
+  }
+
+  /** The same order, with its attempts to pay. */
+  AdminOrder with(List<SavedPayment> attempts) {
+    return new AdminOrder(order, coupon, history, attempts);
   }
 
   /**

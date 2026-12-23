@@ -173,6 +173,8 @@ Alarms send to an SNS topic (AWS's notification service) that reaches the owner 
 | Site down | Route 53 health check on `/api/v1/health` | 3 failed checks in a row (Route 53's default) | shoppers cannot buy |
 | API errors | metric filter `level = "ERROR"` | 5 or more in 5 minutes | a bug is hitting real requests |
 | Webhook signature failures | metric filter `event = "webhook_signature_failed"` | 1 or more in 5 minutes | a wrong secret silently stops payment confirmations, or someone is forging events |
+| A payment that does not fit | metric filter `event = "payment_mismatch"` (#139) | 1 or more | Razorpay took another amount or currency than the order costs, and nobody confirms the order |
+| Money without its order | metric filter `event = "captured_payment_without_order"` or `"payment_captured_twice"` (#139) | 1 or more | a shopper paid for an order that cannot be confirmed, or paid twice |
 | Payments stuck | metric filter `event = "payments_stuck"`, summing `count` | any payment unresolved after 30 minutes | a shopper paid and has no confirmed order |
 | Job heartbeat missing | metric filter `event = "job_succeeded"` per job | no success in 3 schedule periods, missing data counted as failing | stock stays reserved, emails stop, or payments go unreconciled |
 | Email outbox backlog | metric filter `event = "outbox_backlog"` (the job `email_backlog`, #101) | oldest unsent email over 15 minutes | order emails are not reaching shoppers |
