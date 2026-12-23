@@ -35,9 +35,11 @@ import com.polluxkart.order.internal.Paying.Facts;
 import com.polluxkart.order.internal.Paying.Report;
 import com.polluxkart.payment.RazorpayStandIn;
 import com.polluxkart.payment.api.PaymentApi;
+import com.polluxkart.payment.api.PaymentCaptured;
 import com.polluxkart.payment.api.VerifyOutcome;
 import com.polluxkart.payment.api.VerifyPayment;
 import com.polluxkart.shared.IndianState;
+import com.polluxkart.shared.Money;
 import com.polluxkart.shared.UserId;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -82,6 +84,7 @@ class PaymentCheckTest {
   @Autowired private DeliveryAreas areas;
   @Autowired private InventoryApi inventory;
   @Autowired private PaymentApi payments;
+  @Autowired private PaidOrders paidOrders;
 
   private Paying paying;
   private Person shopper;
@@ -478,6 +481,20 @@ class PaymentCheckTest {
         .containsEntry("mismatch_paise", TOTAL - 1);
     assertThat(paying.factsOf(order)).isEqualTo(CONFIRMED);
     assertThat(paying.capturesOf(order)).isEqualTo(1);
+  }
+
+  /** V19: order looks at the amount itself, whatever payment announces. */
+  @Test
+  void moneyOfAnotherAmountNeverConfirmsAnOrder(CapturedOutput output) {
+    Placed order = paying.waiting(shopper);
+
+    boolean confirmed =
+        paidOrders.confirm(
+            new PaymentCaptured(order.id(), UUID.randomUUID(), new Money(TOTAL - 1), Instant.now()));
+
+    assertThat(confirmed).isFalse();
+    assertThat(paying.factsOf(order)).isEqualTo(WAITING);
+    assertThat(linesOf(output, "captured_payment_without_order", order)).hasSize(1);
   }
 
   // ------------------------------------------------------------------------------------------------ helpers

@@ -59,6 +59,7 @@ Design: [../low-level/issue-139-verify-payment.md](../low-level/issue-139-verify
 | V16 | A new payment is asked while an attempt is `AUTHORIZED` or `MISMATCHED`, with a new key and with the old one; and while one is `CAPTURED` and the order still waits (as after V14) | 409 `payment_being_checked`, and no new attempt |
 | V17 | Only the listener runs, as after a crash: `PaymentCaptured` is published, and no request confirms | The order `CONFIRMED`, the reservation `COMMITTED`, one email |
 | V18 | A right payment is settled after a mismatch of the same attempt | `CAPTURED`, with the mismatch still on the row; one event |
+| V19 | Payment announces money of another amount than the order's total | Not confirmed, one error line, and the order still waits |
 
 ## When Razorpay fails (`PaymentCheckFailuresTest`)
 
