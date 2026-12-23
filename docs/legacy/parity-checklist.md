@@ -29,7 +29,7 @@ It does not mean copying the old behaviour, which was often wrong (see [`audit-2
 
 ## Admin
 
-- [ ] Dashboard with order, revenue and low-stock numbers
+- [ ] Dashboard with order, revenue and low-stock numbers. Built (#163): `/admin` shows the orders to pack, the orders placed today and in seven days with their value by status, and low stock; no number is called revenue until the accountant says what it is (delegated choice, 2026-12-23, "The dashboard for admins"), ticked once it works on staging
 - [ ] Products: create, edit, archive, images, stock
 - [ ] Categories
 - [ ] Brands

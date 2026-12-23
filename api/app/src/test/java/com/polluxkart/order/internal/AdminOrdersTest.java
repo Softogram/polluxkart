@@ -12,7 +12,6 @@ import com.polluxkart.People.Person;
 import com.polluxkart.Statements;
 import com.polluxkart.order.internal.OrderWalk.Placed;
 import com.polluxkart.shared.OrderId;
-import com.polluxkart.shared.OurShop;
 import com.polluxkart.shared.UserId;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -27,7 +26,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,7 +39,6 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -125,7 +122,7 @@ class AdminOrdersTest {
   @Test
   void theFirstLineIsTheFirstOfTheCart() {
     LocalDate day = ownDay();
-    placed(idOf(people.shopper(port)), noonOf(day), 3, false, false);
+    walk.placedAt(idOf(people.shopper(port)), noonOf(day), 3, false, false);
 
     JsonNode item = list(onlyOn(day)).required("items").get(0);
 
@@ -387,7 +384,7 @@ class AdminOrdersTest {
   @Test
   void theOrderHoldsEverythingToPackIt(CapturedOutput output) {
     Person shopper = people.shopper(port);
-    Placed order = placed(idOf(shopper), noonOf(ownDay()), 1, true, true);
+    Placed order = walk.placedAt(idOf(shopper), noonOf(ownDay()), 1, true, true);
 
     JsonNode read = read(order.number());
 
@@ -534,7 +531,7 @@ class AdminOrdersTest {
   void threeQueriesForAnOrder() {
     Placed small = walk.placed(true, idOf(people.shopper(port)));
     Placed walked = walk.at(OrderStatus.SHIPPED, false, idOf(people.shopper(port)), idOf(admin));
-    Placed large = placed(idOf(people.shopper(port)), noonOf(ownDay()), 3, false, false);
+    Placed large = walk.placedAt(idOf(people.shopper(port)), noonOf(ownDay()), 3, false, false);
 
     for (Placed order : List.of(small, walked, large)) {
       assertThat(statements.causedBy(() -> read(order.number()), "orders")).as(order.number()).isEqualTo(3);
@@ -556,97 +553,6 @@ class AdminOrdersTest {
     Answer asTheShopper = shopper.browser().get(ORDERS + "/" + order.number());
     assertThat(asTheShopper.status()).isEqualTo(403);
     assertThat(asTheShopper.body()).doesNotContain(order.number(), "Priya");
-  }
-
-  /**
-   * An order as placing writes it, in one transaction as {@code pk_app}: lines of one phone at Rs 29,999 each, the
-   * first with Rs 5,000 off by the coupon DIWALI10 when there is one, and a fee for cash of Rs 49 when it is paid in
-   * cash, inside Uttar Pradesh, to an address with every line.
-   */
-  private Placed placed(UserId shopper, Instant when, int lines, boolean coupon, boolean cash) {
-    UUID id = UUID.randomUUID();
-    long goods = 2_999_900L * lines;
-    long discount = coupon ? 500_000L : 0;
-    long fee = cash ? 4_900L : 0;
-    // A line of Rs 29,999 holds 25,422.88 and twice 2,288.06 of GST; less the coupon, 21,185.59, 1,906.71 and 1,906.70.
-    long taxable = 2_542_288L * lines - (coupon ? 2_542_288L - 2_118_559L : 0) + (cash ? 4_153 : 0);
-    long cgst = 228_806L * lines - (coupon ? 228_806L - 190_671L : 0) + (cash ? 374 : 0);
-    long sgst = 228_806L * lines - (coupon ? 228_806L - 190_670L : 0) + (cash ? 373 : 0);
-    String status = cash ? "CONFIRMED" : "PENDING_PAYMENT";
-    String number =
-        new TransactionTemplate(transactions)
-            .execute(
-                state -> {
-                  String saved =
-                      database.queryForObject(
-                          """
-                          INSERT INTO orders.orders (
-                              id, number, user_id, status, payment_method, payment_status, reservation_id, units,
-                              goods_paise, discount_paise, delivery_fee_paise, delivery_taxable_paise,
-                              delivery_cgst_paise, delivery_sgst_paise, delivery_igst_paise, cash_fee_paise,
-                              cash_fee_taxable_paise, cash_fee_cgst_paise, cash_fee_sgst_paise, total_paise,
-                              taxable_paise, cgst_paise, sgst_paise, igst_paise, supply, place_of_supply, shop_state,
-                              deliver_to, phone, line1, line2, landmark, city, state, pincode, district, fewest_days,
-                              most_days, placed_at, coupon_code)
-                          VALUES (?, ? || lpad(nextval('orders.order_numbers')::text, 5, '0'), ?, ?, ?, ?,
-                                  gen_random_uuid(), ?, ?, ?, 0, 0, 0, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'WITHIN_STATE',
-                                  'UTTAR_PRADESH', 'UTTAR_PRADESH', 'Priya Sharma', '9876543210',
-                                  'Flat 4B, Lotus Apartments', 'Gomti Nagar', 'Near the park', 'Lucknow',
-                                  'UTTAR_PRADESH', '226010', 'Lucknow', 2, 4, ?, ?)
-                          RETURNING number
-                          """,
-                          String.class,
-                          id,
-                          OurShop.LETTERS + "2612-",
-                          shopper.value(),
-                          status,
-                          cash ? "CASH_ON_DELIVERY" : "ONLINE",
-                          cash ? "COD_PENDING" : "AWAITING",
-                          lines,
-                          goods,
-                          discount,
-                          fee,
-                          cash ? 4_153 : 0,
-                          cash ? 374 : 0,
-                          cash ? 373 : 0,
-                          goods - discount + fee,
-                          taxable,
-                          cgst,
-                          sgst,
-                          Timestamp.from(when),
-                          coupon ? "DIWALI10" : null);
-                  // The last line first, so that the database keeps them in another order than the cart.
-                  for (int position = lines; position >= 1; position--) {
-                    boolean off = coupon && position == 1;
-                    database.update(
-                        """
-                        INSERT INTO orders.order_items (
-                            order_id, position, sku_id, slug, name, brand, choices, hsn_code, gst_rate_bps, mrp_paise,
-                            unit_price_paise, quantity, amount_paise, discount_paise, taxable_paise, cgst_paise,
-                            sgst_paise, igst_paise)
-                        VALUES (?, ?, gen_random_uuid(), 'galaxy-a56', ?, 'Samsung', 'Black', '8517', 1800, 3499900,
-                                2999900, 1, 2999900, ?, ?, ?, ?, 0)
-                        """,
-                        id,
-                        position,
-                        "Galaxy A56 " + position,
-                        off ? 500_000 : 0,
-                        off ? 2_118_559 : 2_542_288,
-                        off ? 190_671 : 228_806,
-                        off ? 190_670 : 228_806);
-                  }
-                  database.update(
-                      """
-                      INSERT INTO orders.order_status_history (order_id, from_status, to_status, actor, actor_id, at)
-                      VALUES (?, NULL, ?, 'SHOPPER', ?, ?)
-                      """,
-                      id,
-                      status,
-                      shopper.value(),
-                      Timestamp.from(when));
-                  return saved;
-                });
-    return new Placed(new OrderId(id), Objects.requireNonNull(number), shopper);
   }
 
   /** A day of India that no other test of this class takes, with the nine after it. */

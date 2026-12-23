@@ -56,6 +56,8 @@ Built (#134): `GET` and `PUT /api/v1/admin/checkout/cash-on-delivery`, for admin
 Built (#133): `POST /api/v1/orders`, for a signed-in shopper, with `Idempotency-Key`.
 Built (#135, and #136 added its payment status and history): `GET /api/v1/orders/{number}`, for the signed-in shopper whose order it is.
 Built (#136): `GET /api/v1/orders?page=1&size=10`, the signed-in shopper's own orders, the newest first.
+Built (#147): `GET /api/v1/admin/orders` with its filters, and `GET /api/v1/admin/orders/{number}`, for admins.
+Built (#163): `GET /api/v1/admin/orders/summary`, the numbers of the dashboard for admins: what waits to be packed with its cash, and the orders of today and of the last seven days in India by status, in one query.
 
 `POST /api/v1/checkout/quote`; `POST /api/v1/orders`; `GET /api/v1/orders`, `/orders/{number}`; `POST /api/v1/orders/{number}/payments`, `/payments/verify`, `/cancellation`, `/return-requests`.
 Admin: list with filters, pack, ship, deliver, record cash collected, cancel, accept or reject returns under `/api/v1/admin/orders/**`; the rules of the checkout under `/api/v1/admin/checkout/**`.

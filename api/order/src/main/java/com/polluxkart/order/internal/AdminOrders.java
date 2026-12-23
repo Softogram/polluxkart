@@ -3,6 +3,7 @@ package com.polluxkart.order.internal;
 import com.polluxkart.order.internal.persistence.OrdersForAdmins;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
@@ -50,6 +51,11 @@ public class AdminOrders {
       return new Filter(null, null, null, null, null, null, null);
     }
 
+    /** The orders placed from one day to another, in India, both counted in full. */
+    public static Filter placed(LocalDate from, LocalDate to) {
+      return new Filter(null, null, null, null, null, from, to);
+    }
+
     /** The first moment that matches: midnight in India at the start of {@code from}. Null for no {@code from}. */
     public @Nullable Instant since() {
       return from == null ? null : startInIndia(from);
@@ -69,10 +75,15 @@ public class AdminOrders {
     }
   }
 
-  private final OrdersForAdmins orders;
+  /** The period of the dashboard that is longer than a day: today and the six days before it (#163). */
+  public static final int SEVEN_DAYS = 7;
 
-  AdminOrders(OrdersForAdmins orders) {
+  private final OrdersForAdmins orders;
+  private final Clock clock;
+
+  AdminOrders(OrdersForAdmins orders, Clock clock) {
     this.orders = orders;
+    this.clock = clock;
   }
 
   /**
@@ -86,6 +97,16 @@ public class AdminOrders {
       throw new IllegalArgumentException("page and size count from 1");
     }
     return orders.listed(filter, sort == Sort.NEWEST, size, (long) (page - 1) * size);
+  }
+
+  /**
+   * The numbers of the dashboard (#163), with one query: what waits to be packed, and the orders placed today and in
+   * the last seven days. Today is the day in India by the shop's clock, and each period has exactly the moments of the
+   * list's {@code from} and {@code to}, so that every number is that of a list.
+   */
+  public AdminOrderSummary summary() {
+    LocalDate today = LocalDate.ofInstant(clock.instant(), OrderNumber.INDIA);
+    return orders.summary(Filter.placed(today, today), Filter.placed(today.minusDays(SEVEN_DAYS - 1), today));
   }
 
   /**

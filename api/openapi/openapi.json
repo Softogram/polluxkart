@@ -347,6 +347,52 @@
         "required" : [ "first", "lines", "number", "paymentMethod", "paymentStatus", "placedAt", "status", "totalPaise", "units" ],
         "type" : "object"
       },
+      "AdminOrderPlacedView" : {
+        "properties" : {
+          "byStatus" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AdminOrderStatusCountView"
+            },
+            "type" : "array"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "orders" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "totalPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "byStatus", "from", "orders", "to", "totalPaise" ],
+        "type" : "object"
+      },
+      "AdminOrderStatusCountView" : {
+        "properties" : {
+          "orders" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "status" : {
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "CANCELLED" ],
+            "type" : "string"
+          },
+          "totalPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "orders", "status", "totalPaise" ],
+        "type" : "object"
+      },
       "AdminOrderStepView" : {
         "properties" : {
           "at" : {
@@ -374,6 +420,39 @@
           }
         },
         "required" : [ "at", "by", "to" ],
+        "type" : "object"
+      },
+      "AdminOrderSummaryView" : {
+        "properties" : {
+          "placedInSevenDays" : {
+            "$ref" : "#/components/schemas/AdminOrderPlacedView"
+          },
+          "placedToday" : {
+            "$ref" : "#/components/schemas/AdminOrderPlacedView"
+          },
+          "toPack" : {
+            "$ref" : "#/components/schemas/AdminOrderToPackView"
+          }
+        },
+        "required" : [ "placedInSevenDays", "placedToday", "toPack" ],
+        "type" : "object"
+      },
+      "AdminOrderToPackView" : {
+        "properties" : {
+          "cashToCollectPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "inCash" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "orders" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cashToCollectPaise", "inCash", "orders" ],
         "type" : "object"
       },
       "AdminOrderView" : {
@@ -6766,6 +6845,34 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AdminOrderListView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "order" ]
+      }
+    },
+    "/api/v1/admin/orders/summary" : {
+      "get" : {
+        "operationId" : "summarizeOrdersAsAdmin",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderSummaryView"
                 }
               }
             },

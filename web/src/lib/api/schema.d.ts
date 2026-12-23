@@ -532,6 +532,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/orders/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summarizeOrdersAsAdmin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/orders/{number}": {
         parameters: {
             query?: never;
@@ -1607,6 +1623,25 @@ export interface components {
             /** Format: int32 */
             units: number;
         };
+        AdminOrderPlacedView: {
+            byStatus: components["schemas"]["AdminOrderStatusCountView"][];
+            /** Format: date */
+            from: string;
+            /** Format: int64 */
+            orders: number;
+            /** Format: date */
+            to: string;
+            /** Format: int64 */
+            totalPaise: number;
+        };
+        AdminOrderStatusCountView: {
+            /** Format: int64 */
+            orders: number;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "CANCELLED";
+            /** Format: int64 */
+            totalPaise: number;
+        };
         AdminOrderStepView: {
             /** Format: date-time */
             at: string;
@@ -1619,6 +1654,19 @@ export interface components {
             note?: string | null;
             /** @enum {string} */
             to: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "CANCELLED";
+        };
+        AdminOrderSummaryView: {
+            placedInSevenDays: components["schemas"]["AdminOrderPlacedView"];
+            placedToday: components["schemas"]["AdminOrderPlacedView"];
+            toPack: components["schemas"]["AdminOrderToPackView"];
+        };
+        AdminOrderToPackView: {
+            /** Format: int64 */
+            cashToCollectPaise: number;
+            /** Format: int64 */
+            inCash: number;
+            /** Format: int64 */
+            orders: number;
         };
         AdminOrderView: {
             /** Format: int64 */
@@ -4732,6 +4780,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminOrderListView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    summarizeOrdersAsAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderSummaryView"];
                 };
             };
             /** @description Every error */

@@ -133,7 +133,7 @@ The number of API calls a page makes must stay the same whether the shop has 3 c
 - Compare reads up to 4 products in one batch call, and the cart reads all its lines in one call.
 - The page of a product asks for the stock of all its versions in one call, up to 100 versions (`stockOf` in `web/src/lib/availability.ts`, #121).
 - `sitemap.ts` asks for one part of the products after another, never for all at once (#117).
-- The low-stock page asks catalog for the versions on sale and inventory for their numbers, 100 at a time, because neither service may ask the other. It stops after 5,000 versions and says so (#120). This is the only admin page whose calls grow with the shop.
+- The low-stock page asks catalog for the versions on sale and inventory for their numbers, 100 at a time, because neither service may ask the other. It stops after 5,000 versions and says so (#120). It and the low-stock tile of the dashboard at `/admin`, which reads the same way in a `Suspense` part of its own (#163), are the only admin reads whose calls grow with the shop.
 
 The API limits each visitor's address (600 requests a minute), so a page that asks too much can lock its own shopper out.
 Calls that the web container makes for itself are not limited, so there a burst hits the database directly.
