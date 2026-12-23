@@ -13,7 +13,7 @@ An audit in September 2026 found it was not safe to run with real money and real
 We are rebuilding it properly, in the open.
 
 While the rebuild happens, the first version's address shows a maintenance page and takes no orders.
-The shop opens under a new name and a new address, and "PolluxKart" is the stand-in until the owner has chosen them.
+The shop opens again as PolluxKart at `polluxkart.com`.
 
 ## What we are building
 

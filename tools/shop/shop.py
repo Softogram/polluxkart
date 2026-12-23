@@ -33,9 +33,9 @@ LONGEST = 16
 # API's SiteSettings, without the address of a developer's machine.
 ADDRESS = re.compile(r"https://[a-z0-9-]+(?:\.[a-z0-9-]+)+")
 
-# The first name and address, for ever. Both went away with the first version, and polluxkart.com can
-# belong to somebody else one day. The words with capitals are the name. Names of code, such as
-# PolluxKartApplication and POLLUXKART_SITE_PUBLIC_URL, keep it (owner decision, 2026-12-22).
+# The first name and address, for ever. The shop keeps both (owner decision, 2026-12-23), and if the
+# setting ever changes, old text must not stay behind. The words with capitals are the name. Names of
+# code, such as PolluxKartApplication and POLLUXKART_SITE_PUBLIC_URL, keep it (2026-12-22).
 FIRST_NAME = re.compile(r"\b(?:Pollux(?:\s*Kart)?|POLLUX(?:\s*KART)?)\b")
 FIRST_ADDRESS = re.compile(r"\bpolluxkart\.com\b", re.I)
 # In the website and in emails small letters are the name too, such as in the name of a file to download.

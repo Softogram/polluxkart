@@ -189,7 +189,7 @@ public record CreateAddressRequest(
 
 ```json
 {
-  "type": "https://polluxkart.example/problems/validation_failed",
+  "type": "https://polluxkart.com/problems/validation_failed",
   "title": "Some fields are invalid",
   "status": 400,
   "code": "validation_failed",

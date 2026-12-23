@@ -15,7 +15,7 @@ The table below lists the owner's decisions; the in-scope and cut lists are prop
 | Payments | Razorpay (an Indian payment gateway). Cash on delivery is proposed, not yet confirmed by the owner. |
 | Shipping | Manual at launch: the shop books the courier and enters the tracking number. |
 | GST | The shop has a GSTIN (GST registration number), so every order gets a GST tax invoice. |
-| Brand | Colours, fonts and theme stay exactly as they are. The owner chooses a new name (#353) and a new logo (#354). |
+| Brand | Colours, fonts and theme stay exactly as they are. The name stays PolluxKart, and the owner picks a new logo (#354). |
 | Hosting | AWS, Mumbai region, in a new account. |
 | Backend and frontend | Java with Spring Boot; Next.js with TypeScript; independent services in one codebase. |
 
