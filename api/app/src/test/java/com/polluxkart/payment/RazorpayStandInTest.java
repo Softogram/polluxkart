@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
@@ -122,6 +123,31 @@ class RazorpayStandInTest {
     assertThat(answer.text()).contains("\"receipt\":\"attempt\\/7\"");
 
     assertThat(api("GET", "/v1/orders/" + order.path("id").asString(), null).json()).isEqualTo(order);
+  }
+
+  /** The shop's tests count the Razorpay orders of one attempt by its receipt, as Razorpay's list filters them. */
+  @Test
+  void ordersAreListedByTheirReceipt() {
+    String receipt = UUID.randomUUID().toString();
+    String first =
+        api("POST", "/v1/orders", Map.of("amount", 100, "currency", "INR", "receipt", receipt))
+            .json()
+            .required("id")
+            .asString();
+    String second =
+        api("POST", "/v1/orders", Map.of("amount", 200, "currency", "INR", "receipt", receipt))
+            .json()
+            .required("id")
+            .asString();
+    api("POST", "/v1/orders", Map.of("amount", 300, "currency", "INR", "receipt", "another"));
+
+    JsonNode listed = api("GET", "/v1/orders?receipt=" + receipt, null).json();
+
+    assertThat(listed.required("entity").asString()).isEqualTo("collection");
+    assertThat(listed.required("count").asInt()).isEqualTo(2);
+    assertThat(listed.required("items").get(0).required("id").asString()).isEqualTo(second);
+    assertThat(listed.required("items").get(1).required("id").asString()).isEqualTo(first);
+    assertThat(api("GET", "/v1/orders", null).status()).isEqualTo(400);
   }
 
   @Test

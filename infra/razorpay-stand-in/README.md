@@ -65,6 +65,7 @@ The shop's server calls these with the key id and key secret as user and passwor
 | Request | What it does |
 |---|---|
 | `POST /v1/orders` | Creates an order of at least ₹1, in rupees only |
+| `GET /v1/orders?receipt=...` | The orders with that receipt, such as the shop's attempt id: of one receipt only, unlike Razorpay's, which lists all orders without one |
 | `GET /v1/orders/{id}` | The order, with what was paid and how many payments were tried |
 | `GET /v1/orders/{id}/payments` | Every payment of the order |
 | `GET /v1/payments/{id}` | One payment |

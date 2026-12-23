@@ -112,6 +112,7 @@ class DataExportsTest {
             },
             cart(user -> null),
             user -> List.of(),
+            orders -> List.of(),
             user -> {
               throw broken;
             },
@@ -142,6 +143,9 @@ class DataExportsTest {
             user -> {
               throw new AssertionError("order was asked");
             },
+            orders -> {
+              throw new AssertionError("payment was asked");
+            },
             user -> {
               throw new AssertionError("audit was asked");
             },
@@ -160,7 +164,13 @@ class DataExportsTest {
 
   private DataExports exports(CartDataApi cart, OrderDataApi orders, AuditHistoryApi audit) {
     return new DataExports(
-        new Identity(), cart, orders, audit, suppressions(), Clock.fixed(NOW, ZoneOffset.UTC));
+        new Identity(),
+        cart,
+        orders,
+        placed -> List.of(),
+        audit,
+        suppressions(),
+        Clock.fixed(NOW, ZoneOffset.UTC));
   }
 
   /** A cart whose wishlist is empty. */

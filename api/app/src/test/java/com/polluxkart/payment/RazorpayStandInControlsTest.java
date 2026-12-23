@@ -107,8 +107,8 @@ class RazorpayStandInControlsTest {
   void aFaultForOneMethodLeavesTheOthersAlone() {
     control("POST", "/_stub/faults", Map.of("method", "POST", "path", "/v1/orders", "status", 500));
 
-    // The stand-in has no list of all orders, so this address stays unknown.
-    assertThat(api("GET", "/v1/orders", null).status()).isEqualTo(404);
+    // The list of orders by their receipt has the same path, and another method.
+    assertThat(api("GET", "/v1/orders?receipt=nobody-has-it", null).status()).isEqualTo(200);
     assertThat(api("POST", "/v1/orders", Map.of("amount", 100, "currency", "INR")).status()).isEqualTo(500);
   }
 

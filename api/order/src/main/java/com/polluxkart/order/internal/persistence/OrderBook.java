@@ -471,6 +471,7 @@ public class OrderBook {
             found -> {
               SavedOrder order = found.order();
               return new SavedOrder(
+                  order.id(),
                   order.number(),
                   order.placedAt(),
                   order.status(),
@@ -495,6 +496,7 @@ public class OrderBook {
     return new Found(
         row.getObject("id", UUID.class),
         new SavedOrder(
+            new OrderId(row.getObject("id", UUID.class)),
             row.getString("number"),
             row.getTimestamp("placed_at").toInstant(),
             row.getString("status"),

@@ -399,11 +399,17 @@ class StackTest(unittest.TestCase):
             ("https://polluxkart.com", "https://media.polluxkart.com", "Sitemap: https://polluxkart.com/sitemap.xml"),
         ):
             with self.subTest(site):
-                web = self.start_another("web", {"SITE_PUBLIC_URL": site, "MEDIA_ADDRESS": media})
+                web = self.start_another("web", {
+                    "SITE_PUBLIC_URL": site,
+                    "MEDIA_ADDRESS": media,
+                    "RAZORPAY_CHECKOUT": "https://checkout.razorpay.com/v1/checkout.js",
+                })
                 self.assertEqual(self.health(web), "healthy", subprocess.run(["docker", "logs", web], capture_output=True, text=True).stderr)
                 answer, policy = json.loads(self.in_container(web, asked))
                 self.assertIn(robots, answer)
                 self.assertIn("img-src 'self' %s" % media, policy)
+                # Razorpay's script joins the page that pays an order, and no other (#138).
+                self.assertNotIn("razorpay", policy)
                 # Each start makes keys of its own, and the image holds none (web/keys.mjs).
                 seen.add(self.in_container(web, keys))
         self.assertEqual(len(seen), 3)

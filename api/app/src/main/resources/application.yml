@@ -53,6 +53,12 @@ polluxkart:
     token-address: https://oauth2.googleapis.com/token
     key-address: https://www.googleapis.com/oauth2/v3/certs
     issuer: https://accounts.google.com
+  razorpay:
+    # Razorpay's API. Only a stand-in, in tests and the local shop, has another address.
+    address: https://api.razorpay.com
+    # Rule 3 of polluxkart-third-party-integration: short waits, so a slow Razorpay never holds a request for long.
+    connect-within: 2s
+    answer-within: 10s
 
 logging:
   structured:

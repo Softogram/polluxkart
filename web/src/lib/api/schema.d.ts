@@ -1332,6 +1332,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{number}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/product-addresses": {
         parameters: {
             query?: never;
@@ -2050,6 +2066,7 @@ export interface components {
             /** Format: date-time */
             madeAt: string;
             orders: components["schemas"]["DataExportExportedOrder"][];
+            payments: components["schemas"]["DataExportExportedPayment"][];
             sharedWith: components["schemas"]["DataExportExportedCompany"][];
             wishlist: components["schemas"]["DataExportExportedWish"][];
         };
@@ -2178,6 +2195,16 @@ export interface components {
         DataExportExportedPart: {
             meaning: string;
             part: string;
+        };
+        DataExportExportedPayment: {
+            amount: string;
+            atRazorpay?: string | null;
+            /** Format: int32 */
+            attempt: number;
+            order: string;
+            /** Format: date-time */
+            startedAt: string;
+            status: string;
         };
         DataExportExportedStep: {
             /** Format: date-time */
@@ -2505,6 +2532,19 @@ export interface components {
             /** Format: int32 */
             units: number;
         };
+        OrderPaymentView: {
+            /** Format: int64 */
+            amountPaise: number;
+            /** Format: int32 */
+            attempt: number;
+            currency: string;
+            keyId: string;
+            /** Format: date-time */
+            payBefore: string;
+            razorpayOrderId: string;
+            /** Format: int64 */
+            secondsLeft: number;
+        };
         OrderPictureFileView: {
             address: string;
             /** Format: int32 */
@@ -2598,7 +2638,7 @@ export interface components {
         };
         Problem: {
             /** @enum {string} */
-            code: "account_is_admin" | "account_not_found" | "address_not_found" | "area_covers_nothing" | "area_name_taken" | "area_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "cart_full" | "cash_limits_too_high" | "cash_needs_delivery" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "cause_does_not_fit" | "cod_not_available" | "concurrent_update" | "coupon_code_invalid" | "coupon_dates_invalid" | "coupon_exists" | "coupon_limit_below_uses" | "coupon_not_found" | "coupon_refused" | "coupon_value_invalid" | "courier_exists" | "courier_not_found" | "csrf_invalid" | "days_do_not_fit" | "delivery_address_not_found" | "everywhere_else_stays" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "idempotency_key_reused" | "illegal_transition" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "move_key_reused" | "move_note_needed" | "name_without_letters" | "not_acceptable" | "not_enough_stock" | "not_found" | "not_in_cart" | "not_on_sale" | "note_needed" | "order_being_placed" | "order_does_not_fit" | "order_holds_stock" | "order_key_reused" | "order_not_found" | "order_not_ready" | "order_status_changed" | "out_of_stock" | "password_too_common" | "payload_too_large" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "price_changed" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_on_sale" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "products_not_comparable" | "quantity_limit" | "rate_limited" | "reservation_not_found" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "stock_too_low" | "too_many_addresses" | "too_many_exports" | "totp_required" | "tracking_number_invalid" | "tracking_page_invalid" | "tracking_page_not_https" | "tracking_page_number_too_early" | "tracking_page_without_number" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wishlist_full" | "wrong_code" | "wrong_current_password" | "wrong_password";
+            code: "account_is_admin" | "account_not_found" | "address_not_found" | "area_covers_nothing" | "area_name_taken" | "area_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "cart_full" | "cash_limits_too_high" | "cash_needs_delivery" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "cause_does_not_fit" | "cod_not_available" | "concurrent_update" | "coupon_code_invalid" | "coupon_dates_invalid" | "coupon_exists" | "coupon_limit_below_uses" | "coupon_not_found" | "coupon_refused" | "coupon_value_invalid" | "courier_exists" | "courier_not_found" | "csrf_invalid" | "days_do_not_fit" | "delivery_address_not_found" | "everywhere_else_stays" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "idempotency_key_reused" | "illegal_transition" | "internal_error" | "invalid_credentials" | "link_expired" | "malformed_body" | "method_not_allowed" | "move_key_reused" | "move_note_needed" | "name_without_letters" | "not_acceptable" | "not_enough_stock" | "not_found" | "not_in_cart" | "not_on_sale" | "note_needed" | "order_being_placed" | "order_does_not_fit" | "order_holds_stock" | "order_key_reused" | "order_not_awaiting_payment" | "order_not_found" | "order_not_ready" | "order_status_changed" | "out_of_stock" | "password_too_common" | "payload_too_large" | "payment_attempts_used_up" | "payment_being_created" | "payment_too_late" | "payment_unavailable" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "price_changed" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_on_sale" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "products_not_comparable" | "quantity_limit" | "rate_limited" | "reservation_not_found" | "service_unavailable" | "session_not_found" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "stock_too_low" | "too_many_addresses" | "too_many_exports" | "totp_required" | "tracking_number_invalid" | "tracking_page_invalid" | "tracking_page_not_https" | "tracking_page_number_too_early" | "tracking_page_without_number" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "wishlist_full" | "wrong_code" | "wrong_current_password" | "wrong_password";
             errors?: components["schemas"]["ProblemField"][] | null;
             requestId: string;
             /** Format: int32 */
@@ -6459,6 +6499,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderShownView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderPaymentView"];
                 };
             };
             /** @description Every error */

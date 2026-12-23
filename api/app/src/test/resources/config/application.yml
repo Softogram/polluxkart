@@ -48,6 +48,13 @@ polluxkart:
     secret: made-up-secret-of-the-website-32
   identity:
     authenticator-key: another-made-up-key-of-32-characters
+  razorpay:
+    # The stand-in's made-up keys. RazorpayStandIn.Connect points the address at the stand-in.
+    mode: test
+    key-id: rzp_test_StandInOnly000
+    key-secret: only-for-the-stand-in-of-razorpay
+    # Short, so that a test of a late answer takes seconds.
+    answer-within: 2s
 
 # Only the tests of the API's description switch it on.
 springdoc:

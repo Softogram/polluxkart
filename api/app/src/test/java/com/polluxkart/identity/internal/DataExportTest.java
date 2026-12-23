@@ -94,6 +94,7 @@ class DataExportTest extends IdentityIntegrationTest {
           "cart",
           "wishlist",
           "orders",
+          "payments",
           "history",
           "emailsStopped",
           "sharedWith",
@@ -147,6 +148,10 @@ class DataExportTest extends IdentityIntegrationTest {
     states.move(
         new Move(
             priyasOrder, OrderStatus.PACKED, OrderStatus.CANCELLED, anAdmin, CANCELLED_BECAUSE, UUID.randomUUID()));
+    // Each tried to pay their order once (#138).
+    UUID rahulsOrder = database.queryForObject("SELECT id FROM orders.orders WHERE user_id = ?", UUID.class, rahulId);
+    attempted(priyasOrder.value(), 5_999_800L, "order_PriyasAttempt0");
+    attempted(rahulsOrder, totalOf(rahulsOrder), "order_RahulsAttempt0");
     // A guest's cart belongs to a browser, and to nobody's account.
     Browser guest = browser();
     assertThat(guest.post(ITEMS, Map.of("sku", phone.get(1), "quantity", 3)).status()).isEqualTo(200);
@@ -257,10 +262,20 @@ class DataExportTest extends IdentityIntegrationTest {
             "USER_MARKETING_EMAILS_ALLOWED by you about your account");
     assertThat(priyas.path("emailsStopped").path("because").asString()).contains("came back");
     assertThat(rahuls.path("emailsStopped").path("because").asString()).contains("spam");
+    assertThat(priyas.path("payments")).hasSize(1);
+    JsonNode payment = priyas.path("payments").get(0);
+    assertThat(payment.path("order").asString()).isEqualTo(order.path("number").asString());
+    assertThat(payment.path("attempt").asInt()).isEqualTo(1);
+    assertThat(payment.path("amount").asString()).isEqualTo("59998.00 rupees");
+    assertThat(payment.path("status").asString()).isEqualTo("CREATED");
+    assertThat(payment.path("atRazorpay").asString()).isEqualTo("order_PriyasAttempt0");
+    assertThat(texts(rahuls.path("payments"), "atRazorpay")).containsExactly("order_RahulsAttempt0");
+    assertThat(rahulsFile).as("Priya's attempts are hers").doesNotContain("order_PriyasAttempt0");
+    assertThat(priyasFile).doesNotContain("order_RahulsAttempt0");
     assertThat(texts(priyas.path("sharedWith"), "company"))
-        .containsExactly("Amazon Web Services (AWS), in Mumbai");
+        .containsExactly("Amazon Web Services (AWS), in Mumbai", "Razorpay");
     assertThat(texts(rahuls.path("sharedWith"), "company"))
-        .containsExactly("Amazon Web Services (AWS), in Mumbai", "Google");
+        .containsExactly("Amazon Web Services (AWS), in Mumbai", "Google", "Razorpay");
     assertThat(texts(priyas.path("leftOut"), "what"))
         .contains("Passwords and keys", "The server's technical logs", "Who else changed your account");
     assertThat(texts(priyas.path("explained"), "part"))
@@ -722,6 +737,29 @@ class DataExportTest extends IdentityIntegrationTest {
 
   private String emailOf(UUID account) {
     return database.queryForObject("SELECT email FROM identity.users WHERE id = ?", String.class, account);
+  }
+
+  /** An attempt to pay the order that Razorpay created, as payment writes one. */
+  private void attempted(UUID order, long amount, String razorpayOrder) {
+    database.update(
+        "INSERT INTO payment.payables (order_id, amount_paise, currency, first_asked_at) VALUES (?, ?, 'INR', now())",
+        order,
+        amount);
+    database.update(
+        """
+        INSERT INTO payment.payments (order_id, attempt, idempotency_key, amount_paise, currency, status, started_at)
+        VALUES (?, 1, gen_random_uuid(), ?, 'INR', 'CREATING', now())
+        """,
+        order,
+        amount);
+    database.update(
+        "UPDATE payment.payments SET status = 'CREATED', razorpay_order_id = ?, ended_at = now() WHERE order_id = ?",
+        razorpayOrder,
+        order);
+  }
+
+  private long totalOf(UUID order) {
+    return database.queryForObject("SELECT total_paise FROM orders.orders WHERE id = ?", Long.class, order);
   }
 
   private void request(UUID account, Instant asked, String status) {

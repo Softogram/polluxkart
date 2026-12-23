@@ -9,6 +9,8 @@ import com.polluxkart.identity.internal.google.GoogleSettings;
 import com.polluxkart.media.internal.MediaSettings;
 import com.polluxkart.notification.internal.NotificationSettings;
 import com.polluxkart.notification.internal.SiteSettings;
+import com.polluxkart.payment.RazorpayStandIn;
+import com.polluxkart.payment.internal.razorpay.RazorpaySettings;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -49,6 +51,9 @@ class SettingsTest {
 
   private static final Path EXAMPLE = Path.of("../../.env.example");
 
+  /** Made up, but shaped as a live key: written in two parts, so that no scan of the repository takes it for one. */
+  private static final String LIVE_KEY_ID = "rzp_live_" + "MADE".repeat(4);
+
   private final Map<String, Object> settings = new HashMap<>();
 
   /** What the running shop gets. The password that can change tables is deliberately not part of it. */
@@ -68,6 +73,9 @@ class SettingsTest {
     settings.put("POLLUXKART_MEDIA_ADDRESS", "https://media.shop.test");
     settings.put("POLLUXKART_WEBSITE_ADDRESS", "http://web:3000");
     settings.put("POLLUXKART_WEBSITE_SECRET", "made-up-secret-of-the-website-32");
+    settings.put("POLLUXKART_RAZORPAY_MODE", "test");
+    settings.put("POLLUXKART_RAZORPAY_KEY_ID", RazorpayStandIn.KEY_ID);
+    settings.put("POLLUXKART_RAZORPAY_KEY_SECRET", RazorpayStandIn.KEY_SECRET);
   }
 
   @Test
@@ -154,7 +162,19 @@ class SettingsTest {
     "POLLUXKART_MEDIA_ADDRESS,             http://media.shop.example",
     "POLLUXKART_MEDIA_ADDRESS,             https://media.shop.example/",
     "POLLUXKART_WEBSITE_ADDRESS,           website:3000",
-    "POLLUXKART_WEBSITE_ADDRESS,           http://web:3000/internal"
+    "POLLUXKART_WEBSITE_ADDRESS,           http://web:3000/internal",
+    "POLLUXKART_RAZORPAY_MODE,             production",
+    "POLLUXKART_RAZORPAY_MODE,             LIVE",
+    "POLLUXKART_RAZORPAY_KEY_ID,           rzp_StandInOnly000",
+    "POLLUXKART_RAZORPAY_KEY_ID,           rzp_test_hunter2!",
+    "POLLUXKART_RAZORPAY_KEY_ID,           rzp_test_short",
+    "POLLUXKART_RAZORPAY_ADDRESS,          http://api.razorpay.example",
+    "POLLUXKART_RAZORPAY_ADDRESS,          https://api.razorpay.com/v1",
+    "POLLUXKART_RAZORPAY_ADDRESS,          https://hunter2@api.razorpay.com",
+    "POLLUXKART_RAZORPAY_CONNECT_WITHIN,   0s",
+    "POLLUXKART_RAZORPAY_CONNECT_WITHIN,   6s",
+    "POLLUXKART_RAZORPAY_ANSWER_WITHIN,    500ms",
+    "POLLUXKART_RAZORPAY_ANSWER_WITHIN,    21s"
   })
   void doesNotStartWithAWrongValueAndNeverPrintsIt(
       String name, String value, CapturedOutput output) {
@@ -162,6 +182,46 @@ class SettingsTest {
 
     assertRefusedNaming(name, output);
     assertThat(output).doesNotContain(value).doesNotContain("hunter2");
+  }
+
+  /** The key of the stand-in, which takes no money, would leave a live shop unable to take any. */
+  @Test
+  void aLiveShopRefusesATestKey(CapturedOutput output) {
+    settings.put("POLLUXKART_RAZORPAY_MODE", "live");
+    settings.put("POLLUXKART_RAZORPAY_KEY_ID", "rzp_test_StandInOnly000");
+
+    assertRefusedNaming("POLLUXKART_RAZORPAY_KEY_ID", output);
+    assertThat(output).contains("must begin with rzp_live_").doesNotContain("StandInOnly");
+  }
+
+  @Test
+  void aLiveShopAsksRazorpayItselfAndNoStandIn(CapturedOutput output) {
+    settings.put("POLLUXKART_RAZORPAY_MODE", "live");
+    settings.put("POLLUXKART_RAZORPAY_KEY_ID", LIVE_KEY_ID);
+    settings.put("POLLUXKART_RAZORPAY_ADDRESS", "https://razorpay.stand-in.example");
+
+    assertRefusedNaming("POLLUXKART_RAZORPAY_ADDRESS", output);
+    assertThat(output).doesNotContain("POLLUXKART_RAZORPAY_KEY_ID");
+  }
+
+  @Test
+  void anyOtherShopRefusesALiveKey(CapturedOutput output) {
+    settings.put("POLLUXKART_RAZORPAY_KEY_ID", LIVE_KEY_ID);
+
+    assertRefusedNaming("POLLUXKART_RAZORPAY_KEY_ID", output);
+    assertThat(output).doesNotContain(LIVE_KEY_ID);
+  }
+
+  @Test
+  void aLiveShopWithALiveKeyStartsAndHidesItsSecret() {
+    settings.put("POLLUXKART_RAZORPAY_MODE", "live");
+    settings.put("POLLUXKART_RAZORPAY_KEY_ID", LIVE_KEY_ID);
+
+    try (var shop = start()) {
+      var razorpay = shop.getBean(RazorpaySettings.class);
+      assertThat(razorpay.address()).isEqualTo("https://api.razorpay.com");
+      assertThat(razorpay.toString()).contains("[secret]").doesNotContain(RazorpayStandIn.KEY_SECRET);
+    }
   }
 
   @Test
@@ -229,7 +289,10 @@ class SettingsTest {
         "POLLUXKART_NOTIFICATION_SENDER",
         "POLLUXKART_NOTIFICATION_CONTENT_KEY",
         "POLLUXKART_MEDIA_STORE",
-        "POLLUXKART_MEDIA_ADDRESS");
+        "POLLUXKART_MEDIA_ADDRESS",
+        "POLLUXKART_RAZORPAY_MODE",
+        "POLLUXKART_RAZORPAY_KEY_ID",
+        "POLLUXKART_RAZORPAY_KEY_SECRET");
   }
 
   private ConfigurableApplicationContext start() {
@@ -260,7 +323,8 @@ class SettingsTest {
     GoogleSettings.class,
     IdentitySettings.class,
     MediaSettings.class,
-    WebsiteSettings.class
+    WebsiteSettings.class,
+    RazorpaySettings.class
   })
   static class EverySetting {}
 

@@ -2,6 +2,7 @@ package com.polluxkart.order.internal.web;
 
 import com.polluxkart.catalog.api.CatalogPicture;
 import com.polluxkart.order.internal.ListedOrder;
+import com.polluxkart.order.internal.OrderPayments;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.order.internal.PaymentMethod;
 import com.polluxkart.order.internal.PaymentStatus;
@@ -44,10 +45,12 @@ class OrderController {
 
   private final Placements placements;
   private final ShopperOrders orders;
+  private final OrderPayments payments;
 
-  OrderController(Placements placements, ShopperOrders orders) {
+  OrderController(Placements placements, ShopperOrders orders, OrderPayments payments) {
     this.placements = placements;
     this.orders = orders;
+    this.payments = payments;
   }
 
   /**
@@ -99,6 +102,56 @@ class OrderController {
                 asked.paymentMethod(),
                 new Money(asked.expectedTotalPaise()),
                 asked.couponCode())));
+  }
+
+  /**
+   * Starts a payment of the shopper's own order, which waits for its payment: a Razorpay order for exactly the order's
+   * total, which Razorpay's window then takes. It reads no body, so no amount from the page counts. The same key again
+   * answers with the same payment; a new key starts the order's next attempt.
+   *
+   * <p>Another shopper's order answers 404 {@code order_not_found}, exactly as a number that no order has, and an
+   * order that does not wait for its payment 409 {@code order_not_awaiting_payment}. Neither starts anything. When
+   * Razorpay does not create its order, 503 {@code payment_unavailable}: nothing was charged, and a new key tries again.
+   */
+  @PostMapping("/api/v1/orders/{number}/payments")
+  @ResponseStatus(HttpStatus.CREATED)
+  PaymentView startPayment(
+      @AuthenticationPrincipal UserId shopper,
+      @PathVariable String number,
+      @RequestHeader("Idempotency-Key") UUID idempotencyKey) {
+    return PaymentView.of(payments.start(shopper, number, idempotencyKey));
+  }
+
+  /**
+   * What Razorpay's window needs to take the payment, and nothing more.
+   *
+   * @param attempt counts the order's attempts to pay from 1
+   * @param keyId the shop's public key at Razorpay. Never the secret
+   * @param razorpayOrderId Razorpay's order, such as order_Qs9vE2kXb1T0aZ
+   * @param amountPaise what Razorpay's order holds: the order's total
+   * @param currency always INR
+   * @param payBefore when Razorpay's window closes itself, a few minutes before the order's stock is given back
+   * @param secondsLeft from this answer until payBefore, for the window's own clock
+   */
+  record PaymentView(
+      int attempt,
+      String keyId,
+      String razorpayOrderId,
+      long amountPaise,
+      String currency,
+      Instant payBefore,
+      long secondsLeft) {
+
+    static PaymentView of(OrderPayments.Started started) {
+      return new PaymentView(
+          started.attempt(),
+          started.keyId(),
+          started.razorpayOrderId(),
+          started.amount().paise(),
+          started.currency(),
+          started.payBefore(),
+          started.secondsLeft());
+    }
   }
 
   /**
