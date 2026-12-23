@@ -33,6 +33,7 @@ const FILE: components['schemas']['DataExport'] = {
   cart: null,
   wishlist: [],
   orders: [],
+  payments: [],
   history: [],
   emailsStopped: null,
   sharedWith: [],

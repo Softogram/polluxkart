@@ -13,7 +13,11 @@ import com.polluxkart.identity.api.Role;
 import com.polluxkart.notification.api.Suppression;
 import com.polluxkart.notification.api.SuppressionsApi;
 import com.polluxkart.order.api.OrderDataApi;
+import com.polluxkart.payment.api.AttemptStatus;
+import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.shared.EmailAddress;
+import com.polluxkart.shared.Money;
+import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
 import java.time.Clock;
 import java.time.Instant;
@@ -112,6 +116,7 @@ class DataExportsTest {
             },
             cart(user -> null),
             user -> List.of(),
+            orders -> List.of(),
             user -> {
               throw broken;
             },
@@ -142,6 +147,9 @@ class DataExportsTest {
             user -> {
               throw new AssertionError("order was asked");
             },
+            orders -> {
+              throw new AssertionError("payment was asked");
+            },
             user -> {
               throw new AssertionError("audit was asked");
             },
@@ -152,6 +160,34 @@ class DataExportsTest {
     assertThat(asked).containsExactly("begin");
   }
 
+  /** A4 of #138: payment is asked about the shopper's own orders, and an attempt of another order stays out. */
+  @Test
+  void anAttemptOfAnotherOrderStaysOutAndNamesNobody() {
+    var stray =
+        new SavedPayment(
+            new OrderId(UUID.randomUUID()),
+            1,
+            new Money(2_999_900),
+            "INR",
+            AttemptStatus.CREATED,
+            "order_StrayAttempt00",
+            NOW);
+    var exports =
+        new DataExports(
+            new Identity(),
+            cart(user -> null),
+            user -> List.of(),
+            placed -> List.of(stray),
+            user -> List.of(),
+            suppressions(),
+            Clock.fixed(NOW, ZoneOffset.UTC));
+
+    DataExport file = exports.makeFor(PRIYA);
+
+    assertThat(file.payments()).isEmpty();
+    assertThat(file.sharedWith()).extracting(DataExport.ExportedCompany::company).doesNotContain("Razorpay");
+  }
+
   // Helpers.
 
   private DataExports exports(CartDataApi cart, AuditHistoryApi audit) {
@@ -160,7 +196,13 @@ class DataExportsTest {
 
   private DataExports exports(CartDataApi cart, OrderDataApi orders, AuditHistoryApi audit) {
     return new DataExports(
-        new Identity(), cart, orders, audit, suppressions(), Clock.fixed(NOW, ZoneOffset.UTC));
+        new Identity(),
+        cart,
+        orders,
+        placed -> List.of(),
+        audit,
+        suppressions(),
+        Clock.fixed(NOW, ZoneOffset.UTC));
   }
 
   /** A cart whose wishlist is empty. */

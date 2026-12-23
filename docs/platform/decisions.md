@@ -1544,6 +1544,30 @@ The other questions of the ticket took the recommended option.
 
 Design: [../design/low-level/issue-134-cash-on-delivery.md](../design/low-level/issue-134-cash-on-delivery.md).
 
+## Creating a payment (2026-12-23)
+
+**Status: Delegated choice, 2026-12-23, while building E13-01 (#138).**
+Three of the four questions of the ticket touch neither money nor the law, so each took the recommended option.
+The fourth, whether Razorpay's window fills in the shopper's name, email and phone, shares personal data with Razorpay, so it was asked on #138 on 2026-12-23; the window fills in nothing until the owner answers, and nobody waits for it.
+
+- **Razorpay's window shows the shop's name from its one setting, `SHOP_NAME` of #352, and "Order PK2612-00042" as its description, with no logo.**
+  The logo comes once #354 gives one.
+  Also possible: a description of the goods, which would tell Razorpay what the shopper bought.
+- **When Razorpay cannot be reached, the shopper reads "We could not reach our payment partner just now. Your order is saved, and nothing was charged." with "Try again".**
+  The order and its stock hold stay as they were, and "Try again" starts a new attempt.
+- **Razorpay's window closes itself 25 minutes after the order was placed, 5 minutes before its stock hold of 30 minutes ends,** and no payment starts with less than 2 minutes left.
+  So nobody pays for stock that the order may lose.
+  Also possible: the window open until the hold ends, when a payment could arrive for stock already given back.
+- **The window opens on a page of its own, `/orders/<number>/pay`,** which is the only page with Razorpay's script.
+  This supersedes "only on /checkout" of the skill `polluxkart-frontend`: after "Place order" the cart is empty, so a shopper who closed the window on `/checkout` would have nowhere to pay, and the order's pages (#136, #141) can lead to this page.
+- **An order has at most 10 attempts to pay.**
+  It keeps anybody from making the shop ask Razorpay without end; how often a shopper may try again is asked by #141, which may change it.
+- **Opening the window again after it was closed uses the same attempt,** with no request to the API; a new attempt belongs to "Try again" after a failure, and to #141.
+- **Creating Razorpay's order is never sent twice by itself,** because Razorpay documents no idempotency key for it: an attempt that got no answer is closed, and the next one creates a new Razorpay order.
+  An unpaid Razorpay order costs nothing, and nobody can pay one whose id the shop never learned.
+
+Design: [../design/low-level/issue-138-create-razorpay-payment.md](../design/low-level/issue-138-create-razorpay-payment.md).
+
 ## The stand-in for Razorpay (2026-12-21)
 
 **Status: Delegated choice, 2026-12-21, while building E05-02 (#78).**

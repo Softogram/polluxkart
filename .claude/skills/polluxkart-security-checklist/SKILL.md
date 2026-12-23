@@ -146,8 +146,8 @@ The numbers are in `docs/platform/security.md`, "How often is too often"; every 
 - **CSRF:** Spring Security's cookie token (`__Host-XSRF-TOKEN`) plus request header on every POST, PUT, PATCH and DELETE, on top of `SameSite=Lax`; details in `polluxkart-http-api`.
 - The Next.js server forwards the CSRF header when it calls the API for the shopper, and the only exempt routes are the webhooks, `/api/v1/webhooks/**`.
 - **CSP (#73):** one policy for every page, in `web/src/proxy.ts`, with a nonce: a random value per response that marks which inline scripts are ours.
-- It has `default-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'` and `frame-ancestors 'none'`. `img-src` adds the address of the product pictures (`MEDIA_ADDRESS`, #108).
-- Razorpay's Checkout.js script and frame hosts are allowed on `/checkout` only, and only first-party scripts load anywhere else.
+- It has `default-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'` and `frame-ancestors 'none'`. `img-src` adds the address of the product pictures (`MEDIA_ADDRESS`, #108). Only `/orders/<number>/pay` adds Razorpay's script, frame and the addresses its script talks to (#138).
+- Razorpay's Checkout.js script and frame hosts are allowed on `/orders/<number>/pay` only (#138), and only first-party scripts load anywhere else.
 - Other headers of the website are in `web/next.config.ts`: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` (`no-referrer` on pages whose URL carries a token), and `Cache-Control: no-store` on authenticated API responses.
 - The Next.js internal revalidate route is reachable only on the Docker network and still checks its shared secret with a constant-time compare.
 

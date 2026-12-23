@@ -3,6 +3,7 @@
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
 **Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S6.**
+Creating a payment is built (#138, 2026-12-23); checking it, webhooks, refunds and reconciliation are not yet.
 
 ## Owns
 
@@ -14,6 +15,9 @@ Schema: `payment`.
 - The Razorpay order amount always comes from the order's total on the server, never from the browser.
 - Calls to Razorpay happen outside any database transaction, with explicit time limits.
 - Every payment attempt for an order is its own row, so retries never overwrite history.
+  **Built (#138, 2026-12-23)** as `Payments` in `payment.internal`, with the tables `payment.payables` and `payment.payments`, and the adapter `RazorpayGateway`.
+  An attempt is written first, Razorpay's order is asked for once with no transaction open, and the answer or the reason it failed is written after.
+  One key gives one attempt, and an order has at most 10: [../../design/low-level/issue-138-create-razorpay-payment.md](../../design/low-level/issue-138-create-razorpay-payment.md).
 - **Verification** checks the HMAC signature of the order and payment ids in constant time, then fetches the payment from Razorpay and confirms amount, currency (INR) and captured status before telling the order service.
 - **Webhooks** check the signature over the exact raw bytes received, store the event with its provider event id (unique), and do nothing on a repeat.
 - Whichever arrives first, the browser's verification or the webhook, the order ends in the same state.
@@ -21,11 +25,13 @@ Schema: `payment`.
 - A capture that arrives after the order was cancelled re-reserves stock if possible, otherwise refunds automatically.
 - Before creating a refund, existing refunds for the payment are checked, so a retried request never refunds twice.
 - Missing Razorpay configuration stops the application from starting; checks are never skipped.
+  **Built (#138)** as `RazorpaySettings`, from `POLLUXKART_RAZORPAY_MODE`, `_ADDRESS`, `_KEY_ID`, `_KEY_SECRET`, `_CONNECT_WITHIN` and `_ANSWER_WITHIN`: a live shop refuses a test key and any address but Razorpay's own, and the secret prints as `[secret]`.
 - Keys live only in a local `.env` for development and in AWS SSM Parameter Store on servers.
 
 ## Interface (planned)
 
 `PaymentApi`, called only by order: create a payment attempt for an order and amount; verify a checkout result; fetch the latest status for an order (asking Razorpay when needed); refund with an idempotency key.
+Built (#138): `PaymentApi.start`, which creates the attempt, and `PaymentDataApi.paymentsOf`, which gives a shopper's attempts to the copy of their data.
 payment never calls order; it publishes events that order listens to.
 
 ## Endpoints (planned)
@@ -55,3 +61,4 @@ Publishes `PaymentCaptured`, `PaymentFailed`, `RefundProcessed`, `PaymentAmountM
 
 - [../../design/high-level/order-lifecycle.md](../../design/high-level/order-lifecycle.md) - payment status and order status together
 - [../../design/low-level/issue-78-razorpay-stub.md](../../design/low-level/issue-78-razorpay-stub.md) - the stand-in for Razorpay
+- [../../design/low-level/issue-138-create-razorpay-payment.md](../../design/low-level/issue-138-create-razorpay-payment.md) - creating a payment

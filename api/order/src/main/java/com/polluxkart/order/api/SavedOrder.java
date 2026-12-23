@@ -1,6 +1,7 @@
 package com.polluxkart.order.api;
 
 import com.polluxkart.shared.Money;
+import com.polluxkart.shared.OrderId;
 import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -8,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * An order as the shop keeps it, for the shopper's copy of their data.
  *
+ * @param id what the other services call the order by, such as payment for its attempts. Never shown
  * @param number such as PK2612-00042
  * @param status where the goods are, such as PENDING_PAYMENT
  * @param paymentMethod ONLINE or CASH_ON_DELIVERY
@@ -19,6 +21,7 @@ import org.jspecify.annotations.Nullable;
  * @param history each status that the order took, the first one when it was placed (#146)
  */
 public record SavedOrder(
+    OrderId id,
     String number,
     Instant placedAt,
     String status,

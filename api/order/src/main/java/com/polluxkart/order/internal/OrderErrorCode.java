@@ -49,7 +49,26 @@ public enum OrderErrorCode implements ErrorCode {
    * The open cash orders of one shopper could together reach Rs 2 lakh, which the income tax law forbids taking in
    * cash. Lower the highest total or the most of open orders.
    */
-  CASH_LIMITS_TOO_HIGH(ErrorCategory.INVALID_ARGUMENT, "These limits allow Rs 2 lakh or more in cash");
+  CASH_LIMITS_TOO_HIGH(ErrorCategory.INVALID_ARGUMENT, "These limits allow Rs 2 lakh or more in cash"),
+  /**
+   * The order does not wait for a payment online: it is paid in cash, it is paid already, or it was cancelled. Nothing
+   * was started.
+   */
+  ORDER_NOT_AWAITING_PAYMENT(ErrorCategory.FAILED_PRECONDITION, "This order does not wait for a payment"),
+  /**
+   * The time to pay the order is nearly over, or over: its stock is given back soon after. Nothing was started, so
+   * nobody pays for stock that the order may lose.
+   */
+  PAYMENT_TOO_LATE(ErrorCategory.FAILED_PRECONDITION, "The time to pay this order is over"),
+  /** The order has as many attempts to pay as the shop allows. Nothing was started. */
+  PAYMENT_ATTEMPTS_USED_UP(ErrorCategory.FAILED_PRECONDITION, "This order cannot be paid again"),
+  /** Another request with the same key is still asking Razorpay. The same request a moment later gets its answer. */
+  PAYMENT_BEING_CREATED(ErrorCategory.CONFLICT, "This payment is still being started"),
+  /**
+   * Razorpay did not answer in time, could not be reached, was busy or refused. The attempt is closed, the order and
+   * its stock stay as they were, and nothing was charged. A new key starts the next attempt.
+   */
+  PAYMENT_UNAVAILABLE(ErrorCategory.UNAVAILABLE, "Payments cannot be started just now");
 
   private final ErrorCategory category;
   private final String title;

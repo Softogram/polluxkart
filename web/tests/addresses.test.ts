@@ -15,6 +15,7 @@ const env = {
   REVALIDATE_SECRET: SECRET,
   SITE_PUBLIC_URL: SHOP_ADDRESS,
   MEDIA_ADDRESS: 'https://media.shop.test',
+  RAZORPAY_CHECKOUT: 'https://checkout.razorpay.com/v1/checkout.js',
 }
 
 const PHONES = {
@@ -635,7 +636,7 @@ beforeAll(async () => {
       response.end(JSON.stringify(problem))
     }
     if (request.headers.cookie === 'session=old') return refuse(401, 'unauthenticated')
-    const answer = ANSWERS[request.url!]
+    const answer = ANSWERS[request.url!] ?? waiting(request.url!)
     if (!answer && request.url!.startsWith('/api/v1/products/'))
       return refuse(404, 'product_not_found')
     if (!answer && request.url!.startsWith('/api/v1/admin/users/'))
@@ -670,6 +671,20 @@ const reportChange = (secret: string, tag: string) =>
     body: JSON.stringify({ tags: [tag] }),
   })
 
+/** An order that waits for its payment online, PK2612-00043: the cash order of the shop, paid otherwise. */
+function waiting(url: string): object | undefined {
+  if (url !== '/api/v1/orders/PK2612-00043') return undefined
+  return {
+    ...ANSWERS['/api/v1/orders/PK2612-00042'],
+    number: 'PK2612-00043',
+    status: 'PENDING_PAYMENT',
+    paymentMethod: 'ONLINE',
+    paymentStatus: 'AWAITING',
+    cashFeePaise: 0,
+    history: [{ from: null, to: 'PENDING_PAYMENT', at: '2026-12-22T09:30:00Z' }],
+  }
+}
+
 describe('the addresses of the website', () => {
   it.each([
     ['/', 'Electronics online in India'],
@@ -694,6 +709,7 @@ describe('the addresses of the website', () => {
     ['/cart', 'Your cart'],
     ['/checkout', 'Checkout'],
     ['/orders/PK2612-00042/confirmation', 'Thank you, your order is placed'],
+    ['/orders/PK2612-00043/pay', 'Pay for your order'],
     ['/compare?product=a56&product=a17', 'Compare products'],
     ['/c/phones', 'Phones'],
     ['/c/phones?brand=samsung', 'Phones'],
@@ -756,6 +772,7 @@ describe('the addresses of the website', () => {
     '/account/addresses/2',
     '/orders/PK2612-00099/confirmation',
     '/orders/not-a-number/confirmation',
+    '/orders/PK2612-00099/pay',
     '/account/orders/PK2612-00099',
     '/admin/categories/1/specifications/2',
     '/admin/brands/2',
@@ -1104,6 +1121,7 @@ describe('what search engines and link previews see', () => {
     '/cart',
     '/checkout',
     '/orders/PK2612-00042/confirmation',
+    '/orders/PK2612-00043/pay',
     '/search',
     '/compare',
     '/admin/orders',
@@ -1224,6 +1242,31 @@ describe('what the browser may do', () => {
     },
   )
 
+  // W12 of #138
+  it("lets Razorpay's script and window join the page that pays an order, and no other", async () => {
+    const paying = directivesOf(await fetch(`${shop}/orders/PK2612-00043/pay`))
+
+    expect(paying['script-src']).toMatch(
+      /^'self' 'nonce-[A-Za-z0-9+/]{22}==' https:\/\/checkout\.razorpay\.com https:\/\/cdn\.razorpay\.com$/,
+    )
+    expect(paying['frame-src']).toBe('https://api.razorpay.com https://checkout.razorpay.com')
+    expect(paying['connect-src']).toBe(
+      "'self' https://api.razorpay.com https://lumberjack.razorpay.com",
+    )
+    expect(paying['frame-ancestors']).toBe("'none'")
+    // The page itself writes no script of Razorpay's: the shopper's browser loads it after the page started.
+    expect(await (await fetch(`${shop}/orders/PK2612-00043/pay`)).text()).not.toContain(
+      '<script src="https://checkout.razorpay.com',
+    )
+  })
+
+  it('leads an order that does not wait for its payment from the page that pays it to its confirmation', async () => {
+    const answer = await fetch(`${shop}/orders/PK2612-00042/pay`, { redirect: 'manual' })
+
+    expect(answer.status).toBe(307)
+    expect(answer.headers.get('Location')).toContain('/orders/PK2612-00042/confirmation')
+  })
+
   it('shows pictures of the shop itself only, where those of products are a part of it', async () => {
     const onYourMachine = startWebsite('http://127.0.0.1:1', { MEDIA_ADDRESS: '/pictures' })
     onTestFinished(() => void onYourMachine.kill())
@@ -1260,6 +1303,7 @@ const EXAMPLES: Record<string, string> = {
   '/brands/[slug]': '/brands/samsung',
   '/c/[slug]': '/c/phones',
   '/orders/[number]/confirmation': '/orders/PK2612-00042/confirmation',
+  '/orders/[number]/pay': '/orders/PK2612-00043/pay',
   '/compare': '/compare?product=a56&product=a17',
   '/p/[slug]': '/p/samsung-galaxy-a56',
 }
@@ -1502,6 +1546,12 @@ it.each([
   { MEDIA_ADDRESS: '' },
   { MEDIA_ADDRESS: 'http://media.shop.test' },
   { MEDIA_ADDRESS: "https://media.shop.test 'unsafe-inline'" },
+  // W13 of #138
+  { RAZORPAY_CHECKOUT: '' },
+  { RAZORPAY_CHECKOUT: 'http://checkout.razorpay.com/v1/checkout.js' },
+  { RAZORPAY_CHECKOUT: 'https://evil.example/v1/checkout.js' },
+  { RAZORPAY_CHECKOUT: 'https://checkout.razorpay.com/v1/checkout.js https://evil.example' },
+  { RAZORPAY_CHECKOUT: 'http://localhost:8444/v1/checkout.js' },
 ])('does not start with %j', async (wrong) => {
   const program = startWebsite('http://127.0.0.1:1', wrong)
   onTestFinished(() => void program.kill())

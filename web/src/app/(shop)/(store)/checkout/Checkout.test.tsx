@@ -475,8 +475,8 @@ describe('the states of the checkout', () => {
 })
 
 describe('placing the order', () => {
-  // W1, P9
-  it('sends the address, the way to pay and the total of the quote with one key, says thank you, and opens the order', async () => {
+  // W1, P9, and W11 of #138
+  it('sends the address, the way to pay and the total of the quote with one key, says thank you, and opens the page that pays it', async () => {
     const api = shop()
     api.answers('post', ORDERS, PLACED)
     open()
@@ -490,11 +490,11 @@ describe('placing the order', () => {
     expect(thanks.closest('[role="status"]')?.textContent).toContain(
       'Your order number is PK2612-00042, and it costs ₹61,111. Your order waits for its payment.',
     )
-    // The thank-you stays while the order's page loads, and leads there too.
-    expect(screen.getByRole('link', { name: 'See your order' }).getAttribute('href')).toBe(
-      '/orders/PK2612-00042/confirmation',
+    // The thank-you stays while the page that pays the order loads, and leads there too (#138).
+    expect(screen.getByRole('link', { name: 'Pay now' }).getAttribute('href')).toBe(
+      '/orders/PK2612-00042/pay',
     )
-    expect(openAnew).toHaveBeenCalledExactlyOnceWith('/orders/PK2612-00042/confirmation')
+    expect(openAnew).toHaveBeenCalledExactlyOnceWith('/orders/PK2612-00042/pay')
     expect(api.sent.at(-1)).toEqual({
       addressId: HOME.id,
       paymentMethod: 'ONLINE',
@@ -530,6 +530,11 @@ describe('placing the order', () => {
       paymentMethod: 'CASH_ON_DELIVERY',
       expectedTotalPaise: 6111100,
     })
+    // W11 of #138: nothing to pay now, so the order's confirmation comes next.
+    expect(screen.getByRole('link', { name: 'See your order' }).getAttribute('href')).toBe(
+      '/orders/PK2612-00042/confirmation',
+    )
+    expect(openAnew).toHaveBeenCalledExactlyOnceWith('/orders/PK2612-00042/confirmation')
   })
 
   // W2
