@@ -42,7 +42,7 @@ Design: [../low-level/issue-139-verify-payment.md](../low-level/issue-139-verify
 | Id | Case | Expected |
 |---|---|---|
 | V1 | A shopper places an order through checkout, pays it at the stand-in, and sends the report | 200 `{"state": "PAID"}`; the order `CONFIRMED` with payment status `CAPTURED`; one more row of history, by `SYSTEM`; the attempt `CAPTURED` with the payment's id and a moment; the reservation `COMMITTED`; one `PaymentCaptured`, one `OrderConfirmed`; one email "We have your payment" |
-| V2 | V1's report again | 200 `PAID`; Razorpay is not asked again; nothing more of anything in V1 |
+| V2 | A paid order's report again, also once the order is packed | 200 `PAID`; Razorpay is not asked again; nothing more of anything in V1 |
 | V3 | One report ten times at the same moment, in 5 rounds with a new order each | Ten 200 `PAID` in each round; one move, one event, one email |
 | V4 | A signature with one character changed; the stand-in's wrongly signed payment | 400 `payment_not_verified`; nothing changed; the attempt still `CREATED`; Razorpay not asked; a log line `payment_signature_refused` without the signature |
 | V5 | A genuine report of the shopper's **other** order | 400 `payment_not_verified`, and neither order changed |

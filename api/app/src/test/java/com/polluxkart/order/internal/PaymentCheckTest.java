@@ -153,6 +153,22 @@ class PaymentCheckTest {
     assertThat(paying.capturesOf(order)).isEqualTo(1);
   }
 
+  /** V2: also once the order went on. It is paid, and nothing moves it back. */
+  @Test
+  void theSameReportAfterTheOrderWentOnChangesNothing() {
+    Placed order = paying.waiting(shopper);
+    Report report = paid(paying.begin(shopper, order));
+    assertPaid(check(shopper, order, report));
+    // From CONFIRMED on, as an order in cash begins.
+    paying.walk.walked(order, OrderStatus.PACKED, true, ADMIN);
+    Facts packed = paying.factsOf(order);
+
+    assertPaid(check(shopper, order, report));
+
+    assertThat(packed.status()).isEqualTo("PACKED");
+    assertThat(paying.factsOf(order)).isEqualTo(packed);
+  }
+
   /** V3: ten at the same moment confirm the order once, in five rounds. */
   @Test
   void tenReportsAtOnceConfirmOnce() throws Exception {
