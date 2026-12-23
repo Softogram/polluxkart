@@ -1466,6 +1466,33 @@ None of the six questions of the ticket changes what the shop promises, or touch
 
 Design: [../design/low-level/issue-135-order-confirmation.md](../design/low-level/issue-135-order-confirmation.md).
 
+## The dashboard for admins (2026-12-23)
+
+**Status: Delegated choice, 2026-12-23, while building E16-04 (#163).**
+None of the five questions of the ticket moves money, touches the law or the owner's accounts, or changes what the shop is, so each took the recommended option.
+Where a number could mislead, the narrower and plainer option was taken.
+
+- **The dashboard at `/admin` shows four tiles:** what waits to be packed with the cash to collect for it; the orders placed today; those placed in the last seven days; and the versions that run low.
+  Also possible: the number of accounts and of products, as the first version had, which nobody needs to run a day.
+- **What waits to be packed is every confirmed order, whatever its day,** because one left over from last week is the most urgent.
+  Its cash line counts the confirmed orders to be paid in cash, and the sum of their totals.
+- **No number is called revenue.**
+  Each period shows the value of the orders placed, what their shoppers pay with GST and delivery, and the same orders by the status that each has now, each status in its own row with its value.
+  So an unpaid or cancelled order is never hidden inside a total.
+  Also possible: the value of orders paid, or of orders delivered, which need the payments (#139) and the deliveries (#150) that are not built; or a total without the cancelled orders, which hides them.
+  What the accounts call revenue is the chartered accountant's question, asked on #163.
+- **The periods are today, and today with the six days before it, in India.**
+  Also possible: this month and this financial year, which belong to the accountant's export (#158).
+- **No charts, and no rate.**
+  Also possible: a chart of orders per day, which a later ticket can add if the owner wants one.
+- **Every number links to exactly the list that it counts,** and is counted with the list's own conditions.
+- **Nothing that is not built gets a tile:** payments online, refunds, shipments, invoices, returns and reviews each add theirs with their tickets.
+  The cash on its way in packed and shipped orders waits for #149 and #150.
+- **The low-stock tile asks as `/admin/low-stock` asks,** so its calls grow with the versions on sale, as the owner's Rule 7 requires until inventory may know what is on sale.
+  It stands in a part of the page of its own, so it never holds up the orders.
+
+Design: [../design/low-level/issue-163-admin-dashboard.md](../design/low-level/issue-163-admin-dashboard.md).
+
 ## Orders in admin (2026-12-23)
 
 **Status: Delegated choice, 2026-12-23, while building E14-02 (#147).**
