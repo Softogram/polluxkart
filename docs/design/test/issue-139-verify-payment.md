@@ -119,6 +119,6 @@ The tests' settings give Razorpay 2 seconds to answer.
 
 ## Planted mistakes
 
-The planted mistakes of the API are in `build/m139.py`, those of the website in `build/w139.py`, on this laptop outside the repository.
+The planted mistakes of the API are in `build/m139*.py`, one file for each group of tests that can notice them, and those of the website in `build/w139.py`, on this laptop outside the repository.
 Each must be noticed by at least one test above, or be named here with the reason that no test can notice it.
 The results are in the description of the pull request.
