@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
+import { SHOP_NAME } from '@/lib/shop'
 import { standInApi } from '@/test/api'
 import { cartOf, BLACK } from '@/test/cart'
 import { AddToCart } from './AddToCart'
@@ -61,7 +62,7 @@ it('says so when the shop does not answer', async () => {
   await userEvent.click(button())
 
   await vi.waitFor(() =>
-    expect(said()).toBe('We could not reach PolluxKart. Check your connection and try again.'),
+    expect(said()).toBe(`We could not reach ${SHOP_NAME}. Check your connection and try again.`),
   )
   vi.unstubAllGlobals()
 })

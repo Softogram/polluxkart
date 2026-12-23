@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{parts/layout.html :: email('Your authenticator app is set up', ~{::content})}">
   <th:block th:fragment="content">
     <p>
-      An app on a phone shows the codes for your admin account at PolluxKart since
+      An app on a phone shows the codes for your admin account at [[${shop}]] since
       <span th:text="${format.moment(email.setUpAt)}">20 December 2026, 3:30 PM</span>, Indian time.
     </p>
     <p>If it was you, there is nothing to do.</p>

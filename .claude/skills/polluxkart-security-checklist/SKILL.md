@@ -158,7 +158,7 @@ The numbers are in `docs/platform/security.md`, "How often is too often"; every 
 3. **`PictureFiles` is the check, and the only one.** It counts the passes of the JPEG and reads its size before it paints, so a small file can fill neither the memory nor the processor. Then it paints the picture anew.
 4. **We store our own painting and never the file that came.** So a hidden script, a place or a second file behind the picture is gone, without a list of what to look for.
 5. Files are named by the SHA-256 hash of what was sent, and served as `image/jpeg` with `nosniff`.
-6. Pictures are served only from `media.polluxkart.com`, never from the API, so a bad file can never run as our page.
+6. Pictures are served only from an address of their own, `media.` in front of the shop's, never from the API, so a bad file can never run as our page.
 7. A picture of any other kind, such as one of a brand, goes through the same class. A kind of file that we cannot paint anew, such as a PDF, needs a design of its own.
 
 ## Payments: webhooks and prices

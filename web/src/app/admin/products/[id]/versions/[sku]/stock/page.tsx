@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { PageFailed } from '@/components/states/PageFailed'
 import { TextLink } from '@/components/ui/TextLink'
 import { choicesOf } from '@/lib/product'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../../../../AdminFrame'
 import { readHistory, readProduct, readStock } from '../../../../read'
 import { AdjustForm, ReceiveForm } from '../../../../StockForms'
@@ -11,7 +12,7 @@ import { StockHistory } from '../../../../StockHistory'
 
 export const metadata: Metadata = {
   title: 'Stock of a version',
-  description: 'How many of a version PolluxKart has, and why, for the people who run it.',
+  description: `How many of a version ${SHOP_NAME} has, and why, for the people who run it.`,
 }
 
 /** The numbers of one version, the two ways to change them, and every change so far. */

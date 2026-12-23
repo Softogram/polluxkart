@@ -27,12 +27,12 @@ flowchart LR
   rds[(RDS PostgreSQL 18, one schema per service)]
   s3m[(S3 media bucket)]
   s3i[(S3 invoices bucket, private)]
-  cdn[CloudFront media.polluxkart.com]
+  cdn[CloudFront, an address of its own for pictures]
   ses[AWS SES email]
   rzp[Razorpay]
   google[Google sign-in]
 
-  shopper -->|polluxkart.com| caddy
+  shopper -->|the address of the shop| caddy
   caddy -->|/api/*| api
   caddy -->|everything else| web
   web -->|server-side calls on the internal network| api
@@ -51,7 +51,7 @@ Two programs run behind one address:
 - **web** (Next.js) renders every page. Pages are built on the server, so they show up well in search and WhatsApp previews. What the API said about the catalog is kept, so catalog pages are fast. For cart, checkout and account the API is asked every time.
 - **api** (Spring Boot) holds all backend services and is the only thing that touches the database, money, stock or vendors.
 
-Because Caddy serves both under `polluxkart.com`, the browser sees one origin.
+Because Caddy serves both under the shop's one address, the browser sees one origin.
 That removes cross-origin setup entirely and keeps the session cookie first-party.
 
 ## 2. Services: independent, in one codebase, deployed together at launch
@@ -80,14 +80,14 @@ The rules that make that swap real are in [../design/high-level/service-boundari
 
 `orders` is used as the order schema name because `order` is a reserved word in SQL.
 
-A tiny **shared-kernel** module holds only the types every service needs to agree on: money in paise, id types, error codes.
+A tiny **shared-kernel** module holds only the types every service needs to agree on: money in paise, id types, error codes, and the shop's name and address.
 An **app** module wires every service into the single deployable and holds nothing else.
 
 ## 3. How requests flow
 
 ### A product page
 
-1. The browser asks for `polluxkart.com/p/<slug>`.
+1. The browser asks for `/p/<slug>` at the shop's address.
 2. Caddy forwards it to web.
 3. web builds the page from the answers it has kept. What it has not, it asks of catalog, inventory (availability) and review (rating summary) through the API on the internal network, and keeps it.
 4. When an admin edits the product, catalog publishes `ProductChanged`, and the API tells web to forget what it kept about that product.
@@ -144,7 +144,7 @@ Details: [security.md](security.md) and [../services/README.md](../services/READ
 
 ```
 api/                         Spring Boot, Maven multi-module
-  shared-kernel/             money, ids, error codes
+  shared-kernel/             money, ids, error codes, the shop's name
   identity/  catalog/  media/  inventory/  cart/  order/  payment/
   invoice/  shipping/  promotion/  review/  notification/  audit/
     src/main/java/com/polluxkart/<service>/api/        interface and records other services may use

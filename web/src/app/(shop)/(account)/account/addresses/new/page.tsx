@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import { TextLink } from '@/components/ui/TextLink'
 import { isForCheckout } from '@/lib/checkout'
+import { SHOP_NAME } from '@/lib/shop'
 import { AddressForm } from '../AddressForm'
 
 export const metadata: Metadata = {
   title: 'Add an address',
-  description: 'Save one more place in India where you want your orders from PolluxKart.',
+  description: `Save one more place in India where you want your orders from ${SHOP_NAME}.`,
 }
 
 /** From the checkout, it leads back there with the new address. */

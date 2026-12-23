@@ -1,5 +1,5 @@
 import type { Browser, Page, Response } from '@playwright/test'
-import { PREVIEW } from '../src/lib/preview'
+import { SHOP_NAME } from '../src/lib/shop'
 import { importSample, onlyEverywhereElse, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
 import { ownLetters, sell } from './shelf'
@@ -9,8 +9,9 @@ import { becomeShopper, post, postOnce } from './shopper'
 // Browsers get the script and window of the stand-in for Razorpay over HTTPS (infra/razorpay-stand-in/), as they
 // get Razorpay's. The website's RAZORPAY_CHECKOUT names the same address.
 const WINDOW_AT = process.env.POLLUXKART_RAZORPAY_HTTPS ?? 'https://localhost:8444'
-const PAY_PAGE = /\/orders\/PK\d{4}-\d{5,}\/pay$/
-const ORDER_PAGE = /\/orders\/PK\d{4}-\d{5,}\/confirmation$/
+const NUMBER = /[A-Z]{2}\d{4}-\d{5,}/
+const PAY_PAGE = new RegExp(`/orders/${NUMBER.source}/pay$`)
+const ORDER_PAGE = new RegExp(`/orders/${NUMBER.source}/confirmation$`)
 
 test.beforeAll(() => {
   test.setTimeout(120_000)
@@ -89,10 +90,10 @@ async function placeAndPay(page: Page, admin: Page, look: () => Promise<void>, b
   const payPage = page.waitForResponse((answer) => PAY_PAGE.test(new URL(answer.url()).pathname))
   await costs.getByRole('button', { name: 'Place order' }).click()
   await expect(page).toHaveURL(PAY_PAGE)
-  const number = /PK\d{4}-\d{5,}/.exec(page.url())![0]
+  const number = NUMBER.exec(page.url())![0]
   const paying = page.frameLocator('iframe[title="Razorpay"]')
   await expect(paying.getByRole('heading', { name: 'Not the real Razorpay' })).toBeVisible()
-  await expect(paying.getByText(`${PREVIEW.siteName} asks for ₹19,998.00.`)).toBeVisible()
+  await expect(paying.getByText(`${SHOP_NAME} asks for ₹19,998.00.`)).toBeVisible()
   const policy = policyOf(await payPage)
   expect(policy).toMatch(new RegExp(`script-src 'self' 'nonce-[^']+' ${WINDOW_AT}(;|$)`))
   expect(policy).toContain(`frame-src ${WINDOW_AT};`)
@@ -112,7 +113,7 @@ async function placeAndPay(page: Page, admin: Page, look: () => Promise<void>, b
   await expect(main).toContainText('Your order waits for its payment until')
   await look()
   await main.getByRole('button', { name: 'Pay ₹19,998' }).click()
-  await expect(paying.getByText(`${PREVIEW.siteName} asks for ₹19,998.00.`)).toBeVisible()
+  await expect(paying.getByText(`${SHOP_NAME} asks for ₹19,998.00.`)).toBeVisible()
   expect(await windowFor(page)).toBe(razorpayOrder)
   expect(startings()).toHaveLength(1)
 

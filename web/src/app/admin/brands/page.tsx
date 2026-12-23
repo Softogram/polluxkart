@@ -7,11 +7,12 @@ import { buttonStyle } from '@/components/ui/Button'
 import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../AdminFrame'
 
 export const metadata: Metadata = {
   title: 'Brands',
-  description: 'The brands of PolluxKart, for the people who run it.',
+  description: `The brands of ${SHOP_NAME}, for the people who run it.`,
 }
 
 export default async function BrandsPage() {

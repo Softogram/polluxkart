@@ -2,13 +2,14 @@ import type { Metadata } from 'next'
 import { PageFailed } from '@/components/states/PageFailed'
 import { TextLink } from '@/components/ui/TextLink'
 import { COUNTRIES } from '@/lib/country'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
 import { ProductForm } from '../ProductForm'
 import { readCategoriesAndBrands } from '../read'
 
 export const metadata: Metadata = {
   title: 'Add a product',
-  description: 'Add a product to PolluxKart, for the people who run it.',
+  description: `Add a product to ${SHOP_NAME}, for the people who run it.`,
 }
 
 export default async function NewProductPage() {

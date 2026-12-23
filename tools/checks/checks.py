@@ -34,6 +34,9 @@ CHECKS = (
     # The rules are in .hadolint.yaml. The images themselves are built and read in shop-tests.
     ("dockerfile-lint", "tooling", ["hadolint", "api/Dockerfile", "web/Dockerfile"], ("hadolint",)),
     ("images-tests", "tooling", ["-m", "unittest", "discover", "-s", "tools/images"], ("git", "gitleaks")),
+    ("shop-name-tests", "tooling", ["-m", "unittest", "discover", "-s", "tools/shop"], ("git",)),
+    # The shop's name and address stand in shop.json alone.
+    ("shop-name", "tooling", ["tools/shop/shop.py", "check"], ("git",)),
     ("web-install", "web", ["pnpm", "install", "--frozen-lockfile", "--prefer-offline"], ("pnpm",)),
     ("web-lint", "web", ["pnpm", "lint"], ("pnpm",)),
     ("web-types", "web", ["pnpm", "typecheck"], ("pnpm",)),

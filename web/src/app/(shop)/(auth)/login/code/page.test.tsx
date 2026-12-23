@@ -18,7 +18,7 @@ vi.mock('next/navigation', () => ({
 const APP = '/api/v1/me/authenticator'
 const CODE = '/api/v1/auth/code'
 const KEY = 'MADEKEYS'.repeat(4)
-const ADDRESS = `otpauth://totp/polluxkart.com:priya%40example.com?secret=${KEY}&issuer=polluxkart.com`
+const ADDRESS = `otpauth://totp/shop.test:priya%40example.com?secret=${KEY}&issuer=shop.test`
 
 beforeEach(() => void vi.mocked(openAnew).mockClear())
 afterEach(cleanup)

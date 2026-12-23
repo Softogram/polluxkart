@@ -3,12 +3,13 @@ import { PageFailed } from '@/components/states/PageFailed'
 import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
 import { BrandForm } from '../BrandForm'
 
 export const metadata: Metadata = {
   title: 'Add a brand',
-  description: 'Add a brand to PolluxKart, for the people who run it.',
+  description: `Add a brand to ${SHOP_NAME}, for the people who run it.`,
 }
 
 export default async function NewBrandPage() {

@@ -13,12 +13,13 @@ import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { readableDay } from '@/lib/dates'
 import { filtersIn } from '@/lib/filters'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
 import { ROLES, STATUSES, type Account, type AccountSummary } from '../words'
 
 export const metadata: Metadata = {
   title: 'Accounts',
-  description: 'The accounts of shoppers and admins of PolluxKart, for the people who run it.',
+  description: `The accounts of shoppers and admins of ${SHOP_NAME}, for the people who run it.`,
 }
 
 /** Every account, the newest first, to find the one of a shopper who needs help. */

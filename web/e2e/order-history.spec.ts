@@ -5,7 +5,7 @@ import { ownLetters, sell } from './shelf'
 import { expect, test } from './shop'
 import { becomeShopper, PASSWORD, post, postOnce } from './shopper'
 
-const NUMBER = /PK\d{4}-\d{5,}/
+const NUMBER = /[A-Z]{2}\d{4}-\d{5,}/
 
 test.beforeAll(() => {
   test.setTimeout(120_000)
@@ -71,7 +71,9 @@ async function orderTwiceAndLook(
       .click()
     // An order paid online goes on to the page that pays it (#138), a cash order to its confirmation.
     await expect(page).toHaveURL(
-      cash ? /\/orders\/PK\d{4}-\d{5,}\/confirmation$/ : /\/orders\/PK\d{4}-\d{5,}\/pay$/,
+      cash
+        ? /\/orders\/[A-Z]{2}\d{4}-\d{5,}\/confirmation$/
+        : /\/orders\/[A-Z]{2}\d{4}-\d{5,}\/pay$/,
     )
     return NUMBER.exec(page.url())![0]
   }

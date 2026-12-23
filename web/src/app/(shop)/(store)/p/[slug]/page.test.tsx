@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BottomBars } from '@/components/store/BottomBars'
 import { readAgain } from '@/lib/chosen-to-compare'
 import { forgetCart } from '@/lib/known-cart'
+import { SHOP_NAME } from '@/lib/shop'
 import { standInApi } from '@/test/api'
 import { cartOf, BLACK } from '@/test/cart'
 import { watchSight, watchSizes } from '@/test/observers'
@@ -22,7 +23,7 @@ vi.mock('next/headers', () => ({
   headers: () => Promise.resolve(new Headers({ cookie: 'a=1', 'x-forwarded-for': '203.0.113.7' })),
 }))
 
-beforeEach(() => void vi.stubEnv('SITE_PUBLIC_URL', 'https://polluxkart.com'))
+beforeEach(() => void vi.stubEnv('SITE_PUBLIC_URL', 'https://shop.test'))
 afterEach(() => {
   cleanup()
   vi.unstubAllEnvs()
@@ -523,15 +524,14 @@ describe('what search engines read', () => {
 
     expect(await generateMetadata(at('colour:Black'))).toEqual({
       title: 'Samsung Galaxy A56',
-      description:
-        'Samsung Galaxy A56 from PolluxKart, a family business in India. Size: 6.7 inches. 5G: No. 12 months warranty. Country of origin: India.',
+      description: `Samsung Galaxy A56 from ${SHOP_NAME}, a family business in India. Size: 6.7 inches. 5G: No. 12 months warranty. Country of origin: India.`,
       alternates: { canonical: '/p/samsung-galaxy-a56' },
       openGraph: {
-        siteName: 'PolluxKart',
+        siteName: SHOP_NAME,
         locale: 'en_IN',
         type: 'website',
         images: {
-          url: 'https://media.polluxkart.com/black-preview.jpg',
+          url: 'https://media.shop.test/black-preview.jpg',
           width: 1200,
           height: 630,
           alt: 'In black',

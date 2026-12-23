@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import com.polluxkart.shared.EmailAddress;
+import com.polluxkart.shared.OurShop;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
@@ -49,7 +50,7 @@ class SesEmailSenderTest {
                 .readTree(
                     """
                     {
-                      "FromEmailAddress": "PolluxKart <shop@polluxkart.test>",
+                      "FromEmailAddress": "{shop} <shop@polluxkart.test>",
                       "Destination": {"ToAddresses": ["priya@example.com"]},
                       "Content": {"Simple": {
                         "Subject": {"Data": "₹1,299 paid", "Charset": "UTF-8"},
@@ -59,7 +60,7 @@ class SesEmailSenderTest {
                         }
                       }}
                     }
-                    """));
+                    """.replace("{shop}", OurShop.NAME)));
   }
 
   @ParameterizedTest

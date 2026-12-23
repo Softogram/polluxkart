@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import { PageFailed } from '@/components/states/PageFailed'
 import { TextLink } from '@/components/ui/TextLink'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../../AdminFrame'
 import { PictureForm } from '../../PictureForm'
 import { readProduct } from '../../read'
 
 export const metadata: Metadata = {
   title: 'Pictures of a product',
-  description: 'What shoppers see of a product of PolluxKart, for the people who run it.',
+  description: `What shoppers see of a product of ${SHOP_NAME}, for the people who run it.`,
 }
 
 export default async function PicturesPage({ params }: PageProps<'/admin/products/[id]/pictures'>) {

@@ -7,6 +7,10 @@ import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import { fileDayInIndia } from '@/lib/dates'
+import { SHOP_NAME } from '@/lib/shop'
+
+/** The shop's name as a file name holds it, such as my-shop. */
+const SHOP = SHOP_NAME.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')
 
 /** How long the browser holds the file for the download, which some browsers start a moment later. */
 const HELD_FOR_MS = 40_000
@@ -27,7 +31,7 @@ export function DataExportButton() {
     setDone(false)
     try {
       const file = await unwrap(browserApi.POST('/api/v1/me/data-export'))
-      save(JSON.stringify(file, null, 2), `polluxkart-my-data-${fileDayInIndia(file.madeAt)}.json`)
+      save(JSON.stringify(file, null, 2), `${SHOP}-my-data-${fileDayInIndia(file.madeAt)}.json`)
       setDone(true)
     } catch (error) {
       setMistake(explain(error))
@@ -40,7 +44,7 @@ export function DataExportButton() {
     <div className="space-y-3">
       {mistake && <FormAlert>{mistake}</FormAlert>}
       <p>
-        You can download a copy of everything that PolluxKart keeps about you: your account,
+        You can download a copy of everything that {SHOP_NAME} keeps about you: your account,
         addresses, devices, cart, wishlist, orders, choices and the history of your account. We
         email you each time, and you can do it five times a day.
       </p>

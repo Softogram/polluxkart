@@ -6,13 +6,14 @@ import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { readableMoment } from '@/lib/dates'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
 import { ROLES, waysToSignIn } from '../words'
 import { StatusButton } from './StatusButton'
 
 export const metadata: Metadata = {
   title: 'An account',
-  description: 'One account of a shopper or an admin of PolluxKart, for the people who run it.',
+  description: `One account of a shopper or an admin of ${SHOP_NAME}, for the people who run it.`,
 }
 
 /** What an admin needs to help a shopper, and the one change that they may make: disabling it. */

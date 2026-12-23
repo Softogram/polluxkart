@@ -129,14 +129,17 @@ Do not quietly repoint those hovers to `secondary` or `muted`, because that woul
 ## The logo
 
 It is `Logo` in `web/src/components/brand/Logo.tsx`, built in #51. Never change a path, a colour stop or a size.
+The owner picks a new one in #354, and only that ticket changes the drawing.
+Its words are the shop's name from `shop.json`, and the second colour begins at the name's last capital letter (#352).
+`LogoPicture` is the drawing alone, and the preview picture of a link is painted with it.
 
 - Icon sizes are small 28px, default 36px, large 48px and xlarge 64px.
   The wordmark is Space Grotesk bold, with "Pollux" in `text-foreground` and "Kart" in `text-primary`.
-- `showText={false}` shows the icon alone. Screen readers then say "PolluxKart".
-- Inside a link, give the link a name that says where it leads, such as `aria-label="PolluxKart home"`.
+- `showText={false}` shows the icon alone. Screen readers then say the shop's name.
+- Inside a link, give the link a name that says where it leads, such as `` aria-label={`${SHOP_NAME} home`} ``.
 - Each copy names its gradients with `useId()`, so two logos on one page do not share them.
 - The browser tab shows `web/src/app/icon.svg`, the first version's file, unchanged. iPhones show `apple-icon.png`, made from the first version's `logo192.svg`.
-- A logo is exempt from contrast rules, so "Kart" in teal is fine inside the logo and nowhere else.
+- A logo is exempt from contrast rules, so the second part of the name in teal is fine inside the logo and nowhere else.
 
 ## Contrast is measured, not eyeballed
 

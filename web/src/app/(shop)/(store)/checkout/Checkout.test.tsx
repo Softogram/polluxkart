@@ -6,6 +6,7 @@ import { EMPTY_CART } from '@/lib/cart'
 import { chosenIn, type Quote } from '@/lib/checkout'
 import { askForCart, forgetCart } from '@/lib/known-cart'
 import { openAnew } from '@/lib/open-anew'
+import { SHOP_NAME } from '@/lib/shop'
 import { standInApi } from '@/test/api'
 import { holdBack } from '@/test/held'
 import { BLACK, CASE as CASE_IN_CART, cartOf } from '@/test/cart'
@@ -593,7 +594,7 @@ describe('placing the order', () => {
 
     await press()
     const failed = await screen.findByRole('alert')
-    expect(failed.textContent).toContain('PolluxKart is not available for a moment.')
+    expect(failed.textContent).toContain(`${SHOP_NAME} is not available for a moment.`)
     expect(failed.textContent).toContain('request-1')
     expect(openAnew, 'an order that is not placed has no page').not.toHaveBeenCalled()
     api.answers('post', ORDERS, PLACED)

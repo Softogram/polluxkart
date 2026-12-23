@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { connection } from 'next/server'
 import { PREVIEW } from '@/lib/preview'
+import { SHOP_NAME } from '@/lib/shop'
 import { fonts } from '@/styles/fonts'
 import '@/styles/globals.css'
 
@@ -10,11 +11,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(process.env.SITE_PUBLIC_URL!),
     title: {
-      default: 'PolluxKart | Electronics online in India',
-      template: '%s | PolluxKart',
+      default: `${SHOP_NAME} | Electronics online in India`,
+      template: `%s | ${SHOP_NAME}`,
     },
-    description:
-      'PolluxKart is an electronics shop run by a family business in India. Every order comes with a GST invoice.',
+    description: `${SHOP_NAME} is an electronics shop run by a family business in India. Every order comes with a GST invoice.`,
     // "This page without anything that was added to its address", so copies count as one page.
     alternates: { canonical: './' },
     openGraph: PREVIEW,

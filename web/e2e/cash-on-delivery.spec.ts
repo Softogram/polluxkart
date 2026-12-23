@@ -132,7 +132,7 @@ async function payInCash(page: Page, admin: Page, look: () => Promise<void>) {
 
   // E3: placed, at the total with the fee, which the page of the order shows as its own line (#135).
   await costs.getByRole('button', { name: 'Place order' }).click()
-  await expect(page).toHaveURL(/\/orders\/PK\d{4}-\d{5,}\/confirmation$/)
+  await expect(page).toHaveURL(/\/orders\/[A-Z]{2}\d{4}-\d{5,}\/confirmation$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Thank you, your order is placed',
   )

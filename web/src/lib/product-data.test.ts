@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest'
+import { SHOP_NAME } from '@/lib/shop'
 import { GALAXY } from '@/test/product'
 import { dataOf } from './product-data'
 import { versionFor } from './product-page'
 
-const SITE = 'https://polluxkart.com'
+const SITE = 'https://shop.test'
 
 it('says in the words of search engines what the page shows', () => {
   const version = versionFor(GALAXY, ['colour:Green, matte'])
@@ -14,13 +15,9 @@ it('says in the words of search engines what the page shows', () => {
       {
         '@type': 'Product',
         name: 'Samsung Galaxy A56',
-        description:
-          'Samsung Galaxy A56 from PolluxKart, a family business in India. Size: 6.7 inches. 5G: No. 12 months warranty. Country of origin: India.',
+        description: `Samsung Galaxy A56 from ${SHOP_NAME}, a family business in India. Size: 6.7 inches. 5G: No. 12 months warranty. Country of origin: India.`,
         // The whole ones, in the largest size, and first the one of this version.
-        image: [
-          'https://media.polluxkart.com/green-1280.jpg',
-          'https://media.polluxkart.com/box-1280.jpg',
-        ],
+        image: ['https://media.shop.test/green-1280.jpg', 'https://media.shop.test/box-1280.jpg'],
         brand: { '@type': 'Brand', name: 'Samsung' },
         mpn: 'SM-A566B',
         offers: {

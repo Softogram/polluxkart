@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { SHOP_NAME } from '@/lib/shop'
 import { standInApi } from '@/test/api'
 import { SCRIPT, STARTED } from '@/test/payments'
 import {
@@ -60,7 +61,7 @@ describe("Razorpay's window", () => {
       order_id: 'order_Qs9vE2kXb1T0aZ',
       amount: 6004750,
       currency: 'INR',
-      name: 'PolluxKart',
+      name: SHOP_NAME,
       description: 'Order PK2612-00043',
       timeout: 1385,
     })

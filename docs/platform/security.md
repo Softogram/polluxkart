@@ -23,7 +23,7 @@ Every rule here answers a real failure found in the first version, listed in [..
 | Responses | Built from explicit response records listing allowed fields; entities never serialized | Password hashes leaked by removing the wrong field name |
 | Money | Totals always recomputed on the server; the client's expected total is only compared | Client-computed totals |
 | Payments | Signature checked in constant time; payment fetched from Razorpay to confirm amount and capture; webhook signature over the raw bytes; events deduplicated by id; missing keys stop the app from starting | Webhook check broken; checks skipped when keys missing |
-| Uploads | Admins only, at one address, up to 4 MB. The server checks the size that a picture claims, then paints it anew and stores only its own painting, never the file itself; never SVG; served only from `media.polluxkart.com` (built in #108) | Stored XSS through uploads served from the API origin |
+| Uploads | Admins only, at one address, up to 4 MB. The server checks the size that a picture claims, then paints it anew and stores only its own painting, never the file itself; never SVG; served only from an address of their own, `media.` in front of the shop's (built in #108) | Stored XSS through uploads served from the API origin |
 | Search | Only letters and digits of what was typed reach the database, always as a parameter (#110) | Raw user input in database regular expressions |
 | Browser | Content Security Policy on every page; only first-party scripts plus Razorpay on checkout; `frame-ancestors 'none'` | Third-party builder scripts that forwarded logs to framing pages |
 | Headers | HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, no server version headers | None set |

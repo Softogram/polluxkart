@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import com.polluxkart.shared.EmailAddress;
+import com.polluxkart.shared.OurShop;
 import java.net.URI;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -54,7 +55,7 @@ class FakeInboxTest {
             .retrieve()
             .body(JsonNode.class);
     assertThat(id).contains(email.path("MessageID").asString()).hasSizeGreaterThan(10);
-    assertThat(email.at("/From/Name").asString()).isEqualTo("PolluxKart");
+    assertThat(email.at("/From/Name").asString()).isEqualTo(OurShop.NAME);
     assertThat(email.at("/From/Address").asString()).isEqualTo("shop@polluxkart.test");
     assertThat(email.at("/To/0/Address").asString()).isEqualTo("priya@example.com");
     assertThat(email.path("Subject").asString()).isEqualTo("₹1,299 paid, प्रिया");

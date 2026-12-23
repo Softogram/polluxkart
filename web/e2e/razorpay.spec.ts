@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import type { Page } from '@playwright/test'
+import { SHOP_NAME } from '@/lib/shop'
 import { expect, test } from './shop'
 
 // The stand-in for Razorpay of the shop under test (infra/razorpay-stand-in/), with its made-up keys.
@@ -88,7 +89,7 @@ const checkoutPage = (orderId: string) => `<!doctype html>
         const checkout = new Razorpay({
           key: '${KEY_ID}',
           order_id: '${orderId}',
-          name: 'PolluxKart',
+          name: ${JSON.stringify(SHOP_NAME)},
           handler: (response) => window.said.push({ kind: 'paid', response }),
           modal: { ondismiss: () => window.said.push({ kind: 'dismissed' }) },
         })
@@ -116,7 +117,7 @@ test('a shopper who was declined pays on the second try, and the page gets what 
   const orderId = await newOrder(129_900)
   const paying = await openTheWindow(page, orderId)
   // The amount is the order's, as Razorpay knows it.
-  await expect(paying.getByText('PolluxKart asks for ₹1,299.00.')).toBeVisible()
+  await expect(paying.getByText(`${SHOP_NAME} asks for ₹1,299.00.`)).toBeVisible()
   await look()
 
   await paying.getByRole('button', { name: 'Let the bank decline it' }).click()

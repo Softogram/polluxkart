@@ -29,6 +29,8 @@ from pathlib import Path
 
 COMPOSE_FILE = Path(__file__).with_name("compose.yml")
 ROOT = Path(__file__).resolve().parents[2]
+# Where the real shop is. Only there may search engines list it.
+ADDRESS = json.loads((ROOT / "shop.json").read_text())["address"]
 WEBSITE = ROOT / "web"
 LIMIT = 40
 
@@ -395,8 +397,8 @@ class StackTest(unittest.TestCase):
         here = self.compose("ps", "--quiet", "web").stdout.strip()
         seen = {self.in_container(here, keys)}
         for site, media, robots in (
-            ("https://staging.polluxkart.com", "https://media.staging.polluxkart.com", "Disallow: /\n"),
-            ("https://polluxkart.com", "https://media.polluxkart.com", "Sitemap: https://polluxkart.com/sitemap.xml"),
+            ("https://staging.shop.test", "https://media.staging.shop.test", "Disallow: /\n"),
+            (ADDRESS, "https://media.shop.test", "Sitemap: %s/sitemap.xml" % ADDRESS),
         ):
             with self.subTest(site):
                 web = self.start_another("web", {
@@ -416,15 +418,15 @@ class StackTest(unittest.TestCase):
 
     def test_the_same_api_image_starts_with_the_settings_of_production_and_reads_them_when_it_starts(self) -> None:
         production = {
-            "POLLUXKART_SITE_PUBLIC_URL": "https://polluxkart.com",
-            "POLLUXKART_MEDIA_ADDRESS": "https://media.polluxkart.com",
+            "POLLUXKART_SITE_PUBLIC_URL": ADDRESS,
+            "POLLUXKART_MEDIA_ADDRESS": "https://media.shop.test",
         }
         api = self.start_another("api", production)
         self.assertEqual(self.health(api), "healthy", subprocess.run(["docker", "logs", api], capture_output=True, text=True).stdout[-3000:])
 
         # A wrong one stops it at once, named as whoever deploys sets it, so nothing was decided when the
         # image was built.
-        wrong = self.start_another("api", {**production, "POLLUXKART_SITE_PUBLIC_URL": "http://polluxkart.com"})
+        wrong = self.start_another("api", {**production, "POLLUXKART_SITE_PUBLIC_URL": "http://shop.test"})
         self.assertEqual(self.health(wrong), "exited")
         said = subprocess.run(["docker", "logs", wrong], stdin=subprocess.DEVNULL, capture_output=True, text=True)
         self.assertIn("POLLUXKART_SITE_PUBLIC_URL must look like https://example.com", said.stdout + said.stderr)

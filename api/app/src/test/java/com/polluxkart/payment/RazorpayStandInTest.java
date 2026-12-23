@@ -456,7 +456,7 @@ class RazorpayStandInTest {
   void everyChangeIsAnEventSignedOverItsExactBytes() {
     String orderId = order(129900).path("id").asString();
     String paymentId =
-        pay(orderId, Map.of("description", "PolluxKart order 2026/7 for ₹1,299")).path("payment").path("id").asString();
+        pay(orderId, Map.of("description", "Order 2026/7 for ₹1,299")).path("payment").path("id").asString();
     List<JsonNode> events = events(paymentId);
 
     assertThat(events).extracting(event -> event.path("event").asString())
@@ -465,7 +465,7 @@ class RazorpayStandInTest {
         .allMatch(id -> id.matches("evt_[A-Za-z0-9]{14}"))
         .doesNotHaveDuplicates();
     // Razorpay's servers write "/" and every character outside ASCII escaped.
-    assertThat(events.getFirst().path("body").asString()).contains("PolluxKart order 2026\\/7 for \\u20b91,299");
+    assertThat(events.getFirst().path("body").asString()).contains("Order 2026\\/7 for \\u20b91,299");
     for (JsonNode event : events) {
       byte[] body = event.path("body").asString().getBytes(StandardCharsets.UTF_8);
       String signature = event.path("signature").asString();

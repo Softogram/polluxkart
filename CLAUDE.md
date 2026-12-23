@@ -80,6 +80,9 @@ Running it twice changes nothing.
 - `make images`: build the images of the API and the website for the servers, `polluxkart-api:<commit id>` and `polluxkart-web:<commit id>`, and check every layer for secrets.
 It refuses files that differ from the commit.
 `POLLUXKART_IMAGES=<commit id> make up` starts the shop from them.
+- `make shop`: bring the shop's name and web address into the API and the website, after a change in `shop.json`.
+Both stand only in that file.
+Everywhere else, take `SHOP_NAME`, `OurShop.NAME` or `${shop}` in an email, and `make ci` refuses a file that writes them itself.
 - `make gen-api`: write the API's description and the website's types again, after a change in `api/`.
 - `make ci-api`, `make ci-web`, `make ci-e2e`: only the checks of the backend, of the website, or of the whole shop in containers.
 `make ci` runs them all.

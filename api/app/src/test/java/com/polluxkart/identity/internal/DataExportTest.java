@@ -19,6 +19,7 @@ import com.polluxkart.order.internal.Mover;
 import com.polluxkart.order.internal.OrderStates;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.shared.OrderId;
+import com.polluxkart.shared.OurShop;
 import com.polluxkart.shared.UserId;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -398,6 +399,8 @@ class DataExportTest extends IdentityIntegrationTest {
     assertThat(file.path("account").path("signsInWithPassword").asBoolean()).isFalse();
     assertThat(file.path("account").path("signsInWithGoogle").asBoolean()).isTrue();
     assertThat(texts(file.path("sharedWith"), "company")).contains("Google");
+    assertThat(texts(file.path("sharedWith"), "whatItGets")).last().asString().endsWith("that you use " + OurShop.NAME + ".");
+    assertThat(file.path("about").asString()).startsWith("A copy of the personal data that " + OurShop.NAME + " keeps");
   }
 
   @Test

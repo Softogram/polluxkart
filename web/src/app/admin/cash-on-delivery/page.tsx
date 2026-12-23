@@ -4,13 +4,13 @@ import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { ruleInWords } from '@/lib/cash-on-delivery'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../AdminFrame'
 import { CashForm } from './CashForm'
 
 export const metadata: Metadata = {
   title: 'Cash on Delivery',
-  description:
-    'How much one order may cost in cash at PolluxKart, how many a shopper may have at once, and its fee.',
+  description: `How much one order may cost in cash at ${SHOP_NAME}, how many a shopper may have at once, and its fee.`,
 }
 
 /** The rule of cash on delivery for the whole shop, which the checkout and placing an order apply. */

@@ -1,8 +1,9 @@
+import { SHOP_NAME } from '@/lib/shop'
 import { expect, test } from './shop'
 
 for (const [address, heading] of [
   ['/', 'Electronics online in India'],
-  ['/about', 'About PolluxKart'],
+  ['/about', `About ${SHOP_NAME}`],
   ['/search', 'Search'],
   ['/login', 'Sign in'],
   ['/register', 'Create your account'],

@@ -135,10 +135,10 @@ class SettingsTest {
 
   @ParameterizedTest
   @CsvSource({
-    "POLLUXKART_SITE_PUBLIC_URL,       polluxkart.com",
-    "POLLUXKART_SITE_PUBLIC_URL,       http://polluxkart.com",
-    "POLLUXKART_SITE_PUBLIC_URL,       https://polluxkart.com/",
-    "POLLUXKART_SITE_PUBLIC_URL,       https://pollux kart.com",
+    "POLLUXKART_SITE_PUBLIC_URL,       shop.test",
+    "POLLUXKART_SITE_PUBLIC_URL,       http://shop.test",
+    "POLLUXKART_SITE_PUBLIC_URL,       https://shop.test/",
+    "POLLUXKART_SITE_PUBLIC_URL,       https://shop test.com",
     "POLLUXKART_DATABASE_URL,          postgres://pk_app:hunter2@db.example/polluxkart",
     "POLLUXKART_DATABASE_URL,          jdbc:postgresql://db.example/polluxkart?password=hunter2",
     "POLLUXKART_LIMITS_REQUESTS_PER_MINUTE, -987654321",
@@ -151,7 +151,7 @@ class SettingsTest {
     "POLLUXKART_NOTIFICATION_TRANSPORT,    smtp://mail.example",
     "POLLUXKART_NOTIFICATION_TRANSPORT,    smtp://shop:hunter2@mail.example:25",
     "POLLUXKART_NOTIFICATION_TRANSPORT,    https://mail.example:443",
-    "POLLUXKART_NOTIFICATION_SENDER,       PolluxKart <shop@polluxkart.test>",
+    "POLLUXKART_NOTIFICATION_SENDER,       Our shop <shop@polluxkart.test>",
     "POLLUXKART_NOTIFICATION_CONTENT_KEY,  hunter2-is-only-31-letters-long",
     "POLLUXKART_IDENTITY_AUTHENTICATOR_KEY, hunter2-is-only-31-letters-long",
     "POLLUXKART_MEDIA_STORE,               pictures-of-the-shop",

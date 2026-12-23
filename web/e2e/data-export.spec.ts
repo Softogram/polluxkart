@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { SHOP_NAME } from '@/lib/shop'
 import { emailsTo } from './inbox'
 import { expect, test } from './shop'
 import { PASSWORD, becomeShopper, post } from './shopper'
@@ -34,7 +35,9 @@ test('a shopper downloads a copy of their data, which holds what they gave and n
   await data.getByRole('button', { name: 'Download a copy of my data' }).click()
   const file = await download
 
-  expect(file.suggestedFilename()).toBe(`polluxkart-my-data-${today()}.json`)
+  expect(file.suggestedFilename()).toBe(
+    `${SHOP_NAME.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}-my-data-${today()}.json`,
+  )
   await expect(data.getByRole('status')).toHaveText('Your copy is downloading.')
   await look()
   const text = await readFile(await file.path(), 'utf8')
@@ -58,6 +61,6 @@ test('a shopper downloads a copy of their data, which holds what they gave and n
 
   // The registration's email, then the one about the copy.
   const [about] = await emailsTo(email, 2)
-  expect(about!.Subject).toBe('You downloaded a copy of your PolluxKart data')
+  expect(about!.Subject).toBe(`You downloaded a copy of your ${SHOP_NAME} data`)
   expect(about!.Text).toContain('somebody who was signed in to your account downloaded a copy')
 })

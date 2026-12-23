@@ -417,7 +417,7 @@ class HistoryTest(unittest.TestCase):
     def test_steps_that_bake_in_copy_or_hold_a_secret(self) -> None:
         made_up = ["only-for-your-own-machine-0123456789"]
         cases = {
-            "ENV NEXT_PUBLIC_MEDIA=https://media.polluxkart.com": "NEXT_PUBLIC_",
+            "ENV NEXT_PUBLIC_MEDIA=https://media.shop.test": "NEXT_PUBLIC_",
             "ARG REVALIDATE_SECRET=only-for-your-own-machine-0123456789": "made-up secret",
             "COPY deploy.pem /etc/ # buildkit": "looks like a secret",
             "COPY .env.production ./ # buildkit": "looks like a secret",
@@ -506,7 +506,7 @@ class CheckTest(unittest.TestCase):
 
     def test_the_settings_and_steps_are_read_too(self) -> None:
         config = good_config("abc")
-        config["Config"]["Env"].append("NEXT_PUBLIC_SITE=https://polluxkart.com")
+        config["Config"]["Env"].append("NEXT_PUBLIC_SITE=https://shop.test")
         problems = self.check([layer({"web/a.js": b"1"})], config=config, steps=["COPY a.pem /etc/ # buildkit"])
         self.assertEqual(len(problems), 2, problems)
 

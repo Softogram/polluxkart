@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { PREVIEW } from '../src/lib/preview'
+import { SHOP_NAME } from '../src/lib/shop'
 import { AREAS, importSample, NOTHING, onlyEverywhereElse, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
 import { goByKeyboard } from './keyboard'
@@ -172,9 +172,9 @@ async function checkOut(page: Page, admin: Page, look: () => Promise<void>, brow
   // asks for that total. Escape closes the window, as it does Razorpay's own, and the page says so.
   await expect(place).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/\/orders\/PK\d{4}-\d{5,}\/pay$/)
+  await expect(page).toHaveURL(/\/orders\/[A-Z]{2}\d{4}-\d{5,}\/pay$/)
   const paying = page.frameLocator('iframe[title="Razorpay"]')
-  await expect(paying.getByText(`${PREVIEW.siteName} asks for ₹21,998.00.`)).toBeVisible()
+  await expect(paying.getByText(`${SHOP_NAME} asks for ₹21,998.00.`)).toBeVisible()
   await paying.getByRole('button', { name: 'Close' }).press('Escape')
   await expect(page.locator('iframe[title="Razorpay"]')).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('You closed the payment window')
@@ -183,7 +183,7 @@ async function checkOut(page: Page, admin: Page, look: () => Promise<void>, brow
   await look()
 
   // The page of the order (#135) says that it waits for its payment.
-  const number = /PK\d{4}-\d{5,}/.exec(page.url())![0]
+  const number = /[A-Z]{2}\d{4}-\d{5,}/.exec(page.url())![0]
   await page.goto(`/orders/${number}/confirmation`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Your order waits for its payment',

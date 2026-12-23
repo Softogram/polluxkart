@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { EMPTY_CART } from '@/lib/cart'
 import { choose } from '@/lib/chosen-to-compare'
 import { forgetCart } from '@/lib/known-cart'
+import { SHOP_NAME, SHOP_NAME_IN_COLOURS } from '@/lib/shop'
 import type { ShownCategory } from '@/lib/shown-categories'
 import { standInApi } from '@/test/api'
 import { watchSizes } from '@/test/observers'
@@ -91,9 +92,10 @@ it('shows the logo above and below the page, each with colours of its own', asyn
   shopWith(SHELF)
   await open()
 
+  const [start] = SHOP_NAME_IN_COLOURS
   for (const place of ['banner', 'contentinfo'])
-    expect(within(screen.getByRole(place)).getByText('Kart')).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'PolluxKart home' }).getAttribute('href')).toBe('/')
+    expect(within(screen.getByRole(place)).getByText(start.trim())).toBeTruthy()
+  expect(screen.getByRole('link', { name: `${SHOP_NAME} home` }).getAttribute('href')).toBe('/')
   const ids = [...document.querySelectorAll('[id]')].map(({ id }) => id)
   expect(ids.length).toBeGreaterThan(6)
   expect(new Set(ids).size).toBe(ids.length)

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Button } from '@/components/ui/Button'
 import type { components } from '@/lib/api/schema'
+import { SHOP_NAME } from '@/lib/shop'
 import { standInApi } from '@/test/api'
 import { DataExportButton } from './DataExportButton'
 
@@ -11,7 +12,7 @@ const EXPORT = '/api/v1/me/data-export'
 
 /** At seven in the evening in London, which is already the next day in India. */
 const FILE: components['schemas']['DataExport'] = {
-  about: 'A copy of the personal data that PolluxKart keeps about you.',
+  about: `A copy of the personal data that ${SHOP_NAME} keeps about you.`,
   madeAt: '2026-12-22T19:00:00Z',
   account: {
     accountNumber: '0190a1b2-0000-7000-8000-000000000001',
@@ -81,7 +82,9 @@ it('saves the whole copy as one file named for the day in India, and says so', a
   expect(api.calls.filter((call) => call.startsWith('POST'))).toEqual([`POST ${EXPORT}`])
   expect(saved).toHaveLength(1)
   const copy = saved[0]!
-  expect(copy.name).toBe('polluxkart-my-data-2026-12-23.json')
+  expect(copy.name).toBe(
+    `${SHOP_NAME.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}-my-data-2026-12-23.json`,
+  )
   expect(copy.file.type).toBe('application/json')
   const text = await copy.file.text()
   expect(JSON.parse(text)).toEqual(FILE)
@@ -178,7 +181,7 @@ it('says what is in the copy, that we email, and how often it may be asked for',
 
   expect(
     screen.getByText(
-      'You can download a copy of everything that PolluxKart keeps about you: your account, addresses, devices, cart, wishlist, orders, choices and the history of your account. We email you each time, and you can do it five times a day.',
+      `You can download a copy of everything that ${SHOP_NAME} keeps about you: your account, addresses, devices, cart, wishlist, orders, choices and the history of your account. We email you each time, and you can do it five times a day.`,
     ),
   ).toBeDefined()
 })

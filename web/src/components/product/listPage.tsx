@@ -6,6 +6,7 @@ import { catalogApi, type Tag } from '@/lib/api/catalog'
 import { ApiError } from '@/lib/api/errors'
 import { addressOf, chosenAt, findProducts, type Place } from '@/lib/api/product-list'
 import { serverApi } from '@/lib/api/server'
+import { SHOP_NAME } from '@/lib/shop'
 import { ProductList } from './ProductList'
 
 /** The page of a category or a brand. Search engines list both, unlike what somebody searched for. */
@@ -22,7 +23,7 @@ export async function metadataOfList({ place, name, address }: ListPage): Promis
   const page = isFiltered ? null : filters.get('page')
   return {
     title: page ? `${name}, page ${page}` : name,
-    description: `${name} from PolluxKart, a family business in India. Every price includes GST, and every order comes with a GST invoice.`,
+    description: `${name} from ${SHOP_NAME}, a family business in India. Every price includes GST, and every order comes with a GST invoice.`,
     alternates: { canonical: addressOf(place, isFiltered ? undefined : filters) },
     robots: isFiltered ? { index: false, follow: true } : undefined,
   }

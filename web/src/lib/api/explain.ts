@@ -1,7 +1,8 @@
+import { SHOP_NAME } from '@/lib/shop'
 import { ApiError, type ErrorCode, type FieldError } from './errors'
 import { GENERAL } from './general'
 
-const NOT_AVAILABLE = 'PolluxKart is not available for a moment. Please try again soon.'
+const NOT_AVAILABLE = `${SHOP_NAME} is not available for a moment. Please try again soon.`
 
 /**
  * What a shopper reads. A new code of the API has no sentence here and fails the type check.
@@ -165,7 +166,7 @@ const SENTENCES: Record<ErrorCode, string> = {
   tracking_page_without_number:
     'Please write {number} once, where the tracking number of a parcel goes, and no other curly brackets.',
   unauthenticated: 'Please sign in to go on.',
-  unreachable: 'We could not reach PolluxKart. Check your connection and try again.',
+  unreachable: `We could not reach ${SHOP_NAME}. Check your connection and try again.`,
   unreadable_answer: GENERAL,
   unsupported_media_type: GENERAL,
   validation_failed: 'Please check what you entered.',

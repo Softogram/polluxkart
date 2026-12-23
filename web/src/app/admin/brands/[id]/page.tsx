@@ -4,12 +4,13 @@ import { PageFailed } from '@/components/states/PageFailed'
 import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
+import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
 import { BrandForm, DeleteBrand } from '../BrandForm'
 
 export const metadata: Metadata = {
   title: 'Change a brand',
-  description: 'Rename or delete a brand of PolluxKart, for the people who run it.',
+  description: `Rename or delete a brand of ${SHOP_NAME}, for the people who run it.`,
 }
 
 export default async function BrandPage({ params }: PageProps<'/admin/brands/[id]'>) {

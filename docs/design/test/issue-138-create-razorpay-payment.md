@@ -119,7 +119,7 @@ The tests' settings give Razorpay 2 seconds to answer, so a late answer takes 3.
 | Id | Case | Expected |
 |---|---|---|
 | W1 | `startPayment` | `POST /api/v1/orders/<number>/payments` with the key in `Idempotency-Key`, the CSRF token, and no body |
-| W2 | The pay page with an answer of the API | Razorpay's window opens once, with exactly the key id, the Razorpay order id, the answer's amount and currency, the shop's name, "Order PK2612-00042", `timeout` equal to `secondsLeft`, `modal.ondismiss`, and no `prefill` |
+| W2 | The pay page with an answer of the API | Razorpay's window opens once, with exactly the key id, the Razorpay order id, the answer's amount and currency, the shop's name, "Order PK2612-00042", `timeout` equal to `secondsLeft`, `modal.ondismiss`, and no `prefill`; an answer with another key id opens it with that key |
 | W3 | Razorpay's window pays | The confirmation page is opened anew |
 | W4 | The window is closed | "You closed the payment window." with the time to pay until, and "Pay ₹29,999" opens the window again for the same Razorpay order, with no request to the API |
 | W5 | `payment_unavailable` | Its sentence, a reference, and "Try again", which sends a new key and opens the window after it succeeds |

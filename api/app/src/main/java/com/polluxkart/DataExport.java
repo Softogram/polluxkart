@@ -15,6 +15,7 @@ import com.polluxkart.order.api.SavedOrder;
 import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
+import com.polluxkart.shared.OurShop;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -59,8 +60,10 @@ record DataExport(
     List<ExportedPart> explained) {
 
   static final String ABOUT =
-      "A copy of the personal data that PolluxKart keeps about you, made when you asked for it on your"
-          + " account page. The part \"explained\" at the end says what each part is.";
+      "A copy of the personal data that "
+          + OurShop.NAME
+          + " keeps about you, made when you asked for it on your account page."
+          + " The part \"explained\" at the end says what each part is.";
 
   /**
    * @param accountNumber what the shop's records and logs call the account by
@@ -218,8 +221,9 @@ record DataExport(
       new ExportedCompany(
           "Google",
           "Tells the shop that you are you when you sign in with Google.",
-          "Google tells the shop your email address and that it is confirmed, and learns that you use"
-              + " PolluxKart.");
+          "Google tells the shop your email address and that it is confirmed, and learns that you use "
+              + OurShop.NAME
+              + ".");
 
   static final ExportedCompany RAZORPAY =
       new ExportedCompany(

@@ -2,7 +2,7 @@ import type { Route } from 'next'
 import { browserApi } from './api/browser'
 import { unwrap } from './api/errors'
 import type { components } from './api/schema'
-import { PREVIEW } from './preview'
+import { SHOP_NAME } from './shop'
 
 /** A payment that Razorpay's window can take: exactly what the API answered (#138). */
 export type StartedPayment = components['schemas']['OrderPaymentView']
@@ -74,7 +74,7 @@ export function windowOptions(
     amount: started.amountPaise,
     currency: started.currency,
     // The name that link previews show, until the shop's name is a setting (#352).
-    name: PREVIEW.siteName,
+    name: SHOP_NAME,
     description: `Order ${number}`,
     timeout: started.secondsLeft,
     handler: then.paid,

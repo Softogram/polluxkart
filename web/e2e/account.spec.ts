@@ -1,3 +1,4 @@
+import { SHOP_NAME } from '@/lib/shop'
 import { emailsTo, pageIn, newAddress } from './inbox'
 import { expect, test } from './shop'
 import { becomeShopper, PASSWORD, signInElsewhere } from './shopper'
@@ -28,7 +29,7 @@ test('a shopper creates an account with the link in our email', async ({ page, l
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Look into your inbox')
   const [second] = await emailsTo(address, 2)
-  expect(second!.Subject).toBe('You already have a PolluxKart account')
+  expect(second!.Subject).toBe(`You already have a ${SHOP_NAME} account`)
 })
 
 test('a shopper signs in with Google, and has no password', async ({ page, look }) => {
@@ -90,7 +91,7 @@ test.describe('a shopper with an account', () => {
 
     // The next person at this computer presses the back button.
     await page.goBack()
-    await expect(title).toHaveText('About PolluxKart')
+    await expect(title).toHaveText(`About ${SHOP_NAME}`)
     await page.goBack()
     await expect(title).toHaveText('Sign in')
     await expect(page.getByText(address)).toHaveCount(0)
@@ -140,7 +141,7 @@ test.describe('a shopper with an account', () => {
     await page.goto('/account')
     await expect(page.getByText(address)).toBeVisible()
     const [changed] = await emailsTo(address, 3)
-    expect(changed!.Subject).toBe('Your PolluxKart password was changed')
+    expect(changed!.Subject).toBe(`Your ${SHOP_NAME} password was changed`)
   })
 
   test('signs out a phone that they lost', async ({ page, browser, look }) => {
