@@ -19,7 +19,7 @@ It does not mean copying the old behaviour, which was often wrong (see [`audit-2
 - [ ] Cash on delivery
 - [ ] Razorpay online payment
 - [ ] Order history. Built (#136): `/account/orders` and the page of each order, ticked once it works on staging
-- [ ] Re-order from a past order. Not built yet: #356 (E12-09) builds "Buy again", or the owner drops it in writing (delegated choice, 2026-12-22, "The history of orders and the page of one order")
+- [ ] Re-order from a past order. Built (#356): "Buy again" on the page of each order puts the lines still on sale into the cart at today's prices, and names every line that cannot go in (delegated choice, 2026-12-23, "Buying again from a past order"). Ticked once it works on staging
 
 ## Accounts
 

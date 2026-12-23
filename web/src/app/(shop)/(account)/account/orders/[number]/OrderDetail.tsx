@@ -1,11 +1,12 @@
 import { DeliverTo, OrderLines, OrderSums, StatusBadge } from '@/components/orders/OrderParts'
 import { TextLink } from '@/components/ui/TextLink'
 import { dayOf, paymentOf, stepOf, whereItStands, type ShownOrder } from '@/lib/orders'
+import { BuyAgain } from './BuyAgain'
 
 /**
  * One order of the shopper: where it stands and how it is paid, every step it took, and the order as it was placed.
- * The page shows no action yet, because none is built: cancelling (#137), paying (E13), returns (#151), tracking (#149)
- * and the invoice (#156) each bring their own.
+ * Its one action is "Buy again" (#356); cancelling (#137), paying (E13), returns (#151), tracking (#149) and the
+ * invoice (#156) each bring their own, beside it.
  */
 export function OrderDetail({ order }: { order: ShownOrder }) {
   return (
@@ -21,6 +22,8 @@ export function OrderDetail({ order }: { order: ShownOrder }) {
         <p className="text-muted-foreground">{`Placed on ${dayOf(order.placedAt)}`}</p>
         <p>{paymentOf(order)}</p>
       </section>
+
+      <BuyAgain number={order.number} />
 
       <section aria-labelledby="happened" className="space-y-2 rounded-lg border border-border p-4">
         <h2 id="happened" className="text-lg font-bold">

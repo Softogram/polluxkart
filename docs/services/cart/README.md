@@ -17,6 +17,7 @@ Schema: `cart`.
 
 - A guest cart is identified by a random token in an httpOnly cookie; only its hash is stored.
 - A signed-in shopper's cart belongs to the account, so it is the same on every device.
+- "Buy again" (#356) puts the lines of a past order into the account's cart with the cart's own rules, at today's prices, with the order's price as the price seen; it never adds to a quantity, it only raises one to the order's.
 - After sign-in, the guest cart merges into the account's cart once, on the first cart request that carries both: both quantities of a version are added, at most 10, and at most the 50 newest versions stay. The line, or the cart, says what the merge changed.
 - Signing out leaves that browser with no cart, and never copies the account's cart into a guest cart.
 - The cart never stores a price it will charge. It keeps the price that the shopper last chose a line at, the price that the page showed, only to say when the price changed. Only "Add to cart" and "OK" on the notice move it, never a read.
@@ -33,6 +34,8 @@ Schema: `cart`.
 `CartApi`: get a cart's lines (SKU ids and quantities) for quoting; clear the lines that became an order.
 
 Built (#131): `CartApi.linesOf(account)`, the lines of the account's own cart, newest first, each a version and its quantity with no price, for the checkout quote. A guest cart is never in it: a read of the cart merges it first (#126).
+
+Built (#356): `CartApi.putIn(account, lines)`, for "Buy again": each line goes into the account's own cart as far as the cart's rules and the stock allow, and the answer says for each what became of it (`PUT_IN`, `ALREADY_IN_CART`, `NOT_ON_SALE`, `OUT_OF_STOCK`, `CART_FULL`). A line the cart holds keeps the larger quantity and the lower price seen, so a second call changes nothing. Catalog and inventory are asked once each, before the cart is held.
 
 Built (#166): `CartDataApi.cartOf(user)`, the account's cart with the names of its products, for the shopper's copy of their data. A guest cart is never in it.
 Built (#129): `CartDataApi.wishlistOf(user)`, the account's wishlist with the names of its products, for the same copy.

@@ -3,6 +3,7 @@ package com.polluxkart.order.internal.persistence;
 import com.polluxkart.catalog.api.CatalogPicture;
 import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.order.api.SavedOrder;
+import com.polluxkart.order.internal.BoughtAgain;
 import com.polluxkart.order.internal.ListedOrder;
 import com.polluxkart.order.internal.NewOrder;
 import com.polluxkart.order.internal.OrderStatus;
@@ -399,6 +400,34 @@ public class OrderBook {
         .param("order", order.value())
         .query((row, number) -> new ReservationId(row.getObject("reservation_id", UUID.class)))
         .optional();
+  }
+
+  /**
+   * The lines of a shopper's order as they were sold, in the order of the cart, to buy them again (#356), with one
+   * query. The shopper is in the query, so another shopper's order gives no line, exactly as a number that no order
+   * has.
+   */
+  public List<BoughtAgain.Sold> toBuyAgain(UserId shopper, String number) {
+    return database
+        .sql(
+            """
+            SELECT item.sku_id, item.quantity, item.unit_price_paise, item.name, item.brand, item.choices
+              FROM orders.orders o JOIN orders.order_items item ON item.order_id = o.id
+             WHERE o.number = :number AND o.user_id = :user
+             ORDER BY item.position
+            """)
+        .param("number", number)
+        .param("user", shopper.value())
+        .query(
+            (row, at) ->
+                new BoughtAgain.Sold(
+                    new SkuId(row.getObject("sku_id", UUID.class)),
+                    row.getInt("quantity"),
+                    new Money(row.getLong("unit_price_paise")),
+                    row.getString("name"),
+                    row.getString("brand"),
+                    row.getString("choices")))
+        .list();
   }
 
   /** What a payment of this order needs to know of it. Nothing when no order has this id. */

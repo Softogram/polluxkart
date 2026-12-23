@@ -9,6 +9,14 @@ import com.polluxkart.Browser.Answer;
 import com.polluxkart.IntegrationTest;
 import com.polluxkart.Logs;
 import com.polluxkart.People;
+import com.polluxkart.inventory.Areas;
+import com.polluxkart.inventory.api.PincodeDirectoryApi;
+import com.polluxkart.inventory.internal.AreaPlace;
+import com.polluxkart.inventory.internal.DeliveryAreas;
+import com.polluxkart.order.Checkout;
+import com.polluxkart.shared.IndianState;
+import com.polluxkart.shared.UserId;
+import java.util.UUID;
 import com.polluxkart.inventory.api.Available;
 import com.polluxkart.inventory.api.DeliveryEstimate;
 import com.polluxkart.inventory.api.InventoryApi;
@@ -54,6 +62,8 @@ class CartWithoutInventoryTest {
   @LocalServerPort private int port;
   @Autowired private People people;
   @Autowired private JdbcTemplate database;
+  @Autowired private PincodeDirectoryApi directory;
+  @Autowired private DeliveryAreas areas;
 
   private Store store;
   private Browser guest;
@@ -146,6 +156,55 @@ class CartWithoutInventoryTest {
     assertThat(cart.required("lines").valueStream().map(line -> line.required("stock").isNull()))
         .containsExactly(true, true);
     assertThat(Logs.withEvent(output, "cart_stock_not_checked")).isEmpty();
+  }
+
+  /**
+   * F1 of docs/design/test/issue-356-buy-again.md: "Buy again" while inventory does not answer puts nothing into the
+   * cart, and says that the shop is not available just now.
+   */
+  @Test
+  void buyingAgainWithoutInventoryPutsNothingIn() {
+    Areas.asANewShopHasThem(database);
+    try {
+      directory.importDirectory(Areas.file("419000,LUCKNOW,UTTAR PRADESH,26.85,80.95"));
+      areas.add(
+          new UserId(UUID.randomUUID()),
+          Areas.inDays("Uttar Pradesh", Areas.states(IndianState.UTTAR_PRADESH), 2, 4, true),
+          AreaPlace.FIRST);
+      People.Person person = people.shopper(port);
+      Browser shopper = person.browser();
+      String home = Checkout.address(shopper, "UTTAR_PRADESH", "419000");
+      Checkout.add(shopper, black, 2);
+      long total = Checkout.totalOf(shopper, home, "ONLINE");
+      String number =
+          Checkout.placed(Checkout.place(shopper, UUID.randomUUID().toString(), home, "ONLINE", total))
+              .required("number")
+              .asString();
+      Checkout.add(shopper, blue, 1);
+      String before = cartRowsOf(person.id());
+      DOWN.set(true);
+
+      Answer answer = shopper.call("POST", "/api/v1/orders/" + number + "/buy-again");
+
+      assertThat(answer.status()).as(answer.body()).isEqualTo(503);
+      assertThat(answer.code()).isEqualTo("service_unavailable");
+      assertThat(cartRowsOf(person.id())).isEqualTo(before).contains(blue).doesNotContain(black);
+    } finally {
+      Areas.asANewShopHasThem(database);
+    }
+  }
+
+  /** The lines of the account's cart, with all they hold. */
+  private String cartRowsOf(UUID account) {
+    return database
+        .queryForList(
+            """
+            SELECT row_to_json(item)::text FROM cart.cart_items item JOIN cart.carts cart ON cart.id = item.cart_id
+             WHERE cart.user_id = ? ORDER BY item.sku_id
+            """,
+            String.class,
+            account)
+        .toString();
   }
 
   private JsonNode read() {
