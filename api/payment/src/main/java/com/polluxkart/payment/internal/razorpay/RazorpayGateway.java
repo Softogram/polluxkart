@@ -171,7 +171,7 @@ public class RazorpayGateway implements PaymentGateway {
         };
     if (!asked.equals(payment.path("id").asString(""))
         || !ORDER_ID.matcher(order).matches()
-        || !amount.isIntegralNumber()
+        // Neither text nor a fraction of a paisa.
         || !amount.canConvertToLong()
         || !CURRENCY.matcher(currency).matches()
         || state == null) {
