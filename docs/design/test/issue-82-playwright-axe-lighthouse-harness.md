@@ -15,7 +15,7 @@ T1 runs with `make ci-e2e`, in all three browsers. T2 runs with `make ci-web`. T
 | T1.1 | Every page that exists, and one that does not | Has its heading, and nothing to complain about |
 | T1.2 | A picture without a text, or text that is too faint | Noticed |
 | T1.3 | A button of 30 pixels, or a page twice as wide as the screen | Noticed |
-| T1.4 | White on teal (#48) | Let through |
+| T1.4 | Teal text on white, one of the four faint pairs that #48 left open. White on teal was let through until the owner chose dark text on teal (2026-12-23), and is noticed since, in T1.2 | Let through |
 | T1.5 | A script from another website, or a program that fails | Noticed |
 | T1.6 | The speed of the front page | Within the limits |
 | T2.1 | A browser test with `skip`, `only`, `fixme` or a fixed waiting time | Refused by `pnpm lint` |

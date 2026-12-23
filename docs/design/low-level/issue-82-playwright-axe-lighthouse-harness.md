@@ -39,6 +39,7 @@ When a test ends, these fail it without another line of code:
 - any error in the browser, also a script that our policy stopped.
 
 Only the colour pairs of #48 are let through. The list is in `web/tests/colours.ts`, and the test of the theme reads the same one.
+**Revised 2026-12-23:** white on teal is no longer one of them, because the owner chose dark text on teal ([issue-48-dark-text-on-teal.md](issue-48-dark-text-on-teal.md)). Four pairs are let through.
 
 ### What it found at once
 

@@ -41,6 +41,7 @@ Nine mistakes were planted one by one, and the tests of T1 noticed each:
 **Once, the whole shop did not answer at its address with http,** and everything that uses it failed, T2.2 too. The reason is not known for certain, and 30 more starts of the door worked. `infra/compose/test_stack.py` had one weakness that looks exactly like this: it chose ports that another program already used on `::1`, the other address of localhost. It does not any more. If the door is dead again, the test says so at once, and names where the connection ends.
 
 White text on the button needs the test in T1.5. The browser tests let white on teal pass, because the website keeps it until #48 is answered.
+**Revised 2026-12-23:** the browser tests refuse white on teal since the owner chose dark text on teal (#48), and T1.5 stays as a second guard.
 
 ## Not covered
 
