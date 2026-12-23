@@ -41,6 +41,7 @@ import { itemsIn } from '@/lib/items'
 import { askForCart, requestsSoFar, useKnownCart } from '@/lib/known-cart'
 import { openAnew } from '@/lib/open-anew'
 import { confirmationOf } from '@/lib/orders'
+import { payPageOf } from '@/lib/payments'
 import { Waiting } from './Waiting'
 
 interface Props {
@@ -269,8 +270,9 @@ function usePlacing(chosen: Chosen | null, quote: ReturnType<typeof useQuote>) {
       const order = await placeOrder(attempt.current.key, chosen, shown.totalPaise, coupon)
       setPlaced(order)
       // A new page, in place of the checkout in the history, so the back button does not lead to a checkout whose
-      // cart is empty now. It asks for the cart in the header by itself. The thank-you stays while it loads.
-      void openAnew(confirmationOf(order.number))
+      // cart is empty now. It asks for the cart in the header by itself. The thank-you stays while it loads. An
+      // order paid online goes on to Razorpay's window, on the page that pays it (#138).
+      void openAnew(nextPageOf(order))
     } catch (error) {
       const code = error instanceof ApiError ? error.code : null
       if (code === 'price_changed') setTold({ kind: 'price changed', fromPaise: shown.totalPaise })
@@ -428,13 +430,20 @@ function CouponField({ applied, answer, isWaiting, onApply, onRemove }: CouponFi
  * The order is placed: its number, what it costs, and what happens next. It stays while the order's page loads, and
  * leads there too, so a shopper whose connection fails at that moment still knows that the order is placed.
  */
+/** The page after "Place order": the one that pays an order online, or the confirmation of a cash order. */
+const nextPageOf = (order: PlacedOrder) =>
+  order.paymentMethod === 'ONLINE' ? payPageOf(order.number) : confirmationOf(order.number)
+
 function Placed({ order }: { order: PlacedOrder }) {
   return (
     <div role="status">
       <Empty
         icon={PackageCheck}
         title="Thank you, your order is placed"
-        next={{ href: confirmationOf(order.number), text: 'See your order' }}
+        next={{
+          href: nextPageOf(order),
+          text: order.paymentMethod === 'ONLINE' ? 'Pay now' : 'See your order',
+        }}
         takesFocus
       >
         Your order number is {order.number}, and it costs {formatPaise(order.totalPaise)}.{' '}

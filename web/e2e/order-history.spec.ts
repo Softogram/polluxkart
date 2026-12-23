@@ -69,7 +69,10 @@ async function orderTwiceAndLook(
       .getByRole('region', { name: 'What it costs' })
       .getByRole('button', { name: 'Place order' })
       .click()
-    await expect(page).toHaveURL(/\/orders\/PK\d{4}-\d{5,}\/confirmation$/)
+    // An order paid online goes on to the page that pays it (#138), a cash order to its confirmation.
+    await expect(page).toHaveURL(
+      cash ? /\/orders\/PK\d{4}-\d{5,}\/confirmation$/ : /\/orders\/PK\d{4}-\d{5,}\/pay$/,
+    )
     return NUMBER.exec(page.url())![0]
   }
 

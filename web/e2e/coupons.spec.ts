@@ -106,8 +106,14 @@ async function useIt(page: Page, admin: Page, code: string, look: () => Promise<
   await expect(costs).toContainText('Total₹2,499')
   await look()
   await main.getByRole('button', { name: 'Place order' }).click()
-  // The page of the order (#135), whose sums keep the discount.
-  await expect(page).toHaveURL(/\/orders\/PK\d{4}-\d{5,}\/confirmation$/)
+  // The page that pays it (#138), where the window of the stand-in for Razorpay asks for the total with the
+  // discount. Then the page of the order (#135), whose sums keep the discount.
+  await expect(page).toHaveURL(/\/orders\/PK\d{4}-\d{5,}\/pay$/)
+  await expect(
+    page.frameLocator('iframe[title="Razorpay"]').getByText(/ asks for ₹2,499\.00\.$/),
+  ).toBeVisible()
+  const number = /PK\d{4}-\d{5,}/.exec(page.url())![0]
+  await page.goto(`/orders/${number}/confirmation`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Your order waits for its payment',
   )

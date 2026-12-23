@@ -3,6 +3,7 @@ export function stopIfWrong() {
   const {
     API_INTERNAL_URL = '',
     MEDIA_ADDRESS = '',
+    RAZORPAY_CHECKOUT = '',
     REVALIDATE_SECRET = '',
     SITE_PUBLIC_URL = '',
   } = process.env
@@ -22,7 +23,14 @@ export function stopIfWrong() {
   if (!/^(https:\/\/[a-z0-9.-]+|\/[a-z]+)$/.test(MEDIA_ADDRESS)) {
     stop('MEDIA_ADDRESS is missing or does not look like https://media.example.com')
   }
+  if (!RAZORPAY_SCRIPT.test(RAZORPAY_CHECKOUT)) {
+    stop("RAZORPAY_CHECKOUT is missing or is not the address of Razorpay's script")
+  }
 }
+
+/** Razorpay's own script, or its stand-in on this machine over HTTPS (infra/razorpay-stand-in). */
+export const RAZORPAY_SCRIPT =
+  /^(https:\/\/checkout\.razorpay\.com|https:\/\/localhost(:[0-9]+)?)\/v1\/checkout\.js$/
 
 function stop(reason: string) {
   console.error(`${reason}, see web/.env.example`)

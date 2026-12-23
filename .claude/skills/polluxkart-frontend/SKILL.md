@@ -6,7 +6,7 @@ description: Use before writing or reviewing any code in `web/` - a storefront p
 # PolluxKart: frontend architecture
 
 Draft written 2026-09-13.
-Built so far (2026-12-21): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), the front page (#111), the pages of categories (#112) and brands (#114) with their filters, the page of a product (#113), what search engines and WhatsApp read of it (#116), the comparison (#115), the sitemap (#117), the stock of each version with its receipts, adjustments and history (#119), the page of the versions that run low (#120), whether each version is in stock on the page of a product (#121), and the checkout with every amount from the quote (#131). Everything else under `web/` is planned.
+Built so far (2026-12-21): the app in `web/` with one empty page per route group (#69), the API clients in `web/src/lib/api/` (#70), the basic components in `web/src/components/ui/` (#53), the four states in `web/src/components/states/` (#52), the kept catalog answers (#72), the security policy (#73), what search engines see (#74), forms with the two pages for a new account (#91), the first admin pages, for categories (#105), brands (#106), products (#107) and their pictures (#108), the search (#110), the header and footer (#118), the front page (#111), the pages of categories (#112) and brands (#114) with their filters, the page of a product (#113), what search engines and WhatsApp read of it (#116), the comparison (#115), the sitemap (#117), the stock of each version with its receipts, adjustments and history (#119), the page of the versions that run low (#120), whether each version is in stock on the page of a product (#121), and the checkout with every amount from the quote (#131), and the page that opens Razorpay's window for an order (#138). Everything else under `web/` is planned.
 
 The storefront, the customer account area and the admin screens are one Next.js app in `web/`.
 Next.js is a React framework that can render pages on the server.
@@ -54,7 +54,8 @@ web/src/
 ├── app/
 │   ├── (shop)/         layout.tsx, which puts ShopFrame around all of these:
 │   │   (store)/        /, c/[slug], p/[slug], search, brands/[slug], compare,
-│   │                   cart, checkout, orders/[number]/confirmation
+│   │                   cart, checkout, orders/[number]/confirmation,
+│   │                   orders/[number]/pay
 │   │   (auth)/         login, register, verify email, reset password
 │   │   (account)/account/
 │   │   (legal)/        about, contact, grievance, terms, privacy, returns-refunds, ...
@@ -154,7 +155,7 @@ Never make a page static or keep a finished one.
 | `/search` | Asked every time, via `server.ts`: what people type has no end, and the API must limit each visitor (#110) | Passed on, changes nothing | `noindex, follow` |
 | `/compare` | Asked every time, via `server.ts`: there is no end to such addresses (#115) | Passed on, changes nothing | `noindex` |
 | `(legal)` pages | None | Never | Yes |
-| `/cart`, `/checkout`, `/orders/.../confirmation`, `/account/*`, `(auth)` | Asked every time, via `server.ts` | Yes | `noindex` |
+| `/cart`, `/checkout`, `/orders/.../confirmation`, `/orders/.../pay`, `/account/*`, `(auth)` | Asked every time, via `server.ts` | Yes | `noindex` |
 | `/admin/*` | Asked every time, via `server.ts` | Yes | `noindex` plus `X-Robots-Tag` |
 
 - **Catalog pages never read cookies.**
@@ -314,7 +315,7 @@ For a page that uses TanStack Query one day:
 - **One strict policy for every page,** written in `web/src/proxy.ts`. Every answer gets a new nonce, and Next.js puts it on its own scripts.
   It allows our own files and the pictures of products only: no other website's script, picture, frame or form target.
 - It is enforced everywhere, also on staging. There is no report-only switch, because no setting makes a server laxer (#59).
-- **Another company's address joins only on the page that needs it.** Razorpay's script and frame come to `/checkout` with E13-01, from Razorpay's current documentation.
+- **Another company's address joins only on the page that needs it.** Razorpay's script, frame and the addresses it talks to come to `/orders/<number>/pay` alone (#138), from `RAZORPAY_CHECKOUT`, and the stand-in's single address on this machine.
 - Never write `'unsafe-inline'` or `'unsafe-eval'` for scripts. A script of ours inside a page (JSON-LD needs none) gets the nonce.
 - Keep every page built per visit. A page that is kept ready-made has no nonce, and its scripts stop working.
 - Look at the browser's console after adding a library. The policy reports there what it stopped.
@@ -340,7 +341,7 @@ For a page that uses TanStack Query one day:
 - A file with `'use client'` brings everything that it imports. So put a small part that every page needs, such as `Failed.tsx`, in its own file.
 
 Keep them by default rather than by tuning later.
-That means server components unless interaction needs the browser, fonts through `next/font`, sized skeletons and images, no TanStack Query outside admin, and Checkout.js only on `/checkout`.
+That means server components unless interaction needs the browser, fonts through `next/font`, sized skeletons and images, no TanStack Query outside admin, and Checkout.js only on `/orders/<number>/pay`, loaded after the page has started.
 
 ## Tests
 

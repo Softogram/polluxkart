@@ -97,7 +97,7 @@ Every page for shoppers stands in `(shop)/`, which gives it the header and the f
 
 | Folder | Addresses | Built so far |
 |---|---|---|
-| `(shop)/(store)/` | `/`, `/c/<category>`, `/p/<product>`, `/brands/<brand>`, `/search`, `/compare`, `/cart`, `/checkout`, `/orders/<number>/confirmation` | `/`, `/c/<category>`, `/p/<product>`, `/brands/<brand>`, `/search` |
+| `(shop)/(store)/` | `/`, `/c/<category>`, `/p/<product>`, `/brands/<brand>`, `/search`, `/compare`, `/cart`, `/checkout`, `/orders/<number>/confirmation`, `/orders/<number>/pay` | `/`, `/c/<category>`, `/p/<product>`, `/brands/<brand>`, `/search` |
 | `(shop)/(auth)/` | `/login`, `/register` and the pages for email links | `/login`, `/login/code`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` |
 | `(shop)/(account)/` | `/account` and everything below it | `/account`, `/account/addresses`, `/account/security` |
 | `(shop)/(legal)/` | `/about`, `/contact`, `/terms`, `/privacy` and the others | `/about` |

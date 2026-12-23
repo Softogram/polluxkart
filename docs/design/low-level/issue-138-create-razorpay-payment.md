@@ -218,8 +218,8 @@ The page is built for every visit, kept out of search engines like every page un
 
 | Directive | Razorpay | The stand-in |
 |---|---|---|
-| `script-src` | `https://checkout.razorpay.com` | its address, such as `https://localhost:8444` |
-| `frame-src` | `https://api.razorpay.com` | its address |
+| `script-src` | `https://checkout.razorpay.com https://cdn.razorpay.com` | its address, such as `https://localhost:8444` |
+| `frame-src` | `https://api.razorpay.com https://checkout.razorpay.com` | its address |
 | `connect-src` | `'self' https://api.razorpay.com https://lumberjack.razorpay.com` | `'self'` |
 | `img-src` | `https://cdn.razorpay.com` besides the shop's own | the shop's own |
 
@@ -253,7 +253,7 @@ One touches the law, so it was asked on #138 on 2026-12-23, and the option that 
 Nobody waits for it.
 The other three are delegated choices ([decisions.md](../../platform/decisions.md), "Creating a payment (2026-12-23)").
 
-1. **The name, logo and description in Razorpay's window:** the name of the shop from one constant, `SHOP_NAME` in `web/src/lib/payments.ts`, until #352 gives it a setting; no logo until #354; "Order PK2612-00042" as the description. Delegated.
+1. **The name, logo and description in Razorpay's window:** the name of the shop from the one constant that link previews already use, `PREVIEW.siteName` in `web/src/lib/preview.ts`, until #352 gives it a setting; no logo until #354; "Order PK2612-00042" as the description. Delegated.
 2. **Filling in the shopper's name, email and phone in Razorpay's window:** not done, so Razorpay gets from the shop only the amount and the order's number. Asked.
 3. **What a shopper sees when Razorpay cannot be reached:** "We could not reach our payment partner just now. Your order is saved, and nothing was charged.", with "Try again". Delegated.
 4. **Whether the window closes itself before the stock hold ends:** yes, 25 minutes after the order was placed, 5 minutes before the hold ends, and a new payment needs at least 2 minutes left. Delegated.
@@ -275,7 +275,7 @@ Settled while building it, also delegated:
 - **#141 (trying again):** "Pay now" on the confirmation page and the order's page lead to `/orders/<number>/pay`; the endpoint already numbers attempts and refuses after 10.
 - **#142 (payments that run out):** `payBefore` is 25 minutes after `placed_at`; the job cancels after the hold of 30.
 - **#145 (refunds):** a refund belongs to a `payments` row.
-- **#352 (the shop's name):** take `SHOP_NAME` of `web/src/lib/payments.ts` from its setting.
+- **#352 (the shop's name):** take `PREVIEW.siteName` of `web/src/lib/preview.ts`, which the window uses too, from its setting.
 - **E18-08 (staging):** try the policy of the pay page with Razorpay's real test keys, and look at the console.
 - **#170 (the privacy notice):** list Razorpay with what it gets, as `sharedWith` does.
 

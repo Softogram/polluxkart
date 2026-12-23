@@ -114,7 +114,7 @@ The tests' settings give Razorpay 2 seconds to answer, so a late answer takes 3.
 | W3 | Razorpay's window pays | The confirmation page is opened anew |
 | W4 | The window is closed | "You closed the payment window." with the time to pay until, and "Pay ₹29,999" opens the window again for the same Razorpay order, with no request to the API |
 | W5 | `payment_unavailable` | Its sentence, a reference, and "Try again", which sends a new key and opens the window after it succeeds |
-| W6 | A network failure, then "Try again" | The same key again |
+| W6 | A failure after which the attempt may exist, such as a server error or no answer, then "Try again" | The same key again |
 | W7 | `order_not_awaiting_payment`, `payment_too_late`, `payment_attempts_used_up` | Their sentences and "See your order", no "Try again" |
 | W8 | Razorpay's script fails to load | "We could not load the payment window." and "Try again" loads it again |
 | W9 | `payBefore` passes while the window is closed | No "Pay" button, and the sentence that the time is over |
