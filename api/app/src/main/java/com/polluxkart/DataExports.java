@@ -14,6 +14,7 @@ import com.polluxkart.order.api.SavedOrder;
 import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.payment.api.SavedPaymentMessage;
+import com.polluxkart.payment.api.SavedRefund;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
 import java.time.Clock;
@@ -72,10 +73,12 @@ class DataExports {
       List<OrderId> ids = placed.stream().map(SavedOrder::id).toList();
       List<SavedPayment> paid = payments.paymentsOf(ids);
       List<SavedPaymentMessage> messages = payments.messagesOf(ids);
+      List<SavedRefund> refunds = payments.refundsOf(ids);
       List<PersonalEntry> history = audit.historyOf(user);
       Suppression stop = suppressions.of(account.email());
       file =
-          DataExport.of(clock.instant(), account, savedCart, wishlist, placed, paid, messages, history, stop);
+          DataExport.of(
+              clock.instant(), account, savedCart, wishlist, placed, paid, messages, refunds, history, stop);
     } catch (RuntimeException failure) {
       // No half file: the shopper gets the error, and the request does not count.
       try {

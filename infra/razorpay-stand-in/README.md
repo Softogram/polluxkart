@@ -84,11 +84,13 @@ What it imitates, from Razorpay's documentation:
   A field that Razorpay does not know is refused too.
 - A payment goes from `created` to `authorized` to `captured`, or to `failed`, and a failed one can still succeed late, as Razorpay warns.
 - A refund begins `processed`, or `pending` when a test asks, and a pending one ends `processed` or `failed`.
+- A second refund of one payment with a `receipt` that one of its refunds has is refused with 400, unless its `X-Refund-Idempotency` key and body are those of that refund, which gives that refund back.
 
 What it does not imitate:
 
 - **The descriptions of errors are our own words.** Razorpay's own may differ, so code reads `code`, `reason` and `field`, never `description`.
-- Whether Razorpay refuses a `receipt` used twice. The shop sends a new one with every order.
+- Whether Razorpay refuses the `receipt` of an order used twice. The shop sends a new one with every order.
+- How long Razorpay keeps a refund's idempotency key: here, as long as the stand-in runs.
 - Payment links, subscriptions, EMI, international payments, other currencies than rupees, and requests that are not JSON.
 - Real fees: a captured payment has a made-up fee of 2% and 18% GST on it.
 - Razorpay's 24 hours of trying again (see "Webhooks").
@@ -107,7 +109,7 @@ The controls live under `/_stub/`, need no key, and answer plain JSON.
 | `GET /_stub/events?payment_id=` or `?order_id=` | | Every webhook event, oldest first, with its exact `body`, its `signature` and its `deliveries` |
 | `POST /_stub/events/{event}/send` | `times` (1 to 50), `at_once`, `delay_ms`, `signature`: `right` or `wrong` | Sends one event now, as often as asked, one after the other or at the same moment |
 | `PUT /_stub/orders/{order}/webhooks` | `webhooks`: `auto` or `held` | Whether this order's events go by themselves |
-| `POST /_stub/faults` | `method`, `path`, `status`, `delay_ms`, `drop`, `times` | The next `times` requests to that path fail with `status` (429, 500, 502, 503 or 504), wait `delay_ms` first, or lose their connection (`drop`). `*` in the path stands for one part, such as `/v1/payments/*/refund` |
+| `POST /_stub/faults` | `method`, `path`, `status`, `delay_ms`, `drop`, `times` | The next `times` requests to that path fail with `status` (429, 500, 502, 503 or 504), wait `delay_ms` first, or lose their connection (`drop`). A request is read whole before it waits, so one that waits longer than the shop does is still carried out, as when Razorpay made a refund whose answer never came. `*` in the path stands for one part, such as `/v1/payments/*/refund` |
 | `DELETE /_stub/faults` | | Forgets every fault |
 | `GET /_stub/health` | | `UP`, its key id, and whether webhooks go by themselves |
 

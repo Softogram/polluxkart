@@ -1,0 +1,11 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{parts/layout.html :: email('Your refund is on its way', ~{::content})}">
+  <th:block th:fragment="content">
+    <p>
+      We have sent <strong th:text="${format.money(email.amount)}">₹60,047</strong> of order
+      <strong th:text="${email.number}">PK2612-00042</strong> back to the account or card that you paid with.
+    </p>
+    <p>Your bank shows it within 7 working days, and you need to do nothing.</p>
+    <p th:replace="~{parts/layout.html :: button('See your order', ${email.page})}"></p>
+  </th:block>
+</html>

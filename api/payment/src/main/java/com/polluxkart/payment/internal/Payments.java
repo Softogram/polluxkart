@@ -5,9 +5,13 @@ import com.polluxkart.payment.api.MoneyOfOrder;
 import com.polluxkart.payment.api.MoneyOutcome;
 import com.polluxkart.payment.api.NextAttempt;
 import com.polluxkart.payment.api.PaymentApi;
+import com.polluxkart.payment.api.PaymentCaptured;
 import com.polluxkart.payment.api.PaymentDataApi;
+import com.polluxkart.payment.api.RefundAnswer;
+import com.polluxkart.payment.api.RefundPayment;
 import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.payment.api.SavedPaymentMessage;
+import com.polluxkart.payment.api.SavedRefund;
 import com.polluxkart.payment.api.StartOutcome;
 import com.polluxkart.payment.api.StartPayment;
 import com.polluxkart.payment.api.StartedPayment;
@@ -60,6 +64,7 @@ class Payments implements PaymentApi, PaymentDataApi {
   private final PaymentGateway gateway;
   private final Captures captures;
   private final RazorpayMoney money;
+  private final Refunds refunds;
   private final TransactionTemplate transaction;
   private final Clock clock;
 
@@ -70,6 +75,7 @@ class Payments implements PaymentApi, PaymentDataApi {
       PaymentGateway gateway,
       Captures captures,
       RazorpayMoney money,
+      Refunds refunds,
       PlatformTransactionManager transactions,
       Clock clock) {
     this.attempts = attempts;
@@ -78,6 +84,7 @@ class Payments implements PaymentApi, PaymentDataApi {
     this.gateway = gateway;
     this.captures = captures;
     this.money = money;
+    this.refunds = refunds;
     this.transaction = new TransactionTemplate(transactions);
     this.clock = clock;
   }
@@ -245,7 +252,20 @@ class Payments implements PaymentApi, PaymentDataApi {
     return new MoneyOfOrder(outcome, null, all.size());
   }
 
-  /** What was taken, when one of these attempts is captured. */
+  @Override
+  public List<PaymentCaptured> taken(OrderId order) {
+    return refunds.taken(order);
+  }
+
+  @Override
+  public RefundAnswer refund(RefundPayment command) {
+    return refunds.refund(command);
+  }
+
+  /**
+   * What was taken, when one of these attempts is captured. A refund of it changes nothing here: the attempt stays
+   * {@code CAPTURED}, so the order stays paid, and Razorpay, which calls such a payment refunded, is not asked (#145).
+   */
   private static @Nullable MoneyOfOrder takenIn(List<Attempt> all) {
     return all.stream()
         .filter(attempt -> attempt.status() == AttemptStatus.CAPTURED)
@@ -298,5 +318,10 @@ class Payments implements PaymentApi, PaymentDataApi {
                     // Razorpay sends JSON, which is UTF-8, and only a readable message names an order.
                     new String(kept.body(), StandardCharsets.UTF_8)))
         .toList();
+  }
+
+  @Override
+  public List<SavedRefund> refundsOf(List<OrderId> orders) {
+    return refunds.refundsOf(orders);
   }
 }

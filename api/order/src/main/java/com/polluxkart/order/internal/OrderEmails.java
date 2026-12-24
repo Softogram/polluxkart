@@ -5,9 +5,11 @@ import com.polluxkart.notification.api.EmailedOrder;
 import com.polluxkart.notification.api.NotificationApi;
 import com.polluxkart.notification.api.OrderPlacedEmail;
 import com.polluxkart.notification.api.PaymentConfirmedEmail;
+import com.polluxkart.notification.api.RefundProcessedEmail;
 import com.polluxkart.order.api.OrderConfirmed;
 import com.polluxkart.order.api.OrderPlaced;
 import com.polluxkart.order.internal.persistence.OrderBook;
+import com.polluxkart.payment.api.RefundProcessed;
 import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.OrderId;
 import org.springframework.modulith.events.ApplicationModuleListener;
@@ -19,8 +21,8 @@ import org.springframework.transaction.annotation.Propagation;
  * was saved, read by its id, so it holds nothing of another order. Its key names the order, and the outbox keeps a key
  * once: an event that comes twice, or two listeners at once, write one email.
  *
- * <p>Neither listener has a transaction, because each calls identity and notification, which no open transaction may
- * do. Reading the order needs none.
+ * <p>No listener has a transaction, because each calls identity and notification, which no open transaction may do.
+ * Reading the order needs none.
  */
 @Component
 class OrderEmails {
@@ -51,6 +53,19 @@ class OrderEmails {
     ShownOrder order = orderOf(confirmed.order());
     notification.send(
         "order.payment_confirmed/" + order.id().value(), addressOf(order), new PaymentConfirmedEmail(emailed(order)));
+  }
+
+  /**
+   * One email for each refund whose money Razorpay sent back (#145), also for an order that goes on. Its key names the
+   * refund, so a repeat of the event writes none.
+   */
+  @ApplicationModuleListener(id = "order.refund_processed_email", propagation = Propagation.NOT_SUPPORTED)
+  void on(RefundProcessed processed) {
+    ShownOrder order = orderOf(processed.order());
+    notification.send(
+        "order.refund_processed/" + processed.refund(),
+        addressOf(order),
+        new RefundProcessedEmail(order.number(), order.page(), processed.amount()));
   }
 
   /** The event is saved in the transaction of its order, so the order is there. */

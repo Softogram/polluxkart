@@ -355,6 +355,56 @@ SELECT p.order_id, p.attempt, p.razorpay_order_id, c.given_up_at
 
 If Razorpay's dashboard still shows such a payment as authorized, ask Razorpay's support why it was not given back, and name the payment.
 
+### A refund failed
+
+A refund is money that the shop sends back to a shopper through Razorpay, for a payment that Razorpay took (#145).
+The shop asks Razorpay for it once and then watches it: the job `refund_reconciliation` looks every 5 minutes at each refund that has not ended.
+A refund ends as processed (the money is on its way to the shopper's bank), failed, or refused (Razorpay would not make it).
+**The shop never tries a failed or refused refund again by itself,** because something is wrong that a person has to see, and the order's payment stays "refund pending".
+
+**Notice it:** these log lines of the API.
+
+| Line | What it means | What to do |
+|---|---|---|
+| `event=refund_failed`, with `refundId` | Razorpay says that the refund failed. The money is still the shop's, and the shopper is owed it | See below |
+| `event=refund_refused`, with `refundId` | Razorpay refused to make it, for example because the money was given back already in the dashboard, or the payment is older than 6 months | See below |
+| `event=refund_differs`, with `refundId` | Razorpay names a refund with the shop's receipt but another payment, amount or currency. Nothing is written, and the job looks again every 15 minutes | A developer's bug or a refund made by hand with the shop's receipt: open a ticket with the line, and do not refund by hand meanwhile |
+| `event=refunds_waiting`, with `count` | That many refunds were asked more than 2 days ago and are not processed. The owner promises that a refund starts within 2 working days | See "The refunds that wait", below |
+| Many `event=refund_not_checked` at once | Razorpay does not answer about refunds. The job asks again every 15 minutes | Look at Razorpay's status page. Nothing is made twice while it waits |
+| `event=job_failed` with `job=refund_reconciliation` and the words "must come after the run" | A mistake in the shop's rule of when to look again. The run stops at that refund, so Razorpay is never asked about it without end | A developer's bug: open a ticket with the line |
+
+**The refund that failed or was refused:**
+
+```sql
+SELECT r.order_id, p.attempt, r.amount_paise, r.reason, r.status, r.razorpay_refund_id, r.requested_at, r.ended_at
+  FROM payment.refunds r JOIN payment.payments p ON p.id = r.payment_id
+ WHERE r.id = '<refundId of the line>';
+```
+
+The order's page in admin shows the same under "Refunds", with Razorpay's refund id.
+Search for that id, or for the payment, in Razorpay's dashboard, and read why it failed.
+
+| What the dashboard shows | What to do |
+|---|---|
+| The refund failed, for example because the shopper's card or account is closed | Ask the shopper for a UPI ID or bank account, and pay it back there within 7 working days, as the owner's rule for cash on delivery says. Write down that it was paid, with the date and the order's number |
+| The payment is refunded fully already, by another refund | Nothing more is owed. Check that the other refund is the shop's, on the order's page in admin |
+| Something else | Ask Razorpay's support, and name the refund |
+
+**Never make a refund by hand in Razorpay's dashboard while the shop's refund is still pending or requested:** the shop could find its own a minute later, and the shopper would get the money twice.
+Until a later ticket adds a button to refund again (E20-11), the order stays "refund pending" after a person has paid it back by other means.
+
+**The refunds that wait:**
+
+```sql
+SELECT r.order_id, r.status, r.amount_paise, r.requested_at, r.next_check_at
+  FROM payment.refunds r
+ WHERE r.status IN ('REQUESTED', 'PENDING') AND r.requested_at < now() - interval '2 days'
+ ORDER BY r.requested_at;
+```
+
+A refund that is pending at Razorpay for days is Razorpay's to finish: ask Razorpay's support, and name it.
+A refund that is still requested has never been answered by Razorpay; the job asks again every 15 minutes, so look at Razorpay's status page and at `refund_not_checked`.
+
 ### Shoppers see an old price
 
 The website keeps copies of what the API said. After a change of a product, the API tells the website which copies are old.

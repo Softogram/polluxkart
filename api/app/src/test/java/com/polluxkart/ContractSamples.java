@@ -9,6 +9,11 @@ import com.polluxkart.inventory.api.ReserveStock;
 import com.polluxkart.payment.api.MoneyOfOrder;
 import com.polluxkart.payment.api.MoneyOutcome;
 import com.polluxkart.payment.api.PaymentCaptured;
+import com.polluxkart.payment.api.RefundAnswer;
+import com.polluxkart.payment.api.RefundOutcome;
+import com.polluxkart.payment.api.RefundReason;
+import com.polluxkart.payment.api.RefundStatus;
+import com.polluxkart.payment.api.SavedRefund;
 import com.polluxkart.payment.api.VerifiedPayment;
 import com.polluxkart.payment.api.VerifyOutcome;
 import com.polluxkart.promotion.api.CouponCheck;
@@ -114,7 +119,41 @@ final class ContractSamples {
                 2),
             new MoneyOfOrder(MoneyOutcome.NONE, null, 0))
         // Only a refusal has a reason, and never APPLIES.
-        .with(Redemption.of(RedemptionOutcome.REDEEMED), Redemption.refused(CouponOutcome.USED_UP));
+        .with(Redemption.of(RedemptionOutcome.REDEEMED), Redemption.refused(CouponOutcome.USED_UP))
+        // A refund has an end exactly when it ended, and Razorpay's id once Razorpay made it.
+        .with(processedRefund(), requestedRefund())
+        // Only an asked refund is named.
+        .with(
+            new RefundAnswer(RefundOutcome.ASKED, processedRefund()),
+            new RefundAnswer(RefundOutcome.TOO_MUCH, null));
+  }
+
+  private static SavedRefund processedRefund() {
+    return new SavedRefund(
+        new UUID(21, 22),
+        new OrderId(new UUID(23, 24)),
+        new UUID(25, 26),
+        2,
+        new Money(1_999_900),
+        RefundReason.PAID_TWICE,
+        RefundStatus.PROCESSED,
+        Instant.parse("2026-12-24T10:30:00.123456Z"),
+        "rfnd_Qs9vE2kXb1T0aZ",
+        Instant.parse("2026-12-24T10:31:00.654321Z"));
+  }
+
+  private static SavedRefund requestedRefund() {
+    return new SavedRefund(
+        new UUID(27, 28),
+        new OrderId(new UUID(29, 30)),
+        new UUID(31, 32),
+        1,
+        new Money(49_900),
+        RefundReason.CANCELLED,
+        RefundStatus.REQUESTED,
+        Instant.parse("2026-12-24T11:30:00.123456Z"),
+        null,
+        null);
   }
 
   /** Several samples of one record are for a record whose fields are never all filled at once. */

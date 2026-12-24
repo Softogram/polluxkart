@@ -14,6 +14,7 @@ import com.polluxkart.notification.api.SuppressionReason;
 import com.polluxkart.order.api.SavedOrder;
 import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.payment.api.SavedPaymentMessage;
+import com.polluxkart.payment.api.SavedRefund;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.OurShop;
@@ -36,6 +37,7 @@ import org.jspecify.annotations.Nullable;
  * @param orders the newest first
  * @param payments every attempt to pay one of the orders, the oldest first
  * @param paymentMessages Razorpay's messages about those attempts, the oldest first
+ * @param refunds every refund of those attempts' money, the oldest first
  * @param history the newest first
  * @param emailsStopped null when the shop's emails go to the address
  * @param sharedWith the companies that handle this data for the shop
@@ -56,6 +58,7 @@ record DataExport(
     List<ExportedOrder> orders,
     List<ExportedPayment> payments,
     List<ExportedPaymentMessage> paymentMessages,
+    List<ExportedRefund> refunds,
     List<ExportedEntry> history,
     @Nullable ExportedStop emailsStopped,
     List<ExportedCompany> sharedWith,
@@ -211,6 +214,28 @@ record DataExport(
       String order, int attempt, @Nullable String event, Instant receivedAt, String asSent) {}
 
   /**
+   * Money of an attempt that the shop gives back to you through Razorpay (#145).
+   *
+   * @param order the number of the order
+   * @param attempt whose money goes back, counted from 1
+   * @param amount such as "29999.00 rupees"
+   * @param reason CANCELLED, SENT_BACK when the courier brought the parcel back, RETURNED, PAID_LATE or PAID_TWICE
+   * @param status REQUESTED while Razorpay is asked, PENDING while Razorpay sends it, PROCESSED once it is sent, FAILED
+   *     or REFUSED when no money went back and a person gives it back
+   * @param atRazorpay what Razorpay calls it, such as rfnd_ and 14 letters or digits. Null until Razorpay made it
+   * @param endedAt when it was processed, failed or refused. Null until then
+   */
+  record ExportedRefund(
+      String order,
+      int attempt,
+      String amount,
+      String reason,
+      String status,
+      Instant requestedAt,
+      @Nullable String atRazorpay,
+      @Nullable Instant endedAt) {}
+
+  /**
    * @param status such as PACKED
    * @param by "you", "an admin" or "the shop", never which admin
    * @param note the few words of why that came with it, or null
@@ -315,6 +340,10 @@ record DataExport(
                   + " the shop learns that your money was taken. It can hold what you gave Razorpay, such as your"
                   + " email address, phone number or UPI address. The shop keeps each for 90 days."),
           new ExportedPart(
+              "refunds",
+              "Each refund of money that you paid online, and what became of it, so that every rupee that went back"
+                  + " can be traced. The shop keeps them with the orders."),
+          new ExportedPart(
               "history",
               "What was done to your account and by your account, so that a change can always be traced."),
           new ExportedPart(
@@ -332,6 +361,7 @@ record DataExport(
       List<SavedOrder> orders,
       List<SavedPayment> payments,
       List<SavedPaymentMessage> messages,
+      List<SavedRefund> refunds,
       List<PersonalEntry> history,
       @Nullable Suppression stop) {
     var companies = new ArrayList<ExportedCompany>(List.of(AWS));
@@ -344,6 +374,7 @@ record DataExport(
     List<SavedPayment> own = payments.stream().filter(payment -> numbers.containsKey(payment.order())).toList();
     List<SavedPaymentMessage> ownMessages =
         messages.stream().filter(message -> numbers.containsKey(message.order())).toList();
+    List<SavedRefund> ownRefunds = refunds.stream().filter(refund -> numbers.containsKey(refund.order())).toList();
     if (!own.isEmpty()) {
       companies.add(RAZORPAY);
     }
@@ -409,6 +440,19 @@ record DataExport(
                         message.event(),
                         message.receivedAt(),
                         message.body()))
+            .toList(),
+        ownRefunds.stream()
+            .map(
+                refund ->
+                    new ExportedRefund(
+                        numbers.get(refund.order()),
+                        refund.attempt(),
+                        rupees(refund.amount()),
+                        refund.reason().name(),
+                        refund.status().name(),
+                        refund.requestedAt(),
+                        refund.razorpayRefundId(),
+                        refund.endedAt()))
             .toList(),
         history.stream().map(DataExport::entry).toList(),
         stop == null ? null : new ExportedStop(because(stop.reason()), stop.since()),

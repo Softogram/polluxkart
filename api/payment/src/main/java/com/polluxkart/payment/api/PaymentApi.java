@@ -1,6 +1,7 @@
 package com.polluxkart.payment.api;
 
 import com.polluxkart.shared.OrderId;
+import java.util.List;
 
 /**
  * What the order service may ask payment to do. payment never calls order: it is told the amount, and later tells
@@ -44,4 +45,24 @@ public interface PaymentApi {
    * <p>Razorpay that fails is an outcome, {@link MoneyOutcome#UNKNOWN}, and never an exception.
    */
   MoneyOfOrder moneyOf(OrderId order);
+
+  /**
+   * The attempts of an order whose money Razorpay took, the oldest first, as {@link PaymentCaptured} names them
+   * (#145): what a caller may give back. One query, and Razorpay is asked nothing. Empty for an order that was not paid.
+   */
+  List<PaymentCaptured> taken(OrderId order);
+
+  /**
+   * Gives back money of one captured attempt through Razorpay, as a normal refund (#145). The refund is written down
+   * first, under a hold of its attempt, so the refunds of an attempt never add up to more than was captured, and the
+   * same key never makes a second one. Razorpay is then asked once, with no transaction open, and only by the request
+   * that wrote it. Asked again, or by ten at once, it answers the refund as it stands and asks Razorpay nothing.
+   *
+   * <p>Whatever Razorpay does, also no answer, the shop finishes the refund by itself (the job {@code
+   * refund_reconciliation} and Razorpay's messages), so a caller that got {@link RefundOutcome#ASKED} never needs to
+   * ask again. Every refusal is an outcome, and never an exception.
+   *
+   * @throws IllegalStateException when a transaction is open
+   */
+  RefundAnswer refund(RefundPayment command);
 }

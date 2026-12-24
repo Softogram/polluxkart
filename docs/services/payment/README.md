@@ -3,7 +3,7 @@
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
 **Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S6.**
-Creating a payment (#138), checking what Razorpay's window reports (#139) and Razorpay's messages to the shop (#140) are built since 2026-12-23, and asking Razorpay what became of an order's money (#142) and the reconciliation of payments that hang (#143) since 2026-12-24; refunds are not yet.
+Creating a payment (#138), checking what Razorpay's window reports (#139) and Razorpay's messages to the shop (#140) are built since 2026-12-23, and asking Razorpay what became of an order's money (#142) the reconciliation of payments that hang (#143) and refunds (#145) since 2026-12-24.
 
 ## Owns
 
@@ -33,7 +33,13 @@ Schema: `payment`.
   Money that Razorpay still calls authorized after that is given up, in the table `payment.attempt_checks`, and `moneyOf` no longer counts it; a capture always wins.
   It never captures and never refunds: [../../design/low-level/issue-143-payment-reconciliation.md](../../design/low-level/issue-143-payment-reconciliation.md).
 - A capture that arrives after the order was cancelled re-reserves stock if possible, otherwise refunds automatically.
+  Not built: the refund of a late or second payment is #144's, which calls the refund of #145.
 - Before creating a refund, existing refunds for the payment are checked, so a retried request never refunds twice.
+  **Built (#145, 2026-12-24)** as `Refunds` and `RazorpayRefunds` in `payment.internal`, with the table `payment.refunds`.
+  A refund names one captured attempt, and its row is written first under the attempt's lock, never past what is left of the attempt's amount; the trigger `refunds_within_the_capture` checks that again.
+  Only the request that wrote it asks Razorpay, with no transaction open, and the refund's id is both Razorpay's receipt and its idempotency key.
+  A refund whose answer never came is looked for among the payment's refunds by its receipt before it is asked for again, by the job `refund_reconciliation` every 5 minutes, which also follows a pending refund until it ends and logs `refunds_waiting` after 2 days.
+  `refund.processed` and `refund.failed` are kept as every message, and settled by asking Razorpay for the refund: [../../design/low-level/issue-145-refunds.md](../../design/low-level/issue-145-refunds.md).
 - Missing Razorpay configuration stops the application from starting; checks are never skipped.
   **Built (#138)** as `RazorpaySettings`, from `POLLUXKART_RAZORPAY_MODE`, `_ADDRESS`, `_KEY_ID`, `_KEY_SECRET`, `_CONNECT_WITHIN` and `_ANSWER_WITHIN`: a live shop refuses a test key and any address but Razorpay's own, and the secret prints as `[secret]`.
 - Keys live only in a local `.env` for development and in AWS SSM Parameter Store on servers.
@@ -44,6 +50,7 @@ Schema: `payment`.
 Built (#138): `PaymentApi.start`, which creates the attempt, and `PaymentDataApi.paymentsOf`, which gives a shopper's attempts to the copy of their data and an order's attempts to its page in admin (#139).
 Built (#139): `PaymentApi.verify`, which checks a payment that Razorpay's window reported.
 Built (#140): `PaymentDataApi.messagesOf`, which gives Razorpay's messages about a shopper's attempts to the copy of their data.
+Built (#145): `PaymentApi.taken(order)`, the order's captured attempts with their amounts, and `PaymentApi.refund(RefundPayment)`, which answers `ASKED` with the refund as it stands, or `NOT_CAPTURED`, `TOO_MUCH` or `KEY_USED`; and `PaymentDataApi.refundsOf`, which gives an order's refunds to its page in admin and a shopper's to the copy of their data.
 payment never calls order; it publishes events that order listens to.
 
 ## Endpoints (planned)
@@ -62,7 +69,8 @@ It can also do what Razorpay does rarely: answer late, fail, send one message te
 
 ## Events
 
-Publishes `PaymentCaptured` (built, #139), `PaymentFailed`, `RefundProcessed`.
+Publishes `PaymentCaptured` (built, #139), `PaymentFailed`, `RefundRequested` and `RefundProcessed` (built, #145).
+Order writes each refund that it hears of into `orders.refunds_heard`, and works out `REFUND_PENDING` and `REFUNDED` from that table; a refund that failed or was refused publishes nothing, and its order stays `REFUND_PENDING` for a person.
 A payment that does not fit its order has no event: it stands on the attempt, on the order's page in admin, and in the error line `payment_mismatch`.
 
 ## Refuses

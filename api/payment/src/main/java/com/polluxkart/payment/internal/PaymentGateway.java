@@ -65,13 +65,15 @@ public interface PaymentGateway {
    * @param name Razorpay's name of the event, such as payment.captured, or null when it could not be read
    * @param razorpayPaymentId the payment that it names, when of Razorpay's form
    * @param razorpayOrderId the Razorpay order of that payment, when it has one
+   * @param razorpayRefundId the refund that a message of a refund names, of Razorpay's form (#145)
    */
   record ProviderEvent(
       @Nullable String eventId,
       @Nullable String name,
       Kind kind,
       @Nullable String razorpayPaymentId,
-      @Nullable String razorpayOrderId) {
+      @Nullable String razorpayOrderId,
+      @Nullable String razorpayRefundId) {
 
     /** What the shop does with it. */
     public enum Kind {
@@ -79,7 +81,9 @@ public interface PaymentGateway {
       PAYMENT,
       /** A payment failed. It does not end its attempt: the shopper may try again in the same window. */
       PAYMENT_FAILED,
-      /** Kept, and nothing else, such as a refund until #145. */
+      /** A refund was processed, or failed (#145). */
+      REFUND,
+      /** Kept, and nothing else, such as a refund that was only created. */
       OTHER,
       /** Signed, but not what Razorpay documents. */
       UNREADABLE
@@ -133,6 +137,56 @@ public interface PaymentGateway {
       public boolean taken() {
         return this == CAPTURED || this == REFUNDED;
       }
+    }
+  }
+
+  /**
+   * Asks Razorpay to give back this much of a captured payment, as a normal refund (#145). The refund's id is both
+   * Razorpay's idempotency key and its receipt, and the body is made of these alone, so asking again for the same
+   * refund never makes a second one. Asked again, at most twice more, when the connection failed or Razorpay was busy,
+   * which includes a {@code 409} while another request with the key is at work.
+   *
+   * @param refund the shop's id of the refund
+   * @throws GatewayFailure when Razorpay did not say that it made it: {@code REFUSED} when it refused, and any other
+   *     kind when it may have made it after all
+   */
+  ProviderRefund refund(String razorpayPaymentId, Money amount, UUID refund);
+
+  /**
+   * The refunds of a payment, at most 100, the newest first as Razorpay lists them: where a refund whose answer never
+   * came is found by its receipt. It only reads, so it is asked again, at most twice more, when the connection failed
+   * or Razorpay was busy.
+   *
+   * @throws GatewayFailure when Razorpay did not say, or said something that this shop does not understand
+   */
+  List<ProviderRefund> refundsOf(String razorpayPaymentId);
+
+  /**
+   * One refund. It only reads, so it is asked again, at most twice more, when the connection failed or Razorpay was
+   * busy.
+   *
+   * @param razorpayRefundId such as rfnd_ and 14 letters or digits
+   * @throws GatewayFailure when Razorpay did not say, or said something that this shop does not understand
+   */
+  ProviderRefund fetchRefund(String razorpayRefundId);
+
+  /**
+   * A refund, as Razorpay said it, with nothing compared yet.
+   *
+   * @param paise in the smallest unit of the currency
+   * @param receipt what the shop sent as its receipt, or null when it has none, such as an auto-refund of Razorpay's
+   */
+  record ProviderRefund(
+      String id, String razorpayPaymentId, long paise, String currency, State state, @Nullable String receipt) {
+
+    /** Where the money of a refund is. */
+    public enum State {
+      /** Razorpay made it, and is sending it. */
+      PENDING,
+      /** Razorpay sent it: its last word. */
+      PROCESSED,
+      /** It did not go through. */
+      FAILED
     }
   }
 }

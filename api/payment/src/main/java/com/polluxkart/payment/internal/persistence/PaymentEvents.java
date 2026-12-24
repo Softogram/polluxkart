@@ -39,6 +39,7 @@ public class PaymentEvents {
       byte[] body,
       @Nullable String razorpayPaymentId,
       @Nullable String razorpayOrderId,
+      @Nullable String razorpayRefundId,
       Instant receivedAt,
       @Nullable Outcome outcome) {}
 
@@ -49,6 +50,7 @@ public class PaymentEvents {
       @Nullable String event,
       @Nullable String razorpayPaymentId,
       @Nullable String razorpayOrderId,
+      @Nullable String razorpayRefundId,
       Instant receivedAt,
       @Nullable Outcome outcome) {}
 
@@ -73,9 +75,9 @@ public class PaymentEvents {
         .sql(
             """
             INSERT INTO payment.payment_events
-                   (razorpay_event_id, event, body, razorpay_payment_id, razorpay_order_id, received_at, outcome,
-                    handled_at)
-            VALUES (:id, :event, :body, :payment, :order, :received, :outcome, :handled)
+                   (razorpay_event_id, event, body, razorpay_payment_id, razorpay_order_id, razorpay_refund_id,
+                    received_at, outcome, handled_at)
+            VALUES (:id, :event, :body, :payment, :order, :refund, :received, :outcome, :handled)
             ON CONFLICT DO NOTHING
             RETURNING id
             """)
@@ -84,6 +86,7 @@ public class PaymentEvents {
         .param("body", event.body())
         .param("payment", event.razorpayPaymentId(), Types.VARCHAR)
         .param("order", event.razorpayOrderId(), Types.VARCHAR)
+        .param("refund", event.razorpayRefundId(), Types.VARCHAR)
         .param("received", Timestamp.from(event.receivedAt()))
         .param("outcome", event.outcome() == null ? null : event.outcome().name(), Types.VARCHAR)
         .param("handled", handled == null ? null : Timestamp.from(handled), Types.TIMESTAMP)
@@ -95,7 +98,8 @@ public class PaymentEvents {
     return database
         .sql(
             """
-            SELECT id, razorpay_event_id, event, razorpay_payment_id, razorpay_order_id, received_at, outcome
+            SELECT id, razorpay_event_id, event, razorpay_payment_id, razorpay_order_id, razorpay_refund_id,
+                   received_at, outcome
               FROM payment.payment_events
              WHERE id = :id
             """)
@@ -169,6 +173,7 @@ public class PaymentEvents {
         row.getString("event"),
         row.getString("razorpay_payment_id"),
         row.getString("razorpay_order_id"),
+        row.getString("razorpay_refund_id"),
         row.getTimestamp("received_at").toInstant(),
         outcome == null ? null : Outcome.valueOf(outcome));
   }

@@ -1722,6 +1722,21 @@ export interface components {
             /** Format: int64 */
             totalPaise: number;
         };
+        AdminOrderRefundView: {
+            /** Format: int64 */
+            amountPaise: number;
+            /** Format: int32 */
+            attempt: number;
+            /** Format: date-time */
+            endedAt?: string | null;
+            razorpayRefundId?: string | null;
+            /** @enum {string} */
+            reason: "CANCELLED" | "SENT_BACK" | "RETURNED" | "PAID_LATE" | "PAID_TWICE";
+            /** Format: date-time */
+            requestedAt: string;
+            /** @enum {string} */
+            status: "REQUESTED" | "PENDING" | "PROCESSED" | "FAILED" | "REFUSED";
+        };
         AdminOrderStatusCountView: {
             /** Format: int64 */
             orders: number;
@@ -1785,6 +1800,7 @@ export interface components {
             payments: components["schemas"]["AdminOrderAttemptView"][];
             /** Format: date-time */
             placedAt: string;
+            refunds: components["schemas"]["AdminOrderRefundView"][];
             /** Format: int64 */
             sgstPaise: number;
             /** Format: uuid */
@@ -2309,6 +2325,7 @@ export interface components {
             orders: components["schemas"]["DataExportExportedOrder"][];
             paymentMessages: components["schemas"]["DataExportExportedPaymentMessage"][];
             payments: components["schemas"]["DataExportExportedPayment"][];
+            refunds: components["schemas"]["DataExportExportedRefund"][];
             sharedWith: components["schemas"]["DataExportExportedCompany"][];
             wishlist: components["schemas"]["DataExportExportedWish"][];
         };
@@ -2459,6 +2476,19 @@ export interface components {
             order: string;
             /** Format: date-time */
             receivedAt: string;
+        };
+        DataExportExportedRefund: {
+            amount: string;
+            atRazorpay?: string | null;
+            /** Format: int32 */
+            attempt: number;
+            /** Format: date-time */
+            endedAt?: string | null;
+            order: string;
+            reason: string;
+            /** Format: date-time */
+            requestedAt: string;
+            status: string;
         };
         DataExportExportedStep: {
             /** Format: date-time */

@@ -12,6 +12,7 @@ import com.polluxkart.notification.api.OrderPlacedEmail;
 import com.polluxkart.notification.api.PasswordChangedEmail;
 import com.polluxkart.notification.api.PaymentConfirmedEmail;
 import com.polluxkart.notification.api.PaymentRanOutEmail;
+import com.polluxkart.notification.api.RefundProcessedEmail;
 import com.polluxkart.notification.api.ResetPasswordEmail;
 import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.Money;
@@ -43,7 +44,9 @@ class EmailTemplatesTest {
           "data-exported", new DataExportedEmail(UNTIL),
           "order-placed", new OrderPlacedEmail(cashOrder()),
           "payment-confirmed", new PaymentConfirmedEmail(toKerala()),
-          "payment-ran-out", new PaymentRanOutEmail("PK2612-00045", "/account/orders/PK2612-00045"));
+          "payment-ran-out", new PaymentRanOutEmail("PK2612-00045", "/account/orders/PK2612-00045"),
+          "refund-processed",
+              new RefundProcessedEmail("PK2612-00046", "/account/orders/PK2612-00046", new Money(6004750)));
 
   private final EmailTemplates templates =
       new EmailTemplates(new SiteSettings("https://shop.test"));
@@ -257,6 +260,22 @@ class EmailTemplatesTest {
         .contains(">Your order is cancelled</h1>", ">PK2612-00045</strong>", "it goes back to you")
         .contains("<a href=\"https://shop.test/account/orders/PK2612-00045\"", ">See your order</a>")
         .doesNotContain("₹");
+  }
+
+  /** R1 of #145: how much came back, of which order, when it shows, and where the order is. */
+  @Test
+  void theEmailOfARefund() {
+    var email = templates.fill("refund-processed", PRIYA, EXAMPLES.get("refund-processed"));
+
+    assertThat(email.subject()).isEqualTo("Your refund for order PK2612-00046 is on its way");
+    assertThat(email.text())
+        .startsWith(
+            "We have sent ₹60,047.50 of order PK2612-00046 back to the account or card that you paid with.\n\n"
+                + "Your bank shows it within 7 working days, and you need to do nothing.\n\n"
+                + "See your order:\n\nhttps://shop.test/account/orders/PK2612-00046\n\n");
+    assertThat(email.html())
+        .contains(">Your refund is on its way</h1>", ">₹60,047.50</strong>", ">PK2612-00046</strong>")
+        .contains("<a href=\"https://shop.test/account/orders/PK2612-00046\"", ">See your order</a>");
   }
 
   /** What a shopper or an admin typed, as the order keeps it. */

@@ -215,6 +215,10 @@ export class Book {
     }
     onlyThese(body, ['amount', 'speed', 'notes', 'receipt'])
     const payment = this.#payment(paymentId)
+    // Razorpay keeps a refund's receipt as a second idempotency key: a second refund of the payment with it is refused.
+    if (body.receipt !== undefined && this.#refundsOf(payment.id).some((refund) => refund.receipt === body.receipt)) {
+      throw new Refusal(400, 'A refund of this payment has this receipt already', { field: 'receipt' })
+    }
     if (payment.status === 'refunded') throw new Refusal(400, 'The payment has been fully refunded already')
     if (payment.status !== 'captured') throw new Refusal(400, 'Only a captured payment can be refunded')
     const left = payment.amount - payment.amount_refunded

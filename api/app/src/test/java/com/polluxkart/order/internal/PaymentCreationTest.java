@@ -26,6 +26,9 @@ import com.polluxkart.payment.api.AttemptStatus;
 import com.polluxkart.payment.api.MoneyOfOrder;
 import com.polluxkart.payment.api.NextAttempt;
 import com.polluxkart.payment.api.PaymentApi;
+import com.polluxkart.payment.api.PaymentCaptured;
+import com.polluxkart.payment.api.RefundAnswer;
+import com.polluxkart.payment.api.RefundPayment;
 import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.payment.api.StartOutcome;
@@ -484,6 +487,16 @@ class PaymentCreationTest {
       @Override
       public MoneyOfOrder moneyOf(OrderId order) {
         throw new AssertionError("no time to pay runs out here");
+      }
+
+      @Override
+      public List<PaymentCaptured> taken(OrderId order) {
+        throw new AssertionError("nothing is refunded here");
+      }
+
+      @Override
+      public RefundAnswer refund(RefundPayment command) {
+        throw new AssertionError("nothing is refunded here");
       }
     };
   }

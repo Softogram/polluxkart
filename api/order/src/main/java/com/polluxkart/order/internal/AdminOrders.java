@@ -2,6 +2,7 @@ package com.polluxkart.order.internal;
 
 import com.polluxkart.order.internal.persistence.OrdersForAdmins;
 import com.polluxkart.payment.api.PaymentDataApi;
+import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
 import java.time.Clock;
@@ -114,7 +115,8 @@ public class AdminOrders {
   }
 
   /**
-   * One order, of any shopper, with three queries, and its attempts to pay, for which payment is asked.
+   * One order, of any shopper, with three queries, and its attempts to pay and their refunds, for which payment is
+   * asked.
    *
    * @throws ServiceException {@code order_not_found} when no order has this number
    */
@@ -122,6 +124,7 @@ public class AdminOrders {
     AdminOrder found =
         orders.one(number)
             .orElseThrow(() -> new ServiceException(OrderErrorCode.ORDER_NOT_FOUND, "no order has this number"));
-    return found.with(payments.paymentsOf(List.of(found.order().id())));
+    List<OrderId> order = List.of(found.order().id());
+    return found.with(payments.paymentsOf(order), payments.refundsOf(order));
   }
 }

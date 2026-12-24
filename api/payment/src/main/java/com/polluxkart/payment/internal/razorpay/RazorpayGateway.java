@@ -36,8 +36,8 @@ import tools.jackson.databind.json.JsonMapper;
  * Talks to Razorpay's API, or to a stand-in at another address that answers in Razorpay's words. The only class
  * that knows Razorpay's paths, field names and statuses.
  *
- * <p>Every request has both time limits. One that changes something is never sent twice by itself, and one that only
- * reads is, a few times. The key secret goes into the header of each request, into the check of a signature, and nowhere
+ * <p>Every request has both time limits. One that changes something is never sent twice by itself, unless Razorpay
+ * gives back the same answer to it, as to a refund with its idempotency key; one that only reads is, a few times. The key secret goes into the header of each request, into the check of a signature, and nowhere
  * else; the webhook secret only into the check of Razorpay's messages. A failure is logged with its kind and status, and with Razorpay's {@code code},
  * {@code reason} and {@code field} when it says them; never with Razorpay's {@code description}, which may change its
  * words, nor with what was sent.
@@ -55,6 +55,12 @@ public class RazorpayGateway implements PaymentGateway {
   /** As Razorpay writes the id of a payment. */
   static final Pattern PAYMENT_ID = Pattern.compile("pay_[A-Za-z0-9]{14}");
 
+  /** As Razorpay writes the id of a refund. */
+  static final Pattern REFUND_ID = Pattern.compile("rfnd_[A-Za-z0-9]{14}");
+
+  /** The most refunds that Razorpay lists of one payment at once. */
+  private static final int MOST_REFUNDS = 100;
+
   /** How often Razorpay is asked for what it knows, at most, before the shop counts it as no answer. */
   private static final int MOST_TRIES = 3;
 
@@ -64,6 +70,9 @@ public class RazorpayGateway implements PaymentGateway {
   private static final String NO_ORDER = "Razorpay did not create its order";
   private static final String NO_PAYMENT = "Razorpay did not say what became of a payment";
   private static final String NO_PAYMENTS = "Razorpay did not say which payments an order has";
+  private static final String NO_REFUND = "Razorpay did not say that it made a refund";
+  private static final String NO_REFUNDS = "Razorpay did not say which refunds a payment has";
+  private static final String NO_REFUND_STATE = "Razorpay did not say what became of a refund";
 
   private static final JsonMapper JSON = new JsonMapper();
 
@@ -185,9 +194,116 @@ public class RazorpayGateway implements PaymentGateway {
         });
   }
 
+  @Override
+  public ProviderRefund refund(String razorpayPaymentId, Money amount, UUID refund) {
+    refuseInsideATransaction();
+    if (!PAYMENT_ID.matcher(razorpayPaymentId).matches()) {
+      throw new IllegalArgumentException("not the id of a payment of Razorpay's");
+    }
+    // Only from the refund itself, so that every request for it carries exactly the same body and key.
+    var asked = new LinkedHashMap<String, Object>();
+    asked.put("amount", amount.paise());
+    asked.put("speed", "normal");
+    asked.put("receipt", refund.toString());
+    String body = JSON.writeValueAsString(asked);
+    // Safe to send again: Razorpay gives back the refund that the same key and body made.
+    return readAgainWhenLost(
+        () -> {
+          JsonNode made =
+              read(
+                  NO_REFUND,
+                  razorpay
+                      .post()
+                      .uri("/v1/payments/{id}/refund", razorpayPaymentId)
+                      .header("X-Refund-Idempotency", refund.toString())
+                      .contentType(MediaType.APPLICATION_JSON)
+                      .body(body));
+          ProviderRefund found = refundIn(NO_REFUND, made);
+          if (!found.razorpayPaymentId().equals(razorpayPaymentId)
+              || found.paise() != amount.paise()
+              || !"INR".equals(found.currency())
+              || !refund.toString().equals(found.receipt())) {
+            throw unexpected(NO_REFUND, made);
+          }
+          return found;
+        });
+  }
+
+  @Override
+  public List<ProviderRefund> refundsOf(String razorpayPaymentId) {
+    refuseInsideATransaction();
+    if (!PAYMENT_ID.matcher(razorpayPaymentId).matches()) {
+      throw new IllegalArgumentException("not the id of a payment of Razorpay's");
+    }
+    return readAgainWhenLost(
+        () -> {
+          JsonNode answer =
+              read(
+                  NO_REFUNDS,
+                  razorpay.get().uri("/v1/payments/{id}/refunds?count={count}", razorpayPaymentId, MOST_REFUNDS));
+          JsonNode items = answer.path("items");
+          if (!items.isArray()) {
+            throw unexpected(NO_REFUNDS, null);
+          }
+          var found = new ArrayList<ProviderRefund>();
+          for (JsonNode item : items) {
+            ProviderRefund refund = refundIn(NO_REFUNDS, item);
+            if (!refund.razorpayPaymentId().equals(razorpayPaymentId)) {
+              throw unexpected(NO_REFUNDS, item);
+            }
+            found.add(refund);
+          }
+          return List.copyOf(found);
+        });
+  }
+
+  @Override
+  public ProviderRefund fetchRefund(String razorpayRefundId) {
+    refuseInsideATransaction();
+    if (!REFUND_ID.matcher(razorpayRefundId).matches()) {
+      throw new IllegalArgumentException("not the id of a refund of Razorpay's");
+    }
+    return readAgainWhenLost(
+        () -> {
+          JsonNode refund = read(NO_REFUND_STATE, razorpay.get().uri("/v1/refunds/{id}", razorpayRefundId));
+          ProviderRefund found = refundIn(NO_REFUND_STATE, refund);
+          if (!found.id().equals(razorpayRefundId)) {
+            throw unexpected(NO_REFUND_STATE, refund);
+          }
+          return found;
+        });
+  }
+
+  /** One refund as Razorpay wrote it, with every field that the shop reads of the form that Razorpay documents. */
+  private static ProviderRefund refundIn(String failing, JsonNode refund) {
+    String id = refund.path("id").asString("");
+    String payment = refund.path("payment_id").asString("");
+    JsonNode amount = refund.path("amount");
+    String currency = refund.path("currency").asString("");
+    JsonNode receipt = refund.path("receipt");
+    ProviderRefund.State state =
+        switch (refund.path("status").asString("")) {
+          case "pending" -> ProviderRefund.State.PENDING;
+          case "processed" -> ProviderRefund.State.PROCESSED;
+          case "failed" -> ProviderRefund.State.FAILED;
+          default -> null;
+        };
+    if (!refund.isObject()
+        || !REFUND_ID.matcher(id).matches()
+        || !PAYMENT_ID.matcher(payment).matches()
+        || !amount.canConvertToLong()
+        || !CURRENCY.matcher(currency).matches()
+        || state == null
+        || !(receipt.isNull() || receipt.isMissingNode() || receipt.isString())) {
+      throw unexpected(failing, refund);
+    }
+    return new ProviderRefund(
+        id, payment, amount.asLong(), currency, state, receipt.isString() ? receipt.asString() : null);
+  }
+
   /**
-   * A request that only reads, sent again, at most twice more, when the connection failed or Razorpay was busy, and
-   * while the time to answer has not run out.
+   * A request that only reads, or that Razorpay gives back the same answer to, sent again, at most twice more, when the
+   * connection failed or Razorpay was busy, and while the time to answer has not run out.
    */
   private <T> T readAgainWhenLost(Supplier<T> request) {
     long started = System.nanoTime();
@@ -268,7 +384,8 @@ public class RazorpayGateway implements PaymentGateway {
               (sent, response) -> {
                 int status = response.getStatusCode().value();
                 JsonNode error = readQuietly(response.getBody().readAllBytes());
-                boolean busy = status == 429 || status >= 500;
+                // 409: another request with the same idempotency key is at work, and Razorpay says to try again.
+                boolean busy = status == 409 || status == 429 || status >= 500;
                 throw failed(
                     failing,
                     busy ? Kind.BUSY : Kind.REFUSED,

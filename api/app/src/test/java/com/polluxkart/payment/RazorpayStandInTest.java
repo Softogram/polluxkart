@@ -620,6 +620,24 @@ class RazorpayStandInTest {
   }
 
   @Test
+  void aSecondRefundWithAReceiptOfThePaymentIsRefusedUnlessItsKeyServesIt() {
+    String paymentId = capturedPayment(50000);
+    String refund = "/v1/payments/" + paymentId + "/refund";
+    Map<String, Object> asked = Map.of("amount", 10000, "receipt", "receipt-of-the-shop");
+    Map<String, String> key = Map.of("X-Refund-Idempotency", "key-of-the-first-refund");
+
+    String first = api("POST", refund, asked, key).json().path("id").asString();
+    assertThat(api("POST", refund, asked, key).json().path("id").asString()).isEqualTo(first);
+    var again = api("POST", refund, asked, Map.of("X-Refund-Idempotency", "another-key-entirely"));
+    assertThat(again.status()).isEqualTo(400);
+    assertThat(again.json().path("error").path("field").asString()).isEqualTo("receipt");
+    assertThat(api("POST", refund, asked).status()).isEqualTo(400);
+    // Another payment may have the same receipt.
+    assertThat(api("POST", "/v1/payments/" + capturedPayment(50000) + "/refund", asked).status()).isEqualTo(200);
+    assertThat(refunds(paymentId)).singleElement().satisfies(made -> assertThat(made.path("id").asString()).isEqualTo(first));
+  }
+
+  @Test
   void tenRefundsWithOneIdempotencyKeyAtTheSameMomentMakeOneRefund() throws Exception {
     String paymentId = capturedPayment(50000);
     String key = "refund-" + paymentId;

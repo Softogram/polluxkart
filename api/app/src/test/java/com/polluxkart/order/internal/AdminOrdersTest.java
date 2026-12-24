@@ -414,8 +414,10 @@ class AdminOrdersTest {
             "fewestDays",
             "mostDays",
             "history",
-            "payments");
+            "payments",
+            "refunds");
     assertThat(read.required("payments")).as("an order in cash").isEmpty();
+    assertThat(read.required("refunds")).as("an order in cash").isEmpty();
     Map<String, Object> row = database.queryForMap("SELECT * FROM orders.orders WHERE id = ?", order.id().value());
     assertThat(read.required("number").asString()).isEqualTo(order.number());
     assertThat(read.required("shopperId").asString()).isEqualTo(shopper.id().toString());

@@ -8,6 +8,7 @@ import com.polluxkart.payment.internal.GatewayFailure;
 import com.polluxkart.payment.internal.GatewayFailure.Kind;
 import com.polluxkart.payment.internal.PaymentGateway.ProviderOrder;
 import com.polluxkart.payment.internal.PaymentGateway.ProviderPayment;
+import com.polluxkart.payment.internal.PaymentGateway.ProviderRefund;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.Secret;
 import ch.qos.logback.classic.Level;
@@ -382,6 +383,164 @@ class RazorpayGatewayTest {
     assertThatThrownBy(() -> gateway.paymentsOf("order_Qs9vE2kXb1T0aZ"))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("inside an open transaction");
+  }
+
+  // ------------------------------------------------------------------------------------------------ refunds (#145)
+
+  /** A1 of #145: the amount, a normal refund and the receipt in the body, the key in the header. */
+  @Test
+  void asksForARefundWithItsIdAsKeyAndReceipt() {
+    String payment = capturedPayment();
+    UUID refund = UUID.randomUUID();
+
+    ProviderRefund made = gateway(RazorpayStandIn.address(), RazorpayStandIn.KEY_SECRET)
+        .refund(payment, new Money(100_000), refund);
+
+    assertThat(made.id()).matches("rfnd_[A-Za-z0-9]{14}");
+    assertThat(made.razorpayPaymentId()).isEqualTo(payment);
+    assertThat(made.paise()).isEqualTo(100_000);
+    assertThat(made.currency()).isEqualTo("INR");
+    assertThat(made.state()).isEqualTo(ProviderRefund.State.PROCESSED);
+    assertThat(made.receipt()).isEqualTo(refund.toString());
+    assertThat(RazorpayStandIn.refunds(payment))
+        .singleElement()
+        .satisfies(
+            kept -> {
+              assertThat(kept.path("idempotency_key").asString()).isEqualTo(refund.toString());
+              assertThat(kept.path("speed_requested").asString()).isEqualTo("normal");
+              assertThat(kept.path("notes").isEmpty()).isTrue();
+            });
+  }
+
+  /** A2 of #145: the same refund again is the same refund, and Razorpay has one. */
+  @Test
+  void theSameRefundAgainIsTheSameRefund() {
+    String payment = capturedPayment();
+    UUID refund = UUID.randomUUID();
+    var gateway = gateway(RazorpayStandIn.address(), RazorpayStandIn.KEY_SECRET);
+
+    String first = gateway.refund(payment, new Money(100_000), refund).id();
+
+    assertThat(gateway.refund(payment, new Money(100_000), refund).id()).isEqualTo(first);
+    assertThat(RazorpayStandIn.refunds(payment)).hasSize(1);
+  }
+
+  /** A3 of #145: 409 is Razorpay at work on the key: busy, asked again, and never a refusal. */
+  @Test
+  void aConflictIsBusyAndAskedAgain() {
+    String payment = capturedPayment();
+    UUID refund = UUID.randomUUID();
+    var gateway = gateway(RazorpayStandIn.address(), RazorpayStandIn.KEY_SECRET);
+    RazorpayStandIn.api(
+        "POST", "/v1/payments/" + payment + "/refund", Map.of("amount", 200), Map.of("X-Refund-Idempotency", refund.toString()));
+
+    assertThatThrownBy(() -> gateway.refund(payment, new Money(100_000), refund))
+        .isInstanceOfSatisfying(GatewayFailure.class, failure -> assertThat(failure.kind()).isEqualTo(Kind.BUSY));
+    assertThat(RazorpayStandIn.refunds(payment)).hasSize(1);
+  }
+
+  /** A4 of #145: what Razorpay refuses is refused. */
+  @Test
+  void aRefundOfMoneyThatWasNotTakenIsRefused() {
+    String order = RazorpayStandIn.order(AMOUNT.paise()).required("id").asString();
+    String authorized = paymentOf(order, Map.of("outcome", "authorized"));
+
+    assertThatThrownBy(
+            () -> gateway(RazorpayStandIn.address(), RazorpayStandIn.KEY_SECRET)
+                .refund(authorized, new Money(100_000), UUID.randomUUID()))
+        .isInstanceOfSatisfying(GatewayFailure.class, failure -> assertThat(failure.kind()).isEqualTo(Kind.REFUSED));
+    assertThat(RazorpayStandIn.refunds(authorized)).isEmpty();
+  }
+
+  /** A5 of #145: an answer that is not the refund asked for, or not of a form that this shop reads, is a failure. */
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "{'id':'rfnd_Qs9vE2kXb1T0aZ','payment_id':'pay_Qs9vE2kXb1T0aZ','amount':100000,'currency':'INR','status':'refunded','receipt':'%s'}",
+        "{'id':'rfnd_Qs9vE2kXb1T0aZ','payment_id':'pay_Qs9vE2kXb1T0aZ','amount':100001,'currency':'INR','status':'processed','receipt':'%s'}",
+        "{'id':'rfnd_Qs9vE2kXb1T0aZ','payment_id':'pay_Qs9vE2kXb1T0aY','amount':100000,'currency':'INR','status':'processed','receipt':'%s'}",
+        "{'id':'rfnd_Qs9vE2kXb1T0aZ','payment_id':'pay_Qs9vE2kXb1T0aZ','amount':100000,'currency':'INR','status':'processed','receipt':'another'}",
+        "{'id':'rfnd_Qs9vE2kXb1T0aZ','payment_id':'pay_Qs9vE2kXb1T0aZ','amount':100000,'currency':'INR','status':'processed','receipt':null}",
+        "{'id':'rfnd_Qs9vE2kXb1T0aZ','payment_id':'pay_Qs9vE2kXb1T0aZ','amount':100000,'currency':'USD','status':'processed','receipt':'%s'}",
+        "{'id':'rfnd_short','payment_id':'pay_Qs9vE2kXb1T0aZ','amount':100000,'currency':'INR','status':'processed','receipt':'%s'}",
+        "{'id':'rfnd_Qs9vE2kXb1T0aZ','payment_id':'pay_Qs9vE2kXb1T0aZ','amount':'100000','currency':'INR','status':'processed','receipt':'%s'}",
+        "['processed']",
+        "not JSON",
+        ""
+      })
+  void anAnswerThatIsNotTheRefundAskedForIsAFailure(String answer) throws IOException {
+    UUID refund = UUID.randomUUID();
+    String address = answering(answer.replace('\'', '"').formatted(refund));
+
+    assertThatThrownBy(
+            () -> gateway(address, RazorpayStandIn.KEY_SECRET).refund("pay_Qs9vE2kXb1T0aZ", new Money(100_000), refund))
+        .isInstanceOfSatisfying(GatewayFailure.class, failure -> assertThat(failure.kind()).isEqualTo(Kind.UNEXPECTED));
+  }
+
+  /** A6 of #145: the refunds of a payment, as many as Razorpay lists at once, and one refund by its id. */
+  @Test
+  void readsTheRefundsOfAPaymentAndOneRefund() throws IOException {
+    String payment = capturedPayment();
+    var gateway = gateway(RazorpayStandIn.address(), RazorpayStandIn.KEY_SECRET);
+    RazorpayStandIn.control("PUT", "/_stub/payments/" + payment + "/refunds-begin", Map.of("status", "pending"));
+    ProviderRefund first = gateway.refund(payment, new Money(100_000), UUID.randomUUID());
+    ProviderRefund second = gateway.refund(payment, new Money(200_000), UUID.randomUUID());
+
+    assertThat(gateway.refundsOf(payment)).containsExactlyInAnyOrder(first, second);
+    assertThat(gateway.fetchRefund(first.id())).isEqualTo(first);
+    assertThat(first.state()).isEqualTo(ProviderRefund.State.PENDING);
+    RazorpayStandIn.control("POST", "/_stub/refunds/" + first.id() + "/settle", Map.of("status", "failed"));
+    assertThat(gateway.fetchRefund(first.id()).state()).isEqualTo(ProviderRefund.State.FAILED);
+
+    var asked = new AtomicReference<String>();
+    server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    server.createContext(
+        "/",
+        exchange -> {
+          asked.set(exchange.getRequestURI().toString());
+          byte[] body = "{\"entity\":\"collection\",\"count\":0,\"items\":[]}".getBytes(StandardCharsets.UTF_8);
+          exchange.getResponseHeaders().add("Content-Type", "application/json");
+          exchange.sendResponseHeaders(200, body.length);
+          exchange.getResponseBody().write(body);
+          exchange.close();
+        });
+    server.start();
+    assertThat(gateway("http://127.0.0.1:" + server.getAddress().getPort(), RazorpayStandIn.KEY_SECRET)
+            .refundsOf("pay_Qs9vE2kXb1T0aZ"))
+        .isEmpty();
+    assertThat(asked.get()).isEqualTo("/v1/payments/pay_Qs9vE2kXb1T0aZ/refunds?count=100");
+  }
+
+  /** A7 of #145: neither inside a transaction nor for what is no payment's or refund's id is anything asked. */
+  @Test
+  void refusesToAskAboutRefundsInsideATransactionOrWithoutAnId() {
+    // Nobody is at this address, so a request would be a GatewayFailure.
+    var gateway = gateway("http://127.0.0.1:1", RazorpayStandIn.KEY_SECRET);
+    for (String id : new String[] {"", "pay_", "rfnd_Qs9vE2kXb1T0aZ", "pay_../../v1/orders", "pay_Qs9vE2kXb1T0aZ?"}) {
+      assertThatThrownBy(() -> gateway.refund(id, new Money(100), UUID.randomUUID()))
+          .as(id)
+          .isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(() -> gateway.refundsOf(id)).as(id).isInstanceOf(IllegalArgumentException.class);
+    }
+    for (String id : new String[] {"", "rfnd_", "pay_Qs9vE2kXb1T0aZ", "rfnd_../../v1/orders"}) {
+      assertThatThrownBy(() -> gateway.fetchRefund(id)).as(id).isInstanceOf(IllegalArgumentException.class);
+    }
+    TransactionSynchronizationManager.setActualTransactionActive(true);
+
+    assertThatThrownBy(() -> gateway.refund("pay_Qs9vE2kXb1T0aZ", new Money(100), UUID.randomUUID()))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("inside an open transaction");
+    assertThatThrownBy(() -> gateway.refundsOf("pay_Qs9vE2kXb1T0aZ"))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("inside an open transaction");
+    assertThatThrownBy(() -> gateway.fetchRefund("rfnd_Qs9vE2kXb1T0aZ"))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("inside an open transaction");
+  }
+
+  private static String capturedPayment() {
+    String order = RazorpayStandIn.order(AMOUNT.paise()).required("id").asString();
+    return paymentOf(order, Map.of("outcome", "captured"));
   }
 
   private static String paymentOf(String order, Map<String, ?> choice) {

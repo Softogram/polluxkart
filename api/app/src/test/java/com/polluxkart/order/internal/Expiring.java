@@ -10,6 +10,9 @@ import com.polluxkart.order.internal.persistence.PaymentExpiryChecks;
 import com.polluxkart.payment.api.MoneyOfOrder;
 import com.polluxkart.payment.api.NextAttempt;
 import com.polluxkart.payment.api.PaymentApi;
+import com.polluxkart.payment.api.PaymentCaptured;
+import com.polluxkart.payment.api.RefundAnswer;
+import com.polluxkart.payment.api.RefundPayment;
 import com.polluxkart.payment.api.StartPayment;
 import com.polluxkart.payment.api.StartedPayment;
 import com.polluxkart.payment.api.VerifiedPayment;
@@ -205,6 +208,16 @@ final class Expiring {
     @Override
     public VerifiedPayment verify(VerifyPayment command) {
       return real.verify(command);
+    }
+
+    @Override
+    public List<PaymentCaptured> taken(OrderId order) {
+      return real.taken(order);
+    }
+
+    @Override
+    public RefundAnswer refund(RefundPayment command) {
+      return real.refund(command);
     }
   }
 }

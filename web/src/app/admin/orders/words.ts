@@ -12,6 +12,8 @@ export type AdminStep = AdminOrder['history'][number]
 /** One attempt to pay an order online, and what was wrong with a payment of it (#139). */
 export type AdminAttempt = AdminOrder['payments'][number]
 export type Mismatch = NonNullable<AdminAttempt['mismatch']>
+/** One refund of an attempt's money (#145). */
+export type AdminRefund = AdminOrder['refunds'][number]
 
 /** One page of the orders that match, and one order in it, which names no person. */
 export type AdminOrderList = components['schemas']['AdminOrderListView']
@@ -102,6 +104,24 @@ export const ATTEMPTS: Record<AdminAttempt['status'], string> = {
   AUTHORIZED: 'Paid by the shopper, and not yet taken by Razorpay',
   CAPTURED: 'Paid',
   MISMATCHED: 'A payment that does not fit this order',
+}
+
+/** Where a refund stands, for whoever compares it with Razorpay's dashboard (#145). */
+export const REFUNDS: Record<AdminRefund['status'], string> = {
+  REQUESTED: 'Being asked of Razorpay',
+  PENDING: 'Made by Razorpay, and on its way to the shopper',
+  PROCESSED: 'Sent back to the shopper',
+  FAILED: 'Failed at Razorpay: give it back in its dashboard',
+  REFUSED: 'Refused by Razorpay: give it back in its dashboard',
+}
+
+/** Why money went back, as the reason that came with the refund. */
+export const REFUND_REASONS: Record<AdminRefund['reason'], string> = {
+  CANCELLED: 'the order was cancelled',
+  SENT_BACK: 'the courier brought the parcel back',
+  RETURNED: 'the shopper returned it',
+  PAID_LATE: 'the payment came too late',
+  PAID_TWICE: 'the order was paid twice',
 }
 
 /** What was wrong with a payment: what Razorpay took, beside what the order costs. */
