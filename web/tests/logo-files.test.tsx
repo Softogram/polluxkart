@@ -68,7 +68,7 @@ describe("the picture in Razorpay's window", () => {
   // Razorpay's script passes on what begins like this, and takes any other text for an address on our own page.
   const AS_RAZORPAY_TAKES_IT = /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/
 
-  it('is a PNG inside an address of its own, 192 by 192, so Razorpay asks nobody for it', () => {
+  it('is a PNG inside an address of its own, 192 by 192, so the window loads nothing for it', () => {
     // Read, not imported: make logo writes the file while this test file runs already.
     const [, address] = /'(.*)'/.exec(readFileSync('src/lib/logo-for-razorpay.ts', 'utf8'))!
     const [, inside] = AS_RAZORPAY_TAKES_IT.exec(address!)!

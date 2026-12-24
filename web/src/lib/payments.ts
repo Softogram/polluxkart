@@ -90,7 +90,7 @@ export function windowOptions(
     amount: started.amountPaise,
     currency: started.currency,
     name: SHOP_NAME,
-    // The picture itself and not its address, so Razorpay asks the shop's server for nothing (#378).
+    // The picture itself and not its address, so the window asks the shop's server for nothing (#378).
     image: LOGO_FOR_RAZORPAY,
     description: `Order ${number}`,
     timeout: started.secondsLeft,
