@@ -6,7 +6,7 @@ description: Use before writing or changing any visual markup, Tailwind class, c
 # PolluxKart: design system and UI writing
 
 Draft written 2026-09-13.
-Built so far (2026-12-20): the theme in `web/src/styles/globals.css` and the fonts (#49), the logo and icons (#51), the contrast test (#50), buttons, links, badges and form fields in `web/src/components/ui/` (#53), and the four states in `web/src/components/states/` (#52).
+Built so far (2026-12-24): the theme in `web/src/styles/globals.css` and the fonts (#49), the power p, the logo the owner chose, and its icons (#354, replacing the drawing of #51), the contrast test (#50), buttons, links, badges and form fields in `web/src/components/ui/` (#53), and the four states in `web/src/components/states/` (#52).
 
 ## Rule one: the theme is fixed (decided 2026-09-13)
 
@@ -119,7 +119,7 @@ It is built (#49, 2026-12-20): read `web/src/styles/globals.css`.
   Radii and shadows use only the legacy names above.
 - If a value you need does not exist, add a named token in `globals.css` and record it in `design-system.md`.
   The legacy dialog overlay was `bg-black/80`, and is now `bg-scrim`.
-- **The one exception is the logo artwork**, whose SVG gradients carry their own colour stops.
+- **The one exception is the logo artwork** in `Logo.tsx`, which writes the theme's colours as values, because its copies are files that know no style sheet. A test compares each with `globals.css`.
 
 **The `accent` is lime here.**
 Ghost and outline buttons turn lime under the mouse pointer, exactly as on the live site today, and so does a focused menu item of shadcn/ui.
@@ -128,17 +128,19 @@ Do not quietly repoint those hovers to `secondary` or `muted`, because that woul
 
 ## The logo
 
-It is `Logo` in `web/src/components/brand/Logo.tsx`, built in #51. Never change a path, a colour stop or a size.
-The owner picks a new one in #354, and only that ticket changes the drawing.
+It is the power p, which the owner chose on 2026-12-24 (#354): the letter p drawn as a power button, an open ring with a stem down its left side, and a dot in the ring's gap, the star Pollux, switched on.
+It is `Logo` in `web/src/components/brand/Logo.tsx`. Never change a path, a colour, a form or a size without the owner.
 Its words are the shop's name from `shop.json`, and the second colour begins at the name's last capital letter (#352).
-`LogoPicture` is the drawing alone, and the preview picture of a link is painted with it.
+`LogoPicture` is the drawing alone, in one of its forms; the preview picture of a link and the iPhone's icon are painted with it.
 
+- Its forms, all in the theme's colours: `tile` (a `--foreground` tile, the p `--primary`, the dot `--accent`) for the header, footer, admin, browser tab, emails and link preview; `square`, the same without round corners, for iPhones; `onDark` without the tile; `onWhite`, the p `--foreground` and the dot `--primary`; `oneColour`, all `--foreground`, for the invoice and print. Never add a colour or a form with a colour of its own.
 - Icon sizes are small 28px, default 36px, large 48px and xlarge 64px.
   The wordmark is Space Grotesk bold, with "Pollux" in `text-foreground` and "Kart" in `text-primary`.
 - `showText={false}` shows the icon alone. Screen readers then say the shop's name.
 - Inside a link, give the link a name that says where it leads, such as `` aria-label={`${SHOP_NAME} home`} ``.
-- Each copy names its gradients with `useId()`, so two logos on one page do not share them.
-- The browser tab shows `web/src/app/icon.svg`, the first version's file, unchanged. iPhones show `apple-icon.png`, made from the first version's `logo192.svg`.
+- The drawing names nothing inside itself (no `id`, no gradient), so any number of copies can stand on one page. Keep it that way.
+- Files that cannot draw it hold a copy: `web/src/app/icon.svg`, the email's `api/notification/src/main/resources/pictures/logo.png`, `docs/design/brand/` and the maintenance page. `make logo` writes them after a change of the drawing, and `make ci` refuses a copy that differs.
+- An email carries the logo inside itself (`cid:logo`), so it still loads nothing.
 - A logo is exempt from contrast rules, so the second part of the name in teal is fine inside the logo and nowhere else.
 
 ## Contrast is measured, not eyeballed
@@ -278,7 +280,7 @@ If only one tab or filter is empty, say which.
 - [ ] Light only, with no `dark:` variants and no theme toggle.
 - [ ] Every new text and background pair is in the contrast pairs file, and the contrast test passes.
 - [ ] Button, link, badge and focus colours come from the shared components, and no faint pair is used in a new place.
-- [ ] Logo ids are unique per render, and the logo artwork is unchanged.
+- [ ] The logo's drawing is unchanged, names nothing inside itself, and its copies pass `make logo`'s check.
 - [ ] Loading, empty, no matches and error states exist for every list.
 - [ ] No fake stats, fake urgency, invented ratings or unearned trust claims.
 - [ ] Reduced motion honoured, focus ring visible, real buttons and links, and 44px tap targets.

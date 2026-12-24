@@ -2,7 +2,7 @@
 
 Parent: [low-level/](README.md) | Index: [docs/](../../README.md)
 
-**Status: BUILT (2026-12-20), in `web/src/components/brand/Logo.tsx`. Waiting for review.**
+**Status: BUILT (2026-12-20), in `web/src/components/brand/Logo.tsx`. The drawing and the icons are SUPERSEDED (2026-12-24) by the power p of #354: [issue-354-logo.md](issue-354-logo.md). The sizes, the words beside the drawing and what screen readers say stay.**
 Ticket: #51 (E02-04), part of epic #12.
 Test plan: [../test/issue-51-logo.md](../test/issue-51-logo.md)
 

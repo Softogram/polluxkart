@@ -46,7 +46,7 @@ The database itself refuses to reserve stock that is not there.
 
 **The look stays as it is (decided 2026-09-13).**
 Colours, fonts and theme carry over unchanged from the first version.
-The logo is new and the name stays PolluxKart (decided 2026-12-23): the owner picks a logo in #354.
+The logo is new and the name stays PolluxKart (decided 2026-12-23): the owner chose the power p on 2026-12-24 (#354).
 The rebuild improves layout, speed, accessibility and trust, not the look.
 
 **Built to last, not built fast.**

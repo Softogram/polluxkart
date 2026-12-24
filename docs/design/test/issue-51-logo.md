@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: RUN (2026-12-20). Every row passed.**
+**Status: RUN (2026-12-20). Every row passed. G1.1, G1.2, G2.1 and G2.2 are SUPERSEDED (2026-12-24) by the power p of #354: [issue-354-logo.md](issue-354-logo.md).**
 Ticket: #51 (E02-04).
 Design: [../low-level/issue-51-logo.md](../low-level/issue-51-logo.md)
 

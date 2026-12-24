@@ -6,6 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { gzipSync } from 'node:zlib'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { SHOP_ADDRESS, SHOP_NAME } from '@/lib/shop'
+import { readPng } from '@/test/png'
 
 const NEXT = 'node_modules/next/dist/bin/next'
 const SECRET = 'a-secret-that-only-this-test-knows'
@@ -1462,14 +1463,18 @@ describe('the look of the website', () => {
     expect(html + css).not.toMatch(/fonts\.(googleapis|gstatic)\.com/)
   })
 
-  it("has the first version's icon, and one that iPhones can show", async () => {
+  // That each is the logo's drawing, logo-files.test.tsx checks.
+  it("has the logo's icon, and one that iPhones can show", async () => {
     const html = await (await fetch(shop)).text()
     const addressOfIcon = (rel: string) => new RegExp(`rel="${rel}" href="([^"]+)"`).exec(html)![1]!
-    const first = readFileSync('../legacy/frontend/public/favicon.svg', 'utf8')
 
-    expect(await (await fetch(shop + addressOfIcon('icon'))).text()).toBe(first)
+    expect(await (await fetch(shop + addressOfIcon('icon'))).text()).toBe(
+      readFileSync('src/app/icon.svg', 'utf8'),
+    )
     const forPhones = await fetch(shop + addressOfIcon('apple-touch-icon'))
     expect(forPhones.headers.get('content-type')).toBe('image/png')
+    const picture = readPng(new Uint8Array(await forPhones.arrayBuffer()))
+    expect([picture.width, picture.height]).toEqual([180, 180])
   })
 
   it('has light colours only', async () => {

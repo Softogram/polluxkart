@@ -9,6 +9,7 @@ import com.polluxkart.shared.OurShop;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
+import java.util.Base64;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,10 +58,20 @@ class SesEmailSenderTest {
                         "Body": {
                           "Text": {"Data": "Thank you.", "Charset": "UTF-8"},
                           "Html": {"Data": "<p>Thank you.</p>", "Charset": "UTF-8"}
-                        }
+                        },
+                        "Attachments": [{
+                          "RawContent": "{logo}",
+                          "ContentDisposition": "INLINE",
+                          "FileName": "logo.png",
+                          "ContentId": "logo",
+                          "ContentTransferEncoding": "BASE64",
+                          "ContentType": "image/png"
+                        }]
                       }}
                     }
-                    """.replace("{shop}", OurShop.NAME)));
+                    """.replace("{shop}", OurShop.NAME)
+                        .replace(
+                            "{logo}", Base64.getEncoder().encodeToString(EmailLogo.picture()))));
   }
 
   @ParameterizedTest

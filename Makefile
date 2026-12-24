@@ -7,7 +7,7 @@
 PYTHON ?= python3
 
 .DEFAULT_GOAL := help
-.PHONY: help up down db-reset admin pincodes images shop gen-api ci ci-docs ci-tooling ci-web ci-api ci-e2e doctor pr-check board-check rulesets-check rulesets-apply rulesets-apply-dry-run
+.PHONY: help up down db-reset admin pincodes images shop logo gen-api ci ci-docs ci-tooling ci-web ci-api ci-e2e doctor pr-check board-check rulesets-check rulesets-apply rulesets-apply-dry-run
 
 help: ## list every target
 	@$(PYTHON) tools/checks/make_help.py Makefile
@@ -32,6 +32,9 @@ images: ## build the images of the API and the website for the servers, named af
 
 shop: ## bring the shop's name and web address from shop.json into the API and the website, after a change there
 	@$(PYTHON) tools/shop/shop.py write
+
+logo: ## write every copy of the logo again (browser tab, emails, docs), after a change of its drawing in web/src/components/brand/Logo.tsx
+	cd web && WRITE_LOGO=1 pnpm exec vitest run tests/logo-files.test.tsx
 
 gen-api: ## write the API's description and the website's types again, after a change in api/
 	cd api && ./mvnw -B -q test -pl app -am -Dtest=ApiDescriptionTest -Dsurefire.failIfNoSpecifiedTests=false -Dapi.description=write
