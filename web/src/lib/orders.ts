@@ -18,6 +18,13 @@ export type ListedOrder = OrderList['items'][number]
 export const confirmationOf = (number: string): Route =>
   `/orders/${encodeURIComponent(number)}/confirmation` as Route
 
+/**
+ * The page that pays one order online (#138). It is the only page with Razorpay's script, and stands here and not in
+ * payments.ts, so that a page that only leads to it brings nothing of the payment window.
+ */
+export const payPageOf = (number: string): Route =>
+  `/orders/${encodeURIComponent(number)}/pay` as Route
+
 /** The order's own page in the account, which its email leads to (#136). */
 export const orderPageOf = (number: string): Route =>
   `/account/orders/${encodeURIComponent(number)}` as Route

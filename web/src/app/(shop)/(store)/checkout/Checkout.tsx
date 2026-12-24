@@ -40,8 +40,7 @@ import { formatPaise } from '@/lib/format'
 import { itemsIn } from '@/lib/items'
 import { askForCart, requestsSoFar, useKnownCart } from '@/lib/known-cart'
 import { openAnew } from '@/lib/open-anew'
-import { confirmationOf } from '@/lib/orders'
-import { payPageOf } from '@/lib/payments'
+import { confirmationOf, payPageOf } from '@/lib/orders'
 import { Waiting } from './Waiting'
 
 interface Props {

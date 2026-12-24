@@ -17,6 +17,13 @@
         margin-top: 0;
         font-size: 1.25rem;
       }
+      #logo {
+        display: block;
+        margin-bottom: 0.5rem;
+      }
+      #logo[hidden] {
+        display: none;
+      }
       fieldset {
         margin: 0 0 1rem;
         padding: 0.5rem;
@@ -53,6 +60,8 @@
   <body>
     <main aria-label="Razorpay">
       <h1>Not the real Razorpay</h1>
+      <!-- The shop's name stands beside it as text, so a screen reader needs none for it. -->
+      <img id="logo" alt="" width="64" height="64" hidden />
       <p id="asked">Looking for the order.</p>
       <form>
         <fieldset>
@@ -123,6 +132,14 @@
         } catch (problem) {
           say(problem.message)
         }
+      })
+
+      // The picture beside the shop's name, which only the page that opened this window may send.
+      addEventListener('message', (event) => {
+        if (event.origin !== parentAt || event.source !== parent || event.data?.kind !== 'options') return
+        const logo = document.getElementById('logo')
+        logo.hidden = !event.data.image
+        if (event.data.image) logo.src = event.data.image
       })
 
       document.getElementById('close').addEventListener('click', dismiss)

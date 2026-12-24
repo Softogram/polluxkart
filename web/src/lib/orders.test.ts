@@ -7,6 +7,7 @@ import {
   orderPageOf,
   ordersPage,
   paymentOf,
+  payPageOf,
   STATUSES,
   stepOf,
   whereItStands,
@@ -19,6 +20,8 @@ it('leads to the page of an order by its number', () => {
   expect(confirmationOf('PK2612-00042')).toBe('/orders/PK2612-00042/confirmation')
   // Whatever stands in an address of the page, it stays one part of it.
   expect(confirmationOf('a/../b?c')).toBe('/orders/a%2F..%2Fb%3Fc/confirmation')
+  expect(payPageOf('PK2612-00043')).toBe('/orders/PK2612-00043/pay')
+  expect(payPageOf('a/../b?c')).toBe('/orders/a%2F..%2Fb%3Fc/pay')
 })
 
 it('writes the day of an order as it was in India', () => {

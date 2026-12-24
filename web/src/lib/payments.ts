@@ -1,15 +1,11 @@
-import type { Route } from 'next'
 import { browserApi } from './api/browser'
 import { unwrap } from './api/errors'
 import type { components } from './api/schema'
+import { LOGO_FOR_RAZORPAY } from './logo-for-razorpay'
 import { SHOP_NAME } from './shop'
 
 /** A payment that Razorpay's window can take: exactly what the API answered (#138). */
 export type StartedPayment = components['schemas']['OrderPaymentView']
-
-/** The page that pays one order online. It is the only page with Razorpay's script. */
-export const payPageOf = (number: string): Route =>
-  `/orders/${encodeURIComponent(number)}/pay` as Route
 
 /**
  * Starts a payment of the shopper's own order, or gets the one that this key started. It sends no body: the API takes
@@ -54,6 +50,8 @@ export interface WindowOptions {
   amount: number
   currency: string
   name: string
+  /** A picture beside the name, inside its own address (data:image/png;base64,...). */
+  image: string
   description: string
   /** In seconds: the window closes itself then. */
   timeout: number
@@ -91,8 +89,9 @@ export function windowOptions(
     order_id: started.razorpayOrderId,
     amount: started.amountPaise,
     currency: started.currency,
-    // The name that link previews show, until the shop's name is a setting (#352).
     name: SHOP_NAME,
+    // The picture itself and not its address, so the window asks the shop's server for nothing (#378).
+    image: LOGO_FOR_RAZORPAY,
     description: `Order ${number}`,
     timeout: started.secondsLeft,
     handler: then.paid,

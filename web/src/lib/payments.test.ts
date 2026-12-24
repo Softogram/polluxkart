@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SHOP_NAME } from '@/lib/shop'
 import { standInApi } from '@/test/api'
 import { REPORT, SCRIPT, STARTED } from '@/test/payments'
+import { LOGO_FOR_RAZORPAY } from './logo-for-razorpay'
 import {
   loadRazorpay,
-  payPageOf,
   readableUntil,
   startPayment,
   verifyPayment,
@@ -29,10 +29,6 @@ describe('starting a payment', () => {
     expect(api.calls).toEqual(['GET /api/v1/csrf', 'POST /api/v1/orders/PK2612-00043/payments'])
     expect(api.keys).toEqual(['the-key-of-this-visit'])
     expect(api.sent, 'no amount from the page').toEqual([])
-  })
-
-  it('leads to the page of its order', () => {
-    expect(payPageOf('PK2612-00043')).toBe('/orders/PK2612-00043/pay')
   })
 })
 
@@ -59,7 +55,7 @@ describe('checking a payment', () => {
 
 describe("Razorpay's window", () => {
   // W2
-  it("is opened with the API's answer, the shop's name and the order's number, and nothing of the shopper", () => {
+  it("is opened with the API's answer, the shop's name and logo and the order's number, and nothing of the shopper", () => {
     const paid = vi.fn()
     const closed = vi.fn()
 
@@ -71,6 +67,7 @@ describe("Razorpay's window", () => {
         'currency',
         'description',
         'handler',
+        'image',
         'key',
         'modal',
         'name',
@@ -84,6 +81,7 @@ describe("Razorpay's window", () => {
       amount: 6004750,
       currency: 'INR',
       name: SHOP_NAME,
+      image: LOGO_FOR_RAZORPAY,
       description: 'Order PK2612-00043',
       timeout: 1385,
     })

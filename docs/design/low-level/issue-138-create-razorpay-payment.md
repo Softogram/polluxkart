@@ -198,7 +198,7 @@ Razorpay's window opens on a page of its own, which only pays one order.
   Another shopper's order and a number that no order has are "not found", as on the order's other pages.
   An order that does not wait for its payment leads to its confirmation page.
 - **The page asks for the payment once for each visit,** with one key, while it loads Razorpay's script.
-  Then it opens the window with: the key id, the Razorpay order id, the amount and currency of the answer, the shop's name, "Order PK2612-00042" as the description, `secondsLeft` as `timeout`, and no shopper's details (below).
+  Then it opens the window with: the key id, the Razorpay order id, the amount and currency of the answer, the shop's name and its logo (since #378), "Order PK2612-00042" as the description, `secondsLeft` as `timeout`, and no shopper's details (below).
 - **Paid:** Razorpay's window gives the page its signed result, and the page opens the confirmation page, which says "When your payment is through, we send you an email."
   Checking the result is #139.
 - **Closed:** the page says "You closed the payment window. Your order waits for its payment until 10:40 am." and offers "Pay ₹29,999" again, which opens the window once more for the same Razorpay order.
@@ -254,7 +254,7 @@ One touches the law, so it was asked on #138 on 2026-12-23, and the option that 
 Nobody waits for it.
 The other three are delegated choices ([decisions.md](../../platform/decisions.md), "Creating a payment (2026-12-23)").
 
-1. **The name, logo and description in Razorpay's window:** the name of the shop from its one setting, `SHOP_NAME` in `web/src/lib/shop.ts`, which `make shop` writes from `shop.json` (#352); no logo until #354; "Order PK2612-00042" as the description. Delegated.
+1. **The name, logo and description in Razorpay's window:** the name of the shop from its one setting, `SHOP_NAME` in `web/src/lib/shop.ts`, which `make shop` writes from `shop.json` (#352); the logo since #378 ([issue-378-razorpay-logo.md](issue-378-razorpay-logo.md)); "Order PK2612-00042" as the description. Delegated.
 2. **Filling in the shopper's name, email and phone in Razorpay's window:** not done, so Razorpay gets from the shop only the amount and the order's number. Asked.
 3. **What a shopper sees when Razorpay cannot be reached:** "We could not reach our payment partner just now. Your order is saved, and nothing was charged.", with "Try again". Delegated.
 4. **Whether the window closes itself before the stock hold ends:** yes, 25 minutes after the order was placed, 5 minutes before the hold ends, and a new payment needs at least 2 minutes left. Delegated.
@@ -283,7 +283,7 @@ Settled while building it, also delegated:
 
 - **Checking the payment** (#139), **Razorpay's messages** (#140), **trying again with a new attempt** (#141), **payments that run out** (#142), **refunds** (#145).
 - **Filling in the shopper's details in the window**, until the owner answers.
-- **A logo in the window** (#354).
+- **A logo in the window:** done since, in #378.
 - **Live keys** (E19-02) and **test keys of the owner's account** (E18-08): everything runs against the stand-in.
 
 ## Open questions for the owner

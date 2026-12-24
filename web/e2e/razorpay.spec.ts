@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import type { Page } from '@playwright/test'
+import { LOGO_FOR_RAZORPAY } from '@/lib/logo-for-razorpay'
 import { SHOP_NAME } from '@/lib/shop'
 import { expect, test } from './shop'
 
@@ -22,9 +23,12 @@ let pageAt: string
 
 test.beforeAll(async () => {
   shop = createServer((asked, answer) => {
-    const orderId = new URL(asked.url ?? '/', 'http://here').searchParams.get('order_id') ?? ''
+    const { searchParams } = new URL(asked.url ?? '/', 'http://here')
+    const orderId = searchParams.get('order_id') ?? ''
     if (!/^order_[0-9A-Za-z]{14}$/.test(orderId)) return answer.writeHead(404).end()
-    answer.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(checkoutPage(orderId))
+    answer
+      .writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+      .end(checkoutPage(orderId, searchParams.get('image')))
   })
   await new Promise<void>((listening) => shop.listen(0, '127.0.0.1', listening))
   pageAt = `http://127.0.0.1:${(shop.address() as AddressInfo).port}/checkout`
@@ -69,7 +73,7 @@ const newOrder = async (amount: number) =>
 const paymentsOf = async (orderId: string) =>
   (await razorpay<{ items: Payment[] }>(`/v1/orders/${orderId}/payments`)).items
 
-const checkoutPage = (orderId: string) => `<!doctype html>
+const checkoutPage = (orderId: string, image: string | null) => `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -90,6 +94,7 @@ const checkoutPage = (orderId: string) => `<!doctype html>
           key: '${KEY_ID}',
           order_id: '${orderId}',
           name: ${JSON.stringify(SHOP_NAME)},
+          image: ${JSON.stringify(image ?? undefined)},
           handler: (response) => window.said.push({ kind: 'paid', response }),
           modal: { ondismiss: () => window.said.push({ kind: 'dismissed' }) },
         })
@@ -100,8 +105,10 @@ const checkoutPage = (orderId: string) => `<!doctype html>
   </body>
 </html>`
 
-async function openTheWindow(page: Page, orderId: string) {
-  await page.goto(`${pageAt}?order_id=${orderId}`)
+async function openTheWindow(page: Page, orderId: string, image?: string) {
+  await page.goto(
+    `${pageAt}?${new URLSearchParams({ order_id: orderId, ...(image && { image }) })}`,
+  )
   await page.getByRole('button', { name: 'Pay now' }).click()
   const paying = page.frameLocator('iframe[title="Razorpay"]')
   await expect(paying.getByRole('heading', { name: 'Not the real Razorpay' })).toBeVisible()
@@ -118,6 +125,8 @@ test('a shopper who was declined pays on the second try, and the page gets what 
   const paying = await openTheWindow(page, orderId)
   // The amount is the order's, as Razorpay knows it.
   await expect(paying.getByText(`${SHOP_NAME} asks for ₹1,299.00.`)).toBeVisible()
+  // Without a logo in its options, the window shows none (B2 of #378).
+  await expect(paying.locator('#logo')).toBeHidden()
   await look()
 
   await paying.getByRole('button', { name: 'Let the bank decline it' }).click()
@@ -181,4 +190,27 @@ test('a shopper who leaves a UPI payment waiting, or closes the window, has not 
   await again.getByRole('button', { name: 'Close' }).press('Escape')
   await expect(page.locator('iframe[title="Razorpay"]')).toHaveCount(0)
   expect(await said(page)).toEqual([{ kind: 'dismissed' }, { kind: 'dismissed' }])
+})
+
+test.describe('the logo of the shop', () => {
+  // The address that a wrong picture is taken for has nothing.
+  test.use({ expectedErrors: [/status of 404/] })
+
+  // B2 of #378
+  test('is shown when it stands inside its own address, and base64 alone is taken for an address on the page', async ({
+    page,
+  }) => {
+    const orderId = await newOrder(49_900)
+    const widthOf = (logo: ReturnType<Page['locator']>) =>
+      logo.evaluate((picture: HTMLImageElement) => picture.complete && picture.naturalWidth)
+
+    const right = (await openTheWindow(page, orderId, LOGO_FOR_RAZORPAY)).locator('#logo')
+    await expect(right).toBeVisible()
+    await expect(right).toHaveAttribute('src', LOGO_FOR_RAZORPAY)
+    await expect.poll(() => widthOf(right)).toBe(192)
+
+    const wrong = (await openTheWindow(page, orderId, 'iVBORw0KGgo=')).locator('#logo')
+    await expect(wrong).toHaveAttribute('src', new URL('iVBORw0KGgo=', pageAt).href)
+    await expect.poll(() => widthOf(wrong)).toBe(0)
+  })
 })

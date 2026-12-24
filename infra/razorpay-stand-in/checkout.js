@@ -1,7 +1,7 @@
 // The stand-in for Razorpay's Checkout script (https://checkout.razorpay.com/v1/checkout.js).
 // A page uses it exactly as it uses the real one:
 //
-//   const checkout = new Razorpay({ key, order_id, name, handler, modal: { ondismiss } })
+//   const checkout = new Razorpay({ key, order_id, name, image, handler, modal: { ondismiss } })
 //   checkout.on('payment.failed', (response) => ...)
 //   checkout.open()
 //
@@ -9,6 +9,14 @@
 ;(() => {
   const script = document.currentScript
   const home = new URL(script.src).origin
+
+  // What Razorpay's script makes of `image` (read in it on 2026-12-25): a picture inside its own address and a web
+  // address stay as they are, and any other text is an address on the shop's page, also base64 without its beginning.
+  const pictureAt = (image) => {
+    if (typeof image !== 'string' || !image) return ''
+    if (/^data:image\/[^;]+;base64/.test(image) || image.startsWith('http')) return image
+    return new URL(image, location.href).href
+  }
 
   class Razorpay {
     constructor(options) {
@@ -28,7 +36,7 @@
 
     open() {
       if (this.overlay) return
-      const { key, order_id, name, description, prefill = {}, modal = {} } = this.options
+      const { key, order_id, name, image, description, prefill = {}, modal = {} } = this.options
       const address = new URL('/_stub/checkout', home)
       const asked = {
         key,
@@ -57,7 +65,15 @@
       this.overlay = overlay
       this.frame = frame
       window.addEventListener('message', this.onMessage)
-      frame.addEventListener('load', () => frame.focus(), { once: true })
+      frame.addEventListener(
+        'load',
+        () => {
+          frame.focus()
+          // As Razorpay's script does: a message, because a picture is too long for an address.
+          frame.contentWindow.postMessage({ kind: 'options', image: pictureAt(image) }, home)
+        },
+        { once: true },
+      )
     }
 
     close() {

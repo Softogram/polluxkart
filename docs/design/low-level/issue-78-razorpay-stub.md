@@ -95,6 +95,7 @@ An event keeps what was true when it happened.
 `/v1/checkout.js` defines `Razorpay` with the options, `on('payment.failed')`, `open()` and `close()` of Razorpay's own script, so the checkout page of #138 uses it unchanged.
 It opens the stand-in's window in a frame at the stand-in's own address, as Razorpay's is at its own, and talks to the page only through messages from that address.
 The window shows the order's amount as the stand-in knows it, and the page cannot change it.
+Since #378 it also shows the shop's logo, read from the option `image` as Razorpay's script reads it.
 A person or a browser test chooses: pay, let the bank decline, leave it waiting, or close.
 
 Browsers get the script and the window over HTTPS, through the local shop's Caddy on port 8444, as they get Razorpay's.

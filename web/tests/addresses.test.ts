@@ -5,6 +5,7 @@ import { createServer, type IncomingHttpHeaders, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { gzipSync } from 'node:zlib'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { LOGO_FOR_RAZORPAY } from '@/lib/logo-for-razorpay'
 import { SHOP_ADDRESS, SHOP_NAME } from '@/lib/shop'
 import { readPng } from '@/test/png'
 
@@ -1317,6 +1318,8 @@ describe('what the browser may do', () => {
     expect(paying['connect-src']).toBe(
       "'self' https://api.razorpay.com https://lumberjack.razorpay.com",
     )
+    // The logo is shown inside Razorpay's window, a page of Razorpay's, so ours may not show "data:" pictures (#378).
+    expect(paying['img-src']).toBe("'self' https://media.shop.test https://cdn.razorpay.com")
     expect(paying['frame-ancestors']).toBe("'none'")
     // The page itself writes no script of Razorpay's: the shopper's browser loads it after the page started.
     expect(await (await fetch(`${shop}/orders/PK2612-00043/pay`)).text()).not.toContain(
@@ -1431,6 +1434,25 @@ describe('the size of the website', () => {
 
     const kilobytes = sizes.reduce((sum, size) => sum + size, 0) / 1024
     expect(kilobytes).toBeLessThanOrEqual(LIMIT)
+  })
+
+  // The picture is about 4 KB, and the checkout is nearly full (#378).
+  it("brings the logo for Razorpay's window to the page that pays, and to no page that leads there", async () => {
+    const everyScriptOf = async (path: string) => {
+      const html = await (await fetch(shop + path)).text()
+      const addresses = [...html.matchAll(/<script[^>]* src="([^"]+)"[^>]*>/g)].map(([, a]) => a!)
+      const scripts = await Promise.all(
+        addresses.map(async (address) => (await fetch(new URL(address, shop))).text()),
+      )
+      return html + scripts.join('')
+    }
+
+    expect(await everyScriptOf('/orders/PK2612-00043/pay')).toContain(LOGO_FOR_RAZORPAY)
+    for (const path of ['/checkout', '/account/orders/PK2612-00043']) {
+      const page = await everyScriptOf(path)
+      expect(page, path).toContain('<script')
+      expect(page, path).not.toContain(LOGO_FOR_RAZORPAY)
+    }
   })
 
   it('brings what the drawer of the cart shows only when somebody opens it', async () => {
