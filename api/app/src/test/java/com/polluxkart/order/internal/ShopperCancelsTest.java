@@ -202,7 +202,7 @@ class ShopperCancelsTest {
     assertThat(cashRefusals()).isEmpty();
   }
 
-  /** C6, C12: from a packed order on, the shopper cannot cancel, and nothing changes. */
+  /** C6, C12: from a packed order on, the shopper cannot cancel, and nothing changes, whose ever the order is. */
   @Test
   void aPackedOrderCannotBeCancelledByItsShopper() {
     Placed order = cancelling.inCash(shopper);
@@ -214,6 +214,14 @@ class ShopperCancelsTest {
     for (String from : List.of("PACKED", "SHIPPED", "DELIVERED", "CANCELLED", "RETURN_REQUESTED", "RETURNED", "RTO")) {
       Paying.assertRefused(cancel(shopper, order, from, UUID.randomUUID()), 409, "illegal_transition");
     }
+    // Refused before anything is read: the same for another shopper's order and for a number that no order has.
+    Shopper other = cancelling.shopper();
+    Answer theirs = cancel(other, order, "PACKED", UUID.randomUUID());
+    Answer none = cancel(other.person(), "PK0001-99999", "PACKED", UUID.randomUUID().toString());
+    for (Answer answer : List.of(theirs, none)) {
+      Paying.assertRefused(answer, 409, "illegal_transition");
+    }
+    assertThat(withoutRequestId(theirs.body())).isEqualTo(withoutRequestId(none.body()));
 
     assertThat(cancelling.factsOf(order)).isEqualTo(packed);
   }

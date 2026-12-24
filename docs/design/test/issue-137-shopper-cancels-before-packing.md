@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2026-12-24).**
+**Status: RUN (2026-12-24).**
 Ticket: #137 (E12-08).
 Design: [../low-level/issue-137-shopper-cancels-before-packing.md](../low-level/issue-137-shopper-cancels-before-packing.md)
 
@@ -48,7 +48,7 @@ The listeners run after the cancel is saved, so every check of what follows wait
 | C3 | An order that waits for its payment | `CANCELLED`, its payment `FAILED`; its reservation `RELEASED`; no refund; the email says that money that left goes back; "Pay now" answers `NOT_WAITING`, a new payment is refused with `409 order_not_awaiting_payment`, and the job of #142 no longer looks at it |
 | C4 | A cash order with a coupon, cancelled by its shopper (K9 of `CouponCheckoutTest`) | Its coupon's use is given back |
 | C5 | A shopper at the most of open cash orders cancels one | They can place a new cash order |
-| C6 | `from` is `PACKED`, `SHIPPED`, `DELIVERED` or `CANCELLED` | `409 illegal_transition`; the order, its history, its stock, its refunds and its emails as before |
+| C6 | `from` is `PACKED`, `SHIPPED`, `DELIVERED` or `CANCELLED`, also of another shopper's order or a number that no order has | `409 illegal_transition`, the same for every number, because it is refused before anything is read; the order, its history, its stock, its refunds and its emails as before |
 | C7 | `from` is `CONFIRMED` of an order that an admin packed | `409 order_status_changed`; nothing changes |
 | C8 | Shopper B cancels shopper A's order, and a number that no order has | `404 order_not_found` for both, with the same body; A's order read back unchanged |
 | C9 | A stranger | `401` |
@@ -79,6 +79,7 @@ The listeners run after the cancel is saved, so every check of what follows wait
 | F3 | The email listener's event comes twice | One email |
 | F4 | The release listener's event comes twice | The reservation `RELEASED`, the held units fall once |
 | F5 | The stand-in answers the refund after the shop stopped waiting (C16 before) | The refund `REQUESTED`; payment's job finds it by its receipt and asks no second one; the order ends `REFUNDED` |
+| F6 | The move fails after a waiting order was marked `FAILED`, as when the database goes away between the two | The mark is rolled back with it: the order waits for its payment, `AWAITING`, and the shopper's cancel sent again goes through |
 
 ## The emails (`EmailTemplatesTest`)
 
@@ -93,10 +94,10 @@ The listeners run after the cancel is saved, so every check of what follows wait
 
 | Id | Case | Expected |
 |---|---|---|
-| W1 | An order that may be cancelled, and one that may not | The button for the first only |
+| W1 | An order that may be cancelled, one that may not, and one that the page loaded again after its cancel | The button for the first only; after the cancel, "Your order is cancelled." stays and no button comes back |
 | W2 | The dialog of an order paid online, of a cash order, and of a waiting order | Its title names the order; it says the amount that goes back, nothing to pay, or the sentence of an unpaid order |
 | W3 | "Cancel the order" | One request with the dialog's key and the status that the page showed; then the page reloads and says "Your order is cancelled." |
-| W4 | Two presses of "Cancel the order", a press after no answer, and a second question | One request at a time; the same key after no answer; a new key for a new question |
+| W4 | Two presses of "Cancel the order", a press after no answer, and a second question after a refusal | One request at a time, because the dialog switches its button off; the same key after no answer; a new key for a new question |
 | W5 | "Go back", and the Escape key | No request; the dialog closes |
 | W6 | The API refuses: `order_status_changed`, `illegal_transition`, `payment_being_checked`, and no answer | The sentence of `explain.ts`, and for `payment_being_checked` one that says to look again later; the first two reload the page; with no answer the question stays open |
 | W7 | The payment's words of a cancelled order that was not paid | "Online, not paid." |
@@ -127,4 +128,17 @@ Planned, at least:
 
 ## Seen failing
 
-Filled in when the planted mistakes have run.
+Each mistake was planted alone in a throw-away copy of the branch, after a run without one passed.
+The texts and the results stay on the laptop that ran them, outside the repository.
+
+- **API: 32 planted, all noticed in the end.**
+  They were in the request's checks (5), the move's event (4), the release (2), the refund (6), the email (8), the order's `cancellable` (3), the controller (2), the cash order's commit (1) and the unpaid mark's transaction (1).
+- **Two went unnoticed at first:**
+  - Skipping the request's own check of the status: the move refuses a packed order anyway. The check comes before anything is read, so it answers the same for every number; C6 now checks that for another shopper's order and for a number that no order has.
+  - The unpaid mark in a transaction of its own: no race reaches it, because the mark changes only an order that the move then cancels. Only a failure between the two leaves a waiting order `FAILED`, which would keep a later payment from confirming it. F6 makes the move fail.
+- **Website: 22 planted, all noticed in the end, after one change of the code.**
+  - The guard against a second press while the first is worked on could not be reached, because the dialog switches its button off until the answer comes. It is taken out.
+  - One key for every question, and a button for an order that the page loaded again after its cancel, were noticed after two new component tests (W1 and W4).
+- **In the running shop** (`make up`, the browser tests on a phone, an iPhone and a laptop): the cash order was cancelled with the keyboard only, its email came, and the page loaded anew offered no second cancel.
+  The order paid at the stand-in was cancelled, one refund was asked for and processed, the page said "Paid online, and refunded.", and both emails came.
+  The first try found two mistakes of the browser tests themselves: Safari reaches a button only with Alt and Tab, and the test of "Buy again" read every status line of the page, which has two now.

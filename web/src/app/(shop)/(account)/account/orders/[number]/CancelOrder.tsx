@@ -32,10 +32,9 @@ export function CancelOrder({ order }: { order: Cancellable }) {
   const [pending, setPending] = useState(false)
   const [mistake, setMistake] = useState('')
   const [news, setNews] = useState('')
-  // One key for each question: a second press after an answer that never came is the same cancel.
+  // One key for each question: a second press after an answer that never came is the same cancel. A second press
+  // while the first is worked on cannot happen: the dialog switches its button off until the answer comes.
   const key = useRef('')
-  // A second press while the first is worked on does nothing, also before the page shows that it is busy.
-  const busy = useRef(false)
   // Without our script, a press would do nothing.
   const canPress = useSyncExternalStore(
     nothingToWatch,
@@ -51,8 +50,6 @@ export function CancelOrder({ order }: { order: Cancellable }) {
   }
 
   async function confirm() {
-    if (busy.current) return
-    busy.current = true
     setPending(true)
     setMistake('')
     try {
@@ -68,7 +65,6 @@ export function CancelOrder({ order }: { order: Cancellable }) {
         if (MOVED_ON.has(error.code)) router.refresh()
       }
     } finally {
-      busy.current = false
       setPending(false)
     }
   }

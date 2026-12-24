@@ -102,6 +102,21 @@ it('cancels with the status that the page showed, says so, and loads the order a
   expect(refresh).toHaveBeenCalledOnce()
 })
 
+it('keeps saying so and offers no second cancel once the page loaded the cancelled order', async () => {
+  const api = standInApi()
+  api.answers('post', CANCEL, CANCELLED)
+  const { rerender } = show()
+  await confirmed()
+  await screen.findByText('Your order is cancelled.')
+
+  // What router.refresh() brings: the same part of the page, with the order as the API has it now.
+  rerender(<CancelOrder order={{ ...SHOWN, status: 'CANCELLED', cancellable: false }} />)
+
+  expect(screen.getByRole('status').textContent).toBe('Your order is cancelled.')
+  expect(screen.queryByRole('button', { name: 'Cancel order' })).toBeNull()
+  expect(screen.queryByText('Cancelling needs JavaScript.')).toBeNull()
+})
+
 it('sends PENDING_PAYMENT for an order that waits for its payment', async () => {
   const api = standInApi()
   api.answers('post', '/api/v1/orders/{number}/cancellation', {
@@ -148,17 +163,19 @@ it('keeps the question open when no answer came, and sends the same key when it 
   expect(new Set(api.keys).size).toBe(1)
 })
 
-it('asks again with a new key after the shopper went back', async () => {
+it('asks again with a new key after a refusal', async () => {
   const api = standInApi()
-  api.answers('post', CANCEL, CANCELLED)
+  api.refuses('post', CANCEL, 'payment_being_checked', 409)
   show()
-  await userEvent.click(button())
-  await userEvent.click(question().getByRole('button', { name: 'Go back' }))
+  await confirmed()
+  await screen.findByRole('alert')
 
+  api.answers('post', CANCEL, CANCELLED)
   await confirmed()
 
   await screen.findByText('Your order is cancelled.')
-  expect(presses(api.calls)).toHaveLength(1)
+  expect(presses(api.calls)).toHaveLength(2)
+  expect(new Set(api.keys).size).toBe(2)
 })
 
 // W5

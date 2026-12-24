@@ -113,8 +113,9 @@ async function cancelInCash(
   // The browser puts the focus on the first button of the question, the one that changes nothing.
   await expect(question.getByRole('button', { name: 'Go back' })).toBeFocused()
   await look()
-  await page.keyboard.press('Tab')
-  await expect(question.getByRole('button', { name: 'Cancel the order' })).toBeFocused()
+  const yes = question.getByRole('button', { name: 'Cancel the order' })
+  await goByKeyboard(yes, browserName)
+  await expect(yes).toBeFocused()
   await page.keyboard.press('Enter')
 
   await expect(main.getByRole('status').filter({ hasText: 'cancelled' })).toHaveText(

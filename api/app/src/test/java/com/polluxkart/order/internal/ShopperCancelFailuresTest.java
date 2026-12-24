@@ -5,6 +5,7 @@ import static com.polluxkart.order.internal.Cancelling.cancel;
 import static com.polluxkart.payment.internal.RefundJob.A_SECOND;
 import static com.polluxkart.payment.internal.RefundJob.LEASE;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
 import com.polluxkart.IntegrationTest;
@@ -52,6 +53,7 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.events.FailedEventPublications;
 import org.springframework.modulith.events.ResubmissionOptions;
+import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * What follows a shopper's cancel (#137) when something fails after the cancel is saved, or comes twice. The refund
@@ -180,6 +182,40 @@ class ShopperCancelFailuresTest {
     assertThat(cancelled.emails()).isOne();
     assertThat(cancelling.held()).isEqualTo(held);
     assertThat(releasesOf(order)).isEqualTo(movements).isOne();
+  }
+
+  /**
+   * F6: the move fails after the waiting order was marked unpaid, as when the database goes away between the two. The
+   * mark goes back with it, so the order still waits for its payment, and a payment that comes can still confirm it.
+   */
+  @Test
+  void aCancelWhoseMoveFailsLeavesTheWaitingOrderAsItWas() {
+    Placed waiting = cancelling.waiting(shopper);
+    Facts before = cancelling.factsOf(waiting);
+    PlatformTransactionManager transactions = shop.getBean(PlatformTransactionManager.class);
+    OrderStates failing =
+        new OrderStates(null, null, null, transactions) {
+          @Override
+          public Moved move(Move asked) {
+            throw new DataAccessResourceFailureException("the database went away");
+          }
+        };
+    Cancellations cancellations =
+        new Cancellations(
+            shop.getBean(ShopperOrders.class),
+            shop.getBean(OrderPayments.class),
+            shop.getBean(OrderBook.class),
+            failing,
+            transactions);
+
+    assertThatThrownBy(
+            () -> cancellations.cancel(shopper.id(), waiting.number(), OrderStatus.PENDING_PAYMENT, UUID.randomUUID()))
+        .isInstanceOf(DataAccessResourceFailureException.class);
+
+    assertThat(cancelling.factsOf(waiting)).isEqualTo(before);
+    assertThat(before.payment()).isEqualTo("AWAITING");
+    // And the shopper's own cancel, sent again, goes through.
+    assertCancelled(cancel(shopper, waiting, "PENDING_PAYMENT", UUID.randomUUID()), waiting);
   }
 
   /** F5: Razorpay answers the refund after the shop stopped waiting: payment's job finds it, and asks no second one. */
