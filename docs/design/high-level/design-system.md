@@ -75,7 +75,7 @@ Fonts are self-hosted through Next.js font loading instead of a render-blocking 
 The logo is the power p (#354): the letter p drawn as a power button, with the star Pollux as a dot in the ring's gap.
 It is drawn once, in `web/src/components/brand/Logo.tsx`, in five forms of the theme's own colours: on a tile of `--foreground` with the p in `--primary` and the dot in `--accent`; the same as a square for iPhones; on a dark band; on white, with the p in `--foreground` and the dot in `--primary`; and in `--foreground` alone, for the invoice and print.
 It names nothing inside itself, so two logos on one page cannot take each other's colours, as the first version's gradients could.
-`make logo` writes its copies (the browser tab, the picture inside emails, `docs/design/brand/`), and `make ci` refuses one that differs: [../low-level/issue-354-logo.md](../low-level/issue-354-logo.md).
+`make logo` writes its copies (the browser tab, the picture inside emails, the picture in Razorpay's payment window, `docs/design/brand/`), and `make ci` refuses one that differs: [../low-level/issue-354-logo.md](../low-level/issue-354-logo.md).
 
 ## The contrast pairs (asked 2026-09-13 in #48, the teal buttons answered 2026-12-23)
 

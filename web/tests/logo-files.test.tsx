@@ -5,7 +5,7 @@ import { renderToStaticMarkup as html } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import AppleIcon from '@/app/apple-icon'
 import { LogoPicture, type Form } from '@/components/brand/Logo'
-import { readPng, type Dot } from '@/test/png'
+import { readPng, type Dot, type Picture } from '@/test/png'
 import { channels } from './colours'
 
 /**
@@ -20,6 +20,8 @@ const COPIES: { file: string; made: () => Buffer | Promise<Buffer> }[] = [
     file: '../api/notification/src/main/resources/pictures/logo.png',
     made: () => painted('tile', 108),
   },
+  // Razorpay's window gets it inside its options (windowOptions in payments.ts), sharp up to 64 wide on such phones.
+  { file: 'src/lib/logo-for-razorpay.ts', made: () => logoForRazorpay() },
   ...(['tile', 'onDark', 'onWhite', 'oneColour'] as const).map((form) => ({
     file: `../docs/design/brand/power-p-${fileNameOf(form)}.svg`,
     made: () => svgFile(form, 64),
@@ -57,17 +59,23 @@ describe('the picture inside emails', () => {
     expect([picture().width, picture().height]).toEqual([108, 108])
   })
 
-  // The middle of each part, where no edge blends two colours.
   it('has the colours of the theme, and nothing behind its round corners', () => {
-    const at = (x: number, y: number) =>
-      picture().at(Math.floor((x * 108) / 64), Math.floor((y * 108) / 64))
+    expectTheTile(picture())
+  })
+})
 
-    expect(at(0, 0)[3]).toBe(0)
-    expect(at(5, 5)[3]).toBe(0)
-    expect(at(10, 32)).toEqual(solid('foreground'))
-    expect(at(23, 40)).toEqual(solid('primary'))
-    expect(at(35, 38)).toEqual(solid('primary'))
-    expect(at(35, 14)).toEqual(solid('accent'))
+describe("the picture in Razorpay's window", () => {
+  // Razorpay's script passes on what begins like this, and takes any other text for an address on our own page.
+  const AS_RAZORPAY_TAKES_IT = /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/
+
+  it('is a PNG inside an address of its own, 192 by 192, so the window loads nothing for it', () => {
+    // Read, not imported: make logo writes the file while this test file runs already.
+    const [, address] = /'(.*)'/.exec(readFileSync('src/lib/logo-for-razorpay.ts', 'utf8'))!
+    const [, inside] = AS_RAZORPAY_TAKES_IT.exec(address!)!
+    const picture = readPng(Buffer.from(inside!, 'base64'))
+
+    expect([picture.width, picture.height]).toEqual([192, 192])
+    expectTheTile(picture)
   })
 })
 
@@ -125,7 +133,17 @@ async function painted(form: Form, size: number) {
   return Buffer.from(await picture.arrayBuffer())
 }
 
-/** The page that stands at the shop's address while it cannot sell, with the drawing in place of its one SVG. */
+/** The module that holds the tile as text, because Razorpay's window takes its picture as a part of its options. */
+async function logoForRazorpay() {
+  const address = `data:image/png;base64,${(await painted('tile', 192)).toString('base64')}`
+  return Buffer.from(`// Written by make logo from the drawing in Logo.tsx. Change that one, never this file.
+
+/** The logo in Razorpay's payment window (#378): the tile, 192 by 192, as a picture inside its own address. */
+export const LOGO_FOR_RAZORPAY =
+  '${address}'
+`)
+}
+
 /** The page that stands while the shop is away: the logo above its words, and the icon of its tab inside it. */
 function maintenancePage() {
   const page = readFileSync('../ops/maintenance/index.html', 'utf8')
@@ -143,6 +161,19 @@ const TAB_ICON = /<link rel="icon"[^>]*>/g
 
 function fileNameOf(form: Form) {
   return form.replace(/[A-Z]/g, (capital) => `-${capital.toLowerCase()}`)
+}
+
+/** The tile, looked at in the middle of each part, where no edge blends two colours. */
+function expectTheTile(picture: Picture) {
+  const at = (x: number, y: number) =>
+    picture.at(Math.floor((x * picture.width) / 64), Math.floor((y * picture.height) / 64))
+
+  expect(at(0, 0)[3]).toBe(0)
+  expect(at(5, 5)[3]).toBe(0)
+  expect(at(10, 32)).toEqual(solid('foreground'))
+  expect(at(23, 40)).toEqual(solid('primary'))
+  expect(at(35, 38)).toEqual(solid('primary'))
+  expect(at(35, 14)).toEqual(solid('accent'))
 }
 
 /** A colour of the theme as a dot that is solid, rounded as a picture rounds it. */

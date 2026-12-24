@@ -3,8 +3,7 @@ import { redirect } from 'next/navigation'
 import { PageFailed } from '@/components/states/PageFailed'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
-import { confirmationOf } from '@/lib/orders'
-import { payPageOf } from '@/lib/payments'
+import { confirmationOf, payPageOf } from '@/lib/orders'
 import { Pay } from './Pay'
 
 export const metadata: Metadata = {

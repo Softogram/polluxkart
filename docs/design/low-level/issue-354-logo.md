@@ -46,7 +46,7 @@ Every colour is a token that the theme already has. No colour was added.
 
 | Form | Where | Behind the p | The p | The dot |
 |---|---|---|---|---|
-| `tile` | The header, the footer, admin, the browser tab, emails, the preview of a link | A tile in `--foreground` | `--primary` | `--accent` |
+| `tile` | The header, the footer, admin, the browser tab, emails, the preview of a link, Razorpay's payment window (#378) | A tile in `--foreground` | `--primary` | `--accent` |
 | `square` | The icon on an iPhone's home screen | The tile's square, without round corners | `--primary` | `--accent` |
 | `onDark` | On a dark band, where the tile would vanish | Nothing | `--primary` | `--accent` |
 | `onWhite` | On white, without the tile | Nothing | `--foreground` | `--primary` |
@@ -70,6 +70,7 @@ The tile's own round corners would leave thin dark slivers there.
 | Browser tab | An SVG file, the tile | `web/src/app/icon.svg` |
 | iPhone's home screen | Painted from `LogoPicture` while the website is built, the square form, 180 by 180 | `web/src/app/apple-icon.tsx` |
 | Every email | A PNG of the tile, 108 by 108, shown 36 by 36 beside the name, inside the email | `api/notification/src/main/resources/pictures/logo.png` |
+| Razorpay's payment window (#378) | A PNG of the tile, 192 by 192, as text inside the window's options | `web/src/lib/logo-for-razorpay.ts` |
 | The page shown while the shop cannot sell | The tile above its words, and the tile as the icon of its tab, both inside the page | `ops/maintenance/index.html` |
 | The four forms for people and later tickets | SVG files | `docs/design/brand/` |
 
@@ -124,8 +125,8 @@ An app that cannot show them shows the shop's name, which stands beside the pict
 - **#156 (the invoice as a PDF):** take the `oneColour` form.
   Add its file to `COPIES` in `web/tests/logo-files.test.tsx`, as a copy in the invoice service's resources, and run `make logo`.
   OpenHTMLtoPDF, the program that #156 plans for making PDFs, reads SVG only with an extra library, so a PNG may be simpler there.
-- **Razorpay's payment window:** it can show the logo next to the shop's name, through its option `image`.
-  A ticket of its own does it, because it changes the page that pays.
+- **Razorpay's payment window: done** in [issue-378-razorpay-logo.md](issue-378-razorpay-logo.md) (#378, 2026-12-25).
+  It shows the tile next to the shop's name, through its option `image`.
 - **#89 (real email):** look at the logo of a real email in Gmail, Outlook and on an iPhone.
 - **E19-06 (deleting `legacy/`):** `Logo.test.tsx` still reads `legacy/frontend/src/components/brand/Logo.jsx`. Move what it compares next to the test first.
 - **A dark band, or a page on white without the tile:** use `LogoPicture` with `onDark` or `onWhite`, never a new colour.

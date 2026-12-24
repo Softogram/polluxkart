@@ -1,6 +1,6 @@
 import { buttonStyle } from '@/components/ui/Button'
-import type { ShownOrder } from '@/lib/orders'
-import { payPageOf, readableUntil } from '@/lib/payments'
+import { payPageOf, type ShownOrder } from '@/lib/orders'
+import { readableUntil } from '@/lib/payments'
 
 /** What the order's pages say when "Pay now" would start no payment (#141). */
 export const NOT_NOW: Record<Exclude<ShownOrder['payNow'], 'YES' | 'NOT_WAITING'>, string> = {
