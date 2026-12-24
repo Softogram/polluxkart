@@ -816,6 +816,17 @@ describe('the addresses of the website', () => {
     expect(html).toContain('We could not find this page')
     expect(html).toMatch(/<meta name="robots" content="noindex"/)
   })
+
+  // A8 of #140: only Razorpay's servers call the API's door for their messages, never a page.
+  it("never calls the door for Razorpay's messages", () => {
+    expect(received.length).toBeGreaterThan(0)
+    expect(received.filter(({ call }) => call.startsWith('/api/v1/webhooks/'))).toEqual([])
+    const written = globSync(['src/**/*.ts', 'src/**/*.tsx']).filter(
+      (file) => !file.endsWith('schema.d.ts'),
+    )
+    expect(written.length).toBeGreaterThan(0)
+    expect(written.filter((file) => readFileSync(file, 'utf8').includes('/webhooks/'))).toEqual([])
+  })
 })
 
 describe('a page for everyone', () => {

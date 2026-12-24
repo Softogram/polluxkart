@@ -146,6 +146,9 @@ public PaymentAttempt start(Order order) {
 - Return 2xx quickly; slow work runs after the event is stored.
 - **Prefer a queue that we ask over an address that the vendor calls,** where the vendor offers one. Nobody can forge a message there, and nothing is lost while we are down. The bounces of SES arrive like that (`ReadDeliveryReports` in notification). Take a message out only after its work is written down.
 - A failed signature returns 400, is logged as event `webhook_signature_failed`, and raises an alarm (see `polluxkart-observability`).
+- **Built for Razorpay (#140)** as `RazorpayMessages` in payment, with the table `payment.payment_events`: a message is kept once under its event id and once under the SHA-256 of its bytes, because the header with the id is not signed.
+  The listener `payment.settle_razorpay_event` asks Razorpay for the payment after the answer, with no transaction open, and `EventRetry` hands it the message again while Razorpay does not answer.
+  A signed message that the shop cannot read is kept and answered with 200, so that Razorpay does not switch the webhook off.
 
 **Converge to the same end state whichever arrives first (decided 2026-09-13).**
 The shopper's browser verify call and Razorpay's webhook can arrive in either order, or at the same moment.

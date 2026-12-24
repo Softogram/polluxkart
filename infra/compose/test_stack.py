@@ -308,9 +308,8 @@ class StackTest(unittest.TestCase):
         order = razorpay("/v1/orders", {"amount": 129900, "currency": "INR"}, headers={"Authorization": "Basic " + key})
         payment = razorpay("/_stub/orders/%s/payments" % order["id"], {"outcome": "captured"})["payment"]
 
-        # Each message goes to the API's address in the stack by itself, and the API answers it. That it has
-        # no door for them yet is #140's work, and the stand-in sends them again later. A connection that
-        # fails would show here.
+        # Each message goes to the API's door for them by itself, signed with the webhook secret that both
+        # share in compose.yml, and the API keeps it (#140). A wrong secret would show as 400 here.
         def first_tries():
             events = razorpay("/_stub/events?payment_id=" + payment["id"], method="GET")
             return [event["deliveries"][0] for event in events if event["deliveries"]]
@@ -322,7 +321,19 @@ class StackTest(unittest.TestCase):
         self.assertEqual(len(tries), 3, tries)
         for delivery in tries:
             self.assertIsNone(delivery["error"], delivery)
-            self.assertIsInstance(delivery["status"], int)
+            self.assertEqual(delivery["status"], 200, delivery)
+
+        # K1 of #140: the order was made at the stand-in alone, so no attempt of the shop is paid by it.
+        def outcomes():
+            return self.sql(
+                "SELECT outcome FROM payment.payment_events WHERE razorpay_payment_id = '%s' ORDER BY received_at"
+                % payment["id"]
+            ).split()
+
+        until = time.monotonic() + 20
+        while outcomes().count("NOT_OURS") < 3 and time.monotonic() < until:
+            time.sleep(0.5)
+        self.assertEqual(outcomes(), ["NOT_OURS"] * 3)
 
         # The API will call it by the name that it has inside Docker's network.
         asked = "fetch('http://razorpay:8070/_stub/health').then((answer) => console.log(answer.status))"

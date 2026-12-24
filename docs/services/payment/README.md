@@ -3,7 +3,7 @@
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
 **Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S6.**
-Creating a payment (#138) and checking what Razorpay's window reports (#139) are built since 2026-12-23; webhooks, refunds and reconciliation are not yet.
+Creating a payment (#138), checking what Razorpay's window reports (#139) and Razorpay's messages to the shop (#140) are built since 2026-12-23; refunds and reconciliation are not yet.
 
 ## Owns
 
@@ -21,7 +21,10 @@ Schema: `payment`.
 - **Verification** checks the HMAC signature of the order and payment ids in constant time, then fetches the payment from Razorpay and confirms its Razorpay order, amount, currency (INR) and captured status before telling the order service.
   **Built (#139, 2026-12-23)** as `Payments.verify` and `Captures` in `payment.internal`: an attempt becomes `CAPTURED` once, together with the event `PaymentCaptured`, and everything that does not fit is kept on its row: [../../design/low-level/issue-139-verify-payment.md](../../design/low-level/issue-139-verify-payment.md).
 - **Webhooks** check the signature over the exact raw bytes received, store the event with its provider event id (unique), and do nothing on a repeat.
+  **Built (#140, 2026-12-23)** as `RazorpayMessages` in `payment.internal`, with the table `payment.payment_events` and the setting `POLLUXKART_RAZORPAY_WEBHOOK_SECRET`.
+  A message is kept once under its event id and under the hash of its bytes, and answered at once; the listener `payment.settle_razorpay_event` asks Razorpay for its payment afterwards: [../../design/low-level/issue-140-razorpay-webhooks.md](../../design/low-level/issue-140-razorpay-webhooks.md).
 - Whichever arrives first, the browser's verification or the webhook, the order ends in the same state.
+  **Built (#140):** both bring Razorpay's answer about the payment to `Captures.settle`.
 - A reconciliation job asks Razorpay about attempts stuck for more than 30 minutes and publishes what it finds.
 - A capture that arrives after the order was cancelled re-reserves stock if possible, otherwise refunds automatically.
 - Before creating a refund, existing refunds for the payment are checked, so a retried request never refunds twice.
@@ -34,11 +37,13 @@ Schema: `payment`.
 `PaymentApi`, called only by order: create a payment attempt for an order and amount; verify a checkout result; fetch the latest status for an order (asking Razorpay when needed); refund with an idempotency key.
 Built (#138): `PaymentApi.start`, which creates the attempt, and `PaymentDataApi.paymentsOf`, which gives a shopper's attempts to the copy of their data and an order's attempts to its page in admin (#139).
 Built (#139): `PaymentApi.verify`, which checks a payment that Razorpay's window reported.
+Built (#140): `PaymentDataApi.messagesOf`, which gives Razorpay's messages about a shopper's attempts to the copy of their data.
 payment never calls order; it publishes events that order listens to.
 
 ## Endpoints (planned)
 
-`POST /api/v1/webhooks/razorpay` (signature-verified, CSRF-exempt).
+`POST /api/v1/webhooks/razorpay` (signature-verified, CSRF-exempt), built in #140.
+It answers 200 with no body for a message that Razorpay signed, also a repeat, and 400 `webhook_signature_invalid` for anything else.
 The shopper-facing payment endpoints belong to order, which checks ownership and status before calling payment.
 Admin: payment and refund details under `/api/v1/admin/payments/**`.
 
@@ -57,7 +62,7 @@ A payment that does not fit its order has no event: it stands on the attempt, on
 ## Refuses
 
 - A verification whose signature fails or whose fetched amount differs from the order total; the mismatch is flagged for an admin, and the order is not confirmed.
-- A webhook with an invalid signature.
+- A webhook with an invalid signature (built, #140): nothing of it is kept, and the line `webhook_signature_failed` is written.
 - Creating a payment for someone else's order, or for an order not awaiting payment.
 - Creating a payment while an attempt of the order is authorized, captured or does not fit (built, #139): the shopper's money may be on its way.
 
@@ -67,3 +72,4 @@ A payment that does not fit its order has no event: it stands on the attempt, on
 - [../../design/low-level/issue-78-razorpay-stub.md](../../design/low-level/issue-78-razorpay-stub.md) - the stand-in for Razorpay
 - [../../design/low-level/issue-138-create-razorpay-payment.md](../../design/low-level/issue-138-create-razorpay-payment.md) - creating a payment
 - [../../design/low-level/issue-139-verify-payment.md](../../design/low-level/issue-139-verify-payment.md) - checking a payment
+- [../../design/low-level/issue-140-razorpay-webhooks.md](../../design/low-level/issue-140-razorpay-webhooks.md) - Razorpay's messages

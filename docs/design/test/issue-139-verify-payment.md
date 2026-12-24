@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2026-12-23).**
+**Status: RUN (2026-12-23), every row passed in the full check of #139.**
 Ticket: #139 (E13-02).
 Design: [../low-level/issue-139-verify-payment.md](../low-level/issue-139-verify-payment.md)
 

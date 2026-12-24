@@ -265,7 +265,13 @@ class RazorpayGatewayTest {
   private static RazorpayGateway gateway(String address, String secret) {
     return new RazorpayGateway(
         new RazorpaySettings(
-            "test", address, RazorpayStandIn.KEY_ID, new Secret(secret), Duration.ofSeconds(2), Duration.ofSeconds(2)));
+            "test",
+            address,
+            RazorpayStandIn.KEY_ID,
+            new Secret(secret),
+            new Secret(RazorpayStandIn.WEBHOOK_SECRET),
+            Duration.ofSeconds(2),
+            Duration.ofSeconds(2)));
   }
 
   /** A server on this machine that answers every request with 200 and this text. */

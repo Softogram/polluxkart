@@ -34,6 +34,7 @@ const FILE: components['schemas']['DataExport'] = {
   wishlist: [],
   orders: [],
   payments: [],
+  paymentMessages: [],
   history: [],
   emailsStopped: null,
   sharedWith: [],

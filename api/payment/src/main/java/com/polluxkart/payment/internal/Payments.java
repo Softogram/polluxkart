@@ -4,6 +4,7 @@ import com.polluxkart.payment.api.AttemptStatus;
 import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.payment.api.SavedPayment;
+import com.polluxkart.payment.api.SavedPaymentMessage;
 import com.polluxkart.payment.api.StartOutcome;
 import com.polluxkart.payment.api.StartPayment;
 import com.polluxkart.payment.api.StartedPayment;
@@ -14,10 +15,12 @@ import com.polluxkart.payment.internal.PaymentGateway.ProviderOrder;
 import com.polluxkart.payment.internal.PaymentGateway.ProviderPayment;
 import com.polluxkart.payment.internal.persistence.PaymentAttempts;
 import com.polluxkart.payment.internal.persistence.PaymentAttempts.Attempt;
+import com.polluxkart.payment.internal.persistence.PaymentEvents;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import java.time.Clock;
 import java.time.Duration;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -47,6 +50,7 @@ class Payments implements PaymentApi, PaymentDataApi {
   private static final Logger LOG = LoggerFactory.getLogger(Payments.class);
 
   private final PaymentAttempts attempts;
+  private final PaymentEvents events;
   private final PaymentGateway gateway;
   private final Captures captures;
   private final TransactionTemplate transaction;
@@ -54,11 +58,13 @@ class Payments implements PaymentApi, PaymentDataApi {
 
   Payments(
       PaymentAttempts attempts,
+      PaymentEvents events,
       PaymentGateway gateway,
       Captures captures,
       PlatformTransactionManager transactions,
       Clock clock) {
     this.attempts = attempts;
+    this.events = events;
     this.gateway = gateway;
     this.captures = captures;
     this.transaction = new TransactionTemplate(transactions);
@@ -214,6 +220,21 @@ class Payments implements PaymentApi, PaymentDataApi {
                     attempt.razorpayPaymentId(),
                     attempt.capturedAt(),
                     attempt.mismatch()))
+        .toList();
+  }
+
+  @Override
+  public List<SavedPaymentMessage> messagesOf(List<OrderId> orders) {
+    return events.ofOrders(orders.stream().map(OrderId::value).toList()).stream()
+        .map(
+            kept ->
+                new SavedPaymentMessage(
+                    new OrderId(kept.orderId()),
+                    kept.attempt(),
+                    kept.event(),
+                    kept.receivedAt(),
+                    // Razorpay sends JSON, which is UTF-8, and only a readable message names an order.
+                    new String(kept.body(), StandardCharsets.UTF_8)))
         .toList();
   }
 }
