@@ -37,6 +37,18 @@ class IndianStateTest {
     assertThat(state.gstCode()).isEqualTo(gstCode);
   }
 
+  /** The territories without a legislature. Delhi, Puducherry and Jammu and Kashmir have one, and charge SGST. */
+  @Test
+  void fiveUnionTerritoriesChargeUtgst() {
+    assertThat(Arrays.stream(IndianState.values()).filter(IndianState::chargesUtgst))
+        .containsExactlyInAnyOrder(
+            IndianState.ANDAMAN_AND_NICOBAR_ISLANDS,
+            IndianState.CHANDIGARH,
+            IndianState.DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU,
+            IndianState.LADAKH,
+            IndianState.LAKSHADWEEP);
+  }
+
   /** An email writes a state as the website does, and the website's list is the one that people have read. */
   @Test
   void eachStateIsWrittenAsTheWebsiteWritesIt() throws IOException {

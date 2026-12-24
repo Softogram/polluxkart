@@ -10,6 +10,7 @@ import com.polluxkart.inventory.api.Available;
 import com.polluxkart.inventory.api.DeliveryEstimate;
 import com.polluxkart.inventory.api.InventoryApi;
 import com.polluxkart.inventory.api.Pincode;
+import com.polluxkart.invoice.api.InvoiceApi;
 import com.polluxkart.order.internal.persistence.CashRules;
 import com.polluxkart.promotion.api.CouponCheck;
 import com.polluxkart.promotion.api.PromotionApi;
@@ -30,19 +31,13 @@ import org.springframework.stereotype.Service;
  * The checkout quote: what a shopper's cart costs, delivered to one of their own addresses, from today's prices,
  * stock and delivery areas. It writes nothing and holds nothing.
  *
- * <p>It asks five questions of other services, however many lines the cart has, a sixth of promotion when the
+ * <p>It asks six questions of other services, however many lines the cart has, a seventh of promotion when the
  * shopper typed a coupon code, and two of its own tables: the rule of the delivery fee, and the rule of cash on
  * delivery with the shopper's open cash orders. It opens no transaction of its own, because no service may be called
  * inside one ({@code ServiceCallGuard}).
  */
 @Service
 public class Quotes {
-
-  /**
-   * The shop is registered in Uttar Pradesh (owner decision, 2026-09-17). It becomes a setting with the tax settings
-   * of #154, and stays one constant until then (delegated choice, 2026-12-22).
-   */
-  static final IndianState SHOP = IndianState.UTTAR_PRADESH;
 
   /**
    * Quotes with a coupon code, of one shopper. A page asks again after each choice, which a person never does 60 times
@@ -57,6 +52,7 @@ public class Quotes {
   private final DeliveryFees deliveryFees;
   private final CashRules cashRules;
   private final PromotionApi promotion;
+  private final InvoiceApi invoice;
   private final RateLimiter limiter;
 
   Quotes(
@@ -67,6 +63,7 @@ public class Quotes {
       DeliveryFees deliveryFees,
       CashRules cashRules,
       PromotionApi promotion,
+      InvoiceApi invoice,
       RateLimiter limiter) {
     this.shoppers = shoppers;
     this.cart = cart;
@@ -75,6 +72,7 @@ public class Quotes {
     this.deliveryFees = deliveryFees;
     this.cashRules = cashRules;
     this.promotion = promotion;
+    this.invoice = invoice;
     this.limiter = limiter;
   }
 
@@ -112,7 +110,10 @@ public class Quotes {
     DeliveryFeeRule fee = deliveryFees.rule().rule();
     // Also when online payment was chosen, so that the page can say before the choice whether cash is possible.
     CashRules.ForShopper cash = cashRules.forShopper(shopper.value());
+    // The state where the shop is registered now. The quote keeps it, and an order takes it from there, so that no
+    // change of the settings in between can part an order's state from its taxes.
+    IndianState shop = invoice.taxDetails().state();
     return Pricing.quote(
-        to, lines, versions, available, delivery, paymentMethod, fee, cash.rule(), cash.openOrders(), SHOP, check);
+        to, lines, versions, available, delivery, paymentMethod, fee, cash.rule(), cash.openOrders(), shop, check);
   }
 }

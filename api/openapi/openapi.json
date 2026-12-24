@@ -689,7 +689,7 @@
             "type" : [ "string", "null" ]
           },
           "field" : {
-            "enum" : [ "USER_ROLE", "USER_STATUS", "CATEGORY_NAME", "CATEGORY_PARENT", "HSN_CODE", "GST_RATE", "SPEC_LABEL", "SPEC_GROUP", "SPEC_UNIT", "SPEC_CHOICES", "SPEC_FILTERABLE", "SPEC_COMPARABLE", "SPEC_VARIANT", "BRAND_NAME", "PRODUCT_NAME", "PRODUCT_CATEGORY", "PRODUCT_BRAND", "MODEL_NUMBER", "DESCRIPTION", "WARRANTY_MONTHS", "COUNTRY_OF_ORIGIN", "MAKER", "PIECES", "PICTURES", "SPEC_VALUES", "SKU_CODE", "MRP_PAISE", "PRICE_PAISE", "WEIGHT_GRAMS", "SKU_ACTIVE", "SKU_OPTIONS", "STOCK_ON_HAND", "STOCK_CAUSE", "LOW_STOCK_LIMIT", "DELIVERY_RULE", "DELIVERY_DAYS", "CASH_ON_DELIVERY", "AREA_NAME", "AREA_COVERS", "AREA_ORDER", "PINCODES", "PINCODES_CHANGED", "COURIER_NAME", "TRACKING_PAGE", "COURIER_STATUS", "DELIVERY_FEE_PAISE", "FREE_DELIVERY_FROM_PAISE", "CASH_MOST_TOTAL_PAISE", "CASH_OPEN_ORDERS_MOST", "CASH_FEE_PAISE", "ORDER_STATUS", "COUPON_CODE", "COUPON_KIND", "COUPON_PERCENT", "COUPON_AMOUNT_PAISE", "COUPON_MINIMUM_ORDER_PAISE", "COUPON_MAXIMUM_DISCOUNT_PAISE", "COUPON_STARTS_ON", "COUPON_ENDS_ON", "COUPON_TOTAL_LIMIT", "COUPON_PER_SHOPPER_LIMIT", "COUPON_STATUS" ],
+            "enum" : [ "USER_ROLE", "USER_STATUS", "CATEGORY_NAME", "CATEGORY_PARENT", "HSN_CODE", "GST_RATE", "SPEC_LABEL", "SPEC_GROUP", "SPEC_UNIT", "SPEC_CHOICES", "SPEC_FILTERABLE", "SPEC_COMPARABLE", "SPEC_VARIANT", "BRAND_NAME", "PRODUCT_NAME", "PRODUCT_CATEGORY", "PRODUCT_BRAND", "MODEL_NUMBER", "DESCRIPTION", "WARRANTY_MONTHS", "COUNTRY_OF_ORIGIN", "MAKER", "PIECES", "PICTURES", "SPEC_VALUES", "SKU_CODE", "MRP_PAISE", "PRICE_PAISE", "WEIGHT_GRAMS", "SKU_ACTIVE", "SKU_OPTIONS", "STOCK_ON_HAND", "STOCK_CAUSE", "LOW_STOCK_LIMIT", "DELIVERY_RULE", "DELIVERY_DAYS", "CASH_ON_DELIVERY", "AREA_NAME", "AREA_COVERS", "AREA_ORDER", "PINCODES", "PINCODES_CHANGED", "COURIER_NAME", "TRACKING_PAGE", "COURIER_STATUS", "DELIVERY_FEE_PAISE", "FREE_DELIVERY_FROM_PAISE", "CASH_MOST_TOTAL_PAISE", "CASH_OPEN_ORDERS_MOST", "CASH_FEE_PAISE", "ORDER_STATUS", "COUPON_CODE", "COUPON_KIND", "COUPON_PERCENT", "COUPON_AMOUNT_PAISE", "COUPON_MINIMUM_ORDER_PAISE", "COUPON_MAXIMUM_DISCOUNT_PAISE", "COUPON_STARTS_ON", "COUPON_ENDS_ON", "COUPON_TOTAL_LIMIT", "COUPON_PER_SHOPPER_LIMIT", "COUPON_STATUS", "LEGAL_NAME", "GSTIN", "REGISTERED_ADDRESS", "SHOP_STATE", "INVOICE_PREFIX", "SIGNATURE_SHA256" ],
             "type" : "string"
           }
         },
@@ -699,7 +699,7 @@
       "AuditAdminEntry" : {
         "properties" : {
           "action" : {
-            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "USER_MARKETING_EMAILS_ALLOWED", "USER_MARKETING_EMAILS_STOPPED", "USER_DATA_EXPORTED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED", "DELIVERY_FEE_CHANGED", "CASH_ON_DELIVERY_RULE_CHANGED", "ORDER_STATUS_CHANGED", "COUPON_ADDED", "COUPON_CHANGED", "COUPON_PAUSED", "COUPON_RESUMED" ],
+            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "USER_MARKETING_EMAILS_ALLOWED", "USER_MARKETING_EMAILS_STOPPED", "USER_DATA_EXPORTED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED", "DELIVERY_FEE_CHANGED", "CASH_ON_DELIVERY_RULE_CHANGED", "ORDER_STATUS_CHANGED", "COUPON_ADDED", "COUPON_CHANGED", "COUPON_PAUSED", "COUPON_RESUMED", "TAX_SETTINGS_CHANGED", "TAX_SIGNATURE_CHANGED" ],
             "type" : "string"
           },
           "actor" : {
@@ -3840,7 +3840,7 @@
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "account_is_admin", "account_not_found", "address_not_found", "area_covers_nothing", "area_name_taken", "area_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "cart_full", "cash_limits_too_high", "cash_needs_delivery", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "cod_not_available", "concurrent_update", "coupon_code_invalid", "coupon_dates_invalid", "coupon_exists", "coupon_limit_below_uses", "coupon_not_found", "coupon_refused", "coupon_value_invalid", "courier_exists", "courier_not_found", "csrf_invalid", "days_do_not_fit", "delivery_address_not_found", "everywhere_else_stays", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "idempotency_key_reused", "illegal_transition", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "move_key_reused", "move_note_needed", "name_without_letters", "not_acceptable", "not_enough_stock", "not_found", "not_in_cart", "not_on_sale", "note_needed", "order_being_placed", "order_does_not_fit", "order_holds_stock", "order_key_reused", "order_not_awaiting_payment", "order_not_found", "order_not_ready", "order_status_changed", "out_of_stock", "password_too_common", "payload_too_large", "payment_attempts_used_up", "payment_being_checked", "payment_being_created", "payment_check_unavailable", "payment_not_verified", "payment_too_late", "payment_unavailable", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "price_changed", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_on_sale", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "quantity_limit", "rate_limited", "reservation_not_found", "service_unavailable", "session_not_found", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "stock_too_low", "too_many_addresses", "too_many_exports", "totp_required", "tracking_number_invalid", "tracking_page_invalid", "tracking_page_not_https", "tracking_page_number_too_early", "tracking_page_without_number", "unauthenticated", "unsupported_media_type", "validation_failed", "webhook_signature_invalid", "wishlist_full", "wrong_code", "wrong_current_password", "wrong_password" ],
+            "enum" : [ "account_is_admin", "account_not_found", "address_not_found", "area_covers_nothing", "area_name_taken", "area_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "cart_full", "cash_limits_too_high", "cash_needs_delivery", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "cod_not_available", "concurrent_update", "coupon_code_invalid", "coupon_dates_invalid", "coupon_exists", "coupon_limit_below_uses", "coupon_not_found", "coupon_refused", "coupon_value_invalid", "courier_exists", "courier_not_found", "csrf_invalid", "days_do_not_fit", "delivery_address_not_found", "everywhere_else_stays", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "gstin_mistyped", "gstin_of_another_state", "idempotency_key_reused", "illegal_transition", "internal_error", "invalid_credentials", "link_expired", "malformed_body", "method_not_allowed", "move_key_reused", "move_note_needed", "name_without_letters", "not_acceptable", "not_enough_stock", "not_found", "not_in_cart", "not_on_sale", "note_needed", "order_being_placed", "order_does_not_fit", "order_holds_stock", "order_key_reused", "order_not_awaiting_payment", "order_not_found", "order_not_ready", "order_status_changed", "out_of_stock", "password_too_common", "payload_too_large", "payment_attempts_used_up", "payment_being_checked", "payment_being_created", "payment_check_unavailable", "payment_not_verified", "payment_too_late", "payment_unavailable", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "price_changed", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_on_sale", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "quantity_limit", "rate_limited", "reservation_not_found", "service_unavailable", "session_not_found", "signature_not_found", "signature_unreadable", "signature_wrong_size", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "state_charges_utgst", "stock_too_low", "too_many_addresses", "too_many_exports", "totp_required", "tracking_number_invalid", "tracking_page_invalid", "tracking_page_not_https", "tracking_page_number_too_early", "tracking_page_without_number", "unauthenticated", "unsupported_media_type", "validation_failed", "webhook_signature_invalid", "wishlist_full", "wrong_code", "wrong_current_password", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -4948,6 +4948,102 @@
         "required" : [ "movement" ],
         "type" : "object"
       },
+      "TaxSettingsForm" : {
+        "properties" : {
+          "addressLine1" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "addressLine2" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "city" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "gstin" : {
+            "pattern" : "[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]",
+            "type" : "string"
+          },
+          "invoicePrefix" : {
+            "pattern" : "[A-Z0-9]{1,3}",
+            "type" : "string"
+          },
+          "legalName" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "pincode" : {
+            "pattern" : "[1-9][0-9]{5}",
+            "type" : "string"
+          },
+          "state" : {
+            "enum" : [ "JAMMU_AND_KASHMIR", "HIMACHAL_PRADESH", "PUNJAB", "CHANDIGARH", "UTTARAKHAND", "HARYANA", "DELHI", "RAJASTHAN", "UTTAR_PRADESH", "BIHAR", "SIKKIM", "ARUNACHAL_PRADESH", "NAGALAND", "MANIPUR", "MIZORAM", "TRIPURA", "MEGHALAYA", "ASSAM", "WEST_BENGAL", "JHARKHAND", "ODISHA", "CHHATTISGARH", "MADHYA_PRADESH", "GUJARAT", "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU", "MAHARASHTRA", "KARNATAKA", "GOA", "LAKSHADWEEP", "KERALA", "TAMIL_NADU", "PUDUCHERRY", "ANDAMAN_AND_NICOBAR_ISLANDS", "TELANGANA", "ANDHRA_PRADESH", "LADAKH" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "addressLine1", "city", "gstin", "invoicePrefix", "legalName", "pincode", "state" ],
+        "type" : "object"
+      },
+      "TaxSettingsSignatureView" : {
+        "properties" : {
+          "sha256" : {
+            "type" : [ "string", "null" ]
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "version" ],
+        "type" : "object"
+      },
+      "TaxSettingsView" : {
+        "properties" : {
+          "addressLine1" : {
+            "type" : [ "string", "null" ]
+          },
+          "addressLine2" : {
+            "type" : [ "string", "null" ]
+          },
+          "city" : {
+            "type" : [ "string", "null" ]
+          },
+          "complete" : {
+            "type" : "boolean"
+          },
+          "gstin" : {
+            "type" : [ "string", "null" ]
+          },
+          "invoicePrefix" : {
+            "type" : [ "string", "null" ]
+          },
+          "legalName" : {
+            "type" : [ "string", "null" ]
+          },
+          "pincode" : {
+            "type" : [ "string", "null" ]
+          },
+          "signature" : {
+            "$ref" : "#/components/schemas/TaxSettingsSignatureView"
+          },
+          "state" : {
+            "enum" : [ "JAMMU_AND_KASHMIR", "HIMACHAL_PRADESH", "PUNJAB", "CHANDIGARH", "UTTARAKHAND", "HARYANA", "DELHI", "RAJASTHAN", "UTTAR_PRADESH", "BIHAR", "SIKKIM", "ARUNACHAL_PRADESH", "NAGALAND", "MANIPUR", "MIZORAM", "TRIPURA", "MEGHALAYA", "ASSAM", "WEST_BENGAL", "JHARKHAND", "ODISHA", "CHHATTISGARH", "MADHYA_PRADESH", "GUJARAT", "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU", "MAHARASHTRA", "KARNATAKA", "GOA", "LAKSHADWEEP", "KERALA", "TAMIL_NADU", "PUDUCHERRY", "ANDAMAN_AND_NICOBAR_ISLANDS", "TELANGANA", "ANDHRA_PRADESH", "LADAKH" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "complete", "signature", "state", "version" ],
+        "type" : "object"
+      },
       "WishlistAddition" : {
         "properties" : {
           "product" : {
@@ -5066,7 +5162,7 @@
           "name" : "action",
           "required" : false,
           "schema" : {
-            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "USER_MARKETING_EMAILS_ALLOWED", "USER_MARKETING_EMAILS_STOPPED", "USER_DATA_EXPORTED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED", "DELIVERY_FEE_CHANGED", "CASH_ON_DELIVERY_RULE_CHANGED", "ORDER_STATUS_CHANGED", "COUPON_ADDED", "COUPON_CHANGED", "COUPON_PAUSED", "COUPON_RESUMED" ],
+            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "USER_MARKETING_EMAILS_ALLOWED", "USER_MARKETING_EMAILS_STOPPED", "USER_DATA_EXPORTED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED", "DELIVERY_FEE_CHANGED", "CASH_ON_DELIVERY_RULE_CHANGED", "ORDER_STATUS_CHANGED", "COUPON_ADDED", "COUPON_CHANGED", "COUPON_PAUSED", "COUPON_RESUMED", "TAX_SETTINGS_CHANGED", "TAX_SIGNATURE_CHANGED" ],
             "type" : [ "string", "null" ]
           }
         }, {
@@ -7027,6 +7123,140 @@
           }
         },
         "tags" : [ "inventory" ]
+      }
+    },
+    "/api/v1/admin/invoices/settings" : {
+      "get" : {
+        "operationId" : "readTaxSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaxSettingsView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "invoice" ]
+      },
+      "put" : {
+        "operationId" : "changeTaxSettings",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TaxSettingsForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "invoice" ]
+      }
+    },
+    "/api/v1/admin/invoices/settings/signature" : {
+      "get" : {
+        "operationId" : "readSignature",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "image/jpeg" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "invoice" ]
+      },
+      "put" : {
+        "operationId" : "changeSignature",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "image/jpeg" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "invoice" ]
       }
     },
     "/api/v1/admin/media/pictures" : {

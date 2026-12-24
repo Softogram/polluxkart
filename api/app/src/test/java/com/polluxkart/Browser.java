@@ -1,5 +1,6 @@
 package com.polluxkart;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpHeaders;
@@ -106,6 +107,32 @@ public final class Browser {
             .header("X-XSRF-TOKEN", "same-in-both")
             .header("Content-Type", type)
             .POST(file));
+  }
+
+  /** Puts a file in the place of the one before. */
+  public Answer replace(String path, String type, byte[] file) {
+    return send(
+        request(path)
+            .header("X-XSRF-TOKEN", "same-in-both")
+            .header("Content-Type", type)
+            .PUT(BodyPublishers.ofByteArray(file)));
+  }
+
+  /** A file as it is, which would not survive as a text. */
+  public byte[] download(String path) {
+    try {
+      var answer = CLIENT.send(request(path).GET().build(), BodyHandlers.ofByteArray());
+      if (answer.statusCode() != 200) {
+        throw new AssertionError(path + " answers " + answer.statusCode());
+      }
+      headersOfLastAnswer = answer.headers();
+      return answer.body();
+    } catch (IOException e) {
+      throw new AssertionError("no answer", e);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new AssertionError("no answer", e);
+    }
   }
 
   /** With any method, and with a body that says nothing. */

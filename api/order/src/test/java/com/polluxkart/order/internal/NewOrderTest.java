@@ -44,7 +44,7 @@ class NewOrderTest {
   void insideTheShopsStateEveryLineAndSumIsTheQuotes() {
     Quote quote = quote(IndianState.UTTAR_PRADESH, "Lucknow", PaymentMethod.ONLINE, line(PHONE, 2), line(COVER, 1));
 
-    NewOrder order = NewOrder.of(ORDER, PRIYA, quote, HELD, IndianState.UTTAR_PRADESH, NOW);
+    NewOrder order = NewOrder.of(ORDER, PRIYA, quote, HELD, NOW);
 
     assertThat(order.lines()).hasSize(2);
     NewOrder.Line phone = order.lines().get(0);
@@ -87,7 +87,7 @@ class NewOrderTest {
     Quote quote =
         quote(IndianState.KARNATAKA, "Bengaluru", PaymentMethod.ONLINE, line(PHONE, 2), line(COVER, 1));
 
-    NewOrder order = NewOrder.of(ORDER, PRIYA, quote, HELD, IndianState.UTTAR_PRADESH, NOW);
+    NewOrder order = NewOrder.of(ORDER, PRIYA, quote, HELD, NOW);
 
     assertThat(order.supply()).isEqualTo(Supply.BETWEEN_STATES);
     assertThat(order.placeOfSupply()).isEqualTo(IndianState.KARNATAKA);
@@ -105,14 +105,53 @@ class NewOrderTest {
     assertThat(order.total()).isEqualTo(quote.total());
   }
 
+  /**
+   * An order keeps the state that its quote was taxed with. The tax settings may change between the two (#154), and an
+   * order must never say one state and carry the GST of another.
+   */
+  @Test
+  void theShopsStateIsTheOneThatTheQuoteWasTaxedWith() {
+    DeliveryAddress lucknow =
+        new DeliveryAddress(
+            "Priya Sharma",
+            "9876543210",
+            "12 Lotus Apartments",
+            null,
+            null,
+            "Lucknow",
+            IndianState.UTTAR_PRADESH,
+            "226001");
+    Quote quote =
+        Pricing.quote(
+            lucknow,
+            List.of(line(PHONE, 1)),
+            List.of(PHONE),
+            List.of(new Available(PHONE.sku(), 50)),
+            new DeliveryEstimate(DeliveryOutcome.IN_DAYS, "Lucknow", IndianState.UTTAR_PRADESH, 2, 4, true),
+            PaymentMethod.ONLINE,
+            FEE,
+            CASH,
+            0,
+            IndianState.KARNATAKA,
+            null);
+
+    NewOrder order = NewOrder.of(ORDER, PRIYA, quote, HELD, NOW);
+
+    assertThat(quote.shop()).isEqualTo(IndianState.KARNATAKA);
+    assertThat(order.shop()).isEqualTo(IndianState.KARNATAKA);
+    assertThat(order.placeOfSupply()).isEqualTo(IndianState.UTTAR_PRADESH);
+    assertThat(order.supply()).isEqualTo(Supply.BETWEEN_STATES);
+    assertThat(order.igst().paise()).isPositive();
+  }
+
   /** The fee for cash goes into the order as the quote charged it, beside the delivery fee (#134). */
   @Test
   void aCashOrderKeepsItsFeeForCashAndAnOnlineOrderHasNone() {
     Quote inCash = quote(IndianState.UTTAR_PRADESH, "Lucknow", PaymentMethod.CASH_ON_DELIVERY, line(PHONE, 1));
     Quote online = quote(IndianState.UTTAR_PRADESH, "Lucknow", PaymentMethod.ONLINE, line(PHONE, 1));
 
-    NewOrder cash = NewOrder.of(ORDER, PRIYA, inCash, HELD, IndianState.UTTAR_PRADESH, NOW);
-    NewOrder paid = NewOrder.of(ORDER, PRIYA, online, HELD, IndianState.UTTAR_PRADESH, NOW);
+    NewOrder cash = NewOrder.of(ORDER, PRIYA, inCash, HELD, NOW);
+    NewOrder paid = NewOrder.of(ORDER, PRIYA, online, HELD, NOW);
 
     assertThat(cash.cashFee()).isEqualTo(inCash.cashFee());
     assertThat(cash.cashFee().amount()).isEqualTo(new Money(29_00));
@@ -139,7 +178,6 @@ class NewOrderTest {
             PRIYA,
             quote(IndianState.UTTAR_PRADESH, "Lucknow", PaymentMethod.ONLINE, line(PHONE, 1)),
             HELD,
-            IndianState.UTTAR_PRADESH,
             NOW);
     NewOrder cash =
         NewOrder.of(
@@ -147,7 +185,6 @@ class NewOrderTest {
             PRIYA,
             quote(IndianState.UTTAR_PRADESH, "Lucknow", PaymentMethod.CASH_ON_DELIVERY, line(PHONE, 1)),
             HELD,
-            IndianState.UTTAR_PRADESH,
             NOW);
 
     assertThat(List.of(online.status(), online.paymentStatus()))
@@ -167,10 +204,10 @@ class NewOrderTest {
     Quote empty = quote(IndianState.UTTAR_PRADESH, "Lucknow", PaymentMethod.ONLINE);
 
     assertThat(withAGoneLine.canBePlaced()).isFalse();
-    assertThatThrownBy(() -> NewOrder.of(ORDER, PRIYA, withAGoneLine, HELD, IndianState.UTTAR_PRADESH, NOW))
+    assertThatThrownBy(() -> NewOrder.of(ORDER, PRIYA, withAGoneLine, HELD, NOW))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("cannot be placed");
-    assertThatThrownBy(() -> NewOrder.of(ORDER, PRIYA, empty, HELD, IndianState.UTTAR_PRADESH, NOW))
+    assertThatThrownBy(() -> NewOrder.of(ORDER, PRIYA, empty, HELD, NOW))
         .isInstanceOf(IllegalArgumentException.class);
   }
 

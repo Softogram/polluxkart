@@ -2,7 +2,8 @@ package com.polluxkart.audit.api;
 
 /**
  * The only values that an entry can hold. What is not here cannot be written down by mistake, so a
- * password, a secret, the name of a person or an address never joins this list.
+ * password, a secret, the name of a person or an address never joins this list. The shop's own legal name and
+ * registered address are in it, because the law has every invoice show them to everybody.
  */
 public enum AuditedField {
   USER_ROLE,
@@ -101,5 +102,17 @@ public enum AuditedField {
   /** How many orders of one shopper may use it. */
   COUPON_PER_SHOPPER_LIMIT,
   /** ACTIVE, or PAUSED when checkout refuses it. */
-  COUPON_STATUS
+  COUPON_STATUS,
+  /** Under which the shop is registered for GST, as every invoice prints it. */
+  LEGAL_NAME,
+  /** The shop's own GST registration number. */
+  GSTIN,
+  /** The shop's own, in one line and without the state, which is {@link #SHOP_STATE}. */
+  REGISTERED_ADDRESS,
+  /** Where the shop is registered, such as UTTAR_PRADESH, which decides the GST of every sale. */
+  SHOP_STATE,
+  /** What every invoice number begins with. */
+  INVOICE_PREFIX,
+  /** Names the picture of the signature, and never shows it. */
+  SIGNATURE_SHA256
 }

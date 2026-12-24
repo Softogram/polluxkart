@@ -368,9 +368,17 @@ class CheckoutQuoteTest {
     @SuppressWarnings("unchecked")
     List<String> calls = (List<String>) one.get(1);
     assertThat(calls)
-        .filteredOn(call -> List.of("addressOf", "linesOf", "versions", "available", "deliveryEstimate").stream().anyMatch(call::endsWith))
+        .filteredOn(
+            call ->
+                List.of("addressOf", "linesOf", "versions", "available", "deliveryEstimate", "taxDetails").stream()
+                    .anyMatch(call::endsWith))
         .containsExactly(
-            "Shoppers.addressOf", "CartForOthers.linesOf", "Catalog.versions", "Inventory.available", "Inventory.deliveryEstimate");
+            "Shoppers.addressOf",
+            "CartForOthers.linesOf",
+            "Catalog.versions",
+            "Inventory.available",
+            "Inventory.deliveryEstimate",
+            "SellerDetails.taxDetails");
   }
 
   /** How many queries one quote takes, and which services it asks what. */
@@ -381,7 +389,7 @@ class CheckoutQuoteTest {
             () ->
                 services.addAll(
                     calls.causedBy(() -> assertThat(ask(shopper.browser(), address, "ONLINE").status()).isEqualTo(200))),
-            "identity", "cart", "catalog", "media", "inventory", "orders");
+            "identity", "cart", "catalog", "media", "inventory", "invoice", "orders");
     return List.of(queries, services);
   }
 

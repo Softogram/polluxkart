@@ -21,6 +21,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param address a copy of the shopper's address, as an order keeps it
  * @param delivery what inventory says about delivery to its pincode
+ * @param shop the state where the shop was registered when this was worked out, which {@code supply} follows
  * @param placeOfSupply the state that the GST follows: the one that the directory knows for the pincode, or the
  *     address's own when the directory does not know the pincode
  * @param lines in the order of the cart, the newest first
@@ -36,6 +37,7 @@ import org.jspecify.annotations.Nullable;
 public record Quote(
     DeliveryAddress address,
     DeliveryEstimate delivery,
+    IndianState shop,
     IndianState placeOfSupply,
     Supply supply,
     List<Line> lines,
@@ -157,6 +159,7 @@ public record Quote(
   public Quote {
     Objects.requireNonNull(address, "address");
     Objects.requireNonNull(delivery, "delivery");
+    Objects.requireNonNull(shop, "shop");
     Objects.requireNonNull(placeOfSupply, "placeOfSupply");
     Objects.requireNonNull(supply, "supply");
     Objects.requireNonNull(deliveryFee, "deliveryFee");

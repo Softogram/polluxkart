@@ -58,6 +58,23 @@ public enum IndianState {
     return gstCode;
   }
 
+  /**
+   * Whether a sale inside it carries UTGST in place of SGST. So it is in the union territories without a legislature
+   * of their own (section 2(114) of the CGST Act). The shop cannot be registered in one of them, because UTGST is not
+   * built (delegated choice, 2026-12-25).
+   */
+  public boolean chargesUtgst() {
+    return switch (this) {
+      case ANDAMAN_AND_NICOBAR_ISLANDS,
+              LAKSHADWEEP,
+              DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU,
+              LADAKH,
+              CHANDIGARH ->
+          true;
+      default -> false;
+    };
+  }
+
   /** Its name as people write it, such as "Uttar Pradesh" or "Jammu and Kashmir", for an email or a parcel. */
   public String inWords() {
     return Arrays.stream(name().split("_"))

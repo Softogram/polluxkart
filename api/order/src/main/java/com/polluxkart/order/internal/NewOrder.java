@@ -89,7 +89,7 @@ public record NewOrder(
    * @throws IllegalArgumentException for a quote that cannot be placed, which the caller has refused before
    */
   public static NewOrder of(
-      OrderId id, UserId shopper, Quote quote, ReservationId reservation, IndianState shop, Instant placedAt) {
+      OrderId id, UserId shopper, Quote quote, ReservationId reservation, Instant placedAt) {
     if (!quote.canBePlaced()) {
       throw new IllegalArgumentException("a quote with problems " + quote.problems() + " cannot be placed");
     }
@@ -129,7 +129,7 @@ public record NewOrder(
         quote.cashFee(),
         quote.supply(),
         quote.placeOfSupply(),
-        shop,
+        quote.shop(),
         quote.address(),
         Objects.requireNonNull(delivery.district(), "a quote that can be placed knows the pincode"),
         Objects.requireNonNull(delivery.fewestDays(), "a quote that can be placed is delivered in days"),
