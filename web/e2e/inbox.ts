@@ -35,7 +35,11 @@ export async function emailsTo(address: string, howMany = 1): Promise<Email[]> {
   )
 }
 
-/** The email's HTML as an email app shows it: each picture that travels inside it in its place. */
+/**
+ * The email's HTML as an email app shows it: each picture that travels inside it in its place. Show it with
+ * `page.setContent` in a page that has not opened the shop, because the shop's rules for pages (its CSP)
+ * allow pictures from the shop alone, and so refuse the pictures put in here.
+ */
 export async function asAnAppShows({ ID, HTML, Inline }: Email): Promise<string> {
   let html = HTML
   for (const { PartID, ContentType, ContentID } of Inline) {
