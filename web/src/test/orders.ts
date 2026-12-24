@@ -56,6 +56,7 @@ export const SHOWN: ShownOrder = {
   history: [{ from: null, to: 'CONFIRMED', at: '2026-12-22T18:45:00Z' }],
   payNow: 'NOT_WAITING',
   payBefore: null,
+  cancellable: true,
 }
 
 /** The same order paid online, waiting for its payment, with a coupon and a delivery fee, to another state. */
@@ -84,6 +85,7 @@ export const WAITING: ShownOrder = {
 export const SHIPPED: ShownOrder = {
   ...SHOWN,
   status: 'SHIPPED',
+  cancellable: false,
   history: [
     ...SHOWN.history,
     { from: 'CONFIRMED', to: 'PACKED', at: '2026-12-24T04:00:00Z' },

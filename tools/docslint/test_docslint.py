@@ -66,6 +66,15 @@ class DocslintTest(unittest.TestCase):
         write(self.root, "docs/a/leaf.md", "# Leaf\n\nOne — two.\n")
         self.assertTrue(any("em dash" in p for p in self.problems()))
 
+    def test_a_tools_closing_tag_is_reported(self) -> None:
+        for tag in ("</content>", "</invoke>"):
+            write(self.root, "docs/a/leaf.md", f"# Leaf\n\nThe end.\n{tag}\n")
+            self.assertTrue(any("closing tag" in p for p in self.problems()), tag)
+
+    def test_a_tag_inside_a_sentence_is_no_leftover(self) -> None:
+        write(self.root, "docs/a/leaf.md", "# Leaf\n\nA page ends with `</html>` and a </content> tag.\n")
+        self.assertEqual(self.problems(), [])
+
     def test_links_inside_code_are_ignored(self) -> None:
         write(self.root, "docs/a/leaf.md", "# Leaf\n\n```\n[x](nope.md)\n```\n\nInline `[y](nope.md)` too.\n")
         self.assertEqual(self.problems(), [])

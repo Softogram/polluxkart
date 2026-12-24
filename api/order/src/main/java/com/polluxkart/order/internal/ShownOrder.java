@@ -65,6 +65,11 @@ public record ShownOrder(
 
   /** The order's own page in the shopper's account, which asks for the sign-in (#136). */
   public String page() {
+    return pageOf(number);
+  }
+
+  /** The page of the order with this number. */
+  public static String pageOf(String number) {
     return "/account/orders/" + number;
   }
 

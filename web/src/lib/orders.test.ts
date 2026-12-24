@@ -114,7 +114,7 @@ describe('the words of the payment', () => {
     ).toEqual([
       'Online, not paid yet.',
       'Paid online.',
-      'Online, the payment did not go through.',
+      'Online, not paid.',
       'Paid online. The refund has started.',
       'Paid online, and refunded.',
     ])

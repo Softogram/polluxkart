@@ -3,11 +3,13 @@ import { PayNow } from '@/components/orders/PayNow'
 import { TextLink } from '@/components/ui/TextLink'
 import { dayOf, paymentOf, stepOf, whereItStands, type ShownOrder } from '@/lib/orders'
 import { BuyAgain } from './BuyAgain'
+import { CancelOrder } from './CancelOrder'
 
 /**
  * One order of the shopper: where it stands and how it is paid, every step it took, and the order as it was placed.
  * "Pay now" (#141) stands with how it is paid, while the API says that a payment would start. "Buy again" (#356)
- * follows; cancelling (#137), returns (#151), tracking (#149) and the invoice (#156) each bring their own, beside it.
+ * follows, and then "Cancel order" (#137), while the API says that the shopper may cancel; returns (#151), tracking
+ * (#149) and the invoice (#156) each bring their own, beside them.
  */
 export function OrderDetail({ order }: { order: ShownOrder }) {
   return (
@@ -26,6 +28,7 @@ export function OrderDetail({ order }: { order: ShownOrder }) {
       </section>
 
       <BuyAgain number={order.number} />
+      <CancelOrder order={order} />
 
       <section aria-labelledby="happened" className="space-y-2 rounded-lg border border-border p-4">
         <h2 id="happened" className="text-lg font-bold">

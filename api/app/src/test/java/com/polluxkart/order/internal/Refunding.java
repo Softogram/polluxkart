@@ -12,6 +12,7 @@ import com.polluxkart.payment.api.RefundAnswer;
 import com.polluxkart.payment.api.RefundPayment;
 import com.polluxkart.payment.api.RefundReason;
 import com.polluxkart.shared.Money;
+import com.polluxkart.shared.UserId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -20,8 +21,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Orders whose money goes back, for the tests of refunds (#145): an order that a shopper paid in Razorpay's window at
- * the stand-in, which the shopper then cancels, and the refund that a caller asks payment for. The ids are those of
+ * the stand-in, which an admin then cancels, and the refund that a caller asks payment for. The ids are those of
  * docs/design/test/issue-145-refunds.md.
+ *
+ * <p>An admin cancels, and not the shopper, because a shopper's cancel asks for its refunds itself (#137), and these
+ * tests ask for each refund themselves. An admin's cancel asks for none until #153, which then changes this.
  */
 final class Refunding {
 
@@ -30,6 +34,9 @@ final class Refunding {
 
   /** Everything of an order that a refund could change, once every listener is done. */
   record Facts(String status, String payment, List<String> refunds, int emails) {}
+
+  /** An admin who cancels orders here. Nothing reads their account. */
+  private static final UserId ADMIN = new UserId(UUID.fromString("00000000-0000-4000-8000-000000000145"));
 
   final Paying paying;
   private final PaymentApi payments;
@@ -61,7 +68,7 @@ final class Refunding {
     return new Paid(order, taken.getFirst().payment(), report.payment());
   }
 
-  /** The same, which the shopper then cancelled. */
+  /** The same, which an admin then cancelled. */
   Paid cancelled() {
     Paid paid = paid();
     cancel(paid.order());
@@ -74,8 +81,8 @@ final class Refunding {
             order.id(),
             OrderStatus.CONFIRMED,
             OrderStatus.CANCELLED,
-            Mover.shopper(order.shopper()),
-            null,
+            Mover.admin(ADMIN),
+            "The shopper asked us to.",
             UUID.randomUUID()));
   }
 

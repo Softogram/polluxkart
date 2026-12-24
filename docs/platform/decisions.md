@@ -65,6 +65,28 @@ This replaces the drawing of "The logo and the icons (2026-12-20)".
 
 Design: [../design/low-level/issue-354-logo.md](../design/low-level/issue-354-logo.md).
 
+## A shopper cancels an order (2026-12-24)
+
+**Status: Delegated choice, 2026-12-24, while building E12-08 (#137).**
+Until when a shopper may cancel was settled on #146 ("The states of an order (2026-12-22)"), whether a coupon's use comes back on #162, and the owner's answer of 2026-12-22 on #169 says that a refund starts within 2 working days.
+None of the other questions touches money beyond that, so nothing was asked.
+
+- **The refund starts at once, by itself,** for each captured payment of the order, in full. That keeps the owner's promise of 2 working days without anybody pressing a button. Also possible: an admin who approves each refund first, who would have to do so within 2 working days.
+- **No reason is asked.** The shopper cancels with one question, and the shop keeps no free text about a person. Also possible: a short list of reasons, as the move's note.
+- **The page and the email promise Razorpay's time:** the bank shows the refund within 7 working days, the same as the email of a processed refund (#145).
+- **The shop is not told by email.** The order shows as cancelled in the list and on the dashboard for admins, and the history of changes has the entry. Also possible: an email to the owner for each cancel.
+- **The email says one of three things:** the refund of the amount paid online has started, money that left for an unpaid order goes back, or there is nothing to pay for a cash order. The review of #174 reads it before launch.
+
+Settled while building it:
+
+- **The page sends the status that it showed,** and the cancel succeeds only from it: a repeat with the same key gets the first answer, and a shopper who saw an unpaid order never cancels a paid one without seeing it first.
+- **No cancel while a payment of a waiting order is being checked** (`409 payment_being_checked`), so a cancel does not race a payment that is about to be taken.
+- **An unpaid order's payment becomes `FAILED` when the shopper cancels it,** as when its time to pay runs out, so a refund of money taken a moment before is followed truly to `REFUNDED`. Also possible: keeping `AWAITING`, which would show a cancelled order as "not paid yet".
+- **What follows a cancel (the stock, the refund, the email) acts on the shopper's own cancel only.** The shop's cancel of an unpaid order has its own (#142), and an admin's cancel is #153's.
+- **The emails of a placed cash order and of a confirmed payment say that it can be cancelled on its page until it is packed.**
+
+Design: [../design/low-level/issue-137-shopper-cancels-before-packing.md](../design/low-level/issue-137-shopper-cancels-before-packing.md).
+
 ## Refunds of online payments (2026-12-24)
 
 **Status: Delegated choice, 2026-12-24, while building E13-08 (#145).**

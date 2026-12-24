@@ -159,9 +159,21 @@ class OrderMovesTest {
                 SeenOrderEvents.SEEN.containsAll(
                     List.of(
                         new OrderCancelled(
-                            confirmed.id(), confirmed.number(), confirmed.shopper(), byShopper.at(), "CONFIRMED"),
+                            confirmed.id(),
+                            confirmed.number(),
+                            confirmed.shopper(),
+                            byShopper.at(),
+                            "CONFIRMED",
+                            byShopper.id(),
+                            "SHOPPER"),
                         new OrderCancelled(
-                            waiting.id(), waiting.number(), waiting.shopper(), byShop.at(), "PENDING_PAYMENT"))));
+                            waiting.id(),
+                            waiting.number(),
+                            waiting.shopper(),
+                            byShop.at(),
+                            "PENDING_PAYMENT",
+                            byShop.id(),
+                            "SYSTEM"))));
     assertThat(auditEntry(byShopper.id()))
         .containsEntry("actor", "CUSTOMER")
         .containsEntry("actor_id", confirmed.shopper().value());

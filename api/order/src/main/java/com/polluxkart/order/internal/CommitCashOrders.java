@@ -35,7 +35,13 @@ class CommitCashOrders {
         .ifPresent(
             reservation -> {
               ReservationMove move = inventory.commit(reservation);
-              if (move.outcome() == MoveOutcome.NOT_ALLOWED) {
+              if (move.outcome() == MoveOutcome.NOT_ALLOWED && cancelled(placed)) {
+                // The shopper cancelled it before this listener came (#137), and its stock went back: as it should.
+                LOG.atInfo()
+                    .addKeyValue("event", "cash_order_cancelled_before_commit")
+                    .addKeyValue("orderId", placed.order().value())
+                    .log("a cash order was cancelled before its stock was committed");
+              } else if (move.outcome() == MoveOutcome.NOT_ALLOWED) {
                 // Only the sweeper releases an active reservation, after 45 minutes that this listener did not get.
                 LOG.atError()
                     .addKeyValue("event", "cash_order_lost_its_stock")
@@ -45,5 +51,9 @@ class CommitCashOrders {
                     .log("a confirmed cash order holds no stock");
               }
             });
+  }
+
+  private boolean cancelled(OrderPlaced placed) {
+    return book.payable(placed.order()).map(order -> order.status() == OrderStatus.CANCELLED).orElse(false);
   }
 }

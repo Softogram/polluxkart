@@ -1,0 +1,13 @@
+Subject: Your order [(${email.number})] is cancelled
+
+Order [(${email.number})] is cancelled, as you asked.
+[# th:if="${email.paid.name() == 'ONLINE'}"]
+We have started the refund of [(${format.money(email.refund)})] back to the account or card that you paid with. We email you again when it is on its way, and your bank shows it within 7 working days after that.
+[/][# th:if="${email.paid.name() == 'NOT_YET'}"]
+It was not paid yet. If money left your account for this order, it goes back to you, and you need to do nothing.
+[/][# th:if="${email.paid.name() == 'IN_CASH'}"]
+It was to be paid in cash on delivery, so you pay nothing for it.
+[/]
+See your order:
+
+[(${format.link(email.page)})]

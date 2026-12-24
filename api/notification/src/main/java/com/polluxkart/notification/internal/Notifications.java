@@ -5,6 +5,7 @@ import com.polluxkart.notification.api.AuthenticatorSetUpEmail;
 import com.polluxkart.notification.api.DataExportedEmail;
 import com.polluxkart.notification.api.ConfirmAddressEmail;
 import com.polluxkart.notification.api.NotificationApi;
+import com.polluxkart.notification.api.OrderCancelledEmail;
 import com.polluxkart.notification.api.OrderPlacedEmail;
 import com.polluxkart.notification.api.PasswordChangedEmail;
 import com.polluxkart.notification.api.PaymentConfirmedEmail;
@@ -90,6 +91,11 @@ class Notifications implements NotificationApi {
   @Override
   public void send(String key, EmailAddress to, RefundProcessedEmail email) {
     write(key, to, "refund-processed", email);
+  }
+
+  @Override
+  public void send(String key, EmailAddress to, OrderCancelledEmail email) {
+    write(key, to, "order-cancelled", email);
   }
 
   private void write(String key, EmailAddress to, String template, Record email) {
