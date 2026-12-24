@@ -34,4 +34,6 @@ public interface NotificationApi {
   void send(String key, EmailAddress to, PaymentRanOutEmail email);
 
   void send(String key, EmailAddress to, RefundProcessedEmail email);
+
+  void send(String key, EmailAddress to, OrderCancelledEmail email);
 }

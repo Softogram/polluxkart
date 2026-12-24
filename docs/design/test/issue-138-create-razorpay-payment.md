@@ -148,5 +148,3 @@ The tests' settings give Razorpay 2 seconds to answer, so a late answer takes 3.
 The planted mistakes of the API are in `build/m138.py`, those of the website in `build/w138.py`, on this laptop outside the repository.
 Each must be noticed by at least one test above, or be named here with the reason that no test can notice it.
 The results are in the description of the pull request.
-</content>
-</invoke>

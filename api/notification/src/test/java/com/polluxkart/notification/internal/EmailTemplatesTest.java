@@ -8,6 +8,7 @@ import com.polluxkart.notification.api.AuthenticatorSetUpEmail;
 import com.polluxkart.notification.api.ConfirmAddressEmail;
 import com.polluxkart.notification.api.DataExportedEmail;
 import com.polluxkart.notification.api.EmailedOrder;
+import com.polluxkart.notification.api.OrderCancelledEmail;
 import com.polluxkart.notification.api.OrderPlacedEmail;
 import com.polluxkart.notification.api.PasswordChangedEmail;
 import com.polluxkart.notification.api.PaymentConfirmedEmail;
@@ -35,18 +36,20 @@ class EmailTemplatesTest {
   private static final Instant UNTIL = Instant.parse("2026-12-21T18:45:00Z");
   private static final Path PREVIEWS = Path.of("target/emails");
   private static final Map<String, Record> EXAMPLES =
-      Map.of(
-          "confirm-address", new ConfirmAddressEmail("/verify-email#a1", UNTIL),
-          "already-registered", new AlreadyRegisteredEmail(),
-          "reset-password", new ResetPasswordEmail("/reset-password#a1", UNTIL),
-          "password-changed", new PasswordChangedEmail(UNTIL),
-          "authenticator-set-up", new AuthenticatorSetUpEmail(UNTIL),
-          "data-exported", new DataExportedEmail(UNTIL),
-          "order-placed", new OrderPlacedEmail(cashOrder()),
-          "payment-confirmed", new PaymentConfirmedEmail(toKerala()),
-          "payment-ran-out", new PaymentRanOutEmail("PK2612-00045", "/account/orders/PK2612-00045"),
-          "refund-processed",
-              new RefundProcessedEmail("PK2612-00046", "/account/orders/PK2612-00046", new Money(6004750)));
+      Map.ofEntries(
+          Map.entry("confirm-address", new ConfirmAddressEmail("/verify-email#a1", UNTIL)),
+          Map.entry("already-registered", new AlreadyRegisteredEmail()),
+          Map.entry("reset-password", new ResetPasswordEmail("/reset-password#a1", UNTIL)),
+          Map.entry("password-changed", new PasswordChangedEmail(UNTIL)),
+          Map.entry("authenticator-set-up", new AuthenticatorSetUpEmail(UNTIL)),
+          Map.entry("data-exported", new DataExportedEmail(UNTIL)),
+          Map.entry("order-placed", new OrderPlacedEmail(cashOrder())),
+          Map.entry("payment-confirmed", new PaymentConfirmedEmail(toKerala())),
+          Map.entry("payment-ran-out", new PaymentRanOutEmail("PK2612-00045", "/account/orders/PK2612-00045")),
+          Map.entry(
+              "refund-processed",
+              new RefundProcessedEmail("PK2612-00046", "/account/orders/PK2612-00046", new Money(6004750))),
+          Map.entry("order-cancelled", cancelled(OrderCancelledEmail.Paid.ONLINE, new Money(6004750))));
 
   private final EmailTemplates templates =
       new EmailTemplates(new SiteSettings("https://shop.test"));
@@ -185,7 +188,7 @@ class EmailTemplatesTest {
             Thank you, your order is placed.
 
             Your order number is PK2612-00042. You pay ₹60,047 in cash when the parcel comes. We deliver it in 2 to\
-             4 days.
+             4 days. Until we pack it, you can cancel it on its page.
 
             What you ordered:
             - Samsung Galaxy A56, Black, 128 GB: 2 at ₹29,999 each, ₹59,998
@@ -214,6 +217,7 @@ class EmailTemplatesTest {
     assertThat(email.html())
         .contains("<h1 style=", ">Thank you, your order is placed</h1>")
         .contains("<strong>PK2612-00042</strong>", "<strong>₹60,047</strong> in cash")
+        .contains("Until we pack it, you can cancel it on its page.")
         .contains(">Galaxy A56, Black, 128 GB</span>", ">2 at ₹29,999 each</span>", ">₹59,998</td>")
         .contains(">Cash on Delivery fee</td>", ">₹49</td>", ">Free</td>")
         .contains(">Inclusive of GST: CGST ₹4,579.86 and SGST ₹4,579.85.</p>")
@@ -229,7 +233,8 @@ class EmailTemplatesTest {
     assertThat(email.subject()).isEqualTo("We have your payment for order PK2612-00043");
     assertThat(email.text())
         .startsWith(
-            "We have your payment of ₹30,048.50 for order PK2612-00043. We deliver it in 5 days.\n\nWhat you ordered:\n")
+            "We have your payment of ₹30,048.50 for order PK2612-00043. We deliver it in 5 days."
+                + " Until we pack it, you can cancel it on its page.\n\nWhat you ordered:\n")
         .contains(
             "\n- Samsung Galaxy A56, Black, 128 GB: 1 at ₹29,999 each, ₹29,999\n"
                 + "- Spigen Clear Case: 1 at ₹999.50 each, ₹999.50\n\n2 items: ₹30,998.50\n")
@@ -241,6 +246,7 @@ class EmailTemplatesTest {
         .contains(">We have your payment</h1>", ">Spigen</span>", ">Clear Case</span>")
         .contains(">Discount</td>", ">-₹1,000</td>", ">₹50</td>", "IGST ₹4,583.67.")
         .contains(">Lotus Apartments</span>", ">Near the temple</span>")
+        .contains("Until we pack it, you can cancel it on its page.")
         .doesNotContain("Cash on Delivery");
   }
 
@@ -262,6 +268,47 @@ class EmailTemplatesTest {
         .doesNotContain("₹");
   }
 
+  /** E1 of #137: a shopper cancelled an order paid online, and its refund has started. */
+  @Test
+  void theEmailOfACancelWhoseRefundStarted() {
+    var email = templates.fill("order-cancelled", PRIYA, EXAMPLES.get("order-cancelled"));
+
+    assertThat(email.subject()).isEqualTo("Your order PK2612-00047 is cancelled");
+    assertThat(email.text())
+        .startsWith(
+            "Order PK2612-00047 is cancelled, as you asked.\n\n"
+                + "We have started the refund of ₹60,047.50 back to the account or card that you paid with."
+                + " We email you again when it is on its way, and your bank shows it within 7 working days after"
+                + " that.\n\n"
+                + "See your order:\n\nhttps://shop.test/account/orders/PK2612-00047\n\n")
+        .doesNotContain("cash", "not paid");
+    assertThat(email.html())
+        .contains(">Your order is cancelled</h1>", ">PK2612-00047</strong>", ">₹60,047.50</strong>")
+        .contains("within 7 working days", "<a href=\"https://shop.test/account/orders/PK2612-00047\"")
+        .doesNotContain("cash", "not paid");
+  }
+
+  /** E2 and E3 of #137: an order that was not paid yet, and one to be paid in cash, name no amount. */
+  @Test
+  void theEmailOfACancelOfAnOrderThatWasNotPaid() {
+    var notYet = templates.fill("order-cancelled", PRIYA, cancelled(OrderCancelledEmail.Paid.NOT_YET, null));
+    var cash = templates.fill("order-cancelled", PRIYA, cancelled(OrderCancelledEmail.Paid.IN_CASH, null));
+
+    assertThat(notYet.text())
+        .startsWith(
+            "Order PK2612-00047 is cancelled, as you asked.\n\n"
+                + "It was not paid yet. If money left your account for this order, it goes back to you, and you need"
+                + " to do nothing.\n\nSee your order:\n")
+        .doesNotContain("₹", "refund", "cash");
+    assertThat(cash.text())
+        .startsWith(
+            "Order PK2612-00047 is cancelled, as you asked.\n\n"
+                + "It was to be paid in cash on delivery, so you pay nothing for it.\n\nSee your order:\n")
+        .doesNotContain("₹", "refund", "money left");
+    assertThat(notYet.html()).contains("It was not paid yet.").doesNotContain("₹", "refund", "cash on delivery");
+    assertThat(cash.html()).contains("you pay nothing for it").doesNotContain("₹", "refund", "money left");
+  }
+
   /** R1 of #145: how much came back, of which order, when it shows, and where the order is. */
   @Test
   void theEmailOfARefund() {
@@ -276,6 +323,10 @@ class EmailTemplatesTest {
     assertThat(email.html())
         .contains(">Your refund is on its way</h1>", ">₹60,047.50</strong>", ">PK2612-00046</strong>")
         .contains("<a href=\"https://shop.test/account/orders/PK2612-00046\"", ">See your order</a>");
+  }
+
+  private static OrderCancelledEmail cancelled(OrderCancelledEmail.Paid paid, Money refund) {
+    return new OrderCancelledEmail("PK2612-00047", "/account/orders/PK2612-00047", paid, refund);
   }
 
   /** What a shopper or an admin typed, as the order keeps it. */

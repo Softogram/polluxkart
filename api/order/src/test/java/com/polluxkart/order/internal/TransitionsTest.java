@@ -60,6 +60,7 @@ class TransitionsTest {
   private static final OrderId ORDER = new OrderId(UUID.randomUUID());
   private static final UserId SHOPPER = new UserId(UUID.randomUUID());
   private static final Instant AT = Instant.parse("2026-12-22T10:15:00Z");
+  private static final UUID MOVE = UUID.randomUUID();
 
   /** U1: the matrix has a row and a column for each status, in the order of the enum, and for nothing else. */
   @Test
@@ -107,16 +108,19 @@ class TransitionsTest {
     assertThat(allowed).isEqualTo(13);
   }
 
-  /** U2: each row announces its own event, with the order, its number, its shopper and the time. */
+  /**
+   * U2: each row announces its own event, with the order, its number, its shopper and the time, and a cancel also with
+   * the move and who made it (#137).
+   */
   @Test
   void eachMoveAnnouncesItsOwnEvent() {
     Map<String, Object> expected = new HashMap<>();
     expected.put("PENDING_PAYMENT CONFIRMED", new OrderConfirmed(ORDER, "PK2612-00042", SHOPPER, AT));
-    expected.put("PENDING_PAYMENT CANCELLED", new OrderCancelled(ORDER, "PK2612-00042", SHOPPER, AT, "PENDING_PAYMENT"));
+    expected.put("PENDING_PAYMENT CANCELLED", new OrderCancelled(ORDER, "PK2612-00042", SHOPPER, AT, "PENDING_PAYMENT", MOVE, "ADMIN"));
     expected.put("CONFIRMED PACKED", new OrderPacked(ORDER, "PK2612-00042", SHOPPER, AT));
-    expected.put("CONFIRMED CANCELLED", new OrderCancelled(ORDER, "PK2612-00042", SHOPPER, AT, "CONFIRMED"));
+    expected.put("CONFIRMED CANCELLED", new OrderCancelled(ORDER, "PK2612-00042", SHOPPER, AT, "CONFIRMED", MOVE, "ADMIN"));
     expected.put("PACKED SHIPPED", new OrderShipped(ORDER, "PK2612-00042", SHOPPER, AT));
-    expected.put("PACKED CANCELLED", new OrderCancelled(ORDER, "PK2612-00042", SHOPPER, AT, "PACKED"));
+    expected.put("PACKED CANCELLED", new OrderCancelled(ORDER, "PK2612-00042", SHOPPER, AT, "PACKED", MOVE, "ADMIN"));
     expected.put("SHIPPED DELIVERED", new OrderDelivered(ORDER, "PK2612-00042", SHOPPER, AT));
     expected.put("SHIPPED RTO", new OrderSentBack(ORDER, "PK2612-00042", SHOPPER, AT));
     expected.put("DELIVERED RETURN_REQUESTED", new OrderReturnRequested(ORDER, "PK2612-00042", SHOPPER, AT));
@@ -128,9 +132,27 @@ class TransitionsTest {
             .collect(
                 Collectors.toMap(
                     rule -> rule.from() + " " + rule.to(),
-                    rule -> rule.announce().of(ORDER, "PK2612-00042", SHOPPER, AT)));
+                    rule -> rule.announce().of(MOVE, Mover.Kind.ADMIN, ORDER, "PK2612-00042", SHOPPER, AT)));
 
     assertThat(announced).isEqualTo(expected);
+  }
+
+  /** U2b: a cancel names whoever made it, so that what follows a shopper's own cancel knows it (#137). */
+  @Test
+  void aCancelNamesWhoMadeIt() {
+    for (Transitions.Rule rule : Transitions.TABLE) {
+      if (rule.to() != OrderStatus.CANCELLED) {
+        continue;
+      }
+      for (Mover.Kind by : Mover.Kind.values()) {
+        OrderCancelled cancelled = (OrderCancelled) rule.announce().of(MOVE, by, ORDER, "PK2612-00042", SHOPPER, AT);
+        assertThat(cancelled.by()).isEqualTo(by.name());
+        assertThat(cancelled.move()).isEqualTo(MOVE);
+        assertThat(cancelled.byTheShopper()).isEqualTo(by == Mover.Kind.SHOPPER);
+      }
+    }
+    assertThat(OrderCancelled.MOVERS)
+        .containsExactlyInAnyOrderElementsOf(Arrays.stream(Mover.Kind.values()).map(Enum::name).toList());
   }
 
   /** U3: the table has each pair once, and its rows refuse what makes no sense. */
@@ -145,7 +167,7 @@ class TransitionsTest {
                     OrderStatus.PACKED,
                     Set.of(Mover.Kind.ADMIN),
                     Set.of(),
-                    (order, number, shopper, at) -> "nothing"))
+                    (move, by, order, number, shopper, at) -> "nothing"))
         .hasMessageContaining("changes the status");
     assertThatThrownBy(
             () ->
@@ -154,7 +176,7 @@ class TransitionsTest {
                     OrderStatus.PACKED,
                     Set.of(Mover.Kind.ADMIN),
                     Set.of(Mover.Kind.SHOPPER),
-                    (order, number, shopper, at) -> "nothing"))
+                    (move, by, order, number, shopper, at) -> "nothing"))
         .as("only somebody who may make a move must say why")
         .hasMessageContaining("may make the move");
     assertThatThrownBy(
@@ -164,7 +186,7 @@ class TransitionsTest {
                     OrderStatus.PACKED,
                     Set.of(),
                     Set.of(),
-                    (order, number, shopper, at) -> "nothing"))
+                    (move, by, order, number, shopper, at) -> "nothing"))
         .as("a move that nobody may make is no row")
         .hasMessageContaining("may make the move");
   }

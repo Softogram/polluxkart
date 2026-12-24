@@ -1,0 +1,16 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{parts/layout.html :: email('Your order is cancelled', ~{::content})}">
+  <th:block th:fragment="content">
+    <p>Order <strong th:text="${email.number}">PK2612-00042</strong> is cancelled, as you asked.</p>
+    <p th:if="${email.paid.name() == 'ONLINE'}">
+      We have started the refund of <strong th:text="${format.money(email.refund)}">₹29,999</strong> back to the
+      account or card that you paid with. We email you again when it is on its way, and your bank shows it
+      within 7 working days after that.
+    </p>
+    <p th:if="${email.paid.name() == 'NOT_YET'}">
+      It was not paid yet. If money left your account for this order, it goes back to you, and you need to do nothing.
+    </p>
+    <p th:if="${email.paid.name() == 'IN_CASH'}">It was to be paid in cash on delivery, so you pay nothing for it.</p>
+    <p th:replace="~{parts/layout.html :: button('See your order', ${email.page})}"></p>
+  </th:block>
+</html>

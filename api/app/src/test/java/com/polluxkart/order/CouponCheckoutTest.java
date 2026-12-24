@@ -26,13 +26,8 @@ import com.polluxkart.inventory.Areas;
 import com.polluxkart.inventory.api.PincodeDirectoryApi;
 import com.polluxkart.inventory.internal.AreaPlace;
 import com.polluxkart.inventory.internal.DeliveryAreas;
-import com.polluxkart.order.internal.Move;
-import com.polluxkart.order.internal.Mover;
-import com.polluxkart.order.internal.OrderStates;
-import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.promotion.Coupons;
 import com.polluxkart.shared.IndianState;
-import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
 import java.time.Duration;
 import java.util.Map;
@@ -68,7 +63,6 @@ class CouponCheckoutTest {
   @Autowired private JdbcTemplate database;
   @Autowired private PincodeDirectoryApi directory;
   @Autowired private DeliveryAreas areas;
-  @Autowired private OrderStates states;
 
   private Browser admin;
   private String black;
@@ -261,7 +255,10 @@ class CouponCheckoutTest {
     assertThat(otherCoupon.code()).isEqualTo("order_key_reused");
   }
 
-  /** K9: a cancelled order gives its use back, so the coupon counts one use less and the shopper may use it again. */
+  /**
+   * K9: a cancelled order gives its use back, so the coupon counts one use less and the shopper may use it again. The
+   * shopper cancels it on the order's page (#137).
+   */
   @Test
   void aCancelledOrderGivesItsUseBack() {
     String code = newCode();
@@ -271,15 +268,13 @@ class CouponCheckoutTest {
     UUID id = idOf(database, order.required("number").asString());
     await().atMost(Duration.ofSeconds(10)).until(() -> "USED".equals(couponUseOf(database, id)));
 
-    states.move(
-        new Move(
-            new OrderId(id),
-            OrderStatus.PENDING_PAYMENT,
-            OrderStatus.CANCELLED,
-            Mover.shopper(new UserId(shopper.id())),
-            null,
-            UUID.randomUUID()));
+    Answer cancelled =
+        browser.postOnce(
+            "/api/v1/orders/" + order.required("number").asString() + "/cancellation",
+            UUID.randomUUID().toString(),
+            Map.of("from", "PENDING_PAYMENT"));
 
+    assertThat(cancelled.status()).as(cancelled.body()).isEqualTo(200);
     await().atMost(Duration.ofSeconds(10)).until(() -> "RELEASED".equals(couponUseOf(database, id)));
     assertThat(Coupons.read(admin, coupon).required("uses").asInt()).isZero();
     assertThat(database.queryForObject("SELECT coupon_code FROM orders.orders WHERE id = ?", String.class, id))

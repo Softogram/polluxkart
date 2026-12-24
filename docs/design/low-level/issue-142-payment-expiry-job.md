@@ -275,5 +275,3 @@ Settled while building it, also delegated:
 
 - Razorpay, [Fetch payments for an order](https://razorpay.com/docs/api/orders/fetch-payments/): `GET /v1/orders/:id/payments` answers a collection of the order's payments.
 - Razorpay, [Payment states](https://razorpay.com/docs/payments/payments/#payment-life-cycle): created, authorized, captured, refunded and failed; a failed payment can still be authorized late.
-</content>
-</invoke>

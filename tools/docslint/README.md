@@ -9,6 +9,7 @@ Checks that the documentation tree follows the rules in `docs/README.md`, so a p
 3. "Read next" links never form a loop.
 4. Every document under `docs/` can be reached from `docs/README.md` by following "Read next" links.
 5. No em dash character appears in those files.
+6. No line is only the closing tag of a tool's call, such as `</content>` or `</invoke>`, which a tool that writes files once left at the ends of three designs.
 
 Links and dashes inside code blocks are ignored for link checks, because they are examples.
 

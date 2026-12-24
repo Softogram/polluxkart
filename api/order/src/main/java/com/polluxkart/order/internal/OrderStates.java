@@ -104,7 +104,7 @@ public class OrderStates {
     // As the database keeps it, so that a repeat answers with the same moment.
     Instant at = clock.instant().truncatedTo(ChronoUnit.MICROS);
     UUID id = history.write(asked, at);
-    events.publishEvent(rule.announce().of(asked.order(), order.number(), order.shopper(), at));
+    events.publishEvent(rule.announce().of(id, asked.by().kind(), asked.order(), order.number(), order.shopper(), at));
     events.publishEvent(
         new AuditEntry(
             id,

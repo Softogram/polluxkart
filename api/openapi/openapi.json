@@ -3384,6 +3384,29 @@
         "required" : [ "brand", "choices", "fewerInStock", "name", "outcome", "quantity" ],
         "type" : "object"
       },
+      "OrderCancelAsked" : {
+        "properties" : {
+          "from" : {
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "CANCELLED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "from" ],
+        "type" : "object"
+      },
+      "OrderCancelledView" : {
+        "properties" : {
+          "cancelledAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "cancelledAt", "number" ],
+        "type" : "object"
+      },
       "OrderCheckedView" : {
         "properties" : {
           "state" : {
@@ -3648,6 +3671,9 @@
       },
       "OrderShownView" : {
         "properties" : {
+          "cancellable" : {
+            "type" : "boolean"
+          },
           "cashFeePaise" : {
             "format" : "int64",
             "type" : "integer"
@@ -3739,7 +3765,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "cashFeePaise", "cgstPaise", "deliverTo", "deliveryFeePaise", "discountPaise", "fewestDays", "goodsPaise", "history", "igstPaise", "lines", "mostDays", "number", "payNow", "paymentMethod", "paymentStatus", "placedAt", "sgstPaise", "status", "supply", "totalPaise", "units" ],
+        "required" : [ "cancellable", "cashFeePaise", "cgstPaise", "deliverTo", "deliveryFeePaise", "discountPaise", "fewestDays", "goodsPaise", "history", "igstPaise", "lines", "mostDays", "number", "payNow", "paymentMethod", "paymentStatus", "placedAt", "sgstPaise", "status", "supply", "totalPaise", "units" ],
         "type" : "object"
       },
       "OrderStepView" : {
@@ -9577,6 +9603,60 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/OrderBoughtAgainView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "order" ]
+      }
+    },
+    "/api/v1/orders/{number}/cancellation" : {
+      "post" : {
+        "operationId" : "cancelOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "number",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrderCancelAsked"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderCancelledView"
                 }
               }
             },
