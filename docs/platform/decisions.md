@@ -20,6 +20,26 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## The logo in Razorpay's window (2026-12-25)
+
+**Status: Delegated choice, 2026-12-25, while building E02-11 (#378).**
+The three questions of the ticket touch neither money nor the law, so each took the recommended option.
+
+- **Razorpay's payment window shows the power p on its tile, beside the shop's name.**
+  The tile brings its own dark ground, so it can be seen on whatever colour Razorpay puts behind it.
+  Also possible: the form for white, whose dark p would vanish on a dark window; or the square without round corners.
+- **The picture travels inside the window's options,** as a data address (`data:image/png;base64,...`), an address that holds the picture itself.
+  So the window asks the shop's server for nothing, and looks the same on a laptop, on staging and on the shop's real address.
+  Razorpay's documentation allows base64, and its script shows how it must begin.
+  Also possible: the address of a file on the shop's server, which the shopper's browser would fetch from inside Razorpay's page for each window.
+- **The shop's rules for what its pages may load (CSP) stay as they are,** because the picture is shown inside Razorpay's page and never on ours.
+- **Only the page that pays brings the picture,** about 4 KB.
+
+Nobody has seen it in Razorpay's real window yet, which needs the owner's test keys: E18-08 looks at it.
+This finishes what "The power p is the logo" below left to a ticket of its own.
+
+Design: [../design/low-level/issue-378-razorpay-logo.md](../design/low-level/issue-378-razorpay-logo.md).
+
 ## The power p is the logo (2026-12-24)
 
 **Status: Owner decision, 2026-12-24, picking one of the designs of #354 in a Claude Code session: "i like option A".**
@@ -41,6 +61,7 @@ This replaces the drawing of "The logo and the icons (2026-12-20)".
   Also possible: a picture file in the repository.
 - **Every copy that cannot draw the logo itself is made from the one drawing in `Logo.tsx` by `make logo`,** and `make ci` refuses a copy that differs: the tab's icon, the email's picture, the four forms in `docs/design/brand/` and the maintenance page.
 - **Razorpay's payment window gets the logo in a ticket of its own,** because that changes the page that pays.
+  **Done 2026-12-25** in #378. See "The logo in Razorpay's window" above.
 
 Design: [../design/low-level/issue-354-logo.md](../design/low-level/issue-354-logo.md).
 
@@ -1842,7 +1863,7 @@ The fourth, whether Razorpay's window fills in the shopper's name, email and pho
 
 - **Razorpay's window shows the shop's name from its one setting, `SHOP_NAME` of #352, and "Order PK2612-00042" as its description, with no logo.**
   The logo comes once #354 gives one.
-  **Revised 2026-12-24:** #354 gave one; the window gets it in a ticket of its own. See "The power p is the logo" above.
+  **Revised 2026-12-25:** the window shows the logo since #378. See "The logo in Razorpay's window" above.
   Also possible: a description of the goods, which would tell Razorpay what the shopper bought.
 - **When Razorpay cannot be reached, the shopper reads "We could not reach our payment partner just now. Your order is saved, and nothing was charged." with "Try again".**
   The order and its stock hold stay as they were, and "Try again" starts a new attempt.

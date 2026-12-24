@@ -139,7 +139,7 @@ Its words are the shop's name from `shop.json`, and the second colour begins at 
 - `showText={false}` shows the icon alone. Screen readers then say the shop's name.
 - Inside a link, give the link a name that says where it leads, such as `` aria-label={`${SHOP_NAME} home`} ``.
 - The drawing names nothing inside itself (no `id`, no gradient), so any number of copies can stand on one page. Keep it that way.
-- Files that cannot draw it hold a copy: `web/src/app/icon.svg`, the email's `api/notification/src/main/resources/pictures/logo.png`, `docs/design/brand/` and the maintenance page. `make logo` writes them after a change of the drawing, and `make ci` refuses a copy that differs.
+- Files that cannot draw it hold a copy: `web/src/app/icon.svg`, the email's `api/notification/src/main/resources/pictures/logo.png`, the picture for Razorpay's payment window `web/src/lib/logo-for-razorpay.ts` (#378), `docs/design/brand/` and the maintenance page. `make logo` writes them after a change of the drawing, and `make ci` refuses a copy that differs.
 - An email carries the logo inside itself (`cid:logo`), so it still loads nothing.
 - A logo is exempt from contrast rules, so the second part of the name in teal is fine inside the logo and nowhere else.
 
