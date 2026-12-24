@@ -1653,6 +1653,28 @@ The other questions of the ticket took the recommended option.
 
 Design: [../design/low-level/issue-134-cash-on-delivery.md](../design/low-level/issue-134-cash-on-delivery.md).
 
+## Payments that run out (2026-12-24)
+
+**Status: Delegated choice, 2026-12-24, while building E13-05 (#142).**
+The ticket's five questions follow from what is decided already about the stock hold, the time to pay and when an order counts as paid, so each took the recommended option.
+
+- **An unpaid online order is cancelled after its stock hold of 30 minutes, and never before.** Razorpay's window closes at 25 minutes, so a payment that began in it has 5 more minutes to reach the shop. Also possible: cancelling at 25 minutes, which frees stock sooner but cancels more orders whose payment is still on its way.
+- **The job `payment_expiry` runs every minute.** Also possible: every 5 minutes, which holds unpaid stock up to 5 minutes longer for very little saved.
+- **When Razorpay cannot be reached, the order is left for the next run,** with the log line `payment_expiry_unchecked` for the alarm of #177. No email to the owner from the job itself.
+- **The shopper is emailed only when they had started paying,** that is when the order has an attempt. The email names the order, says that it is cancelled because its payment did not arrive in time, and that money which left the shopper's account goes back to them. The review of #174 reads it before launch.
+- **A cancelled order stays in the shopper's history as "Cancelled".**
+
+Settled while building it:
+
+- **The job never cancels while Razorpay has a payment of exactly the order's total that is captured, authorized or still at work.** A captured one confirms the order; the others make it wait, and #143 resolves payments that stay so.
+- **An order whose money was taken after the sweeper gave its stock back is never cancelled.** It waits with its money in, the line `captured_payment_without_order` names it, and #144 reserves again or refunds.
+- **A payment that is not what was asked does not keep an order from being cancelled,** because it does not pay the order (#139), and a person sees it on the order's page in admin.
+- **A cancelled unpaid order's payment status is `FAILED`,** as `order-lifecycle.md` has it.
+- **Order does not listen to `ReservationExpired`,** which #124 proposed: an order whose reservation the sweeper gave back is due already, and the job treats it as one without stock.
+- **The job claims each order with a lease of 5 minutes in a table of its own,** `orders.payment_expiry_checks`, because Razorpay is asked with no transaction open and `pk_app` may change nothing of an order but its status.
+
+Design: [../design/low-level/issue-142-payment-expiry-job.md](../design/low-level/issue-142-payment-expiry-job.md).
+
 ## Trying again to pay (2026-12-24)
 
 **Status: Delegated choice, 2026-12-24, while building E13-04 (#141).**

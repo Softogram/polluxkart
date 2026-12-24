@@ -1,0 +1,11 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{parts/layout.html :: email('Your order is cancelled', ~{::content})}">
+  <th:block th:fragment="content">
+    <p>
+      We did not receive the payment for order <strong th:text="${email.number}">PK2612-00042</strong>
+      within its time to pay, so we have cancelled it.
+    </p>
+    <p>If money left your account for this order, it goes back to you, and you need to do nothing.</p>
+    <p th:replace="~{parts/layout.html :: button('See your order', ${email.page})}"></p>
+  </th:block>
+</html>

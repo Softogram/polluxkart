@@ -30,4 +30,6 @@ public interface NotificationApi {
   void send(String key, EmailAddress to, OrderPlacedEmail email);
 
   void send(String key, EmailAddress to, PaymentConfirmedEmail email);
+
+  void send(String key, EmailAddress to, PaymentRanOutEmail email);
 }

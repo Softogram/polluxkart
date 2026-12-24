@@ -35,6 +35,11 @@ class OneWayToMoveAnOrderTest {
 
   private static final Pattern CHANGES_AN_ORDER =
       Pattern.compile("\\b(UPDATE|DELETE\\s+FROM|MERGE\\s+INTO)\\s+orders\\.orders\\b", Pattern.CASE_INSENSITIVE);
+  /** What an UPDATE of an order sets: one column, and the statement goes on with WHERE. */
+  private static final Pattern SETS =
+      Pattern.compile(
+          "\\bUPDATE\\s+orders\\.orders\\s+SET\\s+(\\w+)\\s*=\\s*'\\w+'\\s+WHERE\\b", Pattern.CASE_INSENSITIVE);
+
   private static final Pattern ADDS_A_MOVE =
       Pattern.compile("\\bINSERT\\s+INTO\\s+orders\\.order_status_history\\b", Pattern.CASE_INSENSITIVE);
 
@@ -62,8 +67,9 @@ class OneWayToMoveAnOrderTest {
   }
 
   /**
-   * A2: one statement of the shop's code changes an order, and only its payment status, once its payment is captured
-   * (#139). Only two classes add rows to its history.
+   * A2: two statements of the shop's code change an order, and only its payment status: once its payment is captured
+   * (#139), and once its time to pay ran out (#142), each only while the order waits for it. Only two classes add rows
+   * to its history.
    */
   @Test
   void noOtherCodeChangesAnOrderOrAddsAMove() {
@@ -80,10 +86,15 @@ class OneWayToMoveAnOrderTest {
         .containsExactlyInAnyOrder("StatusHistory.java", "OrderBook.java");
     String book =
         read(API.resolve("order/src/main/java/com/polluxkart/order/internal/persistence/OrderBook.java"));
-    assertThat(CHANGES_AN_ORDER.matcher(book).results().count()).as("one statement changes an order").isEqualTo(1);
+    assertThat(CHANGES_AN_ORDER.matcher(book).results().count()).as("two statements change an order").isEqualTo(2);
+    assertThat(SETS.matcher(book).results().map(set -> set.group(1)))
+        .as("each changes only the payment status")
+        .containsExactly("payment_status", "payment_status");
     assertThat(book)
         .contains(
-            "UPDATE orders.orders SET payment_status = 'CAPTURED' WHERE id = :order AND payment_status = 'AWAITING'\n");
+            "UPDATE orders.orders SET payment_status = 'CAPTURED' WHERE id = :order AND payment_status = 'AWAITING'\n")
+        .contains("UPDATE orders.orders SET payment_status = 'FAILED'\n")
+        .contains("WHERE id = :order AND status = 'PENDING_PAYMENT' AND payment_status = 'AWAITING'\n");
     assertThat(ADDS_A_MOVE.matcher(book).results().count()).as("OrderBook adds the first row only").isEqualTo(1);
     assertThat(book).contains("VALUES (:order, NULL, :status, 'SHOPPER', :user, :at)");
   }

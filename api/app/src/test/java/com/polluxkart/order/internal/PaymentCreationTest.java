@@ -23,6 +23,7 @@ import com.polluxkart.inventory.internal.DeliveryAreas;
 import com.polluxkart.order.internal.OrderWalk.Placed;
 import com.polluxkart.payment.RazorpayStandIn;
 import com.polluxkart.payment.api.AttemptStatus;
+import com.polluxkart.payment.api.MoneyOfOrder;
 import com.polluxkart.payment.api.NextAttempt;
 import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.PaymentDataApi;
@@ -478,6 +479,11 @@ class PaymentCreationTest {
       @Override
       public VerifiedPayment verify(VerifyPayment command) {
         throw new AssertionError("nothing is checked here");
+      }
+
+      @Override
+      public MoneyOfOrder moneyOf(OrderId order) {
+        throw new AssertionError("no time to pay runs out here");
       }
     };
   }

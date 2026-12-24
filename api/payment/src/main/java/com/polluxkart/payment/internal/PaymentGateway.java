@@ -1,6 +1,7 @@
 package com.polluxkart.payment.internal;
 
 import com.polluxkart.shared.Money;
+import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -94,6 +95,16 @@ public interface PaymentGateway {
   ProviderPayment fetchPayment(String razorpayPaymentId);
 
   /**
+   * Every payment of one of Razorpay's orders, in Razorpay's order, each checked to pay that order (#142). It also
+   * names payments that the shop never heard of, such as one made in the last seconds whose report never came. It
+   * only reads, so it is asked again, at most twice more, when the connection failed or Razorpay was busy.
+   *
+   * @param razorpayOrderId such as order_Qs9vE2kXb1T0aZ
+   * @throws GatewayFailure when Razorpay did not say, or said something that this shop does not understand
+   */
+  List<ProviderPayment> paymentsOf(String razorpayOrderId);
+
+  /**
    * A payment, as Razorpay said it, with nothing compared yet.
    *
    * @param razorpayOrderId which of Razorpay's orders it pays
@@ -104,11 +115,20 @@ public interface PaymentGateway {
 
     /** Where the money is. */
     public enum State {
-      /** Not with the shop: the payment is at work, only authorized, or it failed. */
-      NOT_CAPTURED,
+      /** At work, such as a UPI request that waits in the shopper's app. It may still be paid. */
+      PENDING,
+      /** The bank set the money aside for the shop, and it is not taken yet. */
+      AUTHORIZED,
+      /** It did not go through. Razorpay may still authorize it late. */
+      FAILED,
       CAPTURED,
       /** It was taken, and all of it went back. */
-      REFUNDED
+      REFUNDED;
+
+      /** Whether the money is the shop's, or was. */
+      public boolean taken() {
+        return this == CAPTURED || this == REFUNDED;
+      }
     }
   }
 }

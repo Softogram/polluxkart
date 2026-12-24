@@ -69,7 +69,12 @@ final class OrderWalk {
 
   /** An order that waits for its payment online, and holds the units of this reservation of inventory's (#139). */
   Placed placedHolding(UserId of, UUID id, UUID reservation) {
-    return placed(false, of, Instant.now(), id, reservation, () -> {});
+    return placedHoldingAt(of, id, reservation, Instant.now());
+  }
+
+  /** The same, placed at this moment: for the tests of the time to pay that runs out (#142). */
+  Placed placedHoldingAt(UserId of, UUID id, UUID reservation, Instant when) {
+    return placed(false, of, when, id, reservation, () -> {});
   }
 
   private Placed placed(

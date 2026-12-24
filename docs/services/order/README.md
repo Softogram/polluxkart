@@ -52,6 +52,7 @@ Schema: `orders` (`order` is a reserved word in SQL).
 order is the orchestrator: it calls inventory, payment, cart, shipping, invoice, promotion, catalog, identity, notification and audit, and listens to payment's events.
 No other service calls order except review, which listens to `OrderDelivered`.
 It runs the payment expiry job: for orders past their payment hold, it asks payment for the latest status, then confirms or cancels.
+Built in #142: the job `payment_expiry`, every minute ([../../design/low-level/issue-142-payment-expiry-job.md](../../design/low-level/issue-142-payment-expiry-job.md)).
 
 ## Endpoints (planned)
 

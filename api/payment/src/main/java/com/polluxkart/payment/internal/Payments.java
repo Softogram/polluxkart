@@ -1,6 +1,8 @@
 package com.polluxkart.payment.internal;
 
 import com.polluxkart.payment.api.AttemptStatus;
+import com.polluxkart.payment.api.MoneyOfOrder;
+import com.polluxkart.payment.api.MoneyOutcome;
 import com.polluxkart.payment.api.NextAttempt;
 import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.PaymentDataApi;
@@ -203,6 +205,70 @@ class Payments implements PaymentApi, PaymentDataApi {
       return new VerifiedPayment(VerifyOutcome.UNAVAILABLE, null);
     }
     return captures.settle(attempt, said);
+  }
+
+  @Override
+  public MoneyOfOrder moneyOf(OrderId order) {
+    List<Attempt> all = attempts.of(List.of(order.value()));
+    MoneyOfOrder taken = takenIn(all);
+    if (taken != null) {
+      return taken;
+    }
+    boolean unknown = false;
+    boolean onItsWay = false;
+    for (Attempt attempt : all) {
+      // Only an attempt whose Razorpay order a browser was given can have been paid.
+      String razorpayOrder = attempt.razorpayOrderId();
+      if (razorpayOrder == null) {
+        continue;
+      }
+      List<ProviderPayment> said;
+      try {
+        said = gateway.paymentsOf(razorpayOrder);
+      } catch (GatewayFailure failed) {
+        LOG.atWarn()
+            .addKeyValue("event", "payment_not_checked")
+            .addKeyValue("orderId", attempt.orderId())
+            .addKeyValue("attempt", attempt.attempt())
+            .addKeyValue("failure", failed.kind().name())
+            .log("Razorpay did not say which payments an attempt has");
+        unknown = true;
+        continue;
+      }
+      for (ProviderPayment payment : said) {
+        switch (payment.state()) {
+          case CAPTURED, REFUNDED -> {
+            VerifiedPayment settled = captures.settle(attempt, payment);
+            if (settled.outcome() == VerifyOutcome.CAPTURED) {
+              return new MoneyOfOrder(MoneyOutcome.TAKEN, settled.captured(), all.size());
+            }
+          }
+          case AUTHORIZED -> {
+            if (Captures.asAsked(attempt, payment)) {
+              transaction.execute(status -> attempts.authorized(attempt.id(), payment.id()));
+              onItsWay = true;
+            } else {
+              captures.settle(attempt, payment);
+            }
+          }
+          case PENDING -> onItsWay |= Captures.asAsked(attempt, payment);
+          case FAILED -> {
+            // It may still be authorized late, and then Razorpay says so the next time it is asked.
+          }
+        }
+      }
+    }
+    MoneyOutcome outcome = unknown ? MoneyOutcome.UNKNOWN : onItsWay ? MoneyOutcome.ON_ITS_WAY : MoneyOutcome.NONE;
+    return new MoneyOfOrder(outcome, null, all.size());
+  }
+
+  /** What was taken, when one of these attempts is captured. */
+  private static @Nullable MoneyOfOrder takenIn(List<Attempt> all) {
+    return all.stream()
+        .filter(attempt -> attempt.status() == AttemptStatus.CAPTURED)
+        .findFirst()
+        .map(attempt -> new MoneyOfOrder(MoneyOutcome.TAKEN, Captures.answerOf(attempt).captured(), all.size()))
+        .orElse(null);
   }
 
   /** The attempt of this order whose Razorpay order the report is signed for. Null when it is none of them. */
