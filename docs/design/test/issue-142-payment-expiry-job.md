@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2026-12-24).**
+**Status: RUN (2026-12-24).** Every test below passes, and each planted mistake made at least one fail.
 Ticket: #142 (E13-05).
 Design: [../low-level/issue-142-payment-expiry-job.md](../low-level/issue-142-payment-expiry-job.md)
 
@@ -75,7 +75,7 @@ Every order of these tests holds real stock (`Paying.waiting`), so a release can
 | F4 | Attempt 1 failing at Razorpay, attempt 2 captured | Confirmed: a capture outweighs an attempt that could not be asked |
 | F5 | A crash after the cancel and before the release | The event is saved with the cancel, once for each listener; both listeners run again as after a restart, and still one release and one email |
 | F6 | The look at the second order breaks off | The run fails; the first order cancelled; the second left alone by the next run, and cancelled by the first run after its lease of 5 minutes, with one release |
-| F7 | The shopper's report confirms the order between payment's answer and the cancel | The cancel is refused at the order's row: `CONFIRMED`, `CAPTURED`, `COMMITTED`, no release, no email of a cancel, and never asked again |
+| F7 | The shopper's report confirms the order between payment's answer and the cancel | The cancel's first write finds the order confirmed and changes nothing: `CONFIRMED`, `CAPTURED`, `COMMITTED`, no release, no email of a cancel, and never asked again |
 
 ## Two runs at once (`PaymentExpiryRacesTest`)
 
@@ -103,6 +103,18 @@ Every order of these tests holds real stock (`Paying.waiting`), so a release can
 | G5, G6 | An id that is not of Razorpay's form; an open transaction | Refused before any request |
 | E4 | The template | The subject, the text and the HTML as the design says, the page as a link and a button, and no amount |
 
+## In the running shop, once
+
+Tried on 2026-12-24 in this branch's own `make up`, with a browser test that was thrown away after, because a committed test cannot move the shop's clock:
+
+1. A shopper placed an online order, and closed Razorpay's window on the pay page. The order waited, holding its unit.
+2. Its placing was moved 20 minutes back in the database. Two runs of the scheduled job later, it still waited, with its unit held.
+3. Its placing was moved 100 minutes further back. Within a minute the job had cancelled it: `CANCELLED` and `FAILED`, its reservation `RELEASED`, its unit free, the move `PENDING_PAYMENT CANCELLED SYSTEM` with "The time to pay ran out.".
+4. The shopper's inbox had one "Your order ... is cancelled", with the sentences of the design and a link to the order's page.
+5. The order's page said "Cancelled" and "Online, the payment did not go through.", with no "Pay now". A run a minute later changed nothing.
+
+The job logged one `payments_expired` with `cancelled` 1, and no warning.
+
 ## What is not covered, and why
 
 - **A real Razorpay.** Everything runs against the stand-in; staging tries Razorpay's test mode (E18-08).
@@ -124,4 +136,15 @@ Each must make at least one test above fail.
 
 ## Seen failing
 
-Filled in after the run.
+Each mistake was planted alone in a throw-away copy of the branch, after a run without one passed, and the five test classes of the job and the adapter were run.
+33 were planted, and all 33 were noticed:
+
+| Group | Planted | Noticed | The tests that noticed, for example |
+|---|---|---|---|
+| The claim | 6 | 6 | D2 (`<=` for the hold), D3 (the status), D6 (newest first), R1 (no lock), R2 and F6 (no lease) |
+| The job | 12 | 12 | D2 (29 and 31 minutes), M4 and M5 (waiting cancels, or skips a run), F1 and F3 (no answer cancels), S2 and S3 (a taken payment cancelled, or asked again), D1 and M6 (who gets the email), D4 and F5 (no `FAILED`, no event) |
+| The listeners | 2 | 2 | D1 (an email for an order never tried), D4 and F5 (no release) |
+| Payment | 10 | 10 | M3 and F4 (a `CREATED` attempt not asked), M7 (a kept capture not read first), F1 (`UNKNOWN` lost), M10 and M11 (another amount on its way), M4 (an authorization not written), M5 (a payment at work counted as none) |
+| The adapter | 3 | 3 | G1 and M4 (`authorized` read as captured), G1 and M5 (`created` read as failed), G3 (a payment of another order) |
+
+The texts of the mistakes and their results stay on the laptop that ran them, outside the repository.

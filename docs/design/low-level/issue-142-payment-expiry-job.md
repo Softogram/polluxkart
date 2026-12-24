@@ -228,7 +228,7 @@ The alarm of #177 counts `payment_expiry_unchecked` and `job_failed`, and misses
 | Razorpay is away | The order stays as it is, and the next run asks again |
 | Razorpay is away for more than 15 minutes | The sweeper gives the stock back. Unpaid: the job cancels later, and the release changes nothing. Paid: the order waits for #144, and is never cancelled |
 | A capture arrives just after the job's question | The cancel wins at the order's row: the order is cancelled, and the capture logs `captured_payment_without_order` for #144 |
-| A capture is confirmed just before the cancel | The move is refused, and the order stays confirmed |
+| A capture is confirmed just before the cancel | The cancel's first write finds the order confirmed and changes nothing; the order stays confirmed, and the job never looks at it again |
 | Two runs at once | Each order is claimed by one; the same cancel is one move, one release and one email |
 | A run dies after claiming, or in the middle | The lease ends after 5 minutes, and a later run takes the order again; the cancel and the release change nothing twice |
 | The program dies after the cancel, before the release | `PaymentRanOut` is saved with the move, and its listener releases after the restart |
