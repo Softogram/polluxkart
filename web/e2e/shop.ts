@@ -1,14 +1,16 @@
 import AxeBuilder from '@axe-core/playwright'
-import { test as base, expect, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { channels, KEPT_FOR_NOW } from '../tests/colours'
+import { test as tried } from './second-try'
 
 export { expect }
 
 /**
  * Every test gets its page from here, so that whatever it opens is looked at when it ends.
  * A test that goes through several pages calls `look` on each of them.
+ * It gets a second try only when the network of this computer changed during the first (`./second-try`).
  */
-export const test = base.extend<{ look: () => Promise<void>; expectedErrors: RegExp[] }>({
+export const test = tried.extend<{ look: () => Promise<void>; expectedErrors: RegExp[] }>({
   /** What the browser may complain about in this test, such as the 404 of a page that is not there. */
   expectedErrors: [[], { option: true }],
   look: [

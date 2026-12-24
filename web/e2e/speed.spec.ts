@@ -1,10 +1,12 @@
 import { createServer } from 'node:net'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
-import { chromium, expect, test, type Page } from '@playwright/test'
+import { chromium, type Page } from '@playwright/test'
 import lighthouse, { type Result } from 'lighthouse'
 import { computeMedianRun } from 'lighthouse/core/lib/median-run.js'
 import { becomeAdmin } from './authenticator'
+import { droppedIn } from './network-change'
+import { expect, noteNetworkChange, test } from './second-try'
 import { add, fillEarbuds, sell } from './shelf'
 
 /**
@@ -90,6 +92,8 @@ for (const [page, addressOf] of [
           // Only the real shop lets search engines in. tests/addresses.test.ts looks at that.
           skipAudits: ['is-crawlable'],
         })
+        // Lighthouse's Chrome is not the worker's, so what it dropped is noted here (#370).
+        noteNetworkChange(droppedIn(answer!.artifacts.DevtoolsLog))
         runs.push(answer!.lhr)
       }
     } finally {
