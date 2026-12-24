@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import type { ShownOrder } from '@/lib/orders'
+import '@/test/dialog'
 import { SHIPPED, SHOWN, WAITING } from '@/test/orders'
 import { OrderDetail } from './OrderDetail'
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
 afterEach(cleanup)
 
@@ -107,6 +110,7 @@ it('says that a cancelled order is cancelled, and asks for no cash and promises 
   show({
     ...SHOWN,
     status: 'CANCELLED',
+    cancellable: false,
     history: [...SHOWN.history, { from: 'CONFIRMED', to: 'CANCELLED', at: '2026-12-23T10:00:00Z' }],
   })
 
@@ -160,13 +164,44 @@ it.each([
   ['a confirmed order', SHOWN],
   ['an order waiting for its payment', WAITING],
   ['a shipped order', SHIPPED],
-  ['a cancelled order', { ...SHOWN, status: 'CANCELLED' } satisfies ShownOrder],
+  ['a cancelled order', { ...SHOWN, status: 'CANCELLED', cancellable: false } satisfies ShownOrder],
 ])('offers to buy %s again, right under where it stands', (_, order) => {
   show(order)
 
   const button = screen.getByRole('button', { name: 'Buy again' })
   expect(button.closest('div')?.previousElementSibling).toBe(standing())
-  expect(screen.getByRole('status').textContent).toBe('')
+  expect(within(button.closest('div')!).getByRole('status').textContent).toBe('')
+})
+
+// W1 of docs/design/test/issue-137-shopper-cancels-before-packing.md
+it.each([
+  ['a confirmed order', SHOWN],
+  ['an order waiting for its payment', WAITING],
+])('offers to cancel %s, under "Buy again"', (_, order) => {
+  show(order)
+
+  const cancel = screen.getByRole('button', { name: 'Cancel order' })
+  const buyAgain = screen.getByRole('button', { name: 'Buy again' }).closest('div')
+  expect(cancel.closest('div')?.previousElementSibling).toBe(buyAgain)
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Buy again',
+    'Cancel order',
+  ])
+})
+
+it.each([
+  ['a shipped order', SHIPPED],
+  ['a cancelled order', { ...SHOWN, status: 'CANCELLED', cancellable: false } satisfies ShownOrder],
+  [
+    'an order whose payment is being checked',
+    { ...WAITING, payNow: 'BEING_CHECKED', cancellable: false } satisfies ShownOrder,
+  ],
+])('offers no cancel for %s, because the API says so', (_, order) => {
+  show(order)
+
+  expect(screen.queryByRole('button', { name: 'Cancel order' })).toBeNull()
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(text()).not.toContain('Cancelling needs JavaScript')
 })
 
 it('shows what a shopper or an admin typed as text, never as markup', () => {

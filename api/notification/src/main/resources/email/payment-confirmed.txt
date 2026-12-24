@@ -1,5 +1,5 @@
 Subject: We have your payment for order [(${email.order.number})]
 
-We have your payment of [(${format.money(email.order.total)})] for order [(${email.order.number})]. We deliver it in [(${format.days(email.order.fewestDays, email.order.mostDays)})].
+We have your payment of [(${format.money(email.order.total)})] for order [(${email.order.number})]. We deliver it in [(${format.days(email.order.fewestDays, email.order.mostDays)})]. Until we pack it, you can cancel it on its page.
 
 [# th:insert="~{parts/order.txt}" /]

@@ -103,7 +103,8 @@ class OrderConfirmationTest {
         .containsExactly(
             "number", "placedAt", "status", "paymentMethod", "paymentStatus", "lines", "units", "goodsPaise",
             "discountPaise", "deliveryFeePaise", "cashFeePaise", "totalPaise", "supply", "cgstPaise", "sgstPaise",
-            "igstPaise", "deliverTo", "fewestDays", "mostDays", "history", "payNow", "payBefore");
+            "igstPaise", "deliverTo", "fewestDays", "mostDays", "history", "payNow", "payBefore",
+            "cancellable");
     Map<String, Object> saved =
         database.queryForMap("SELECT * FROM orders.orders WHERE id = ?", idOf(database, number));
     assertThat(order.required("number").asString()).isEqualTo(number);

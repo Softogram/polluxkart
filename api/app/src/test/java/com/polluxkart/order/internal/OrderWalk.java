@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -251,7 +252,16 @@ final class OrderWalk {
 
   private Placed walk(Placed order, List<Transitions.Rule> way, UserId admin) {
     for (Transitions.Rule step : way) {
-      Mover.Kind kind = step.by().stream().sorted().findFirst().orElseThrow();
+      // A cancel by the shop or an admin where the table allows one: a shopper's cancel starts what follows it (#137),
+      // stock, refunds and an email, which these made-up orders have no use for, and which would run beside the test.
+      boolean cancel = step.to() == OrderStatus.CANCELLED;
+      Mover.Kind kind =
+          step.by().stream()
+              .sorted(
+                  Comparator.comparing((Mover.Kind each) -> cancel && each == Mover.Kind.SHOPPER)
+                      .thenComparing(Comparator.naturalOrder()))
+              .findFirst()
+              .orElseThrow();
       Mover mover =
           switch (kind) {
             case SHOPPER -> Mover.shopper(order.shopper());

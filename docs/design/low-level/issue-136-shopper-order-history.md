@@ -228,6 +228,8 @@ Settled while building it, also delegated:
 
 - **#137, cancelling:** add `cancellable` to the answer of one order, from the rule of the order service, and the button on the order's page.
   The words for a cancelled order may then say who cancelled it.
+  Built (#137, 2026-12-24) as "Cancel order" under "Buy again": [issue-137-shopper-cancels-before-packing.md](issue-137-shopper-cancels-before-packing.md).
+  The words do not say who cancelled yet.
 - **E13 (#138 to #144), paying online:** add `payable` to the answer for an order that waits for its payment, and the button "Pay now" on the order's page and on the confirmation page.
 - **#145, refunds:** the payment words for `REFUND_PENDING` and `REFUNDED` stand already; add the amount and the day if the refund has them.
 - **#149, packing and shipping:** add the shipment, the courier's name, the tracking number and the link of `ShippingProvider.tracking`, to the answer of one order, and show them on the order's page under "What happened".

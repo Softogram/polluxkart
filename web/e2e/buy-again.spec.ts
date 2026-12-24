@@ -80,7 +80,8 @@ async function buyAgainAndLook(page: Page, admin: Page, look: () => Promise<void
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Order ${number}`)
   await expect(cart).toHaveAccessibleName('Cart')
   const buyAgain = main.getByRole('button', { name: 'Buy again' })
-  const said = main.getByRole('status')
+  // The status of "Buy again" stands beside it; "Cancel order" has its own (#137).
+  const said = buyAgain.locator('..').getByRole('status')
   await expect(buyAgain).toBeVisible()
   await expect(said).toHaveText('')
   await look()

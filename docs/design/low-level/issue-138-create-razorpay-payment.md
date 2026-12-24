@@ -291,5 +291,3 @@ Settled while building it, also delegated:
 Asked on #138 on 2026-12-23, and nobody waits:
 
 1. Should Razorpay's window fill in the shopper's name, email and phone? That shares them with Razorpay, which the privacy notice must then list (built: not filled in).
-</content>
-</invoke>

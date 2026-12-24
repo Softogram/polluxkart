@@ -4,7 +4,9 @@ import com.polluxkart.cart.api.PutLine;
 import com.polluxkart.catalog.api.CatalogPicture;
 import com.polluxkart.order.internal.BoughtAgain;
 import com.polluxkart.order.internal.BuyingAgain;
+import com.polluxkart.order.internal.Cancellations;
 import com.polluxkart.order.internal.ListedOrder;
+import com.polluxkart.order.internal.Moved;
 import com.polluxkart.order.internal.OrderPayments;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.order.internal.PaymentMethod;
@@ -52,13 +54,19 @@ class OrderController {
   private final ShopperOrders orders;
   private final OrderPayments payments;
   private final BuyingAgain buyingAgain;
+  private final Cancellations cancellations;
 
   OrderController(
-      Placements placements, ShopperOrders orders, OrderPayments payments, BuyingAgain buyingAgain) {
+      Placements placements,
+      ShopperOrders orders,
+      OrderPayments payments,
+      BuyingAgain buyingAgain,
+      Cancellations cancellations) {
     this.placements = placements;
     this.orders = orders;
     this.payments = payments;
     this.buyingAgain = buyingAgain;
+    this.cancellations = cancellations;
   }
 
   /**
@@ -143,6 +151,41 @@ class OrderController {
   BoughtAgainView buyOrderAgain(@AuthenticationPrincipal UserId shopper, @PathVariable String number) {
     return BoughtAgainView.of(buyingAgain.buyAgain(shopper, number));
   }
+
+  /**
+   * The shopper cancels their own order before it is packed (#137). The body names the status that their page showed,
+   * and the cancel succeeds only while the order is still there. Its stock goes back, every payment of it that Razorpay
+   * took is refunded in full, and the shopper gets an email, each once, after the cancel is saved. The same key again
+   * answers with the same cancel, also after the order moved on.
+   *
+   * <p>A status that a shopper may not cancel from, such as PACKED, answers 409 {@code illegal_transition}, and an
+   * order that somebody moved since 409 {@code order_status_changed}. Another shopper's order answers 404 {@code
+   * order_not_found}, exactly as a number that no order has. While a payment of the waiting order is with Razorpay,
+   * 409 {@code payment_being_checked}. Nothing changes then.
+   */
+  @PostMapping("/api/v1/orders/{number}/cancellation")
+  CancelledView cancelOrder(
+      @AuthenticationPrincipal UserId shopper,
+      @PathVariable String number,
+      @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+      @Valid @RequestBody CancelAsked asked) {
+    Moved moved = cancellations.cancel(shopper, number, asked.from(), idempotencyKey);
+    return new CancelledView(number, moved.at());
+  }
+
+  /**
+   * What the shopper asks to cancel.
+   *
+   * @param from the status that the order's page showed: PENDING_PAYMENT or CONFIRMED
+   */
+  record CancelAsked(@NotNull OrderStatus from) {}
+
+  /**
+   * A cancel, as it was made the first time.
+   *
+   * @param cancelledAt when the order was cancelled
+   */
+  record CancelledView(String number, Instant cancelledAt) {}
 
   /**
    * What "Buy again" did. It holds no price: the cart's own answer has today's.
@@ -278,6 +321,8 @@ class OrderController {
    *     or ATTEMPTS_USED_UP (#141)
    * @param payBefore when the time to pay ends, 25 minutes after the order was placed, while it waits for an online
    *     payment. Null otherwise
+   * @param cancellable whether the shopper may cancel it now (#137): until it is packed, and not while a payment of it
+   *     is being checked
    */
   record ShownView(
       String number,
@@ -301,7 +346,8 @@ class OrderController {
       int mostDays,
       List<StepView> history,
       PayNow payNow,
-      @Nullable Instant payBefore) {
+      @Nullable Instant payBefore,
+      boolean cancellable) {
 
     static ShownView of(ShownOrder order, OrderPayments.CanPay canPay) {
       var to = order.deliverTo();
@@ -336,7 +382,8 @@ class OrderController {
           order.mostDays(),
           order.history().stream().map(StepView::of).toList(),
           canPay.payNow(),
-          canPay.payBefore());
+          canPay.payBefore(),
+          Cancellations.mayCancel(order.status(), canPay.payNow()));
     }
   }
 

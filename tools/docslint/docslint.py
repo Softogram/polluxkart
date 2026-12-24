@@ -13,6 +13,9 @@ The rules, and why each exists:
    following "Read next" links. A document nobody can reach is a document
    nobody reads.
 5. No em dash character appears in the checked files (a house writing rule).
+6. No line is only the closing tag of a tool's call, such as </content> or
+   </invoke>. A tool that writes a file once left them at the ends of three
+   designs, where they read as part of the document (#137).
 
 Standard library only, so it runs anywhere Python 3.10+ runs.
 
@@ -31,6 +34,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 EM_DASH = "—"
+
+# A line that is only one of these is a leftover of a tool that wrote the file.
+LEFTOVER_RE = re.compile(r"^\s*</(content|invoke|parameter)>\s*$")
 
 # Markdown files outside docs/ whose links and em dashes are also checked.
 EXTRA_FILES = ("README.md", "legacy/README.md", "CLAUDE.md")
@@ -133,6 +139,8 @@ def check(root: Path) -> Report:
         for number, line in enumerate(text.splitlines(), start=1):
             if EM_DASH in line:
                 report.add(path, root, f"line {number}: em dash; use a plain hyphen")
+            if LEFTOVER_RE.match(line):
+                report.add(path, root, f"line {number}: a tool's closing tag left in the file; delete the line")
         lines = strip_code(text)
         edges = []
         for section, target in links_by_section(lines):

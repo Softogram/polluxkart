@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -41,9 +42,20 @@ import java.util.stream.Collectors;
  */
 public final class Transitions {
 
-  /** What a move announces, an event of {@code order.api}. */
+  /**
+   * What a move announces, an event of {@code order.api}.
+   *
+   * @param move the id of the move's row in the order's history
+   * @param by who made it
+   */
   @FunctionalInterface
   public interface Announcement {
+    Object of(UUID move, Mover.Kind by, OrderId order, String number, UserId shopper, Instant at);
+  }
+
+  /** An event that names the order and the time, and neither the move nor its mover. */
+  @FunctionalInterface
+  private interface OfTheOrder {
     Object of(OrderId order, String number, UserId shopper, Instant at);
   }
 
@@ -84,17 +96,17 @@ public final class Transitions {
   /** The table, in the order of the lifecycle document. */
   public static final List<Rule> TABLE =
       List.of(
-          new Rule(PENDING_PAYMENT, CONFIRMED, by(SYSTEM), NO_NOTE, OrderConfirmed::new),
+          new Rule(PENDING_PAYMENT, CONFIRMED, by(SYSTEM), NO_NOTE, ofTheOrder(OrderConfirmed::new)),
           new Rule(PENDING_PAYMENT, CANCELLED, by(SYSTEM, SHOPPER), NO_NOTE, cancelled(PENDING_PAYMENT)),
-          new Rule(CONFIRMED, PACKED, by(ADMIN), NO_NOTE, OrderPacked::new),
+          new Rule(CONFIRMED, PACKED, by(ADMIN), NO_NOTE, ofTheOrder(OrderPacked::new)),
           new Rule(CONFIRMED, CANCELLED, by(SHOPPER, ADMIN), by(ADMIN), cancelled(CONFIRMED)),
-          new Rule(PACKED, SHIPPED, by(ADMIN), NO_NOTE, OrderShipped::new),
+          new Rule(PACKED, SHIPPED, by(ADMIN), NO_NOTE, ofTheOrder(OrderShipped::new)),
           new Rule(PACKED, CANCELLED, by(ADMIN), by(ADMIN), cancelled(PACKED)),
-          new Rule(SHIPPED, DELIVERED, by(ADMIN), NO_NOTE, OrderDelivered::new),
-          new Rule(SHIPPED, RTO, by(ADMIN), NO_NOTE, OrderSentBack::new),
-          new Rule(DELIVERED, RETURN_REQUESTED, by(SHOPPER), NO_NOTE, OrderReturnRequested::new),
-          new Rule(RETURN_REQUESTED, RETURNED, by(ADMIN), NO_NOTE, OrderReturned::new),
-          new Rule(RETURN_REQUESTED, DELIVERED, by(ADMIN), by(ADMIN), OrderReturnDeclined::new));
+          new Rule(SHIPPED, DELIVERED, by(ADMIN), NO_NOTE, ofTheOrder(OrderDelivered::new)),
+          new Rule(SHIPPED, RTO, by(ADMIN), NO_NOTE, ofTheOrder(OrderSentBack::new)),
+          new Rule(DELIVERED, RETURN_REQUESTED, by(SHOPPER), NO_NOTE, ofTheOrder(OrderReturnRequested::new)),
+          new Rule(RETURN_REQUESTED, RETURNED, by(ADMIN), NO_NOTE, ofTheOrder(OrderReturned::new)),
+          new Rule(RETURN_REQUESTED, DELIVERED, by(ADMIN), by(ADMIN), ofTheOrder(OrderReturnDeclined::new)));
 
   private record Pair(OrderStatus from, OrderStatus to) {}
 
@@ -118,8 +130,16 @@ public final class Transitions {
     return EnumSet.of(first, others);
   }
 
-  /** {@link OrderCancelled} names the status that the order left. */
+  private static Announcement ofTheOrder(OfTheOrder event) {
+    return (move, by, order, number, shopper, at) -> event.of(order, number, shopper, at);
+  }
+
+  /**
+   * {@link OrderCancelled} names the status that the order left, the move and who made it, so that what follows a
+   * cancel knows whose it was and makes its keys from the move (#137).
+   */
   private static Announcement cancelled(OrderStatus left) {
-    return (order, number, shopper, at) -> new OrderCancelled(order, number, shopper, at, left.name());
+    return (move, by, order, number, shopper, at) ->
+        new OrderCancelled(order, number, shopper, at, left.name(), move, by.name());
   }
 }
