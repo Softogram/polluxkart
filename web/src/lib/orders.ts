@@ -70,7 +70,8 @@ export function whereItStands(
 const ONLINE: Record<PaymentStatus, string> = {
   AWAITING: 'Online, not paid yet.',
   CAPTURED: 'Paid online.',
-  FAILED: 'Online, the payment did not go through.',
+  // When its time to pay ran out, and when the shopper cancelled it before paying (#137).
+  FAILED: 'Online, not paid.',
   // The database allows these two for cash only (orders_status_fits_payment), and says nothing online.
   COD_PENDING: 'Online.',
   COD_COLLECTED: 'Online.',

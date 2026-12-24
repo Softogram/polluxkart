@@ -44,6 +44,10 @@ Schema: `orders` (`order` is a reserved word in SQL).
 - **One email for each order, made from the order as it was saved.** A cash order gets "Your order is placed" from order's listener of `OrderPlaced`, and an order paid online gets "We have your payment" from its listener of `OrderConfirmed`.
   Each key names the order, so an event that comes twice writes one email.
   **Built (#135, 2026-12-22)** as `OrderEmails` in `order.internal`, with the page after Place order: [../../design/low-level/issue-135-order-confirmation.md](../../design/low-level/issue-135-order-confirmation.md).
+- **A shopper cancels their own order until it is packed, once, and gets everything back once.** The request sends the status that the page showed and an `Idempotency-Key`, and one move cancels the order, also when many requests come at once or an admin packs it at the same moment.
+  Its listeners of `OrderCancelled` act only on a shopper's cancel: they give the reservation back, ask payment for a full refund of each payment that Razorpay took, each with a key made from the move and the payment, and write one email whose key names the move.
+  An order that waits for its payment is marked `FAILED` in the same transaction, and while Razorpay has money of it that is being checked, the cancel waits with `409 payment_being_checked`.
+  **Built (#137, 2026-12-24)** as `Cancellations` and `CancelledOrders` in `order.internal`, with "Cancel order" on the order's page: [../../design/low-level/issue-137-shopper-cancels-before-packing.md](../../design/low-level/issue-137-shopper-cancels-before-packing.md).
 
 ## Interface (planned)
 
@@ -67,15 +71,16 @@ Built (#139): `POST /api/v1/orders/{number}/payments/verify`, for the signed-in 
 Built (#356): `POST /api/v1/orders/{number}/buy-again`, for the signed-in shopper whose order it is, with no body: the lines still on sale go into their cart through `CartApi.putIn`, and the answer names what became of each line.
 Built (#147): `GET /api/v1/admin/orders` with its filters, and `GET /api/v1/admin/orders/{number}`, for admins.
 Built (#163): `GET /api/v1/admin/orders/summary`, the numbers of the dashboard for admins: what waits to be packed with its cash, and the orders of today and of the last seven days in India by status, in one query.
+Built (#137): `POST /api/v1/orders/{number}/cancellation`, for the signed-in shopper whose order it is, with `Idempotency-Key` and the body `{"from": "<status the page showed>"}`.
 
 `POST /api/v1/checkout/quote`; `POST /api/v1/orders`; `GET /api/v1/orders`, `/orders/{number}`; `POST /api/v1/orders/{number}/payments`, `/payments/verify`, `/buy-again`, `/cancellation`, `/return-requests`.
 Admin: list with filters, pack, ship, deliver, record cash collected, cancel, accept or reject returns under `/api/v1/admin/orders/**`; the rules of the checkout under `/api/v1/admin/checkout/**`.
 
 ## Events
 
-Publishes `OrderPlaced` (built, #133), `OrderConfirmed` (built, #146, when a move confirms an order), `OrderPacked`, `OrderShipped`, `OrderDelivered`, `OrderCancelled`, `OrderReturned`.
+Publishes `OrderPlaced` (built, #133), `OrderConfirmed` (built, #146, when a move confirms an order), `OrderPacked`, `OrderShipped`, `OrderDelivered`, `OrderCancelled` (built, #146; since #137 it names the move and who made it), `OrderReturned`.
 
-Listens to its own `OrderPlaced` (commits a cash order's reservation, #134, and writes its email, #135) and `OrderConfirmed` (writes the email of the payment, #135), and to payment's `PaymentCaptured` (confirms the order, #139).
+Listens to its own `OrderPlaced` (commits a cash order's reservation, #134, and writes its email, #135), `OrderConfirmed` (writes the email of the payment, #135) and `OrderCancelled` (a shopper's cancel gives the stock back, refunds and writes its email, #137), and to payment's `PaymentCaptured` (confirms the order, #139).
 
 ## Refuses
 
@@ -83,7 +88,7 @@ Listens to its own `OrderPlaced` (commits a cash order's reservation, #134, and 
 - An order paid in cash that a rule of cash stops: `409 cod_not_available`, also when it is the shopper's third at once.
 - An order without an idempotency key.
 - Any transition not in the table.
-- Cancelling after packing (shoppers) or after shipping (anyone).
+- Cancelling after packing (shoppers, `409 illegal_transition`, built #137) or after shipping (anyone).
 - Reading or acting on another shopper's order.
 
 ## See also (do not follow recursively)

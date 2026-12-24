@@ -112,7 +112,7 @@ The refund's key needs the move's id, and the listeners need to know whose cance
 ### What the shopper sees
 
 The answer of one order (`GET /api/v1/orders/{number}`) gets `cancellable`: true while the table lets the shopper cancel it from its status, and no payment of it is being checked.
-The order's page (`/account/orders/<number>`) then shows a button "Cancel order" under how it is paid.
+The order's page (`/account/orders/<number>`) then shows a button "Cancel order" under "Buy again", the last of what the shopper can do with the order.
 
 - It opens a confirm dialog titled "Cancel order PK2612-00042?", which says what happens to the money: the amount that goes back for an order paid online, nothing to pay for cash, and the sentence of an unpaid order otherwise.
   Its buttons are "Go back" and "Cancel the order".

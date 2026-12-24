@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SHOP_NAME } from '@/lib/shop'
 import { standInApi } from '@/test/api'
+import '@/test/dialog'
 import { SHOWN } from '@/test/orders'
 import OrderPage from './page'
 

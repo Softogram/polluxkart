@@ -578,6 +578,7 @@ const ANSWERS: Record<string, object> = {
     history: [{ from: null, to: 'CONFIRMED', at: '2026-12-22T09:30:00Z' }],
     payNow: 'NOT_WAITING',
     payBefore: null,
+    cancellable: true,
     lines: [
       {
         name: 'Galaxy A56',

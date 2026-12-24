@@ -25,17 +25,19 @@ The listeners run after the cancel is saved, so every check of what follows wait
 |---|---|---|
 | Unit | `TransitionsTest` and `CancellationsRuleTest` in `api/order/src/test/java/com/polluxkart/order/internal/` | `./mvnw -B verify` in `api/` |
 | Integration | `ShopperCancelsTest`, `ShopperCancelRacesTest` and `ShopperCancelFailuresTest` in `api/app/src/test/java/com/polluxkart/order/internal/`, with the helper `Cancelling` there | the same |
-| Shared rules | `WhoMayCallWhatTest`, `OrderMovesTest`, `OrderConfirmationTest` (the fields of the answer), and `EmailTemplatesTest` in `api/notification/` | the same |
-| Website | `CancelOrder.test.tsx` and `OrderDetail.test.tsx` in `web/src/app/(shop)/(account)/account/orders/[number]/`, `web/src/lib/orders.test.ts`, and `web/tests/addresses.test.ts` | `pnpm test` in `web/` |
+| Shared rules | `WhoMayCallWhatTest`, `OrderMovesTest`, `OrderConfirmationTest` (the fields of the answer), `CouponCheckoutTest` (K9, the coupon's use), and `EmailTemplatesTest` in `api/notification/` | the same |
+| Website | `CancelOrder.test.tsx` and `OrderDetail.test.tsx` in `web/src/app/(shop)/(account)/account/orders/[number]/`, `web/src/lib/cancel-order.test.ts`, `web/src/lib/orders.test.ts`, and `web/tests/addresses.test.ts` | `pnpm test` in `web/` |
 | Browser | `web/e2e/cancel.spec.ts` | `make ci-e2e` |
 
 ## The rule and the event (unit)
 
 | Id | Case | Expected |
 |---|---|---|
-| U1 | `cancellable` for every status, with each answer of "Pay now" | True for `PENDING_PAYMENT` and `CONFIRMED`, except while a payment is being checked; false for every other status |
-| U2 | Each row of the table announces its event | `OrderCancelled` names the move's id and its mover, besides the order, number, shopper, time and the status it left |
-| U3 | The key of a refund | The same for one move and one attempt; another for another move or another attempt |
+| U1 | `cancellable` for every status, with each answer of "Pay now" (`CancellationsRuleTest`) | True for `PENDING_PAYMENT` and `CONFIRMED`, except while a payment is being checked; false for every other status |
+| U2 | Each row of the table announces its event (`TransitionsTest`) | `OrderCancelled` names the move's id and its mover, besides the order, number, shopper, time and the status it left |
+| U2b | A cancel by each mover (`TransitionsTest`) | `byTheShopper()` is true for the shopper's only |
+| U3 | The key of a refund (`CancellationsRuleTest`) | The same for one move and one payment; another for another move or another payment |
+| U4 | What the email says of the money (`CancellationsRuleTest`) | Online and paid: the sum of every payment; online and not paid: no amount; cash: no amount |
 
 ## A shopper cancels (`ShopperCancelsTest`)
 
@@ -44,7 +46,7 @@ The listeners run after the cancel is saved, so every check of what follows wait
 | C1 | A confirmed cash order | `200`; the order `CANCELLED`, its payment `COD_PENDING`; one history row "CONFIRMED CANCELLED SHOPPER"; one audit entry by the customer; its reservation `RELEASED`, and the version's held units back; no refund; one email, which says there is nothing to pay |
 | C2 | A confirmed order paid online | As C1, and one refund of the whole amount with the reason `CANCELLED`, asked of the stand-in once; the order `REFUND_PENDING`, and `REFUNDED` once Razorpay's `refund.processed` is posted; the email names the amount and the refund; the refund's own email follows |
 | C3 | An order that waits for its payment | `CANCELLED`, its payment `FAILED`; its reservation `RELEASED`; no refund; the email says that money that left goes back; "Pay now" answers `NOT_WAITING`, a new payment is refused with `409 order_not_awaiting_payment`, and the job of #142 no longer looks at it |
-| C4 | A cash order with a coupon | Its coupon's use is given back |
+| C4 | A cash order with a coupon, cancelled by its shopper (K9 of `CouponCheckoutTest`) | Its coupon's use is given back |
 | C5 | A shopper at the most of open cash orders cancels one | They can place a new cash order |
 | C6 | `from` is `PACKED`, `SHIPPED`, `DELIVERED` or `CANCELLED` | `409 illegal_transition`; the order, its history, its stock, its refunds and its emails as before |
 | C7 | `from` is `CONFIRMED` of an order that an admin packed | `409 order_status_changed`; nothing changes |
@@ -52,12 +54,11 @@ The listeners run after the cancel is saved, so every check of what follows wait
 | C9 | A stranger | `401` |
 | C10 | No `Idempotency-Key`, no `from`, an unknown status | `400`; nothing changes |
 | C11 | A waiting order whose payment is being checked | `409 payment_being_checked`; nothing changes; `cancellable` is false |
-| C12 | The order's answer | `cancellable` true before, false after; the order's page answers it in its exact fields |
+| C12 | The order's answer (in C1, C3, C6 and C11, and `OrderConfirmationTest`) | `cancellable` true before, false after; the order's page answers it in its exact fields |
 | C13 | The same key again, after the cancel | `200` with the first answer; one move, one refund, one email |
-| C14 | The same key with another `from` | Refused, and nothing changes |
+| C14 | The same key with another `from` | `400 move_key_reused`, and nothing changes |
 | C15 | An order paid twice: two captured attempts | Both refunded, each once and in full, each with its own key; `REFUNDED` once both are processed |
-| C16 | The stand-in answers the refund after the shop stopped waiting | The refund `REQUESTED`; payment's job finds it by its receipt and asks no second one; the order ends `REFUNDED` |
-| C17 | An admin's cancel, and the shop's cancel of an unpaid order | Neither the release, the refund nor the email of #137 acts on them; the coupon's use is still given back |
+| C17 | An admin's cancel of a paid order, and the shop's cancel of an unpaid order that ran out | Neither the release, the refund nor the email of #137 acts on them: the admin's keeps its stock and its money until #153; the shop's is given back once, by #142, with its own email |
 | C18 | A cash order cancelled before its reservation was committed | No `cash_order_lost_its_stock` |
 
 ## At the same moment (`ShopperCancelRacesTest`)
@@ -77,6 +78,7 @@ The listeners run after the cancel is saved, so every check of what follows wait
 | F2 | The refund listener's event comes twice | One refund, the same key |
 | F3 | The email listener's event comes twice | One email |
 | F4 | The release listener's event comes twice | The reservation `RELEASED`, the held units fall once |
+| F5 | The stand-in answers the refund after the shop stopped waiting (C16 before) | The refund `REQUESTED`; payment's job finds it by its receipt and asks no second one; the order ends `REFUNDED` |
 
 ## The emails (`EmailTemplatesTest`)
 
@@ -94,9 +96,9 @@ The listeners run after the cancel is saved, so every check of what follows wait
 | W1 | An order that may be cancelled, and one that may not | The button for the first only |
 | W2 | The dialog of an order paid online, of a cash order, and of a waiting order | Its title names the order; it says the amount that goes back, nothing to pay, or the sentence of an unpaid order |
 | W3 | "Cancel the order" | One request with the dialog's key and the status that the page showed; then the page reloads and says "Your order is cancelled." |
-| W4 | Two presses of "Cancel the order" | One request at a time, and both with the same key |
+| W4 | Two presses of "Cancel the order", a press after no answer, and a second question | One request at a time; the same key after no answer; a new key for a new question |
 | W5 | "Go back", and the Escape key | No request; the dialog closes |
-| W6 | The API refuses: `order_status_changed`, `illegal_transition`, `payment_being_checked`, and no answer | The sentence of `explain.ts`; the first two reload the page |
+| W6 | The API refuses: `order_status_changed`, `illegal_transition`, `payment_being_checked`, and no answer | The sentence of `explain.ts`, and for `payment_being_checked` one that says to look again later; the first two reload the page; with no answer the question stays open |
 | W7 | The payment's words of a cancelled order that was not paid | "Online, not paid." |
 | W8 | The page's address list (`addresses.test.ts`) | The page asks the API what it asked before, with `cancellable` in its answer |
 
@@ -104,7 +106,7 @@ The listeners run after the cancel is saved, so every check of what follows wait
 
 | Id | Case | Expected |
 |---|---|---|
-| B1 | A shopper places a cash order and cancels it on the order's page, with the keyboard only | The dialog names the order; after "Cancel the order" the page says "Cancelled" and has no button; the email is in the fake inbox; `look()` passes on each page |
+| B1 | A shopper places a cash order and cancels it on the order's page, with the keyboard only | The dialog names the order, and its focus starts on "Go back"; after "Cancel the order" the page says "Cancelled" and has no button, also loaded anew; the email is in the fake inbox and links to the order's page; `look()` passes on each page |
 | B2 | A shopper pays an order at the stand-in and cancels it | "Cancelled", then "Paid online, and refunded." once the stand-in processed the refund, and the refund's email in the inbox |
 
 ## Planted mistakes

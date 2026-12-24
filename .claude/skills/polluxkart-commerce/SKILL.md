@@ -243,6 +243,8 @@ Required tests: 50 threads buying the last 5 units create exactly 5 orders; a cr
 - Each move is a new row of `order_status_history` (from, to, mover, note, key, time); the database applies it to the order from `from` only, and `pk_app` cannot change `status` or `version` itself.
   The row's event and an `AuditEntry` whose id is the row's id are published in the same transaction.
 - Emails and refund requests go out through durable events after commit, with idempotent handlers.
+- **Built (#137): a shopper's cancel.** `Cancellations.cancel` makes one move with the status that the page showed, and marks a waiting order `FAILED` in the same transaction; `OrderCancelled` names the move and its mover, and `CancelledOrders` acts only on a shopper's: it releases the reservation, refunds each captured attempt in full with a key made from the move and the attempt, and writes one email keyed by the move.
+  An admin's cancel (#153) must do its own release and refund the same way, keyed by its own move.
 - A test walks every from-to pair and every mover: legal moves succeed, and every other returns 409 (`OrderMovesTest`, `TransitionsTest`).
 - Not in the launch table yet: partial cancellation or return, and reshipping after RTO.
   Adding one starts with a change to `order-lifecycle.md`.
