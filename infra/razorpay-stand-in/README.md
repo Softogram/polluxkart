@@ -100,7 +100,7 @@ The controls live under `/_stub/`, need no key, and answer plain JSON.
 | Request | Body | What it does |
 |---|---|---|
 | `POST /_stub/orders/{order}/payments` | `outcome`, `method`, `reason`, `amount`, `currency`, `signature`, `description` | A shopper pays in the window. Gives the `payment`, and what the window gives the page: `checkout` (the signed result) or `error` |
-| `POST /_stub/payments/{payment}/settle` | `outcome`, `reason` | A payment that waited moves on: approved late, failed, or captured after it had failed |
+| `POST /_stub/payments/{payment}/settle` | `outcome`, `reason` | A payment that waited moves on: approved late, failed, or captured after it had failed. `refunded` gives back an authorized payment that nobody captured, as Razorpay's auto-refund does (#143) |
 | `PUT /_stub/payments/{payment}/refunds-begin` | `status`: `processed` or `pending` | How this payment's next refunds begin |
 | `POST /_stub/refunds/{refund}/settle` | `status`: `processed` or `failed` | A pending refund ends |
 | `GET /_stub/refunds?payment_id=` | | Every refund it made, with the idempotency key it came with |

@@ -22,6 +22,7 @@ import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -416,6 +417,48 @@ class RazorpayStandInTest {
     // Authorized once, however the payment got there.
     assertThat(eventNames(paymentId))
         .containsExactly("payment.failed", "payment.authorized", "payment.captured", "order.paid");
+  }
+
+  /** C1 of #143: Razorpay gives back an authorized payment that nobody captured in time, all of it. */
+  @Test
+  void anAuthorizedPaymentThatNobodyCapturedIsGivenBack() {
+    String orderId = order(149900).path("id").asString();
+    String paymentId = pay(orderId, Map.of("outcome", "authorized")).path("payment").path("id").asString();
+
+    JsonNode given = control("POST", "/_stub/payments/" + paymentId + "/settle", Map.of("outcome", "refunded"));
+
+    assertThat(given.path("status").asString()).isEqualTo("refunded");
+    JsonNode payment = api("GET", "/v1/payments/" + paymentId, null).json();
+    assertThat(payment.path("status").asString()).isEqualTo("refunded");
+    assertThat(payment.path("captured").asBoolean()).isFalse();
+    assertThat(payment.path("amount_refunded").asLong()).isEqualTo(149900);
+    assertThat(payment.path("refund_status").asString()).isEqualTo("full");
+    assertThat(refunds(paymentId))
+        .singleElement()
+        .satisfies(
+            refund -> {
+              assertThat(refund.path("amount").asLong()).isEqualTo(149900);
+              assertThat(refund.path("status").asString()).isEqualTo("processed");
+            });
+    assertThat(eventNames(paymentId)).containsExactly("payment.authorized", "refund.created", "refund.processed");
+    assertThat(api("GET", "/v1/orders/" + orderId, null).json().path("status").asString())
+        .as("never paid")
+        .isEqualTo("attempted");
+  }
+
+  /** C2 of #143: only an authorized payment is given back so. */
+  @ParameterizedTest
+  @ValueSource(strings = {"pending", "failed", "captured"})
+  void onlyAnAuthorizedPaymentIsGivenBackByItself(String outcome) {
+    String paymentId =
+        pay(order(149900).path("id").asString(), Map.of("outcome", outcome)).path("payment").path("id").asString();
+
+    var answer =
+        RazorpayStandIn.send(
+            "POST", "/_stub/payments/" + paymentId + "/settle", Map.of("outcome", "refunded"), Map.of());
+
+    assertThat(answer.status()).isEqualTo(400);
+    assertThat(refunds(paymentId)).isEmpty();
   }
 
   @Test

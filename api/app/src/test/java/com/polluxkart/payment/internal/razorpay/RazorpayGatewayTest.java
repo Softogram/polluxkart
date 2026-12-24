@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -217,7 +218,41 @@ class RazorpayGatewayTest {
 
     ProviderPayment found = gateway(RazorpayStandIn.address(), RazorpayStandIn.KEY_SECRET).fetchPayment(payment);
 
-    assertThat(found).isEqualTo(new ProviderPayment(payment, order, 100, "USD", state));
+    assertThat(found).isEqualTo(new ProviderPayment(payment, order, 100, "USD", state, createdAtOf(payment)));
+  }
+
+  /** A1 of #143: the moment at which Razorpay created a payment, from which it counts its time to capture. */
+  @Test
+  void readsWhenRazorpayCreatedAPayment() throws IOException {
+    String address =
+        answering(
+            """
+            {"id":"pay_Qs9vE2kXb1T0aZ","order_id":"order_Qs9vE2kXb1T0aZ","amount":100,"currency":"INR",\
+            "created_at":1766570000,"status":"authorized"}""");
+
+    assertThat(gateway(address, RazorpayStandIn.KEY_SECRET).fetchPayment("pay_Qs9vE2kXb1T0aZ").createdAt())
+        .isEqualTo(Instant.parse("2025-12-24T09:53:20Z"));
+  }
+
+  /** A2 of #143: a payment without a moment of creation that the shop can read is no payment. */
+  @ParameterizedTest
+  @ValueSource(
+      strings = {"", ",'created_at':null", ",'created_at':'1766570000'", ",'created_at':-1", ",'created_at':1.5"})
+  void aPaymentWithoutAReadableMomentOfCreationIsAFailure(String created) throws IOException {
+    String payment =
+        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':100,'currency':'INR'"
+            + created
+            + ",'status':'captured'}";
+    var fetching = gateway(answering(payment.replace('\'', '"')), RazorpayStandIn.KEY_SECRET);
+    var listing =
+        gateway(
+            answering(("{'entity':'collection','count':1,'items':[" + payment + "]}").replace('\'', '"')),
+            RazorpayStandIn.KEY_SECRET);
+
+    assertThatThrownBy(() -> fetching.fetchPayment("pay_Qs9vE2kXb1T0aZ"))
+        .isInstanceOfSatisfying(GatewayFailure.class, failure -> assertThat(failure.kind()).isEqualTo(Kind.UNEXPECTED));
+    assertThatThrownBy(() -> listing.paymentsOf("order_Qs9vE2kXb1T0aZ"))
+        .isInstanceOfSatisfying(GatewayFailure.class, failure -> assertThat(failure.kind()).isEqualTo(Kind.UNEXPECTED));
   }
 
   /** G7 of #139, G1 of #142: only a payment whose money went to the shop counts as taken. */
@@ -243,9 +278,11 @@ class RazorpayGatewayTest {
 
     assertThat(gateway.paymentsOf(order))
         .containsExactlyInAnyOrder(
-            new ProviderPayment(failed, order, AMOUNT.paise(), "INR", ProviderPayment.State.FAILED),
-            new ProviderPayment(pending, order, AMOUNT.paise(), "INR", ProviderPayment.State.PENDING),
-            new ProviderPayment(captured, order, 100, "USD", ProviderPayment.State.CAPTURED));
+            new ProviderPayment(
+                failed, order, AMOUNT.paise(), "INR", ProviderPayment.State.FAILED, createdAtOf(failed)),
+            new ProviderPayment(
+                pending, order, AMOUNT.paise(), "INR", ProviderPayment.State.PENDING, createdAtOf(pending)),
+            new ProviderPayment(captured, order, 100, "USD", ProviderPayment.State.CAPTURED, createdAtOf(captured)));
     assertThat(gateway.paymentsOf(untouched)).isEmpty();
   }
 
@@ -253,10 +290,10 @@ class RazorpayGatewayTest {
   @ParameterizedTest
   @ValueSource(
       strings = {
-        "{'entity':'collection','count':1,'items':[{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_AnotherOne0000','amount':100,'currency':'INR','status':'captured'}]}",
-        "{'entity':'collection','count':1,'items':[{'id':'Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':100,'currency':'INR','status':'captured'}]}",
-        "{'entity':'collection','count':1,'items':[{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':'100','currency':'INR','status':'captured'}]}",
-        "{'entity':'collection','count':1,'items':[{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':100,'currency':'INR','status':'settled'}]}",
+        "{'entity':'collection','count':1,'items':[{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_AnotherOne0000','amount':100,'currency':'INR','created_at':1766570000,'status':'captured'}]}",
+        "{'entity':'collection','count':1,'items':[{'id':'Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':100,'currency':'INR','created_at':1766570000,'status':'captured'}]}",
+        "{'entity':'collection','count':1,'items':[{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':'100','currency':'INR','created_at':1766570000,'status':'captured'}]}",
+        "{'entity':'collection','count':1,'items':[{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':100,'currency':'INR','created_at':1766570000,'status':'settled'}]}",
         "{'entity':'collection','count':1,'items':['captured']}",
         "{'entity':'collection','count':1,'items':{'id':'pay_Qs9vE2kXb1T0aZ'}}",
         "{'entity':'collection','count':0}",
@@ -298,13 +335,13 @@ class RazorpayGatewayTest {
   @ParameterizedTest
   @ValueSource(
       strings = {
-        "{'id':'pay_AnotherOne0000','order_id':'order_Qs9vE2kXb1T0aZ','amount':100,'currency':'INR','status':'captured'}",
-        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':null,'amount':100,'currency':'INR','status':'captured'}",
-        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':'100','currency':'INR','status':'captured'}",
-        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':100.5,'currency':'INR','status':'captured'}",
-        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','currency':'INR','status':'captured'}",
-        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':100,'status':'captured'}",
-        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':100,'currency':'INR','status':'settled'}",
+        "{'id':'pay_AnotherOne0000','order_id':'order_Qs9vE2kXb1T0aZ','amount':100,'currency':'INR','created_at':1766570000,'status':'captured'}",
+        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':null,'amount':100,'currency':'INR','created_at':1766570000,'status':'captured'}",
+        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':'100','currency':'INR','created_at':1766570000,'status':'captured'}",
+        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':100.5,'currency':'INR','created_at':1766570000,'status':'captured'}",
+        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','currency':'INR','created_at':1766570000,'status':'captured'}",
+        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':100,'created_at':1766570000,'status':'captured'}",
+        "{'id':'pay_Qs9vE2kXb1T0aZ','order_id':'order_Qs9vE2kXb1T0aZ','amount':100,'currency':'INR','created_at':1766570000,'status':'settled'}",
         "['captured']",
         "not JSON",
         ""
@@ -349,6 +386,12 @@ class RazorpayGatewayTest {
 
   private static String paymentOf(String order, Map<String, ?> choice) {
     return RazorpayStandIn.pay(order, choice).required("payment").required("id").asString();
+  }
+
+  /** When the stand-in created the payment, as it says it. */
+  private static Instant createdAtOf(String payment) {
+    return Instant.ofEpochSecond(
+        RazorpayStandIn.api("GET", "/v1/payments/" + payment, null).json().required("created_at").asLong());
   }
 
   private static RazorpayGateway gateway(String address, String secret) {

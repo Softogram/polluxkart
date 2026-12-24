@@ -10,6 +10,7 @@ import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -220,6 +221,7 @@ public class RazorpayGateway implements PaymentGateway {
     JsonNode amount = payment.path("amount");
     String order = payment.path("order_id").asString("");
     String currency = payment.path("currency").asString("");
+    JsonNode created = payment.path("created_at");
     ProviderPayment.State state =
         switch (payment.path("status").asString("")) {
           case "created" -> ProviderPayment.State.PENDING;
@@ -235,10 +237,15 @@ public class RazorpayGateway implements PaymentGateway {
         // Neither text nor a fraction of a paisa.
         || !amount.canConvertToLong()
         || !CURRENCY.matcher(currency).matches()
-        || state == null) {
+        || state == null
+        // Seconds since 1970, as Razorpay writes every moment.
+        || !created.isIntegralNumber()
+        || !created.canConvertToLong()
+        || created.asLong() < 0) {
       throw unexpected(failing, payment);
     }
-    return new ProviderPayment(id, order, amount.asLong(), currency, state);
+    return new ProviderPayment(
+        id, order, amount.asLong(), currency, state, Instant.ofEpochSecond(created.asLong()));
   }
 
   /** Sends one request, once, and reads the JSON object of a 2xx answer. Anything else is a failure. */

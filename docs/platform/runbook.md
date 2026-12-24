@@ -214,7 +214,7 @@ Each entry will say how to notice it, how to confirm it, and what to do.
 | A deploy made things worse | `make rollback`, Phase 3 |
 | Database problem or data loss | Restore drill, Phase 6 |
 | Webhook signature failures, or Razorpay's messages that wait | [Below](#razorpays-messages-fail-or-wait) |
-| Payments stuck | Payment reconciliation, slice S6 (#143) |
+| Payments stuck | [Below](#payments-stuck) |
 | Emails are late or given up | [Below](#emails-are-late-or-given-up) |
 | Emails bouncing | [Below](#emails-bounce-or-are-called-spam) |
 | Shoppers see an old price | [Below](#shoppers-see-an-old-price) |
@@ -301,7 +301,58 @@ Between steps 2 and 3, messages are refused with 400, and Razorpay sends them ag
 Record the change in the private operations reference.
 
 **Razorpay switched the webhook off:** find the cause above first, then switch it on in the dashboard.
-Razorpay does not send again what it gave up on. The page's check confirmed what shoppers reported meanwhile, and the reconciliation of #143 will ask Razorpay about every attempt that still waits.
+Razorpay does not send again what it gave up on. The page's check confirmed what shoppers reported meanwhile, and the job `payment_reconciliation` asks Razorpay about every attempt that is not captured, so it finds a payment taken meanwhile by itself ([below](#payments-stuck)).
+
+### Payments stuck
+
+A payment is stuck when Razorpay holds a shopper's money for an order and has not taken it, or when Razorpay does not answer about it.
+"Authorized" means that the shopper's bank set the money aside for us; "captured" means that Razorpay took it, and only then is the order confirmed.
+Razorpay takes authorized money by itself within minutes, because automatic capture is on: that is Razorpay's default, and the shop relies on it.
+
+The job `payment_reconciliation` asks Razorpay every 5 minutes about each attempt to pay that began more than an hour ago and is not captured (#143).
+It confirms an order whose money Razorpay took, also when Razorpay's message about it was lost.
+It never takes and never gives back money by itself.
+
+**Notice it:** these log lines of the API.
+
+| Line | What it means | What to do |
+|---|---|---|
+| `event=payments_stuck`, with `count` | That many attempts have money that Razorpay holds and has not taken, or no answer from Razorpay. Written at every run while there are any | Nothing while it is 1 or 2 and goes away within the hour. Otherwise, see below |
+| Many `event=payment_not_checked` at once | Razorpay does not answer. The job asks again every 15 minutes | Look at Razorpay's status page. Nothing is lost while it waits |
+| `event=payment_given_up` | Four days after the payment, Razorpay still calls the money authorized, although it gives such money back after three. The order is then cancelled, and the shopper was told that their money goes back to them | Look at that payment in Razorpay's dashboard, see below |
+
+**The stuck attempts:**
+
+```sql
+SELECT p.order_id, p.attempt, p.status, p.razorpay_order_id, c.stuck_since
+  FROM payment.attempt_checks c JOIN payment.payments p ON p.id = c.attempt_id
+ WHERE c.stuck_since IS NOT NULL AND p.status <> 'CAPTURED'
+ ORDER BY c.stuck_since;
+```
+
+Search for the `razorpay_order_id` in Razorpay's dashboard, under payments.
+
+| What the dashboard shows | What it means | What to do |
+|---|---|---|
+| Captured | Razorpay took the money, and the shop finds it at its next look | Nothing |
+| Authorized, for many payments | Automatic capture may be off in the account's settings | Switch it on again, with its time at 3 days. Every payment hangs while it is off |
+| Authorized, for one payment | Razorpay gives it back to the shopper by itself, 3 days after the payment | Nothing. Reply to the shopper if they ask |
+| Refunded | Razorpay gave the money back. The shop cancels the order, and the shopper was told | Nothing |
+
+**Never capture a stuck payment by hand in the dashboard.**
+The order may be cancelled already and its stock sold to somebody else, and the shop takes money only for an order that it can still fill.
+If a shopper asks, tell them that Razorpay either takes the money for their order or gives it back by itself, and that their order's page says which.
+
+**The attempts given up:**
+
+```sql
+SELECT p.order_id, p.attempt, p.razorpay_order_id, c.given_up_at
+  FROM payment.attempt_checks c JOIN payment.payments p ON p.id = c.attempt_id
+ WHERE c.given_up_at IS NOT NULL
+ ORDER BY c.given_up_at DESC;
+```
+
+If Razorpay's dashboard still shows such a payment as authorized, ask Razorpay's support why it was not given back, and name the payment.
 
 ### Shoppers see an old price
 
