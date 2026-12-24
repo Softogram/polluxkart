@@ -6,7 +6,8 @@ It replaces the old app, which still loaded third-party Emergent scripts and cou
 The page is one static file with no JavaScript, so there is nothing on it to break or leak.
 Its only outside request is Google Fonts, the same fonts the store already uses.
 Its colours and fonts are copied unchanged from the store's existing theme, which stays as it is.
-Its logo is the power p, which the owner chose on 2026-12-24 (#354): `make logo` writes it into the page from the website's drawing, and `make ci` refuses a page with another one.
+Its logo and the icon of its tab are the power p, which the owner chose on 2026-12-24 (#354): `make logo` writes both into the page from the website's drawing, and `make ci` refuses a page with another one.
+The page online changes only when it is uploaded again.
 It tells search engines not to index it (`noindex`), so the relaunch starts with a clean search listing.
 
 ## Adding a business contact card later

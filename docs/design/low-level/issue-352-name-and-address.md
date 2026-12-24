@@ -110,6 +110,7 @@ A name outside of this is refused with a sentence that says so. Whoever needs on
 
 Tests, Markdown and names of code are not counted.
 It cannot read pictures. One kind with a letter in it is left, the "K" of the icons in `web/src/app/icon.svg` and `apple-icon.png`, and the new logo replaces them (#354).
+**Revised 2026-12-24:** the power p replaced them, and its drawing holds no letter of the name ([issue-354-logo.md](issue-354-logo.md)).
 
 ## What stays as it was
 

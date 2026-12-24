@@ -9,7 +9,7 @@ It replaces the rows G1.1 and G2.1 of [issue-51-logo.md](issue-51-logo.md), whic
 
 ## How these run
 
-- L1 and L2 run with `pnpm test` in `web/`: `web/src/components/brand/Logo.test.tsx` and `web/tests/logo-files.test.tsx`.
+- L1 and L2 run with `pnpm test` in `web/`: `web/src/components/brand/Logo.test.tsx`, `web/src/components/store/ShopFrame.test.tsx`, `web/tests/logo-files.test.tsx` and `web/src/test/png.test.ts`.
 - L3 runs in `web/tests/addresses.test.ts`, which builds the website and asks it as a browser does.
 - L4 runs with `./mvnw -B verify` in `api/`: `EmailTemplatesTest`, `SesEmailSenderTest` and `SmtpEmailSenderTest` in `api/notification`.
 - L5 runs with the browser tests in `make ci-e2e`, on the Android phone, the iPhone and the laptop, against the whole shop and its fake inbox.
@@ -26,12 +26,14 @@ No request to the API and no database write is new.
 | L1.5 | Each of the five forms | The tile in `--foreground`, the p and the dot in the tokens of the owner's choice, each equal to its value in `globals.css` |
 | L1.6 | The list of forms | Every form has a row in L1.5 |
 | L1.7 | The square form | It fills its picture, with no round corners |
+| L1.8 | The header and the footer of the shop, in `ShopFrame.test.tsx` | Each shows the name and draws the power p in four shapes, with nothing named inside it, and no two elements of the page share an `id` |
 | L2.1 | Each copy: the tab's icon, the email's PNG, the four SVGs of the docs, the maintenance page | Byte for byte what the drawing makes now; "run make logo" when not |
 | L2.2 | The four forms of the docs | The owner's four files of 2026-12-24, byte for byte |
 | L2.3 | The email's PNG | 108 by 108 |
 | L2.4 | The email's PNG, dot by dot | See-through outside the round corners; the tile, the stem, the ring and the dot in their colours |
 | L2.5 | The iPhone's icon, dot by dot | A PNG of 180 by 180, its four corners solid `--foreground`, the stem and the dot in their colours |
-| L2.6 | The maintenance page | Exactly one drawing, the tile |
+| L2.6 | The maintenance page | Exactly one drawing, the tile, and exactly one icon for its tab, the tile inside the page |
+| L2.7 | `readPng`, the reader of pictures that L2.4 and L2.5 use, in `web/src/test/png.test.ts` | It reads rows written as they are and rows that add the byte to their left, the two kinds that the painter writes; it refuses any other kind of row, any other kind of picture and a file that is no picture |
 | L3.1 | The icon of the browser tab, asked of the built website | The file `icon.svg` |
 | L3.2 | The icon for iPhones, asked of the built website | A PNG of 180 by 180 |
 | L4.1 | Every email | Its only `src=` is `cid:logo`, at 36 by 36 with an empty text; nothing is loaded |
@@ -44,25 +46,48 @@ No request to the API and no database write is new.
 
 ## Planted mistakes
 
-Each one was put into the code alone, after a run without one passed, and the tests noticed it.
+Each one was put alone into a copy of the code, after a run without one passed, and the tests named here failed.
+None went unnoticed.
+The browser tests of L5 ran against the real shop, without a planted mistake.
 
 | Mistake | Noticed by |
 |---|---|
-| The p in `--foreground` on the tile | L1.5, L2.1, L2.2, L2.4 |
-| The dot in `--primary` on the tile | L1.5, L2.1, L2.2, L2.4 |
-| The tile in `--primary-dark`, a colour of the theme that the owner did not choose for it | L1.5, L2.1, L2.2 |
-| A colour that is no token, one step off the teal | L1.5, L2.1, L2.2 |
+| The p in `--foreground` on the tile | L1.5, L2.1, L2.2 |
+| The dot in `--primary` on the tile | L1.5, L2.1, L2.2 |
+| The tile in `--primary-dark`, a colour of the theme that the owner did not choose for it | L1.5, L2.1, L2.2, L2.5 |
+| A colour that is no token, one step off the teal | L1.5, L2.1, L2.2, L2.5 |
 | The stem 6 wide | L2.1, L2.2 |
-| The ring closed at the top | L2.1, L2.2 |
+| The ring open at the bottom, the other arc of its circle | L2.1, L2.2 |
+| The dot moved up by one | L2.1, L2.2 |
+| On white with a teal p | L1.5, L2.1, L2.2 |
+| One colour with a teal dot | L1.5, L2.1, L2.2 |
+| On a dark band, with the tile behind | L1.5, L2.1, L2.2 |
 | The square form with round corners | L1.7, L2.5 |
-| The square form shows the whole grid, with a white edge | L1.7, L2.5 |
-| The iPhone's icon painted from the tile | L2.5 |
-| `make logo` not run after a change of the drawing | L2.1 |
-| The maintenance page with the first version's logo | L2.1 |
+| The square form shows the whole grid, with a see-through edge | L1.7, L2.5 |
+| The drawing names a part of itself with an `id` | L1.3, L1.8, L2.1, L2.2 |
+| `Logo` draws another form than the tile | L1.2, L1.8 |
 | `Logo` without its name for screen readers | L1.4 |
 | `Logo` drawn at another size | L1.1 |
-| The email names another picture | L4.1, L5.1 |
+| The footer's logo without the name | L1.8 |
+| The iPhone's icon painted from the tile | L2.5 |
+| The iPhone's icon at 192 by 192 | L2.5 |
+| The tab's icon left behind after a change of the drawing | L2.1 |
+| The docs' tile left behind | L2.1 |
+| The maintenance page with another logo | L2.1 |
+| The maintenance page with two drawings | L2.1 |
+| The maintenance page's tab icon left behind | L2.1 |
+| The reader of pictures forgets the byte to the left | L2.4, L2.5, L2.7 |
+| The reader reads any kind of row as one written as it is | L2.7 |
+| The reader reads any kind of picture | L2.7 |
+| The email names another picture | L4.1 |
+| The email loads the logo from the shop's server | L4.1 |
+| The email shows the picture at another size | L4.1 |
+| The picture has a text, which would be read out beside the name | L4.1 |
 | The SES email without the picture | L4.2 |
 | The picture to SES as a file to save, not inline | L4.2 |
-| The SMTP email without the picture | L4.3, L5.1 |
+| SES names the picture otherwise than the email does | L4.2 |
+| The SMTP email without the picture | L4.3 |
+| SMTP names the picture otherwise than the email does | L4.3 |
+| SMTP puts the picture among files, not beside the HTML | L4.3 |
+| The SMTP email without its plain text | L4.4 |
 | `EmailLogo.picture()` gives out its own bytes | L4.5 |

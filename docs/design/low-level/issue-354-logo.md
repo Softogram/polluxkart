@@ -70,7 +70,7 @@ The tile's own round corners would leave thin dark slivers there.
 | Browser tab | An SVG file, the tile | `web/src/app/icon.svg` |
 | iPhone's home screen | Painted from `LogoPicture` while the website is built, the square form, 180 by 180 | `web/src/app/apple-icon.tsx` |
 | Every email | A PNG of the tile, 108 by 108, shown 36 by 36 beside the name, inside the email | `api/notification/src/main/resources/pictures/logo.png` |
-| The page shown while the shop cannot sell | The tile, in the page | `ops/maintenance/index.html` |
+| The page shown while the shop cannot sell | The tile above its words, and the tile as the icon of its tab, both inside the page | `ops/maintenance/index.html` |
 | The four forms for people and later tickets | SVG files | `docs/design/brand/` |
 
 The iPhone's icon was a picture file before.
@@ -129,6 +129,7 @@ An app that cannot show them shows the shop's name, which stands beside the pict
 - **#89 (real email):** look at the logo of a real email in Gmail, Outlook and on an iPhone.
 - **E19-06 (deleting `legacy/`):** `Logo.test.tsx` still reads `legacy/frontend/src/components/brand/Logo.jsx`. Move what it compares next to the test first.
 - **A dark band, or a page on white without the tile:** use `LogoPicture` with `onDark` or `onWhite`, never a new colour.
+- **The maintenance page that is online now:** this change writes the power p into `ops/maintenance/index.html`, but nothing here uploads it. The page online keeps the first logo until the owner, or a ticket that the owner allows, uploads it again.
 
 ## Questions on the ticket, and how they were settled
 

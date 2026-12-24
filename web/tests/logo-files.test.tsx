@@ -126,11 +126,20 @@ async function painted(form: Form, size: number) {
 }
 
 /** The page that stands at the shop's address while it cannot sell, with the drawing in place of its one SVG. */
+/** The page that stands while the shop is away: the logo above its words, and the icon of its tab inside it. */
 function maintenancePage() {
   const page = readFileSync('../ops/maintenance/index.html', 'utf8')
   expect(page.match(/<svg/g), 'the page has exactly one drawing').toHaveLength(1)
-  return Buffer.from(page.replace(/<svg[\s\S]*?<\/svg>/, drawn('tile', 48, true)))
+  expect(page.match(TAB_ICON), 'the page has exactly one icon for its tab').toHaveLength(1)
+  const icon = `data:image/svg+xml,${encodeURIComponent(drawn('tile', 32))}`
+  return Buffer.from(
+    page
+      .replace(/<svg[\s\S]*?<\/svg>/, drawn('tile', 48, true))
+      .replace(TAB_ICON, `<link rel="icon" type="image/svg+xml" href="${icon}">`),
+  )
 }
+
+const TAB_ICON = /<link rel="icon"[^>]*>/g
 
 function fileNameOf(form: Form) {
   return form.replace(/[A-Z]/g, (capital) => `-${capital.toLowerCase()}`)
