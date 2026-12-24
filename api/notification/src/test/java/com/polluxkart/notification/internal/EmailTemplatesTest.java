@@ -14,6 +14,7 @@ import com.polluxkart.notification.api.PaymentConfirmedEmail;
 import com.polluxkart.notification.api.PaymentRanOutEmail;
 import com.polluxkart.notification.api.RefundProcessedEmail;
 import com.polluxkart.notification.api.ResetPasswordEmail;
+import com.polluxkart.notification.internal.transport.EmailLogo;
 import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OurShop;
@@ -21,6 +22,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -415,14 +417,24 @@ class EmailTemplatesTest {
         .contains("font-weight: 700;\">Voltbay</div>");
   }
 
-  /** It also writes each one into target/emails, where a person can open it in a browser. */
+  /**
+   * It also writes each one into target/emails, where a person can open it in a browser, with the logo
+   * written into the page, because a browser does not know the picture that the email carries.
+   */
   @ParameterizedTest
   @MethodSource("names")
   void everyEmailLooksLikeOurs(String name) throws IOException {
     assertThat(EXAMPLES).as("an example of every email").containsKey(name);
 
     var email = templates.fill(name, PRIYA, EXAMPLES.get(name));
-    Files.writeString(Files.createDirectories(PREVIEWS).resolve(name + ".html"), email.html());
+    Files.writeString(
+        Files.createDirectories(PREVIEWS).resolve(name + ".html"),
+        email
+            .html()
+            .replace(
+                "cid:" + EmailLogo.CONTENT_ID,
+                "data:image/png;base64,"
+                    + Base64.getEncoder().encodeToString(EmailLogo.picture())));
 
     assertThat(email.html())
         .startsWith("<!doctype html>\n<html lang=\"en\">")
@@ -431,7 +443,13 @@ class EmailTemplatesTest {
         .doesNotContain(" th:", "<th:", "<!--");
     assertThat(email.html())
         .as("whatever an email loads tells somebody that it was opened")
-        .doesNotContain("src=", "url(", "<link", "<style", "background=");
+        .doesNotContain("url(", "<link", "<style", "background=");
+    assertThat(found("src=([^\\s>]+)", email.html()))
+        .as("only the logo, which travels inside the email")
+        .containsExactly("\"cid:" + EmailLogo.CONTENT_ID + "\"");
+    assertThat(email.html())
+        .contains(
+            "<img src=\"cid:logo\" width=\"36\" height=\"36\" alt=\"\" style=\"display: block; border: 0;\">");
     assertThat(found("href=\"([^\"]*)\"", email.html()))
         .isNotEmpty()
         .allSatisfy(link -> assertThat(link).startsWith("https://shop.test/"));

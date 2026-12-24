@@ -36,7 +36,7 @@ export default async function Image() {
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center' }}>
-        <LogoPicture id="preview" size={130} />
+        <LogoPicture size={130} />
         <div style={{ display: 'flex', margin: '0 0 3px 29px', fontSize: 72, fontWeight: 700 }}>
           <span style={{ whiteSpace: 'pre' }}>{start}</span>
           {end && <span style={{ color: TEAL }}>{end}</span>}

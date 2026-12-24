@@ -88,16 +88,22 @@ it('leads from the footer only to pages that exist', async () => {
   ])
 })
 
-it('shows the logo above and below the page, each with colours of its own', async () => {
+// The first version's logo named its gradients, and a hidden copy could take another's colours away (#51). The
+// power p names nothing (#354), so neither copy can.
+it('shows the logo above and below the page, each drawing its own colours', async () => {
   shopWith(SHELF)
   await open()
 
   const [start] = SHOP_NAME_IN_COLOURS
-  for (const place of ['banner', 'contentinfo'])
+  for (const place of ['banner', 'contentinfo']) {
     expect(within(screen.getByRole(place)).getByText(start.trim())).toBeTruthy()
+    const drawing = screen.getByRole(place).querySelector('svg[viewBox="0 0 64 64"]')
+    expect(drawing?.querySelectorAll('rect, path, circle')).toHaveLength(4)
+    expect(drawing?.querySelector('[id]')).toBeNull()
+    expect(drawing?.outerHTML).not.toMatch(/url\(|href=/)
+  }
   expect(screen.getByRole('link', { name: `${SHOP_NAME} home` }).getAttribute('href')).toBe('/')
   const ids = [...document.querySelectorAll('[id]')].map(({ id }) => id)
-  expect(ids.length).toBeGreaterThan(6)
   expect(new Set(ids).size).toBe(ids.length)
 })
 

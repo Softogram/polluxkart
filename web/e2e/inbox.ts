@@ -3,9 +3,12 @@ import { expect } from '@playwright/test'
 const INBOX = process.env.POLLUXKART_MAIL ?? 'http://localhost:8025'
 
 interface Email {
+  ID: string
   Subject: string
   Text: string
   HTML: string
+  /** The pictures that travel inside the email, which its HTML names as cid:<ContentID>. */
+  Inline: { PartID: string; FileName: string; ContentType: string; ContentID: string }[]
 }
 
 /** An address that no other test uses, so that tests never read each other's emails. */
@@ -30,6 +33,19 @@ export async function emailsTo(address: string, howMany = 1): Promise<Email[]> {
       async ({ ID }) => (await fetch(`${INBOX}/api/v1/message/${ID}`)).json() as Promise<Email>,
     ),
   )
+}
+
+/** The email's HTML as an email app shows it: each picture that travels inside it in its place. */
+export async function asAnAppShows({ ID, HTML, Inline }: Email): Promise<string> {
+  let html = HTML
+  for (const { PartID, ContentType, ContentID } of Inline) {
+    const picture = await (
+      await fetch(`${INBOX}/api/v1/message/${ID}/part/${PartID}`)
+    ).arrayBuffer()
+    const inPage = `data:${ContentType};base64,${Buffer.from(picture).toString('base64')}`
+    html = html.replaceAll(`"cid:${ContentID}"`, `"${inPage}"`)
+  }
+  return html
 }
 
 /** The page behind the only link of an email, at the address that the test uses for the shop. */

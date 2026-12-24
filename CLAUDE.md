@@ -83,6 +83,8 @@ It refuses files that differ from the commit.
 - `make shop`: bring the shop's name and web address into the API and the website, after a change in `shop.json`.
 Both stand only in that file.
 Everywhere else, take `SHOP_NAME`, `OurShop.NAME` or `${shop}` in an email, and `make ci` refuses a file that writes them itself.
+- `make logo`: write every copy of the logo again, after a change of its drawing in `web/src/components/brand/Logo.tsx`.
+`make ci` refuses a copy that differs from the drawing.
 - `make gen-api`: write the API's description and the website's types again, after a change in `api/`.
 - `make ci-api`, `make ci-web`, `make ci-e2e`: only the checks of the backend, of the website, or of the whole shop in containers.
 `make ci` runs them all.

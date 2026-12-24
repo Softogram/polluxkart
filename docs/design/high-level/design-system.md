@@ -7,7 +7,7 @@ Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 ## The rule that overrides everything else on this page
 
 **The store's colours, fonts and theme stay exactly as they are (owner decision, 2026-09-13).**
-Only the logo changes before launch (owner decision, 2026-12-23): the owner picks a new one for the name PolluxKart in #354.
+Only the logo changes before launch (owner decision, 2026-12-23): the owner chose the power p on 2026-12-24 (#354), drawn in colours of the theme only.
 The first plan proposed three new visual directions; the owner rejected that.
 The rebuild improves layout, usability, accessibility and speed, never the brand's look.
 Design tools and skills may shape layout, components, spacing rhythm and accessibility; if one suggests a palette or font, ignore it.
@@ -17,7 +17,7 @@ Design tools and skills may shape layout, components, spacing rhythm and accessi
 The source of truth is the first version's theme, carried over value for value:
 - `legacy/frontend/src/index.css` (the colour tokens, shadows, gradients, transitions)
 - `legacy/frontend/tailwind.config.js` (fonts, radius, token names)
-- `legacy/frontend/src/components/brand/Logo.jsx` and `legacy/frontend/public/favicon.svg` (the logo)
+- `legacy/frontend/src/components/brand/Logo.jsx` (the sizes of the logo and the words beside it; its drawing is replaced by the power p of #354)
 
 When `legacy/` is deleted at launch, these values will already live in `web/src/styles/globals.css`, which becomes the source of truth.
 
@@ -72,7 +72,10 @@ A test compares every value with the first version's files.
 
 Components never use raw colours or sizes, only tokens.
 Fonts are self-hosted through Next.js font loading instead of a render-blocking stylesheet import, which changes how they load, not how they look.
-The logo SVG gets unique gradient ids per render, because the original reused the same ids and broke when the logo appeared twice on one page.
+The logo is the power p (#354): the letter p drawn as a power button, with the star Pollux as a dot in the ring's gap.
+It is drawn once, in `web/src/components/brand/Logo.tsx`, in five forms of the theme's own colours: on a tile of `--foreground` with the p in `--primary` and the dot in `--accent`; the same as a square for iPhones; on a dark band; on white, with the p in `--foreground` and the dot in `--primary`; and in `--foreground` alone, for the invoice and print.
+It names nothing inside itself, so two logos on one page cannot take each other's colours, as the first version's gradients could.
+`make logo` writes its copies (the browser tab, the picture inside emails, `docs/design/brand/`), and `make ci` refuses one that differs: [../low-level/issue-354-logo.md](../low-level/issue-354-logo.md).
 
 ## The contrast pairs (asked 2026-09-13 in #48, the teal buttons answered 2026-12-23)
 

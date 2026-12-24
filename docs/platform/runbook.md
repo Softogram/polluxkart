@@ -154,7 +154,7 @@ If the owner ever changes one of them:
    It refuses a name that does not fit, and names every file that still writes an old one.
 4. When it says that "a" stands before a name that begins with a vowel, write "an" there.
 5. Look at the front page on a phone's screen, at one email, and at the preview picture of a link, at `/opengraph-image` of the shop on your laptop.
-6. The browser tab and iPhones show the "K" of the first logo until the new one is in place (#354).
+6. The logo's drawing holds no letter of the name (#354), so the browser tab, the iPhone's icon and the picture in emails stay as they are.
 
 On the servers, `SITE_PUBLIC_URL` and `POLLUXKART_SITE_PUBLIC_URL` of the real shop hold the same address as `shop.json`.
 While they differ, search engines are kept out.

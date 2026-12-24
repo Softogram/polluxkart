@@ -1,7 +1,7 @@
 # PolluxKart
 
 <div align="center">
-  <img src="legacy/frontend/public/logo192.svg" alt="PolluxKart logo" width="80" height="80">
+  <img src="docs/design/brand/power-p-tile.svg" alt="PolluxKart logo" width="80" height="80">
 
   **An online electronics store for a family business in India.**
 </div>
