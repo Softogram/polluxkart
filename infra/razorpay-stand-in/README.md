@@ -154,7 +154,7 @@ The stand-in has a receiver of its own, the sink, for its own tests: `RAZORPAY_W
 `/v1/checkout.js` defines `Razorpay` as Razorpay's own script does, so a page uses it the same way:
 
 ```js
-const checkout = new Razorpay({ key, order_id, name, handler, modal: { ondismiss } })
+const checkout = new Razorpay({ key, order_id, name, image, handler, modal: { ondismiss } })
 checkout.on('payment.failed', (response) => {})
 checkout.open()
 ```
@@ -166,6 +166,11 @@ The window shows the order's amount as the stand-in knows it, never what the pag
 - **Let the bank decline it:** `payment.failed` gets `error`, and the window stays open to try again.
 - **Leave it waiting for approval:** nothing happens until a test settles the payment.
 - **Close**, or the Escape key: `modal.ondismiss`.
+
+**The logo of the shop** (`image`, #378) stands above the amount.
+The stand-in reads the option as Razorpay's script does (read in it on 2026-12-25): a picture inside its own address (`data:image/png;base64,...`) and a web address stay as they are, and any other text is taken for an address on the shop's page.
+So base64 text without `data:image/png;base64,` before it shows no logo, there and here.
+How large Razorpay shows it, and where, the stand-in does not imitate.
 
 A page that loads it needs the stand-in's address in its rules for scripts and frames (#73), as it needs Razorpay's.
 
@@ -193,6 +198,7 @@ Checked on 2026-12-21:
 - Refunds and `X-Refund-Idempotency`: https://razorpay.com/docs/api/refunds/create-normal/
 - What webhooks hold: https://razorpay.com/docs/webhooks/payloads/payments/, `/orders/` and `/refunds/`
 - Checkout: https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/build-integration/
+- The logo (`image`), checked on 2026-12-25: https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/ and Razorpay's script itself, https://checkout.razorpay.com/v1/checkout.js
 
 Before launch, staging tries the real Razorpay in test mode (E18-08), which is where a difference would show.
 

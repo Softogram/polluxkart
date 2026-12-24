@@ -1,4 +1,5 @@
-import type { Browser, Page, Response } from '@playwright/test'
+import type { Browser, FrameLocator, Page, Response } from '@playwright/test'
+import { LOGO_FOR_RAZORPAY } from '../src/lib/logo-for-razorpay'
 import { SHOP_NAME } from '../src/lib/shop'
 import { importSample, onlyEverywhereElse, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
@@ -51,6 +52,16 @@ async function windowFor(page: Page) {
   return new URL((await shown.getAttribute('src'))!).searchParams.get('order_id')
 }
 
+/** The window, a page of another address in a frame of its own, really shows the shop's logo (#378). */
+async function showsTheLogo(paying: FrameLocator) {
+  const logo = paying.locator('#logo')
+  await expect(logo).toBeVisible()
+  await expect(logo).toHaveAttribute('src', LOGO_FOR_RAZORPAY)
+  await expect
+    .poll(() => logo.evaluate((picture: HTMLImageElement) => picture.naturalWidth))
+    .toBe(192)
+}
+
 async function placeAndPay(page: Page, admin: Page, look: () => Promise<void>, browser: Browser) {
   const own = ownLetters()
   await onlyEverywhereElse(admin, { rule: 'IN_DAYS', fewestDays: 2, mostDays: 4 })
@@ -101,6 +112,9 @@ async function placeAndPay(page: Page, admin: Page, look: () => Promise<void>, b
   const policy = policyOf(await payPage)
   expect(policy).toMatch(new RegExp(`script-src 'self' 'nonce-[^']+' ${WINDOW_AT}(;|$)`))
   expect(policy).toContain(`frame-src ${WINDOW_AT};`)
+  // B1 of #378: the logo came inside the options, and the shop's own page may show no more pictures than before.
+  await showsTheLogo(paying)
+  expect(policy).toContain("img-src 'self';")
   await expect(page.locator(`script[src="${WINDOW_AT}/v1/checkout.js"]`)).toHaveCount(1)
   const razorpayOrder = await windowFor(page)
   expect(razorpayOrder).toMatch(/^order_[0-9A-Za-z]{14}$/)
@@ -118,6 +132,7 @@ async function placeAndPay(page: Page, admin: Page, look: () => Promise<void>, b
   await look()
   await main.getByRole('button', { name: 'Pay ₹19,998' }).click()
   await expect(paying.getByText(`${SHOP_NAME} asks for ₹19,998.00.`)).toBeVisible()
+  await showsTheLogo(paying)
   expect(await windowFor(page)).toBe(razorpayOrder)
   expect(startings()).toHaveLength(1)
 
