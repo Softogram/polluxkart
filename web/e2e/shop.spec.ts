@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './second-try'
 import { errorsOf, problemsOf } from './shop'
 
 /** That the tests of all other files would notice. Each mistake is put into a page that has none. */

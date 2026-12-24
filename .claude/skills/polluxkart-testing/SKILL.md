@@ -181,8 +181,10 @@ Its answers have the types of the real API: a missing or invented field fails `p
   It waits until the page has loaded and its transitions have ended, so a test needs no wait of its own before it.
 - An error that belongs to the test, such as the 404 of a missing page, is named with `test.use({ expectedErrors: [...] })`.
 - A page that shoppers find through a search engine joins the list in `web/e2e/speed.spec.ts`.
-- **`retries: 0`, because a flaky test is a bug in the test or the app.**
+- **A flaky test is a bug in the test or the app.**
   Find the cause and fix it; never add retries, `waitForTimeout` or a longer timeout to hide it.
+  `retries: 1` in `web/playwright.config.ts` is not that: `web/e2e/second-try.ts` lets the second try run only when Chrome dropped a request with `net::ERR_NETWORK_CHANGED`, because the computer's network changed (#370). Every other failure fails at once.
+  Take `test` from `web/e2e/shop.ts`, or from `web/e2e/second-try.ts` in a test without a page, and a Chrome that a test starts itself passes on what it dropped, as `speed.spec.ts` does. `web/tests/second-try.test.ts` refuses anything else.
 - Use assertions that wait for a condition (`await expect(locator).toBeVisible()`), never fixed sleeps.
 - **axe, an automated accessibility checker, must find nothing at all,** whatever it calls the impact. Only the four faint colour pairs that #48 left open are let through, from `KEPT_FOR_NOW` in `web/tests/colours.ts`. White on teal is refused since the owner chose dark text on teal (2026-12-23).
 - Required journeys: cash on delivery checkout, stubbed Razorpay payment, keyboard-only checkout, guest cart merge on login, admin ships an order, invoice download, password reset read from Mailpit, Google sign-in through the mock.

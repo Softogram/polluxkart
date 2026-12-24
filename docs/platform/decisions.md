@@ -20,6 +20,18 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## A browser test gets a second try only when the computer's network changed (2026-12-24)
+
+**Status: Delegated choice, 2026-12-24, while building #370.**
+
+- **Playwright may try a failed browser test once more (`retries: 1`), and `web/e2e/second-try.ts` lets that second try run only when Chrome dropped a request with exactly `net::ERR_NETWORK_CHANGED` during the first.**
+Chrome closes every connection, also those to `localhost`, when the computer's addresses change, and no switch turns that off ([issue-370-network-change.md](../design/low-level/issue-370-network-change.md)).
+- **Every other failure fails at once,** with a message that says it earned no second try, so a test that passes only sometimes still shows.
+- **A test that did not run because the setup of its group failed may run in the second try;** the test that ran the setup carries the verdict.
+- Other options: a switch of Chrome (none exists), turning HTTP/2 off in the tests, the browsers in a Linux container, the browser's requests through Playwright's own client, leaving the error out of the check, and a second try for every failure, which the ticket refuses.
+
+This revises rule 3 of [testing.md](testing.md), "Flaky tests get fixed, not retried", which was proposed on 2026-09-13 with zero retries.
+
 ## Dependabot pull requests are not checked on GitHub (2026-12-23)
 
 **Status: Owner decision, 2026-12-23, in a Claude Code session.**

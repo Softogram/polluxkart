@@ -138,6 +138,7 @@ No label is needed to build it (owner decision, 2026-12-20).
 - [issue-52-list-states.md](issue-52-list-states.md) - E02-05, loading, empty, no matches and error (BUILT, 2026-12-20)
 - [issue-309-actions-off.md](issue-309-actions-off.md) - E00-16, the repository says that GitHub Actions is off (BUILT, 2026-12-20)
 - [issue-247-legacy-dependabot-alerts.md](issue-247-legacy-dependabot-alerts.md) - E00-14, stopping the `legacy/` Dependabot alerts at the source (BUILT, 2026-12-24; watched until 2027-01-06)
+- [issue-370-network-change.md](issue-370-network-change.md) - E00-18, a change of the computer's network no longer fails a browser test (BUILT, 2026-12-24)
 
 ## See also (do not follow recursively)
 

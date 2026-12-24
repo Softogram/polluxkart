@@ -6,4 +6,6 @@ next-env.d.ts
 *.md
 e2e/
 playwright.config.ts
+# It tests e2e/ and playwright.config.ts, which the image does not hold (#370).
+tests/second-try.test.ts
 test-results/

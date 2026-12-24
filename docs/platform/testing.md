@@ -9,7 +9,8 @@ The bar a pull request has to clear, and the kinds of test that prove it.
 
 1. **`make ci` passes locally before a pull request is opened.** Checks run on the laptop only (owner decision, 2026-12-20). Nothing runs on GitHub Actions, also not at a release.
 2. **A bug fix starts with a failing end-to-end reproduction**, as close as possible to what a shopper or admin actually does. Then the fix makes it pass.
-3. **Flaky tests get fixed, not retried.** End-to-end tests run with zero retries in CI, and traces are kept for every failure.
+3. **Flaky tests get fixed, not retried.** Traces are kept for every failure.
+The one second try is for a test during which Chrome dropped a request because the computer's network changed, and every other failure fails at once (delegated choice, 2026-12-24, #370, [decisions.md](decisions.md)).
 4. **A test that skips itself when its data is missing is a failing test.** The first version's suite passed while testing nothing.
 5. **Every new database write has a reachability check:** a real request that causes it, and a test that reads the table back.
 6. **Lint failures, test failures and flakiness are fixed even when unrelated to the change at hand.**

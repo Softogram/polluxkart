@@ -17,6 +17,7 @@ Test plan: [../test/issue-82-playwright-axe-lighthouse-harness.md](../test/issue
 
 - The colours stay as they are (owner decision, 2026-09-13). The faint ones are the question of #48.
 - No retries and no fixed waiting times, as the testing skill says.
+Since 2026-12-24, one second try, only when the computer's network changed during the first ([issue-370-network-change.md](issue-370-network-change.md)).
 
 ## The change
 
