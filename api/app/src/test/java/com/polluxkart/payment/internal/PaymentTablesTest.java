@@ -24,8 +24,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * The rules that the database keeps for payment attempts (#138), as the running shop's role meets them: whatever a
  * mistake in the code tries, an attempt asks for its order's one amount, ends once, and is never deleted. And for
  * Razorpay's messages (#140): each is kept once as it came, what became of it is written once, and it goes only after
- * 90 days. The ids are those of the test plans, docs/design/test/issue-138-create-razorpay-payment.md,
- * issue-139-verify-payment.md and issue-140-razorpay-webhooks.md.
+ * 90 days. And for the watch of payments that hang (#143): it is never forgotten, and one given up stays ended. The
+ * ids are those of the test plans, docs/design/test/issue-138-create-razorpay-payment.md, issue-139-verify-payment.md,
+ * issue-140-razorpay-webhooks.md and issue-143-payment-reconciliation.md.
  */
 @IntegrationTest
 class PaymentTablesTest {
@@ -424,6 +425,87 @@ class PaymentTablesTest {
 
     assertThat(database.queryForList("SELECT id FROM payment.payment_events WHERE id IN (?, ?)", UUID.class, kept, gone))
         .containsExactly(kept);
+  }
+
+  /**
+   * T1 of #143: the shop's role never forgets that an attempt was watched, and changes only its moments. Every row of
+   * these tests stays at infinity: the jobs of other tests take every row that is due, and this attempt has no
+   * Razorpay order to ask about.
+   */
+  @Test
+  void theShopsRoleKeepsEveryWatch() {
+    database.update("INSERT INTO payment.attempt_checks (attempt_id, next_check_at) VALUES (?, 'infinity')", attempt);
+
+    for (String change :
+        List.of(
+            "DELETE FROM payment.attempt_checks WHERE attempt_id = ?",
+            "UPDATE payment.attempt_checks SET attempt_id = gen_random_uuid() WHERE attempt_id = ?")) {
+      assertThatThrownBy(() -> database.update(change, attempt))
+          .as(change)
+          .isInstanceOf(DataAccessException.class)
+          .hasMessageContaining("permission denied");
+    }
+    assertThat(
+            database.update(
+                "UPDATE payment.attempt_checks SET next_check_at = 'infinity', stuck_since = NULL WHERE attempt_id = ?",
+                attempt))
+        .isOne();
+  }
+
+  /** T2 of #143: a watch that was given up stays ended, also for the tables' owner. */
+  @Test
+  void aWatchThatWasGivenUpStaysEnded() {
+    database.update("INSERT INTO payment.attempt_checks (attempt_id, next_check_at) VALUES (?, 'infinity')", attempt);
+    database.update("UPDATE payment.attempt_checks SET given_up_at = now() WHERE attempt_id = ?", attempt);
+
+    for (String change :
+        List.of(
+            "next_check_at = now()",
+            "next_check_at = '-infinity'",
+            "stuck_since = now(), next_check_at = now()",
+            "given_up_at = NULL",
+            "given_up_at = now() + interval '1 day'")) {
+      String update = "UPDATE payment.attempt_checks SET " + change + " WHERE attempt_id = ";
+      assertThatThrownBy(() -> database.update(update + "?", attempt))
+          .as(change)
+          .hasMessageContaining("attempt_checks_given_up_stays");
+      assertThat(TableOwner.tries(update + "'" + attempt + "'")).as(change).contains("attempt_checks_given_up_stays");
+    }
+    assertThat(
+            database.queryForObject(
+                "SELECT given_up_at IS NOT NULL AND next_check_at = 'infinity' FROM payment.attempt_checks"
+                    + " WHERE attempt_id = ?",
+                Boolean.class,
+                attempt))
+        .isTrue();
+  }
+
+  /** T3 of #143: a watch given up has ended: no next look, and not stuck. */
+  @Test
+  void aWatchGivenUpHasEnded() {
+    for (String row :
+        List.of(
+            "(?, now(), NULL, now())",
+            "(?, '-infinity', NULL, now())",
+            "(?, 'infinity', now(), now())")) {
+      assertThatThrownBy(
+              () ->
+                  database.update(
+                      "INSERT INTO payment.attempt_checks (attempt_id, next_check_at, stuck_since, given_up_at)"
+                          + " VALUES "
+                          + row,
+                      attempt))
+          .as(row)
+          .hasMessageContaining("attempt_checks_given_up_ends");
+    }
+    database.update(
+        "INSERT INTO payment.attempt_checks (attempt_id, next_check_at, stuck_since) VALUES (?, 'infinity', now())",
+        attempt);
+    assertThatThrownBy(
+            () ->
+                database.update(
+                    "UPDATE payment.attempt_checks SET given_up_at = now() WHERE attempt_id = ?", attempt))
+        .hasMessageContaining("attempt_checks_given_up_ends");
   }
 
   /** A message as the shop keeps it, this many days ago. */

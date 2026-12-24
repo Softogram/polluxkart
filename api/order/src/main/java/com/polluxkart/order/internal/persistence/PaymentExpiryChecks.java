@@ -48,6 +48,9 @@ public class PaymentExpiryChecks {
         .update();
   }
 
+  /** An order that a run took, and when it was placed (#143). */
+  public record Claimed(OrderId order, Instant placedAt) {}
+
   /**
    * Takes one due order that nobody has taken and that no look of this run has left, until its lease ends: the one
    * never looked at first, then the one looked at longest ago, then the oldest. A row that another run is taking at
@@ -56,24 +59,29 @@ public class PaymentExpiryChecks {
    * @param runStarted a look of this run leaves an order with a later moment, so no run takes an order twice
    * @return nothing when no order is left for this run
    */
-  public Optional<OrderId> claim(Instant placedBefore, Instant runStarted, Instant leaseEnds) {
+  public Optional<Claimed> claim(Instant placedBefore, Instant runStarted, Instant leaseEnds) {
     return database
         .sql(
             """
-            UPDATE orders.payment_expiry_checks SET next_check_at = :leaseEnds
-             WHERE order_id = (
+            UPDATE orders.payment_expiry_checks taken SET next_check_at = :leaseEnds
+              FROM orders.orders placed
+             WHERE placed.id = taken.order_id
+               AND taken.order_id = (
                    SELECT c.order_id FROM orders.payment_expiry_checks c JOIN orders.orders o ON o.id = c.order_id
                     WHERE %s AND c.next_check_at <= :runStarted
                     ORDER BY c.next_check_at, o.placed_at, o.id
                     LIMIT 1
                       FOR UPDATE OF c SKIP LOCKED)
-            RETURNING order_id
+            RETURNING taken.order_id, placed.placed_at
             """
                 .formatted(DUE))
         .param("placedBefore", Timestamp.from(placedBefore))
         .param("runStarted", Timestamp.from(runStarted))
         .param("leaseEnds", Timestamp.from(leaseEnds))
-        .query((row, number) -> new OrderId(row.getObject("order_id", UUID.class)))
+        .query(
+            (row, number) ->
+                new Claimed(
+                    new OrderId(row.getObject("order_id", UUID.class)), row.getTimestamp("placed_at").toInstant()))
         .optional();
   }
 

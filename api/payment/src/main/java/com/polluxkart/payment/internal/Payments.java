@@ -16,6 +16,7 @@ import com.polluxkart.payment.api.VerifyOutcome;
 import com.polluxkart.payment.api.VerifyPayment;
 import com.polluxkart.payment.internal.PaymentGateway.ProviderOrder;
 import com.polluxkart.payment.internal.PaymentGateway.ProviderPayment;
+import com.polluxkart.payment.internal.persistence.AttemptChecks;
 import com.polluxkart.payment.internal.persistence.PaymentAttempts;
 import com.polluxkart.payment.internal.persistence.PaymentAttempts.Attempt;
 import com.polluxkart.payment.internal.persistence.PaymentEvents;
@@ -26,6 +27,7 @@ import java.time.Duration;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -54,22 +56,28 @@ class Payments implements PaymentApi, PaymentDataApi {
 
   private final PaymentAttempts attempts;
   private final PaymentEvents events;
+  private final AttemptChecks checks;
   private final PaymentGateway gateway;
   private final Captures captures;
+  private final RazorpayMoney money;
   private final TransactionTemplate transaction;
   private final Clock clock;
 
   Payments(
       PaymentAttempts attempts,
       PaymentEvents events,
+      AttemptChecks checks,
       PaymentGateway gateway,
       Captures captures,
+      RazorpayMoney money,
       PlatformTransactionManager transactions,
       Clock clock) {
     this.attempts = attempts;
     this.events = events;
+    this.checks = checks;
     this.gateway = gateway;
     this.captures = captures;
+    this.money = money;
     this.transaction = new TransactionTemplate(transactions);
     this.clock = clock;
   }
@@ -214,47 +222,22 @@ class Payments implements PaymentApi, PaymentDataApi {
     if (taken != null) {
       return taken;
     }
+    // Only an attempt whose Razorpay order a browser was given can have been paid.
+    List<Attempt> payable = all.stream().filter(attempt -> attempt.razorpayOrderId() != null).toList();
+    Set<UUID> givenUp = checks.givenUp(payable.stream().map(Attempt::id).toList());
     boolean unknown = false;
     boolean onItsWay = false;
-    for (Attempt attempt : all) {
-      // Only an attempt whose Razorpay order a browser was given can have been paid.
-      String razorpayOrder = attempt.razorpayOrderId();
-      if (razorpayOrder == null) {
-        continue;
-      }
-      List<ProviderPayment> said;
-      try {
-        said = gateway.paymentsOf(razorpayOrder);
-      } catch (GatewayFailure failed) {
-        LOG.atWarn()
-            .addKeyValue("event", "payment_not_checked")
-            .addKeyValue("orderId", attempt.orderId())
-            .addKeyValue("attempt", attempt.attempt())
-            .addKeyValue("failure", failed.kind().name())
-            .log("Razorpay did not say which payments an attempt has");
-        unknown = true;
-        continue;
-      }
-      for (ProviderPayment payment : said) {
-        switch (payment.state()) {
-          case CAPTURED, REFUNDED -> {
-            VerifiedPayment settled = captures.settle(attempt, payment);
-            if (settled.outcome() == VerifyOutcome.CAPTURED) {
-              return new MoneyOfOrder(MoneyOutcome.TAKEN, settled.captured(), all.size());
-            }
-          }
-          case AUTHORIZED -> {
-            if (Captures.asAsked(attempt, payment)) {
-              transaction.execute(status -> attempts.authorized(attempt.id(), payment.id()));
-              onItsWay = true;
-            } else {
-              captures.settle(attempt, payment);
-            }
-          }
-          case PENDING -> onItsWay |= Captures.asAsked(attempt, payment);
-          case FAILED -> {
-            // It may still be authorized late, and then Razorpay says so the next time it is asked.
-          }
+    for (Attempt attempt : payable) {
+      RazorpayMoney.Heard heard = money.ask(attempt);
+      switch (heard.outcome()) {
+        case TAKEN -> {
+          return new MoneyOfOrder(MoneyOutcome.TAKEN, heard.captured(), all.size());
+        }
+        case UNKNOWN -> unknown = true;
+        // Razorpay can no longer take the money of an attempt that payment_reconciliation gave up (#143).
+        case ON_ITS_WAY -> onItsWay |= !givenUp.contains(attempt.id());
+        case NONE -> {
+          // Nothing of this attempt can pay the order.
         }
       }
     }

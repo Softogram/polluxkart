@@ -1,6 +1,7 @@
 package com.polluxkart.payment.internal;
 
 import com.polluxkart.shared.Money;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -110,8 +111,11 @@ public interface PaymentGateway {
    * @param razorpayOrderId which of Razorpay's orders it pays
    * @param paise in the smallest unit of the currency
    * @param currency such as INR
+   * @param createdAt when Razorpay created it, to the second. Razorpay counts the time in which it may still capture
+   *     it from here (#143)
    */
-  record ProviderPayment(String id, String razorpayOrderId, long paise, String currency, State state) {
+  record ProviderPayment(
+      String id, String razorpayOrderId, long paise, String currency, State state, Instant createdAt) {
 
     /** Where the money is. */
     public enum State {

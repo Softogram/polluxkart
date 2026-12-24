@@ -1665,6 +1665,29 @@ The other questions of the ticket took the recommended option.
 
 Design: [../design/low-level/issue-134-cash-on-delivery.md](../design/low-level/issue-134-cash-on-delivery.md).
 
+## Payments that hang (2026-12-24)
+
+**Status: Delegated choice, 2026-12-24, while building E13-06 (#143).**
+None of the ticket's five questions needs the owner: the job only reads Razorpay and writes what it says, and never moves money.
+Each took the recommended option.
+
+- **A payment counts as stuck from an hour after its attempt began,** at least 30 minutes after the order's stock hold. Before that the page's check, Razorpay's message and order's job settle it.
+- **The job `payment_reconciliation` runs every 5 minutes.** It asks about a stuck attempt every 15 minutes, and about one with no money at Razorpay less often as it ages, from 15 minutes to 12 hours.
+- **The alarm is #177's.** The job logs `payments_stuck` with a `count` at every run while anything is stuck, and `payment_given_up` at `ERROR`.
+- **Refunds that Razorpay never confirms are #145's,** because no refund exists before it.
+- **The family's steps are the runbook's section "Payments stuck",** which says never to capture by hand.
+
+Settled while building it:
+
+- **A stuck payment is never given up while Razorpay can still capture it by itself,** which is up to 3 days after the payment was created. The job waits one day more, so 4 days, and until then the order waits.
+- **The shop never captures and never refunds a stuck payment by itself.** Both move money, and a capture whose stock went back is #144's.
+- **The job also watches attempts whose orders no longer wait,** until their watch ends, so that a late capture is found when Razorpay's message about it is lost.
+- **Giving up is a mark in the job's own table, `payment.attempt_checks`, which `moneyOf` reads.** It is not a new status of the attempt, so a capture after it is still written, and a capture always wins.
+- **Order's job looks at an order that has waited more than an hour every 15 minutes,** not every 30 seconds.
+- **The shop relies on Razorpay's automatic capture, the default.** With manual capture every payment would hang until Razorpay gives it back. E18-08 and E19-02 keep it on, with its time at 3 days.
+
+Design: [../design/low-level/issue-143-payment-reconciliation.md](../design/low-level/issue-143-payment-reconciliation.md).
+
 ## Payments that run out (2026-12-24)
 
 **Status: Delegated choice, 2026-12-24, while building E13-05 (#142).**

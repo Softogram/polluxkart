@@ -10,6 +10,7 @@ import com.polluxkart.IntegrationTest;
 import com.polluxkart.People;
 import com.polluxkart.People.Person;
 import com.polluxkart.order.internal.OrderWalk.Placed;
+import com.polluxkart.order.internal.persistence.PaymentExpiryChecks;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -104,6 +105,7 @@ class PaymentExpiryRacesTest {
 
     // A run on another server takes it, and dies on its way.
     assertThat(expiring.checks.claim(due.minus(HOLD), due, due.plus(PaymentExpiry.LEASE)))
+        .map(PaymentExpiryChecks.Claimed::order)
         .contains(order.id());
 
     expiring.runAt(due.plus(Duration.ofMinutes(1)));

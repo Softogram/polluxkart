@@ -3,7 +3,7 @@
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
 **Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S6.**
-Creating a payment (#138), checking what Razorpay's window reports (#139) and Razorpay's messages to the shop (#140) are built since 2026-12-23, and asking Razorpay what became of an order's money (#142) since 2026-12-24; refunds and the rest of reconciliation are not yet.
+Creating a payment (#138), checking what Razorpay's window reports (#139) and Razorpay's messages to the shop (#140) are built since 2026-12-23, and asking Razorpay what became of an order's money (#142) and the reconciliation of payments that hang (#143) since 2026-12-24; refunds are not yet.
 
 ## Owns
 
@@ -26,9 +26,12 @@ Schema: `payment`.
 - Whichever arrives first, the browser's verification or the webhook, the order ends in the same state.
   **Built (#140):** both bring Razorpay's answer about the payment to `Captures.settle`.
 - A reconciliation job asks Razorpay about attempts stuck for more than 30 minutes and publishes what it finds.
-  **Built in part (#142, 2026-12-24):** `PaymentApi.moneyOf(order)` asks Razorpay for every payment of each attempt's Razorpay order, writes what it hears through `Captures.settle`, and answers `TAKEN`, `ON_ITS_WAY`, `UNKNOWN` or `NONE`.
+  **Built (#142 and #143, 2026-12-24).** #142: `PaymentApi.moneyOf(order)` asks Razorpay for every payment of each attempt's Razorpay order, writes what it hears through `Captures.settle`, and answers `TAKEN`, `ON_ITS_WAY`, `UNKNOWN` or `NONE`.
   Order's job `payment_expiry` asks it once an online order's stock hold has ended: [../../design/low-level/issue-142-payment-expiry-job.md](../../design/low-level/issue-142-payment-expiry-job.md).
-  Payments that stay authorized or at work are #143's.
+  #143: the job `payment_reconciliation`, every 5 minutes, watches each attempt that is not captured from an hour after it began until Razorpay can no longer capture its money by itself, 4 days after its newest payment, also when its order no longer waits.
+  It writes what it hears in the same way, so a capture that nobody reported publishes `PaymentCaptured`, and it logs `payments_stuck` with a count for the alarm.
+  Money that Razorpay still calls authorized after that is given up, in the table `payment.attempt_checks`, and `moneyOf` no longer counts it; a capture always wins.
+  It never captures and never refunds: [../../design/low-level/issue-143-payment-reconciliation.md](../../design/low-level/issue-143-payment-reconciliation.md).
 - A capture that arrives after the order was cancelled re-reserves stock if possible, otherwise refunds automatically.
 - Before creating a refund, existing refunds for the payment are checked, so a retried request never refunds twice.
 - Missing Razorpay configuration stops the application from starting; checks are never skipped.
@@ -76,3 +79,4 @@ A payment that does not fit its order has no event: it stands on the attempt, on
 - [../../design/low-level/issue-138-create-razorpay-payment.md](../../design/low-level/issue-138-create-razorpay-payment.md) - creating a payment
 - [../../design/low-level/issue-139-verify-payment.md](../../design/low-level/issue-139-verify-payment.md) - checking a payment
 - [../../design/low-level/issue-140-razorpay-webhooks.md](../../design/low-level/issue-140-razorpay-webhooks.md) - Razorpay's messages
+- [../../design/low-level/issue-143-payment-reconciliation.md](../../design/low-level/issue-143-payment-reconciliation.md) - payments that hang

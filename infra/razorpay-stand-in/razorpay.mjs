@@ -318,7 +318,10 @@ export class Book {
     }
   }
 
-  /** A payment that waited moves on later: the shopper approves it, the bank answers late, or it runs out. */
+  /**
+   * A payment that waited moves on later: the shopper approves it, the bank answers late, it runs out, or Razorpay
+   * gives back an authorized payment that nobody captured in time (`refunded`).
+   */
   settle(paymentId, { outcome, reason = 'timed_out' }) {
     const payment = this.#payment(paymentId)
     if (!(reason in FAILURES)) throw new Refusal(400, `reason is one of ${Object.keys(FAILURES).join(', ')}`)
@@ -405,9 +408,14 @@ export class Book {
       authorized: ['created', 'failed'],
       captured: ['created', 'failed', 'authorized'],
       failed: ['created'],
+      refunded: ['authorized'],
     }
     if (!(allowed[outcome] ?? []).includes(from)) {
       throw new Refusal(400, `The stand-in cannot move a ${from} payment to ${outcome}`)
+    }
+    if (outcome === 'refunded') {
+      this.#giveBack(payment)
+      return
     }
     if (outcome === 'failed') {
       payment.status = 'failed'
@@ -421,6 +429,31 @@ export class Book {
       this.#emit('payment.authorized', payment)
     }
     if (outcome === 'captured') this.#capture(payment)
+  }
+
+  /**
+   * Razorpay's auto-refund: an authorized payment that nobody captured within the capture window goes back to the
+   * shopper, all of it, with a refund like any other. It was never captured, and never can be.
+   */
+  #giveBack(payment) {
+    const refund = {
+      id: newId('rfnd'),
+      amount: payment.amount,
+      currency: payment.currency,
+      payment_id: payment.id,
+      notes: {},
+      receipt: null,
+      created_at: this.now(),
+      status: 'processed',
+      speed_processed: 'normal',
+      speed_requested: 'normal',
+      idempotency_key: null,
+    }
+    this.refunds.set(refund.id, refund)
+    payment.amount_refunded = payment.amount
+    payment.status = 'refunded'
+    this.#emit('refund.created', payment, refund)
+    this.#emit('refund.processed', payment, refund)
   }
 
   #capture(payment) {

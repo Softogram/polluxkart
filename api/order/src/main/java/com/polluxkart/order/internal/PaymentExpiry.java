@@ -2,6 +2,7 @@ package com.polluxkart.order.internal;
 
 import com.polluxkart.order.internal.persistence.OrderBook;
 import com.polluxkart.order.internal.persistence.PaymentExpiryChecks;
+import com.polluxkart.order.internal.persistence.PaymentExpiryChecks.Claimed;
 import com.polluxkart.payment.api.MoneyOfOrder;
 import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.shared.Job;
@@ -46,6 +47,16 @@ class PaymentExpiry implements Job {
 
   /** An order left waiting is looked at again by the next run: half the time between runs, so a late run is no loss. */
   static final Duration AGAIN_AFTER = Duration.ofSeconds(30);
+
+  /**
+   * An order that still waits this long after its placing is looked at less often (#143): its stock went back at
+   * minute 45, and payment's job {@code payment_reconciliation} watches its money and publishes a capture as soon as
+   * it hears one. This job only has to notice an end that is no capture.
+   */
+  static final Duration LATE = Duration.ofHours(1);
+
+  /** How often an order that waits longer than {@link #LATE} is looked at. */
+  static final Duration AGAIN_WHEN_LATE = Duration.ofMinutes(15);
 
   /** For the history that admins read. */
   static final String NOTE = "The time to pay ran out.";
@@ -119,14 +130,15 @@ class PaymentExpiry implements Job {
     Instant placedBefore = started.minus(HOLD);
     checks.addDue(placedBefore);
     Map<Look, Integer> looks = new EnumMap<>(Look.class);
-    Optional<OrderId> next;
+    Optional<Claimed> next;
     while ((next = checks.claim(placedBefore, started, clock.instant().plus(LEASE))).isPresent()) {
       looks.merge(lookAt(next.get(), started), 1, Integer::sum);
     }
     return outcomeOf(looks);
   }
 
-  private Look lookAt(OrderId order, Instant started) {
+  private Look lookAt(Claimed claimed, Instant started) {
+    OrderId order = claimed.order();
     MoneyOfOrder money = payments.moneyOf(order);
     return switch (money.outcome()) {
       case TAKEN -> {
@@ -138,15 +150,21 @@ class PaymentExpiry implements Job {
         yield Look.LEFT_ALONE;
       }
       case ON_ITS_WAY -> {
-        checks.checkAgainAt(order, started.plus(AGAIN_AFTER));
+        checks.checkAgainAt(order, nextLook(claimed, started));
         yield Look.WAITING;
       }
       case UNKNOWN -> {
-        checks.checkAgainAt(order, started.plus(AGAIN_AFTER));
+        checks.checkAgainAt(order, nextLook(claimed, started));
         yield Look.UNCHECKED;
       }
       case NONE -> cancel(order, money.attempts() > 0) ? Look.CANCELLED : Look.LEFT_ALONE;
     };
+  }
+
+  /** When an order that is left waiting is looked at again: by the next run, or in 15 minutes once it is late. */
+  static Instant nextLook(Claimed claimed, Instant started) {
+    boolean late = claimed.placedAt().isBefore(started.minus(LATE));
+    return started.plus(late ? AGAIN_WHEN_LATE : AGAIN_AFTER);
   }
 
   /**
