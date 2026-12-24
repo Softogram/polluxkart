@@ -20,6 +20,7 @@ class RazorpayEventsTest {
   private static final String EVENT_ID = "evt_Qs9vE2kXb1T0aZ";
   private static final String PAYMENT = "pay_DESlfW9H8K9uqM";
   private static final String ORDER = "order_DESlLckIVRkHWj";
+  private static final String REFUND = "rfnd_FP8QHiV938haTz";
 
   /** R1: the four that the shop acts on, with their payment and its Razorpay order. */
   @ParameterizedTest
@@ -32,7 +33,7 @@ class RazorpayEventsTest {
   void theFourThatTheShopActsOn(String event, Kind kind) {
     ProviderEvent read = read(message(event, payment(PAYMENT, "\"" + ORDER + "\"")), EVENT_ID);
 
-    assertThat(read).isEqualTo(new ProviderEvent(EVENT_ID, event, kind, PAYMENT, ORDER));
+    assertThat(read).isEqualTo(new ProviderEvent(EVENT_ID, event, kind, PAYMENT, ORDER, null));
   }
 
   /** R1: order.paid holds the order too, and the payment stands where it stands in the others. */
@@ -45,12 +46,12 @@ class RazorpayEventsTest {
         "amount_paid":2999900,"status":"paid"}}},"created_at":1567674606}"""
             .formatted(payment(PAYMENT, "\"" + ORDER + "\""), ORDER);
 
-    assertThat(read(body, EVENT_ID)).isEqualTo(new ProviderEvent(EVENT_ID, "order.paid", Kind.PAYMENT, PAYMENT, ORDER));
+    assertThat(read(body, EVENT_ID)).isEqualTo(new ProviderEvent(EVENT_ID, "order.paid", Kind.PAYMENT, PAYMENT, ORDER, null));
   }
 
   /** R2: kept with its name, and nothing else. */
   @ParameterizedTest
-  @ValueSource(strings = {"refund.processed", "settlement.processed", "payment.dispute.created"})
+  @ValueSource(strings = {"settlement.processed", "payment.dispute.created"})
   void anotherEventIsOnlyKept(String event) {
     ProviderEvent read = read(message(event, payment(PAYMENT, "\"" + ORDER + "\"")), EVENT_ID);
 
@@ -59,12 +60,41 @@ class RazorpayEventsTest {
     assertThat(read.eventId()).isEqualTo(EVENT_ID);
   }
 
+  /** E1 of #145: a refund that was processed or failed, with its payment and that payment's Razorpay order. */
+  @ParameterizedTest
+  @ValueSource(strings = {"refund.processed", "refund.failed"})
+  void aRefundThatEnded(String event) {
+    ProviderEvent read = read(refundMessage(event, refund("\"" + REFUND + "\"")), EVENT_ID);
+
+    assertThat(read).isEqualTo(new ProviderEvent(EVENT_ID, event, Kind.REFUND, PAYMENT, ORDER, REFUND));
+  }
+
+  /** E2 of #145: a message of a refund that names none, or one of another form. */
+  @ParameterizedTest
+  @ValueSource(strings = {"null", "42", "\"rfnd_short\"", "\"rfnd_FP8QHiV938haT-\"", "\"pay_FP8QHiV938haTz\""})
+  void aRefundMessageWithoutARefundIsUnreadable(String id) {
+    ProviderEvent read = read(refundMessage("refund.processed", refund(id)), EVENT_ID);
+
+    assertThat(read.kind()).isEqualTo(Kind.UNREADABLE);
+    assertThat(read.razorpayRefundId()).isNull();
+  }
+
+  /** E3 of #145: a refund that only began, or whose speed changed, is kept and nothing else. */
+  @ParameterizedTest
+  @ValueSource(strings = {"refund.created", "refund.speed_changed"})
+  void aRefundThatDidNotEndIsOnlyKept(String event) {
+    ProviderEvent read = read(refundMessage(event, refund("\"" + REFUND + "\"")), EVENT_ID);
+
+    assertThat(read.kind()).isEqualTo(Kind.OTHER);
+    assertThat(read.razorpayRefundId()).isNull();
+  }
+
   /** R3: a payment without a Razorpay order, such as of a payment link, is a payment of nobody's attempt. */
   @Test
   void aPaymentWithoutAnOrderNamesNoOrder() {
     ProviderEvent read = read(message("payment.captured", payment(PAYMENT, "null")), EVENT_ID);
 
-    assertThat(read).isEqualTo(new ProviderEvent(EVENT_ID, "payment.captured", Kind.PAYMENT, PAYMENT, null));
+    assertThat(read).isEqualTo(new ProviderEvent(EVENT_ID, "payment.captured", Kind.PAYMENT, PAYMENT, null, null));
   }
 
   /** R4: signed, but not what Razorpay documents. */
@@ -136,6 +166,26 @@ class RazorpayEventsTest {
         {"entity":"event","account_id":"acc_BFQ7uQEaa7j2z7","event":"%s","contains":["payment"],\
         "payload":{"payment":{"entity":%s}},"created_at":1567674606}"""
         .formatted(event, payment);
+  }
+
+  /**
+   * A message as Razorpay writes one about a refund, at https://razorpay.com/docs/webhooks/payloads/refunds/: the
+   * refund first, then its payment.
+   */
+  private static String refundMessage(String event, String refund) {
+    return """
+        {"entity":"event","account_id":"acc_BFQ7uQEaa7j2z7","event":"%s","contains":["refund","payment"],\
+        "payload":{"refund":{"entity":%s},"payment":{"entity":%s}},"created_at":1567674606}"""
+        .formatted(event, refund, payment(PAYMENT, "\"" + ORDER + "\""));
+  }
+
+  /** @param id with its quotes, or another value */
+  private static String refund(String id) {
+    return """
+        {"id":%s,"entity":"refund","amount":500100,"currency":"INR","payment_id":"%s","notes":[],\
+        "receipt":"0193f6c2-7a1e-7c3b-9d51-2e8f0a4b6c7d","acquirer_data":{"arn":null},"created_at":1567674606,\
+        "batch_id":null,"status":"processed","speed_processed":"normal","speed_requested":"normal"}"""
+        .formatted(id, PAYMENT);
   }
 
   /** @param order with its quotes, or null */

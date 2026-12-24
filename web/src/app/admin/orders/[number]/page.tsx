@@ -13,12 +13,15 @@ import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
 import {
   ATTEMPTS,
+  REFUND_REASONS,
+  REFUNDS,
   mismatchInWords,
   moverOf,
   orderPage,
   paymentInWords,
   type AdminAttempt,
   type AdminOrder,
+  type AdminRefund,
 } from '../words'
 
 export const metadata: Metadata = {
@@ -98,6 +101,22 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
         </section>
       )}
 
+      {order.refunds.length > 0 && (
+        <section
+          aria-labelledby="refunds"
+          className="space-y-2 rounded-lg border border-border p-4"
+        >
+          <h2 id="refunds" className="text-lg font-bold">
+            Refunds
+          </h2>
+          <ol className="divide-y divide-border">
+            {order.refunds.map((refund) => (
+              <Refund key={`${refund.attempt} ${refund.requestedAt}`} refund={refund} />
+            ))}
+          </ol>
+        </section>
+      )}
+
       <section aria-labelledby="happened" className="space-y-2 rounded-lg border border-border p-4">
         <h2 id="happened" className="text-lg font-bold">
           What happened
@@ -154,6 +173,28 @@ function Attempt({ attempt }: { attempt: AdminAttempt }) {
       {razorpayPaymentId && (
         <p className="text-muted-foreground">
           Payment at Razorpay: <span className="font-mono break-all">{razorpayPaymentId}</span>
+        </p>
+      )}
+    </li>
+  )
+}
+
+/** One refund of an attempt's money, with the id that finds it in Razorpay's dashboard. */
+function Refund({ refund }: { refund: AdminRefund }) {
+  const { amountPaise, attempt, requestedAt, endedAt, razorpayRefundId } = refund
+  return (
+    <li className="space-y-1 py-3 text-sm first:pt-0 last:pb-0">
+      <p>
+        <span className="font-medium">{REFUNDS[refund.status]}</span>
+        {` ${formatPaise(amountPaise)} of payment ${attempt}, because ${REFUND_REASONS[refund.reason]}`}
+      </p>
+      <p className="text-muted-foreground">
+        {`Asked ${readableMoment(requestedAt)}`}
+        {endedAt && `, ended ${readableMoment(endedAt)}`}
+      </p>
+      {razorpayRefundId && (
+        <p className="text-muted-foreground">
+          Refund at Razorpay: <span className="font-mono break-all">{razorpayRefundId}</span>
         </p>
       )}
     </li>

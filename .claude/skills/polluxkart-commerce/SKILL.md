@@ -280,6 +280,8 @@ Retrying "ship" returns the same invoice, and a daily check flags any invoice wh
 9. **A second capture** on an already confirmed order (two browser tabs) is refunded automatically.
 10. **Refunds** (paid cancellation, RTO, return) write the `refunds` row before calling Razorpay.
     On retry, fetch the payment's existing refunds before creating another, and let `refund.processed` mark it done.
+    **Built (#145):** a caller moves the order first, then, with no transaction open, calls `PaymentApi.taken(order)` and `PaymentApi.refund` for each captured attempt with a key of its own, such as a name-based UUID of its move's id and the attempt's id.
+    The refund is never more than what is left of the attempt (`RefundLimit`, and the trigger `refunds_within_the_capture` as a second door), and order works out `REFUND_PENDING` and `REFUNDED` from the refunds it heard of: `docs/design/low-level/issue-145-refunds.md`.
 11. Missing Razorpay configuration stops the app from starting, so checks are never skipped.
     Razorpay's documented signature examples are unit tests.
 

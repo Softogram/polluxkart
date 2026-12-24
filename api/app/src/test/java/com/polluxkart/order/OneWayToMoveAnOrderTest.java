@@ -67,9 +67,10 @@ class OneWayToMoveAnOrderTest {
   }
 
   /**
-   * A2: two statements of the shop's code change an order, and only its payment status: once its payment is captured
-   * (#139), and once its time to pay ran out (#142), each only while the order waits for it. Only two classes add rows
-   * to its history.
+   * A2: four statements of the shop's code change an order, and only its payment status: once its payment is captured
+   * (#139), and once its time to pay ran out (#142), each only while the order waits for it, and while the money of an
+   * order paid online and since cancelled, sent back or returned goes back (#145). Only two classes add rows to its
+   * history.
    */
   @Test
   void noOtherCodeChangesAnOrderOrAddsAMove() {
@@ -86,17 +87,26 @@ class OneWayToMoveAnOrderTest {
         .containsExactlyInAnyOrder("StatusHistory.java", "OrderBook.java");
     String book =
         read(API.resolve("order/src/main/java/com/polluxkart/order/internal/persistence/OrderBook.java"));
-    assertThat(CHANGES_AN_ORDER.matcher(book).results().count()).as("two statements change an order").isEqualTo(2);
+    assertThat(CHANGES_AN_ORDER.matcher(book).results().count()).as("four statements change an order").isEqualTo(4);
     assertThat(SETS.matcher(book).results().map(set -> set.group(1)))
         .as("each changes only the payment status")
-        .containsExactly("payment_status", "payment_status");
+        .containsExactly("payment_status", "payment_status", "payment_status", "payment_status");
     assertThat(book)
         .contains(
             "UPDATE orders.orders SET payment_status = 'CAPTURED' WHERE id = :order AND payment_status = 'AWAITING'\n")
         .contains("UPDATE orders.orders SET payment_status = 'FAILED'\n")
-        .contains("WHERE id = :order AND status = 'PENDING_PAYMENT' AND payment_status = 'AWAITING'\n");
+        .contains("WHERE id = :order AND status = 'PENDING_PAYMENT' AND payment_status = 'AWAITING'\n")
+        .contains("UPDATE orders.orders SET payment_status = 'REFUND_PENDING'\n")
+        .contains("UPDATE orders.orders SET payment_status = 'REFUNDED'\n");
+    assertThat(count(book, "WHERE id = :order AND payment_method = 'ONLINE' AND status IN ('CANCELLED', 'RTO', 'RETURNED')\n"))
+        .as("only an order paid online that does not go on gets its money back")
+        .isEqualTo(2);
     assertThat(ADDS_A_MOVE.matcher(book).results().count()).as("OrderBook adds the first row only").isEqualTo(1);
     assertThat(book).contains("VALUES (:order, NULL, :status, 'SHOPPER', :user, :at)");
+  }
+
+  private static long count(String text, String part) {
+    return text.split(Pattern.quote(part), -1).length - 1L;
   }
 
   private static List<Path> javaOfTheShop() {

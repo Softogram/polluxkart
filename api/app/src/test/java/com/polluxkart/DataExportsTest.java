@@ -16,7 +16,10 @@ import com.polluxkart.order.api.OrderDataApi;
 import com.polluxkart.payment.api.AttemptStatus;
 import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.payment.api.SavedPayment;
+import com.polluxkart.payment.api.RefundReason;
+import com.polluxkart.payment.api.RefundStatus;
 import com.polluxkart.payment.api.SavedPaymentMessage;
+import com.polluxkart.payment.api.SavedRefund;
 import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
@@ -214,6 +217,36 @@ class DataExportsTest {
     assertThat(file.paymentMessages()).isEmpty();
   }
 
+  /** R11 of #145: a refund of another order stays out of the copy. */
+  @Test
+  void aRefundOfAnotherOrderStaysOut() {
+    var stray =
+        new SavedRefund(
+            UUID.randomUUID(),
+            new OrderId(UUID.randomUUID()),
+            UUID.randomUUID(),
+            1,
+            new Money(10000),
+            RefundReason.CANCELLED,
+            RefundStatus.REQUESTED,
+            NOW,
+            null,
+            null);
+    var exports =
+        new DataExports(
+            new Identity(),
+            cart(user -> null),
+            user -> List.of(),
+            payments(placed -> List.of(), placed -> List.of(), placed -> List.of(stray)),
+            user -> List.of(),
+            suppressions(),
+            Clock.fixed(NOW, ZoneOffset.UTC));
+
+    DataExport file = exports.makeFor(PRIYA);
+
+    assertThat(file.refunds()).isEmpty();
+  }
+
   // Helpers.
 
   /** Payment with these attempts, and no message of Razorpay's. */
@@ -224,6 +257,13 @@ class DataExportsTest {
   private static PaymentDataApi payments(
       Function<List<OrderId>, List<SavedPayment>> attempts,
       Function<List<OrderId>, List<SavedPaymentMessage>> messages) {
+    return payments(attempts, messages, orders -> List.of());
+  }
+
+  private static PaymentDataApi payments(
+      Function<List<OrderId>, List<SavedPayment>> attempts,
+      Function<List<OrderId>, List<SavedPaymentMessage>> messages,
+      Function<List<OrderId>, List<SavedRefund>> refunds) {
     return new PaymentDataApi() {
       @Override
       public List<SavedPayment> paymentsOf(List<OrderId> orders) {
@@ -233,6 +273,11 @@ class DataExportsTest {
       @Override
       public List<SavedPaymentMessage> messagesOf(List<OrderId> orders) {
         return messages.apply(orders);
+      }
+
+      @Override
+      public List<SavedRefund> refundsOf(List<OrderId> orders) {
+        return refunds.apply(orders);
       }
     };
   }

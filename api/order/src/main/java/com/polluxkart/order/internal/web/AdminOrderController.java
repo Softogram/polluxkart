@@ -14,7 +14,10 @@ import com.polluxkart.order.internal.web.OrderController.DeliverToView;
 import com.polluxkart.order.internal.web.OrderController.LineView;
 import com.polluxkart.payment.api.AttemptStatus;
 import com.polluxkart.payment.api.PaymentMismatch;
+import com.polluxkart.payment.api.RefundReason;
+import com.polluxkart.payment.api.RefundStatus;
 import com.polluxkart.payment.api.SavedPayment;
+import com.polluxkart.payment.api.SavedRefund;
 import com.polluxkart.shared.Tidy;
 import com.polluxkart.shared.UserId;
 import jakarta.validation.constraints.Max;
@@ -226,6 +229,7 @@ class AdminOrderController {
    * @param mostDays never fewer than fewestDays
    * @param history every move, the oldest first, beginning with the status that the order was placed in
    * @param payments every attempt to pay it online, the oldest first. Empty for an order in cash
+   * @param refunds every refund of those attempts' money, the oldest first (#145)
    */
   record View(
       String number,
@@ -250,7 +254,8 @@ class AdminOrderController {
       int fewestDays,
       int mostDays,
       List<StepView> history,
-      List<AttemptView> payments) {
+      List<AttemptView> payments,
+      List<RefundView> refunds) {
 
     static View of(AdminOrder found) {
       ShownOrder order = found.order();
@@ -287,7 +292,36 @@ class AdminOrderController {
           order.fewestDays(),
           order.mostDays(),
           found.history().stream().map(StepView::of).toList(),
-          found.payments().stream().map(AttemptView::of).toList());
+          found.payments().stream().map(AttemptView::of).toList(),
+          found.refunds().stream().map(RefundView::of).toList());
+    }
+  }
+
+  /**
+   * One refund of an attempt's money (#145).
+   *
+   * @param attempt the attempt whose money goes back, counted from 1
+   * @param razorpayRefundId by which the owner finds the refund at Razorpay. Null until Razorpay made it
+   * @param endedAt when it was processed, failed or refused. Null until then
+   */
+  record RefundView(
+      int attempt,
+      long amountPaise,
+      RefundReason reason,
+      RefundStatus status,
+      Instant requestedAt,
+      @Nullable String razorpayRefundId,
+      @Nullable Instant endedAt) {
+
+    static RefundView of(SavedRefund refund) {
+      return new RefundView(
+          refund.attempt(),
+          refund.amount().paise(),
+          refund.reason(),
+          refund.status(),
+          refund.requestedAt(),
+          refund.razorpayRefundId(),
+          refund.endedAt());
     }
   }
 

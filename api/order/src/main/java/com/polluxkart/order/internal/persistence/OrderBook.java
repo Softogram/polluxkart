@@ -21,6 +21,7 @@ import com.polluxkart.shared.UserId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -474,6 +475,78 @@ public class OrderBook {
             .param("order", order.value())
             .update()
         == 1;
+  }
+
+  /**
+   * Holds the order's row until the transaction ends, so that what is heard of its refunds and the payment status
+   * worked out from it are written one listener after the other (#145).
+   */
+  public void holdForRefunds(OrderId order) {
+    database
+        .sql("SELECT id FROM orders.orders WHERE id = :order FOR UPDATE")
+        .param("order", order.value())
+        .query(UUID.class)
+        .single();
+  }
+
+  /** That payment wrote a refund of the order's money. A repeat changes nothing. */
+  public void heardRefund(OrderId order, UUID refund, Money amount) {
+    database
+        .sql(
+            """
+            INSERT INTO orders.refunds_heard (refund_id, order_id, amount_paise) VALUES (:refund, :order, :amount)
+            ON CONFLICT (refund_id) DO NOTHING
+            """)
+        .param("refund", refund)
+        .param("order", order.value())
+        .param("amount", amount.paise())
+        .update();
+  }
+
+  /** That Razorpay sent a refund's money back, also when its request was not heard yet. A repeat changes nothing. */
+  public void heardRefundProcessed(OrderId order, UUID refund, Money amount, Instant at) {
+    heardRefund(order, refund, amount);
+    database
+        .sql("UPDATE orders.refunds_heard SET processed_at = :at WHERE refund_id = :refund AND processed_at IS NULL")
+        .param("refund", refund)
+        .param("at", Timestamp.from(at))
+        .update();
+  }
+
+  /**
+   * Writes that money of an order paid online and since cancelled, sent back or returned is on its way back (#145),
+   * while a refund of it that was heard is not processed. Only under {@link #holdForRefunds}. An order that goes on
+   * keeps its payment status: a refund of a second payment of it leaves the order paid.
+   */
+  public void markRefundPending(OrderId order) {
+    database
+        .sql(
+            """
+            UPDATE orders.orders SET payment_status = 'REFUND_PENDING'
+             WHERE id = :order AND payment_method = 'ONLINE' AND status IN ('CANCELLED', 'RTO', 'RETURNED')
+               AND payment_status IN ('CAPTURED', 'FAILED', 'REFUNDED')
+               AND EXISTS (SELECT 1 FROM orders.refunds_heard WHERE order_id = :order AND processed_at IS NULL)
+            """)
+        .param("order", order.value())
+        .update();
+  }
+
+  /**
+   * Writes that the money of such an order is back with the shopper (#145): each refund of it that was heard is
+   * processed. Only under {@link #holdForRefunds}.
+   */
+  public void markRefunded(OrderId order) {
+    database
+        .sql(
+            """
+            UPDATE orders.orders SET payment_status = 'REFUNDED'
+             WHERE id = :order AND payment_method = 'ONLINE' AND status IN ('CANCELLED', 'RTO', 'RETURNED')
+               AND payment_status IN ('CAPTURED', 'FAILED', 'REFUND_PENDING')
+               AND EXISTS (SELECT 1 FROM orders.refunds_heard WHERE order_id = :order)
+               AND NOT EXISTS (SELECT 1 FROM orders.refunds_heard WHERE order_id = :order AND processed_at IS NULL)
+            """)
+        .param("order", order.value())
+        .update();
   }
 
   /** The versions of an order, each once. */

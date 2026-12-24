@@ -220,5 +220,20 @@ public final class Reconciling {
     public ProviderPayment fetchPayment(String razorpayPaymentId) {
       return real.fetchPayment(razorpayPaymentId);
     }
+
+    @Override
+    public ProviderRefund refund(String razorpayPaymentId, Money amount, UUID refund) {
+      throw new AssertionError("payment_reconciliation never refunds");
+    }
+
+    @Override
+    public List<ProviderRefund> refundsOf(String razorpayPaymentId) {
+      throw new AssertionError("payment_reconciliation never asks about refunds");
+    }
+
+    @Override
+    public ProviderRefund fetchRefund(String razorpayRefundId) {
+      throw new AssertionError("payment_reconciliation never asks about refunds");
+    }
   }
 }

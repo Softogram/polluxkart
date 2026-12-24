@@ -14,6 +14,7 @@ import com.polluxkart.order.internal.persistence.OrdersForAdmins;
 import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.payment.api.SavedPaymentMessage;
+import com.polluxkart.payment.api.SavedRefund;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
 import java.time.Clock;
@@ -345,6 +346,11 @@ class AdminOrderSummaryTest {
 
           @Override
           public List<SavedPaymentMessage> messagesOf(List<OrderId> orders) {
+            throw new AssertionError("the summary asks payment");
+          }
+
+          @Override
+          public List<SavedRefund> refundsOf(List<OrderId> orders) {
             throw new AssertionError("the summary asks payment");
           }
         };

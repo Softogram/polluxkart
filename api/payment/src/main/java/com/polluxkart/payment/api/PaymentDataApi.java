@@ -17,4 +17,10 @@ public interface PaymentDataApi {
    * (#140). A message that names no attempt of the shop belongs to nobody's copy.
    */
   List<SavedPaymentMessage> messagesOf(List<OrderId> orders);
+
+  /**
+   * Every refund of these orders' attempts, the oldest first (#145): for the copy of a shopper's own data, and for an
+   * admin's page of an order.
+   */
+  List<SavedRefund> refundsOf(List<OrderId> orders);
 }

@@ -1,0 +1,9 @@
+Subject: Your refund for order [(${email.number})] is on its way
+
+We have sent [(${format.money(email.amount)})] of order [(${email.number})] back to the account or card that you paid with.
+
+Your bank shows it within 7 working days, and you need to do nothing.
+
+See your order:
+
+[(${format.link(email.page)})]

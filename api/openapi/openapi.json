@@ -435,6 +435,39 @@
         "required" : [ "byStatus", "from", "orders", "to", "totalPaise" ],
         "type" : "object"
       },
+      "AdminOrderRefundView" : {
+        "properties" : {
+          "amountPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "attempt" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "endedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "razorpayRefundId" : {
+            "type" : [ "string", "null" ]
+          },
+          "reason" : {
+            "enum" : [ "CANCELLED", "SENT_BACK", "RETURNED", "PAID_LATE", "PAID_TWICE" ],
+            "type" : "string"
+          },
+          "requestedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "REQUESTED", "PENDING", "PROCESSED", "FAILED", "REFUSED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountPaise", "attempt", "reason", "requestedAt", "status" ],
+        "type" : "object"
+      },
       "AdminOrderStatusCountView" : {
         "properties" : {
           "orders" : {
@@ -588,6 +621,12 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "refunds" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AdminOrderRefundView"
+            },
+            "type" : "array"
+          },
           "sgstPaise" : {
             "format" : "int64",
             "type" : "integer"
@@ -613,7 +652,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "cashFeePaise", "cgstPaise", "deliverTo", "deliveryFeePaise", "discountPaise", "fewestDays", "goodsPaise", "history", "igstPaise", "lines", "mostDays", "number", "paymentMethod", "paymentStatus", "payments", "placedAt", "sgstPaise", "shopperId", "status", "supply", "totalPaise", "units" ],
+        "required" : [ "cashFeePaise", "cgstPaise", "deliverTo", "deliveryFeePaise", "discountPaise", "fewestDays", "goodsPaise", "history", "igstPaise", "lines", "mostDays", "number", "paymentMethod", "paymentStatus", "payments", "placedAt", "refunds", "sgstPaise", "shopperId", "status", "supply", "totalPaise", "units" ],
         "type" : "object"
       },
       "AdminPeopleName" : {
@@ -2062,6 +2101,12 @@
             },
             "type" : "array"
           },
+          "refunds" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DataExportExportedRefund"
+            },
+            "type" : "array"
+          },
           "sharedWith" : {
             "items" : {
               "$ref" : "#/components/schemas/DataExportExportedCompany"
@@ -2075,7 +2120,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "about", "account", "addresses", "agreements", "devicesSignedIn", "earlierCopies", "explained", "history", "leftOut", "linksForANewPassword", "madeAt", "orders", "paymentMessages", "payments", "sharedWith", "wishlist" ],
+        "required" : [ "about", "account", "addresses", "agreements", "devicesSignedIn", "earlierCopies", "explained", "history", "leftOut", "linksForANewPassword", "madeAt", "orders", "paymentMessages", "payments", "refunds", "sharedWith", "wishlist" ],
         "type" : "object"
       },
       "DataExportExportedAccount" : {
@@ -2488,6 +2533,39 @@
           }
         },
         "required" : [ "asSent", "attempt", "order", "receivedAt" ],
+        "type" : "object"
+      },
+      "DataExportExportedRefund" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "atRazorpay" : {
+            "type" : [ "string", "null" ]
+          },
+          "attempt" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "endedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "order" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "requestedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "attempt", "order", "reason", "requestedAt", "status" ],
         "type" : "object"
       },
       "DataExportExportedStep" : {

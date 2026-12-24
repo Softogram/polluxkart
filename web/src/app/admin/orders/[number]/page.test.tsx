@@ -90,6 +90,7 @@ const DELIVERED = {
     ),
   ],
   payments: [],
+  refunds: [],
 } satisfies AdminOrder
 
 type Step = AdminOrder['history'][number]
@@ -283,6 +284,82 @@ it('shows every attempt to pay with its ids, and warns of one that does not fit 
     ],
     ['Could not be started at Razorpay ₹60,046, started 22 December 2026 at 3:06 pm'],
   ])
+})
+
+// R10 of #145
+it('shows every refund with its reason, its moments and its id at Razorpay', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...DELIVERED,
+    status: 'CANCELLED',
+    paymentMethod: 'ONLINE',
+    paymentStatus: 'REFUND_PENDING',
+    refunds: [
+      {
+        attempt: 1,
+        amountPaise: 4_000_000,
+        reason: 'CANCELLED',
+        status: 'PROCESSED',
+        requestedAt: '2026-12-23T09:30:00Z',
+        razorpayRefundId: 'rfnd_RefundOfShop01',
+        endedAt: '2026-12-23T09:31:00Z',
+      },
+      {
+        attempt: 1,
+        amountPaise: 2_004_600,
+        reason: 'CANCELLED',
+        status: 'REQUESTED',
+        requestedAt: '2026-12-23T09:40:00Z',
+        razorpayRefundId: null,
+        endedAt: null,
+      },
+      {
+        attempt: 2,
+        amountPaise: 6_004_600,
+        reason: 'PAID_TWICE',
+        status: 'FAILED',
+        requestedAt: '2026-12-23T09:50:00Z',
+        razorpayRefundId: 'rfnd_RefundOfShop02',
+        endedAt: '2026-12-23T10:00:00Z',
+      },
+    ],
+  })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(
+    within(part('Refunds'))
+      .getAllByRole('listitem')
+      .map((item) => [...item.children].map((line) => line.textContent)),
+  ).toEqual([
+    [
+      'Sent back to the shopper ₹40,000 of payment 1, because the order was cancelled',
+      'Asked 23 December 2026 at 3:00 pm, ended 23 December 2026 at 3:01 pm',
+      'Refund at Razorpay: rfnd_RefundOfShop01',
+    ],
+    [
+      'Being asked of Razorpay ₹20,046 of payment 1, because the order was cancelled',
+      'Asked 23 December 2026 at 3:10 pm',
+    ],
+    [
+      'Failed at Razorpay: give it back in its dashboard ₹60,046 of payment 2, because the order was paid twice',
+      'Asked 23 December 2026 at 3:20 pm, ended 23 December 2026 at 3:30 pm',
+      'Refund at Razorpay: rfnd_RefundOfShop02',
+    ],
+  ])
+  expect(details().Payment).toBe('Paid online, the refund has started')
+})
+
+// R10 of #145
+it('shows no refunds of an order whose money never went back', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, DELIVERED)
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(screen.queryByRole('region', { name: 'Refunds' })).toBeNull()
 })
 
 // P11

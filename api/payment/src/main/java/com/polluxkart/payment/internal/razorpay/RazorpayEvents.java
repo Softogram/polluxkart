@@ -27,7 +27,7 @@ final class RazorpayEvents {
     JsonNode message = RazorpayGateway.readQuietly(body);
     String name = message.path("event").isString() ? message.path("event").asString() : "";
     if (!message.isObject() || name.length() > LONGEST_EVENT || !EVENT.matcher(name).matches()) {
-      return new ProviderEvent(id, null, Kind.UNREADABLE, null, null);
+      return new ProviderEvent(id, null, Kind.UNREADABLE, null, null, null);
     }
     // A payment stands in every message about one, also in order.paid and in those of a refund.
     JsonNode payment = message.path("payload").path("payment").path("entity");
@@ -37,12 +37,16 @@ final class RazorpayEvents {
         switch (name) {
           case "payment.authorized", "payment.captured", "order.paid" -> Kind.PAYMENT;
           case "payment.failed" -> Kind.PAYMENT_FAILED;
+          case "refund.processed", "refund.failed" -> Kind.REFUND;
           default -> Kind.OTHER;
         };
-    if (kind != Kind.OTHER && paymentId == null) {
-      return new ProviderEvent(id, name, Kind.UNREADABLE, null, orderId);
+    // The refund of a message about one, at payload.refund.entity (#145).
+    String refundId =
+        textOf(message.path("payload").path("refund").path("entity").path("id"), RazorpayGateway.REFUND_ID);
+    if ((kind != Kind.OTHER && paymentId == null) || (kind == Kind.REFUND && refundId == null)) {
+      return new ProviderEvent(id, name, Kind.UNREADABLE, null, orderId, null);
     }
-    return new ProviderEvent(id, name, kind, paymentId, orderId);
+    return new ProviderEvent(id, name, kind, paymentId, orderId, kind == Kind.REFUND ? refundId : null);
   }
 
   private static @Nullable String textOf(JsonNode value, Pattern form) {

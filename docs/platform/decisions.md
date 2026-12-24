@@ -20,6 +20,39 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## Refunds of online payments (2026-12-24)
+
+**Status: Delegated choice, 2026-12-24, while building E13-08 (#145).**
+The ticket's seven questions are the callers' (the tickets that cancel, return, or take a late payment), or follow from the owner's answer of 2026-12-22 below.
+Only instant refunds cost money; that question is asked on #145, and nobody waits for it.
+
+- **A refund names one captured attempt and an amount,** never more than the attempt's amount less its refunds that are not failed or refused. The callers ask for the full amount until the owner says otherwise. Also possible: a refund of a whole order, which cannot tell apart the two captured attempts of an order paid twice (#144).
+- **When a refund starts is the callers' question** (#137, #144, #151, #152, #153), and so is whether the delivery fee goes back. #145 builds the method that they call.
+- **Normal refunds only,** with no fee, until the owner answers on #145. Also possible: instant refunds, which arrive within minutes and may cost a fee each.
+- **One email, when Razorpay has processed the refund,** promising what Razorpay documents: 5 to 7 working days. The callers' own emails say that a refund starts. Also possible: a second email when the refund is asked, which would arrive in the same minutes as the first. The review of #174 reads it.
+- **Admins see refunds on the order's page in admin, and nobody presses a button to refund at launch.** Staff roles are E20-11.
+- **A refund of cash on delivery is not recorded on the site.** It needs a form for admins and keeps a shopper's bank details; the owner's rule below says how it is paid.
+
+Settled while building it:
+
+- **The refund's row is written before Razorpay is asked, under a lock of its attempt, and the database refuses refunds of more than was captured** (the trigger `refunds_within_the_capture`), as a second door.
+- **The refund's id is Razorpay's receipt and its idempotency key.** Before asking Razorpay again about a refund whose answer never came, the shop looks for its receipt among the payment's refunds, because nobody documents how long Razorpay keeps a key.
+- **Only the request that wrote the row asks Razorpay.** Every later look is the job `refund_reconciliation`'s, every 5 minutes, so a caller never needs to ask twice.
+- **A failed or refused refund is not tried again by itself,** and its order stays `REFUND_PENDING`: the shop still owes the money, and a person sees `refund_failed` or `refund_refused`. A new refund with a new key may be asked.
+- **The order's payment status follows payment's events:** `REFUND_PENDING` when a refund of a cancelled, returned or sent-back order is requested, `REFUNDED` once every refund of the order is processed. A refund of an order that goes on, such as the second payment of a paid order, leaves it `CAPTURED`.
+- **Order keeps its own record of the refunds it heard of** (`orders.refunds_heard`), and works out the payment status from it under a hold of the order's row, so the events may arrive in any order, twice or at the same moment. Also possible: a flag in `RefundProcessed` that says whether every refund of the order is processed, which payment would have to work out under a lock of its own, and which an event that arrives late could undo.
+
+Design: [../design/low-level/issue-145-refunds.md](../design/low-level/issue-145-refunds.md).
+
+## Refunds (2026-12-22)
+
+**Status: Owner decision, 2026-12-22, in a Claude Code session, recorded on #169 ("Owner's answers, 2026-12-22").**
+Quoted from there:
+
+- "**Refunds:** online payments go back to the original payment method through Razorpay, started within 2 working days of receiving the returned item, or of cancelling an order paid online. Cash on delivery orders are refunded to a UPI ID or bank account the shopper gives, within 7 working days."
+
+The other answers of that day on #169 (the return window, replacements, warranty, data kept, outside services) are recorded with the legal texts (#169, #170).
+
 ## A browser test gets a second try only when the computer's network changed (2026-12-24)
 
 **Status: Delegated choice, 2026-12-24, while building #370.**

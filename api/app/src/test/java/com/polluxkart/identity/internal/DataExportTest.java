@@ -100,6 +100,7 @@ class DataExportTest extends IdentityIntegrationTest {
           "orders",
           "payments",
           "paymentMessages",
+          "refunds",
           "history",
           "emailsStopped",
           "sharedWith",
@@ -163,6 +164,16 @@ class DataExportTest extends IdentityIntegrationTest {
         UPDATE payment.payments
            SET status = 'CAPTURED', razorpay_payment_id = 'pay_RahulsPayment0', captured_at = '2026-12-23T10:30:00Z'
          WHERE order_id = ?
+        """,
+        rahulsOrder);
+    // R11 of #145: a part of Rahul's money went back.
+    database.update(
+        """
+        INSERT INTO payment.refunds
+               (payment_id, order_id, idempotency_key, amount_paise, currency, reason, status, requested_at,
+                next_check_at)
+        SELECT id, order_id, gen_random_uuid(), 10000, 'INR', 'PAID_TWICE', 'REQUESTED', '2026-12-23T11:00:00Z', 'infinity'
+          FROM payment.payments WHERE order_id = ?
         """,
         rahulsOrder);
     // D1 of #140: Razorpay told the shop of each payment, and of one that is nobody's attempt.
@@ -311,6 +322,21 @@ class DataExportTest extends IdentityIntegrationTest {
         .singleElement()
         .satisfies(message -> assertThat(message.path("asSent").asString()).isEqualTo(rahulsMessage));
     assertThat(priyasFile).doesNotContain("order_RahulsAttempt0");
+    assertThat(priyas.path("refunds")).isEmpty();
+    assertThat(rahuls.path("refunds"))
+        .singleElement()
+        .satisfies(
+            refund -> {
+              assertThat(refund.path("order").asString()).isEqualTo(rahuls.path("orders").get(0).path("number").asString());
+              assertThat(refund.path("attempt").asInt()).isEqualTo(1);
+              assertThat(refund.path("amount").asString()).isEqualTo("100.00 rupees");
+              assertThat(refund.path("reason").asString()).isEqualTo("PAID_TWICE");
+              assertThat(refund.path("status").asString()).isEqualTo("REQUESTED");
+              assertThat(Instant.parse(refund.path("requestedAt").asString()))
+                  .isEqualTo(Instant.parse("2026-12-23T11:00:00Z"));
+              assertThat(refund.path("atRazorpay").isNull()).isTrue();
+              assertThat(refund.path("endedAt").isNull()).isTrue();
+            });
     assertThat(payments.messagesOf(List.of(priyasOrder)))
         .as("payment gives the messages of the orders asked about, and no others")
         .extracting(SavedPaymentMessage::body)

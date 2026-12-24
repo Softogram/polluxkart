@@ -211,6 +211,9 @@ async function handle(request, response) {
   const url = new URL(request.url, 'http://stand-in')
   const path = url.pathname
   const method = request.method
+  // The whole request first, as Razorpay has it before it is slow: a request that waits past the shop's time to
+  // answer is still handled, as when Razorpay made a refund and its answer never came.
+  const raw = await read(request)
 
   const fault = faults.find((each) => each.times > 0 && each.method === method && matches(each.path, path))
   if (fault) {
@@ -230,7 +233,6 @@ async function handle(request, response) {
     return response.end(method === 'GET' ? content : undefined)
   }
 
-  const raw = await read(request)
   const found = find(method, path)
   if (!found) {
     throw new Refusal(404, 'The requested URL was not found on the server.', notAbout)

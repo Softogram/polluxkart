@@ -3,12 +3,15 @@ package com.polluxkart.payment.internal;
 import com.polluxkart.payment.api.AttemptStatus;
 import com.polluxkart.payment.internal.PaymentGateway.ProviderEvent;
 import com.polluxkart.payment.internal.PaymentGateway.ProviderPayment;
+import com.polluxkart.payment.internal.PaymentGateway.ProviderRefund;
 import com.polluxkart.payment.internal.persistence.PaymentAttempts;
 import com.polluxkart.payment.internal.persistence.PaymentAttempts.Attempt;
 import com.polluxkart.payment.internal.persistence.PaymentEvents;
 import com.polluxkart.payment.internal.persistence.PaymentEvents.KeptEvent;
 import com.polluxkart.payment.internal.persistence.PaymentEvents.NewEvent;
 import com.polluxkart.payment.internal.persistence.PaymentEvents.Outcome;
+import com.polluxkart.payment.internal.persistence.RefundBook;
+import com.polluxkart.payment.internal.persistence.RefundBook.Refund;
 import com.polluxkart.shared.ServiceException;
 import java.time.Clock;
 import java.time.temporal.ChronoUnit;
@@ -28,7 +31,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Razorpay's messages to the shop (#140). A message is checked and kept while Razorpay waits, which takes
  * milliseconds, and the listener asks Razorpay about its payment after the answer. What Razorpay says then goes to
- * {@link Captures#settle}, as the page's report does, so the order ends the same whichever comes first.
+ * {@link Captures#settle}, as the page's report does, so the order ends the same whichever comes first. A message
+ * that a refund was processed or failed is settled in the same way (#145): Razorpay is asked about the refund, and
+ * what it says goes to {@link RazorpayRefunds#write}, as the job's look does.
  */
 @Service
 public class RazorpayMessages {
@@ -41,6 +46,8 @@ public class RazorpayMessages {
   private final PaymentAttempts attempts;
   private final PaymentGateway gateway;
   private final Captures captures;
+  private final RefundBook refunds;
+  private final RazorpayRefunds razorpayRefunds;
   private final ApplicationEventPublisher publisher;
   private final TransactionTemplate transaction;
   private final Clock clock;
@@ -50,6 +57,8 @@ public class RazorpayMessages {
       PaymentAttempts attempts,
       PaymentGateway gateway,
       Captures captures,
+      RefundBook refunds,
+      RazorpayRefunds razorpayRefunds,
       ApplicationEventPublisher publisher,
       PlatformTransactionManager transactions,
       Clock clock) {
@@ -57,6 +66,8 @@ public class RazorpayMessages {
     this.attempts = attempts;
     this.gateway = gateway;
     this.captures = captures;
+    this.refunds = refunds;
+    this.razorpayRefunds = razorpayRefunds;
     this.publisher = publisher;
     this.transaction = new TransactionTemplate(transactions);
     this.clock = clock;
@@ -90,6 +101,7 @@ public class RazorpayMessages {
             body,
             read.razorpayPaymentId(),
             read.razorpayOrderId(),
+            read.razorpayRefundId(),
             clock.instant().truncatedTo(ChronoUnit.MICROS),
             outcome);
     Optional<UUID> kept =
@@ -109,7 +121,8 @@ public class RazorpayMessages {
     return switch (read.kind()) {
       case UNREADABLE -> Outcome.UNREADABLE;
       case OTHER -> Outcome.KEPT;
-      case PAYMENT, PAYMENT_FAILED -> read.razorpayOrderId() == null ? Outcome.NOT_OURS : null;
+      // Every payment of the shop's has a Razorpay order, its refunds' too.
+      case PAYMENT, PAYMENT_FAILED, REFUND -> read.razorpayOrderId() == null ? Outcome.NOT_OURS : null;
     };
   }
 
@@ -154,6 +167,10 @@ public class RazorpayMessages {
     if (kept.outcome() != null) {
       return;
     }
+    if (kept.razorpayRefundId() != null) {
+      settleRefund(row, kept.razorpayRefundId());
+      return;
+    }
     // Both are there: the message is published only then.
     String paymentId = Objects.requireNonNull(kept.razorpayPaymentId(), "razorpayPaymentId");
     String orderId = Objects.requireNonNull(kept.razorpayOrderId(), "razorpayOrderId");
@@ -187,5 +204,54 @@ public class RazorpayMessages {
     }
     captures.settle(attempt, said);
     events.handled(row, Outcome.SETTLED, clock.instant());
+  }
+
+  /**
+   * Asks Razorpay about the refund that a message names, and writes it when it is one of the shop's: found by
+   * Razorpay's id, or by its receipt when the request that made it got no answer.
+   */
+  private void settleRefund(UUID row, String razorpayRefundId) {
+    ProviderRefund said;
+    try {
+      said = gateway.fetchRefund(razorpayRefundId);
+    } catch (GatewayFailure failed) {
+      LOG.atWarn()
+          .addKeyValue("event", "refund_not_checked")
+          .addKeyValue("paymentEvent", row)
+          .addKeyValue("razorpayRefundId", razorpayRefundId)
+          .addKeyValue("failure", failed.kind().name())
+          .log("Razorpay did not say what became of a refund that its message names, and is asked again later");
+      throw failed;
+    }
+    Optional<Refund> ours =
+        refunds
+            .byRazorpayId(said.id())
+            .or(() -> receiptOf(said).flatMap(receipt -> refunds.byReceipt(receipt, said.razorpayPaymentId())));
+    if (ours.isEmpty()) {
+      // Such as Razorpay's own refund of money that nobody captured in time (#143).
+      if (events.handled(row, Outcome.KEPT, clock.instant())) {
+        LOG.atInfo()
+            .addKeyValue("event", "razorpay_refund_not_ours")
+            .addKeyValue("paymentEvent", row)
+            .addKeyValue("razorpayRefundId", said.id())
+            .log("a message of Razorpay's names a refund that the shop did not ask for, and changes nothing");
+      }
+      return;
+    }
+    razorpayRefunds.write(ours.get(), said);
+    events.handled(row, Outcome.SETTLED, clock.instant());
+  }
+
+  /** The shop's id of a refund, which it sends as the receipt. Empty for any other receipt. */
+  private static Optional<UUID> receiptOf(ProviderRefund said) {
+    if (said.receipt() == null) {
+      return Optional.empty();
+    }
+    try {
+      UUID id = UUID.fromString(said.receipt());
+      return id.toString().equals(said.receipt()) ? Optional.of(id) : Optional.empty();
+    } catch (IllegalArgumentException notOurs) {
+      return Optional.empty();
+    }
   }
 }
