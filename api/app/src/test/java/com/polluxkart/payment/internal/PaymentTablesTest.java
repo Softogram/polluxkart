@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.polluxkart.IntegrationTest;
 import com.polluxkart.TableOwner;
+import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
@@ -21,8 +22,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * The rules that the database keeps for payment attempts (#138), as the running shop's role meets them: whatever a
- * mistake in the code tries, an attempt asks for its order's one amount, ends once, and is never deleted. The ids are
- * those of the test plan, docs/design/test/issue-138-create-razorpay-payment.md.
+ * mistake in the code tries, an attempt asks for its order's one amount, ends once, and is never deleted. And for
+ * Razorpay's messages (#140): each is kept once as it came, what became of it is written once, and it goes only after
+ * 90 days. The ids are those of the test plans, docs/design/test/issue-138-create-razorpay-payment.md,
+ * issue-139-verify-payment.md and issue-140-razorpay-webhooks.md.
  */
 @IntegrationTest
 class PaymentTablesTest {
@@ -30,6 +33,7 @@ class PaymentTablesTest {
   private static final long AMOUNT = 2_999_900L;
 
   @Autowired private JdbcTemplate database;
+  @Autowired private PaymentEventCleanup cleanup;
 
   private UUID order;
   private UUID attempt;
@@ -308,6 +312,137 @@ class PaymentTablesTest {
       assertRefused("payments_only_move_on", captured + ", " + change + " WHERE id = ?", mismatched);
     }
     database.update(captured + " WHERE id = ?", mismatched);
+  }
+
+  /** T11 of #140: the shop's role keeps a message, reads it, and writes once what became of it. */
+  @Test
+  void aMessageIsKeptReadAndHandledOnce() {
+    String eventId = newId("evt_");
+    UUID event = keep(eventId, "payment.captured", body(), 0);
+
+    assertThat(database.queryForObject("SELECT razorpay_event_id FROM payment.payment_events WHERE id = ?", String.class, event))
+        .isEqualTo(eventId);
+    assertThat(database.update("UPDATE payment.payment_events SET outcome = 'SETTLED', handled_at = now() WHERE id = ?", event))
+        .isEqualTo(1);
+    assertThat(
+            database.queryForObject(
+                "SELECT body_sha256 = sha256(body) FROM payment.payment_events WHERE id = ?", Boolean.class, event))
+        .as("the hash that the database works out")
+        .isTrue();
+  }
+
+  /** T12 of #140: what came stays as it came, and what became of it is written once, with its moment. */
+  @Test
+  void aMessageStaysAsItCame() {
+    UUID event = keep(newId("evt_"), "payment.captured", body(), 0);
+    for (String change :
+        List.of(
+            "body = '\\x00'::bytea",
+            "razorpay_event_id = '" + newId("evt_") + "'",
+            "event = 'payment.failed'",
+            "received_at = now() - interval '100 days'",
+            "razorpay_payment_id = '" + newId("pay_") + "'",
+            "razorpay_order_id = '" + newId("order_") + "'")) {
+      assertThatThrownBy(() -> database.update("UPDATE payment.payment_events SET " + change + " WHERE id = ?", event))
+          .as(change)
+          .hasMessageContaining("permission denied");
+      // The second door: the tables' owner, who may change every column, meets the trigger.
+      assertThat(TableOwner.tries("UPDATE payment.payment_events SET " + change + " WHERE id = '" + event + "'"))
+          .as(change)
+          .contains("payment_events_keep_what_came");
+    }
+    assertThatThrownBy(() -> database.update("UPDATE payment.payment_events SET outcome = 'KEPT' WHERE id = ?", event))
+        .hasMessageContaining("payment_events_outcome_has_its_moment");
+    database.update("UPDATE payment.payment_events SET outcome = 'SETTLED', handled_at = now() WHERE id = ?", event);
+    assertThatThrownBy(
+            () ->
+                database.update(
+                    "UPDATE payment.payment_events SET outcome = 'NOT_OURS', handled_at = now() WHERE id = ?", event))
+        .hasMessageContaining("payment_events_keep_what_came");
+    assertThatThrownBy(
+            () -> database.update("UPDATE payment.payment_events SET handled_at = now() + interval '1 day' WHERE id = ?", event))
+        .hasMessageContaining("payment_events_keep_what_came");
+    UUID other = keep(newId("evt_"), "payment.captured", body(), 0);
+    assertThatThrownBy(
+            () -> database.update("UPDATE payment.payment_events SET outcome = 'SOLD', handled_at = now() WHERE id = ?", other))
+        .hasMessageContaining("payment_events_outcome_known");
+  }
+
+  /** T13 of #140: once under its event id, once as its bytes, and only Razorpay's forms. */
+  @Test
+  void aMessageIsKeptOnceAndInRazorpaysForms() {
+    String eventId = newId("evt_");
+    byte[] body = body();
+    keep(eventId, "payment.captured", body, 0);
+
+    assertThatThrownBy(() -> keep(eventId, "payment.captured", body(), 0)).hasMessageContaining("payment_events_event_id_once");
+    assertThatThrownBy(() -> keep(newId("evt_"), "payment.captured", body, 0)).hasMessageContaining("payment_events_body_once");
+    assertThatThrownBy(() -> keep(null, null, body, 0)).hasMessageContaining("payment_events_body_once");
+    for (String id : new String[] {"evt_short", "pay_Qs9vE2kXb1T0aZ", newId("evt_") + "1", "evt_Qs9vE2kXb1T0a-"}) {
+      assertThatThrownBy(() -> keep(id, "payment.captured", body(), 0)).hasMessageContaining("payment_events_event_id_form");
+    }
+    for (String event : new String[] {"payment", "Payment.Captured", "payment captured", "payment." + "a".repeat(60)}) {
+      assertThatThrownBy(() -> keep(newId("evt_"), event, body(), 0)).hasMessageContaining("payment_events_event_form");
+    }
+    assertThatThrownBy(
+            () ->
+                database.update(
+                    "INSERT INTO payment.payment_events (body, razorpay_payment_id, received_at) VALUES (?, 'pay_short', now())",
+                    (Object) body()))
+        .hasMessageContaining("payment_events_payment_form");
+    assertThatThrownBy(
+            () ->
+                database.update(
+                    "INSERT INTO payment.payment_events (body, razorpay_order_id, received_at) VALUES (?, 'order_short', now())",
+                    (Object) body()))
+        .hasMessageContaining("payment_events_order_form");
+    assertThatThrownBy(() -> keep(newId("evt_"), "payment.captured", new byte[131_073], 0))
+        .hasMessageContaining("payment_events_body_size");
+  }
+
+  /** T14 of #140: a message goes after 90 days, by the database's own clock, and never earlier. */
+  @Test
+  void aMessageGoesOnlyAfterNinetyDays() {
+    UUID young = keep(newId("evt_"), "payment.captured", body(), 10);
+    UUID old = keep(newId("evt_"), "payment.captured", body(), 91);
+
+    assertThatThrownBy(() -> database.update("DELETE FROM payment.payment_events WHERE id = ?", young))
+        .hasMessageContaining("payment_events_forget_late");
+    assertThat(database.update("DELETE FROM payment.payment_events WHERE id = ?", old)).isEqualTo(1);
+    assertThat(TableOwner.tries("DELETE FROM payment.payment_events WHERE id = '" + young + "'"))
+        .contains("payment_events_forget_late");
+  }
+
+  /** C1 of #140: the daily job deletes what is older than 90 days, and nothing younger. */
+  @Test
+  void theDailyJobForgetsOnlyOldMessages() {
+    UUID kept = keep(newId("evt_"), "payment.captured", body(), 89);
+    UUID gone = keep(newId("evt_"), "payment.captured", body(), 91);
+
+    assertThat(cleanup.run()).isPositive();
+    assertThat(cleanup.name()).isEqualTo("payment_event_cleanup");
+
+    assertThat(database.queryForList("SELECT id FROM payment.payment_events WHERE id IN (?, ?)", UUID.class, kept, gone))
+        .containsExactly(kept);
+  }
+
+  /** A message as the shop keeps it, this many days ago. */
+  private UUID keep(String eventId, String event, byte[] body, int daysAgo) {
+    return database.queryForObject(
+        """
+        INSERT INTO payment.payment_events (razorpay_event_id, event, body, received_at)
+        VALUES (?, ?, ?, now() - make_interval(days => ?)) RETURNING id
+        """,
+        UUID.class,
+        eventId,
+        event,
+        body,
+        daysAgo);
+  }
+
+  /** Bytes that no other message has. */
+  private static byte[] body() {
+    return ("{\"event\":\"payment.captured\",\"n\":\"" + UUID.randomUUID() + "\"}").getBytes(StandardCharsets.UTF_8);
   }
 
   /** An attempt that was moved to this status, along its way. */

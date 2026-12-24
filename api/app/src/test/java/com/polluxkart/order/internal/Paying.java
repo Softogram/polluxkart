@@ -140,7 +140,10 @@ final class Paying {
           1,
           1);
 
-  /** The order as it stands, once every listener is done. */
+  /**
+   * The order as it stands, once every listener is done: payment's, which settles Razorpay's messages (#140), and the
+   * order's, which they wake.
+   */
   Facts factsOf(Placed order) {
     return factsOf(order.id().value());
   }
@@ -191,6 +194,7 @@ final class Paying {
         "SELECT count(*) FROM payment.payments WHERE order_id = ?", Integer.class, order.id().value());
   }
 
+  /** One look at both, so that payment's listener that is done has handed its event to the order's already. */
   void awaitListeners() {
     await()
         .atMost(Duration.ofSeconds(20))
@@ -199,7 +203,8 @@ final class Paying {
                 database.queryForObject(
                     """
                     SELECT count(*) = 0 FROM platform.event_publication
-                     WHERE listener_id LIKE 'order.%' AND status NOT IN ('COMPLETED', 'FAILED')
+                     WHERE (listener_id LIKE 'order.%' OR listener_id LIKE 'payment.%')
+                       AND status NOT IN ('COMPLETED', 'FAILED')
                     """,
                     Boolean.class));
   }

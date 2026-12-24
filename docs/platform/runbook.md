@@ -213,7 +213,8 @@ Each entry will say how to notice it, how to confirm it, and what to do.
 | Site down or health check failing | Deploy and rollback steps, Phase 3 |
 | A deploy made things worse | `make rollback`, Phase 3 |
 | Database problem or data loss | Restore drill, Phase 6 |
-| Payments stuck or webhook signature failures | Payment reconciliation, slice S6 |
+| Webhook signature failures, or Razorpay's messages that wait | [Below](#razorpays-messages-fail-or-wait) |
+| Payments stuck | Payment reconciliation, slice S6 (#143) |
 | Emails are late or given up | [Below](#emails-are-late-or-given-up) |
 | Emails bouncing | [Below](#emails-bounce-or-are-called-spam) |
 | Shoppers see an old price | [Below](#shoppers-see-an-old-price) |
@@ -269,6 +270,38 @@ docker compose run --rm --no-deps api allow-email their@address
 - "Nothing has changed" means that the shop never blocked it. Look for the email in the log instead.
 - If it still does not arrive, Amazon may have the address on a list of its own. Look in the SES console under "Suppression list", and remove it there.
 - Do this only for an address whose owner asked for it. If it bounces again, it is blocked again.
+
+### Razorpay's messages fail or wait
+
+A webhook is a message that Razorpay's servers send the shop by themselves, such as "this payment was captured" (#140).
+The shop checks each one's signature with the webhook secret, keeps it, and then asks Razorpay about its payment.
+Razorpay tries a message again for 24 hours when the shop does not answer with 2xx, and then switches the webhook off and emails the owner.
+
+**Notice it:** these log lines of the API.
+
+| Line | What it means | What to do |
+|---|---|---|
+| `event=webhook_signature_failed`, now and then | Somebody sent a message without the right signature. Nothing of it was kept | Nothing |
+| `event=webhook_signature_failed` for every message | The webhook secret of the shop and the one in Razorpay's dashboard differ, so no message confirms an order | Set the same secret in both, see below |
+| `event=webhook_unexpected` | Razorpay signed a message that the shop cannot read, or one without its event id. It is kept, and answered with 200 | Read the row, and open a ticket |
+| `event=payment_not_checked` | Razorpay did not answer the shop's question about a payment. The shop asks again after 1, 2, 4 minutes and so on | Nothing, unless it goes on |
+| `event=event_given_up` and `listener=payment.settle_razorpay_event` | Razorpay did not answer for about two hours | Look at Razorpay's status page. The page's own check still confirms what shoppers report |
+
+**The rows:** `SELECT event, outcome, received_at FROM payment.payment_events ORDER BY received_at DESC LIMIT 20;`
+An empty `outcome` waits for Razorpay's answer. `NOT_OURS` names no attempt of the shop, `KEPT` is an event that the shop does not act on, and `UNREADABLE` is one that a person reads.
+Rows are deleted after 90 days.
+
+**Change the webhook secret,** when it leaked or the two differ:
+
+1. Make a new one with a random generator, at least 16 characters, and not the key secret.
+2. Type it into the webhook's settings in Razorpay's dashboard.
+3. Put it into `POLLUXKART_RAZORPAY_WEBHOOK_SECRET` in the secrets store, and start the API again.
+
+Between steps 2 and 3, messages are refused with 400, and Razorpay sends them again later, so do both within minutes.
+Record the change in the private operations reference.
+
+**Razorpay switched the webhook off:** find the cause above first, then switch it on in the dashboard.
+Razorpay does not send again what it gave up on. The page's check confirmed what shoppers reported meanwhile, and the reconciliation of #143 will ask Razorpay about every attempt that still waits.
 
 ### Shoppers see an old price
 

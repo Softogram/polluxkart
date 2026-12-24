@@ -1665,6 +1665,48 @@ The other questions of the ticket took the recommended option.
 
 Design: [../design/low-level/issue-134-cash-on-delivery.md](../design/low-level/issue-134-cash-on-delivery.md).
 
+## Trying again to pay (2026-12-24)
+
+**Status: Delegated choice, 2026-12-24, while building E13-04 (#141).**
+None of the ticket's five questions touches money, the law or the owner's accounts, so each took the recommended option.
+
+- **A shopper may try again as often as the 10 attempts of #138 allow, while the time to pay lasts.** Each "Pay now" is one visit of the pay page and one new attempt; earlier attempts stay as they were.
+- **Trying again does not lengthen the stock hold or the time to pay.** Both are counted from the moment the order was placed (#133, #138).
+- **"Pay now" stands on the order's page and on the confirmation page,** only when the order's answer says `payNow` `YES`. Not in an email, and not in the list of orders.
+- **No reminder email for an unpaid order at launch.** It would come while the hold still lasts and urge the shopper, which the review of #174 looks at before launch.
+- **When the time to pay is over, the order's pages say so:** "The time to pay for this order is over. Unless a payment reached us in time, we cancel the order, and nothing is charged."
+
+Settled while building it:
+
+- **Reopening a closed window on the pay page keeps its attempt,** as #138 built it: the Razorpay order is still payable, and a new one would only use up one of the 10.
+- **The order's answer asks payment whether a payment is being checked,** so that a shopper whose money is with Razorpay reads "Please do not pay again" on the order's page, and not "Pay now". One query, only for an order that waits for an online payment.
+
+Design: [../design/low-level/issue-141-retry-payment.md](../design/low-level/issue-141-retry-payment.md).
+
+## Razorpay's messages (2026-12-23)
+
+**Status: Delegated choice, 2026-12-23, while building E13-03 (#140).**
+Two of the ticket's four questions touch neither money, the law nor the owner's accounts, so each took the recommended option.
+The other two were asked on #140 on 2026-12-23: how long the raw messages are kept, because they hold the shopper's personal data, and setting up the webhook in Razorpay's dashboard, which is the owner's account.
+The recommended option of each is built meanwhile, and nobody waits.
+
+- **A message with a signature that does not fit writes the log line `webhook_signature_failed`, which the alarm of #177 counts and sends to the owner.** The shop sends no email of its own.
+  Many such lines mean a wrong secret, which stops every confirmation by message, or somebody forging messages.
+- **The shop acts on `payment.authorized`, `payment.captured`, `payment.failed` and `order.paid`, and keeps `refund.processed` for #145.** Any other event is kept, answered with 200, and changes nothing.
+  A failed payment does not end its attempt, because the shopper may try another card in the same window.
+
+Settled while building it:
+
+- **The shop asks Razorpay for the payment that a message names, and does not take the message's word for it,** as the page's report in #139. One truth for both ways in, messages that come out of order, and a leaked webhook secret that alone confirms nothing.
+- **It asks after the answer, never before:** the message is kept and answered within milliseconds, and a listener asks Razorpay, tried again by `EventRetry` when Razorpay does not answer. Razorpay switches off a webhook that does not answer within 5 seconds for 24 hours.
+- **A message is kept once under Razorpay's event id and once under the hash of its bytes,** because the header with the id is not signed.
+- **A message whose signature does not fit is not kept at all,** so that a stranger cannot fill the table.
+- **A signed message that the shop cannot read is kept and answered with 200,** with an error line. With 400, Razorpay would end up switching off every message, also the good ones.
+- **The webhook secret has at least 16 characters, and is not the key secret,** so that one leak does not open both.
+- **Asked on #140, and built meanwhile: messages are kept for 90 days, then deleted,** the time that the owner chose for logs on 2026-12-22. What matters for longer stays on the attempt.
+
+Design: [../design/low-level/issue-140-razorpay-webhooks.md](../design/low-level/issue-140-razorpay-webhooks.md).
+
 ## Checking a payment (2026-12-23)
 
 **Status: Delegated choice, 2026-12-23, while building E13-02 (#139).**

@@ -103,7 +103,7 @@ class OrderConfirmationTest {
         .containsExactly(
             "number", "placedAt", "status", "paymentMethod", "paymentStatus", "lines", "units", "goodsPaise",
             "discountPaise", "deliveryFeePaise", "cashFeePaise", "totalPaise", "supply", "cgstPaise", "sgstPaise",
-            "igstPaise", "deliverTo", "fewestDays", "mostDays", "history");
+            "igstPaise", "deliverTo", "fewestDays", "mostDays", "history", "payNow", "payBefore");
     Map<String, Object> saved =
         database.queryForMap("SELECT * FROM orders.orders WHERE id = ?", idOf(database, number));
     assertThat(order.required("number").asString()).isEqualTo(number);
@@ -128,6 +128,9 @@ class OrderConfirmationTest {
     assertThat(order.required("supply").asString()).isEqualTo("WITHIN_STATE");
     assertThat(order.required("fewestDays").asInt()).isEqualTo(2);
     assertThat(order.required("mostDays").asInt()).isEqualTo(4);
+    // C10 of #141: a cash order never waits for a payment online.
+    assertThat(order.required("payNow").asString()).isEqualTo("NOT_WAITING");
+    assertThat(order.required("payBefore").isNull()).isTrue();
     assertThat(JSON.writeValueAsString(order.required("deliverTo")))
         .isEqualTo(
             "{\"name\":\"Priya Sharma\",\"phone\":\"9876543210\",\"line1\":\"Flat 4B, Lotus Apartments\","
@@ -233,7 +236,10 @@ class OrderConfirmationTest {
     assertThat(read(browser, number).required("lines").get(0).required("name").asString()).isEqualTo("Galaxy A56");
   }
 
-  /** C8: three queries of orders, the order, its lines and its history, however many lines the order has (#136). */
+  /**
+   * C8: three queries of orders, the order, its lines and its history, however many lines the order has (#136), and
+   * one of payment for an order that waits for its payment online (#141).
+   */
   @Test
   void anOrderIsReadWithThreeQueriesWhateverItHolds() {
     add(browser, black, 1);
@@ -252,6 +258,9 @@ class OrderConfirmationTest {
     assertThat(statements.causedBy(() -> read(browser, three), "catalog", "inventory", "cart", "media"))
         .as("the order keeps everything that it shows")
         .isZero();
+    // V8 of #141: payment is asked whether "Pay now" would start a payment only of the order that waits for one.
+    assertThat(statements.causedBy(() -> read(browser, three), "payment")).isEqualTo(1);
+    assertThat(statements.causedBy(() -> read(browser, one), "payment")).isZero();
   }
 
   /** Places the cart to a new address in Lucknow, and returns the order's number. */

@@ -1,12 +1,13 @@
 import { DeliverTo, OrderLines, OrderSums, StatusBadge } from '@/components/orders/OrderParts'
+import { PayNow } from '@/components/orders/PayNow'
 import { TextLink } from '@/components/ui/TextLink'
 import { dayOf, paymentOf, stepOf, whereItStands, type ShownOrder } from '@/lib/orders'
 import { BuyAgain } from './BuyAgain'
 
 /**
  * One order of the shopper: where it stands and how it is paid, every step it took, and the order as it was placed.
- * Its one action is "Buy again" (#356); cancelling (#137), paying (E13), returns (#151), tracking (#149) and the
- * invoice (#156) each bring their own, beside it.
+ * "Pay now" (#141) stands with how it is paid, while the API says that a payment would start. "Buy again" (#356)
+ * follows; cancelling (#137), returns (#151), tracking (#149) and the invoice (#156) each bring their own, beside it.
  */
 export function OrderDetail({ order }: { order: ShownOrder }) {
   return (
@@ -21,6 +22,7 @@ export function OrderDetail({ order }: { order: ShownOrder }) {
         <p>{whereItStands(order)}</p>
         <p className="text-muted-foreground">{`Placed on ${dayOf(order.placedAt)}`}</p>
         <p>{paymentOf(order)}</p>
+        <PayNow order={order} />
       </section>
 
       <BuyAgain number={order.number} />

@@ -23,6 +23,7 @@ import com.polluxkart.inventory.internal.DeliveryAreas;
 import com.polluxkart.order.internal.OrderWalk.Placed;
 import com.polluxkart.payment.RazorpayStandIn;
 import com.polluxkart.payment.api.AttemptStatus;
+import com.polluxkart.payment.api.NextAttempt;
 import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.payment.api.SavedPayment;
@@ -33,6 +34,7 @@ import com.polluxkart.payment.api.VerifiedPayment;
 import com.polluxkart.payment.api.VerifyPayment;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
+import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -466,6 +468,11 @@ class PaymentCreationTest {
       @Override
       public StartedPayment start(StartPayment command) {
         return started;
+      }
+
+      @Override
+      public NextAttempt nextAttempt(OrderId order) {
+        throw new AssertionError("nobody asks here");
       }
 
       @Override

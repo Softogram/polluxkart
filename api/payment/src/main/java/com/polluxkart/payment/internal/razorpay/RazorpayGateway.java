@@ -34,7 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>Every request has both time limits. One that changes something is never sent twice by itself, and one that only
  * reads is, a few times. The key secret goes into the header of each request, into the check of a signature, and nowhere
- * else. A failure is logged with its kind and status, and with Razorpay's {@code code},
+ * else; the webhook secret only into the check of Razorpay's messages. A failure is logged with its kind and status, and with Razorpay's {@code code},
  * {@code reason} and {@code field} when it says them; never with Razorpay's {@code description}, which may change its
  * words, nor with what was sent.
  */
@@ -46,10 +46,10 @@ public class RazorpayGateway implements PaymentGateway {
   private static final Pattern CURRENCY = Pattern.compile("[A-Z]{3}");
 
   /** As Razorpay writes the id of an order. */
-  private static final Pattern ORDER_ID = Pattern.compile("order_[A-Za-z0-9]{14}");
+  static final Pattern ORDER_ID = Pattern.compile("order_[A-Za-z0-9]{14}");
 
   /** As Razorpay writes the id of a payment. */
-  private static final Pattern PAYMENT_ID = Pattern.compile("pay_[A-Za-z0-9]{14}");
+  static final Pattern PAYMENT_ID = Pattern.compile("pay_[A-Za-z0-9]{14}");
 
   /** How often Razorpay is asked for a payment, at most, before the shopper is told that it did not answer. */
   private static final int MOST_TRIES = 3;
@@ -64,12 +64,14 @@ public class RazorpayGateway implements PaymentGateway {
 
   private final String keyId;
   private final Secret keySecret;
+  private final Secret webhookSecret;
   private final Duration answerWithin;
   private final RestClient razorpay;
 
   RazorpayGateway(RazorpaySettings settings) {
     this.keyId = settings.keyId();
     this.keySecret = settings.keySecret();
+    this.webhookSecret = settings.webhookSecret();
     this.answerWithin = settings.answerWithin();
     var requests =
         new JdkClientHttpRequestFactory(
@@ -124,6 +126,16 @@ public class RazorpayGateway implements PaymentGateway {
   public boolean genuine(String razorpayOrderId, String razorpayPaymentId, String signature) {
     byte[] signed = (razorpayOrderId + "|" + razorpayPaymentId).getBytes(StandardCharsets.UTF_8);
     return RazorpaySignature.fits(keySecret, signed, signature);
+  }
+
+  @Override
+  public boolean signedByRazorpay(byte[] body, String signature) {
+    return RazorpaySignature.fits(webhookSecret, body, signature);
+  }
+
+  @Override
+  public ProviderEvent readEvent(byte[] body, @Nullable String eventId) {
+    return RazorpayEvents.read(body, eventId);
   }
 
   @Override
@@ -223,7 +235,8 @@ public class RazorpayGateway implements PaymentGateway {
     }
   }
 
-  private static JsonNode readQuietly(byte[] text) {
+  /** The JSON in these bytes, or a missing node for anything else, such as an empty body or a page of HTML. */
+  static JsonNode readQuietly(byte[] text) {
     try {
       return text.length == 0 ? JSON.missingNode() : JSON.readTree(text);
     } catch (RuntimeException notJson) {

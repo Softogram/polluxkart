@@ -160,6 +160,7 @@ async function placeAndPay(page: Page, admin: Page, look: () => Promise<void>, b
   }
 
   // E5 of #139: a report that somebody changed on its way confirms nothing, and nobody is asked to pay again.
+  // The money was taken all the same, and Razorpay's own signed message confirms the order (B1 of #140).
   await post(page, '/api/v1/cart/items', { sku: sku!.id, quantity: 1 })
   await page.goto('/checkout')
   await costs.getByRole('button', { name: 'Place order' }).click()
@@ -179,7 +180,13 @@ async function placeAndPay(page: Page, admin: Page, look: () => Promise<void>, b
   await expect(main.getByRole('button')).toHaveCount(0)
   await look()
   await main.getByRole('link', { name: 'See your order' }).click()
-  await expect(main.getByRole('region', { name: `Order ${second}` })).toContainText(
-    'Waiting for payment',
-  )
+  await expect(page).toHaveURL(new RegExp(`/account/orders/${second}$`))
+  // The message comes by itself, and the shop asks Razorpay about it before it confirms: look again until then.
+  // Each look loads the order's own page: a reload of the page that pays it would lead to its confirmation.
+  const standing = main.getByRole('region', { name: `Order ${second}` })
+  await expect(async () => {
+    await page.goto(`/account/orders/${second}`)
+    await expect(standing).toContainText('Confirmed', { timeout: 1_000 })
+  }).toPass({ timeout: 20_000 })
+  await expect(standing).toContainText('Paid online')
 }

@@ -1,9 +1,11 @@
 package com.polluxkart.payment.internal;
 
 import com.polluxkart.payment.api.AttemptStatus;
+import com.polluxkart.payment.api.NextAttempt;
 import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.payment.api.SavedPayment;
+import com.polluxkart.payment.api.SavedPaymentMessage;
 import com.polluxkart.payment.api.StartOutcome;
 import com.polluxkart.payment.api.StartPayment;
 import com.polluxkart.payment.api.StartedPayment;
@@ -14,10 +16,12 @@ import com.polluxkart.payment.internal.PaymentGateway.ProviderOrder;
 import com.polluxkart.payment.internal.PaymentGateway.ProviderPayment;
 import com.polluxkart.payment.internal.persistence.PaymentAttempts;
 import com.polluxkart.payment.internal.persistence.PaymentAttempts.Attempt;
+import com.polluxkart.payment.internal.persistence.PaymentEvents;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import java.time.Clock;
 import java.time.Duration;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -47,6 +51,7 @@ class Payments implements PaymentApi, PaymentDataApi {
   private static final Logger LOG = LoggerFactory.getLogger(Payments.class);
 
   private final PaymentAttempts attempts;
+  private final PaymentEvents events;
   private final PaymentGateway gateway;
   private final Captures captures;
   private final TransactionTemplate transaction;
@@ -54,11 +59,13 @@ class Payments implements PaymentApi, PaymentDataApi {
 
   Payments(
       PaymentAttempts attempts,
+      PaymentEvents events,
       PaymentGateway gateway,
       Captures captures,
       PlatformTransactionManager transactions,
       Clock clock) {
     this.attempts = attempts;
+    this.events = events;
     this.gateway = gateway;
     this.captures = captures;
     this.transaction = new TransactionTemplate(transactions);
@@ -103,19 +110,31 @@ class Payments implements PaymentApi, PaymentDataApi {
       throw new IllegalStateException(
           "order " + command.order().value() + " was asked to pay another amount than before: its total never changes");
     }
-    if (attempts.of(List.of(command.order().value())).stream().anyMatch(attempt -> attempt.status().paid())) {
+    NextAttempt next = AttemptRule.next(payable.attempts(), statusesOf(command.order()));
+    if (next == NextAttempt.BEING_CHECKED) {
       return new Claim(beingChecked(payable.amount()), null, 0);
     }
     var earlier = attempts.byKey(command.order().value(), command.idempotencyKey());
     if (earlier.isPresent()) {
       return new Claim(answerFor(earlier.get(), now), null, 0);
     }
-    if (payable.attempts() >= MOST_ATTEMPTS) {
+    if (next == NextAttempt.ATTEMPTS_USED_UP) {
       return new Claim(
           new StartedPayment(StartOutcome.ATTEMPTS_USED_UP, 0, null, null, payable.amount(), "INR"), null, 0);
     }
     UUID id = attempts.begin(payable, command.idempotencyKey(), now);
     return new Claim(null, id, payable.attempts() + 1);
+  }
+
+  @Override
+  public NextAttempt nextAttempt(OrderId order) {
+    List<AttemptStatus> statuses = statusesOf(order);
+    return AttemptRule.next(statuses.size(), statuses);
+  }
+
+  /** Where each attempt of the order stands, with one query. */
+  private List<AttemptStatus> statusesOf(OrderId order) {
+    return attempts.of(List.of(order.value())).stream().map(Attempt::status).toList();
   }
 
   /** The answer for an attempt that a key started before. Closes one that died on its way. */
@@ -214,6 +233,21 @@ class Payments implements PaymentApi, PaymentDataApi {
                     attempt.razorpayPaymentId(),
                     attempt.capturedAt(),
                     attempt.mismatch()))
+        .toList();
+  }
+
+  @Override
+  public List<SavedPaymentMessage> messagesOf(List<OrderId> orders) {
+    return events.ofOrders(orders.stream().map(OrderId::value).toList()).stream()
+        .map(
+            kept ->
+                new SavedPaymentMessage(
+                    new OrderId(kept.orderId()),
+                    kept.attempt(),
+                    kept.event(),
+                    kept.receivedAt(),
+                    // Razorpay sends JSON, which is UTF-8, and only a readable message names an order.
+                    new String(kept.body(), StandardCharsets.UTF_8)))
         .toList();
   }
 }

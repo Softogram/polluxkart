@@ -53,6 +53,7 @@ polluxkart:
     mode: test
     key-id: rzp_test_StandInOnly000
     key-secret: only-for-the-stand-in-of-razorpay
+    webhook-secret: only-for-the-stand-in-webhooks
     # Short, so that a test of a late answer takes seconds.
     answer-within: 2s
 

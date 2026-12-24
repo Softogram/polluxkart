@@ -265,7 +265,7 @@ Retrying "ship" returns the same invoice, and a daily check flags any invoice wh
 3. **Confirm with Razorpay.** After the signature passes, fetch the payment and check `order_id`, `amount` equal to our total, `currency` INR and `status` `captured`.
    `authorized` is not paid yet.
    Any mismatch is flagged for an admin and never confirms the order.
-4. **Webhooks.** Compute HMAC-SHA256 over the raw request bytes with the webhook secret, and compare it with `X-Razorpay-Signature` in constant time.
+4. **Webhooks (built, #140).** Compute HMAC-SHA256 over the raw request bytes with the webhook secret, and compare it with `X-Razorpay-Signature` in constant time.
    Insert the event id (the `x-razorpay-event-id` header, confirmed against Razorpay's current docs) into `payment_events` under a unique constraint first, and a duplicate returns 200 and does nothing more.
 5. **Converge.** The browser verification and the webhook both call the same idempotent `Captures.settle` in `payment` (built, #139), and whichever arrives first wins.
    Its event `PaymentCaptured` and the shopper's request both call `PaidOrders.confirm` in `order`, which confirms an order once.

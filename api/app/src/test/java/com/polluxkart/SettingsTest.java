@@ -77,6 +77,7 @@ class SettingsTest {
     settings.put("POLLUXKART_RAZORPAY_MODE", "test");
     settings.put("POLLUXKART_RAZORPAY_KEY_ID", RazorpayStandIn.KEY_ID);
     settings.put("POLLUXKART_RAZORPAY_KEY_SECRET", RazorpayStandIn.KEY_SECRET);
+    settings.put("POLLUXKART_RAZORPAY_WEBHOOK_SECRET", RazorpayStandIn.WEBHOOK_SECRET);
   }
 
   @Test
@@ -186,7 +187,8 @@ class SettingsTest {
     "POLLUXKART_RAZORPAY_CONNECT_WITHIN,   0s",
     "POLLUXKART_RAZORPAY_CONNECT_WITHIN,   6s",
     "POLLUXKART_RAZORPAY_ANSWER_WITHIN,    500ms",
-    "POLLUXKART_RAZORPAY_ANSWER_WITHIN,    21s"
+    "POLLUXKART_RAZORPAY_ANSWER_WITHIN,    21s",
+    "POLLUXKART_RAZORPAY_WEBHOOK_SECRET,   hunter2-only-15",
   })
   void doesNotStartWithAWrongValueAndNeverPrintsIt(
       String name, String value, CapturedOutput output) {
@@ -233,6 +235,27 @@ class SettingsTest {
       var razorpay = shop.getBean(RazorpaySettings.class);
       assertThat(razorpay.address()).isEqualTo("https://api.razorpay.com");
       assertThat(razorpay.toString()).contains("[secret]").doesNotContain(RazorpayStandIn.KEY_SECRET);
+    }
+  }
+
+  /** P1 of #140: one secret that leaks must not open both doors. */
+  @Test
+  void theWebhookSecretIsNotTheKeySecret(CapturedOutput output) {
+    settings.put("POLLUXKART_RAZORPAY_WEBHOOK_SECRET", RazorpayStandIn.KEY_SECRET);
+
+    assertRefusedNaming("POLLUXKART_RAZORPAY_WEBHOOK_SECRET", output);
+    assertThat(output).contains("differ from POLLUXKART_RAZORPAY_KEY_SECRET").doesNotContain(RazorpayStandIn.KEY_SECRET);
+  }
+
+  /** P1 and P2 of #140: 16 characters are enough, and neither secret ever prints. */
+  @Test
+  void aWebhookSecretOfSixteenCharactersStartsAndPrintsAsAMask() {
+    settings.put("POLLUXKART_RAZORPAY_WEBHOOK_SECRET", "sixteen-letters!");
+
+    try (var shop = start()) {
+      var razorpay = shop.getBean(RazorpaySettings.class);
+      assertThat(razorpay.webhookSecret().reveal()).isEqualTo("sixteen-letters!");
+      assertThat(razorpay.toString()).doesNotContain("sixteen-letters!", RazorpayStandIn.KEY_SECRET);
     }
   }
 
@@ -304,7 +327,8 @@ class SettingsTest {
         "POLLUXKART_MEDIA_ADDRESS",
         "POLLUXKART_RAZORPAY_MODE",
         "POLLUXKART_RAZORPAY_KEY_ID",
-        "POLLUXKART_RAZORPAY_KEY_SECRET");
+        "POLLUXKART_RAZORPAY_KEY_SECRET",
+        "POLLUXKART_RAZORPAY_WEBHOOK_SECRET");
   }
 
   private ConfigurableApplicationContext start() {

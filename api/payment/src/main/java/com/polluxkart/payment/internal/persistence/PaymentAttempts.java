@@ -100,6 +100,15 @@ public class PaymentAttempts {
         .single();
   }
 
+  /** The attempt with this order of Razorpay's: one at most, by the unique rule of that column. */
+  public Optional<Attempt> byRazorpayOrder(String razorpayOrderId) {
+    return database
+        .sql("SELECT " + COLUMNS + " FROM payment.payments WHERE razorpay_order_id = :razorpay")
+        .param("razorpay", razorpayOrderId)
+        .query(PaymentAttempts::attempt)
+        .optional();
+  }
+
   /**
    * The order's next attempt, numbered after the ones it has. Only under the hold of {@link #hold}, which gives the
    * count.

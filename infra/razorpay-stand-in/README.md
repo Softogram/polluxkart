@@ -175,7 +175,7 @@ A page that a browser test makes up with `page.route` counts as one from the int
 - **#138 (creating a payment):** the adapter's base address is a setting, `RazorpayStandIn.address()` in tests and `http://razorpay:8070` in the local shop, with the three settings above as the API's keys.
   Add a test that a live configuration refuses `rzp_test_StandInOnly000`.
   Java's `HttpClient` sends a GET once more by itself after a dropped connection, so a test of a dropped connection drops two.
-- **#139 and #140 (checking a payment and Razorpay's messages):** take the events with `RazorpayStandIn.events`, post them to the shop, and check the signatures over the raw bytes.
+- **#139 and #140 (checking a payment and Razorpay's messages, built 2026-12-23):** take the events with `RazorpayStandIn.events`, post them to the shop with the tests' `Messages`, and check the signatures over the raw bytes.
 - **#141 to #145:** `pending`, `settle`, `refunds-begin`, the refunds that the stand-in recorded, and the faults.
 - **The browser journey of a payment:** `web/e2e/razorpay.spec.ts` shows how a page opens the window and what it gets.
 

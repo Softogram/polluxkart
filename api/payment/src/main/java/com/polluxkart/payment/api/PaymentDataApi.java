@@ -11,4 +11,10 @@ public interface PaymentDataApi {
    * has checked who asks.
    */
   List<SavedPayment> paymentsOf(List<OrderId> orders);
+
+  /**
+   * Razorpay's messages about the attempts of these orders, the oldest first, for the copy of a shopper's own data
+   * (#140). A message that names no attempt of the shop belongs to nobody's copy.
+   */
+  List<SavedPaymentMessage> messagesOf(List<OrderId> orders);
 }
