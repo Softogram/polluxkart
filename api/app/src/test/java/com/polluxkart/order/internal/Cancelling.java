@@ -51,8 +51,11 @@ final class Cancelling {
   /** An admin who packs and cancels orders here. Nothing reads their account. */
   static final UserId ADMIN = new UserId(UUID.fromString("00000000-0000-4000-8000-000000000137"));
 
-  /** One version with stock for every order of these tests, Rs 29,999. */
-  private static @Nullable String sku;
+  /**
+   * One version with stock for every order of this test, Rs 29,999. Made again for each test: every {@code Store}
+   * empties the catalog, also one that another test class makes, and a version kept from before would then be off sale.
+   */
+  private final String sku;
 
   /** A shopper and their address in the area where these tests deliver. */
   record Shopper(Person person, String home) {
@@ -91,12 +94,9 @@ final class Cancelling {
     this.database = shop.getBean(JdbcTemplate.class);
     this.states = shop.getBean(OrderStates.class);
     this.paying = new Paying(shop, people, port);
-    if (sku == null) {
-      Store store = new Store(people.admin(port).browser(), database);
-      String made = store.phone("Galaxy A56").get(0);
-      store.receive(made, 5_000);
-      sku = made;
-    }
+    Store store = new Store(people.admin(port).browser(), database);
+    this.sku = store.phone("Galaxy A56").get(0);
+    store.receive(sku, 5_000);
     this.pincode = String.valueOf(NEXT.getAndIncrement());
     shop.getBean(PincodeDirectoryApi.class)
         .importDirectory(Areas.file(pincode + ",LUCKNOW,UTTAR PRADESH,26.85,80.95"));

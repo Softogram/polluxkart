@@ -6,6 +6,8 @@ import com.polluxkart.inventory.api.Pincode;
 import com.polluxkart.inventory.api.Reservation;
 import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.inventory.api.ReserveStock;
+import com.polluxkart.notification.api.OrderCancelledEmail;
+import com.polluxkart.order.api.OrderCancelled;
 import com.polluxkart.payment.api.MoneyOfOrder;
 import com.polluxkart.payment.api.MoneyOutcome;
 import com.polluxkart.payment.api.PaymentCaptured;
@@ -27,6 +29,7 @@ import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.SkuId;
+import com.polluxkart.shared.UserId;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
@@ -125,7 +128,31 @@ final class ContractSamples {
         // Only an asked refund is named.
         .with(
             new RefundAnswer(RefundOutcome.ASKED, processedRefund()),
-            new RefundAnswer(RefundOutcome.TOO_MUCH, null));
+            new RefundAnswer(RefundOutcome.TOO_MUCH, null))
+        // A cancel names its move and one of the three movers (#137).
+        .with(
+            new OrderCancelled(
+                new OrderId(new UUID(21, 22)),
+                "PK2612-00042",
+                new UserId(new UUID(23, 24)),
+                Instant.parse("2026-12-24T10:30:00.123456Z"),
+                "CONFIRMED",
+                new UUID(25, 26),
+                "SHOPPER"),
+            new OrderCancelled(
+                new OrderId(new UUID(27, 28)),
+                "PK2612-00043",
+                new UserId(new UUID(29, 30)),
+                Instant.parse("2026-12-24T10:31:00.123456Z"),
+                "PENDING_PAYMENT",
+                new UUID(31, 32),
+                "SYSTEM"))
+        // Only a cancel of an order paid online names what goes back (#137).
+        .with(
+            new OrderCancelledEmail(
+                "PK2612-00042", "/account/orders/PK2612-00042", OrderCancelledEmail.Paid.ONLINE, new Money(2_999_900)),
+            new OrderCancelledEmail(
+                "PK2612-00043", "/account/orders/PK2612-00043", OrderCancelledEmail.Paid.IN_CASH, null));
   }
 
   private static SavedRefund processedRefund() {
