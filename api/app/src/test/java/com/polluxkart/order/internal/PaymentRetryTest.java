@@ -200,6 +200,29 @@ class PaymentRetryTest {
   }
 
   /**
+   * T10: once another attempt holds money, the key of a dismissed attempt sent again gets no window to pay with. A tab
+   * that sends its start again, as a browser does after a lost answer, would otherwise pay the order a second time.
+   */
+  @Test
+  void theKeyOfADismissedAttemptOpensNoWindowOnceAnotherHoldsMoney() {
+    Placed order = paying.waiting(shopper);
+    String dismissedKey = UUID.randomUUID().toString();
+    JsonNode dismissed = started(pay(shopper.browser(), order.number(), dismissedKey));
+    String retried = paying.begin(shopper, order);
+    Answer waiting = check(shopper, order, paid(retried, Map.of("outcome", "authorized")));
+    assertThat(waiting.status()).as(waiting.body()).isEqualTo(200);
+    assertThat(paying.attemptOf(order, 2)).containsEntry("status", "AUTHORIZED");
+    Map<String, Object> before = paying.attemptOf(order, 1);
+
+    Answer again = pay(shopper.browser(), order.number(), dismissedKey);
+
+    assertRefused(again, 409, "payment_being_checked");
+    assertThat(again.body()).doesNotContain(dismissed.required("razorpayOrderId").asString());
+    assertThat(paying.attemptOf(order, 1)).isEqualTo(before).containsEntry("status", "CREATED");
+    assertThat(paying.attemptsOf(order)).isEqualTo(2);
+  }
+
+  /**
    * T7: another shopper can neither start a payment of the order nor read it, and gets exactly what a number that no
    * order has gets. The owner's attempts stay as they were.
    */

@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2026-12-24).**
+**Status: RUN (2026-12-24).**
 Ticket: #141 (E13-04).
 Design: [../low-level/issue-141-retry-payment.md](../low-level/issue-141-retry-payment.md)
 
@@ -52,6 +52,7 @@ This plan adds what trying again needs on top.
 | T7 | Shopper B starts a payment of shopper A's order after A's attempt 1, and reads it | 404 `order_not_found` for both, exactly as for a number that no order has; A's attempts as before |
 | T8 | A refusal: a cash order, a confirmed one, a cancelled one, one past its time to pay, one with 10 attempts, one being checked | 409 with `order_not_awaiting_payment`, `payment_too_late`, `payment_attempts_used_up` and `payment_being_checked`; no attempt written; Razorpay was asked nothing |
 | T9 | Trying again does not move the time to pay: an order placed 10 minutes ago, attempt 1 and then attempt 2 | Both answers have the same `payBefore`, 25 minutes after placing |
+| T10 | Attempt 1 dismissed, attempt 2 `AUTHORIZED` while the order still waits, then attempt 1's key sent again | 409 `payment_being_checked`, never attempt 1's Razorpay order; attempt 1 as before, 2 attempts in all |
 
 ## Whether the order can be paid (`PayNowTest`)
 
@@ -109,4 +110,18 @@ Each must make at least one test above fail.
 
 ## Seen failing
 
-Filled in when the planted mistakes ran.
+Run on 2026-12-24 with `mutate.py` and `mutate_web.py`, each mistake alone in a copy of the branch.
+
+- **API: 21 planted mistakes, 20 noticed.**
+Each of the rule's, the start's, the order's view's and the controller's mistakes above made at least one test fail, most of them several.
+- **"`BEING_CHECKED` comes after the earlier key" was not noticed at first.**
+It is a real gap: a tab that sends attempt 1's key again after attempt 2 got money would get attempt 1's open Razorpay order back, and could pay the order twice.
+T10 was added for it, and it fails with the mistake.
+- **"The start counts the rows instead of the count under the hold" is noticed by nothing, and cannot be.**
+`PaymentAttempts.begin` writes the row and adds one to the count in one transaction, under the hold of the order's row, so both numbers are always the same when the rule is asked.
+N5 checks that the rule takes the count it is given.
+- **Website: 9 planted mistakes, all noticed:** a link to the order's own page, the number not escaped, the button when too late, nothing said when being checked, the time from placing, a reason in other words, a button for an order that does not wait, and "Pay now" left out of each of the two pages.
+- **"A link of Next.js instead of a plain link" is not a website test's to notice.**
+Both write the same `<a href>`.
+Only a real browser sees the difference, because the pay page's security policy comes only with a page loaded from the beginning: E2 opens Razorpay's window after the press.
+- **Browser:** E1 to E5 passed on the phone, the iPhone and the laptop, beside `pay.spec.ts` and `order-history.spec.ts`: 9 runs.
