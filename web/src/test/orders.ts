@@ -54,6 +54,8 @@ export const SHOWN: ShownOrder = {
   fewestDays: 2,
   mostDays: 4,
   history: [{ from: null, to: 'CONFIRMED', at: '2026-12-22T18:45:00Z' }],
+  payNow: 'NOT_WAITING',
+  payBefore: null,
 }
 
 /** The same order paid online, waiting for its payment, with a coupon and a delivery fee, to another state. */
@@ -64,6 +66,9 @@ export const WAITING: ShownOrder = {
   paymentMethod: 'ONLINE',
   paymentStatus: 'AWAITING',
   history: [{ from: null, to: 'PENDING_PAYMENT', at: '2026-12-22T18:45:00Z' }],
+  // 25 minutes after it was placed: 12:40 am in India on the 23rd.
+  payNow: 'YES',
+  payBefore: '2026-12-22T19:10:00Z',
   discountPaise: 100000,
   deliveryFeePaise: 5000,
   cashFeePaise: 0,

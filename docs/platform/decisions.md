@@ -1653,6 +1653,24 @@ The other questions of the ticket took the recommended option.
 
 Design: [../design/low-level/issue-134-cash-on-delivery.md](../design/low-level/issue-134-cash-on-delivery.md).
 
+## Trying again to pay (2026-12-24)
+
+**Status: Delegated choice, 2026-12-24, while building E13-04 (#141).**
+None of the ticket's five questions touches money, the law or the owner's accounts, so each took the recommended option.
+
+- **A shopper may try again as often as the 10 attempts of #138 allow, while the time to pay lasts.** Each "Pay now" is one visit of the pay page and one new attempt; earlier attempts stay as they were.
+- **Trying again does not lengthen the stock hold or the time to pay.** Both are counted from the moment the order was placed (#133, #138).
+- **"Pay now" stands on the order's page and on the confirmation page,** only when the order's answer says `payNow` `YES`. Not in an email, and not in the list of orders.
+- **No reminder email for an unpaid order at launch.** It would come while the hold still lasts and urge the shopper, which the review of #174 looks at before launch.
+- **When the time to pay is over, the order's pages say so:** "The time to pay for this order is over. Unless a payment reached us in time, we cancel the order, and nothing is charged."
+
+Settled while building it:
+
+- **Reopening a closed window on the pay page keeps its attempt,** as #138 built it: the Razorpay order is still payable, and a new one would only use up one of the 10.
+- **The order's answer asks payment whether a payment is being checked,** so that a shopper whose money is with Razorpay reads "Please do not pay again" on the order's page, and not "Pay now". One query, only for an order that waits for an online payment.
+
+Design: [../design/low-level/issue-141-retry-payment.md](../design/low-level/issue-141-retry-payment.md).
+
 ## Razorpay's messages (2026-12-23)
 
 **Status: Delegated choice, 2026-12-23, while building E13-03 (#140).**

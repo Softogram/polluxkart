@@ -2867,6 +2867,10 @@ export interface components {
             /** Format: int32 */
             mostDays: number;
             number: string;
+            /** Format: date-time */
+            payBefore?: string | null;
+            /** @enum {string} */
+            payNow: "YES" | "NOT_WAITING" | "BEING_CHECKED" | "TOO_LATE" | "ATTEMPTS_USED_UP";
             /** @enum {string} */
             paymentMethod: "ONLINE" | "CASH_ON_DELIVERY";
             /** @enum {string} */

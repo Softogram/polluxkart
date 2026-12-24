@@ -29,7 +29,7 @@ describe('where the order stands', () => {
   })
 
   it('says nothing of cash for an order that is paid', () => {
-    show({ ...WAITING, status: 'CONFIRMED' })
+    show({ ...WAITING, status: 'CONFIRMED', payNow: 'NOT_WAITING', payBefore: null })
 
     expect(heading()).toBe('Thank you, your order is placed')
     expect(text()).not.toContain('cash')
@@ -45,6 +45,28 @@ describe('where the order stands', () => {
     expect(text()).not.toContain('cash')
     expect(text()).not.toContain('We deliver it')
     expect(text()).not.toContain('Thank you')
+  })
+
+  // W6 of docs/design/test/issue-141-retry-payment.md
+  it('offers to pay an order that waits, below what happens when it is paid', () => {
+    show(WAITING)
+
+    const pay = screen.getByRole('link', { name: 'Pay now' })
+    expect(pay.getAttribute('href')).toBe('/orders/PK2612-00043/pay')
+    expect(text()).toContain(
+      'When your payment is through, we send you an email.Your order waits for its payment until 12:40 am.Pay now',
+    )
+  })
+
+  // W6
+  it('offers no payment for an order that is paid, or whose time to pay is over', () => {
+    show({ ...WAITING, status: 'CONFIRMED', payNow: 'NOT_WAITING', payBefore: null })
+    expect(screen.queryByRole('link', { name: 'Pay now' })).toBeNull()
+    cleanup()
+
+    show({ ...WAITING, payNow: 'TOO_LATE' })
+    expect(screen.queryByRole('link', { name: 'Pay now' })).toBeNull()
+    expect(text()).toContain('The time to pay for this order is over.')
   })
 
   // P4

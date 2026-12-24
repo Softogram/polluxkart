@@ -1,6 +1,7 @@
 import { Ban, Clock, PackageCheck, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { DeliverTo, OrderLines, OrderSums } from '@/components/orders/OrderParts'
+import { PayNow } from '@/components/orders/PayNow'
 import { buttonStyle } from '@/components/ui/Button'
 import { TextLink } from '@/components/ui/TextLink'
 import { daysOf } from '@/lib/delivery'
@@ -55,7 +56,12 @@ export function Confirmation({ order }: { order: ShownOrder }) {
  */
 function WhatComesNext({ order }: { order: ShownOrder }) {
   if (order.status === 'PENDING_PAYMENT') {
-    return <p>When your payment is through, we send you an email.</p>
+    return (
+      <>
+        <p>When your payment is through, we send you an email.</p>
+        <PayNow order={order} />
+      </>
+    )
   }
   if (!ON_ITS_WAY.includes(order.status)) return null
   return (

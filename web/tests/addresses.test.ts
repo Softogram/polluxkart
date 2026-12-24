@@ -575,6 +575,8 @@ const ANSWERS: Record<string, object> = {
     paymentMethod: 'CASH_ON_DELIVERY',
     paymentStatus: 'COD_PENDING',
     history: [{ from: null, to: 'CONFIRMED', at: '2026-12-22T09:30:00Z' }],
+    payNow: 'NOT_WAITING',
+    payBefore: null,
     lines: [
       {
         name: 'Galaxy A56',
@@ -706,6 +708,8 @@ function waiting(url: string): object | undefined {
     paymentStatus: 'AWAITING',
     cashFeePaise: 0,
     history: [{ from: null, to: 'PENDING_PAYMENT', at: '2026-12-22T09:30:00Z' }],
+    payNow: 'YES',
+    payBefore: '2026-12-22T09:55:00Z',
   }
 }
 
@@ -734,6 +738,8 @@ describe('the addresses of the website', () => {
     ['/checkout', 'Checkout'],
     ['/orders/PK2612-00042/confirmation', 'Thank you, your order is placed'],
     ['/orders/PK2612-00043/pay', 'Pay for your order'],
+    ['/account/orders/PK2612-00043', 'Order PK2612-00043'],
+    ['/orders/PK2612-00043/confirmation', 'Your order waits for its payment'],
     ['/compare?product=a56&product=a17', 'Compare products'],
     ['/c/phones', 'Phones'],
     ['/c/phones?brand=samsung', 'Phones'],
@@ -783,6 +789,26 @@ describe('the addresses of the website', () => {
     expect(read(/<h1[^>]*>(.*?)<\/h1>/.exec(html)?.[1])).toBe(heading)
     expect(html).toMatch(/<html[^>]* lang="en-IN"/)
   })
+
+  // W7 of docs/design/test/issue-141-retry-payment.md: "Pay now" stands in the page that the server sends, as a plain
+  // link that loads the pay page from the beginning, so that it works without our script and brings that page's policy.
+  it.each(['/account/orders/PK2612-00043', '/orders/PK2612-00043/confirmation'])(
+    '%s offers "Pay now" for the order that waits',
+    async (path) => {
+      const html = await (await fetch(shop + path)).text()
+
+      expect(html).toMatch(/<a href="\/orders\/PK2612-00043\/pay"[^>]*>Pay now<\/a>/)
+      // 25 minutes after it was placed, in India.
+      expect(read(html)).toContain('Your order waits for its payment until 3:25 pm.')
+    },
+  )
+
+  it.each(['/account/orders/PK2612-00042', '/orders/PK2612-00042/confirmation'])(
+    '%s offers no payment for an order in cash',
+    async (path) => {
+      expect(await (await fetch(shop + path)).text()).not.toContain('Pay now')
+    },
+  )
 
   it.each([
     '/nothing-here',

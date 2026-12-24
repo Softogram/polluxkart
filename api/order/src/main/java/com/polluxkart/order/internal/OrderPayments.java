@@ -1,5 +1,6 @@
 package com.polluxkart.order.internal;
 
+import com.polluxkart.payment.api.NextAttempt;
 import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.StartPayment;
 import com.polluxkart.payment.api.StartedPayment;
@@ -13,6 +14,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -52,6 +54,21 @@ public class OrderPayments {
       Instant payBefore,
       long secondsLeft) {}
 
+  /**
+   * Whether "Pay now" would start a payment of the order (#141).
+   *
+   * @param payBefore when the time to pay ends, while the order waits for an online payment. Null otherwise
+   */
+  public record CanPay(PayNow payNow, @Nullable Instant payBefore) {
+
+    public CanPay {
+      Objects.requireNonNull(payNow, "payNow");
+      if ((payNow == PayNow.NOT_WAITING) != (payBefore == null)) {
+        throw new IllegalArgumentException("an order has a time to pay exactly while it waits for its payment");
+      }
+    }
+  }
+
   /** What a shopper is told of a payment that is genuine and right so far. */
   public enum Checked {
     /** The money is taken, and the order is confirmed. */
@@ -82,13 +99,12 @@ public class OrderPayments {
    */
   public Started start(UserId shopper, String number, UUID idempotencyKey) {
     ShownOrder order = orders.one(shopper, number);
-    // An order paid in cash never awaits a payment: orders_status_fits_payment allows AWAITING to online orders alone.
-    if (order.status() != OrderStatus.PENDING_PAYMENT || order.paymentStatus() != PaymentStatus.AWAITING) {
+    if (!waits(order)) {
       throw new ServiceException(
           OrderErrorCode.ORDER_NOT_AWAITING_PAYMENT, "the order is " + order.status() + ", " + order.paymentStatus());
     }
-    Instant payBefore = order.placedAt().plus(TIME_TO_PAY);
-    if (Duration.between(clock.instant(), payBefore).compareTo(LEAST_TIME_LEFT) < 0) {
+    Instant payBefore = payBeforeOf(order);
+    if (tooLate(payBefore)) {
       throw new ServiceException(OrderErrorCode.PAYMENT_TOO_LATE, "the time to pay the order is nearly over");
     }
 
@@ -120,6 +136,48 @@ public class OrderPayments {
           throw new ServiceException(
               OrderErrorCode.PAYMENT_BEING_CHECKED, "an attempt of the order has a payment already");
     };
+  }
+
+  /**
+   * Whether "Pay now" would start a payment of this order now, by the same rules as {@link #start}, and until when it
+   * may be paid. Starts nothing and asks Razorpay nothing; payment is asked only about an order that waits for an
+   * online payment. A payment being checked comes before the time, so that a shopper who paid in the last minutes is
+   * not told that the time is over.
+   */
+  public CanPay canPay(ShownOrder order) {
+    if (!waits(order)) {
+      return new CanPay(PayNow.NOT_WAITING, null);
+    }
+    Instant payBefore = payBeforeOf(order);
+    NextAttempt next = payments.nextAttempt(order.id());
+    if (next == NextAttempt.BEING_CHECKED) {
+      return new CanPay(PayNow.BEING_CHECKED, payBefore);
+    }
+    if (tooLate(payBefore)) {
+      return new CanPay(PayNow.TOO_LATE, payBefore);
+    }
+    if (next == NextAttempt.ATTEMPTS_USED_UP) {
+      return new CanPay(PayNow.ATTEMPTS_USED_UP, payBefore);
+    }
+    return new CanPay(PayNow.YES, payBefore);
+  }
+
+  /**
+   * The order waits for an online payment. An order paid in cash never does: orders_status_fits_payment allows
+   * AWAITING to online orders alone.
+   */
+  private static boolean waits(ShownOrder order) {
+    return order.status() == OrderStatus.PENDING_PAYMENT && order.paymentStatus() == PaymentStatus.AWAITING;
+  }
+
+  /** When Razorpay's window closes itself: counted from placing, so trying again never makes it later. */
+  private static Instant payBeforeOf(ShownOrder order) {
+    return order.placedAt().plus(TIME_TO_PAY);
+  }
+
+  /** Too little of the time to pay is left to start a payment. */
+  private boolean tooLate(Instant payBefore) {
+    return Duration.between(clock.instant(), payBefore).compareTo(LEAST_TIME_LEFT) < 0;
   }
 
   /**

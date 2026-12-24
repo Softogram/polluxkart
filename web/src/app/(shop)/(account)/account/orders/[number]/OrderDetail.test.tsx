@@ -39,6 +39,37 @@ it('says that an order paid online waits for its payment, and promises no days',
   expect(standing().textContent).not.toContain('days')
 })
 
+// W5 of docs/design/test/issue-141-retry-payment.md
+it('offers to pay an order that waits, with how it is paid, above "Buy again"', () => {
+  show(WAITING)
+
+  const pay = within(standing()).getByRole('link', { name: 'Pay now' })
+  expect(pay.getAttribute('href')).toBe('/orders/PK2612-00043/pay')
+  const lines = [...standing().querySelectorAll('p')].map((line) => line.textContent)
+  expect(lines.slice(-2)).toEqual([
+    'Online, not paid yet.',
+    'Your order waits for its payment until 12:40 am.',
+  ])
+  expect(screen.getByRole('button', { name: 'Buy again' })).toBeDefined()
+})
+
+// W5
+it.each(['BEING_CHECKED', 'TOO_LATE', 'ATTEMPTS_USED_UP'] as const)(
+  'says why an order that waits cannot be paid now, and offers no payment: %s',
+  (payNow) => {
+    show({ ...WAITING, payNow })
+
+    expect(screen.queryByRole('link', { name: 'Pay now' })).toBeNull()
+    expect(standing().textContent).toContain(
+      {
+        BEING_CHECKED: 'Please do not pay again.',
+        TOO_LATE: 'The time to pay for this order is over.',
+        ATTEMPTS_USED_UP: 'tried too often',
+      }[payNow],
+    )
+  },
+)
+
 // P10
 it('lists every step of an order on its way, the oldest first, by its day in India', () => {
   show(SHIPPED)
@@ -59,6 +90,8 @@ it('names a payment online as a step of its own', () => {
     ...WAITING,
     status: 'CONFIRMED',
     paymentStatus: 'CAPTURED',
+    payNow: 'NOT_WAITING',
+    payBefore: null,
     history: [
       ...WAITING.history,
       { from: 'PENDING_PAYMENT', to: 'CONFIRMED', at: '2026-12-23T04:00:00Z' },
