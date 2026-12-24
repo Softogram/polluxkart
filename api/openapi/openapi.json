@@ -3620,6 +3620,14 @@
           "number" : {
             "type" : "string"
           },
+          "payBefore" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "payNow" : {
+            "enum" : [ "YES", "NOT_WAITING", "BEING_CHECKED", "TOO_LATE", "ATTEMPTS_USED_UP" ],
+            "type" : "string"
+          },
           "paymentMethod" : {
             "enum" : [ "ONLINE", "CASH_ON_DELIVERY" ],
             "type" : "string"
@@ -3653,7 +3661,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "cashFeePaise", "cgstPaise", "deliverTo", "deliveryFeePaise", "discountPaise", "fewestDays", "goodsPaise", "history", "igstPaise", "lines", "mostDays", "number", "paymentMethod", "paymentStatus", "placedAt", "sgstPaise", "status", "supply", "totalPaise", "units" ],
+        "required" : [ "cashFeePaise", "cgstPaise", "deliverTo", "deliveryFeePaise", "discountPaise", "fewestDays", "goodsPaise", "history", "igstPaise", "lines", "mostDays", "number", "payNow", "paymentMethod", "paymentStatus", "placedAt", "sgstPaise", "status", "supply", "totalPaise", "units" ],
         "type" : "object"
       },
       "OrderStepView" : {

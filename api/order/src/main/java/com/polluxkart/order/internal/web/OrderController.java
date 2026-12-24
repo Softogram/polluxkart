@@ -8,6 +8,7 @@ import com.polluxkart.order.internal.ListedOrder;
 import com.polluxkart.order.internal.OrderPayments;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.order.internal.PaymentMethod;
+import com.polluxkart.order.internal.PayNow;
 import com.polluxkart.order.internal.PaymentStatus;
 import com.polluxkart.order.internal.PlaceOrder;
 import com.polluxkart.order.internal.PlacedOrder;
@@ -82,12 +83,13 @@ class OrderController {
   }
 
   /**
-   * One order of the shopper, as it was placed, and where it stands. Another shopper's order answers 404
-   * {@code order_not_found}, exactly as a number that no order has.
+   * One order of the shopper, as it was placed, and where it stands, and whether "Pay now" would start a payment of
+   * it. Another shopper's order answers 404 {@code order_not_found}, exactly as a number that no order has.
    */
   @GetMapping("/api/v1/orders/{number}")
   ShownView readOwnOrder(@AuthenticationPrincipal UserId shopper, @PathVariable String number) {
-    return ShownView.of(orders.one(shopper, number));
+    ShownOrder order = orders.one(shopper, number);
+    return ShownView.of(order, payments.canPay(order));
   }
 
   /**
@@ -272,6 +274,10 @@ class OrderController {
    * @param fewestDays from the order to the door, as the checkout promised
    * @param mostDays never fewer than fewestDays
    * @param history every move of the order, the oldest first, beginning with the status that it was placed in
+   * @param payNow whether "Pay now" would start a payment, and if not, why: YES, NOT_WAITING, BEING_CHECKED, TOO_LATE
+   *     or ATTEMPTS_USED_UP (#141)
+   * @param payBefore when the time to pay ends, 25 minutes after the order was placed, while it waits for an online
+   *     payment. Null otherwise
    */
   record ShownView(
       String number,
@@ -293,9 +299,11 @@ class OrderController {
       DeliverToView deliverTo,
       int fewestDays,
       int mostDays,
-      List<StepView> history) {
+      List<StepView> history,
+      PayNow payNow,
+      @Nullable Instant payBefore) {
 
-    static ShownView of(ShownOrder order) {
+    static ShownView of(ShownOrder order, OrderPayments.CanPay canPay) {
       var to = order.deliverTo();
       return new ShownView(
           order.number(),
@@ -326,7 +334,9 @@ class OrderController {
               to.district()),
           order.fewestDays(),
           order.mostDays(),
-          order.history().stream().map(StepView::of).toList());
+          order.history().stream().map(StepView::of).toList(),
+          canPay.payNow(),
+          canPay.payBefore());
     }
   }
 
