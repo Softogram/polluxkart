@@ -10,10 +10,13 @@ import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -51,7 +54,7 @@ public class RazorpayGateway implements PaymentGateway {
   /** As Razorpay writes the id of a payment. */
   static final Pattern PAYMENT_ID = Pattern.compile("pay_[A-Za-z0-9]{14}");
 
-  /** How often Razorpay is asked for a payment, at most, before the shopper is told that it did not answer. */
+  /** How often Razorpay is asked for what it knows, at most, before the shop counts it as no answer. */
   private static final int MOST_TRIES = 3;
 
   /** The wait before the second try, in milliseconds. The one before the third is twice as long. */
@@ -59,6 +62,7 @@ public class RazorpayGateway implements PaymentGateway {
 
   private static final String NO_ORDER = "Razorpay did not create its order";
   private static final String NO_PAYMENT = "Razorpay did not say what became of a payment";
+  private static final String NO_PAYMENTS = "Razorpay did not say which payments an order has";
 
   private static final JsonMapper JSON = new JsonMapper();
 
@@ -144,11 +148,51 @@ public class RazorpayGateway implements PaymentGateway {
     if (!PAYMENT_ID.matcher(razorpayPaymentId).matches()) {
       throw new IllegalArgumentException("not the id of a payment of Razorpay's");
     }
+    return readAgainWhenLost(
+        () -> {
+          JsonNode payment = read(NO_PAYMENT, razorpay.get().uri("/v1/payments/{id}", razorpayPaymentId));
+          ProviderPayment found = paymentIn(NO_PAYMENT, payment);
+          if (!found.id().equals(razorpayPaymentId)) {
+            throw unexpected(NO_PAYMENT, payment);
+          }
+          return found;
+        });
+  }
+
+  @Override
+  public List<ProviderPayment> paymentsOf(String razorpayOrderId) {
+    refuseInsideATransaction();
+    if (!ORDER_ID.matcher(razorpayOrderId).matches()) {
+      throw new IllegalArgumentException("not the id of an order of Razorpay's");
+    }
+    return readAgainWhenLost(
+        () -> {
+          JsonNode answer = read(NO_PAYMENTS, razorpay.get().uri("/v1/orders/{id}/payments", razorpayOrderId));
+          JsonNode items = answer.path("items");
+          if (!items.isArray()) {
+            throw unexpected(NO_PAYMENTS, null);
+          }
+          var found = new ArrayList<ProviderPayment>();
+          for (JsonNode item : items) {
+            ProviderPayment payment = paymentIn(NO_PAYMENTS, item);
+            if (!payment.razorpayOrderId().equals(razorpayOrderId)) {
+              throw unexpected(NO_PAYMENTS, item);
+            }
+            found.add(payment);
+          }
+          return List.copyOf(found);
+        });
+  }
+
+  /**
+   * A request that only reads, sent again, at most twice more, when the connection failed or Razorpay was busy, and
+   * while the time to answer has not run out.
+   */
+  private <T> T readAgainWhenLost(Supplier<T> request) {
     long started = System.nanoTime();
     for (int tried = 1; ; tried++) {
       try {
-        return paymentIn(
-            razorpayPaymentId, read(NO_PAYMENT, razorpay.get().uri("/v1/payments/{id}", razorpayPaymentId)));
+        return request.get();
       } catch (GatewayFailure failure) {
         boolean soon = failure.kind() == Kind.UNREACHABLE || failure.kind() == Kind.BUSY;
         boolean inTime = System.nanoTime() - started < answerWithin.toNanos();
@@ -170,26 +214,31 @@ public class RazorpayGateway implements PaymentGateway {
     }
   }
 
-  private static ProviderPayment paymentIn(String asked, JsonNode payment) {
+  /** One payment as Razorpay wrote it, with every field that the shop reads of the form that Razorpay documents. */
+  private static ProviderPayment paymentIn(String failing, JsonNode payment) {
+    String id = payment.path("id").asString("");
     JsonNode amount = payment.path("amount");
     String order = payment.path("order_id").asString("");
     String currency = payment.path("currency").asString("");
     ProviderPayment.State state =
         switch (payment.path("status").asString("")) {
-          case "created", "authorized", "failed" -> ProviderPayment.State.NOT_CAPTURED;
+          case "created" -> ProviderPayment.State.PENDING;
+          case "authorized" -> ProviderPayment.State.AUTHORIZED;
+          case "failed" -> ProviderPayment.State.FAILED;
           case "captured" -> ProviderPayment.State.CAPTURED;
           case "refunded" -> ProviderPayment.State.REFUNDED;
           default -> null;
         };
-    if (!asked.equals(payment.path("id").asString(""))
+    if (!payment.isObject()
+        || !PAYMENT_ID.matcher(id).matches()
         || !ORDER_ID.matcher(order).matches()
         // Neither text nor a fraction of a paisa.
         || !amount.canConvertToLong()
         || !CURRENCY.matcher(currency).matches()
         || state == null) {
-      throw unexpected(NO_PAYMENT, payment);
+      throw unexpected(failing, payment);
     }
-    return new ProviderPayment(asked, order, amount.asLong(), currency, state);
+    return new ProviderPayment(id, order, amount.asLong(), currency, state);
   }
 
   /** Sends one request, once, and reads the JSON object of a 2xx answer. Anything else is a failure. */

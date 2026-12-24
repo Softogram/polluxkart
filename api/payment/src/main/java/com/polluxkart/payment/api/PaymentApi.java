@@ -34,4 +34,14 @@ public interface PaymentApi {
    * <p>Every failure is an outcome, and never an exception.
    */
   VerifiedPayment verify(VerifyPayment command);
+
+  /**
+   * What became of the money of an order whose time to pay is over (#142). Razorpay is asked, with no transaction
+   * open, for every payment of each attempt that has a Razorpay order, so also for a payment that the shop never heard
+   * of. What Razorpay says is written as {@link #verify} writes it: a capture of exactly the amount is taken once and
+   * publishes {@link PaymentCaptured} once, and a payment of another amount is a mismatch.
+   *
+   * <p>Razorpay that fails is an outcome, {@link MoneyOutcome#UNKNOWN}, and never an exception.
+   */
+  MoneyOfOrder moneyOf(OrderId order);
 }

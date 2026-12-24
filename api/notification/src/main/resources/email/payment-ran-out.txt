@@ -1,0 +1,9 @@
+Subject: Your order [(${email.number})] is cancelled
+
+We did not receive the payment for order [(${email.number})] within its time to pay, so we have cancelled it.
+
+If money left your account for this order, it goes back to you, and you need to do nothing.
+
+See your order:
+
+[(${format.link(email.page)})]

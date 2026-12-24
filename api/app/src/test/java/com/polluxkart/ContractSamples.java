@@ -6,6 +6,8 @@ import com.polluxkart.inventory.api.Pincode;
 import com.polluxkart.inventory.api.Reservation;
 import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.inventory.api.ReserveStock;
+import com.polluxkart.payment.api.MoneyOfOrder;
+import com.polluxkart.payment.api.MoneyOutcome;
 import com.polluxkart.payment.api.PaymentCaptured;
 import com.polluxkart.payment.api.VerifiedPayment;
 import com.polluxkart.payment.api.VerifyOutcome;
@@ -101,6 +103,16 @@ final class ContractSamples {
                     new Money(2_999_900),
                     Instant.parse("2026-12-23T10:30:00.123456Z"))),
             new VerifiedPayment(VerifyOutcome.NOT_GENUINE, null))
+        .with(
+            new MoneyOfOrder(
+                MoneyOutcome.TAKEN,
+                new PaymentCaptured(
+                    new OrderId(new UUID(17, 18)),
+                    new UUID(19, 20),
+                    new Money(2_999_900),
+                    Instant.parse("2026-12-24T10:30:00.123456Z")),
+                2),
+            new MoneyOfOrder(MoneyOutcome.NONE, null, 0))
         // Only a refusal has a reason, and never APPLIES.
         .with(Redemption.of(RedemptionOutcome.REDEEMED), Redemption.refused(CouponOutcome.USED_UP));
   }

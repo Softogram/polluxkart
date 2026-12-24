@@ -18,6 +18,8 @@ import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.SkuId;
 import com.polluxkart.shared.UserId;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -64,6 +66,11 @@ final class Paying {
 
   /** An order of this shopper that waits for its payment, and holds one unit. */
   Placed waiting(Person shopper) {
+    return waitingSince(shopper, Instant.now().truncatedTo(ChronoUnit.MILLIS));
+  }
+
+  /** The same, placed at this moment (#142). */
+  Placed waitingSince(Person shopper, Instant placedAt) {
     UUID id = UUID.randomUUID();
     Reservation held =
         inventory.reserve(
@@ -72,7 +79,7 @@ final class Paying {
                 new OrderId(id),
                 List.of(new ReserveStock.Line(new SkuId(UUID.fromString(sku)), 1)),
                 30));
-    return walk.placedHolding(new UserId(shopper.id()), id, Objects.requireNonNull(held.id()).value());
+    return walk.placedHoldingAt(new UserId(shopper.id()), id, Objects.requireNonNull(held.id()).value(), placedAt);
   }
 
   /** The Razorpay order of the order's next attempt, as the page asks for one. */

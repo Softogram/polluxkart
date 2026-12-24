@@ -80,6 +80,14 @@ class Captures {
     return new PaymentCaptured(new OrderId(attempt.orderId()), attempt.id(), attempt.amount(), at);
   }
 
+  /**
+   * Whether a payment is for exactly what this attempt asked: its Razorpay order, its currency and its amount, and
+   * not refunded. Only such a payment can pay the order, also before its money is taken (#142).
+   */
+  static boolean asAsked(Attempt attempt, ProviderPayment said) {
+    return wrongIn(attempt, said) == null;
+  }
+
   /** The first thing that is not as the attempt asked, also when the money is not taken yet. Null when all is. */
   private static PaymentMismatch.@Nullable Kind wrongIn(Attempt attempt, ProviderPayment said) {
     if (!said.razorpayOrderId().equals(attempt.razorpayOrderId())) {

@@ -11,6 +11,7 @@ import com.polluxkart.notification.api.EmailedOrder;
 import com.polluxkart.notification.api.OrderPlacedEmail;
 import com.polluxkart.notification.api.PasswordChangedEmail;
 import com.polluxkart.notification.api.PaymentConfirmedEmail;
+import com.polluxkart.notification.api.PaymentRanOutEmail;
 import com.polluxkart.notification.api.ResetPasswordEmail;
 import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.Money;
@@ -41,7 +42,8 @@ class EmailTemplatesTest {
           "authenticator-set-up", new AuthenticatorSetUpEmail(UNTIL),
           "data-exported", new DataExportedEmail(UNTIL),
           "order-placed", new OrderPlacedEmail(cashOrder()),
-          "payment-confirmed", new PaymentConfirmedEmail(toKerala()));
+          "payment-confirmed", new PaymentConfirmedEmail(toKerala()),
+          "payment-ran-out", new PaymentRanOutEmail("PK2612-00045", "/account/orders/PK2612-00045"));
 
   private final EmailTemplates templates =
       new EmailTemplates(new SiteSettings("https://shop.test"));
@@ -237,6 +239,24 @@ class EmailTemplatesTest {
         .contains(">Discount</td>", ">-₹1,000</td>", ">₹50</td>", "IGST ₹4,583.67.")
         .contains(">Lotus Apartments</span>", ">Near the temple</span>")
         .doesNotContain("Cash on Delivery");
+  }
+
+  /** E2, E4 of #142: why the order is cancelled, that money comes back by itself, and where the order is. */
+  @Test
+  void theEmailOfAnOrderWhoseTimeToPayRanOut() {
+    var email = templates.fill("payment-ran-out", PRIYA, EXAMPLES.get("payment-ran-out"));
+
+    assertThat(email.subject()).isEqualTo("Your order PK2612-00045 is cancelled");
+    assertThat(email.text())
+        .startsWith(
+            "We did not receive the payment for order PK2612-00045 within its time to pay, so we have cancelled it.\n\n"
+                + "If money left your account for this order, it goes back to you, and you need to do nothing.\n\n"
+                + "See your order:\n\nhttps://shop.test/account/orders/PK2612-00045\n\n")
+        .doesNotContain("₹", "Galaxy", "Lucknow");
+    assertThat(email.html())
+        .contains(">Your order is cancelled</h1>", ">PK2612-00045</strong>", "it goes back to you")
+        .contains("<a href=\"https://shop.test/account/orders/PK2612-00045\"", ">See your order</a>")
+        .doesNotContain("₹");
   }
 
   /** What a shopper or an admin typed, as the order keeps it. */

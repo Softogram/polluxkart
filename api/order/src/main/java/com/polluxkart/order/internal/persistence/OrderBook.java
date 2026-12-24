@@ -458,6 +458,24 @@ public class OrderBook {
         .update();
   }
 
+  /**
+   * Writes that the time to pay an order ran out without its money (#142), and holds the order until the transaction
+   * ends. Only together with the move that cancels it.
+   *
+   * @return false, and nothing written, when the order does not wait for its payment any more
+   */
+  public boolean markFailed(OrderId order) {
+    return database
+            .sql(
+                """
+                UPDATE orders.orders SET payment_status = 'FAILED'
+                 WHERE id = :order AND status = 'PENDING_PAYMENT' AND payment_status = 'AWAITING'
+                """)
+            .param("order", order.value())
+            .update()
+        == 1;
+  }
+
   /** The versions of an order, each once. */
   public List<SkuId> versionsOf(OrderId order) {
     return database
