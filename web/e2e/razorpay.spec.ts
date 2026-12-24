@@ -205,6 +205,7 @@ test.describe('the logo of the shop', () => {
       logo.evaluate((picture: HTMLImageElement) => picture.complete && picture.naturalWidth)
 
     const right = (await openTheWindow(page, orderId, LOGO_FOR_RAZORPAY)).locator('#logo')
+    await expect(right).toBeVisible()
     await expect(right).toHaveAttribute('src', LOGO_FOR_RAZORPAY)
     await expect.poll(() => widthOf(right)).toBe(192)
 
