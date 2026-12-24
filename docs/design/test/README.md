@@ -139,6 +139,7 @@ For each request flow the feature exposes:
 - [issue-52-list-states.md](issue-52-list-states.md) - E02-05, loading, empty, no matches and error (RUN, 2026-12-20)
 - [issue-309-actions-off.md](issue-309-actions-off.md) - E00-16, the repository says that GitHub Actions is off (RUN, 2026-12-20)
 - [issue-247-legacy-dependabot-alerts.md](issue-247-legacy-dependabot-alerts.md) - E00-14, stopping the `legacy/` Dependabot alerts at the source (RUN in part, 2026-12-24)
+- [issue-370-network-change.md](issue-370-network-change.md) - E00-18, a change of the computer's network: one second try for exactly that, every other failure refused (RUN, 2026-12-24)
 
 ## See also (do not follow recursively)
 
