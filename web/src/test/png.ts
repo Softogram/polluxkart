@@ -42,9 +42,7 @@ export function readPng(file: Uint8Array): Picture {
     for (let x = 0; x < stride; x++) {
       const raw = rows[y * (stride + 1) + 1 + x]!
       const left = x >= 4 ? dots[y * stride + x - 4]! : 0
-      const up = y > 0 ? dots[(y - 1) * stride + x]! : 0
-      const upLeft = x >= 4 && y > 0 ? dots[(y - 1) * stride + x - 4]! : 0
-      dots[y * stride + x] = (raw + guess(filter, left, up, upLeft)) & 0xff
+      dots[y * stride + x] = (raw + added(filter, left)) & 0xff
     }
   }
 
@@ -55,27 +53,13 @@ export function readPng(file: Uint8Array): Picture {
   }
 }
 
-/** What a row of a PNG picture adds to each byte, by the five filters that its first byte names. */
-function guess(filter: number, left: number, up: number, upLeft: number): number {
-  switch (filter) {
-    case 0:
-      return 0
-    case 1:
-      return left
-    case 2:
-      return up
-    case 3:
-      return Math.floor((left + up) / 2)
-    case 4: {
-      const estimate = left + up - upLeft
-      const [a, b, c] = [left, up, upLeft].map((value) => Math.abs(estimate - value)) as [
-        number,
-        number,
-        number,
-      ]
-      return a <= b && a <= c ? left : b <= c ? up : upLeft
-    }
-    default:
-      throw new Error(`a PNG row with an unknown filter: ${filter}`)
-  }
+/**
+ * What a row of a PNG picture adds to each of its bytes, by the filter that the row's first byte names. The
+ * painter of next/og writes every row with filter 1, which adds the byte to the left. The other three filters
+ * are refused rather than read without a test.
+ */
+function added(filter: number, left: number): number {
+  if (filter === 0) return 0
+  if (filter === 1) return left
+  throw new Error(`a PNG row with a filter that this does not read: ${filter}`)
 }
