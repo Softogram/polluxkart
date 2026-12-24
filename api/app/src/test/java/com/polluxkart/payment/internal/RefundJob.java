@@ -93,6 +93,12 @@ public final class RefundJob {
 
   public void mendAll() {
     gateway.broken.clear();
+    gateway.misnamed.clear();
+  }
+
+  /** From now on, Razorpay's answer about this refund of Razorpay's names another payment, as a mistake would. */
+  public void misnameThePaymentOf(String razorpayRefund) {
+    gateway.misnamed.add(razorpayRefund);
   }
 
   /**
@@ -139,6 +145,7 @@ public final class RefundJob {
     final Queue<String> listed = new ConcurrentLinkedQueue<>();
     final Queue<String> fetched = new ConcurrentLinkedQueue<>();
     final Set<String> broken = ConcurrentHashMap.newKeySet();
+    final Set<String> misnamed = ConcurrentHashMap.newKeySet();
     private final PaymentGateway real;
 
     Counting(PaymentGateway real) {
@@ -170,6 +177,10 @@ public final class RefundJob {
       fetched.add(razorpayRefundId);
       ProviderRefund found = real.fetchRefund(razorpayRefundId);
       breakIfAsked(found.razorpayPaymentId());
+      if (misnamed.contains(razorpayRefundId)) {
+        return new ProviderRefund(
+            found.id(), "pay_AnotherPayment01", found.paise(), found.currency(), found.state(), found.receipt());
+      }
       return found;
     }
 

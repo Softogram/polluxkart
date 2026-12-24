@@ -143,6 +143,17 @@ class RefundMessagesTest {
     UUID row = refundMessageRow(paid, null);
     assertThat(Logs.withEvent(output, "refund_not_checked")).isNotEmpty();
     assertThat(refunding.factsOf(paid).payment()).isEqualTo("REFUND_PENDING");
+    // The listener's run did not end, so the job event_retry hands the message to it again.
+    assertThat(
+            database.queryForObject(
+                """
+                SELECT count(*) FROM platform.event_publication
+                 WHERE listener_id = 'payment.settle_razorpay_event' AND completion_date IS NULL
+                   AND serialized_event LIKE ?
+                """,
+                Integer.class,
+                "%" + row + "%"))
+        .isEqualTo(1);
 
     RazorpayStandIn.answerAgain();
     // As the job event_retry hands it again.

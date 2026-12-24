@@ -65,34 +65,28 @@ class RefundTablesTest {
     assertRefused("refunds_within_the_capture", () -> refund(40_001));
     // One that failed gave nothing back, so its amount is free again.
     ended(first, "FAILED");
-    refund(100_000);
+    UUID whole = refund(100_000);
+    assertRefused("refunds_within_the_capture", () -> refund(100));
+    // Pending and processed refunds count as well.
+    moved(whole, "PENDING");
+    assertRefused("refunds_within_the_capture", () -> refund(100));
+    ended(whole, "PROCESSED");
     assertRefused("refunds_within_the_capture", () -> refund(100));
 
-    UUID other = UUID.randomUUID();
-    database.update(
-        "INSERT INTO payment.payables (order_id, amount_paise, currency, first_asked_at) VALUES (?, ?, 'INR', now())",
-        other,
-        AMOUNT);
-    order = other;
-    attempt = begin(1);
-    database.update(
-        "UPDATE payment.payments SET status = 'CREATED', razorpay_order_id = ?, ended_at = now() WHERE id = ?",
-        newId("order_"),
-        attempt);
-    database.update(
-        "UPDATE payment.payments SET status = 'CAPTURED', razorpay_payment_id = ?, captured_at = now() WHERE id = ?",
-        newId("pay_"),
-        attempt);
+    // Each round a new attempt. Ten rounds, because two writers at once once deadlocked only now and then.
     var transaction = new TransactionTemplate(transactions);
-    var together = new CyclicBarrier(2);
-    try (var threads = Executors.newFixedThreadPool(2)) {
-      List<Future<Boolean>> tries =
-          List.of(
-              threads.submit(() -> inOwnTransaction(transaction, together, 70_000)),
-              threads.submit(() -> inOwnTransaction(transaction, together, 70_000)));
-      assertThat(tries.get(0).get() ^ tries.get(1).get()).as("exactly one of the two").isTrue();
+    for (int round = 0; round < 10; round++) {
+      anAttemptIsCaptured();
+      var together = new CyclicBarrier(2);
+      try (var threads = Executors.newFixedThreadPool(2)) {
+        List<Future<Boolean>> tries =
+            List.of(
+                threads.submit(() -> inOwnTransaction(transaction, together, 70_000)),
+                threads.submit(() -> inOwnTransaction(transaction, together, 70_000)));
+        assertThat(tries.get(0).get() ^ tries.get(1).get()).as("exactly one of the two, round %d", round).isTrue();
+      }
+      assertThat(sumOf(attempt)).isEqualTo(70_000);
     }
-    assertThat(sumOf(attempt)).isEqualTo(70_000);
   }
 
   /** T2: only a captured attempt has money to give back. */
@@ -144,8 +138,9 @@ class RefundTablesTest {
   /** What each status holds, so that only the move itself can be refused. */
   private static final Map<String, String> HOLDS =
       Map.of(
-          "REQUESTED", "razorpay_refund_id = NULL, ended_at = NULL",
-          "PENDING", "razorpay_refund_id = coalesce(razorpay_refund_id, '%1$s')",
+          // A move back also writes what the status needs, so that only refunds_only_move_on can refuse it.
+          "REQUESTED", "razorpay_refund_id = NULL, ended_at = NULL, next_check_at = now()",
+          "PENDING", "razorpay_refund_id = coalesce(razorpay_refund_id, '%1$s'), ended_at = NULL, next_check_at = now()",
           "PROCESSED",
               "razorpay_refund_id = coalesce(razorpay_refund_id, '%1$s'), ended_at = now(), next_check_at = 'infinity'",
           "FAILED",
@@ -173,7 +168,7 @@ class RefundTablesTest {
           assertThatThrownBy(() -> database.update(move + " WHERE id = ?", refund))
               .as(from + " to " + to)
               .isInstanceOf(DataAccessException.class)
-              .hasMessageContaining("refunds_");
+              .hasMessageContaining("refunds_only_move_on");
           assertThat(statusOf(refund)).isEqualTo(from);
         }
       }

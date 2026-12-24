@@ -132,7 +132,22 @@ class RefundJobTest {
     List<JsonNode> waiting = Logs.withEvent(output, "refunds_waiting");
     assertThat(waiting).hasSizeGreaterThan(before);
     assertThat(waiting.getLast().path("level").asString()).isEqualTo("WARN");
-    assertThat(waiting.getLast().path("count").asInt()).isPositive();
+    // Earlier tests left refunds too, so the count is that of every refund requested or pending 2 days before the run,
+    // this pending one among them.
+    Instant twoDaysBefore = refund.requestedAt().plus(Duration.ofHours(7));
+    assertThat(
+            database.queryForObject(
+                "SELECT status FROM payment.refunds WHERE id = ? AND requested_at < ?",
+                String.class,
+                refund.id(),
+                java.sql.Timestamp.from(twoDaysBefore)))
+        .isEqualTo("PENDING");
+    assertThat(waiting.getLast().path("count").asInt())
+        .isEqualTo(
+            database.queryForObject(
+                "SELECT count(*) FROM payment.refunds WHERE status IN ('REQUESTED', 'PENDING') AND requested_at < ?",
+                Integer.class,
+                java.sql.Timestamp.from(twoDaysBefore)));
     Logs.assertNeverMention(waiting.getLast().toString(), paid.razorpayPayment(), refund.razorpayRefundId());
   }
 
@@ -156,6 +171,38 @@ class RefundJobTest {
     job.runAt(run.plus(LEASE));
     assertThat(job.keptOf(refund).status()).isEqualTo("PROCESSED");
     assertThat(RazorpayStandIn.refunds(paid.razorpayPayment())).hasSize(1);
+  }
+
+  /** J6: two runs at the same moment take each due refund once, so Razorpay is asked about each once. */
+  @Test
+  void twoRunsAtOnceAskAboutEachRefundOnce() throws Exception {
+    List<Paid> paid = new java.util.ArrayList<>();
+    Instant due = Instant.now().minus(A_SECOND);
+    for (int i = 0; i < 10; i++) {
+      Paid one = refunding.cancelled();
+      job.writtenOnly(one.attempt(), one.order().id().value(), new Money(TOTAL), due);
+      paid.add(one);
+    }
+    job.clock.advance(Duration.between(job.clock.instant(), Instant.now()));
+    var together = new java.util.concurrent.CyclicBarrier(2);
+    try (var threads = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+      var runs = new java.util.ArrayList<java.util.concurrent.Future<Integer>>();
+      for (int run = 0; run < 2; run++) {
+        runs.add(
+            threads.submit(
+                () -> {
+                  together.await();
+                  return job.job().run();
+                }));
+      }
+      assertThat(runs.get(0).get() + runs.get(1).get()).as("each refund ended once").isEqualTo(paid.size());
+    }
+
+    for (Paid one : paid) {
+      assertThat(job.listsAskedOf(one.razorpayPayment())).isEqualTo(1);
+      assertThat(job.refundsAskedOf(one.razorpayPayment())).isEqualTo(1);
+      assertThat(RazorpayStandIn.refunds(one.razorpayPayment())).hasSize(1);
+    }
   }
 
   /** J5: the job of the running shop, with its name, its times, and its lines. */

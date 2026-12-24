@@ -73,7 +73,9 @@ CREATE TRIGGER refunds_only_move_on BEFORE UPDATE ON payment.refunds
 -- Never more than was captured: the refunds of an attempt that gave or may give money back add up to at most its
 -- amount, and only a captured attempt has any. The attempt's row is held first, so two transactions that write
 -- refunds of one attempt at once are checked one after the other. The shop's code checks the same under the same lock;
--- this is the second door.
+-- this is the second door. It runs before the row is written: after it, the reference to the attempt has already
+-- taken a shared lock of the attempt's row, and two writers that each hold one and wait for the other's to go would
+-- deadlock.
 CREATE FUNCTION payment.refunds_within_the_capture() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     captured bigint;
@@ -88,15 +90,18 @@ BEGIN
     END IF;
     SELECT coalesce(sum(amount_paise), 0) INTO asked FROM payment.refunds
      WHERE payment_id = NEW.payment_id AND status IN ('REQUESTED', 'PENDING', 'PROCESSED');
+    IF NEW.status IN ('REQUESTED', 'PENDING', 'PROCESSED') THEN
+        asked := asked + NEW.amount_paise;
+    END IF;
     IF asked > captured THEN
         RAISE EXCEPTION 'refunds of attempt % add up to % paise, more than the % captured (refunds_within_the_capture)',
             NEW.payment_id, asked, captured
             USING ERRCODE = 'check_violation', CONSTRAINT = 'refunds_within_the_capture';
     END IF;
-    RETURN NULL;
+    RETURN NEW;
 END $$;
 -- Only a new row can take the sum up: a move never changes an amount, and a failed or refused refund counts no more.
-CREATE TRIGGER refunds_within_the_capture AFTER INSERT ON payment.refunds
+CREATE TRIGGER refunds_within_the_capture BEFORE INSERT ON payment.refunds
     FOR EACH ROW EXECUTE FUNCTION payment.refunds_within_the_capture();
 
 -- A message about a refund names it (#145), so the listener asks Razorpay about that refund.

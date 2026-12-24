@@ -91,6 +91,8 @@ So a refund that Razorpay made after the shop stopped waiting is found, and neve
 A failed or refused refund gave nothing back, so it counts no more.
 `Refunds.request` asks it under the lock of the attempt.
 **The database checks it again,** as a second door: the trigger `refunds_within_the_capture` holds the attempt's row, adds up the refunds that count, and refuses a row that takes them past the amount, or a refund of an attempt that is not captured.
+It runs before the row is written.
+After the write, the row's reference to its attempt has already taken a shared lock of the attempt's row, and two writers at once that each hold one and wait for the other's to go deadlock; a planted mistake run showed it, and T1 now writes two at once ten times.
 So also a mistake in the Java code can never write refunds of more than was taken.
 
 ## The table `payment.refunds`

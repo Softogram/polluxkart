@@ -230,6 +230,25 @@ class RefundFailuresTest {
     assertThat(RazorpayStandIn.refunds(paid.razorpayPayment())).hasSize(1);
   }
 
+  /** F9: Razorpay says that a pending refund of the shop's was processed, but names another payment with it. */
+  @Test
+  void aRefundThatRazorpayNamesWithAnotherPaymentIsWrittenByNobody(CapturedOutput output) {
+    Paid paid = refunding.cancelled();
+    RazorpayStandIn.control(
+        "PUT", "/_stub/payments/" + paid.razorpayPayment() + "/refunds-begin", Map.of("status", "pending"));
+    SavedRefund refund = refunding.refundAll(paid, UUID.randomUUID()).refund();
+    RazorpayStandIn.control("POST", "/_stub/refunds/" + refund.razorpayRefundId() + "/settle", Map.of("status", "processed"));
+    job.misnameThePaymentOf(refund.razorpayRefundId());
+
+    job.runAt(job.keptOf(refund.id()).next());
+
+    assertThat(job.looksAt(refund.razorpayRefundId())).isEqualTo(1);
+    assertThat(job.keptOf(refund.id()).status()).isEqualTo("PENDING");
+    assertThat(Logs.withEvent(output, "refund_differs"))
+        .anySatisfy(line -> assertThat(line.path("refundId").asString()).isEqualTo(refund.id().toString()));
+    assertThat(refunding.factsOf(paid).payment()).isEqualTo("REFUND_PENDING");
+  }
+
   // ------------------------------------------------------------------------------------------------ helpers
 
   /** The stand-in answers a request that waited after the shop stopped waiting. */
