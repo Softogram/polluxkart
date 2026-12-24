@@ -66,6 +66,10 @@ const SENTENCES: Record<ErrorCode, string> = {
     'Signing in with Google did not work. Please try again, or use your email address and password.',
   google_not_linked:
     'This email address has an account here already. Please sign in with your password. If you have none or forgot it, we send you a link to choose one.',
+  gstin_mistyped:
+    'A letter or digit is wrong, because the last one does not fit the others. Please compare it with the GST certificate.',
+  gstin_of_another_state:
+    'The first two digits do not belong to the state that you chose. Please check the number and the state.',
   idempotency_key_reused:
     'This change was saved already. Please load the page again, and look at the history before you repeat it.',
   internal_error: GENERAL,
@@ -142,6 +146,10 @@ const SENTENCES: Record<ErrorCode, string> = {
   reservation_not_found: GENERAL,
   service_unavailable: NOT_AVAILABLE,
   session_not_found: 'This device is signed out already.',
+  signature_not_found: 'There is no signature yet.',
+  signature_unreadable:
+    'This is no picture that we can read. Please save it again with another program, or choose another one.',
+  signature_wrong_size: 'This picture is too small or too large. Please choose another one.',
   sku_code_exists: 'Another version has this code already. Please choose another one.',
   sku_exists: 'There is a version with the same choices already. Please change that one.',
   sku_not_found: 'This version does not exist any more.',
@@ -155,6 +163,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   spec_field_not_found: 'This specification does not exist any more.',
   spec_value_wrong:
     'The specifications of the category have changed. Please load the page again and fill them in once more.',
+  state_charges_utgst:
+    'In this union territory a shop charges UTGST, another kind of GST that we cannot work out yet. Please choose another state.',
   stock_too_low:
     'There are not that many units in the shop that are free. Units held for orders cannot be taken away.',
   too_many_addresses:
@@ -199,6 +209,8 @@ const FIELD_OF: Partial<Record<ErrorCode, string>> = {
   category_too_deep: 'parent',
   cause_does_not_fit: 'cause',
   days_do_not_fit: 'mostDays',
+  gstin_mistyped: 'gstin',
+  gstin_of_another_state: 'gstin',
   note_needed: 'note',
   move_note_needed: 'note',
   name_without_letters: 'name',
@@ -208,6 +220,7 @@ const FIELD_OF: Partial<Record<ErrorCode, string>> = {
   product_category_fixed: 'category',
   product_exists: 'name',
   sku_code_exists: 'code',
+  state_charges_utgst: 'state',
   tracking_number_invalid: 'number',
   tracking_page_invalid: 'trackingPage',
   tracking_page_not_https: 'trackingPage',

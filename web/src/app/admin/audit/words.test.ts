@@ -88,6 +88,31 @@ describe('the words of an action', () => {
     })
   })
 
+  it('put the tax details into a group of their own, Invoices, and lead to their page', () => {
+    const invoices = Object.entries(ACTIONS)
+      .filter(([, { group }]) => group === 'Invoices')
+      .map(([action]) => action)
+    expect(invoices).toEqual(['TAX_SETTINGS_CHANGED', 'TAX_SIGNATURE_CHANGED'])
+    for (const action of invoices as Action[]) {
+      expect(subjectOf({ action, subject: null } as Entry)).toEqual({
+        text: 'Tax settings',
+        href: '/admin/tax-settings',
+      })
+    }
+  })
+
+  it('name the state of the shop, and tell two signatures apart without showing one', () => {
+    expect(
+      changeInWords('TAX_SETTINGS_CHANGED', change('SHOP_STATE', 'UTTAR_PRADESH', 'KARNATAKA')),
+    ).toEqual(['from ', 'Uttar Pradesh', ' to ', 'Karnataka'])
+    expect(
+      changeInWords(
+        'TAX_SIGNATURE_CHANGED',
+        change('SIGNATURE_SHA256', null, 'ab12cd34'.repeat(8)),
+      ),
+    ).toEqual(['from ', 'none', ' to ', 'the picture ab12cd34'])
+  })
+
   it('put the moves of orders into a group of their own, Orders', () => {
     expect(ACTIONS.ORDER_STATUS_CHANGED).toEqual({
       text: 'Order moved to another status',

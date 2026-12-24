@@ -247,6 +247,19 @@ const ANSWERS: Record<string, object> = {
     feePaise: 0,
     version: 0,
   },
+  '/api/v1/admin/invoices/settings': {
+    state: 'UTTAR_PRADESH',
+    legalName: 'Sample Traders',
+    gstin: '09AAAAA0000A1Z0',
+    addressLine1: '1 Example Road',
+    addressLine2: null,
+    city: 'Sample Town',
+    pincode: '226001',
+    invoicePrefix: 'PK',
+    version: 1,
+    signature: { sha256: null, version: 0 },
+    complete: false,
+  },
   '/api/v1/admin/users?page=1': {
     items: [
       {
@@ -784,6 +797,7 @@ describe('the addresses of the website', () => {
     ['/admin/coupons', 'Coupons'],
     ['/admin/coupons/new', 'Add a coupon'],
     ['/admin/coupons/1', 'DIWALI10'],
+    ['/admin/tax-settings', 'Tax settings'],
   ])('%s answers with a page built on the server', async (path, heading) => {
     const answer = await fetch(shop + path)
 
@@ -1054,6 +1068,7 @@ describe('what search engines and link previews see', () => {
         '/admin/coupons/1',
         '/admin/delivery-fee',
         '/admin/cash-on-delivery',
+        '/admin/tax-settings',
       ].map(seenAt),
     )
 
@@ -1113,6 +1128,7 @@ describe('what search engines and link previews see', () => {
       `A coupon | ${SHOP_NAME}`,
       `Delivery fee | ${SHOP_NAME}`,
       `Cash on Delivery | ${SHOP_NAME}`,
+      `Tax settings | ${SHOP_NAME}`,
     ])
     expect(new Set(pages.map(({ description }) => description)).size).toBe(pages.length)
     for (const { title, description, previewTitle } of pages) {

@@ -22,6 +22,7 @@ export const GROUPS = [
   'Shipping',
   'Orders',
   'Coupons',
+  'Invoices',
 ] as const
 type Group = (typeof GROUPS)[number]
 
@@ -83,6 +84,8 @@ export const ACTIONS: Record<Action, { text: string; group: Group }> = {
   COUPON_CHANGED: { text: 'Coupon changed', group: 'Coupons' },
   COUPON_PAUSED: { text: 'Coupon paused', group: 'Coupons' },
   COUPON_RESUMED: { text: 'Coupon running again', group: 'Coupons' },
+  TAX_SETTINGS_CHANGED: { text: 'Tax settings changed', group: 'Invoices' },
+  TAX_SIGNATURE_CHANGED: { text: 'Signature on invoices changed', group: 'Invoices' },
 }
 
 export const isAction = (text: string): text is Action => Object.hasOwn(ACTIONS, text)
@@ -325,6 +328,17 @@ export const FIELDS: Record<Field, FieldWords> = {
     text: (status) =>
       (({ ACTIVE: 'Running', PAUSED: 'Paused' }) as Record<string, string>)[status] ?? status,
   },
+  LEGAL_NAME: { label: 'Legal name' },
+  GSTIN: { label: 'GSTIN' },
+  REGISTERED_ADDRESS: { label: 'Registered address' },
+  SHOP_STATE: { label: 'State where the shop is registered', text: stateName },
+  INVOICE_PREFIX: { label: 'Invoice prefix' },
+  // The log keeps a fingerprint of the picture and never the picture. Its beginning tells two apart.
+  SIGNATURE_SHA256: {
+    label: 'Signature',
+    text: (sha256) => `the picture ${sha256.slice(0, 8)}`,
+    none: 'none',
+  },
 }
 
 /** A part of a sentence: text, or a link to the page of what a value names. */
@@ -397,6 +411,8 @@ export function subjectOf({ action, subject }: Entry): { text: string; href?: Ro
       return { text: 'Delivery fee', href: '/admin/delivery-fee' }
     if (action === 'CASH_ON_DELIVERY_RULE_CHANGED')
       return { text: 'Cash on Delivery', href: '/admin/cash-on-delivery' }
+    if (action === 'TAX_SETTINGS_CHANGED' || action === 'TAX_SIGNATURE_CHANGED')
+      return { text: 'Tax settings', href: '/admin/tax-settings' }
     return action === 'USER_SIGN_IN_BLOCKED'
       ? { text: 'An email address without an account' }
       : null
