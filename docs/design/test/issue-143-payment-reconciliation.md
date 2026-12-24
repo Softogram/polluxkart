@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2026-12-24).**
+**Status: RUN (2026-12-24).**
 Ticket: #143 (E13-06).
 Design: [../low-level/issue-143-payment-reconciliation.md](../low-level/issue-143-payment-reconciliation.md)
 
@@ -117,9 +117,25 @@ Every order of these tests holds real stock (`Paying.waiting`), so a confirm and
 
 ## By hand, in the running shop
 
-Once, before the merge: `make up`, an order paid in a throw-away browser test with Razorpay's window left open on "authorized", the attempt's start moved back by two hours in the local database, and the job's next scheduled run awaited.
-Expected: the log line `payments_stuck` of the API, and the order's page still "We have a payment for this order and are checking it".
+Once, before the merge: `make up` and a throw-away browser test.
+A shopper places an order and closes Razorpay's window; the stand-in then makes an authorized payment for it, with its messages held, so nobody tells the shop.
+The attempt's start and the order's placing are moved two hours back in the local database, and the job's next scheduled run is awaited.
+Then the stand-in captures, its message held too, and the attempt's next look is moved to now.
+Expected: the log line `payments_stuck` of the API with a count and no shopper's data, the order's page still "We have a payment for this order and are checking it", and after the capture the order confirmed once, with one email.
 
 ## Seen failing
 
-Planted mistakes, one at a time, in a throw-away copy (`build/m143.py`): the results stand here once they have run.
+Each planted mistake was planted alone in a throw-away copy of the branch, after a run without one passed.
+
+- **54 planted, all 54 noticed**: in the rule of the watch (16), the job (7), its table and its claim (12), the shared question to Razorpay (6), what `moneyOf` reads of a give-up (2), order's slower looks (4), the migration (3), the adapter's moment of creation (2) and the stand-in's auto-refund (2).
+- **Two of them first hung instead of failing:** a quiet attempt looked at again after its watch's end, and the last look at the end itself.
+  Each gave a next look that was not after the run, so the claim took the same attempt again at once, and the job asked Razorpay in a loop until `mutate.py` stopped it after 400 seconds.
+  U5 and U7 would have noticed both, but they share one run of Maven with the integration tests, which never ended.
+  In the running shop the same mistake would have asked Razorpay without end.
+  **So the job now checks every next look itself:** one that is not after the run's start ends the run with `job_failed`, and the attempt keeps its lease.
+  Planted again with that check, both were noticed at once: the first by 5 tests, among them U7, W4 and G6, and the second by U5, U7 and G6.
+- **The running shop, once:** the scheduled job's first run after the move wrote `payments_reconciled` with one attempt stuck and `payments_stuck` with `count` 1, naming nobody; order's job had left the order waiting.
+  The order's page said "Waiting for payment" and "We have a payment for this order and are checking it. Please do not pay again."
+  The job's next run heard the capture, and the order was confirmed once, with one email and "Paid online." on its page; its row was at infinity.
+  The browser test was thrown away after, because a committed test cannot move the shop's clock.
+- The check itself is reached by no test, because the right rule never trips it: it is a second door, there for the day the rule is wrong.

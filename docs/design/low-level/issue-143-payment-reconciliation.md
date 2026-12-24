@@ -103,6 +103,8 @@ As in order's job (#142), Razorpay is asked with no transaction open, so the job
 1. **At the start of a run**, every watched attempt that has no row gets one, at minus infinity, so it is looked at first. Two runs at once write each row once (`ON CONFLICT DO NOTHING`).
 2. **The claim** takes the row with the earliest `next_check_at` that is due, with `FOR UPDATE SKIP LOCKED`, and moves it to the end of its lease, 5 minutes on. Until then every other run leaves the attempt alone. When a run dies on its way, the first run after the lease takes it again.
 3. **The look** asks Razorpay and writes what it hears, then sets the row's next moment, which is always after the start of the run: so a run looks at each attempt at most once.
+   The job checks this itself: a next moment that is not after the start of the run ends the run with `job_failed` before that moment is written, so the attempt keeps its lease.
+   So a mistake in the rule can never make a run ask Razorpay about one attempt again and again, in a loop that nothing stops.
 
 Each statement commits by itself, so no lock outlives it.
 A look that breaks off ends the run, and `JobRunner` writes `job_failed` with why. The attempt keeps its lease, so the next runs take every other attempt first.
@@ -191,7 +193,7 @@ A run with nothing stuck writes no such line.
 | Authorized, and Razorpay captures it a day later; its message lost | The job hears the capture: `CAPTURED`, `PaymentCaptured`, and the order confirmed, or `captured_payment_without_order` when its stock went back |
 | Authorized, and Razorpay gives it back on day 3 | `MISMATCHED` with `REFUNDED`, one `payment_mismatch`, and the order cancelled once with its email |
 | Still authorized at exactly 4 days after the payment was created | Still stuck, asked again in 15 minutes |
-| Still authorized a second after that | Given up, one `payment_given_up`, never looked at again; order's job cancels the order once |
+| Still authorized at the first look after that, up to 15 minutes later | Given up, one `payment_given_up`, never looked at again; order's job cancels the order once |
 | Captured in the last minute before the give-up | Taken, confirmed, never given up and never cancelled |
 | Captured after the give-up, which Razorpay says cannot happen | `CAPTURED` all the same, and the order confirmed or named for #144 |
 | A UPI request still at work after an hour | Stuck until Razorpay says it failed, which it does after 10 minutes without the bank's answer; then quiet |

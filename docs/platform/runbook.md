@@ -319,6 +319,7 @@ It never takes and never gives back money by itself.
 |---|---|---|
 | `event=payments_stuck`, with `count` | That many attempts have money that Razorpay holds and has not taken, or no answer from Razorpay. Written at every run while there are any | Nothing while it is 1 or 2 and goes away within the hour. Otherwise, see below |
 | Many `event=payment_not_checked` at once | Razorpay does not answer. The job asks again every 15 minutes | Look at Razorpay's status page. Nothing is lost while it waits |
+| `event=job_failed` with `job=payment_reconciliation` and the words "must come after the run" | A mistake in the shop's rule of when to look again. The run stops at that attempt, so that Razorpay is never asked about it without end, and later runs stop at it again | A developer's bug: open a ticket with the line. Nothing is taken or given back meanwhile |
 | `event=payment_given_up` | Four days after the payment, Razorpay still calls the money authorized, although it gives such money back after three. The order is then cancelled, and the shopper was told that their money goes back to them | Look at that payment in Razorpay's dashboard, see below |
 
 **The stuck attempts:**

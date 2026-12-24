@@ -106,6 +106,12 @@ class PaymentReconciliation implements Job {
     RazorpayMoney.Heard heard = money.ask(attempt);
     AttemptWatch.Next next =
         AttemptWatch.after(heard.outcome(), started, attempt.startedAt(), heard.newestPayment());
+    if (next.at() != null && !next.at().isAfter(started)) {
+      // The claim would take the attempt again in this run, and Razorpay would be asked about it in a loop that
+      // nothing stops. Ending the run leaves the attempt its lease, and job_failed says why every 5 minutes.
+      throw new IllegalStateException(
+          "the next look at attempt " + id + " must come after the run that began at " + started);
+    }
     return switch (next.step()) {
       case STUCK -> {
         checks.stuck(id, started, Objects.requireNonNull(next.at()));
