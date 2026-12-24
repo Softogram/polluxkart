@@ -212,7 +212,7 @@ Nothing is sold with it before launch, and a different answer changes a few line
 - **#132 (delivery fee) and #134 (cash on delivery):** tax a fee with `line`, or `split` and `line`, as the CA answers question 4.
 - **#133 (placing an order):** store each `TaxedLine` in `order_items` as it is, with the checks `taxable + cgst + sgst + igst = line total` and "IGST, or CGST and SGST".
   Store the rate and the place of supply on the order.
-- **#154 (tax settings):** the shop's state is a setting, `UTTAR_PRADESH`. `Supply.of` refuses a union territory that charges UTGST.
+- **#154 (tax settings, built 2026-12-25):** the shop's state is a setting, `UTTAR_PRADESH` in a new shop. The settings and `Supply.of` both refuse a union territory that charges UTGST, by the one list in `IndianState.chargesUtgst()`.
 - **#156 (invoice) and #157 (credit notes):** print and reverse the stored values, never work them out again.
 - **#162 (coupons):** a coupon for only some lines calls `discountShares` on those lines.
 

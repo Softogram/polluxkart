@@ -3,6 +3,7 @@
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
 **Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S8.**
+**Built so far: the shop's tax settings (#154, 2026-12-25).**
 
 ## Owns
 
@@ -11,6 +12,9 @@ Schema: `invoice`.
 
 ## Promises
 
+- **One place for what an invoice says about the shop.** Admins type it in at `/admin/tax-settings`. Every change is in the history, and a GSTIN that is mistyped or belongs to another state is refused.
+  **Built (#154, 2026-12-25)** as `TaxSettings`, `TaxSettingsAdmin` and `SignatureFile` in `invoice.internal`: [../../design/low-level/issue-154-store-tax-settings.md](../../design/low-level/issue-154-store-tax-settings.md).
+- **The picture of the signature never has a public address.** Only an admin who entered their code, and later the invoice itself, gets it.
 - An invoice is issued when an order is shipped, because GST requires it when goods leave. order asks for it just before saving the `SHIPPED` state; the call is safe to repeat and always returns the one invoice for that order.
 - Numbers run without gaps within each financial year (1 April to 31 March, decided in `Asia/Kolkata` time), taken by locking that year's sequence row in the same transaction that writes the invoice.
 - The number format is short enough for GST's 16-character limit, for example `PK/26-27/000123`.
@@ -20,14 +24,19 @@ Schema: `invoice`.
 - Invoices are kept for the GST retention period even when the shopper deletes their account.
 - A chartered accountant signs off sample invoices before launch.
 
-## Interface (planned)
+## Interface
 
-`InvoiceApi`: issue an invoice for a shipped order (idempotent per order); issue a credit note for an order with a reason; get invoice metadata for an order.
+**Built (#154):** `InvoiceApi.taxDetails()`: the shop's state, the seller (legal name, GSTIN and address, or null in a new shop), and whether everything that an invoice needs is there.
+The checkout takes the state from it.
 
-## Endpoints (planned)
+Planned: issue an invoice for a shipped order (idempotent per order); issue a credit note for an order with a reason; get invoice metadata for an order.
 
-`GET /api/v1/orders/{number}/invoice` (owner only).
-Admin: store settings, invoices, credit notes and GSTR-1 export under `/api/v1/admin/invoices/**`.
+## Endpoints
+
+**Built (#154):** `GET` and `PUT /api/v1/admin/invoices/settings`, and the same for `/api/v1/admin/invoices/settings/signature`.
+
+Planned: `GET /api/v1/orders/{number}/invoice` (owner only).
+Admin: invoices, credit notes and GSTR-1 export under `/api/v1/admin/invoices/**`.
 
 ## Events
 

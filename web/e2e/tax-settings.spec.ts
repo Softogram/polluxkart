@@ -118,21 +118,16 @@ async function giveASignature(page: Page) {
 }
 
 async function findItInTheHistory(page: Page, admin: string) {
-  await page.goto('/admin/audit')
-  const search = page.getByRole('search')
-  const entries = page.getByRole('main').getByRole('listitem')
+  // Other tests make changes too, each as an admin of its own.
+  const own = page.getByRole('main').getByRole('listitem').filter({ hasText: admin })
   for (const [action, words] of [
-    ['Tax settings changed', 'from Sample Traders to Sample Traders and Sons'],
-    ['Signature on invoices changed', 'to the picture '],
+    ['TAX_SETTINGS_CHANGED', 'from Sample Traders to Sample Traders and Sons'],
+    ['TAX_SIGNATURE_CHANGED', 'to the picture '],
   ] as const) {
-    await search.getByLabel('What happened').selectOption(action)
-    // Other tests make changes too, each as an admin of its own.
-    await search.getByLabel('Who').selectOption({ label: admin })
-    await search.getByRole('button', { name: 'Search' }).click()
     // An entry is written a moment after its change.
     await expect(async () => {
-      await page.reload()
-      await expect(entries.filter({ hasText: words })).toHaveCount(1, { timeout: 1000 })
+      await page.goto(`/admin/audit?action=${action}`)
+      await expect(own.filter({ hasText: words })).toHaveCount(1, { timeout: 1000 })
     }).toPass()
   }
 }

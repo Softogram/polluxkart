@@ -160,6 +160,7 @@ The numbers are in `docs/platform/security.md`, "How often is too often"; every 
 5. Files are named by the SHA-256 hash of what was sent, and served as `image/jpeg` with `nosniff`.
 6. Pictures are served only from an address of their own, `media.` in front of the shop's, never from the API, so a bad file can never run as our page.
 7. A picture of any other kind, such as one of a brand, goes through the same class. A kind of file that we cannot paint anew, such as a PDF, needs a design of its own.
+8. **The signature on invoices is the one exception to 3 and 6** (#154): whoever has it can sign as the shop, so it lies in the invoice service's database, painted anew by `SignatureFile` with the same checks, and the API gives it only to an admin who entered their code, as `image/jpeg` with `nosniff` and `no-store`. Never give it a public address.
 
 ## Payments: webhooks and prices
 

@@ -108,7 +108,7 @@ Placing the order (#133) refuses unless the list is empty.
 The directory's state of the pincode, when the directory knows the pincode, and otherwise the state that the address says.
 The tax follows where the parcel goes, and the directory knows that better than what somebody typed.
 When the two differ, the quote is taxed by the directory and also says `STATE_DOES_NOT_FIT`, so the shopper corrects the address before ordering.
-The shop's state is one constant, `Quotes.SHOP` (Uttar Pradesh), until the store settings exist (#154).
+The shop's state comes from the shop's tax settings, through `InvoiceApi` ([#154](issue-154-store-tax-settings.md), 2026-12-25). Before, it was a constant.
 
 ### Stock
 
@@ -131,6 +131,8 @@ A fee is taxed like the goods it comes with: split across the lines on sale by t
 3. `CatalogApi.versions(skus)`: today's prices, now also each product's `hsnCode` and `gstRateBps`. **Two fields added** to `CatalogVersion`, null only for a version not on sale.
 4. `InventoryApi.available(skus)`: only for the versions on sale, and not asked when there is none.
 5. `InventoryApi.deliveryEstimate(pincode)`: the district, the state, the days and cash on delivery.
+
+Since #154, one more: `InvoiceApi.taxDetails()`, for the shop's state.
 
 A cart holds at most 50 lines, and catalog and inventory answer for up to 100 at once, so one call each is always enough.
 The rules live in `Pricing.quote`, which reads nothing and is tested with plain numbers, and every amount comes from `TaxEngine`.
@@ -221,7 +223,7 @@ None of them is about money owed, the law or the owner's accounts beyond what ea
 - **#133, placing the order:** call `Quotes.quote` again on the server, refuse unless `problems` is empty, compare `totalPaise` with the `expectedTotalPaise` the page sends, and store each line's numbers as the quote has them: price, MRP, quantity, HSN code, rate, taxable value and the three taxes, the address, the place of supply and the shop's state.
   Add the button to the page, with an `Idempotency-Key` for each attempt.
 - **#134, cash on delivery:** add its limits as more problems of the quote, and its fee, if any, as a second `Charge`.
-- **#154, store settings:** take the shop's state from the settings in place of `Quotes.SHOP`.
+- **#154, store settings (built 2026-12-25):** take the shop's state from the settings in place of the constant.
 - **#162, coupons:** pass the discount to `TaxEngine.order` in `Pricing.quote`; the page shows it already.
 - **#138, the payment with Razorpay:** the payment window on this page, and Razorpay's script and frame in its content security policy, only on `/checkout`.
 - **#170, the legal pages:** link the policies of returns, refunds, cancellation, delivery and payment from the checkout, together with their pages.

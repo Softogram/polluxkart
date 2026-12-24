@@ -135,6 +135,7 @@ No label is needed to build it (owner decision, 2026-12-20).
 - [issue-327-delivery-areas.md](issue-327-delivery-areas.md) - E10-07, delivery areas that admins add by states, districts, pincodes and circles, with cash on delivery area by area, in place of the zones of #122 (BUILT, 2026-12-21)
 - [issue-49-theme-tokens.md](issue-49-theme-tokens.md) - E02-02, the first version's theme, unchanged (BUILT, 2026-12-20)
 - [issue-354-logo.md](issue-354-logo.md) - E02-08, the power p, the logo that the owner chose: one drawing in five forms of the theme's colours, the icons painted from it, the picture that travels inside every email, and `make logo` for the copies (BUILT, 2026-12-24)
+- [issue-154-store-tax-settings.md](issue-154-store-tax-settings.md) - E15-01, the shop's tax settings: what every GST invoice says about the shop, a GSTIN that is checked, a signature that never gets a public address, and the checkout taking the shop's state from there (BUILT, 2026-12-25)
 - [issue-378-razorpay-logo.md](issue-378-razorpay-logo.md) - E02-11, the logo in Razorpay's payment window: how Razorpay reads its option `image`, the picture inside the options, and only the page that pays brings it (BUILT, 2026-12-25)
 - [issue-51-logo.md](issue-51-logo.md) - E02-04, the logo and the icons (BUILT, 2026-12-20; the drawing superseded by #354)
 - [issue-352-name-and-address.md](issue-352-name-and-address.md) - E02-09, the shop's name and its web address in `shop.json` alone, and a check that refuses a file that writes them (BUILT, 2026-12-23)
