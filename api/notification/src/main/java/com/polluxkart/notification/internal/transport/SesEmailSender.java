@@ -2,8 +2,12 @@ package com.polluxkart.notification.internal.transport;
 
 import com.polluxkart.shared.EmailAddress;
 import software.amazon.awssdk.awscore.exception.AwsServiceException;
+import software.amazon.awssdk.core.SdkBytes;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.services.sesv2.SesV2Client;
+import software.amazon.awssdk.services.sesv2.model.Attachment;
+import software.amazon.awssdk.services.sesv2.model.AttachmentContentDisposition;
+import software.amazon.awssdk.services.sesv2.model.AttachmentContentTransferEncoding;
 import software.amazon.awssdk.services.sesv2.model.BadRequestException;
 import software.amazon.awssdk.services.sesv2.model.Content;
 
@@ -36,7 +40,8 @@ final class SesEmailSender implements EmailSender {
                                           .body(
                                               body ->
                                                   body.text(utf8(email.text()))
-                                                      .html(utf8(email.html()))))))
+                                                      .html(utf8(email.html())))
+                                          .attachments(LOGO))))
           .messageId();
     } catch (BadRequestException e) {
       throw new EmailNotSent(reason(e), false);
@@ -44,6 +49,17 @@ final class SesEmailSender implements EmailSender {
       throw new EmailNotSent(reason(e), true);
     }
   }
+
+  /** Inside the email, where its HTML names it, and not as a file to save. */
+  private static final Attachment LOGO =
+      Attachment.builder()
+          .rawContent(SdkBytes.fromByteArray(EmailLogo.picture()))
+          .contentDisposition(AttachmentContentDisposition.INLINE)
+          .contentId(EmailLogo.CONTENT_ID)
+          .fileName(EmailLogo.FILE_NAME)
+          .contentType(EmailLogo.TYPE)
+          .contentTransferEncoding(AttachmentContentTransferEncoding.BASE64)
+          .build();
 
   private static Content utf8(String text) {
     return Content.builder().data(text).charset("UTF-8").build();

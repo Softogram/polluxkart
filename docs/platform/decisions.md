@@ -20,6 +20,30 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## The power p is the logo (2026-12-24)
+
+**Status: Owner decision, 2026-12-24, picking one of the designs of #354 in a Claude Code session: "i like option A".**
+It is option A of the second round, which the owner asked for after the first round, for more unusual designs.
+
+- **The logo is the power p:** the letter p drawn as a power button, an open ring with a stem down its left side, and a dot in the ring's gap, which is the star Pollux, switched on.
+- **On its tile, the tile is `--foreground`, the p `--primary` and the dot `--accent`.** On white without the tile, the p is `--foreground` and the dot `--primary`. In one colour, for the invoice and print, all is `--foreground`. On a dark band, the p is `--primary` and the dot `--accent`. No colour is added.
+- **The words beside it stay:** the shop's name in Space Grotesk bold, "Pollux" in `--foreground` and "Kart" in `--primary`.
+- **It stands in the header, the browser tab, the icon of a phone, the emails, the invoice and the preview of a link.**
+
+This replaces the drawing of "The logo and the icons (2026-12-20)".
+
+**Delegated choice, 2026-12-24, while building it (#354):**
+
+- **The header, the footer and admin show the tile,** as the owner's sheet did.
+- **An email carries the logo inside itself,** as an inline picture of about 3 KB that its HTML names as `cid:logo`. So an email still loads nothing, nobody learns when it was opened, and apps that block pictures from the internet show it too.
+  Also possible: a picture on the shop's server, which tells the shop when an email was opened and is blocked by many apps; or the name alone, as before.
+- **The icon of an iPhone is painted while the website is built,** from the drawing, as a square without round corners, because an iPhone rounds them itself and paints what is see-through black.
+  Also possible: a picture file in the repository.
+- **Every copy that cannot draw the logo itself is made from the one drawing in `Logo.tsx` by `make logo`,** and `make ci` refuses a copy that differs: the tab's icon, the email's picture, the four forms in `docs/design/brand/` and the maintenance page.
+- **Razorpay's payment window gets the logo in a ticket of its own,** because that changes the page that pays.
+
+Design: [../design/low-level/issue-354-logo.md](../design/low-level/issue-354-logo.md).
+
 ## Refunds of online payments (2026-12-24)
 
 **Status: Delegated choice, 2026-12-24, while building E13-08 (#145).**
@@ -132,6 +156,7 @@ This replaces the name and the address of "A new name, a new address and a new A
 - **`make ci` refuses a file that writes the name or the address itself,** and the first ones for ever.
 - **A name has at most 16 characters:** words of letters and digits, with a space, `&` or `-` between them. A longer one may not fit into the preview picture of a link.
 - **The logo writes the name in two colours,** and the second begins at the last capital letter. A name without one has one colour. A new logo may change this (#354).
+  **Revised 2026-12-24:** the power p keeps the words beside it as they are, and holds no letter of the name. See "The power p is the logo" above.
 - **Order numbers begin with two letters of the name,** so `PK` becomes others with the new name. Numbers that exist stay as they are.
 - **The preview picture of a link is painted from the setting,** and is no longer a file. A program cannot read a name in a picture.
 - **The app that shows an admin's codes keeps showing the address that the admin typed,** so the entries of staging and of the real shop differ.
@@ -527,6 +552,8 @@ Design: [../design/low-level/issue-49-theme-tokens.md](../design/low-level/issue
 **Revised 2026-12-22:** the owner picks a new logo (#354). Until then this one stays. See "A new name, a new address and a new AWS account" above.
 
 **Revised 2026-12-23:** the new logo is for the name PolluxKart. See "The name stays PolluxKart, at polluxkart.com, in a new AWS account" above.
+
+**Superseded 2026-12-24 for the drawing and the icons:** the owner chose the power p. See "The power p is the logo" above. What screen readers say stays.
 
 - **The icon in the browser tab is the first version's file,** with its soft glow, and not a new drawing without it.
 - **iPhones get a picture file of the same icon.** They never showed the first version's, because they cannot read that kind of file.
@@ -1815,6 +1842,7 @@ The fourth, whether Razorpay's window fills in the shopper's name, email and pho
 
 - **Razorpay's window shows the shop's name from its one setting, `SHOP_NAME` of #352, and "Order PK2612-00042" as its description, with no logo.**
   The logo comes once #354 gives one.
+  **Revised 2026-12-24:** #354 gave one; the window gets it in a ticket of its own. See "The power p is the logo" above.
   Also possible: a description of the goods, which would tell Razorpay what the shopper bought.
 - **When Razorpay cannot be reached, the shopper reads "We could not reach our payment partner just now. Your order is saved, and nothing was charged." with "Try again".**
   The order and its stock hold stay as they were, and "Try again" starts a new attempt.
@@ -1959,6 +1987,7 @@ Design: [../design/low-level/issue-102-email-bounces-complaints.md](../design/lo
 
 - **Every email has one look:** our name in the colours of the logo, a heading, the text, one button, and a last line that says what we never ask for.
 - **An email loads nothing,** neither a picture nor a font. So the logo is our name as text, and nobody learns when somebody opens an email. Where our fonts are missing, it is Arial.
+  **Revised 2026-12-24:** the logo's picture stands beside the name, carried inside the email, so an email still loads nothing. See "The power p is the logo" above.
 - **The button has dark text on our teal,** because white on it is too faint to read. The buttons of the website stay as they are until #48 is answered. **Revised 2026-12-23:** the website's buttons have dark text too ("Dark text on the teal buttons").
 - **The shop calls itself PolluxKart in emails.** The registered name, the address and the GSTIN stand on the website and on each invoice. **Revised 2026-12-22:** the shop gets a new name, and emails take it from `shop.json`. See "A new name, a new address and a new AWS account" above. **Revised 2026-12-23:** the name stays PolluxKart. See "The name stays PolluxKart, at polluxkart.com, in a new AWS account" above.
 - **No greeting by name.** The first email must not have one, because anybody can type a stranger's address. The others say the same without it.

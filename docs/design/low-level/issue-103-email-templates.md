@@ -23,13 +23,14 @@ Each HTML file now holds only its own sentences. `parts/layout.html` puts them i
 
 | Part | What it is |
 |---|---|
-| At the top | "PolluxKart" in the two colours of the logo, as text |
+| At the top | "PolluxKart" in the two colours of the logo, as text. **Revised 2026-12-24:** the power p stands beside it, carried inside the email ([issue-354-logo.md](issue-354-logo.md)) |
 | The heading | In Space Grotesk where the reader has it, otherwise in Arial |
 | The text | In Inter, otherwise in Arial, 16 pixels |
 | The button | Dark text on our teal. One for each email, for the one thing it asks for |
 | At the end | "PolluxKart never asks for your password or a code, not by email and not by phone." |
 
 **An email loads nothing,** no picture and no font. So it looks right at once in apps that block pictures, and nobody learns when it was opened.
+**Revised 2026-12-24:** the logo's picture travels inside each email, so an email still loads nothing ([issue-354-logo.md](issue-354-logo.md)).
 
 **Dark text on teal, not white as on the website today.** White on teal is too faint to read well (2.2 to 1, where 4.5 is the minimum), and dark text has 6.9 to 1. Emails are new, so nothing that shoppers know changes. Both colours are the theme's. The buttons of the website wait for the owner's answer to #48. **Revised 2026-12-23:** the owner chose dark text on teal for the website's buttons too ([issue-48-dark-text-on-teal.md](issue-48-dark-text-on-teal.md)).
 
