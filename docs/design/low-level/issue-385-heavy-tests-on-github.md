@@ -36,6 +36,7 @@ On 2026-12-25 the owner decided that all heavy tests run on GitHub Actions, GitH
 - `e2e` runs on an ARM machine, a kind of processor, because the images of the shop are built for the ARM servers. The second trial stopped there. So the browser tests now run on the same kind of machine as the real shop will.
   `tools/checks/linters.py` therefore names the ARM build of gitleaks too, with its own checksum.
 - Both have more time than before, because GitHub's machines are slower than the laptop.
+- **Linux runs the test classes in another order than a Mac,** so a test that lives on what an earlier one left behind shows itself there. `AccountAuditTest` did: it took entries of other tests for its own, and now it looks only at what was added since it began.
 - The other six are switched off on GitHub one by one, and their files stay.
 
 ## What it cannot do
