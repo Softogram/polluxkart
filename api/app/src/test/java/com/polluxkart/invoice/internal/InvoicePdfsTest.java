@@ -143,6 +143,8 @@ class InvoicePdfsTest {
     failed.resubmit(
         ResubmissionOptions.defaults()
             .withMinAge(Duration.ZERO)
+            // It takes the oldest ones first and filters after that, and other tests leave many behind.
+            .withBatchSize(Integer.MAX_VALUE)
             .withFilter(event -> event.getEvent().toString().contains(issued.order().value().toString())));
     await().until(() -> "COMPLETED".equals(invoicing.pdfEventOf(issued.order())));
     assertThat(sha256Of(issued.order())).isNotNull();
