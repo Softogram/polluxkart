@@ -59,6 +59,7 @@ On an Android phone, an iPhone and a laptop, with axe on every page. Axe is a pr
 | T3.6 | Four phones on a screen of 360 pixels | The fourth one can be reached, and the names of the rows stay in front |
 | T3.7 | A fifth phone, then a cable | A sentence each, and nothing changes |
 | T3.8 | The keyboard only, with the bar on the screen | It never hides what has the focus |
+| T3.8b | The same, and the page moves by 2 pixels whenever something gets the focus (#385) | It never hides what has the focus for longer than a moment, also in Safari, which drops its own move then |
 | T3.9 | A phone leaves the shop after its address was sent | The page says so |
 | T3.10 | Without JavaScript | No box to tick. The address and "Remove" work |
 

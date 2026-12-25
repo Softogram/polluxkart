@@ -139,6 +139,8 @@ A client island in `ShopFrame`, between the page and the footer, in place of the
 - It measures its own height with a `ResizeObserver`, and writes it with 8 pixels more into the CSS variable `--bottom-bars` of the page (`<html>`). The main layout says `scroll-pb-(--bottom-bars)`.
   When it is gone, such as on the admin pages, the variable goes too.
 - When it grows while the focus is on something of the page that it now covers, it moves that thing into sight with `scrollIntoView({ block: 'nearest' })`. The browser then keeps the room for the focus. It leaves alone what is inside the band, what is inside an open dialog, and what is out of sight anyway.
+- It does the same 100 milliseconds after something of the page got the focus, when that thing is still under the band (#385). Safari moves the page a moment after the focus, and not at all when the page moves in between.
+  After a press with the mouse it does nothing (`:focus-visible`), because the page would move away under the pointer.
 
 ### The bar: `PriceBar` in `web/src/components/product/PriceBar.tsx`
 

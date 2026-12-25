@@ -3,6 +3,9 @@ import { expect, type Locator } from '@playwright/test'
 /**
  * Goes there from where the focus is now, with the key that leads from one link or field to the next. Nothing
  * on the way may be hidden behind something that stays in its place, such as a button at the bottom.
+ *
+ * The browser moves the focus first and the page a moment later, so each step waits for the page. A second is much
+ * longer than that takes, and somebody would notice it.
  */
 export async function goByKeyboard(wanted: Locator, browserName: string) {
   const page = wanted.page()
@@ -11,7 +14,7 @@ export async function goByKeyboard(wanted: Locator, browserName: string) {
   for (let press = 0; press < 40; press++) {
     if (await wanted.evaluate((one) => one === document.activeElement)) return
     await page.keyboard.press(next)
-    expect(await page.evaluate(whatCoversTheFocus)).toBeNull()
+    await expect.poll(() => page.evaluate(whatCoversTheFocus), { timeout: 1000 }).toBeNull()
   }
   throw new Error('the key never came there')
 }

@@ -17,6 +17,7 @@ afterEach(() => {
   cleanup()
   act(() => choose(null, []))
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 /** jsdom's screen is 768 pixels high. */
@@ -153,6 +154,58 @@ describe('what has the focus', () => {
     sizes.place(band, SCREEN - 61, 61)
 
     expect(moved).not.toHaveBeenCalled()
+  })
+
+  // Safari drops its own move when the page moves at the same moment (#385).
+  it('is moved above the band when the browser left it there', () => {
+    vi.useFakeTimers()
+    const { band } = open()
+    sizes.place(band, SCREEN - 61, 61)
+    const moved = focusAt('Choose', SCREEN - 50)
+    expect(moved).not.toHaveBeenCalled()
+
+    vi.runAllTimers()
+
+    expect(moved).toHaveBeenCalledOnce()
+    expect(moved).toHaveBeenCalledWith({ block: 'nearest' })
+  })
+
+  it('stays where the browser moved it', () => {
+    vi.useFakeTimers()
+    const { band } = open()
+    sizes.place(band, SCREEN - 61, 61)
+    const moved = focusAt('Choose', SCREEN - 50)
+    placeAt(screen.getByRole('button', { name: 'Choose' }), SCREEN - 61 - 8 - 44, 44)
+
+    vi.runAllTimers()
+
+    expect(moved).not.toHaveBeenCalled()
+  })
+
+  // The page would move away under the pointer, and the press would miss.
+  it('stays where it is while somebody presses it with the mouse', () => {
+    vi.useFakeTimers()
+    const { band } = open()
+    sizes.place(band, SCREEN - 61, 61)
+    const moved = focusAt('Choose', SCREEN - 50)
+    const matches = vi.spyOn(document.activeElement!, 'matches').mockReturnValue(false)
+
+    vi.runAllTimers()
+
+    expect(matches).toHaveBeenCalledWith(':focus-visible')
+    expect(moved).not.toHaveBeenCalled()
+  })
+
+  it('is left alone after the band is gone', () => {
+    vi.useFakeTimers()
+    const { band, unmount } = open()
+    sizes.place(band, SCREEN - 61, 61)
+
+    unmount()
+    vi.clearAllTimers()
+    document.body.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   // Then the page itself is "what has the focus", and it stands under the band too.
