@@ -4,7 +4,7 @@ import { becomeAdmin } from './authenticator'
 import { emailsTo } from './inbox'
 import { painted } from './painter'
 import { ownLetters, sell } from './shelf'
-import { expect, problemsOf, test } from './shop'
+import { errorsOf, expect, problemsOf, test } from './shop'
 import { becomeShopper, post, postOnce, put } from './shopper'
 
 const NUMBER = /[A-Z]{2}\d{4}-\d{5,}/
@@ -41,7 +41,10 @@ test('an admin packs an order and ships it, the shopper is told where the parcel
 }) => {
   // The command that makes somebody an admin starts a second copy of the API.
   test.slow()
-  const shopper = await browser.newPage()
+  // A context of its own, because axe looks only at pages of one.
+  const context = await browser.newContext()
+  const shopper = await context.newPage()
+  const errors = errorsOf(shopper)
   await becomeAdmin(page)
   try {
     await invoicesCanBeIssued(page)
@@ -50,10 +53,11 @@ test('an admin packs an order and ships it, the shopper is told where the parcel
     const courier = await aCourier(page, `Swift ${own}`)
     await packAndShip(shopper, page, sku, courier, own, look)
     await shippedInAnotherTab(shopper, page, sku, courier, look)
+    expect(errors).toEqual([])
   } finally {
     // The areas as a new shop has them, also when the test failed.
     await startAfresh(page)
-    await shopper.close()
+    await context.close()
   }
 })
 

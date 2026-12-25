@@ -106,6 +106,21 @@ it('keeps saying so, and offers no second packing, once the page loaded the pack
   expect(screen.queryByText('Packing needs JavaScript.')).toBeNull()
 })
 
+it('says no more that it is packed once the page loaded the order shipped', async () => {
+  const api = standInApi()
+  api.answers('post', PACK, PACKED)
+  const { rerender, container } = show()
+  await userEvent.click(button())
+  await userEvent.click(yes())
+  await screen.findByText('The order is packed.')
+
+  rerender(
+    <AdminPack order={{ ...CONFIRMED, status: 'SHIPPED', allowedMoves: ['DELIVERED', 'RTO'] }} />,
+  )
+
+  expect(container.textContent).toBe('')
+})
+
 it('sends one request at a time, and the same key again after an answer that never came', async () => {
   const api = standInApi()
   api.refuses('post', PACK, 'service_unavailable', 503)

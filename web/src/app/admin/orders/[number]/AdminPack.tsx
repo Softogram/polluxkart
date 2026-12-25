@@ -63,7 +63,9 @@ export function AdminPack({ order }: { order: Packable }) {
     }
   }
 
-  if (!allowed && !news && !mistake) return null
+  // The news stands until the order moved on from packed: the page then says where it is now, such as shipped.
+  const told = order.status === 'CONFIRMED' || order.status === 'PACKED' ? news : ''
+  if (!allowed && !told && !mistake) return null
 
   return (
     <div className="space-y-2">
@@ -75,7 +77,7 @@ export function AdminPack({ order }: { order: Packable }) {
       )}
       {/* Empty until the order is packed, and then read out. It takes no room before. */}
       <p role="status" className="text-sm font-medium">
-        {news}
+        {told}
       </p>
       {allowed && (
         <p className="hidden text-sm text-muted-foreground noscript:block">
