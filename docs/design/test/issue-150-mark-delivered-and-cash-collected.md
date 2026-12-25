@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2026-12-25).**
+**Status: RUN (2026-12-25).**
 Ticket: #150 (E14-05).
 Design: [../low-level/issue-150-mark-delivered-and-cash-collected.md](../low-level/issue-150-mark-delivered-and-cash-collected.md)
 
@@ -30,7 +30,7 @@ An order that a test needs at a status that no address reaches yet, such as a re
 | Tables | `ShipmentsTest` in `api/app/src/test/java/com/polluxkart/shipping/`, and `CashCollectionTablesTest` in `api/app/src/test/java/com/polluxkart/order/internal/` | the same |
 | Shared rules | `OneWayToMoveAnOrderTest`, `AdminOrdersTest` (the fields of the answer), `WhoMayCallWhatTest` and `RequestRulesTest` (the admin sweep), `DataExportTest`, and `EmailTemplatesTest` in `api/notification/` | the same |
 | Website | `AdminDeliver.test.tsx`, `AdminCash.test.tsx` and `page.test.tsx` in `web/src/app/admin/orders/[number]/`, `web/src/app/admin/orders/words.test.ts`, `web/src/lib/orders.test.ts`, `web/src/lib/api/explain.test.ts`, and `web/tests/addresses.test.ts` | `pnpm test` in `web/` |
-| Browser | `web/e2e/admin-deliver.spec.ts` | `make ci-heavy` |
+| Browser | `web/e2e/admin-deliver.spec.ts`, with the steps that it shares with `admin-ship.spec.ts` in `web/e2e/orders.ts` | `make ci-heavy` |
 
 ## The rule (unit, `CashCollectionTest`)
 
@@ -73,6 +73,7 @@ An order that a test needs at a status that no address reaches yet, such as a re
 | C6 | A cash order whose return was asked for, and one whose return was accepted | `200`; collected |
 | C7 | The key that recorded another order's cash | `400 cash_key_reused`; nothing changed |
 | C8 | No such number; a shopper, a stranger, an admin without the code; no key | `404 order_not_found`; `403`, `401`, `403`; `400` |
+| C9 | The service with a clock finer than a microsecond, and the same key again | The moment cut to the microsecond, and the repeat the same |
 
 ## At the same moment (integration, `DeliveredRacesTest`)
 
@@ -92,7 +93,7 @@ An order that a test needs at a status that no address reaches yet, such as a re
 | T1 | A parcel on its way changed to `DELIVERED` with a moment | Allowed |
 | T2 | `DELIVERED` without a moment, a moment without `DELIVERED`, an unknown status | Refused by `shipments_delivered_when` and `shipments_status_known` |
 | T3 | A delivered parcel changed again, to another moment or back on its way; a change of its courier, number, key, order or moment of shipping | Refused by `shipments_only_move_on` |
-| T4 | `markDelivered` twice, and for an order without a parcel | The first moment stays and both answers are the same; `IllegalStateException` |
+| T4 | `markDelivered` twice, for an order without a parcel, and with a moment finer than a microsecond | The first moment stays and both answers are the same; `IllegalStateException`; the moment cut to the microsecond, where the driver would round it |
 | T5 | A collection of an order paid online, of a cash order that is shipped, of one whose cash is not `COD_PENDING` | Refused by `cash_collections_of_delivered_cash_orders` |
 | T6 | A second collection of an order, a key twice; a change or a delete by the running shop | Refused by the primary key and `cash_collections_key_once`; no right to change or delete |
 | T7 | An order's payment status set to `COD_COLLECTED` without its collection, and `COD_COLLECTED` set back to `COD_PENDING` | Refused by `orders_cash_collected_as_recorded` |
@@ -129,9 +130,21 @@ An order that a test needs at a status that no address reaches yet, such as a re
 
 | Id | Case | Expected |
 |---|---|---|
-| B1 | An admin ships an order in cash, marks it delivered, and records the cash, on a phone and a laptop | Each dialog names the order; after each the page says so; "The parcel" says delivered; the shopper's email "was delivered" is in the inbox; the shopper's page says delivered and paid in cash; `look()` passes on each page |
+| B1 | An order in cash, packed and shipped through the admin's addresses, is marked delivered on its page and its cash recorded, on a phone and a laptop | Each dialog names the order; after each the page says so; "The parcel" says delivered; the shopper's email "was delivered" is in the inbox; the shopper's page says delivered and paid in cash; `look()` passes on each page |
 | B2 | Another tab recorded the cash while this page still offers it | `cash_collected_already`'s sentence; the page loads the order again, with who recorded it and no button |
 
 ## Seen failing
 
-Filled in once the tests ran and the planted mistakes were tried.
+Every test above ran and passed on this laptop, one test class or file at a time.
+Then 73 planted mistakes were tried one at a time in a throw-away copy of the branch: 40 in the API, in groups that ran only the test classes of their files, and 33 in the website.
+67 made a test fail at once.
+
+**Five were not noticed at first, and each now has a test:**
+
+- **The parcel's moment not cut to the microsecond** (`Shipments.markDelivered`): the database driver rounds a finer moment to the nearest microsecond instead. T4 now marks a parcel with a moment of nanoseconds.
+- **The cash's moment not cut to the microsecond** (`CashCollections.record`): this Mac's clock gives no finer moment, so no test could see it. C9 builds the service with a clock that does.
+- **"Mark as delivered" for any shipped order, whatever the API allows:** W1 now has a shipped order whose `allowedMoves` lacks `DELIVERED`.
+- **"The order is delivered." staying after the order moved on:** W3 now loads the page with the return asked for, and the news is gone.
+- **One key for every dialog of the cash:** W7 now presses again after a refusal, and the second dialog has its own key.
+
+**One cannot be noticed,** because the page already makes it impossible: delivering always from `SHIPPED`, since the button stands only for a shipped order.

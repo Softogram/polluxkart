@@ -130,6 +130,22 @@ it.each([
   expect(refresh).toHaveBeenCalledTimes(loadsAgain ? 1 : 0)
 })
 
+it('asks again with a new key after a refusal', async () => {
+  const api = standInApi()
+  api.refuses('post', RECORD, 'cash_key_reused', 400)
+  show()
+  await userEvent.click(button())
+  await userEvent.click(yes())
+  await screen.findByRole('alert')
+
+  api.answers('post', RECORD, RECORDED)
+  await userEvent.click(button())
+  await userEvent.click(yes())
+
+  await screen.findByText('The cash is recorded.')
+  expect(new Set(api.keys).size).toBe(2)
+})
+
 it('changes nothing when the admin goes back', async () => {
   const api = standInApi()
   show()

@@ -162,6 +162,13 @@ class ShipmentsTest {
     assertThat(statusOf(order)).isEqualTo("DELIVERED");
     assertThatThrownBy(() -> shipping.markDelivered(new OrderId(UUID.randomUUID()), at))
         .isInstanceOf(IllegalStateException.class);
+
+    // A moment finer than the database keeps is cut to the microsecond, as every moment of the shop is. The driver
+    // would round it to the nearest one instead.
+    var finer = new OrderId(UUID.randomUUID());
+    shipping.record(new RecordShipment(finer, new Parcel(swift, "AWB2"), UUID.randomUUID()));
+    assertThat(shipping.markDelivered(finer, Instant.parse("2026-12-27T10:00:00.123456789Z")).deliveredAt())
+        .isEqualTo(Instant.parse("2026-12-27T10:00:00.123456Z"));
   }
 
   /** T2 of #150: delivered has its moment, and a moment means delivered; a status is one of those known. */

@@ -12,9 +12,13 @@ import com.polluxkart.People.Person;
 import com.polluxkart.order.internal.Cancelling.Shopper;
 import com.polluxkart.order.internal.Delivering.Facts;
 import com.polluxkart.order.internal.OrderWalk.Placed;
+import com.polluxkart.order.internal.persistence.CollectedCash;
+import com.polluxkart.order.internal.persistence.OrderBook;
 import com.polluxkart.shared.UserId;
 import java.sql.Timestamp;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -24,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.ApplicationContext;
+import org.springframework.transaction.PlatformTransactionManager;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -227,6 +232,28 @@ class CashCollectedTest {
     assertThat(admin.browser().post(path, Map.of()).status()).as("no key").isEqualTo(400);
     assertThat(admin.browser().postOnce(path, "not-a-key", Map.of()).status()).isEqualTo(400);
     assertThat(delivering.factsOf(order)).isEqualTo(before);
+  }
+
+  /**
+   * C9: the moment of a record is cut to the microsecond that the database keeps, so a repeat answers the same. This
+   * Mac's clock gives no finer moments, so the service is built here with a clock that does.
+   */
+  @Test
+  void theMomentOfTheCashIsKeptToTheMicrosecond() {
+    Placed order = delivering.deliveredInCash(shopper);
+    var finer =
+        new CashCollections(
+            shop.getBean(OrderBook.class),
+            shop.getBean(CollectedCash.class),
+            shop,
+            Clock.fixed(Instant.parse("2026-12-28T10:00:00.123456789Z"), ZoneOffset.UTC),
+            shop.getBean(PlatformTransactionManager.class));
+    UUID key = UUID.randomUUID();
+
+    CashCollection first = finer.record(admin(), order.number(), key);
+
+    assertThat(first.at()).isEqualTo(Instant.parse("2026-12-28T10:00:00.123456Z"));
+    assertThat(finer.record(admin(), order.number(), key)).isEqualTo(first);
   }
 
   // ------------------------------------------------------------------------------------------------ helpers

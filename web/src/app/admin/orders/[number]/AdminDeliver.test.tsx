@@ -51,6 +51,8 @@ it.each([
   // Declining a return moves it to delivered too, which is #151's to offer.
   ['with a return asked for', 'RETURN_REQUESTED', ['RETURNED', 'DELIVERED']],
   ['cancelled', 'CANCELLED', []],
+  // The page decides nothing from rules of its own: only what the API allows now.
+  ['shipped, when the API allows no move to delivered', 'SHIPPED', ['RTO']],
 ] as const)('shows nothing for an order that is %s', (_, status, allowedMoves) => {
   standInApi()
   const { container } = show({ ...SHIPPED, status, allowedMoves: [...allowedMoves] })
@@ -120,6 +122,10 @@ it('keeps saying so, and offers no second delivery, once the page loaded the del
   expect(screen.getByRole('status').textContent).toBe('The order is delivered.')
   expect(screen.queryByRole('button', { name: 'Mark as delivered' })).toBeNull()
   expect(screen.queryByText('Marking an order as delivered needs JavaScript.')).toBeNull()
+
+  // Once the order moved on, the page says where it is now, and this says nothing more.
+  rerender(<AdminDeliver order={{ ...SHIPPED, status: 'RETURN_REQUESTED', allowedMoves: [] }} />)
+  expect(screen.queryByText('The order is delivered.')).toBeNull()
 })
 
 // W4
