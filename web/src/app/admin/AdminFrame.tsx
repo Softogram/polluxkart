@@ -48,6 +48,12 @@ export const AREAS = [
     about: 'Codes that shoppers type at checkout for a discount, with how often each was used.',
   },
   {
+    href: '/admin/tax-settings',
+    name: 'Tax settings',
+    about:
+      'What every GST invoice says about the shop: its legal name, GSTIN, address and signature.',
+  },
+  {
     href: '/admin/users',
     name: 'Accounts',
     about: 'Find the account of a shopper who needs help, and close one that is misused.',

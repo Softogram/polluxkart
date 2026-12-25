@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { asJpeg, NoPicture } from './jpeg'
+import { asJpeg, NoPicture, SIGNATURE_SIDES } from './jpeg'
 
 // The test environment cannot paint, so these only write down what is asked of them.
 const painted: unknown[][] = []
@@ -52,4 +52,19 @@ it.each([
   const refused = asJpeg(file(name, type))
   await expect(refused).rejects.toThrow(NoPicture)
   await expect(refused).rejects.toThrow(reason)
+})
+
+it('makes a signature as small as an invoice needs it, and says what is too small for one', async () => {
+  size = { width: 1200, height: 400 }
+  await asJpeg(file('signature.png', 'image/png'), SIGNATURE_SIDES)
+  expect(painted.at(-1)).toEqual(['picture', 0, 0, 600, 200])
+
+  size = { width: 200, height: 60 }
+  await asJpeg(file('signature.png', 'image/png'), SIGNATURE_SIDES)
+  expect(painted.at(-1)).toEqual(['picture', 0, 0, 200, 60])
+
+  size = { width: 199, height: 60 }
+  await expect(asJpeg(file('signature.png', 'image/png'), SIGNATURE_SIDES)).rejects.toThrow(
+    'One side needs at least 200 pixels.',
+  )
 })

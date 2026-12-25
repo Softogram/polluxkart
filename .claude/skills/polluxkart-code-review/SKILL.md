@@ -133,7 +133,7 @@ Prose and enforcement drift apart silently, and prose is what the next reader tr
 - [ ] **No PII or secrets in logs:** no names, emails, phones, addresses, session or reset tokens, OTPs, TOTP secrets, payment details, Razorpay signatures or raw webhook bodies.
 - [ ] Logs carry ids instead (user id, order id, request id), and Sentry's personal data sending stays off.
 - [ ] New login-like or order-creating routes have a rate limit, and mutating routes require the CSRF token.
-- [ ] An uploaded picture is painted anew by `PictureFiles`, and the file that came is never stored.
+- [ ] An uploaded picture is painted anew by `PictureFiles` (the signature on invoices by `SignatureFile`, #154), and the file that came is never stored.
 - [ ] Required configuration is a validated `@ConfigurationProperties` record, so a missing secret stops startup.
 - [ ] No secret, key, account id or live resource id appears in code, config or docs, because the repository is public.
 

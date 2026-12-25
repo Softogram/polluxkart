@@ -386,6 +386,7 @@ class PricingTest {
             LUCKNOW,
             IN_TWO_TO_FOUR_DAYS,
             IndianState.UTTAR_PRADESH,
+            IndianState.UTTAR_PRADESH,
             Supply.WITHIN_STATE,
             List.of(
                 new Quote.Line(PHONE, 2, Stock.IN_STOCK, taxed.get(0)),
@@ -599,6 +600,7 @@ class PricingTest {
                 new Quote(
                     LUCKNOW,
                     WITH_CASH,
+                    IndianState.UTTAR_PRADESH,
                     IndianState.UTTAR_PRADESH,
                     Supply.WITHIN_STATE,
                     List.of(),

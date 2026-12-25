@@ -162,7 +162,8 @@ Asked on #130 on 2026-12-21, with a recommendation for each.
 
 | Table | Key columns and constraints |
 |---|---|
-| `store_settings` | legal name, GSTIN, address, `state_code`, invoice prefix, signature image, `version` |
+| `store_settings` | **Built (#154, 2026-12-25).** One row: `state` (always there, never one that charges UTGST), `legal_name`, `gstin`, `address_line1`, `address_line2`, `city`, `pincode`, `invoice_prefix` (1 to 3 signs), all but the second line together or not at all, and `version`. `pk_app` neither adds nor deletes a row. Design: [../low-level/issue-154-store-tax-settings.md](../low-level/issue-154-store-tax-settings.md) |
+| `store_signature` | **Built (#154, 2026-12-25).** One row: `picture` (a JPEG that our own code painted, never given a public address), its `sha256`, and a `version` of its own |
 | `invoice_sequences` | `financial_year PRIMARY KEY` (for example `2026-27`), `last_number` |
 | `invoices` | `order_id UNIQUE`, `invoice_number UNIQUE` (for example `PK/26-27/000123`, at most 16 characters), `financial_year`, `sequence_number`, `UNIQUE (financial_year, sequence_number)`, seller and buyer snapshots, line snapshots, totals, `pdf_s3_key`, `pdf_sha256`, `issued_at` |
 | `credit_notes` | `invoice_id`, own number and sequence, lines, totals, reason |

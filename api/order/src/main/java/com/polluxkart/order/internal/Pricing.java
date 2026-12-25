@@ -142,6 +142,7 @@ final class Pricing {
     return new Quote(
         address,
         delivery,
+        shop,
         placeOfSupply,
         supply,
         lines,
