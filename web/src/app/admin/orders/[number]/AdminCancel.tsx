@@ -155,7 +155,7 @@ export function AdminCancel({ order }: { order: Cancellable }) {
               )}
             </Field>
           </div>
-          {mistake && <FormAlert>{mistake}</FormAlert>}
+          {mistake && asking && <FormAlert>{mistake}</FormAlert>}
         </div>
       </ConfirmDialog>
     </div>

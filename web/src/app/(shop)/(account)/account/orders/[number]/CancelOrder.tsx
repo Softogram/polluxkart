@@ -99,7 +99,7 @@ export function CancelOrder({ order }: { order: Cancellable }) {
         <div className="space-y-2">
           <p>We will not pack or send it, and a cancel cannot be undone.</p>
           <p>{moneyAfterCancelling(order)}</p>
-          {mistake && <FormAlert>{mistake}</FormAlert>}
+          {mistake && asking && <FormAlert>{mistake}</FormAlert>}
         </div>
       </ConfirmDialog>
     </div>
