@@ -151,7 +151,18 @@ Each text is read back out of the PDF.
 
 ## Planted mistakes
 
-Written down after the round of planted mistakes.
+**In the API, 148.** Among them each value that the template puts in, left out once, and amounts, names and days that changed places.
+Eleven were not noticed at first, or cannot be:
+
+- **Five led to a better test or template.**
+  The template's example had the same GSTIN and the same order number as the tests, so a lost value was not seen. Its examples differ now.
+  The signature of today, the lines in another order and the shop's state as the buyer's were not seen when the invoice is read back. M12 reads all of it.
+- **Two were lines that never did anything,** and are gone: the words for a total of nothing, which the database refuses, and a text for the log that held no name anyway.
+- **Two change only how the columns share the space** that is left: the width of IGST and that of the total.
+- **Two take away one of two doors.** One of the two limits of time at Amazon was taken away, and the other one still ended the call. Without both, the test never ends.
+  The rule that nothing is fetched cannot be reached through what somebody types, because that is always text. With a picture from another address put into the template by hand, the PDF was refused and the address was never asked. Without the rule it was asked three times.
+
+**In the website, 22.** Two were not noticed at first: the shopper's page that asks at the admin's address, and the sentence for a browser without JavaScript. B5 looks at both now.
 
 ## What is not tested here
 
