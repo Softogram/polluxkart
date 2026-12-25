@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Path;
 
-/** Keeps the PDFs of the invoices. Nothing in it has a public address: only the API hands a file out. */
+/** Keeps the PDFs of the invoices and of the credit notes. Nothing in it has a public address: only the API hands a file out. */
 public interface InvoiceStore {
 
   /**

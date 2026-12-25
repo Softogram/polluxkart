@@ -20,6 +20,24 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## The credit note as a PDF (2026-12-25)
+
+**Status: Delegated choice, 2026-12-25, while building E15-07 (#388).**
+A credit note is the paper of GST that takes an issued invoice back.
+Two questions about the law are asked on #388 with a recommendation, for the owner and the chartered accountant, and nobody waits for them: whether it shows the shop as it stands on the invoice, and whether what stands on it is everything.
+That the shopper gets it at all is question 5 on #157.
+
+- **The two reasons in words:** "The parcel came back undelivered" and "Goods returned by the buyer".
+- **It says nothing about money given back,** because a cash order that came back gets a credit note too, and nobody paid for it.
+- **The shopper downloads it at `/api/v1/orders/{number}/credit-note`,** beside the invoice.
+- **Admins use the address of the invoices' PDFs for both papers.** No invoice begins with `CN`, so a number names its kind.
+  Also possible: an address of its own, which would do the same thing twice.
+- **The two papers share the parts of their template,** and one service keeps both. Nine invoices printed before and after that change are the same, byte for byte.
+  Also possible: a copy of the template, where a correction of one paper would miss the other.
+- **Admins find it in the list of invoices only.** The tickets that bring orders back (#151, #152) may put it on the admin's page of an order.
+
+Design: [../design/low-level/issue-388-credit-note-pdf.md](../design/low-level/issue-388-credit-note-pdf.md).
+
 ## Credit notes (2026-12-25)
 
 **Status: Delegated choice, 2026-12-25, while building E15-04 (#157).**

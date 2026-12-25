@@ -355,7 +355,7 @@ class InvoicesTest {
     assertThat(Arrays.stream(InvoiceApi.class.getMethods()).map(Method::getName))
         .containsExactlyInAnyOrder(
             "taxDetails", "issue", "requireIssuable", "invoicesOf", "invoicesAfter", "pdfOf", "issueCreditNote",
-            "creditNotesOf");
+            "creditNotesOf", "creditNotePdfOf");
   }
 
   /**

@@ -59,6 +59,10 @@ const SENTENCES: Record<ErrorCode, string> = {
     'This address is not in your address book any more. Please choose another one, or add it again.',
   days_do_not_fit:
     'Days are whole numbers from one to thirty, and the first is not more than the second.',
+  credit_note_not_found:
+    'There is no credit note. An order gets one when it comes back and its invoice is taken back.',
+  credit_note_unavailable:
+    'The credit note cannot be fetched just now. Please try again in a moment.',
   csrf_invalid: 'This page was open for too long. Please load it again and repeat your last step.',
   everywhere_else_stays:
     'Everywhere else always stands last and covers what no area covers, so it cannot be renamed, moved or deleted.',

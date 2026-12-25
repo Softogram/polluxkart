@@ -104,7 +104,16 @@ class Invoices implements InvoiceApi {
 
   @Override
   public InvoicePdf pdfOf(OrderId order) {
-    InvoicePdfs.File file = pdfs.of(order);
+    return pdfOf(PaperKind.INVOICE, order);
+  }
+
+  @Override
+  public InvoicePdf creditNotePdfOf(OrderId order) {
+    return pdfOf(PaperKind.CREDIT_NOTE, order);
+  }
+
+  private InvoicePdf pdfOf(PaperKind kind, OrderId order) {
+    InvoicePdfs.File file = pdfs.of(kind, order);
     return new InvoicePdf(file.name(), Base64.getEncoder().encodeToString(file.pdf()));
   }
 

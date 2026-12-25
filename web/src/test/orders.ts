@@ -58,6 +58,7 @@ export const SHOWN: ShownOrder = {
   payBefore: null,
   cancellable: true,
   invoiceNumber: null,
+  creditNoteNumber: null,
   shipment: null,
 }
 
@@ -101,6 +102,9 @@ export const SHIPPED: ShownOrder = {
     shippedAt: '2026-12-25T06:30:00Z',
   },
 }
+
+/** The same order after it came back to the shop, with the credit note that took its invoice back. */
+export const TAKEN_BACK: ShownOrder = { ...SHIPPED, creditNoteNumber: 'CN/26-27/000012' }
 
 /** SHOWN as the list of orders shows it. */
 export const LISTED: ListedOrder = {

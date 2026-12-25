@@ -7,14 +7,17 @@ import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import com.openhtmltopdf.util.Diagnostic;
 import com.openhtmltopdf.util.XRLog;
 import com.polluxkart.invoice.internal.FinancialYear;
+import com.polluxkart.invoice.internal.PrintedCreditNote;
 import com.polluxkart.invoice.internal.PrintedInvoice;
 import com.polluxkart.shared.OurShop;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.GregorianCalendar;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -29,8 +32,8 @@ import org.thymeleaf.templatemode.TemplateMode;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 
 /**
- * Makes the PDF of an invoice from {@code invoice.html} (#156). The same invoice always gives the same bytes, so
- * making one twice gives one file.
+ * Makes the PDF of an invoice from {@code invoice.html} (#156), and the one of a credit note from {@code
+ * credit-note.html} (#388). The same paper always gives the same bytes, so making one twice gives one file.
  */
 @Component
 public class InvoicePrinter {
@@ -60,20 +63,32 @@ public class InvoicePrinter {
   /**
    * The PDF, on as many pages of A4 as it needs.
    *
-   * @throws IllegalStateException when a part of it, such as the signature, could not be put on the page. An invoice
-   *     that lacks something is never made
+   * @throws IllegalStateException when a part of it, such as the signature, could not be put on the page. A paper that
+   *     lacks something is never made
    */
   public byte[] print(PrintedInvoice invoice) {
+    return pdf("invoice.html", valuesOf(invoice), invoice.issuedAt());
+  }
+
+  /** The same for a credit note, with the seller, the buyer and the signature of the invoice that it takes back. */
+  public byte[] print(PrintedCreditNote note) {
+    Map<String, Object> values = valuesOf(note.invoice());
+    values.put("note", TakingBack.of(note));
+    return pdf("credit-note.html", values, note.issuedAt());
+  }
+
+  private Map<String, Object> valuesOf(PrintedInvoice invoice) {
+    return new HashMap<>(
+        Map.of(
+            "invoice", Paper.of(invoice),
+            "shop", OurShop.NAME,
+            "logo", logo,
+            "signature", Typed.inside("image/jpeg", invoice.signature())));
+  }
+
+  private byte[] pdf(String template, Map<String, Object> values, Instant issuedAt) {
     String page =
-        engine.process(
-            new TemplateSpec("invoice.html", TemplateMode.HTML),
-            new Context(
-                Locale.ENGLISH,
-                Map.of(
-                    "invoice", Paper.of(invoice),
-                    "shop", OurShop.NAME,
-                    "logo", logo,
-                    "signature", Typed.inside("image/jpeg", invoice.signature()))));
+        engine.process(new TemplateSpec(template, TemplateMode.HTML), new Context(Locale.ENGLISH, values));
     var problems = new ArrayList<Diagnostic>();
     var file = new ByteArrayOutputStream();
     var builder =
@@ -96,7 +111,7 @@ public class InvoicePrinter {
       renderer.createPDFWithoutClosing();
       refuse(problems);
       PDDocument pdf = renderer.getPdfDocument();
-      always(pdf, invoice);
+      always(pdf, issuedAt);
       pdf.save(file);
     } catch (IOException e) {
       throw new UncheckedIOException(e);
@@ -118,16 +133,16 @@ public class InvoicePrinter {
             .distinct()
             .toList();
     if (!serious.isEmpty()) {
-      throw new IllegalStateException("the PDF of an invoice is not whole: " + serious);
+      throw new IllegalStateException("the PDF of an invoice or a credit note is not whole: " + serious);
     }
   }
 
-  /** A PDF says when it was made and has an id, both from the clock. These come from the invoice. */
-  private static void always(PDDocument pdf, PrintedInvoice invoice) {
+  /** A PDF says when it was made and has an id, both from the clock. These come from the paper itself. */
+  private static void always(PDDocument pdf, Instant issuedAt) {
     var issued = new GregorianCalendar(TimeZone.getTimeZone(FinancialYear.INDIA));
-    issued.setTimeInMillis(invoice.issuedAt().toEpochMilli());
+    issued.setTimeInMillis(issuedAt.toEpochMilli());
     pdf.getDocumentInformation().setCreationDate(issued);
     pdf.getDocumentInformation().setModificationDate(issued);
-    pdf.setDocumentId(invoice.issuedAt().toEpochMilli());
+    pdf.setDocumentId(issuedAt.toEpochMilli());
   }
 }

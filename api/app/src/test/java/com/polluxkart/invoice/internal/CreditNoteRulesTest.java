@@ -74,7 +74,10 @@ class CreditNoteRulesTest {
                 """,
                 String.class))
         .containsExactly(
-            "credit_note_lines: INSERT, SELECT", "credit_note_sequences: SELECT", "credit_notes: INSERT, SELECT");
+            "credit_note_lines: INSERT, SELECT",
+            "credit_note_pdfs: INSERT, SELECT",
+            "credit_note_sequences: SELECT",
+            "credit_notes: INSERT, SELECT");
     assertThatThrownBy(() -> database.update("DELETE FROM invoice.credit_notes"))
         .isInstanceOf(DataAccessException.class)
         .hasMessageContaining("permission denied");

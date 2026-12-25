@@ -1,7 +1,7 @@
 import { ReceiptIndianRupee } from 'lucide-react'
 import type { Metadata, Route } from 'next'
 import Form from 'next/form'
-import { DownloadInvoice } from '@/components/orders/DownloadInvoice'
+import { DownloadCreditNote, DownloadInvoice } from '@/components/orders/DownloadInvoice'
 import type { ChosenFilter } from '@/components/states/ChosenFilters'
 import { PageFailed } from '@/components/states/PageFailed'
 import { Empty, NoMatches } from '@/components/states/States'
@@ -30,7 +30,7 @@ type CreditNote = NonNullable<ListedInvoice['creditNote']>
 
 /**
  * Every issued invoice, the newest first (#155), each with its PDF (#156) and with the credit note that took it back
- * (#157). Nobody can change one.
+ * (#157) and the PDF of that one (#388). Nobody can change one.
  */
 export default async function InvoicesPage({ searchParams }: PageProps<'/admin/invoices'>) {
   const filters = filtersIn(await searchParams, { number: '', from: '', to: '', page: '1' })
@@ -198,6 +198,7 @@ function TakenBack({ creditNote }: { creditNote: CreditNote }) {
           ask your accountant.
         </p>
       )}
+      <DownloadCreditNote creditNote={creditNote.number} />
     </>
   )
 }

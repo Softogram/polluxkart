@@ -1,4 +1,4 @@
-import { DownloadInvoice } from '@/components/orders/DownloadInvoice'
+import { DownloadCreditNote, DownloadInvoice } from '@/components/orders/DownloadInvoice'
 import {
   DeliverTo,
   OrderLines,
@@ -17,7 +17,7 @@ import { CancelOrder } from './CancelOrder'
  * "Pay now" (#141) stands with how it is paid, while the API says that a payment would start. "Buy again" (#356)
  * follows, and then "Cancel order" (#137), while the API says that the shopper may cancel. Once the order left the
  * shop, its parcel follows, with the courier's page of it (#149). The GST invoice (#156) stands with what it is about,
- * the amounts, and returns (#151) bring their own.
+ * the amounts, and so does the credit note that took it back (#388). Returns (#151) bring their own.
  */
 export function OrderDetail({ order }: { order: ShownOrder }) {
   return (
@@ -64,6 +64,14 @@ export function OrderDetail({ order }: { order: ShownOrder }) {
           </h2>
           <p className="text-sm">{`Invoice number ${order.invoiceNumber}`}</p>
           <DownloadInvoice invoice={order.invoiceNumber} order={order.number} />
+          {order.creditNoteNumber && (
+            <>
+              <p className="text-sm">
+                {`Credit note number ${order.creditNoteNumber}. It takes the whole invoice back, because the order came back to the shop.`}
+              </p>
+              <DownloadCreditNote creditNote={order.creditNoteNumber} order={order.number} />
+            </>
+          )}
           <p className="hidden text-sm text-muted-foreground noscript:block">
             The download needs JavaScript.
           </p>

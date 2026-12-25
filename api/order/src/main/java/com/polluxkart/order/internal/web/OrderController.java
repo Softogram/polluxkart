@@ -112,8 +112,14 @@ class OrderController {
   @GetMapping("/api/v1/orders/{number}")
   ShownView readOwnOrder(@AuthenticationPrincipal UserId shopper, @PathVariable String number) {
     ShownOrder order = orders.one(shopper, number);
+    String invoice = invoices.numberFor(order.id());
     return ShownView.of(
-        order, payments.canPay(order), invoices.numberFor(order.id()), shipments.of(order.id()).orElse(null));
+        order,
+        payments.canPay(order),
+        invoice,
+        // Only an invoice can be taken back.
+        invoice == null ? null : invoices.creditNoteFor(order.id()),
+        shipments.of(order.id()).orElse(null));
   }
 
   /**
@@ -124,12 +130,24 @@ class OrderController {
    */
   @GetMapping(path = "/api/v1/orders/{number}/invoice", produces = MediaType.APPLICATION_PDF_VALUE)
   ResponseEntity<byte[]> downloadOwnInvoice(@AuthenticationPrincipal UserId shopper, @PathVariable String number) {
-    InvoicePdf invoice = invoices.pdf(shopper, number);
+    return download(invoices.pdf(shopper, number));
+  }
+
+  /**
+   * The credit note that took the invoice of the shopper's own order back, as a PDF to download (#388). Everything is
+   * as for the invoice, and an order that has no credit note answers 404 {@code credit_note_not_found}.
+   */
+  @GetMapping(path = "/api/v1/orders/{number}/credit-note", produces = MediaType.APPLICATION_PDF_VALUE)
+  ResponseEntity<byte[]> downloadOwnCreditNote(@AuthenticationPrincipal UserId shopper, @PathVariable String number) {
+    return download(invoices.creditNotePdf(shopper, number));
+  }
+
+  private static ResponseEntity<byte[]> download(InvoicePdf file) {
     return ResponseEntity.ok()
         .header(
             HttpHeaders.CONTENT_DISPOSITION,
-            ContentDisposition.attachment().filename(invoice.fileName()).build().toString())
-        .body(Base64.getDecoder().decode(invoice.base64()));
+            ContentDisposition.attachment().filename(file.fileName()).build().toString())
+        .body(Base64.getDecoder().decode(file.base64()));
   }
 
   /**
@@ -357,6 +375,8 @@ class OrderController {
    *     is being checked
    * @param invoiceNumber such as PK/26-27/000123, once the order has its GST invoice, which {@code
    *     /api/v1/orders/{number}/invoice} downloads (#156). Null before it was shipped
+   * @param creditNoteNumber such as CN/26-27/000012, once a credit note took that invoice back, which {@code
+   *     /api/v1/orders/{number}/credit-note} downloads (#388). Null while the invoice stands
    * @param shipment its parcel, once it left the shop (#149). Null before
    */
   record ShownView(
@@ -384,12 +404,14 @@ class OrderController {
       @Nullable Instant payBefore,
       boolean cancellable,
       @Nullable String invoiceNumber,
+      @Nullable String creditNoteNumber,
       @Nullable ShipmentView shipment) {
 
     static ShownView of(
         ShownOrder order,
         OrderPayments.CanPay canPay,
         @Nullable String invoiceNumber,
+        @Nullable String creditNoteNumber,
         @Nullable Shipment shipment) {
       var to = order.deliverTo();
       return new ShownView(
@@ -426,6 +448,7 @@ class OrderController {
           canPay.payBefore(),
           Cancellations.mayCancel(order.status(), canPay.payNow()),
           invoiceNumber,
+          creditNoteNumber,
           shipment == null ? null : ShipmentView.of(shipment));
     }
   }

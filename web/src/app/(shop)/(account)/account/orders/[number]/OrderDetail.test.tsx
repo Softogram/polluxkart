@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { ShownOrder } from '@/lib/orders'
 import { standInApi } from '@/test/api'
 import '@/test/dialog'
-import { SHIPPED, SHOWN, WAITING } from '@/test/orders'
+import { SHIPPED, SHOWN, TAKEN_BACK, WAITING } from '@/test/orders'
 import { savedFiles } from '@/test/saved-files'
 import { OrderDetail } from './OrderDetail'
 
@@ -210,6 +210,38 @@ it('offers the invoice under the amounts, once the order has one', async () => {
   await within(invoice).findByText('The invoice is downloading.')
   expect(api.calls).toEqual([`GET /api/v1/orders/${SHIPPED.number}/invoice`])
   expect(saved.map(({ name }) => name)).toEqual(['invoice-PK-26-27-000123.pdf'])
+})
+
+// B4 of docs/design/test/issue-388-credit-note-pdf.md
+it('offers the credit note beside the invoice, once one took it back', async () => {
+  const api = standInApi()
+  api.handsOut('/api/v1/orders/{number}/credit-note', 'application/pdf', '%PDF-1.7 made up')
+  show(TAKEN_BACK)
+
+  const papers = within(screen.getByRole('region', { name: 'GST invoice' }))
+  expect(papers.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Download invoice',
+    'Download credit note',
+  ])
+  expect(
+    papers.getByText(
+      'Credit note number CN/26-27/000012. It takes the whole invoice back, because the order came back to the shop.',
+    ),
+  ).toBeDefined()
+
+  await userEvent.click(
+    papers.getByRole('button', { name: 'Download credit note CN/26-27/000012' }),
+  )
+  await papers.findByText('The credit note is downloading.')
+  expect(api.calls).toEqual([`GET /api/v1/orders/${TAKEN_BACK.number}/credit-note`])
+  expect(saved.map(({ name }) => name)).toEqual(['credit-note-CN-26-27-000012.pdf'])
+})
+
+// B4
+it('says nothing of a credit note while the invoice stands', () => {
+  show(SHIPPED)
+
+  expect(text()).not.toMatch(/credit note/i)
 })
 
 it.each([

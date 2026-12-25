@@ -329,6 +329,7 @@ An RTO on a COD order has nothing to refund, and stock returns after the check.
   Credit notes use their own gapless series (`CN/26-27/000012`, CA confirms) with the same locking, so no invoice may begin with `CN`.
   The trigger `credit_notes_equal_the_invoice` compares every sum and every line with the invoice.
   An issued invoice is never edited or deleted: the trigger `issued_stays` refuses it to everybody.
+  Its PDF is made and kept like the invoice's (built in #388), with the fields of Rule 53(1A) and the seller of the invoice. The two templates share `parts.html`, so after a change there print the invoices before and after it, and compare the bytes.
   Section 34 sets a deadline of 30 November after the FY ends, or the annual return date if earlier (CA confirms). A later credit note is issued and marked, never refused.
 - **GSTR-1 export:** CSV with B2C summaries by place of supply and rate, large inter-state B2C invoices one by one, the HSN summary, credit notes and the document number ranges.
   Thresholds are settings, not code, and the CA reviews the first export.

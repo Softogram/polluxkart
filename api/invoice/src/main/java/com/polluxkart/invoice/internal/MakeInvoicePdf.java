@@ -20,6 +20,6 @@ class MakeInvoicePdf {
 
   @ApplicationModuleListener(id = "invoice.make_pdf", propagation = Propagation.NOT_SUPPORTED)
   void on(InvoiceIssued issued) {
-    pdfs.make(issued.order());
+    pdfs.make(PaperKind.INVOICE, issued.order());
   }
 }

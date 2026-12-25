@@ -106,6 +106,7 @@ class OrderConfirmationTest {
             "igstPaise", "deliverTo", "fewestDays", "mostDays", "history", "payNow", "payBefore",
             "cancellable",
             "invoiceNumber",
+            "creditNoteNumber",
             "shipment");
     // Nothing left the shop yet (#149).
     assertThat(order.required("shipment").isNull()).isTrue();

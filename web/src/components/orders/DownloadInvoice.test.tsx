@@ -5,9 +5,10 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, expect, it, vi } from 'vitest'
 import { standInApi } from '@/test/api'
 import { savedFiles } from '@/test/saved-files'
-import { DownloadInvoice } from './DownloadInvoice'
+import { DownloadCreditNote, DownloadInvoice } from './DownloadInvoice'
 
 const OF_ORDER = '/api/v1/orders/{number}/invoice'
+const CREDIT_NOTE_OF_ORDER = '/api/v1/orders/{number}/credit-note'
 const FOR_ADMIN = '/api/v1/admin/invoices/{prefix}/{year}/{running}/pdf'
 const PDF = ['application/pdf', '%PDF-1.7 made up'] as const
 
@@ -103,4 +104,62 @@ it('says that it cannot be pressed while the page has no script yet', () => {
   const html = renderToString(<DownloadInvoice invoice="PK/26-27/000123" order="PK2612-00042" />)
 
   expect(html).toContain('aria-disabled="true"')
+})
+
+// B1 of docs/design/test/issue-388-credit-note-pdf.md
+it("saves the credit note of the shopper's own order under its own number", async () => {
+  const api = standInApi()
+  api.handsOut(CREDIT_NOTE_OF_ORDER, ...PDF)
+  render(<DownloadCreditNote creditNote="CN/26-27/000012" order="PK2612-00042" />)
+
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Download credit note CN/26-27/000012' }),
+  )
+
+  expect((await screen.findByText('The credit note is downloading.')).getAttribute('role')).toBe(
+    'status',
+  )
+  expect(api.calls).toEqual(['GET /api/v1/orders/PK2612-00042/credit-note'])
+  expect(saved.map(({ name }) => name)).toEqual(['credit-note-CN-26-27-000012.pdf'])
+  expect(await saved[0]!.file.text()).toBe('%PDF-1.7 made up')
+})
+
+// B2 of docs/design/test/issue-388-credit-note-pdf.md
+it('asks by the number of the credit note for an admin', async () => {
+  const api = standInApi()
+  api.handsOut(FOR_ADMIN, ...PDF)
+  render(<DownloadCreditNote creditNote="CN/26-27/000012" />)
+
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Download credit note CN/26-27/000012' }),
+  )
+
+  await screen.findByText('The credit note is downloading.')
+  expect(api.calls).toEqual(['GET /api/v1/admin/invoices/CN/26-27/000012/pdf'])
+  expect(saved.map(({ name }) => name)).toEqual(['credit-note-CN-26-27-000012.pdf'])
+})
+
+// B3 of docs/design/test/issue-388-credit-note-pdf.md
+it.each([
+  [
+    'credit_note_unavailable',
+    503,
+    'The credit note cannot be fetched just now. Please try again in a moment.',
+  ],
+  [
+    'credit_note_not_found',
+    404,
+    'There is no credit note. An order gets one when it comes back and its invoice is taken back.',
+  ],
+] as const)('says %s of a credit note in words, and saves nothing', async (code, status, words) => {
+  const api = standInApi()
+  api.refuses('get', CREDIT_NOTE_OF_ORDER, code, status)
+  render(<DownloadCreditNote creditNote="CN/26-27/000012" order="PK2612-00042" />)
+
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Download credit note CN/26-27/000012' }),
+  )
+
+  expect((await screen.findByRole('alert')).textContent).toBe(words)
+  expect(saved).toEqual([])
 })
