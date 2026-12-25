@@ -2,13 +2,10 @@ name: api
 
 # The backend's checks, run through make ci-api.
 #
-# Owner decision, 2026-12-20: GitHub Actions is off for the whole repository,
-# so this does not run. The file is kept for the day the owner switches
-# Actions on again: it would then start on a push to main and by hand.
+# Owner decision, 2026-12-25: this is too heavy for a laptop, so it runs here.
+# It starts only when somebody starts it, with make ci-heavy, never by itself.
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -21,7 +18,7 @@ concurrency:
 jobs:
   api:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

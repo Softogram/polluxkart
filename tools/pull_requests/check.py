@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Checks a pull request before it is merged: its ticket, its tests and its branch.
+"""Checks a pull request before it is merged: its ticket, its tests, its branch
+and the heavy checks on GitHub.
 
-It runs on the laptop, with `make pr-check PR=<number>`, after `make ci` has
-passed. Nothing runs on GitHub for a pull request, and no label is asked for
-(owner decisions, 2026-12-20, docs/platform/decisions.md).
+It runs on the laptop, with `make pr-check PR=<number>`, after `make ci` and
+`make ci-heavy` have passed. No label is asked for (owner decisions,
+2026-12-20 and 2026-12-25, docs/platform/decisions.md).
 
 The rules:
 
@@ -20,6 +21,8 @@ The rules:
    `web/src/` needs a changed test file in `web/` or a change under `e2e/`.
 5. A pull request into `main` passes only when it comes from this repository's
    `development` branch.
+6. The heavy checks passed on GitHub for exactly the files of the pull request,
+   unless it changes Markdown files only.
 
 Standard library and the GitHub command line tool `gh`. It only reads.
 Exit code 0 passes, 1 fails, also when GitHub could not be asked.
@@ -32,10 +35,13 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
 from dataclasses import dataclass
 
 REPO = os.environ.get("GITHUB_REPOSITORY") or "Softogram/polluxkart"
 EXEMPT_AUTHORS = {"dependabot[bot]"}
+# The checks that are too heavy for a laptop. Each is a workflow, a list of steps for GitHub's machines.
+HEAVY_WORKFLOWS = ("api.yml", "e2e.yml")
 
 IMPLEMENTS_RE = re.compile(r"^[ \t]*Implements[ \t]+#(\d+)[ \t]*\r?$", re.IGNORECASE | re.MULTILINE)
 PLANS_RE = re.compile(r"^[ \t]*Plans[ \t]+#(\d+)[ \t]*\r?$", re.IGNORECASE | re.MULTILINE)
@@ -196,6 +202,31 @@ def read_ticket(gh, number: int) -> Ticket:
     return Ticket(number=number, is_pull_request="pull_request" in issue, state=issue.get("state") or "unknown")
 
 
+def newest_run(gh, workflow: str, branch: str, tree: str) -> dict | None:
+    """The newest run of a workflow on a branch for exactly these files.
+
+    A tree is git's name for all files of a commit. Two commits with the same
+    files have the same one, such as a merge that changed nothing.
+    """
+    where = f"branch={urllib.parse.quote(branch, safe='')}&event=workflow_dispatch&per_page=50"
+    runs = gh.get(f"repos/{REPO}/actions/workflows/{workflow}/runs?{where}").get("workflow_runs") or []
+    return next((run for run in runs if (run.get("head_commit") or {}).get("tree_id") == tree), None)
+
+
+def heavy_problems(gh, branch: str, commit: str) -> list[str]:
+    tree = gh.get(f"repos/{REPO}/commits/{commit}")["commit"]["tree"]["sha"]
+    problems = []
+    for workflow in HEAVY_WORKFLOWS:
+        run = newest_run(gh, workflow, branch, tree)
+        if run is None:
+            problems.append(f"{workflow} did not run on GitHub for these files. Push, then run `make ci-heavy` in this branch.")
+        elif run.get("status") != "completed":
+            problems.append(f"{workflow} is still running on GitHub: {run.get('html_url')}")
+        elif run.get("conclusion") != "success":
+            problems.append(f"{workflow} did not pass on GitHub ({run.get('conclusion')}): {run.get('html_url')}")
+    return problems
+
+
 def pull_context(pull: dict) -> dict:
     """Read base/head refs and the head repository from a GitHub pull request.
 
@@ -213,14 +244,22 @@ def judge(gh, number: int) -> Result:
     pull = gh.get(f"repos/{REPO}/pulls/{number}")
     body = pull.get("body") or ""
     named = set(references(IMPLEMENTS_RE, body)) | set(references(PLANS_RE, body))
-    return evaluate(
+    files = gh.files(number)
+    context = pull_context(pull)
+    result = evaluate(
         author=(pull.get("user") or {}).get("login", ""),
         body=body,
-        files=gh.files(number),
+        files=files,
         tickets={n: read_ticket(gh, n) for n in named},
         repository=REPO,
-        **pull_context(pull),
+        **context,
     )
+    if files and all(is_document(f) for f in files):
+        return result
+    missing = heavy_problems(gh, context["head_ref"], pull["head"]["sha"])
+    if missing:
+        return Result(False, ([] if result.ok else result.messages) + missing)
+    return Result(result.ok, result.messages + ["The heavy checks passed on GitHub for these files."])
 
 
 def main(argv=None, gh=None, stream=None) -> int:
