@@ -78,10 +78,10 @@ To choose yourself, set `COMPOSE_PROJECT_NAME`, `POLLUXKART_PORT`, `POLLUXKART_H
 ## Test it
 
 ```
-make ci-e2e
+make ci-heavy
 ```
 
-This starts a second shop with a name and ports of its own, uses it in real browsers with the tests in `web/e2e/`, and removes it again.
+This runs `make ci-e2e` on GitHub, never on a laptop (owner decision, 2026-12-25). It starts a second shop with a name and ports of its own, uses it in real browsers with the tests in `web/e2e/`, and removes it again.
 
 ## What is where
 

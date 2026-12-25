@@ -30,7 +30,8 @@ Money, tax and order rules the tests check: the `polluxkart-commerce` skill.
 
 A ticket owns its test plan, its test implementation and a verified test run (`polluxkart-workflow`).
 The tests ship in the same implementation pull request as the feature, and `make pr-check` fails a pull request that changes backend or frontend code without tests.
-The verified test run is `make ci` passing locally, pasted in that pull request. GitHub runs no check for a pull request (owner decision, 2026-12-20).
+The verified test run is `make ci` passing on the laptop and `make ci-heavy` on GitHub, both pasted in that pull request.
+**Heavy tests never run on the laptop** (owner decision, 2026-12-25): that is the whole test suite of the backend, and the browser tests of the whole shop. Nothing on GitHub starts by itself.
 
 ## The six rules
 
@@ -65,7 +66,7 @@ The verified test run is `make ci` passing locally, pasted in that pull request.
 | Shopper and admin journeys, accessibility, performance budgets | `web/e2e/` | Playwright, axe, Lighthouse | yes |
 
 Tests that need the database live in `app`, because only `app` can start the whole program the way a server does.
-They are ordinary `*Test.java` classes and run in `./mvnw -B verify` with the rest. Mark the class `@IntegrationTest`.
+They are ordinary `*Test.java` classes and run in `./mvnw -B verify` with the rest, on GitHub. Mark the class `@IntegrationTest`.
 
 ## Backend unit tests
 
@@ -237,15 +238,17 @@ The other traps:
 
 ```
 make doctor      # are the tools here that the checks need?
-make ci          # every check a pull request must pass
+make ci          # every light check, on the laptop
+make ci-heavy    # the heavy ones on GitHub, for the pushed commit: ci-api and ci-e2e
 make ci-docs     # docs checks only (the docs workflow)
 make ci-tooling  # tooling checks only (the tooling-tests workflow)
 make up          # the whole shop in containers; make down stops it
-make ci-api      # the backend: ./mvnw -B verify, and known holes in its libraries
-make ci-e2e      # the whole shop in containers, used in real browsers
+make ci-api      # on GitHub only. The backend: ./mvnw -B verify, and known holes in its libraries
+make ci-e2e      # on GitHub only. The whole shop in containers, used in real browsers
 make ci-web      # the website: ESLint, Prettier, types, tests on the built website, sizes, vulnerabilities
 ```
 
+While you write a test of the backend, run its class alone: `./mvnw -B test -pl app -am -Dtest=<class> -Dsurefire.failIfNoSpecifiedTests=false` in `api/`.
 While you write a browser test, run it against your own shop: `POLLUXKART_SHOP=<the address for Safari that make up prints> POLLUXKART_MAIL=<the address of its emails> pnpm e2e` in `web/`, after `pnpm browsers` once.
 The tests need the address with HTTPS, because Safari keeps our cookies only there. `web/e2e/inbox.ts` reads the emails; give each test an address from `newAddress()`.
 A test about something else than accounts calls `becomeShopper(page)` from `web/e2e/shopper.ts`, which registers and signs in without the pages.
@@ -267,7 +270,7 @@ A plan with only happy paths is not finished.
 
 ## Checklist before you open a pull request
 
-- [ ] `make ci` passed locally, with Docker running, in this branch's own worktree.
+- [ ] `make ci` passed on the laptop in this branch's own worktree, and `make ci-heavy` on GitHub.
 - [ ] No skipped, disabled, `.only` or self-skipping test (`pnpm lint` passes, and the search above prints nothing).
 - [ ] Every assertion checks the thing that matters: decoded fields, exact paise, exact Problem Details code.
 - [ ] Every failing-then-fixed test has a passing partner, and the pull request shows it red before the fix.

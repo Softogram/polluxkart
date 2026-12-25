@@ -16,7 +16,7 @@ Progress is recorded in the "Status" column of each phase, dated.
 ## How work is done
 
 - Every task gets its own git worktree, created from a freshly fetched `origin/development`, and is removed after merge.
-- Every change is a pull request into `development`, squash-merged, with `make ci` passing locally first and GitHub Actions running on the pull request.
+- Every change is a pull request into `development`, squash-merged, with `make ci` passing locally and `make ci-heavy` on GitHub Actions first.
 - Changes stage explicit paths only; nobody stashes, hard-resets, rebases or force-pushes shared branches.
 - Bug fixes start with a failing end-to-end reproduction.
 - Commits carry no agent co-author lines, and written text uses no em dashes.

@@ -316,13 +316,15 @@ final class OrderWalk {
         """
         INSERT INTO orders.order_status_history
             (order_id, from_status, to_status, actor, actor_id, note, reason, move_key, at)
-        VALUES (?, ?, 'CANCELLED', 'ADMIN', ?, ?, 'OTHER', ?, clock_timestamp())
+        VALUES (?, ?, 'CANCELLED', 'ADMIN', ?, ?, 'OTHER', ?, ?)
         """,
         order.id().value(),
         from.name(),
         admin.value(),
         NOTE,
-        UUID.randomUUID());
+        UUID.randomUUID(),
+        // The clock of the shop, as for every other move. The database's own may be some milliseconds ahead of it.
+        Timestamp.from(Instant.now()));
   }
 
   /**

@@ -156,6 +156,12 @@ class ChecksUnitTest(unittest.TestCase):
         names = [c[0] for c in checks.select_checks(checks.CHECKS, "docs")]
         self.assertEqual(names, ["docslint-tests", "docslint"])
 
+    def test_without_a_group_the_heavy_ones_are_left_out(self) -> None:
+        light = checks.select_checks(checks.CHECKS, None)
+        self.assertEqual({c[1] for c in light}, {"docs", "tooling", "web"})
+        left_out = [c[0] for c in checks.CHECKS if c not in light]
+        self.assertEqual(left_out, ["api-tests", "api-vulnerabilities", "shop-tests"])
+
 
 if __name__ == "__main__":
     unittest.main()

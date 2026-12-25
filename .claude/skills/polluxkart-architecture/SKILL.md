@@ -336,7 +336,7 @@ Do not build any of these without the owner's approval, and flag the task if it 
 6. Add the first migration that creates the schema and its grants, and register the schema's Flyway setup in `app` (see `polluxkart-postgres-jpa`).
 7. Give the controllers an endpoint prefix no other service uses, and record it in the service README (see `polluxkart-http-api`).
 8. Write `docs/services/<service>/README.md`.
-9. Confirm the Modulith test, ArchUnit rules and contract round-trip test all see the new service, then run `make ci`.
+9. Confirm the Modulith test, ArchUnit rules and contract round-trip test all see the new service, then run `make ci` and `make ci-heavy`.
 
 ## Wrong vs right
 
@@ -375,4 +375,4 @@ public PlacementOutcome place(PlaceOrder cmd) {
 - [ ] The word "monolith" appears nowhere in code, docs, commits or the pull request.
 - [ ] Nothing from "not built yet" was added without the owner's approval.
 - [ ] `service-boundaries.md` and the service README match what the code now does, with dated decisions.
-- [ ] `make ci` passes locally, including Modulith verify, ArchUnit and the contract test.
+- [ ] `make ci` passes locally, and `make ci-heavy` on GitHub, including Modulith verify, ArchUnit and the contract test.

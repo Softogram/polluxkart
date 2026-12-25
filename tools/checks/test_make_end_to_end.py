@@ -48,6 +48,8 @@ DOCS_CHECKS = CHECK_ORDER[:2]
 TOOLING_CHECKS = CHECK_ORDER[2:17]
 WEB_CHECKS = CHECK_ORDER[17:22]
 API_CHECKS = CHECK_ORDER[22:24]
+# make ci on a laptop. The others run on GitHub (#385).
+LIGHT_CHECKS = CHECK_ORDER[:22]
 
 
 def _host_env() -> dict:
@@ -164,7 +166,8 @@ class MakeEndToEndTest(unittest.TestCase):
             result = _run_make(dest, "ci")
             combined = result.stdout + result.stderr
             self.assertEqual(result.returncode, 0, combined)
-            self.assertEqual(_summary_names(combined), CHECK_ORDER)
+            self.assertEqual(_summary_names(combined), LIGHT_CHECKS)
+            self.assertNotIn("mvnw", combined)
             self.assertRegex(combined, r"\d+\.\d+s")
 
     def test_e1_2_broken_docs_link_then_fix(self) -> None:
@@ -259,7 +262,7 @@ class MakeEndToEndTest(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0, combined)
             self.assertEqual(_failed_names(combined), ["docslint", "actionlint"])
             self.assertIn(
-                "2 of %s checks failed: docslint, actionlint" % len(CHECK_ORDER), combined
+                "2 of %s checks failed: docslint, actionlint" % len(LIGHT_CHECKS), combined
             )
 
     def test_e1_10_actionlint_missing_from_path(self) -> None:

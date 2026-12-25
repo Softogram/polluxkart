@@ -135,6 +135,8 @@ class ShopperCancelFailuresTest {
     failed.resubmit(
         ResubmissionOptions.defaults()
             .withMinAge(Duration.ZERO)
+            // It takes the oldest ones first and filters after that, and other tests leave many behind.
+            .withBatchSize(Integer.MAX_VALUE)
             .withFilter(publication -> publication.getIdentifier().equals(event)));
     await()
         .atMost(Duration.ofSeconds(20))

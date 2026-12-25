@@ -369,8 +369,11 @@ class OrderMovesTest {
                     """
                     SELECT count(*) = 0 FROM platform.event_publication
                      WHERE listener_id = 'audit.write' AND status NOT IN ('COMPLETED', 'FAILED')
+                       AND serialized_event LIKE ?
                     """,
-                    Boolean.class));
+                    Boolean.class,
+                    // Only this entry's, because another test may have left one of its own unfinished.
+                    "%" + moved.id() + "%"));
 
     assertThat(database.queryForObject("SELECT count(*) FROM audit.audit_log WHERE id = ?", Integer.class, moved.id()))
         .isEqualTo(1);

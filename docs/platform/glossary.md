@@ -283,7 +283,7 @@ A linter for GitHub Actions workflow files. It uses ShellCheck to check the shel
 Permission for a named account to ignore the rules of one ruleset. PolluxKart gives one, narrowly: the owner may merge pull requests into `main`.
 
 **CI (continuous integration)**
-The same automated checks a contributor runs locally with `make ci`. For PolluxKart they run on the laptop only: GitHub Actions is off (owner decision, 2026-12-20).
+The automated checks that a change must pass. For PolluxKart the light ones run on the laptop with `make ci`, and the heavy ones on GitHub's machines with `make ci-heavy` (owner decision, 2026-12-25).
 
 **CodeQL**
 GitHub's code scanner, which reads the code looking for security bugs such as injection or unsafe input handling.

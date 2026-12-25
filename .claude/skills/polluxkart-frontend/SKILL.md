@@ -371,6 +371,6 @@ That means server components unless interaction needs the browser, fonts through
 - [ ] Metadata, JSON-LD and the Open Graph image are checked on new catalog pages.
 - [ ] Real buttons and links, labelled icon buttons, 44px tap targets, and a working keyboard path.
 - [ ] Visual rules from polluxkart-design are followed, with tokens only and the contrast test passing.
-- [ ] `make ci-web` passes locally, then `make ci`.
+- [ ] `make ci-web` passes locally, then `make ci`, and `make ci-heavy` on GitHub.
 - [ ] You say which command you ran, and never claim CI is green if it did not run.
 - [ ] Work happened in your own worktree from a fresh `origin/development`, with explicit paths staged, and the pull request targets `development`.

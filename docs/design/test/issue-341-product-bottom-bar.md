@@ -31,6 +31,8 @@ The checks of `priceSeenPaise` (#127) in the API keep covering what the bar's bu
 | T1.6 | The band grows over a link of the page that has the focus | The link is moved into sight once, with `block: 'nearest'` |
 | T1.7 | The band grows while the focus is above it, inside it, inside an open dialog, or on nothing | Nothing is moved, also not the page itself, which then counts as having the focus |
 | T1.8 | The band shrinks | Nothing is moved |
+| T1.9 | Something under the band gets the focus, and the browser does not move the page (#385) | It is moved into sight once, a moment later |
+| T1.10 | The browser did move the page, somebody pressed with the mouse, or the band is gone | Nothing is moved, and nothing waits any more |
 
 ## The bar: `web/src/components/product/PriceBar.test.tsx`
 

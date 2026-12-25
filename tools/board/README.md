@@ -13,4 +13,4 @@ Run the tests:
 python3 -m unittest discover -s tools/board
 ```
 
-The live sync is `.github/workflows/board-sync.yml`. It is off, because GitHub Actions is off (owner decision, 2026-12-20). To run, it needs the GitHub App described in `docs/platform/runbook.md`.
+The live sync is `.github/workflows/board-sync.yml`. It is switched off on GitHub (owner decision, 2026-12-20). To run, it needs the GitHub App described in `docs/platform/runbook.md`.

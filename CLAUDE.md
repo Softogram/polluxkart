@@ -4,13 +4,13 @@ PolluxKart is an electronics online store for a family business in India, being 
 The first version is in `legacy/` as reference only.
 Start every piece of work by reading `docs/README.md`.
 
-## Rule one: finished work is merged, and the full check on the laptop is the only gate
+## Rule one: finished work is merged, and the full check is the only gate
 
-**Owner decisions, 2026-12-19 and 2026-12-20.
+**Owner decisions, 2026-12-19, 2026-12-20 and 2026-12-25.
 They replace the rule of 2026-09-13 that nothing is implemented without the owner's approval.**
 
 - Every piece of work is a GitHub ticket, grouped under an epic, linked to its design documents.
-- **Finished work is merged into `development` without waiting for a label or for the owner, once `make ci` has passed on this laptop.**
+- **Finished work is merged into `development` without waiting for a label or for the owner, once `make ci` has passed on this laptop and `make ci-heavy` on GitHub.**
 Never merge around a failing check.
 - The owner (GitHub `CosmicSaaurabh`) is asked only when something is very important: money, the law, the owner's accounts, something that cannot be undone, or a choice that changes what the shop is.
 - Settle a smaller question with the recommended option, and record it in `docs/platform/decisions.md` as "Delegated choice" with its date, never as "Owner decision".
@@ -61,15 +61,18 @@ Never `git add -A`, `git add .`, `git commit -a`, `git stash`, `git reset --hard
 - No agent co-author lines in commit messages.
 No em dashes in any written text.
 - Dependabot pull requests need no ticket.
-An agent may merge one after running `make ci` on its branch here, because nothing else has checked it (owner decisions, 2026-09-23 and 2026-12-20); a major version bump still goes to the owner.
+An agent may merge one after running `make ci` and `make ci-heavy` on its branch, because nothing else has checked it (owner decisions, 2026-09-23 and 2026-12-20); a major version bump still goes to the owner.
 
 ## Commands
 
 - `make doctor`: check this machine has the tools the checks need.
 Run once per machine, and after installing a tool.
-- `make ci`: every check a pull request must pass.
+- `make ci`: every light check, on this laptop, in about three minutes.
 Run before every pull request.
-- `make pr-check PR=...`: check one pull request's ticket, tests and branch.
+- `make ci-heavy`: every heavy check, on GitHub, for the commit that you pushed.
+It starts them, waits for them and says how they ended.
+Run before every merge.
+- `make pr-check PR=...`: check one pull request's ticket, tests and branch, and that the heavy checks passed for its files.
 Run before merging it.
 - `make up`: start the whole shop in containers and print its address.
 `make down` stops it, and `make db-reset` gives it an empty database.
@@ -86,8 +89,7 @@ Everywhere else, take `SHOP_NAME`, `OurShop.NAME` or `${shop}` in an email, and 
 - `make logo`: write every copy of the logo again, after a change of its drawing in `web/src/components/brand/Logo.tsx`.
 `make ci` refuses a copy that differs from the drawing.
 - `make gen-api`: write the API's description and the website's types again, after a change in `api/`.
-- `make ci-api`, `make ci-web`, `make ci-e2e`: only the checks of the backend, of the website, or of the whole shop in containers.
-`make ci` runs them all.
+- `make ci-web`: only the checks of the website.
 - `cd web && pnpm format`: bring the website's code into the one form that the checks accept.
 - `make help`: every other target, with what it does.
 It is generated from the Makefile, so it cannot go stale.
@@ -103,15 +105,24 @@ A ticket that adds an everyday command adds its line here in the same pull reque
 - The repository is public: account ids, live resource ids and credential status never go into it.
 - Docs rules are checked by `python3 tools/docslint/docslint.py`.
 
-## Checks before a pull request
+## Heavy tests run on GitHub, never on the laptop
 
-These are the gate, and they run on the laptop only (owner decision, 2026-12-20).
-Nothing runs on GitHub Actions.
-It is switched off for the whole repository (owner decision, 2026-12-20), so run `make ci` before a release into `main` too.
-Never switch it or a workflow on, start one or add one unless the owner asks.
+**Owner decision, 2026-12-25: "all heavy tests will run on GHA".
+GHA is GitHub Actions, GitHub's machines that run checks.
+They made the owner's laptop hot.**
+
+- **Heavy** is the whole test suite of the backend, and the browser tests of the whole shop in containers.
+Never run `make ci-api`, `make ci-e2e` or `./mvnw verify` on the laptop.
+- **On the laptop,** run `make ci`, and while you build only the test class or test file that you work on.
+- Only the workflows `api` and `e2e` are switched on, and they start only through `make ci-heavy`.
+Never let a check start by itself, and never switch on or add another workflow unless the owner asks.
+- This holds for PolluxKart alone, because GitHub Actions costs nothing for a public repository.
+
+## Checks before a pull request
 
 - `make doctor` once per machine, to check the tools the checks need
 - `make ci` before every pull request
+- `make ci-heavy` after the push, before every merge, and before a release into `main`
 - `make pr-check PR=...` before every merge
 
 ## Skills

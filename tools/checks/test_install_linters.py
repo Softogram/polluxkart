@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import io
 import os
@@ -123,18 +124,41 @@ class InstallLintersTest(unittest.TestCase):
             self.assertIn(item["archive"], ("tar.gz", "tar.xz", None))
             self.assertTrue(item["binary"])
 
-    def test_i4_3_linux_arm64_exits_1(self) -> None:
+    def _on_arm(self, *names):
+        """What it says on an ARM machine, and which addresses it asked for."""
+        asked = []
+
+        def fetch(url):
+            asked.append(url)
+            return b"something else"
+
         buf = io.StringIO()
-        old = __import__("sys").stderr
-        __import__("sys").stderr = buf
-        try:
+        with contextlib.redirect_stderr(buf):
             code = install_linters.install(
-                environ={"GITHUB_PATH": "/tmp/x"}, platform="linux", machine="aarch64"
+                names=names, fetch=fetch, environ={"GITHUB_PATH": "/tmp/x"}, platform="linux", machine="aarch64"
             )
-        finally:
-            __import__("sys").stderr = old
         self.assertEqual(code, 1)
-        self.assertIn("Homebrew", buf.getvalue())
+        return buf.getvalue(), asked
+
+    def test_on_arm_the_arm_build_is_fetched_and_its_own_checksum_asked(self) -> None:
+        said, asked = self._on_arm("gitleaks")
+        arm = next(item for item in LINTERS if item["name"] == "gitleaks")["arm64"]
+        self.assertEqual(asked, [arm["url"]])
+        self.assertIn("arm64", arm["url"])
+        self.assertIn("checksum mismatch: expected %s" % arm["sha256"], said)
+
+    def test_a_tool_without_an_arm_build_is_refused_before_any_download(self) -> None:
+        said, asked = self._on_arm()
+        self.assertEqual(asked, [])
+        self.assertIn("no ARM build of: actionlint", said)
+
+    def test_only_the_named_tools_are_chosen(self) -> None:
+        chosen = install_linters.for_this_machine(LINTERS, ("gitleaks",), "x86_64")
+        self.assertEqual([item["name"] for item in chosen], ["gitleaks"])
+        self.assertIn("linux_x64", chosen[0]["url"])
+        self.assertEqual(install_linters.for_this_machine(LINTERS, (), "x86_64"), list(LINTERS))
+        with self.assertRaisesRegex(ValueError, "no such tool"):
+            install_linters.for_this_machine(LINTERS, ("gitleak",), "x86_64")
 
     def test_i1_5_download_error(self) -> None:
         buf = io.StringIO()

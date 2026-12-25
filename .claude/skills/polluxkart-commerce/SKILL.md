@@ -391,5 +391,5 @@ An RTO on a COD order has nothing to refund, and stock returns after the check.
 - [ ] Concurrency tests exist for any new contended resource (stock, coupon uses, invoice numbers).
 - [ ] Invoice changes keep gapless numbering, IST financial years, the 16-character limit and Rule 46 fields, and the CA has seen template changes.
 - [ ] Shopper-facing price display follows section 12.
-- [ ] `make ci` passes locally with Docker running for Testcontainers.
+- [ ] `make ci` passes locally, and `make ci-heavy` on GitHub.
 - [ ] You say which command you ran, and never claim CI is green if it did not run.
