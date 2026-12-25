@@ -456,6 +456,11 @@ class DataExportsTest {
       public List<IssuedCreditNote> creditNotesOf(List<OrderId> orders) {
         return creditNotesOf.apply(orders);
       }
+
+      @Override
+      public InvoicePdf creditNotePdfOf(OrderId order) {
+        throw new AssertionError("the export holds no PDF");
+      }
     };
   }
 

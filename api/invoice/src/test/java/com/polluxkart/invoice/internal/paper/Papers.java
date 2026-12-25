@@ -1,11 +1,13 @@
 package com.polluxkart.invoice.internal.paper;
 
+import com.polluxkart.invoice.api.CreditNoteReason;
 import com.polluxkart.invoice.api.IssueInvoice;
 import com.polluxkart.invoice.api.IssueInvoice.Buyer;
 import com.polluxkart.invoice.api.IssueInvoice.Kind;
 import com.polluxkart.invoice.api.IssueInvoice.Line;
 import com.polluxkart.invoice.api.IssueInvoice.Payment;
 import com.polluxkart.invoice.api.IssueInvoice.Product;
+import com.polluxkart.invoice.internal.PrintedCreditNote;
 import com.polluxkart.invoice.internal.PrintedInvoice;
 import com.polluxkart.invoice.internal.TaxSettings;
 import com.polluxkart.shared.IndianState;
@@ -23,7 +25,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import javax.imageio.ImageIO;
 
-/** Invoices to print. Every shop, person and GSTIN is made up. */
+/** Invoices and credit notes to print. Every shop, person and GSTIN is made up. */
 final class Papers {
 
   static final IndianState UP = IndianState.UTTAR_PRADESH;
@@ -34,6 +36,9 @@ final class Papers {
 
   /** 23:59 on 21 December in India. */
   static final Instant ORDERED = Instant.parse("2026-12-21T18:29:59Z");
+
+  /** 0:10 on 3 January in India, where the server's clock still says the 2nd. */
+  static final Instant TAKEN_BACK = Instant.parse("2027-01-02T18:40:00.654321Z");
 
   private static final byte[] SIGNATURE = signature();
 
@@ -62,6 +67,11 @@ final class Papers {
             sum(lines, Line::cgst),
             sum(lines, Line::sgst),
             sum(lines, Line::igst)));
+  }
+
+  /** The credit note that takes this invoice back. */
+  static PrintedCreditNote takingBack(PrintedInvoice invoice, CreditNoteReason reason) {
+    return new PrintedCreditNote(new UUID(5, 6), "CN/26-27/000012", TAKEN_BACK, reason, invoice);
   }
 
   static Buyer priyaIn(IndianState state) {

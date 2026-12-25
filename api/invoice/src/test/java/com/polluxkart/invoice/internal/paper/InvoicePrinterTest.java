@@ -6,6 +6,9 @@ import static com.polluxkart.invoice.internal.paper.Papers.fee;
 import static com.polluxkart.invoice.internal.paper.Papers.goods;
 import static com.polluxkart.invoice.internal.paper.Papers.phone;
 import static com.polluxkart.invoice.internal.paper.Papers.priyaIn;
+import static com.polluxkart.invoice.internal.paper.ReadBack.found;
+import static com.polluxkart.invoice.internal.paper.ReadBack.pagesOf;
+import static com.polluxkart.invoice.internal.paper.ReadBack.spokenIn;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -21,16 +24,12 @@ import java.nio.file.Path;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
-import org.apache.pdfbox.pdmodel.documentinterchange.logicalstructure.PDStructureElement;
-import org.apache.pdfbox.pdmodel.documentinterchange.logicalstructure.PDStructureNode;
 import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -39,7 +38,7 @@ import org.junit.jupiter.api.Test;
  */
 class InvoicePrinterTest {
 
-  private static final Path LOOK = Path.of("target/invoices");
+  private static final Path TEMPLATES = Path.of("src/main/resources/invoice");
 
   /** Rs 1,18,000 with 18% inside, the first example of data-model.md. */
   private static final Line PHONE_IN_UP =
@@ -334,58 +333,31 @@ class InvoicePrinterTest {
         .hasMessageNotContainingAny("Priya", "Lotus", "base64");
   }
 
-  /** L1: the colours are those of the theme, and no value has a way into the page as anything but text. */
+  /** L1, for every paper: the colours are those of the theme, and no value has a way into the page as anything but text. */
   @Test
   void theTemplateFollowsTheTheme() throws IOException {
-    String template = Files.readString(Path.of("src/main/resources/invoice/invoice.html"));
+    String style = Files.readString(TEMPLATES.resolve("parts.html"));
+    assertThat(found("(#[0-9a-f]{6})", style)).isNotEmpty().isSubsetOf("#1f292e", "#265954", "#dae7e5");
 
-    assertThat(found("(#[0-9a-f]{6})", template)).isNotEmpty().isSubsetOf("#1f292e", "#265954", "#dae7e5");
-    for (String file : List.of("invoice.html", "typed.html")) {
-      assertThat(Files.readString(Path.of("src/main/resources/invoice", file)))
+    for (String file : List.of("invoice.html", "credit-note.html", "parts.html", "typed.html")) {
+      assertThat(Files.readString(TEMPLATES.resolve(file)))
+          .as(file)
           .doesNotContain("th:utext", "[(", "[[", "http://www.example", "\u2014");
+    }
+    for (String file : List.of("invoice.html", "credit-note.html", "typed.html")) {
+      // The remarks name tickets, such as #156.
+      String page = Files.readString(TEMPLATES.resolve(file)).replaceAll("(?s)<!--.*?-->", "");
+      assertThat(found("(#[0-9a-f]{3,8}\\b|rgb|hsl)", page))
+          .as("the colours of " + file + ", which stand in parts.html alone")
+          .isEmpty();
     }
   }
 
   private byte[] print(String name, PrintedInvoice invoice) throws IOException {
-    byte[] pdf = printer.print(invoice);
-    Files.write(Files.createDirectories(LOOK).resolve(name + ".pdf"), pdf);
-    return pdf;
+    return ReadBack.kept(name, printer.print(invoice));
   }
 
   private String textOf(String name, PrintedInvoice invoice) throws IOException {
-    return String.join("", pagesOf(print(name, invoice)));
-  }
-
-  /** The text of each page, line by line from the top, as it stands next to each other. */
-  private static List<String> pagesOf(byte[] pdf) throws IOException {
-    try (PDDocument document = Loader.loadPDF(pdf)) {
-      var pages = new ArrayList<String>();
-      for (int page = 1; page <= document.getNumberOfPages(); page++) {
-        var reader = new PDFTextStripper();
-        reader.setSortByPosition(true);
-        reader.setStartPage(page);
-        reader.setEndPage(page);
-        pages.add(reader.getText(document).replaceAll("[ \t]+\n", "\n").strip() + "\n");
-      }
-      return pages;
-    }
-  }
-
-  private static List<String> found(String pattern, String text) {
-    return Pattern.compile(pattern).matcher(text).results().map(match -> match.group(1)).toList();
-  }
-
-  /** What stands in the PDF for each picture. */
-  private static List<String> spokenIn(PDStructureNode node) {
-    var spoken = new ArrayList<String>();
-    for (Object child : node.getKids()) {
-      if (child instanceof PDStructureElement element) {
-        if (element.getAlternateDescription() != null) {
-          spoken.add(element.getAlternateDescription());
-        }
-        spoken.addAll(spokenIn(element));
-      }
-    }
-    return spoken;
+    return ReadBack.textOf(name, printer.print(invoice));
   }
 }

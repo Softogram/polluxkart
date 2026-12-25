@@ -6,7 +6,7 @@ import java.util.Locale;
 
 /**
  * What an admin meets in the tax settings, where each code begins with the field of the form that it is about, and
- * when an invoice cannot be issued. A shopper meets only the last two.
+ * when an invoice cannot be issued. A shopper meets only the last four.
  */
 public enum InvoiceErrorCode implements ErrorCode {
   STATE_CHARGES_UTGST(
@@ -33,7 +33,11 @@ public enum InvoiceErrorCode implements ErrorCode {
   /** The order was not shipped yet, or no invoice has this number. */
   INVOICE_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no such invoice"),
   /** The store of the files does not answer. The same request a moment later may get the file. */
-  INVOICE_UNAVAILABLE(ErrorCategory.UNAVAILABLE, "The invoice cannot be fetched just now");
+  INVOICE_UNAVAILABLE(ErrorCategory.UNAVAILABLE, "The invoice cannot be fetched just now"),
+  /** The invoice of the order stands, or no credit note has this number. */
+  CREDIT_NOTE_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no such credit note"),
+  /** As {@link #INVOICE_UNAVAILABLE}. */
+  CREDIT_NOTE_UNAVAILABLE(ErrorCategory.UNAVAILABLE, "The credit note cannot be fetched just now");
 
   private final ErrorCategory category;
   private final String title;

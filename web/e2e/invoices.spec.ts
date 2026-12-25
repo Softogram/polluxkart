@@ -9,6 +9,8 @@ const INVOICES = '/api/v1/admin/invoices'
 // financial year ends in 99 after beginning in 00. The rows of the list are in the tests of the page and of the API.
 const NOBODY_HAS_IT = 'ZZZ/00-99/999999'
 const PDF = `${INVOICES}/${NOBODY_HAS_IT}/pdf`
+// The same for a credit note, whose numbers all begin with CN (#388).
+const CREDIT_NOTE_PDF = `${INVOICES}/CN/00-99/999999/pdf`
 
 test('an admin looks for an invoice by its number and its day', async ({ page, look, browser }) => {
   // The command that makes somebody an admin starts a second copy of the API.
@@ -38,6 +40,7 @@ test('an admin looks for an invoice by its number and its day', async ({ page, l
   await expect(page).toHaveURL('/admin/invoices?to=2026-12-31')
 
   expect((await page.request.get(PDF)).status()).toBe(404)
+  expect((await page.request.get(CREDIT_NOTE_PDF)).status()).toBe(404)
   await nobodyElseGetsTheList(browser)
 })
 
@@ -45,8 +48,10 @@ async function nobodyElseGetsTheList(browser: Browser) {
   const other = await browser.newPage()
   expect((await other.request.get(INVOICES)).status()).toBe(401)
   expect((await other.request.get(PDF)).status()).toBe(401)
+  expect((await other.request.get(CREDIT_NOTE_PDF)).status()).toBe(401)
   await becomeShopper(other)
   expect((await other.request.get(INVOICES)).status()).toBe(403)
   expect((await other.request.get(PDF)).status()).toBe(403)
+  expect((await other.request.get(CREDIT_NOTE_PDF)).status()).toBe(403)
   await other.close()
 }

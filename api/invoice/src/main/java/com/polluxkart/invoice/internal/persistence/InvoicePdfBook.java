@@ -14,13 +14,12 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /** Which file holds the PDF of an invoice, and everything that such a PDF says (#156). */
 @Repository
-public class InvoicePdfBook {
+public class InvoicePdfBook implements PdfBook {
 
   private static final String FOUND =
       """
@@ -34,26 +33,21 @@ public class InvoicePdfBook {
     this.database = database;
   }
 
-  /** @param sha256 of its PDF. Null while it has none */
-  public record Found(UUID invoice, String number, @Nullable String sha256) {}
-
+  @Override
   public Optional<Found> of(OrderId order) {
-    return database.sql(FOUND + "WHERE i.order_id = :order").param("order", order.value()).query(this::found).optional();
+    return database.sql(FOUND + "WHERE i.order_id = :order").param("order", order.value()).query(InvoicePdfBook::found).optional();
   }
 
+  @Override
   public Optional<Found> numbered(String number) {
-    return database.sql(FOUND + "WHERE i.number = :number").param("number", number).query(this::found).optional();
+    return database.sql(FOUND + "WHERE i.number = :number").param("number", number).query(InvoicePdfBook::found).optional();
   }
 
-  private Found found(ResultSet row, int at) throws SQLException {
+  static Found found(ResultSet row, int at) throws SQLException {
     return new Found(row.getObject("id", UUID.class), row.getString("number"), row.getString("sha256"));
   }
 
-  /**
-   * Writes down which file holds the PDF. The first one stays.
-   *
-   * @return the SHA-256 of the one that holds
-   */
+  @Override
   public String save(UUID invoice, String sha256, Instant storedAt) {
     database
         .sql(
@@ -92,7 +86,8 @@ public class InvoicePdfBook {
         .single();
   }
 
-  private static IssueInvoice.Line line(ResultSet row) throws SQLException {
+  /** A line of an invoice, or of a credit note, which has the same columns. */
+  static IssueInvoice.Line line(ResultSet row) throws SQLException {
     var kind = IssueInvoice.Kind.valueOf(row.getString("kind"));
     return new IssueInvoice.Line(
         kind,
@@ -149,7 +144,7 @@ public class InvoicePdfBook {
             money(row, "igst_paise")));
   }
 
-  private static Money money(ResultSet row, String column) throws SQLException {
+  static Money money(ResultSet row, String column) throws SQLException {
     return new Money(row.getLong(column));
   }
 }

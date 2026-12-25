@@ -22,12 +22,19 @@ public final class OrderToInvoice {
    * download, and would put the first file back.
    */
   public static String pdfEventOf(JdbcTemplate database, OrderId order) {
+    return eventOf(database, "invoice.make_pdf", order);
+  }
+
+  /** The same for the event that makes the PDF of this order's credit note (#388). */
+  public static String creditNotePdfEventOf(JdbcTemplate database, OrderId order) {
+    return eventOf(database, "invoice.make_credit_note_pdf", order);
+  }
+
+  private static String eventOf(JdbcTemplate database, String listener, OrderId order) {
     return database.queryForObject(
-        """
-        SELECT max(status) FROM platform.event_publication
-         WHERE listener_id = 'invoice.make_pdf' AND serialized_event LIKE ?
-        """,
+        "SELECT max(status) FROM platform.event_publication WHERE listener_id = ? AND serialized_event LIKE ?",
         String.class,
+        listener,
         "%" + order.value() + "%");
   }
 
