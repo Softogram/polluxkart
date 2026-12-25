@@ -37,9 +37,10 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Shoppers who cancel their own orders, for the tests of #137: orders placed through the checkout as the page places
- * them, with real stock and to a real address, paid in Razorpay's window at the stand-in, and the cancel that the
- * order's page asks for. The ids are those of docs/design/test/issue-137-shopper-cancels-before-packing.md.
+ * Shoppers who cancel their own orders, for the tests of #137, and admins who cancel them, for those of #153: orders
+ * placed through the checkout as the page places them, with real stock and to a real address, paid in Razorpay's window
+ * at the stand-in, and the cancel that the order's page asks for. The ids are those of
+ * docs/design/test/issue-137-shopper-cancels-before-packing.md and docs/design/test/issue-153-admin-cancels-with-refund.md.
  */
 final class Cancelling {
 
@@ -186,6 +187,40 @@ final class Cancelling {
 
   static Answer cancel(Shopper shopper, Placed order, String from, UUID key) {
     return cancel(shopper.person(), order.number(), from, key.toString());
+  }
+
+  /** What the admin's page of the order sends when the admin confirms its dialog (#153). Null leaves a field out. */
+  static Answer cancelAsAdmin(
+      Person admin,
+      String number,
+      @Nullable String from,
+      @Nullable String reason,
+      @Nullable String note,
+      String key) {
+    Map<String, Object> body = new HashMap<>();
+    if (from != null) {
+      body.put("from", from);
+    }
+    if (reason != null) {
+      body.put("reason", reason);
+    }
+    if (note != null) {
+      body.put("note", note);
+    }
+    return admin.browser().postOnce("/api/v1/admin/orders/" + number + "/cancellation", key, body);
+  }
+
+  /** An admin cancels it, as the shop's address does, and what follows the cancel runs after it (#153). */
+  Moved adminCancels(Placed order, OrderStatus from, CancelReason reason) {
+    return states.move(
+        new Move(
+            order.id(),
+            from,
+            OrderStatus.CANCELLED,
+            Mover.admin(ADMIN),
+            "The shopper asked us to.",
+            reason,
+            UUID.randomUUID()));
   }
 
   /** The cancel succeeded, and answers with the order and its moment. */

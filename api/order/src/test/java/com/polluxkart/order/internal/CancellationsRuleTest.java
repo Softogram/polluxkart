@@ -8,14 +8,19 @@ import com.polluxkart.payment.api.PaymentCaptured;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-/** The rules of a shopper's cancel (#137), with no database. The ids are those of its test plan. */
+/**
+ * The rules of a person's cancel, the shopper's (#137) and an admin's (#153), with no database. The ids are those of
+ * their test plans.
+ */
 class CancellationsRuleTest {
 
   private static final OrderId ORDER = new OrderId(UUID.randomUUID());
@@ -58,16 +63,59 @@ class CancellationsRuleTest {
   void theEmailSaysWhatGoesBack() {
     List<PaymentCaptured> twice = List.of(taken(2_999_900), taken(1_000));
 
-    assertThat(CancelledOrders.emailOf(NUMBER, PaymentMethod.ONLINE, twice))
+    assertThat(CancelledOrders.emailOf(NUMBER, PaymentMethod.ONLINE, twice, null))
         .isEqualTo(new OrderCancelledEmail(NUMBER, PAGE, OrderCancelledEmail.Paid.ONLINE, new Money(3_000_900)));
-    assertThat(CancelledOrders.emailOf(NUMBER, PaymentMethod.ONLINE, List.of()))
+    assertThat(CancelledOrders.emailOf(NUMBER, PaymentMethod.ONLINE, List.of(), null))
         .isEqualTo(new OrderCancelledEmail(NUMBER, PAGE, OrderCancelledEmail.Paid.NOT_YET, null));
-    assertThat(CancelledOrders.emailOf(NUMBER, PaymentMethod.CASH_ON_DELIVERY, List.of()))
+    assertThat(CancelledOrders.emailOf(NUMBER, PaymentMethod.CASH_ON_DELIVERY, List.of(), null))
         .isEqualTo(new OrderCancelledEmail(NUMBER, PAGE, OrderCancelledEmail.Paid.IN_CASH, null));
+    // #153: an admin's cancel carries what the shopper is told of why, whatever was paid.
+    assertThat(
+            CancelledOrders.emailOf(
+                NUMBER, PaymentMethod.CASH_ON_DELIVERY, List.of(), OrderCancelledEmail.Why.ADDRESS_NOT_REACHABLE))
+        .isEqualTo(
+            new OrderCancelledEmail(
+                NUMBER, PAGE, OrderCancelledEmail.Paid.IN_CASH, null, OrderCancelledEmail.Why.ADDRESS_NOT_REACHABLE));
+    assertThat(CancelledOrders.emailOf(NUMBER, PaymentMethod.ONLINE, twice, OrderCancelledEmail.Why.OTHER).why())
+        .isEqualTo(OrderCancelledEmail.Why.OTHER);
     assertThatThrownBy(() -> new OrderCancelledEmail(NUMBER, PAGE, OrderCancelledEmail.Paid.IN_CASH, Money.ZERO))
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> new OrderCancelledEmail(NUMBER, PAGE, OrderCancelledEmail.Paid.ONLINE, null))
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  /**
+   * U3 of #153: a cancel gives back every payment that Razorpay took but those that went back by themselves as paid
+   * twice, in their order, and the page names their sum.
+   */
+  @Test
+  void aCancelGivesBackWhatTheOrderKept() {
+    PaymentCaptured kept = taken(2_999_900);
+    PaymentCaptured twice = taken(2_999_900);
+    PaymentCaptured more = taken(1_000);
+
+    assertThat(CancelledOrders.toGiveBack(List.of(kept, twice, more), Set.of(twice.payment())))
+        .containsExactly(kept, more);
+    assertThat(CancelledOrders.toGiveBack(List.of(kept), Set.of())).containsExactly(kept);
+    assertThat(CancelledOrders.toGiveBack(List.of(twice), Set.of(twice.payment()))).isEmpty();
+    assertThat(CancelledOrders.toGiveBack(List.of(), Set.of(UUID.randomUUID()))).isEmpty();
+    assertThat(CancelledOrders.sumOf(List.of(kept, more))).isEqualTo(new Money(3_000_900));
+    assertThat(CancelledOrders.sumOf(List.of())).isEqualTo(Money.ZERO);
+  }
+
+  /**
+   * U4 of #153: each reason has the words that the shopper is told, one each, and suspected fraud is told only as an
+   * order that could not be confirmed.
+   */
+  @Test
+  void eachReasonIsToldInTheShoppersWords() {
+    assertThat(CancelReason.SUSPECTED_FRAUD.toldAs()).isEqualTo(OrderCancelledEmail.Why.COULD_NOT_CONFIRM);
+    assertThat(CancelReason.SHOPPER_ASKED.toldAs()).isEqualTo(OrderCancelledEmail.Why.YOU_ASKED);
+    assertThat(CancelReason.OUT_OF_STOCK.toldAs()).isEqualTo(OrderCancelledEmail.Why.OUT_OF_STOCK);
+    assertThat(CancelReason.ADDRESS_NOT_REACHABLE.toldAs()).isEqualTo(OrderCancelledEmail.Why.ADDRESS_NOT_REACHABLE);
+    assertThat(CancelReason.OTHER.toldAs()).isEqualTo(OrderCancelledEmail.Why.OTHER);
+    assertThat(Arrays.stream(CancelReason.values()).map(CancelReason::toldAs).collect(Collectors.toSet()))
+        .containsExactlyInAnyOrder(OrderCancelledEmail.Why.values());
   }
 
   private static PaymentCaptured taken(long paise) {

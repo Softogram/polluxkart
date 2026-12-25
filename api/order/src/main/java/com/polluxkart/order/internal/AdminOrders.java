@@ -1,7 +1,10 @@
 package com.polluxkart.order.internal;
 
+import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.order.internal.persistence.OrdersForAdmins;
+import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.PaymentDataApi;
+import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
@@ -83,11 +86,15 @@ public class AdminOrders {
 
   private final OrdersForAdmins orders;
   private final PaymentDataApi payments;
+  private final PaymentApi money;
+  private final LatePaymentBook late;
   private final Clock clock;
 
-  AdminOrders(OrdersForAdmins orders, PaymentDataApi payments, Clock clock) {
+  AdminOrders(OrdersForAdmins orders, PaymentDataApi payments, PaymentApi money, LatePaymentBook late, Clock clock) {
     this.orders = orders;
     this.payments = payments;
+    this.money = money;
+    this.late = late;
     this.clock = clock;
   }
 
@@ -116,7 +123,8 @@ public class AdminOrders {
 
   /**
    * One order, of any shopper, with three queries, and its attempts to pay and their refunds, for which payment is
-   * asked.
+   * asked. For an order that an admin may cancel, also what the cancel would give back, as its listener works it out
+   * (#153): one more query, and payment is asked what it took.
    *
    * @throws ServiceException {@code order_not_found} when no order has this number
    */
@@ -124,7 +132,12 @@ public class AdminOrders {
     AdminOrder found =
         orders.one(number)
             .orElseThrow(() -> new ServiceException(OrderErrorCode.ORDER_NOT_FOUND, "no order has this number"));
-    List<OrderId> order = List.of(found.order().id());
-    return found.with(payments.paymentsOf(order), payments.refundsOf(order));
+    OrderId id = found.order().id();
+    List<OrderId> order = List.of(id);
+    Money back =
+        found.allowedMoves().contains(OrderStatus.CANCELLED)
+            ? CancelledOrders.sumOf(CancelledOrders.toGiveBack(money.taken(id), late.paidTwice(id)))
+            : null;
+    return found.with(payments.paymentsOf(order), payments.refundsOf(order), back);
   }
 }

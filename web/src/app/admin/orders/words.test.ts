@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { OrderStatus, PaymentStatus } from '@/lib/orders'
 import {
+  CANCEL_REASONS,
   inWords,
   mismatchInWords,
   moverOf,
@@ -176,5 +177,24 @@ describe('the addresses of orders', () => {
       'Status: LOST',
       'The orders of an account that was deleted',
     ])
+  })
+})
+
+// W8 of #153
+describe('the reasons of an admin who cancels', () => {
+  it('have words of their own, each different, with no digit and no code', () => {
+    const words = Object.values(CANCEL_REASONS)
+
+    expect(Object.keys(CANCEL_REASONS)).toEqual([
+      'OUT_OF_STOCK',
+      'SHOPPER_ASKED',
+      'ADDRESS_NOT_REACHABLE',
+      'SUSPECTED_FRAUD',
+      'OTHER',
+    ])
+    expect(new Set(words).size).toBe(words.length)
+    for (const said of words) {
+      expect(said).toMatch(/^[A-Z][a-z ,]+$/)
+    }
   })
 })

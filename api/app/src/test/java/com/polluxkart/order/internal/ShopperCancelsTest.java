@@ -379,18 +379,13 @@ class ShopperCancelsTest {
         .doesNotContain("₹59,998");
   }
 
-  /** C17: an admin's cancel and the shop's own are not a shopper's, and what follows them stays as it was. */
+  /**
+   * C17: the shop's own cancel of an order whose time to pay ran out is not a person's, and what follows it stays
+   * #142's. An admin's cancel was not a shopper's either until #153, which gives it the same stock, refunds and email
+   * ({@code AdminCancelsTest}).
+   */
   @Test
-  void anAdminsOrTheShopsCancelIsNotTheShoppers() {
-    Paid paid = cancelling.paid(shopper);
-    cancelling.states.move(
-        new Move(
-            paid.order().id(),
-            OrderStatus.CONFIRMED,
-            OrderStatus.CANCELLED,
-            Mover.admin(Cancelling.ADMIN),
-            "The shopper asked us to.",
-            UUID.randomUUID()));
+  void theShopsOwnCancelIsNotAPersons() {
     Expiring expiring = new Expiring(shop, people, port);
     expiring.takeWhatOthersLeft();
     Placed waiting = cancelling.waiting(shopper);
@@ -398,17 +393,6 @@ class ShopperCancelsTest {
     cancelling.paying.begin(shopper.person(), waiting);
     expiring.runAfterTheHold(waiting);
 
-    assertThat(cancelling.factsOf(paid.order()))
-        .as("an admin's cancel asks for no refund before #153")
-        .isEqualTo(
-            new Facts(
-                "CANCELLED",
-                "CAPTURED",
-                "COMMITTED",
-                List.of("- PENDING_PAYMENT SHOPPER", "PENDING_PAYMENT CONFIRMED SYSTEM", "CONFIRMED CANCELLED ADMIN"),
-                List.of(),
-                0));
-    assertThat(RazorpayStandIn.refunds(paid.razorpayPayment())).isEmpty();
     assertThat(cancelling.factsOf(waiting))
         .isEqualTo(
             new Facts(

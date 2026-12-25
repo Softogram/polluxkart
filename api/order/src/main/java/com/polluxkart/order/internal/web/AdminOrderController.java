@@ -1,9 +1,13 @@
 package com.polluxkart.order.internal.web;
 
+import com.polluxkart.order.internal.AdminCancellations;
 import com.polluxkart.order.internal.AdminListedOrder;
 import com.polluxkart.order.internal.AdminOrder;
 import com.polluxkart.order.internal.AdminOrderSummary;
 import com.polluxkart.order.internal.AdminOrders;
+import com.polluxkart.order.internal.CancelReason;
+import com.polluxkart.order.internal.Move;
+import com.polluxkart.order.internal.Moved;
 import com.polluxkart.order.internal.Mover;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.order.internal.PaymentMethod;
@@ -18,10 +22,14 @@ import com.polluxkart.payment.api.RefundReason;
 import com.polluxkart.payment.api.RefundStatus;
 import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.payment.api.SavedRefund;
+import com.polluxkart.shared.Money;
 import com.polluxkart.shared.Tidy;
 import com.polluxkart.shared.UserId;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -29,24 +37,30 @@ import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Every order of the shop, for admins who pack and send them (#147). It only reads. Each answer names its fields one
- * by one: the list names no person, and the page of one order names whom the parcel goes to.
+ * Every order of the shop, for admins who pack and send them (#147), and the cancel of one (#153). Each answer names
+ * its fields one by one: the list names no person, and the page of one order names whom the parcel goes to.
  */
 @RestController
 @RequestMapping("/api/v1/admin/orders")
 class AdminOrderController {
 
   private final AdminOrders orders;
+  private final AdminCancellations cancellations;
 
-  AdminOrderController(AdminOrders orders) {
+  AdminOrderController(AdminOrders orders, AdminCancellations cancellations) {
     this.orders = orders;
+    this.cancellations = cancellations;
   }
 
   /**
@@ -107,6 +121,48 @@ class AdminOrderController {
   View readOrderAsAdmin(@PathVariable String number) {
     return View.of(orders.one(number));
   }
+
+  /**
+   * An admin cancels an order that is not shipped yet (#153). The body names the status that their page showed, and
+   * the cancel succeeds only while the order is still there. Its stock goes back, every payment of it that Razorpay
+   * took is refunded in full, and the shopper gets an email that says why, each once, after the cancel is saved. The
+   * same key again answers with the same cancel, also after the order moved on.
+   *
+   * <p>A status that an admin may not cancel from, such as SHIPPED, answers 409 {@code illegal_transition}, and an
+   * order that somebody moved since 409 {@code order_status_changed}. A number that no order has answers 404 {@code
+   * order_not_found}. The same key with another reason or note answers 400 {@code move_key_reused}. Nothing changes
+   * then.
+   */
+  @PostMapping("/{number}/cancellation")
+  CancelledView cancelOrderAsAdmin(
+      @AuthenticationPrincipal UserId admin,
+      @PathVariable String number,
+      @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+      @Valid @RequestBody CancelAsked asked) {
+    Moved moved =
+        cancellations.cancel(admin, number, asked.from(), asked.reason(), asked.note(), idempotencyKey);
+    return new CancelledView(number, moved.at());
+  }
+
+  /**
+   * What the admin asks to cancel.
+   *
+   * @param from the status that the order's page showed: CONFIRMED or PACKED
+   * @param reason why, which the shopper's email tells them in their own words
+   * @param note the admin's own words, for the shop. The shopper never sees them. At most 500 characters, counted as a
+   *     browser's maxlength counts them
+   */
+  record CancelAsked(
+      @NotNull OrderStatus from,
+      @NotNull CancelReason reason,
+      @NotBlank @Size(max = Move.LONGEST_NOTE) String note) {}
+
+  /**
+   * A cancel, as it was made the first time.
+   *
+   * @param cancelledAt when the order was cancelled
+   */
+  record CancelledView(String number, Instant cancelledAt) {}
 
   /**
    * @param toPack the confirmed orders, whenever they were placed: {@code ?status=CONFIRMED}
@@ -230,6 +286,9 @@ class AdminOrderController {
    * @param history every move, the oldest first, beginning with the status that the order was placed in
    * @param payments every attempt to pay it online, the oldest first. Empty for an order in cash
    * @param refunds every refund of those attempts' money, the oldest first (#145)
+   * @param allowedMoves the statuses that an admin may move it to now, in the order of the table of moves (#153)
+   * @param refundIfCancelledPaise what a cancel now would give back, every payment that Razorpay took but one that
+   *     went back as paid twice: 0 for an order in cash. Null while no admin may cancel it
    */
   record View(
       String number,
@@ -255,9 +314,12 @@ class AdminOrderController {
       int mostDays,
       List<StepView> history,
       List<AttemptView> payments,
-      List<RefundView> refunds) {
+      List<RefundView> refunds,
+      List<OrderStatus> allowedMoves,
+      @Nullable Long refundIfCancelledPaise) {
 
     static View of(AdminOrder found) {
+      Money back = found.refundIfCancelled();
       ShownOrder order = found.order();
       var to = order.deliverTo();
       return new View(
@@ -293,7 +355,9 @@ class AdminOrderController {
           order.mostDays(),
           found.history().stream().map(StepView::of).toList(),
           found.payments().stream().map(AttemptView::of).toList(),
-          found.refunds().stream().map(RefundView::of).toList());
+          found.refunds().stream().map(RefundView::of).toList(),
+          found.allowedMoves(),
+          back == null ? null : back.paise());
     }
   }
 
@@ -375,6 +439,7 @@ class AdminOrderController {
    * @param by SHOPPER, ADMIN or SYSTEM, the shop itself
    * @param byId the account of the shopper or the admin. Null for the shop
    * @param note what the mover wrote. Null for none
+   * @param reason why an admin cancelled it (#153). Null for every other move
    * @param at when it happened
    */
   record StepView(
@@ -383,12 +448,19 @@ class AdminOrderController {
       Mover.Kind by,
       @Nullable UUID byId,
       @Nullable String note,
+      @Nullable CancelReason reason,
       Instant at) {
 
     static StepView of(AdminOrder.Step step) {
       UserId mover = step.by().user();
       return new StepView(
-          step.from(), step.to(), step.by().kind(), mover == null ? null : mover.value(), step.note(), step.at());
+          step.from(),
+          step.to(),
+          step.by().kind(),
+          mover == null ? null : mover.value(),
+          step.note(),
+          step.reason(),
+          step.at());
     }
   }
 }

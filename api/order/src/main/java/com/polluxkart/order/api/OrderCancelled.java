@@ -39,4 +39,9 @@ public record OrderCancelled(
   public boolean byTheShopper() {
     return "SHOPPER".equals(by);
   }
+
+  /** The shop cancelled it itself, because its payment failed or ran out (#142). Not a person's cancel. */
+  public boolean byTheShop() {
+    return "SYSTEM".equals(by);
+  }
 }

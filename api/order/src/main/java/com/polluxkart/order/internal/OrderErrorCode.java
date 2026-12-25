@@ -45,6 +45,8 @@ public enum OrderErrorCode implements ErrorCode {
   MOVE_KEY_REUSED(ErrorCategory.INVALID_ARGUMENT, "This key came before with another move"),
   /** An admin who cancels an order or declines a return says why, because the shopper is told the reason. */
   MOVE_NOTE_NEEDED(ErrorCategory.INVALID_ARGUMENT, "Say in the note why"),
+  /** An admin who cancels an order picks why from the list, because the shopper is told it (#153). */
+  CANCEL_REASON_NEEDED(ErrorCategory.INVALID_ARGUMENT, "Choose why the order is cancelled"),
   /**
    * The open cash orders of one shopper could together reach Rs 2 lakh, which the income tax law forbids taking in
    * cash. Lower the highest total or the most of open orders.

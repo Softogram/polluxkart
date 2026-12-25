@@ -372,6 +372,52 @@ class EmailTemplatesTest {
     assertThat(cash.html()).contains("you pay nothing for it").doesNotContain("₹", "refund", "money left");
   }
 
+  /** A11 of #153: the shop cancelled the order, and its first line says why, in the words that a shopper is told. */
+  @Test
+  void theEmailOfACancelByTheShopSaysWhy() {
+    var said =
+        Map.of(
+            OrderCancelledEmail.Why.YOU_ASKED,
+            "We have cancelled order PK2612-00047, as you asked us to.",
+            OrderCancelledEmail.Why.OUT_OF_STOCK,
+            "We are sorry: we have cancelled order PK2612-00047, because we cannot send it. The item is out of stock,"
+                + " or the one we have is damaged.",
+            OrderCancelledEmail.Why.ADDRESS_NOT_REACHABLE,
+            "We are sorry: we have cancelled order PK2612-00047, because we cannot deliver to its address.",
+            OrderCancelledEmail.Why.COULD_NOT_CONFIRM,
+            "We are sorry: we have cancelled order PK2612-00047, because we could not confirm it.",
+            OrderCancelledEmail.Why.OTHER,
+            "We are sorry: we have cancelled order PK2612-00047.");
+    assertThat(said.keySet()).containsExactlyInAnyOrder(OrderCancelledEmail.Why.values());
+
+    for (var why : OrderCancelledEmail.Why.values()) {
+      var email =
+          templates.fill(
+              "order-cancelled",
+              PRIYA,
+              new OrderCancelledEmail(
+                  "PK2612-00047",
+                  "/account/orders/PK2612-00047",
+                  OrderCancelledEmail.Paid.ONLINE,
+                  new Money(6004750),
+                  why));
+
+      assertThat(email.subject()).isEqualTo("Your order PK2612-00047 is cancelled");
+      assertThat(email.text())
+          .as("%s", why)
+          .startsWith(
+              said.get(why)
+                  + "\n\nWe have started the refund of ₹60,047.50 back to the account or card that you paid with.")
+          .doesNotContain("as you asked.", "fraud");
+      String html = email.html().replaceAll("\\s+", " ");
+      assertThat(html)
+          .as("%s", why)
+          .contains(said.get(why).replace("PK2612-00047", "<strong>PK2612-00047</strong>"))
+          .contains(">₹60,047.50</strong>")
+          .doesNotContain("is cancelled, as you asked", "fraud");
+    }
+  }
+
   /** R1 of #145: how much came back, of which order, when it shows, and where the order is. */
   @Test
   void theEmailOfARefund() {

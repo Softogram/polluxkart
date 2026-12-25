@@ -128,6 +128,14 @@ public final class Transitions {
     return between(from, to).filter(rule -> rule.allows(mover));
   }
 
+  /**
+   * Whether this move gives a reason that the shopper is told, besides its note: an admin's cancel does (#153), and no
+   * other move. The database says the same ({@code order_status_history_reason_of_an_admins_cancel}).
+   */
+  public static boolean needsReason(OrderStatus to, Mover.Kind mover) {
+    return to == CANCELLED && mover == ADMIN;
+  }
+
   private static Set<Mover.Kind> by(Mover.Kind first, Mover.Kind... others) {
     return EnumSet.of(first, others);
   }

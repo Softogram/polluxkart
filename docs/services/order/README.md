@@ -76,6 +76,7 @@ Built (#356): `POST /api/v1/orders/{number}/buy-again`, for the signed-in shoppe
 Built (#147): `GET /api/v1/admin/orders` with its filters, and `GET /api/v1/admin/orders/{number}`, for admins.
 Built (#163): `GET /api/v1/admin/orders/summary`, the numbers of the dashboard for admins: what waits to be packed with its cash, and the orders of today and of the last seven days in India by status, in one query.
 Built (#137): `POST /api/v1/orders/{number}/cancellation`, for the signed-in shopper whose order it is, with `Idempotency-Key` and the body `{"from": "<status the page showed>"}`.
+Built (#153): `POST /api/v1/admin/orders/{number}/cancellation`, for admins, with `Idempotency-Key` and the body `{"from": "<status the page showed>", "reason": "<one of five>", "note": "<for the shop>"}`. `GET /api/v1/admin/orders/{number}` names the moves that an admin may make now (`allowedMoves`) and what a cancel would give back (`refundIfCancelledPaise`).
 
 `POST /api/v1/checkout/quote`; `POST /api/v1/orders`; `GET /api/v1/orders`, `/orders/{number}`; `POST /api/v1/orders/{number}/payments`, `/payments/verify`, `/buy-again`, `/cancellation`, `/return-requests`.
 Admin: list with filters, pack, ship, deliver, record cash collected, cancel, accept or reject returns under `/api/v1/admin/orders/**`; the rules of the checkout under `/api/v1/admin/checkout/**`.
@@ -84,7 +85,7 @@ Admin: list with filters, pack, ship, deliver, record cash collected, cancel, ac
 
 Publishes `OrderPlaced` (built, #133), `OrderConfirmed` (built, #146, when a move confirms an order), `OrderPacked`, `OrderShipped`, `OrderDelivered`, `OrderCancelled` (built, #146; since #137 it names the move and who made it), `OrderReturned`.
 
-Listens to its own `OrderPlaced` (commits a cash order's reservation, #134, and writes its email, #135), `OrderConfirmed` (writes the email of the payment, #135) and `OrderCancelled` (a shopper's cancel gives the stock back, refunds and writes its email, #137), and to payment's `PaymentCaptured` (confirms the order, #139).
+Listens to its own `OrderPlaced` (commits a cash order's reservation, #134, and writes its email, #135), `OrderConfirmed` (writes the email of the payment, #135) and `OrderCancelled` (a person's cancel gives the stock back, refunds and writes its email: the shopper's since #137, an admin's since #153, whose email says why), and to payment's `PaymentCaptured` (confirms the order, #139).
 
 ## Refuses
 
@@ -92,7 +93,8 @@ Listens to its own `OrderPlaced` (commits a cash order's reservation, #134, and 
 - An order paid in cash that a rule of cash stops: `409 cod_not_available`, also when it is the shopper's third at once.
 - An order without an idempotency key.
 - Any transition not in the table.
-- Cancelling after packing (shoppers, `409 illegal_transition`, built #137) or after shipping (anyone).
+- Cancelling after packing (shoppers, `409 illegal_transition`, built #137) or after shipping (anyone; admins built #153).
+- An admin's cancel without a reason from the list (`400 cancel_reason_needed`) or without a note (`400 move_note_needed`), built #153.
 - Reading or acting on another shopper's order.
 
 ## See also (do not follow recursively)
