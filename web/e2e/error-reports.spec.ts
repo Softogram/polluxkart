@@ -50,10 +50,10 @@ test.describe('an error while somebody uses a page', () => {
     const reports = reportsOf(page)
     await page.goto(PAGE)
 
-    await page.getByRole('button', { name: 'Categories' }).click()
+    await page.getByRole('banner').getByRole('button', { name: /^Cart/ }).click()
 
     expect(await onlyReport(reports)).toEqual(report('TypeError'))
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Results for')
+    await expect(page.locator('h1')).toContainText(EMAIL)
   })
 })
 
