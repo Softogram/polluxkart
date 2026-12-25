@@ -378,7 +378,7 @@ class CheckoutQuoteTest {
             "Catalog.versions",
             "Inventory.available",
             "Inventory.deliveryEstimate",
-            "SellerDetails.taxDetails");
+            "Invoices.taxDetails");
   }
 
   /** How many queries one quote takes, and which services it asks what. */

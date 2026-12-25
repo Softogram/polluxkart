@@ -292,7 +292,7 @@ It saves exactly what the API answered, read and written again; nothing is added
 - **Orders (E12, #133 and after):** a part `orders` from a new method of `order`'s interface, with lines, addresses as they were, and status history. `app` adds it to the file.
 - **Payments (E13):** what `payment` keeps of each payment, never a card number, and Razorpay in `sharedWith` with what it gets.
 - **Shipping (E14):** the couriers that got an address, in `sharedWith`.
-- **Invoices (#156):** the invoices and credit notes of the shopper, by number.
+- **Invoices (#155):** BUILT (2026-12-25), the part `invoices`: number, order, moment, total, name and address of each. The credit notes join it with #157.
 - **Reviews (#160):** the shopper's reviews.
 - **Deleting an account (#167):** the kind `DELETE` in `data_requests`, and whether a record outlives its account.
 - **The privacy policy (#170):** a link to it in `about`, and the same list of companies.

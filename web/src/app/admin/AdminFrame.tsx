@@ -48,6 +48,11 @@ export const AREAS = [
     about: 'Codes that shoppers type at checkout for a discount, with how often each was used.',
   },
   {
+    href: '/admin/invoices',
+    name: 'Invoices',
+    about: 'Every GST invoice that the shop issued, to find one by its number or its day.',
+  },
+  {
     href: '/admin/tax-settings',
     name: 'Tax settings',
     about:

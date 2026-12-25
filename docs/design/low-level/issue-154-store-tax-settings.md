@@ -171,9 +171,9 @@ The history of changes has a new group, "Invoices", and leads from each entry to
 
 ## What later tickets must do
 
-- **#155, invoice numbers:** take the prefix from the settings, refuse to issue an invoice while they are not complete, and refuse another prefix once the financial year has an invoice.
+- **#155, invoice numbers:** BUILT (2026-12-25), see [its design](issue-155-issue-invoices-gapless-numbering.md). Take the prefix from the settings, refuse to issue an invoice while they are not complete, and refuse another prefix once the financial year has an invoice.
   Copy the seller's details into the invoice, so a later change never alters it.
-  With a prefix of three signs, a number has room for six digits and no more, so the invoice after number 999999 of a year needs an answer.
+  With a prefix of three signs, a number has room for six digits and no more, so the invoice after number 999999 of a year needs an answer: #155 refuses it.
 - **#156, the PDF:** draw the signature from `store_signature`, inside this service. Never give it an address.
 - **#149, shipping:** refuse to ship while the settings are not complete, before anything else happens.
 - **#171, the footer:** read the seller from `InvoiceApi.taxDetails()` through a public address of its own, without the prefix and without the signature.

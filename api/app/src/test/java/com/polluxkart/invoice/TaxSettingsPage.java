@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.polluxkart.Browser;
 import com.polluxkart.Browser.Answer;
+import com.polluxkart.Photo;
 import java.util.HashMap;
 import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -73,6 +74,15 @@ public final class TaxSettingsPage {
 
   public static Answer save(Browser admin, long version, Map<String, Object> form) {
     return admin.put(SETTINGS + "?version=" + version, form);
+  }
+
+  /** Everything that an invoice needs: the form, and a picture of a signature. */
+  public static void complete(Browser admin) {
+    Answer details = save(admin, form());
+    assertThat(details.status()).as(details.body()).isEqualTo(204);
+    long version = read(admin).required("signature").required("version").asLong();
+    Answer picture = admin.replace(SIGNATURE + "?version=" + version, "image/jpeg", Photo.jpeg(400, 200));
+    assertThat(picture.status()).as(picture.body()).isEqualTo(204);
   }
 
   /** The shop moves to Bengaluru. */
