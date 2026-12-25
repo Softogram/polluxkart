@@ -170,10 +170,17 @@ The build stops at the first part whose tests fail, so a mistake that a unit tes
 
 ## Also repaired
 
-Two helpers count what a page asks: `Statements` the questions to the database, `ServiceCalls` those to other services.
+GitHub's slower machine showed two tests that could fail without a fault of the shop. Neither is about credit notes.
+
+**Counting what a page asks.** Two helpers count what a page asks: `Statements` the questions to the database, `ServiceCalls` those to other services.
 Both also counted the listeners of earlier tests, which work on threads of their own.
 On GitHub's slower machine one of them was still at work while `OrderConfirmationTest` counted, and that test failed.
 Both leave listeners out now. `CountingTest` failed before the repair and passes after it.
+
+**A damaged PDF of an invoice** (row A8 of [#156](issue-156-invoice-pdf-download.md)).
+The shopper's download and the listener may make the same PDF at the same moment, which is allowed because both write the same bytes.
+The test damaged the file after the download, and the listener then wrote the good one over it.
+It waits for the listener now. With a listener that was held back on purpose, it failed before the repair and passes after it.
 
 ## Not covered, and why
 

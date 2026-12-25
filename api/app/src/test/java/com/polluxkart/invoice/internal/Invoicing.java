@@ -1,6 +1,7 @@
 package com.polluxkart.invoice.internal;
 
 import com.polluxkart.Photo;
+import com.polluxkart.invoice.OrderToInvoice;
 import com.polluxkart.invoice.TaxSettingsPage;
 import com.polluxkart.invoice.api.IssueInvoice;
 import com.polluxkart.invoice.api.IssueInvoice.Kind;
@@ -314,13 +315,7 @@ final class Invoicing {
 
   /** How far the event that makes the PDF of this order's invoice is, such as COMPLETED or FAILED (#156). */
   String pdfEventOf(OrderId order) {
-    return database.queryForObject(
-        """
-        SELECT max(status) FROM platform.event_publication
-         WHERE listener_id = 'invoice.make_pdf' AND serialized_event LIKE ?
-        """,
-        String.class,
-        "%" + order.value() + "%");
+    return OrderToInvoice.pdfEventOf(database, order);
   }
 
   /**

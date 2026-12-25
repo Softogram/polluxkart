@@ -16,6 +16,21 @@ public final class OrderToInvoice {
 
   private OrderToInvoice() {}
 
+  /**
+   * How far the event that makes the PDF of this order's invoice is, such as COMPLETED or FAILED (#156). A test that
+   * changes the stored file waits for COMPLETED first. The event's own run may still be on its way, also after a
+   * download, and would put the first file back.
+   */
+  public static String pdfEventOf(JdbcTemplate database, OrderId order) {
+    return database.queryForObject(
+        """
+        SELECT max(status) FROM platform.event_publication
+         WHERE listener_id = 'invoice.make_pdf' AND serialized_event LIKE ?
+        """,
+        String.class,
+        "%" + order.value() + "%");
+  }
+
   public static IssueInvoice asked(JdbcTemplate database, OrderId id) {
     Map<String, Object> order = database.queryForMap("SELECT * FROM orders.orders WHERE id = ?", id.value());
     var lines = new ArrayList<IssueInvoice.Line>();
