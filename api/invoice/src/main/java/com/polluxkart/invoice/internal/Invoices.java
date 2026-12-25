@@ -75,9 +75,10 @@ class Invoices implements InvoiceApi {
   }
 
   /**
-   * Holding the settings is the one lock of an issue. Whoever issues, and an admin who changes the settings, waits for
-   * it, so invoices are issued one after another: each sees the last number, and whether its order has an invoice. The
-   * number, the invoice and its lines are saved together or not at all.
+   * Whoever issues holds the settings first, and an admin who changes them waits for the same row. So invoices are
+   * issued one after another: each sees the last number, and whether its order has an invoice. The number, the invoice
+   * and its lines are saved together or not at all. The signature is held only so that its picture stays until it is
+   * copied.
    */
   private IssuedInvoice issued(IssueInvoice asked) {
     TaxSettings.Saved typed = store.hold();

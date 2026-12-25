@@ -149,8 +149,10 @@ REVOKE ALL ON FUNCTION invoice.count_the_invoice() FROM PUBLIC;
 CREATE TRIGGER invoices_are_counted AFTER INSERT ON invoice.invoices
     FOR EACH ROW EXECUTE FUNCTION invoice.count_the_invoice();
 
--- An invoice and its lines must agree: lines 1, 2, 3 and so on, with its discount, total, taxable value and each tax.
--- Checked when the transaction ends, after the invoice and all its lines are written. So no line joins it later either.
+-- An invoice and its lines must agree: lines 1, 2, 3 and so on, with its discount, taxable value and each tax. The
+-- total follows, because each row's own check makes it out of these. An invoice without lines never agrees, because its
+-- total is more than nothing. Checked when the transaction ends, after the invoice and all its lines are written. So no
+-- line joins it later either.
 CREATE FUNCTION invoice.invoice_adds_up() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     the_invoice uuid;
@@ -165,14 +167,11 @@ BEGIN
     END IF;
     SELECT * INTO i FROM invoice.invoices WHERE id = the_invoice;
     SELECT count(*) AS n, coalesce(max(position), 0) AS last, coalesce(sum(discount_paise), 0) AS discount,
-           coalesce(sum(amount_paise - discount_paise), 0) AS total, coalesce(sum(taxable_paise), 0) AS taxable,
-           coalesce(sum(cgst_paise), 0) AS cgst, coalesce(sum(sgst_paise), 0) AS sgst,
-           coalesce(sum(igst_paise), 0) AS igst
+           coalesce(sum(taxable_paise), 0) AS taxable, coalesce(sum(cgst_paise), 0) AS cgst,
+           coalesce(sum(sgst_paise), 0) AS sgst, coalesce(sum(igst_paise), 0) AS igst
       INTO lines FROM invoice.invoice_lines WHERE invoice_id = the_invoice;
-    IF lines.n = 0
-       OR lines.last <> lines.n
+    IF lines.last <> lines.n
        OR i.discount_paise <> lines.discount
-       OR i.total_paise <> lines.total
        OR i.taxable_paise <> lines.taxable
        OR i.cgst_paise <> lines.cgst
        OR i.sgst_paise <> lines.sgst

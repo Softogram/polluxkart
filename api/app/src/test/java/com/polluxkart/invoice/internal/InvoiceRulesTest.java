@@ -18,7 +18,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
@@ -140,17 +139,34 @@ class InvoiceRulesTest {
     assertThat(refusalOf(2, Map.of("order_id", "order_id"), Map.of())).contains("invoices_one_for_an_order");
   }
 
-  /** D7: one paisa beside the lines, for each sum. */
+  /** D7: one paisa beside the lines, for each sum alone. The invoice itself adds up each time. */
   @ParameterizedTest
-  @CsvSource({
-    "discount_paise = discount_paise + 1",
-    "total_paise = total_paise + 1; taxable_paise = taxable_paise + 1",
-    "taxable_paise = taxable_paise + 1; cgst_paise = cgst_paise - 1",
-    "taxable_paise = taxable_paise + 1; sgst_paise = sgst_paise - 1",
-    "cgst_paise = cgst_paise + 1; sgst_paise = sgst_paise - 1",
-  })
+  @ValueSource(
+      strings = {
+        "discount_paise = discount_paise + 1",
+        "total_paise = total_paise + 1; taxable_paise = taxable_paise + 1",
+        "total_paise = total_paise + 1; cgst_paise = cgst_paise + 1",
+        "total_paise = total_paise + 1; sgst_paise = sgst_paise + 1",
+      })
   void theInvoiceAddsUpToItsLines(String changes) {
     assertThat(refusalOf(2, changed(changes), Map.of())).contains("invoices_add_up");
+  }
+
+  /** D7: the same for IGST, which only an invoice to another state has. */
+  @Test
+  void theIgstAddsUpToTheLinesToo() {
+    String onlyIgst = "igst_paise = cgst_paise + sgst_paise; cgst_paise = 0; sgst_paise = 0";
+    Map<String, String> line = changed(onlyIgst);
+
+    assertThat(refusalOf(2, changed("place_of_supply = 'KARNATAKA'; " + onlyIgst), line)).isEmpty();
+    assertThat(
+            refusalOf(
+                2,
+                changed(
+                    "place_of_supply = 'KARNATAKA'; total_paise = total_paise + 1;"
+                        + " igst_paise = cgst_paise + sgst_paise + 1; cgst_paise = 0; sgst_paise = 0"),
+                line))
+        .contains("invoices_add_up");
   }
 
   /** D8: rules of the invoice alone, and of a line alone. */

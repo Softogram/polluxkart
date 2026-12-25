@@ -58,10 +58,10 @@ When the transaction that took number 7 fails, number 7 is lost, and the books h
 
 `InvoiceApi.issue(IssueInvoice)` does everything in one transaction:
 
-1. **Hold the settings** (`SELECT ... FOR UPDATE` on the one row of `store_settings`). This is the only lock.
+1. **Hold the settings** (`SELECT ... FOR UPDATE` on the one row of `store_settings`).
    Everybody who issues, and an admin who saves the settings, waits here for one another.
 2. **Look for the order's invoice.** When there is one, answer with it. So a repeat after a lost answer never makes a second one.
-3. **Check the settings.** Not complete: `invoice_settings_incomplete`. In another state than the order was taxed from: `invoice_state_changed`.
+3. **Check the settings,** and hold the signature's row too, so that nobody replaces the picture before it is copied. Not complete: `invoice_settings_incomplete`. In another state than the order was taxed from: `invoice_state_changed`.
 4. **Read the clock,** while holding the lock. So a later number never has an earlier moment than the one before it.
 5. **Take the next running number,** save the invoice, its lines and its picture of the signature.
 6. **Tell the others:** the event `InvoiceIssued`, saved in the same transaction.

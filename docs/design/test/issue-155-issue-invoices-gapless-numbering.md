@@ -105,7 +105,7 @@ The settings are put back after each test as a new shop has them.
 | D4 | A number left out, taken twice, of another form, of 17 signs, with another prefix | Refused by the name of its rule |
 | D5 | A year that is not that of the day in India | `invoices_year_fits_the_day` |
 | D6 | A second invoice of an order | `invoices_one_for_an_order` |
-| D7 | Each sum one paisa beside the lines | `invoices_add_up` |
+| D7 | Each sum alone one paisa beside the lines, IGST on an invoice to another state | `invoices_add_up` |
 | D8 | An invoice, and a line, that do not add up | Refused by name |
 | D9 | An invoice without lines; a line that joins a saved invoice | `invoices_add_up` |
 | D10 | A picture of a signature under another fingerprint | Refused by name |
@@ -173,3 +173,57 @@ Nobody can issue one over HTTP yet, because #149 builds that.
 - **Shipping an order that issues its invoice:** #149.
 - **A row of the list in a real browser:** no address makes an invoice before #149. W1 draws the row, and it was looked at by hand in the running shop.
 - **How the invoice looks on paper:** #156.
+
+## Seen failing
+
+Each mistake was planted alone in a throw-away copy of the code, and the tests above ran.
+The code without a mistake passed each time.
+The build stops at the first part whose tests fail, so a mistake that a unit test notices may have more rows that would notice it.
+
+**The API: 78 mistakes, all noticed.**
+
+Three of the first round were not, and each said something about the code:
+
+- Two comparisons in the trigger `invoices_add_up` could never refuse anything: that of the total, and "no line at all".
+  The rules of each row already make the total out of the value and the taxes. Both are gone from the trigger.
+- The missing comparison of SGST was hidden by the one of the total, and by test cases that moved a paisa between two sums. D7 changes one sum alone now.
+
+"No lock on the settings" was noticed by N3 and N8, but not by N2: the row of the signature is held too, and that second lock kept the order.
+Without both, N2 fails as well.
+
+| Mistake | Noticed by |
+|---|---|
+| 17 or 15 signs, five digits, the year written as 99-100 | Y2, Y3, Y1 |
+| The year by the server's clock, of the calendar, or ending a month early | Y1 |
+| No lock on the settings; no lock at all; an order looked for before the lock | N3, N8; N2, N3, N8; N3 |
+| A repeat not looked for | N3, I3, I5 |
+| Issued with incomplete settings, or for an order taxed from another state | I4; N5, I4 |
+| The clock not cut to microseconds | N4 |
+| Numbers that begin at 2, or no transaction | N1 to N6 and more |
+| No event, or one for a repeat | I5 |
+| The prefix may always change, is compared with the wrong year, or its change holds nothing | N7, N8, L9; N7, L9; N8 |
+| A sum of the request not compared, fees alone, any kind of GST, a line of nothing or one that does not add up | A2 to A5 |
+| The buyer's name in what a log would print | A1 |
+| A second line of an address lost, a state in the wrong column, CGST and SGST changed places, no choices | I1, I2, I8, L1, E1 |
+| The list: the wrong order, capitals only, `%` as any sign, wrong days, wrong pages, half of the GST | L1 to L4, Y4 |
+| The list at an address for shoppers, any size of a page | L7 and more, L6 |
+| The database takes a gap, two prefixes, 17 signs, other parts, the year of UTC, or two invoices for an order | D4, D4, D4, D4, D5, D6 |
+| The running shop or the owner of the tables may change something | D1, D2 |
+| The database takes a tax that does not fit, an invoice beside its lines by any one sum, a missing or a later line | D8, D7, D8, D9 |
+| A signature under any name | D10 |
+| The copy of a shopper with other orders' invoices, without any, or with the wrong number | E2, E1 |
+
+**The website: 24 mistakes, all noticed.**
+
+| Mistake | Noticed by |
+|---|---|
+| A filter not asked for, or the wrong one; always the first page | W2 |
+| A field that forgets what was typed; a link to a page that forgets the filters | W2 |
+| Another filter that keeps the old page; a day as the address writes it; no filter named | W3 |
+| "No invoice yet" with a filter, or never; one counted as many | W3, W4 |
+| The count of the page in place of all; the state or the moment as the API writes it | W2, W1 |
+| The total as the GST; a link to the wrong order | W1 |
+| The page throws when the list does not come | W5 |
+| Nothing said while it loads | W6 |
+| The prefix's mistake at no field | W7 |
+| Another name in the menu, or another title | W8 |
