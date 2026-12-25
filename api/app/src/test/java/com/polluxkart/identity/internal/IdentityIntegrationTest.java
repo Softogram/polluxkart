@@ -21,7 +21,6 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -102,7 +101,8 @@ abstract class IdentityIntegrationTest {
   @LocalServerPort int port;
   @Autowired JdbcTemplate database;
 
-  private final List<Browser> browsers = new ArrayList<>();
+  /** Tests of races open two at the same moment. */
+  private final List<Browser> browsers = new CopyOnWriteArrayList<>();
 
   @BeforeEach
   void startWithNobody() {

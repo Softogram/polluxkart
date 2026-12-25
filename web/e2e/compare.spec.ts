@@ -221,6 +221,21 @@ test('the keyboard is enough, and the bar never hides where it is', async ({
   await expect(names(page)).toHaveCount(3)
 })
 
+// Safari plans to move the page, and drops the plan when the page moves before that, such as by a card that rises (#385).
+test('the bar never hides where the keyboard is when the page moves at the same moment', async ({
+  page,
+  browserName,
+}) => {
+  await page.goto(phones())
+  await tick(page, 'Pocket 5', 'Pocket 4')
+  await page.evaluate(() => {
+    document.addEventListener('focusin', () => setTimeout(() => window.scrollBy(0, 2), 0))
+  })
+
+  await goByKeyboard(box(page, 'Pocket 3'), browserName)
+  await goByKeyboard(box(page, 'Pocket 2'), browserName)
+})
+
 test('an address of last month says what is gone', async ({ page, look }) => {
   await page.goto(comparisonOf(1, 2, 6))
   await expect(names(page)).toHaveCount(3)

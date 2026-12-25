@@ -39,6 +39,11 @@ On 2026-12-25 the owner decided that all heavy tests run on GitHub Actions, GitH
 - **Linux runs the test classes in another order than a Mac,** so a test that lives on what an earlier one left behind shows itself there. `AccountAuditTest` did: it took entries of other tests for its own, and now it looks only at what was added since it began.
   Three tests of orders waited for, or tried again, events of other tests too, and now name their own.
 - **Another speed shows what a fast laptop hides.** After a refused cancel the same sentence stood for a moment in the closing dialog and on the page, so a screen reader could read it twice. Now it stands in one of them.
+- **It also showed a fault of Safari that a shopper could meet.** When the keyboard leads to a link, Safari plans to move the page there, and does it a few milliseconds later.
+  When the page moves by itself in between, even by 2 pixels, Safari drops the plan, and the link stays hidden behind the bar at the bottom.
+  This happened in two of three full runs on GitHub, and in none of 150 repeats of that test alone.
+  The bar now looks again a moment after the focus came, and moves the page itself ([issue-341-product-bottom-bar.md](issue-341-product-bottom-bar.md)).
+  What moved the page by those 2 pixels in the two runs is not proven. A card that rises under the pointer is the likely cause.
 - The other six are switched off on GitHub one by one, and their files stay.
 
 ## What it cannot do
