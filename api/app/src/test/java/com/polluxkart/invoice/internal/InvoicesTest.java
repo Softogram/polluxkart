@@ -290,6 +290,7 @@ class InvoicesTest {
         !page.isEmpty();
         page = invoice.invoicesAfter(after, 2)) {
       assertThat(page).hasSizeLessThanOrEqualTo(2);
+      assertThat(page).extracting(IssuedInvoice::number).as("only after %s", after).doesNotContain(after);
       page.forEach(one -> read.add(one.number()));
       after = page.getLast().number();
     }

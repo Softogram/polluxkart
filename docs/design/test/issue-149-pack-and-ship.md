@@ -100,6 +100,7 @@ It has a Spring context of its own for that.
 | D3 | Shipped, delivered and other orders that left | Not named |
 | D4 | More invoices than one page | Every one is read, each once |
 | D5 | After "Finish shipping" | Not named any more |
+| D6 | A page of invoices that holds the invoice it was asked to begin after | The check stops with an exception, instead of reading for ever and counting twice |
 
 ## Shipments and invoices (integration)
 

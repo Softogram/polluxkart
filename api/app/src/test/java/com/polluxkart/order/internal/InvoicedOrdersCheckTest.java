@@ -2,6 +2,7 @@ package com.polluxkart.order.internal;
 
 import static com.polluxkart.order.internal.Shipping.assertShipped;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -164,6 +165,35 @@ class InvoicedOrdersCheckTest {
     assertThat(before).hasSizeGreaterThan(2);
     assertThat(read).doesNotHaveDuplicates();
     assertThat(read.subList(0, before.size())).isEqualTo(before);
+  }
+
+  /** D6: a page that holds the invoice it was asked to begin after stops the check, whose pages would never end. */
+  @Test
+  void aPageThatRepeatsItsInvoiceStopsTheCheck() {
+    Placed order = shipping.packedInCash();
+    assertShipped(shipping.ship(order, courier, "AWB-D6", UUID.randomUUID()), order);
+    InvoiceApi real = shop.getBean(InvoiceApi.class);
+    InvoiceApi repeating =
+        (InvoiceApi)
+            Proxy.newProxyInstance(
+                InvoiceApi.class.getClassLoader(),
+                new Class<?>[] {InvoiceApi.class},
+                (proxy, called, arguments) -> {
+                  if (called.getName().equals("invoicesAfter")) {
+                    // Always the first page, whatever it was asked to begin after.
+                    return real.invoicesAfter(null, (int) arguments[1]);
+                  }
+                  try {
+                    return called.invoke(real, arguments);
+                  } catch (InvocationTargetException e) {
+                    throw e.getCause();
+                  }
+                });
+    var check = new InvoicesOfUnshippedOrders(repeating, shop.getBean(ShipRequests.class), Clock.systemUTC());
+
+    assertThatThrownBy(() -> check.run(2))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("began with it again");
   }
 
   /** Runs the check with this clock, and answers with how many it named. */

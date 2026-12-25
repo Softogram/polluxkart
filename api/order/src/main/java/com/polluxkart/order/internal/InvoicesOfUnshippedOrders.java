@@ -71,7 +71,12 @@ class InvoicesOfUnshippedOrders implements Job {
     return run(PAGE);
   }
 
-  /** The same, reading this many invoices at a time. */
+  /**
+   * The same, reading this many invoices at a time.
+   *
+   * @throws IllegalStateException when a page holds the invoice that it was asked to begin after. The pages would
+   *     never end, and each invoice would be counted twice
+   */
   int run(int most) {
     Instant before = clock.instant().minus(GRACE);
     int found = 0;
@@ -80,6 +85,10 @@ class InvoicesOfUnshippedOrders implements Job {
       List<IssuedInvoice> page = invoices.invoicesAfter(after, most);
       if (page.isEmpty()) {
         return found;
+      }
+      String last = after;
+      if (last != null && page.stream().anyMatch(invoice -> invoice.number().equals(last))) {
+        throw new IllegalStateException("the invoices after " + last + " began with it again");
       }
       Map<OrderId, Numbered> statuses = orders.statusesOf(page.stream().map(IssuedInvoice::order).toList());
       for (IssuedInvoice invoice : page) {
