@@ -260,6 +260,12 @@ it('changes nothing when the admin goes back, or presses Escape', async () => {
 it.each([
   ['order_status_changed', 409, 'Somebody changed this order since you looked.', true],
   ['illegal_transition', 409, 'This order cannot do that now.', true],
+  [
+    'order_being_shipped',
+    409,
+    'Shipping of this order began already, so it can only be finished now',
+    true,
+  ],
   ['cancel_reason_needed', 400, 'Please choose why the order is cancelled.', false],
 ] as const)('says why it was refused: %s', async (code, status, sentence, loadsAgain) => {
   const api = standInApi()

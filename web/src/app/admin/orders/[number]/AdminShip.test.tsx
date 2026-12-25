@@ -179,6 +179,24 @@ it('sends one request at a time, and the same key again after an answer that nev
   expect(api.sent[1]).toEqual(api.sent[0])
 })
 
+it('makes a new key for a new dialog, also after an answer that never came', async () => {
+  const api = standInApi()
+  api.refuses('post', SHIP, 'service_unavailable', 503)
+  show()
+  await filledIn()
+  await userEvent.click(yes())
+  expect(await dialog().findByRole('alert')).toBeTruthy()
+  await userEvent.click(dialog().getByRole('button', { name: 'Go back' }))
+
+  api.answers('post', SHIP, SHIPPED)
+  await filledIn('Swift Couriers', 'AWB 456')
+  await userEvent.click(yes())
+  await screen.findByText('The order is shipped. The shopper gets an email with the tracking link.')
+
+  expect(presses(api.calls)).toHaveLength(2)
+  expect(new Set(api.keys).size).toBe(2)
+})
+
 it('puts a number that the API refused on its field, and keeps the dialog open', async () => {
   const api = standInApi()
   api.refuses('post', SHIP, 'tracking_number_invalid', 400)
@@ -196,7 +214,12 @@ it('puts a number that the API refused on its field, and keeps the dialog open',
 
 // W3
 it.each([
-  ['order_being_shipped', 409, 'Shipping of this order began already', true],
+  [
+    'order_being_shipped',
+    409,
+    'Shipping of this order began already, so it can only be finished now',
+    true,
+  ],
   ['order_status_changed', 409, 'Somebody changed this order since you looked.', true],
   ['illegal_transition', 409, 'This order cannot do that now.', true],
   ['courier_hidden', 409, 'The shop no longer offers this courier.', true],

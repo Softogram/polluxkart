@@ -107,7 +107,7 @@ const SENTENCES: Record<ErrorCode, string> = {
     'The list of areas changed while you looked at it. Please load the page again and move the area once more.',
   order_being_placed: 'We are still placing your order. Please wait a moment and try again.',
   order_being_shipped:
-    'Shipping of this order began already, with another courier or tracking number. Please load the page and finish that.',
+    'Shipping of this order began already, so it can only be finished now, as its page shows.',
   // Only a mistake between our own services causes these two, when an order holds stock.
   order_holds_stock: GENERAL,
   // Only a mistake of our own page causes this: it makes a new key for other choices.
