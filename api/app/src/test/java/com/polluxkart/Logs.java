@@ -37,8 +37,14 @@ public final class Logs {
     return with(output, "requestId", requestId);
   }
 
+  /**
+   * What the job itself wrote. An event that it publishes takes the job's name along to its listener, which runs on a
+   * thread of its own and writes whenever it comes to that, also after the job has ended.
+   */
   static List<JsonNode> ofJob(CapturedOutput output, String job) {
-    return with(output, "job", job);
+    return with(output, "job", job).stream()
+        .filter(line -> !line.path("thread_name").asString("").startsWith("task-"))
+        .toList();
   }
 
   public static List<JsonNode> withEvent(CapturedOutput output, String event) {
