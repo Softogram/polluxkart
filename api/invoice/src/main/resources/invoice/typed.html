@@ -1,5 +1,5 @@
 <!--/* A text that somebody typed (Typed.java): as text, or as a picture of it when our font lacks one of its letters. */-->
 <th:block xmlns:th="http://www.thymeleaf.org" th:fragment="typed(it)">
-  <th:block th:if="${it.picture == null}" th:text="${it.text}">Priya Sharma</th:block>
+  <th:block th:if="${it.picture == null}" th:text="${it.text}">What somebody typed</th:block>
   <img th:unless="${it.picture == null}" th:src="${it.picture}" th:alt="${it.text}" th:style="|width: ${it.width}pt|" alt="" />
 </th:block>

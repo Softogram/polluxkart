@@ -1,12 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { ShownOrder } from '@/lib/orders'
+import { standInApi } from '@/test/api'
 import '@/test/dialog'
 import { SHIPPED, SHOWN, WAITING } from '@/test/orders'
+import { savedFiles } from '@/test/saved-files'
 import { OrderDetail } from './OrderDetail'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+
+const { saved } = savedFiles()
 
 afterEach(cleanup)
 
@@ -163,15 +168,23 @@ it('offers nothing that the shop does not do yet', () => {
 })
 
 // B5 of docs/design/test/issue-156-invoice-pdf-download.md
-it('offers the invoice under the amounts, once the order has one', () => {
+it('offers the invoice under the amounts, once the order has one', async () => {
+  const api = standInApi()
+  api.handsOut('/api/v1/orders/{number}/invoice', 'application/pdf', '%PDF-1.7 made up')
   show(SHIPPED)
 
   const invoice = screen.getByRole('region', { name: 'GST invoice' })
   expect(invoice.previousElementSibling).toBe(screen.getByRole('region', { name: 'What it costs' }))
   expect(invoice.textContent).toContain('Invoice number PK/26-27/000123')
-  expect(
+  expect(invoice.textContent).toContain('The download needs JavaScript.')
+
+  // As the shopper's own order, and never at the address for admins.
+  await userEvent.click(
     within(invoice).getByRole('button', { name: 'Download invoice PK/26-27/000123' }),
-  ).toBeDefined()
+  )
+  await within(invoice).findByText('The invoice is downloading.')
+  expect(api.calls).toEqual([`GET /api/v1/orders/${SHIPPED.number}/invoice`])
+  expect(saved.map(({ name }) => name)).toEqual(['invoice-PK-26-27-000123.pdf'])
 })
 
 it.each([

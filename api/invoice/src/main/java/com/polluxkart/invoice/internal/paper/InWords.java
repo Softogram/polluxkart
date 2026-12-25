@@ -16,13 +16,13 @@ final class InWords {
 
   private InWords() {}
 
-  /** Such as "Rupees one lakh eighteen thousand and fifty paise only". */
+  /** Such as "Rupees one lakh eighteen thousand and fifty paise only". An invoice always has a total above zero. */
   static String of(Money amount) {
     long rupees = amount.paise() / 100;
     long paise = amount.paise() % 100;
     String inPaise = words(paise) + (paise == 1 ? " paisa" : " paise");
     if (paise == 0) {
-      return "Rupees " + (rupees == 0 ? "zero" : words(rupees)) + " only";
+      return "Rupees " + words(rupees) + " only";
     }
     return rupees == 0
         ? inPaise.substring(0, 1).toUpperCase(Locale.ROOT) + inPaise.substring(1) + " only"

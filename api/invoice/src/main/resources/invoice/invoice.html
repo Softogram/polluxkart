@@ -2,7 +2,7 @@
   <!--/* The PDF of an invoice (#156). Paper.java holds every word and amount in it. Text stands here with th:text only,
          so that a name can never become a part of the page. The sizes of the places for typed text are in Paper too. */-->
   <head>
-    <title th:text="|Invoice ${invoice.number}|">Invoice PK/26-27/000123</title>
+    <title th:text="|Invoice ${invoice.number}|">Invoice AB/20-21/000007</title>
     <meta name="subject" content="GST invoice" />
     <meta name="description" content="GST invoice" />
     <style>
@@ -53,7 +53,7 @@
     </style>
   </head>
   <body>
-    <p class="foot" th:text="|Invoice ${invoice.number}|">Invoice PK/26-27/000123</p>
+    <p class="foot" th:text="|Invoice ${invoice.number}|">Invoice AB/20-21/000007</p>
 
     <table class="top" role="presentation">
       <tr>
@@ -70,26 +70,26 @@
       <tr>
         <td>
           <h2>Sold by</h2>
-          <p class="name typed"><th:block th:replace="~{typed.html :: typed(${invoice.sellerName})}">Example Traders</th:block></p>
-          <p class="typed" th:each="line : ${invoice.sellerAddress}"><th:block th:replace="~{typed.html :: typed(${line})}">1 Example Road</th:block></p>
-          <p>GSTIN <strong th:text="${invoice.gstin}">09AAAAA0000A1Z0</strong></p>
+          <p class="name typed"><th:block th:replace="~{typed.html :: typed(${invoice.sellerName})}">The seller</th:block></p>
+          <p class="typed" th:each="line : ${invoice.sellerAddress}"><th:block th:replace="~{typed.html :: typed(${line})}">A line of the address</th:block></p>
+          <p>GSTIN <strong th:text="${invoice.gstin}">07ZZZZZ0000Z0Z0</strong></p>
         </td>
         <td style="padding-right: 0">
           <table class="facts" role="presentation">
-            <tr><td>Invoice number</td><td class="strong" th:text="${invoice.number}">PK/26-27/000123</td></tr>
-            <tr><td>Invoice date</td><td class="strong" th:text="${invoice.issuedOn}">25 December 2026</td></tr>
-            <tr><td>Order number</td><td th:text="${invoice.orderNumber}">PK2612-00042</td></tr>
-            <tr><td>Order date</td><td th:text="${invoice.orderedOn}">24 December 2026</td></tr>
-            <tr><td>Payment</td><td th:text="${invoice.payment}">Online</td></tr>
-            <tr><td>Place of supply</td><td th:text="${invoice.placeOfSupply}">Uttar Pradesh (09)</td></tr>
+            <tr><td>Invoice number</td><td class="strong" th:text="${invoice.number}">AB/20-21/000007</td></tr>
+            <tr><td>Invoice date</td><td class="strong" th:text="${invoice.issuedOn}">6 April 2020</td></tr>
+            <tr><td>Order number</td><td th:text="${invoice.orderNumber}">AB2004-00001</td></tr>
+            <tr><td>Order date</td><td th:text="${invoice.orderedOn}">5 April 2020</td></tr>
+            <tr><td>Payment</td><td th:text="${invoice.payment}">As agreed</td></tr>
+            <tr><td>Place of supply</td><td th:text="${invoice.placeOfSupply}">Delhi (07)</td></tr>
           </table>
         </td>
       </tr>
       <tr>
         <td colspan="2" style="padding-top: 12pt">
           <h2>Billed and delivered to</h2>
-          <p class="name typed"><th:block th:replace="~{typed.html :: typed(${invoice.buyerName})}">Priya Sharma</th:block></p>
-          <p class="typed" th:each="line : ${invoice.buyerAddress}"><th:block th:replace="~{typed.html :: typed(${line})}">Flat 4B</th:block></p>
+          <p class="name typed"><th:block th:replace="~{typed.html :: typed(${invoice.buyerName})}">The buyer</th:block></p>
+          <p class="typed" th:each="line : ${invoice.buyerAddress}"><th:block th:replace="~{typed.html :: typed(${line})}">A line of the address</th:block></p>
         </td>
       </tr>
     </table>
@@ -111,39 +111,39 @@
       </thead>
       <tbody>
         <tr th:each="row : ${invoice.rows}">
-          <td th:text="${row.position}">1</td>
+          <td th:text="${row.position}">7</td>
           <td class="typed">
-            <p class="strong"><th:block th:replace="~{typed.html :: typed(${row.name})}">Galaxy S26</th:block></p>
-            <p th:if="${row.detail}"><th:block th:replace="~{typed.html :: typed(${row.detail})}">Samsung, Black</th:block></p>
-            <p class="small" th:if="${row.hsn}" th:text="|HSN ${row.hsn}|">HSN 85171300</p>
+            <p class="strong"><th:block th:replace="~{typed.html :: typed(${row.name})}">The product</th:block></p>
+            <p th:if="${row.detail}"><th:block th:replace="~{typed.html :: typed(${row.detail})}">The brand, the choices</th:block></p>
+            <p class="small" th:if="${row.hsn}" th:text="|HSN ${row.hsn}|">HSN 8534</p>
           </td>
-          <td class="number" th:text="${row.quantity}">1 PCS</td>
-          <td class="number" th:text="${row.price}">1,18,000.00</td>
-          <td class="number" th:if="${invoice.discounted}" th:text="${row.amounts.discount}">0.00</td>
-          <td class="number" th:text="${row.amounts.taxable}">1,00,000.00</td>
+          <td class="number" th:text="${row.quantity}">7 PCS</td>
+          <td class="number" th:text="${row.price}">2,360.70</td>
+          <td class="number" th:if="${invoice.discounted}" th:text="${row.amounts.discount}">7.70</td>
+          <td class="number" th:text="${row.amounts.taxable}">2,000.70</td>
           <td class="number" th:if="${invoice.withinState}">
-            <p th:text="${row.amounts.cgst}">9,000.00</p>
-            <p class="small" th:text="${row.half}">9%</p>
+            <p th:text="${row.amounts.cgst}">180.70</p>
+            <p class="small" th:text="${row.half}">7%</p>
           </td>
           <td class="number" th:if="${invoice.withinState}">
-            <p th:text="${row.amounts.sgst}">9,000.00</p>
-            <p class="small" th:text="${row.half}">9%</p>
+            <p th:text="${row.amounts.sgst}">180.70</p>
+            <p class="small" th:text="${row.half}">7%</p>
           </td>
           <td class="number" th:unless="${invoice.withinState}">
-            <p th:text="${row.amounts.igst}">18,000.00</p>
-            <p class="small" th:text="${row.rate}">18%</p>
+            <p th:text="${row.amounts.igst}">360.70</p>
+            <p class="small" th:text="${row.rate}">14%</p>
           </td>
-          <td class="number" th:text="${row.amounts.total}">1,18,000.00</td>
+          <td class="number" th:text="${row.amounts.total}">2,360.70</td>
         </tr>
         <tr class="sums">
           <td></td>
           <td colspan="3">Total</td>
-          <td class="number" th:if="${invoice.discounted}" th:text="${invoice.sums.discount}">0.00</td>
-          <td class="number" th:text="${invoice.sums.taxable}">1,00,000.00</td>
-          <td class="number" th:if="${invoice.withinState}" th:text="${invoice.sums.cgst}">9,000.00</td>
-          <td class="number" th:if="${invoice.withinState}" th:text="${invoice.sums.sgst}">9,000.00</td>
-          <td class="number" th:unless="${invoice.withinState}" th:text="${invoice.sums.igst}">18,000.00</td>
-          <td class="number" th:text="${invoice.sums.total}">1,18,000.00</td>
+          <td class="number" th:if="${invoice.discounted}" th:text="${invoice.sums.discount}">7.70</td>
+          <td class="number" th:text="${invoice.sums.taxable}">2,000.70</td>
+          <td class="number" th:if="${invoice.withinState}" th:text="${invoice.sums.cgst}">180.70</td>
+          <td class="number" th:if="${invoice.withinState}" th:text="${invoice.sums.sgst}">180.70</td>
+          <td class="number" th:unless="${invoice.withinState}" th:text="${invoice.sums.igst}">360.70</td>
+          <td class="number" th:text="${invoice.sums.total}">2,360.70</td>
         </tr>
       </tbody>
     </table>
@@ -152,12 +152,12 @@
       <tr>
         <td>
           <p>Total of this invoice, GST included</p>
-          <p class="total" th:text="${invoice.total}">₹1,18,000.00</p>
-          <p th:text="${invoice.inWords}">Rupees one lakh eighteen thousand only</p>
+          <p class="total" th:text="${invoice.total}">₹2,360.70</p>
+          <p th:text="${invoice.inWords}">Rupees two thousand and so on</p>
           <p class="notes">Tax is not payable on reverse charge.</p>
         </td>
         <td class="sign">
-          <p>For <span class="strong"><th:block th:replace="~{typed.html :: typed(${invoice.sellerName})}">Example Traders</th:block></span></p>
+          <p>For <span class="strong"><th:block th:replace="~{typed.html :: typed(${invoice.sellerName})}">The seller</th:block></span></p>
           <p><img th:src="${signature}" src="signature.jpg" alt="Signature" /></p>
           <p>Authorised signatory</p>
         </td>

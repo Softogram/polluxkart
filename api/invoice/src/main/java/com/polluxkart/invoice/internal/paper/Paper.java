@@ -204,10 +204,4 @@ public record Paper(
   private static String percent(BigDecimal rate) {
     return rate.signum() == 0 ? "0%" : rate.stripTrailingZeros().toPlainString() + "%";
   }
-
-  /** Somebody's home is on it. */
-  @Override
-  public String toString() {
-    return "[invoice " + number + "]";
-  }
 }
