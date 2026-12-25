@@ -1,0 +1,9 @@
+Subject: Your payment for order [(${email.number})] goes back to you
+
+[# th:if="${email.why.name() == 'OUT_OF_STOCK'}"]Your payment for order [(${email.number})] reached us after its time to pay ran out, and by then its items were no longer in stock, so the order is cancelled.[/][# th:if="${email.why.name() == 'COUPON_GIVEN_BACK'}"]Your payment for order [(${email.number})] reached us after its time to pay ran out, and we had cancelled the order, which also gave its coupon back.[/][# th:if="${email.why.name() == 'CANCELLED_FIRST'}"]Your payment for order [(${email.number})] reached us after the order was cancelled.[/][# th:if="${email.why.name() == 'PAID_ALREADY'}"]We received two payments for order [(${email.number})]. The order is paid, and the second payment goes back to you.[/]
+
+We have started the refund of [(${format.money(email.amount)})] back to the account or card that you paid with. We email you again when it is on its way, and your bank shows it within 7 working days after that.
+
+See your order:
+
+[(${format.link(email.page)})]

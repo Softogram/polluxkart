@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -75,11 +76,30 @@ final class OrderWalk {
 
   /** The same, placed at this moment: for the tests of the time to pay that runs out (#142). */
   Placed placedHoldingAt(UserId of, UUID id, UUID reservation, Instant when) {
-    return placed(false, of, when, id, reservation, () -> {});
+    return placed(false, of, when, id, reservation, null, () -> {});
+  }
+
+  /**
+   * The same, whose line is of this version, the one that the reservation holds: a late payment holds the units of
+   * the order's lines again (#144), and finds none of a version that does not exist.
+   */
+  Placed placedHoldingAt(UserId of, UUID id, UUID reservation, UUID sku, Instant when) {
+    return placed(false, of, when, id, reservation, sku, () -> {});
   }
 
   private Placed placed(
       boolean cash, UserId of, Instant when, UUID id, UUID reservation, Runnable beforeTheCommit) {
+    return placed(cash, of, when, id, reservation, null, beforeTheCommit);
+  }
+
+  private Placed placed(
+      boolean cash,
+      UserId of,
+      Instant when,
+      UUID id,
+      UUID reservation,
+      @Nullable UUID sku,
+      Runnable beforeTheCommit) {
     UUID shopper = of.value();
     String status = cash ? "CONFIRMED" : "PENDING_PAYMENT";
     Timestamp at = Timestamp.from(when);
@@ -115,10 +135,11 @@ final class OrderWalk {
                       order_id, position, sku_id, slug, name, brand, choices, hsn_code, gst_rate_bps, mrp_paise,
                       unit_price_paise, quantity, amount_paise, discount_paise, taxable_paise, cgst_paise, sgst_paise,
                       igst_paise)
-                  VALUES (?, 1, gen_random_uuid(), 'galaxy-a56', 'Galaxy A56', 'Samsung', 'Black', '8517', 1800,
-                          3499900, 2999900, 1, 2999900, 0, 2542288, 228806, 228806, 0)
+                  VALUES (?, 1, coalesce(?::uuid, gen_random_uuid()), 'galaxy-a56', 'Galaxy A56', 'Samsung', 'Black',
+                          '8517', 1800, 3499900, 2999900, 1, 2999900, 0, 2542288, 228806, 228806, 0)
                   """,
-                  id);
+                  id,
+                  sku);
               database.update(
                   """
                   INSERT INTO orders.order_status_history (order_id, from_status, to_status, actor, actor_id, at)

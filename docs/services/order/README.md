@@ -39,7 +39,7 @@ Schema: `orders` (`order` is a reserved word in SQL).
 - **A payment only for an order that waits for it.** Starting a payment reads the shopper's own order, refuses one that does not wait for its payment online with `409`, and passes payment the order's stored total: the request carries no amount.
   **Built (#138, 2026-12-23)** as `OrderPayments` in `order.internal`, with the page `/orders/<number>/pay` that opens Razorpay's window: [../../design/low-level/issue-138-create-razorpay-payment.md](../../design/low-level/issue-138-create-razorpay-payment.md).
 - **A paid order is confirmed once, whoever says it first.** The shopper's request and the event `PaymentCaptured` both call `PaidOrders`: it commits the reservation, then marks the order `CAPTURED` and moves it to `CONFIRMED` in one transaction.
-  An order that cannot be confirmed any more stays as it is, and the error line `captured_payment_without_order` says so.
+  An order that cannot be confirmed any more is left to the event's listener, which settles the payment as a late one (below).
   **Built (#139, 2026-12-23)** as `PaidOrders` in `order.internal`: [../../design/low-level/issue-139-verify-payment.md](../../design/low-level/issue-139-verify-payment.md).
 - **One email for each order, made from the order as it was saved.** A cash order gets "Your order is placed" from order's listener of `OrderPlaced`, and an order paid online gets "We have your payment" from its listener of `OrderConfirmed`.
   Each key names the order, so an event that comes twice writes one email.
@@ -48,6 +48,10 @@ Schema: `orders` (`order` is a reserved word in SQL).
   Its listeners of `OrderCancelled` act only on a shopper's cancel: they give the reservation back, ask payment for a full refund of each payment that Razorpay took, each with a key made from the move and the payment, and write one email whose key names the move.
   An order that waits for its payment is marked `FAILED` in the same transaction, and while Razorpay has money of it that is being checked, the cancel waits with `409 payment_being_checked`.
   **Built (#137, 2026-12-24)** as `Cancellations` and `CancelledOrders` in `order.internal`, with "Cancel order" on the order's page: [../../design/low-level/issue-137-shopper-cancels-before-packing.md](../../design/low-level/issue-137-shopper-cancels-before-packing.md).
+- **A payment that comes late, or twice, is kept with a confirmed order or given back in full, exactly once.** An order that the shop gave up on, because its time to pay ran out or its stock went back while it waited, holds new stock and is confirmed, with the move `CANCELLED` to `CONFIRMED` where it was cancelled; with no stock, or a coupon that its cancel gave back, the payment goes back.
+  A payment of an order that its shopper or an admin cancelled, and a second payment of a paid order, go back too.
+  Each payment has one row in `orders.late_payments`: one delivery of the event at a time holds the claim, the units that it held are written down at once, and the decision is written once under the order's lock.
+  **Built (#144, 2026-12-25)** as `LatePayments` and `LateRule` in `order.internal`: [../../design/low-level/issue-144-late-payment-capture.md](../../design/low-level/issue-144-late-payment-capture.md).
 
 ## Interface (planned)
 

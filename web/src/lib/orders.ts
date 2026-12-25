@@ -112,6 +112,8 @@ export function paymentOf(
 export function stepOf({ from, to }: Pick<OrderStep, 'from' | 'to'>): string {
   if (from == null) return 'Placed'
   if (from === 'PENDING_PAYMENT' && to === 'CONFIRMED') return 'Paid'
+  // A payment that came after the shop's own cancel brought the order back (#144).
+  if (from === 'CANCELLED' && to === 'CONFIRMED') return 'Paid late, confirmed again'
   if (from === 'RETURN_REQUESTED' && to === 'DELIVERED') return 'Return not accepted'
   return STATUSES[to].word
 }

@@ -279,6 +279,43 @@ class OrderEmailsTest {
     assertThat(outbox.rowsOf("order.order_placed/" + order.id().value())).isEmpty();
   }
 
+  /**
+   * E6b: only an order that came back from a cancel says that its payment came late (#144): one that was confirmed and
+   * cancelled after, whose email may be written late, does not.
+   */
+  @Test
+  void onlyAnOrderThatCameBackSaysSo() {
+    OrderWalk walk = new OrderWalk(database, transactions, states);
+    UserId buyer = new UserId(people.shopper(port).id());
+    OrderWalk.Placed cancelledAfter = walk.placed(false, buyer);
+    states.move(
+        new Move(
+            cancelledAfter.id(),
+            OrderStatus.PENDING_PAYMENT,
+            OrderStatus.CONFIRMED,
+            Mover.shop(),
+            null,
+            UUID.randomUUID()));
+    states.move(
+        new Move(
+            cancelledAfter.id(),
+            OrderStatus.CONFIRMED,
+            OrderStatus.CANCELLED,
+            Mover.admin(ADMIN),
+            "Checked by E6b.",
+            UUID.randomUUID()));
+    OrderWalk.Placed cameBack = walk.placed(false, buyer);
+    states.move(
+        new Move(
+            cameBack.id(), OrderStatus.PENDING_PAYMENT, OrderStatus.CANCELLED, Mover.shop(), null, UUID.randomUUID()));
+    states.move(
+        new Move(cameBack.id(), OrderStatus.CANCELLED, OrderStatus.CONFIRMED, Mover.shop(), null, UUID.randomUUID()));
+    awaitListeners();
+
+    assertThat(OrderEmails.cameBack(book.shown(cancelledAfter.id()).orElseThrow())).isFalse();
+    assertThat(OrderEmails.cameBack(book.shown(cameBack.id()).orElseThrow())).isTrue();
+  }
+
   /** E7: a fee for cash is its own line, and the total holds it. */
   @Test
   void aFeeForCashIsItsOwnLine() {

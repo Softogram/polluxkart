@@ -175,8 +175,9 @@ class PayNowTest {
   }
 
   /**
-   * V6: an attempt with money, authorized, captured for an order that could not be confirmed, or another amount, is
-   * being checked, also when the time to pay is over and with ten attempts.
+   * V6: an attempt with money, authorized, or of another amount, is being checked, also when the time to pay is over
+   * and with ten attempts. One captured for an order whose stock went back holds it again and confirms the order
+   * (#144), which then waits for no payment.
    */
   @Test
   void aPaymentWithMoneyIsBeingChecked() {
@@ -205,9 +206,10 @@ class PayNowTest {
     assertThat(paying.attemptOf(mismatched, 1)).containsEntry("status", "MISMATCHED");
     assertThat(paying.attemptOf(captured, 1)).containsEntry("status", "CAPTURED");
     assertThat(paying.attemptOf(tenth, 10)).containsEntry("status", "AUTHORIZED");
-    for (Placed order : List.of(authorized, mismatched, captured, tenth)) {
+    for (Placed order : List.of(authorized, mismatched, tenth)) {
       agrees(order, "BEING_CHECKED");
     }
+    agrees(captured, "NOT_WAITING");
 
     // Past the time to pay, as the shop's clock will be half an hour later: still being checked, and an order
     // without money is too late.

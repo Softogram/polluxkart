@@ -98,6 +98,8 @@ public final class Transitions {
       List.of(
           new Rule(PENDING_PAYMENT, CONFIRMED, by(SYSTEM), NO_NOTE, ofTheOrder(OrderConfirmed::new)),
           new Rule(PENDING_PAYMENT, CANCELLED, by(SYSTEM, SHOPPER), NO_NOTE, cancelled(PENDING_PAYMENT)),
+          // A late payment brings back an order that the shop cancelled when its time to pay ran out (#144).
+          new Rule(CANCELLED, CONFIRMED, by(SYSTEM), NO_NOTE, ofTheOrder(OrderConfirmed::new)),
           new Rule(CONFIRMED, PACKED, by(ADMIN), NO_NOTE, ofTheOrder(OrderPacked::new)),
           new Rule(CONFIRMED, CANCELLED, by(SHOPPER, ADMIN), by(ADMIN), cancelled(CONFIRMED)),
           new Rule(PACKED, SHIPPED, by(ADMIN), NO_NOTE, ofTheOrder(OrderShipped::new)),

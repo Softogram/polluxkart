@@ -90,7 +90,8 @@ class OrderMoveRulesTest {
         }
       }
     }
-    assertThat(applied).isEqualTo(13);
+    // 14 since a late payment brings a cancelled order back (#144).
+    assertThat(applied).isEqualTo(14);
     assertThat(statusAndVersion(waiting)).isEqualTo("PENDING_PAYMENT 0");
     assertThat(walk.trailOf(waiting).history()).hasSize(1);
   }
