@@ -8,7 +8,10 @@ import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -32,6 +35,12 @@ class SeenInvoices {
   /** While it is true, the store answers nothing, as Amazon on a bad day. */
   static final AtomicBoolean STORE_IS_DOWN = new AtomicBoolean();
 
+  /** While it is set, whoever puts a file into the store waits for it, as at a slow Amazon. */
+  static final AtomicReference<CountDownLatch> STORE_IS_SLOW = new AtomicReference<>();
+
+  /** How many wait there. */
+  static final AtomicInteger WAITING = new AtomicInteger();
+
   /** The name of every file that was put into the store. */
   static final Queue<String> STORED = new ConcurrentLinkedQueue<>();
 
@@ -43,6 +52,17 @@ class SeenInvoices {
       @Override
       public void put(String name, byte[] pdf) throws IOException {
         refuse();
+        CountDownLatch slow = STORE_IS_SLOW.get();
+        if (slow != null) {
+          WAITING.incrementAndGet();
+          try {
+            slow.await();
+          } catch (InterruptedException e) {
+            throw new IOException(e);
+          } finally {
+            WAITING.decrementAndGet();
+          }
+        }
         real.put(name, pdf);
         STORED.add(name);
       }

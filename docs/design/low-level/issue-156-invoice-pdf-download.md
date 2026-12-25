@@ -151,6 +151,9 @@ On a server the API's role needs to put files there and to read them, and never 
 
 ## Edge cases
 
+- **Many invoices at once, and a slow store:** whoever makes a PDF holds no connection to the database while it is drawn and stored. The shop has ten, and ten slow PDFs would stop it.
+  Spring kept one for the whole run of every listener that works without a transaction, also for those that wait for Razorpay. `DatabaseConfiguration` now lets only a real transaction keep one.
+  The first run on GitHub's slower machine showed it.
 - **Many ask at once, beside the event:** each may make the same bytes. One row, one file, and everybody gets it.
 - **The shop moves, or changes its signature, before a late PDF is made:** the PDF shows the shop as it was when the invoice was issued.
 - **The store loses the file:** the shopper reads that it cannot be fetched. The file has to come back from the store's own versions, because a new one would be another document if the template has changed since.

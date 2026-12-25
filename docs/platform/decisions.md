@@ -55,6 +55,7 @@ One question about the law, in four parts, is asked on #156 with a recommendatio
 - **The invoice copies the day of the order and the way to pay too,** so that the PDF asks no other service.
 - **A column for the discount stands there only when there is one.**
 - **The files lie in a store of their own,** `POLLUXKART_INVOICE_STORE`, and never in the one with the pictures of products, which everybody may read.
+- **Only a real transaction keeps a connection to the database,** in the whole API. Before, each listener kept one while it waited for Amazon or Razorpay, and ten of them would have stopped the shop.
 - **Admins download by the number of the invoice,** shoppers by the number of their order. Both press a button, because a link would show a page of code when the file cannot be fetched.
 
 Design: [../design/low-level/issue-156-invoice-pdf-download.md](../design/low-level/issue-156-invoice-pdf-download.md).

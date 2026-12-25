@@ -13,6 +13,8 @@ import static com.polluxkart.invoice.internal.Invoicing.ownYear;
 import static com.polluxkart.invoice.internal.Invoicing.phone;
 import static com.polluxkart.invoice.internal.SeenInvoices.STORED;
 import static com.polluxkart.invoice.internal.SeenInvoices.STORE_IS_DOWN;
+import static com.polluxkart.invoice.internal.SeenInvoices.STORE_IS_SLOW;
+import static com.polluxkart.invoice.internal.SeenInvoices.WAITING;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
@@ -28,11 +30,13 @@ import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.invoice.internal.persistence.InvoicePdfBook;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.ServiceException;
+import com.zaxxer.hikari.HikariDataSource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.Collections;
@@ -40,6 +44,9 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.stream.Stream;
+import javax.sql.DataSource;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.AfterEach;
@@ -165,11 +172,36 @@ class InvoicePdfsTest {
     assertThat(invoice.pdfOf(issued.order())).isEqualTo(first);
   }
 
+  /** M13: more PDFs than the shop has connections wait for a slow store, and the shop goes on meanwhile. */
+  @Test
+  void aSlowStoreKeepsNoConnectionOfTheDatabase() throws SQLException {
+    HikariDataSource connections = shop.getBean(DataSource.class).unwrap(HikariDataSource.class);
+    int many = connections.getMaximumPoolSize() + 2;
+    var slow = new CountDownLatch(1);
+    STORE_IS_SLOW.set(slow);
+    try {
+      List<IssuedInvoice> issued = Stream.generate(this::issue).limit(many).toList();
+
+      await().atMost(Duration.ofSeconds(20)).until(() -> WAITING.get() == many);
+
+      assertThat(connections.getHikariPoolMXBean().getActiveConnections()).as("in use while all wait").isZero();
+      slow.countDown();
+      await()
+          .atMost(Duration.ofSeconds(20))
+          .until(() -> issued.stream().allMatch(each -> "COMPLETED".equals(invoicing.pdfEventOf(each.order()))));
+    } finally {
+      STORE_IS_SLOW.set(null);
+      slow.countDown();
+    }
+  }
+
   /** M5: somebody has changed the file. It is not handed out, and no other one takes its place. */
   @Test
   void aChangedFileIsNeverHandedOut(CapturedOutput output) throws IOException {
     IssuedInvoice issued = issue();
     invoice.pdfOf(issued.order());
+    // The event's own run may still be on its way, and would put the first file back.
+    await().until(() -> "COMPLETED".equals(invoicing.pdfEventOf(issued.order())));
     String sha256 = sha256Of(issued.order());
     Path file = STORE.resolve(sha256 + ".pdf");
     byte[] changed = Files.readAllBytes(file);
