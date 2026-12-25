@@ -450,6 +450,34 @@ class LatePaymentsTest {
     assertThat(cancelling.free()).as("one unit, once").isEqualTo(free - 1);
   }
 
+  /**
+   * T3b: the one order with two cancels, the shop's and then its shopper's, after a late payment brought it back. A late
+   * payment of another attempt goes back as cancelled first, and holds nothing.
+   */
+  @Test
+  void aLatePaymentAfterTheShopperCancelledARevivedOrderGoesBack() {
+    Placed order = cancelling.waiting(shopper);
+    String first = cancelling.paying.begin(shopper.person(), order);
+    String second = cancelling.paying.begin(shopper.person(), order);
+    late.ranOut(order);
+    late.hears(order, Paying.paid(second));
+    assertCancelled(cancel(shopper, order, "CONFIRMED", UUID.randomUUID()), order);
+    late.paying.awaitListeners();
+    Facts cancelled = cancelling.factsOf(order);
+    int free = cancelling.free();
+
+    late.hears(order, Paying.paid(first));
+
+    UUID again = late.attemptOf(order, 1);
+    long total = late.totalOf(order);
+    assertThat(late.settledOf(again))
+        .isEqualTo(new Settled("CANCELLED_FIRST", List.of(total + " PROCESSED PAID_LATE"), 1));
+    assertThat(cancelling.factsOf(order).moves()).isEqualTo(cancelled.moves());
+    assertThat(cancelling.factsOf(order).status()).isEqualTo("CANCELLED");
+    assertThat(late.reservationsOf(again)).isZero();
+    assertThat(cancelling.free()).isEqualTo(free);
+  }
+
   private String paymentOf(Placed order, UUID attempt) {
     return database.queryForObject(
         "SELECT razorpay_payment_id FROM payment.payments WHERE id = ? AND order_id = ?",

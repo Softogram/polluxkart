@@ -40,6 +40,7 @@ import com.polluxkart.payment.api.StartPayment;
 import com.polluxkart.payment.api.StartedPayment;
 import com.polluxkart.payment.api.VerifiedPayment;
 import com.polluxkart.payment.api.VerifyPayment;
+import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.SkuId;
 import java.sql.Timestamp;
@@ -85,6 +86,8 @@ class LatePaymentFailuresTest {
 
   static final AtomicInteger COMMIT_FAULTS = new AtomicInteger();
 
+  static final AtomicInteger RELEASE_FAULTS = new AtomicInteger();
+
   /** How many of the next refunds of a late or second payment payment refuses. */
   static final AtomicInteger REFUND_FAULTS = new AtomicInteger();
 
@@ -116,6 +119,7 @@ class LatePaymentFailuresTest {
   void mended() {
     RESERVE_FAULTS.set(0);
     COMMIT_FAULTS.set(0);
+    RELEASE_FAULTS.set(0);
     REFUND_FAULTS.set(0);
     BEFORE_COMMIT.set(null);
     NOT_BEFORE.set(null);
@@ -326,6 +330,120 @@ class LatePaymentFailuresTest {
   }
 
   /**
+   * F8: the cancel's own listener could not give the order's units back yet when the late payment came: the late
+   * payment gives them back first, and holds new ones, so the order holds one unit, once.
+   */
+  @Test
+  void unitsThatTheCancelStillHoldsGoBackFirst() {
+    Open open = late.open(shopper);
+    Placed order = open.order();
+    UUID old = late.reservationOf(order);
+    int free = cancelling.free();
+    RELEASE_FAULTS.set(1);
+    late.ranOut(order);
+    assertThat(late.reservationStatusOf(old)).as("the cancel's release failed").isEqualTo("ACTIVE");
+
+    late.pays(open);
+
+    UUID attempt = late.attemptOf(order, 1);
+    assertThat(late.settledOf(attempt)).isEqualTo(new Settled("CAME_BACK", List.of(), 0));
+    assertThat(late.reservationStatusOf(old)).isEqualTo("RELEASED");
+    assertThat(late.reservationStatusOf(late.reservationOf(order))).isEqualTo("COMMITTED");
+    assertThat(cancelling.free()).as("one unit, held once").isEqualTo(free);
+  }
+
+  /**
+   * F9: the units that a delivery held went back before the next delivery, as the sweeper gives them back after a
+   * stop of more than 75 minutes: the key finds them again, inventory refuses to commit them, and they count as no
+   * stock. The order stays cancelled, and the payment goes back.
+   */
+  @Test
+  void unitsThatWentBackAfterAStopCountAsNoStock() {
+    Open open = late.open(shopper);
+    Placed order = open.order();
+    late.ranOut(order);
+    UUID cancelled = late.reservationOf(order);
+    int free = cancelling.free();
+    COMMIT_FAULTS.set(1);
+    Report report = late.pays(open);
+    UUID attempt = late.attemptOf(order, 1);
+    UUID units = Objects.requireNonNull(late.unitsOf(attempt));
+    inventory.release(new ReservationId(units));
+
+    deliverAgain(order);
+
+    long total = late.totalOf(order);
+    assertThat(late.settledOf(attempt))
+        .isEqualTo(new Settled("OUT_OF_STOCK", List.of(total + " PROCESSED PAID_LATE"), 1));
+    assertThat(late.statusOf(order)).isEqualTo("CANCELLED");
+    assertThat(late.reservationOf(order)).as("never the units that went back").isEqualTo(cancelled);
+    assertThat(late.reservationsOf(attempt)).isOne();
+    assertThat(cancelling.free()).isEqualTo(free);
+    assertThat(RazorpayStandIn.refunds(report.payment())).hasSize(1);
+  }
+
+  /**
+   * F10: a delivery outlasted its claim, and the delivery after it settled the payment whole meanwhile: the first
+   * finds the decision, follows it, and ends without a failure.
+   */
+  @Test
+  void aDeliveryThatOutlastedItsClaimFollowsTheNext() {
+    Open open = late.open(shopper);
+    Placed order = open.order();
+    late.ranOut(order);
+    UUID attempt = late.attemptOf(order, 1);
+    PaymentCaptured captured =
+        new PaymentCaptured(order.id(), attempt, new Money(late.totalOf(order)), Instant.now());
+    LatePayments settling = shop.getBean(LatePayments.class);
+    NOT_BEFORE.set(new ReservationId(late.reservationOf(order)));
+    BEFORE_COMMIT.set(
+        () -> {
+          // The first delivery's claim runs out here, and the next one settles the payment whole.
+          database.update(
+              "UPDATE orders.late_payments SET leased_until = now() - interval '1 second' WHERE payment_id = ?",
+              attempt);
+          settling.settle(captured);
+        });
+
+    settling.settle(captured);
+
+    assertThat(late.settledOf(attempt).decision()).isEqualTo("CAME_BACK");
+    assertThat(late.statusOf(order)).isEqualTo("CONFIRMED");
+    assertThat(late.reservationsOf(attempt)).isOne();
+    assertThat(late.confirmedEmailsOf(order)).isOne();
+  }
+
+  /**
+   * F11: the payment confirmed its order the shop's own way while it held new units, as {@link PaidOrders} does with
+   * the attempt's id as the move's key: it is no late payment, nothing is decided or refunded, and its new units go
+   * back.
+   */
+  @Test
+  void aPaymentThatConfirmedItsOrderMeanwhileIsNeverGivenBack() {
+    Open open = late.open(shopper);
+    Placed order = open.order();
+    ReservationId old = new ReservationId(late.reservationOf(order));
+    inventory.release(old);
+    UUID attempt = late.attemptOf(order, 1);
+    PaymentCaptured captured =
+        new PaymentCaptured(order.id(), attempt, new Money(late.totalOf(order)), Instant.now());
+    NOT_BEFORE.set(old);
+    BEFORE_COMMIT.set(
+        () -> {
+          shop.getBean(OrderBook.class).markCaptured(order.id());
+          cancelling.states.move(
+              new Move(
+                  order.id(), OrderStatus.PENDING_PAYMENT, OrderStatus.CONFIRMED, Mover.shop(), null, attempt));
+        });
+
+    shop.getBean(LatePayments.class).settle(captured);
+
+    assertThat(late.statusOf(order)).isEqualTo("CONFIRMED");
+    assertThat(late.settledOf(attempt)).isEqualTo(new Settled(null, List.of(), 0));
+    assertThat(late.reservationStatusOf(Objects.requireNonNull(late.unitsOf(attempt)))).isEqualTo("RELEASED");
+  }
+
+  /**
    * S1: the shopper cancelled, and the cancel's refund listener refunded the payment that came, before the late
    * payment could: the late payment finds its money going back already, and writes no email of its own.
    */
@@ -456,6 +574,9 @@ class LatePaymentFailuresTest {
 
         @Override
         public ReservationMove release(ReservationId reservation) {
+          if (RELEASE_FAULTS.getAndUpdate(left -> Math.max(0, left - 1)) > 0) {
+            throw new DataAccessResourceFailureException("inventory's database is away");
+          }
           return real.release(reservation);
         }
 

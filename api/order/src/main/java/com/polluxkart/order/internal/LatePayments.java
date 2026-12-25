@@ -190,9 +190,8 @@ class LatePayments {
     if (!late.heldStock(payment, units)) {
       throw new IllegalStateException("payment " + payment + " was decided by another delivery meanwhile");
     }
-    if (held.outcome() == ReservationOutcome.RELEASED) {
-      return LateRule.Stock.NONE;
-    }
+    // Units that went back meanwhile, which the key finds again after a stop of more than 75 minutes, are not
+    // committed: inventory refuses, and they count as no stock.
     return inventory.commit(units).outcome() == MoveOutcome.DONE ? LateRule.Stock.HELD : LateRule.Stock.NONE;
   }
 

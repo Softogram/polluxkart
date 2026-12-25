@@ -5,7 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.polluxkart.IntegrationTest;
 import com.polluxkart.order.internal.OrderWalk.Placed;
+import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.shared.UserId;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +29,7 @@ class LatePaymentTablesTest {
   @Autowired private JdbcTemplate database;
   @Autowired private PlatformTransactionManager transactions;
   @Autowired private OrderStates states;
+  @Autowired private LatePaymentBook book;
 
   private UUID order;
   private UUID payment;
@@ -171,6 +176,34 @@ class LatePaymentTablesTest {
 
   private OrderWalk walk() {
     return new OrderWalk(database, transactions, states);
+  }
+
+  /**
+   * D6: one delivery at a time holds the claim on a payment, and a delivery whose claim ran out, and which fails after,
+   * gives back nothing of the claim of the delivery after it.
+   */
+  @Test
+  void aClaimThatRanOutGivesBackNothingOfTheNext() {
+    Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
+    Instant first = now.plusSeconds(1);
+    Instant later = now.plusSeconds(2);
+    Instant second = later.plus(LatePayments.LEASE);
+
+    assertThat(book.claim(payment, now, first)).isTrue();
+    assertThat(book.claim(payment, now, second)).as("while the first holds it").isFalse();
+    assertThat(book.claim(payment, later, second)).as("once the first ran out").isTrue();
+    book.giveUp(payment, first);
+    assertThat(leasedUntil()).as("the first gave back nothing").isEqualTo(second);
+    assertThat(book.claim(payment, later, later.plus(LatePayments.LEASE))).isFalse();
+
+    book.giveUp(payment, second);
+    assertThat(book.claim(payment, later, later.plus(LatePayments.LEASE))).as("given back").isTrue();
+  }
+
+  private Instant leasedUntil() {
+    return database
+        .queryForObject("SELECT leased_until FROM orders.late_payments WHERE payment_id = ?", Timestamp.class, payment)
+        .toInstant();
   }
 
   private void open(UUID late) {

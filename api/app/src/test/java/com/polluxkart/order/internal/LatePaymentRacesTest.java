@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -58,6 +59,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.events.FailedEventPublications;
 import org.springframework.modulith.events.ResubmissionOptions;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Payments that come late (#144), many at once: the same event delivered again and ten times together, a late payment
@@ -289,6 +291,67 @@ class LatePaymentRacesTest {
   }
 
   /**
+   * R5: a second payment of a paid order comes while the shopper's cancel of it is being written. The decision waits
+   * for the cancel under the order's lock, so it sees the cancel: the payment came after it, and goes back once.
+   */
+  @Test
+  void aDecisionWaitsForACancelThatIsBeingWritten() throws Exception {
+    Placed order = cancelling.waiting(shopper);
+    String first = cancelling.paying.begin(shopper.person(), order);
+    String second = cancelling.paying.begin(shopper.person(), order);
+    Report one = Paying.paid(first);
+    Report two = Paying.paid(second);
+    Paying.assertPaid(Paying.check(shopper.person(), order, one));
+    assertThat(late.statusOf(order)).isEqualTo("CONFIRMED");
+    UUID attempt = late.attemptOf(order, 2);
+    // Its row as an earlier delivery left it, written and claimed by nobody. A first write would wait for the cancel
+    // already, in the check of the row's order, before any decision.
+    shop.getBean(LatePaymentBook.class).open(attempt, order.id());
+    CountDownLatch written = new CountDownLatch(1);
+    CountDownLatch commit = new CountDownLatch(1);
+    TransactionTemplate transaction = new TransactionTemplate(shop.getBean(PlatformTransactionManager.class));
+    Future<?> cancel =
+        threads.submit(
+            () ->
+                transaction.executeWithoutResult(
+                    open -> {
+                      shop.getBean(OrderStates.class)
+                          .move(
+                              new Move(
+                                  order.id(),
+                                  OrderStatus.CONFIRMED,
+                                  OrderStatus.CANCELLED,
+                                  Mover.shopper(order.shopper()),
+                                  null,
+                                  UUID.randomUUID()));
+                      written.countDown();
+                      try {
+                        commit.await(30, TimeUnit.SECONDS);
+                      } catch (InterruptedException stopped) {
+                        Thread.currentThread().interrupt();
+                      }
+                    }));
+    assertThat(written.await(30, TimeUnit.SECONDS)).isTrue();
+
+    // Payment hears the second payment, and its own listener waits for the order's row. One more delivery beside it.
+    payments.verify(new VerifyPayment(order.id(), two.payment(), two.signature()));
+    PaymentCaptured captured = late.capturedOf(order, attempt);
+    Future<?> delivery = threads.submit(() -> latePayments.settle(captured));
+    await()
+        .atMost(Duration.ofSeconds(10))
+        .until(() -> waitsForTheOrdersLock() || decidedYet(attempt));
+    commit.countDown();
+    cancel.get(30, TimeUnit.SECONDS);
+    delivery.get(30, TimeUnit.SECONDS);
+    late.paying.awaitListeners();
+
+    assertThat(late.settledOf(attempt).decision()).isEqualTo("CANCELLED_FIRST");
+    assertThat(late.statusOf(order)).isEqualTo("CANCELLED");
+    assertThat(RazorpayStandIn.refunds(two.payment())).as("the second, once").hasSize(1);
+    assertThat(RazorpayStandIn.refunds(one.payment())).as("the first, by the cancel").hasSize(1);
+  }
+
+  /**
    * S2: the shopper cancelled, then the late payment went back first, and the cancel's own refund listener runs
    * after it, as a late delivery: the money goes back once.
    */
@@ -370,6 +433,21 @@ class LatePaymentRacesTest {
 
   private String decisionOf(UUID attempt) {
     return String.valueOf(late.settledOf(attempt).decision());
+  }
+
+  /** Read straight from the table, without waiting for listeners, one of which waits for the order's row here. */
+  private boolean decidedYet(UUID attempt) {
+    return database.queryForObject(
+        "SELECT count(*) > 0 FROM orders.late_payments WHERE payment_id = ? AND decision IS NOT NULL",
+        Boolean.class,
+        attempt);
+  }
+
+  /** Whether a decision waits for the order's row, which another transaction holds. */
+  private boolean waitsForTheOrdersLock() {
+    return database.queryForObject(
+        "SELECT count(*) > 0 FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%FOR UPDATE OF o%'",
+        Boolean.class);
   }
 
   private String paymentOf(UUID attempt) {
