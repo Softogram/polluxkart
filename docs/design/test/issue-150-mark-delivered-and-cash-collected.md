@@ -152,4 +152,6 @@ Then 73 planted mistakes were tried one at a time in a throw-away copy of the br
 
 **The second run found an older test that failed by chance,** not from #150: `WebsiteNewsTest` could end while the website was still being told of its last change, and that late news then arrived inside the next test, which counts what the website heard. It was seen here too: the news of `itHearsNothingOfASaveWithoutAChange` was still on its way when the test ended. Each test of that class now waits until the website has heard the news of the test before it.
 
+**The third run found two more older tests that failed by chance,** `CreditNotesTest` C7 (#157) and `InvoicesTest` I5 (#155). Each waited for the event of its last paper and took that to mean the events before it had arrived, but each event is heard on a thread of its own, in any order. Both failures were made to happen here by delaying the first paper's event. Each test now waits for every event it reads, and counts what was published for a repeat and for a failure, which is written with the paper and needs no waiting. A planted second event for a repeat is still noticed at once.
+
 **One cannot be noticed,** because the page already makes it impossible: delivering always from `SHIPPED`, since the button stands only for a shipped order.
