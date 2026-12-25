@@ -226,7 +226,6 @@ public class Placements {
             shopper,
             quote,
             reservation,
-            Quotes.SHOP,
             // As the database keeps it, so that a repeat answers with the same moment.
             clock.instant().truncatedTo(ChronoUnit.MICROS));
     Optional<PlacedOrder> saved;

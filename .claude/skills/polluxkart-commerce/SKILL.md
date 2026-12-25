@@ -64,7 +64,7 @@ Anything marked "CA confirms" is not settled.
 - **HSN is stored per product**, 4 to 8 digits, with `CHECK (hsn ~ '^[0-9]{4,8}$')`.
   How many digits the invoice must show depends on turnover (CA confirms).
 - **Place of supply** is the delivery address state, stored on the order as a GST state code.
-  The shop's state comes from store settings.
+  The shop's state comes from the shop's tax settings, through `InvoiceApi.taxDetails()` (#154), and a quote and its order keep the one that they were taxed with.
 - Same state means CGST plus SGST (UTGST instead of SGST if the shop is in a Union Territory without a legislature).
   Different states means IGST.
 
@@ -313,9 +313,9 @@ An RTO on a COD order has nothing to refund, and stock returns after the check.
 - **Financial year** is computed in `Asia/Kolkata` from an injected `Clock`, never the server's zone, because EC2 runs in UTC.
   `2027-03-31T18:29:59Z` is 23:59:59 IST on 31 March, so it belongs to FY 2026-27.
   `2027-03-31T18:30:00Z` is midnight IST on 1 April, FY 2027-28, so it gets `PK/27-28/000001`.
-- **Format:** `PK/26-27/000123` is 15 characters. The two letters are `OurShop.LETTERS`, never written by hand (#352).
+- **Format:** `PK/26-27/000123` is 15 characters. Its prefix is a setting of 1 to 3 letters or digits that an admin types in (#154), never written into code. The letters of an order number are `OurShop.LETTERS` (#352).
   Rule 46 allows at most 16, using letters, digits, hyphen and slash, unique within the FY.
-  A seventh digit still fits in exactly 16, and a CHECK enforces length and pattern.
+  A seventh digit still fits in exactly 16 with a prefix of two, and not with one of three, and a CHECK enforces length and pattern.
 - **Rule 46 fields:** supplier legal name, address and GSTIN; invoice number and date; buyer name and delivery address with state name and code (required for unregistered buyers at ₹50,000 or more, and we always print it); HSN; description; quantity and unit; total value; taxable value after discount; rate and amount of CGST and SGST (or UTGST), or IGST; place of supply with state name for inter-state sales; delivery address if different from place of supply; whether tax is payable on reverse charge (no); signature or digital signature.
 - Amounts come from the tax parts stored on the order lines, and the template only formats them.
   Invoices render with Thymeleaf and OpenHTMLtoPDF into private S3, and every download checks ownership.

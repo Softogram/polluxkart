@@ -175,6 +175,9 @@ it('opens for an admin', async () => {
   expect(page.getByRole('link', { name: 'Cash on Delivery' }).getAttribute('href')).toBe(
     '/admin/cash-on-delivery',
   )
+  expect(page.getByRole('link', { name: 'Tax settings' }).getAttribute('href')).toBe(
+    '/admin/tax-settings',
+  )
   expect(page.getByRole('link', { name: 'History of changes' }).getAttribute('href')).toBe(
     '/admin/audit',
   )

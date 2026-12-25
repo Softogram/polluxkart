@@ -20,6 +20,25 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## The shop's tax settings (2026-12-25)
+
+**Status: Delegated choice, 2026-12-25, while building E15-01 (#154).**
+Three questions about the law or the owner's to choose are asked on #154 with a recommendation, and nobody waits for them: whether the invoice prefix may change once invoices exist, whether it is `PK`, and whether the shop refuses to ship while the settings are incomplete.
+
+- **A GSTIN is checked when it is saved:** its form, its last character, which is worked out from the others, and its first two digits, which must be those of the shop's state.
+  So a mistyped number never reaches an invoice, which nobody may edit once it is issued.
+- **A shop in one of the five union territories that charge UTGST is refused,** because the tax engine does not work UTGST out. The shop is in Uttar Pradesh (owner decision, 2026-09-17).
+- **The typed details are saved all together or not at all.** So nothing ever meets half a seller. Only the state is always there, because the checkout needs it.
+- **The invoice prefix has 1 to 3 letters or digits,** because an invoice number has at most 16 signs.
+- **The signature lies in the database and never gets a public address,** because whoever has its picture can sign as the shop.
+  Also possible: the private store for files that the invoices' PDFs will need (#156), which does not exist yet and would be a second thing to protect.
+- **The signature is painted anew as a JPEG with 200 to 600 pixels on its longer side,** and it has a version of its own, so a new picture and a changed address never get into each other's way.
+- **The history of changes holds the shop's legal name, GSTIN and registered address,** which every invoice prints. Of the signature it holds only a fingerprint.
+- **An order names the state that its quote was taxed with,** never one that is read again a moment later.
+- **The footer of the website (#171) reads the details from these settings,** so there is one place to change them.
+
+Design: [../design/low-level/issue-154-store-tax-settings.md](../design/low-level/issue-154-store-tax-settings.md).
+
 ## The logo in Razorpay's window (2026-12-25)
 
 **Status: Delegated choice, 2026-12-25, while building E02-11 (#378).**

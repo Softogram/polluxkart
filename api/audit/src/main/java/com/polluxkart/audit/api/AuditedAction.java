@@ -103,5 +103,9 @@ public enum AuditedAction {
   /** Checkout refuses it from now on. Orders that used it keep it. */
   COUPON_PAUSED,
   /** Checkout takes it again. */
-  COUPON_RESUMED
+  COUPON_RESUMED,
+  /** What every invoice prints about the shop, or the state that decides which GST it charges (#154). No subject. */
+  TAX_SETTINGS_CHANGED,
+  /** The picture of the signature on every invoice (#154). It has no subject. */
+  TAX_SIGNATURE_CHANGED
 }
