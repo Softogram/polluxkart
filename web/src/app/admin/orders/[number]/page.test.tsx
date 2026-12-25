@@ -102,7 +102,12 @@ const DELIVERED = {
     trackingLink: 'https://courier.example/track/AWB%20123',
     shippedAt: '2026-12-22T13:15:00Z',
   },
+  mayRecordCash: false,
+  cashCollection: null,
 } satisfies AdminOrder
+
+/** Who recorded the cash of the delivered order, as the API says it (#150). */
+const RECORDED = { collectedBy: 'ramesh', collectedAt: '2026-12-24T06:30:00Z' }
 
 const COURIERS = '/api/v1/admin/shipping/couriers'
 const SWIFT = {
@@ -130,6 +135,7 @@ const PACKED = {
   refundIfCancelledPaise: 0,
   invoiceNumber: null,
   shipment: null,
+  cashCollection: null,
 } satisfies AdminOrder
 
 type Step = AdminOrder['history'][number]
@@ -176,7 +182,7 @@ const part = (name: string) => screen.getByRole('region', { name })
 // P10
 it('shows everything to pack and send the order, and who did what to it', async () => {
   const api = standInApi()
-  api.answers('get', ORDER, DELIVERED)
+  api.answers('get', ORDER, { ...DELIVERED, cashCollection: RECORDED })
   api.answers('get', NAMES, NAMED)
 
   await open()
@@ -186,7 +192,8 @@ it('shows everything to pack and send the order, and who did what to it', async 
   expect(heading.parentElement?.textContent).toContain('Delivered')
   expect(details()).toEqual({
     Placed: '22 December 2026 at 3:00 pm',
-    Payment: 'Cash on Delivery, collected',
+    // W9 of docs/design/test/issue-150-mark-delivered-and-cash-collected.md
+    Payment: 'Cash on Delivery, collectedRecorded by Ramesh Kumar, 24 December 2026 at 12:00 pm.',
     Promised: '2 to 4 days from the day of the order',
     Account: 'Priya Sharma',
     // B6 of docs/design/test/issue-156-invoice-pdf-download.md
@@ -226,7 +233,7 @@ it('shows everything to pack and send the order, and who did what to it', async 
   expect(screen.getByRole('link', { name: 'Back to the orders' }).getAttribute('href')).toBe(
     '/admin/orders',
   )
-  // The names of the shopper and of every admin, each once, with one call.
+  // The names of the shopper and of every admin, also the one who recorded the cash, each once, with one call.
   expect(api.calls).toEqual([
     'GET /api/v1/admin/orders/PK2612-00042',
     `GET ${NAMES}?id=priya&id=ramesh`,
@@ -242,7 +249,8 @@ it("shows the parcel of an order that left, with the courier's page of it in a n
   await open()
 
   const parcel = within(part('The parcel'))
-  expect(parcel.getByText('On its way with Swift Couriers, tracking number AWB 123.')).toBeTruthy()
+  // W10 of #150: the order was delivered, so its parcel was.
+  expect(parcel.getByText('Delivered by Swift Couriers, tracking number AWB 123.')).toBeTruthy()
   const follow = parcel.getByRole('link', { name: 'Follow the parcel (opens in a new tab)' })
   expect(follow.getAttribute('href')).toBe('https://courier.example/track/AWB%20123')
   expect(follow.getAttribute('target')).toBe('_blank')
@@ -252,8 +260,79 @@ it("shows the parcel of an order that left, with the courier's page of it in a n
     'Ship this order',
     'Finish shipping',
     'Cancel this order',
+    'Mark as delivered',
+    'Record the cash',
   ])
     expect(screen.queryByRole('button', { name: button })).toBeNull()
+})
+
+/** The same order, shipped: the courier has it, and its cash. */
+const SHIPPED = {
+  ...DELIVERED,
+  status: 'SHIPPED',
+  paymentStatus: 'COD_PENDING',
+  history: DELIVERED.history.slice(0, 3),
+  allowedMoves: ['DELIVERED', 'RTO'],
+  cashCollection: null,
+} satisfies AdminOrder
+
+// W1 of docs/design/test/issue-150-mark-delivered-and-cash-collected.md
+it('offers to mark a shipped order delivered, and its parcel is on its way', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, SHIPPED)
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Download invoice',
+    'Mark as delivered',
+  ])
+  expect(
+    within(part('The parcel')).getByText(
+      'On its way with Swift Couriers, tracking number AWB 123.',
+    ),
+  ).toBeTruthy()
+  expect(api.calls).toEqual([
+    'GET /api/v1/admin/orders/PK2612-00042',
+    `GET ${NAMES}?id=priya&id=ramesh`,
+  ])
+})
+
+// W6 and W9 of #150
+it('offers to record the cash of a delivered order in cash, which is to come from the courier', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...DELIVERED,
+    paymentStatus: 'COD_PENDING',
+    mayRecordCash: true,
+    cashCollection: null,
+  })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Download invoice',
+    'Record the cash',
+  ])
+  expect(details().Payment).toBe('Cash on Delivery, ₹60,046 to come from the courier')
+})
+
+it('names an admin who recorded the cash and whose account was deleted', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...DELIVERED,
+    cashCollection: { ...RECORDED, collectedBy: 'gone' },
+  })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(details().Payment).toBe(
+    'Cash on Delivery, collectedRecorded by an admin whose account was deleted, 24 December 2026 at 12:00 pm.',
+  )
+  expect(api.calls).toContain(`GET ${NAMES}?id=priya&id=ramesh&id=gone`)
 })
 
 // W1 and W2

@@ -42,11 +42,21 @@ describe('the payment in words, for whoever packs the order', () => {
     },
   )
 
-  it.each(['CANCELLED', 'RTO', 'DELIVERED'] as const)(
+  it.each(['CANCELLED', 'RTO'] as const)(
     'asks for no cash once the parcel is not coming (%s)',
     (status) => {
       expect(paymentInWords(order('CASH_ON_DELIVERY', 'COD_PENDING', status))).toBe(
         'Cash on Delivery, nothing collected',
+      )
+    },
+  )
+
+  // W9 of docs/design/test/issue-150-mark-delivered-and-cash-collected.md
+  it.each(['DELIVERED', 'RETURN_REQUESTED', 'RETURNED'] as const)(
+    'names the cash to come from the courier once the parcel came (%s)',
+    (status) => {
+      expect(paymentInWords(order('CASH_ON_DELIVERY', 'COD_PENDING', status))).toBe(
+        'Cash on Delivery, ₹60,047 to come from the courier',
       )
     },
   )

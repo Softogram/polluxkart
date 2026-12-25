@@ -39,6 +39,12 @@ export const ordersPage = (page: number): Route =>
 export const ON_ITS_WAY: readonly OrderStatus[] = ['CONFIRMED', 'PACKED', 'SHIPPED']
 
 /**
+ * The statuses of an order that reached its shopper (#150): delivered, and with a return asked for or accepted. The
+ * courier took the cash of an order in cash at the door, and its parcel was delivered.
+ */
+export const AT_ITS_SHOPPER: readonly OrderStatus[] = ['DELIVERED', 'RETURN_REQUESTED', 'RETURNED']
+
+/**
  * The word of each status for its badge, and what it means for the shopper now. TypeScript refuses a status
  * without its words, so a status that a later ticket adds never shows as a code.
  */
@@ -99,13 +105,19 @@ const IN_CASH: Record<PaymentStatus, string> = {
   FAILED: 'Cash on Delivery.',
 }
 
-/** One sentence of how the order is paid, which asks for cash only while the parcel is still to come. */
+/**
+ * One sentence of how the order is paid, which asks for cash only while the parcel is still to come. Once it came, the
+ * shopper paid the courier, whether or not the courier has paid the shop yet (#150).
+ */
 export function paymentOf(
   order: Pick<ShownOrder, 'status' | 'paymentMethod' | 'paymentStatus' | 'totalPaise'>,
 ): string {
   if (order.paymentMethod === 'ONLINE') return ONLINE[order.paymentStatus]
   if (order.paymentStatus === 'COD_PENDING' && ON_ITS_WAY.includes(order.status)) {
     return `Cash on Delivery: you pay ${formatPaise(order.totalPaise)} when the parcel comes.`
+  }
+  if (order.paymentStatus === 'COD_PENDING' && AT_ITS_SHOPPER.includes(order.status)) {
+    return IN_CASH.COD_COLLECTED
   }
   return IN_CASH[order.paymentStatus]
 }
@@ -149,7 +161,16 @@ export function headingOf({ status }: Pick<ShownOrder, 'status'>): string {
   }
 }
 
-/** Where the parcel is, as the shopper's and the admin's pages of the order say it (#149). */
-export function parcelInWords(parcel: Pick<Parcel, 'courier' | 'trackingNumber'>): string {
+/**
+ * Where the parcel is, as the shopper's and the admin's pages of the order say it (#149): on its way, or delivered
+ * once the order was (#150). The order's status decides, so that the page never says two things at once.
+ */
+export function parcelInWords(
+  parcel: Pick<Parcel, 'courier' | 'trackingNumber'>,
+  status: OrderStatus,
+): string {
+  if (AT_ITS_SHOPPER.includes(status)) {
+    return `Delivered by ${parcel.courier}, tracking number ${parcel.trackingNumber}.`
+  }
   return `On its way with ${parcel.courier}, tracking number ${parcel.trackingNumber}.`
 }

@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -24,11 +25,17 @@ public class ShipmentBook {
 
   /** A parcel as it was recorded, with its courier as it is now. */
   public record Saved(
-      UUID id, UUID orderId, UUID shippingKey, Courier courier, String trackingNumber, Instant recordedAt) {}
+      UUID id,
+      UUID orderId,
+      UUID shippingKey,
+      Courier courier,
+      String trackingNumber,
+      Instant recordedAt,
+      @Nullable Instant deliveredAt) {}
 
   private static final String SAVED =
       """
-      SELECT s.id, s.order_id, s.shipping_key, s.tracking_number, s.recorded_at,
+      SELECT s.id, s.order_id, s.shipping_key, s.tracking_number, s.recorded_at, s.delivered_at,
              c.id AS courier_id, c.version, c.name, c.tracking_page, c.status
         FROM shipping.shipments s JOIN shipping.couriers c ON c.id = s.courier_id
       """;
@@ -46,7 +53,8 @@ public class ShipmentBook {
                   row.getString("tracking_page"),
                   CourierStatus.valueOf(row.getString("status"))),
               row.getString("tracking_number"),
-              row.getTimestamp("recorded_at").toInstant());
+              row.getTimestamp("recorded_at").toInstant(),
+              Optional.ofNullable(row.getTimestamp("delivered_at")).map(Timestamp::toInstant).orElse(null));
 
   /**
    * Adds the parcel, or nothing when its key, or a parcel of its order that is on its way, is there already. A repeat
@@ -64,6 +72,22 @@ public class ShipmentBook {
         .param("key", key)
         .param("courier", courier)
         .param("number", trackingNumber)
+        .param("at", Timestamp.from(at))
+        .update();
+  }
+
+  /**
+   * Marks the order's parcel on its way delivered at this moment. Nothing changes for an order whose parcels are all
+   * delivered already, or that has none. The database allows this one change of a parcel, once.
+   */
+  public void markDelivered(UUID order, Instant at) {
+    database
+        .sql(
+            """
+            UPDATE shipping.shipments SET status = 'DELIVERED', delivered_at = :at
+             WHERE order_id = :order AND status = 'IN_TRANSIT'
+            """)
+        .param("order", order)
         .param("at", Timestamp.from(at))
         .update();
   }

@@ -1,6 +1,7 @@
 package com.polluxkart.shipping.api;
 
 import com.polluxkart.shared.OrderId;
+import java.time.Instant;
 import java.util.List;
 
 /** The parcels that leave the shop, and where shoppers follow them (#149). */
@@ -24,6 +25,15 @@ public interface ShippingApi {
    *     an order whose first one is on its way. Only a mistake in the caller's code sends either
    */
   Shipment record(RecordShipment shipment);
+
+  /**
+   * Records that the order's parcel on its way reached its shopper at this moment, the moment of the order's move to
+   * delivered (#150), and answers with it. A repeat finds it delivered, changes nothing and answers with it as it is.
+   *
+   * @throws IllegalStateException for an order that has no parcel. Only a mistake in the caller's code sends one,
+   *     because an order is shipped only after its parcel is recorded
+   */
+  Shipment markDelivered(OrderId order, Instant at);
 
   /** The shipments of these orders, the oldest first. An order that did not leave has none. */
   List<Shipment> shipmentsOf(List<OrderId> orders);

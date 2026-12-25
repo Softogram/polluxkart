@@ -67,11 +67,11 @@ class OneWayToMoveAnOrderTest {
   }
 
   /**
-   * A2: five statements of the shop's code change an order, and only its payment status: once its payment is captured
-   * (#139), and once its time to pay ran out (#142), each only while the order waits for it, and while the money of an
-   * order paid online and since cancelled, sent back or returned goes back (#145). The fifth also gives an order that
-   * comes back with a late payment its new units (#144), only while it waits or was cancelled. Only two classes add
-   * rows to its history.
+   * A2: six statements of the shop's code change an order, and only its payment status: once its payment is captured
+   * (#139), and once its time to pay ran out (#142), each only while the order waits for it, while the money of an
+   * order paid online and since cancelled, sent back or returned goes back (#145), and once the courier paid the shop
+   * the cash of an order in cash at its shopper (#150). The sixth also gives an order that comes back with a late
+   * payment its new units (#144), only while it waits or was cancelled. Only two classes add rows to its history.
    */
   @Test
   void noOtherCodeChangesAnOrderOrAddsAMove() {
@@ -88,12 +88,12 @@ class OneWayToMoveAnOrderTest {
         .containsExactlyInAnyOrder("StatusHistory.java", "OrderBook.java");
     String book =
         read(API.resolve("order/src/main/java/com/polluxkart/order/internal/persistence/OrderBook.java"));
-    assertThat(CHANGES_AN_ORDER.matcher(book).results().count()).as("five statements change an order").isEqualTo(5);
+    assertThat(CHANGES_AN_ORDER.matcher(book).results().count()).as("six statements change an order").isEqualTo(6);
     assertThat(SETS.matcher(book).results().map(set -> set.group(1)))
-        .as("four change only the payment status")
-        .containsExactly("payment_status", "payment_status", "payment_status", "payment_status");
+        .as("five change only the payment status")
+        .containsExactly("payment_status", "payment_status", "payment_status", "payment_status", "payment_status");
     assertThat(count(book, "UPDATE orders.orders SET payment_status = 'CAPTURED', reservation_id = :reservation\n"))
-        .as("the fifth, of a late payment that is kept, sets its units with it")
+        .as("the sixth, of a late payment that is kept, sets its units with it")
         .isOne();
     assertThat(book)
         .as("only while it waits or was cancelled, with its money not taken before")
@@ -105,7 +105,12 @@ class OneWayToMoveAnOrderTest {
         .contains("UPDATE orders.orders SET payment_status = 'FAILED'\n")
         .contains("WHERE id = :order AND status = 'PENDING_PAYMENT' AND payment_status = 'AWAITING'\n")
         .contains("UPDATE orders.orders SET payment_status = 'REFUND_PENDING'\n")
-        .contains("UPDATE orders.orders SET payment_status = 'REFUNDED'\n");
+        .contains("UPDATE orders.orders SET payment_status = 'REFUNDED'\n")
+        .contains("UPDATE orders.orders SET payment_status = 'COD_COLLECTED'\n");
+    assertThat(book)
+        .as("the cash only of an order in cash at its shopper, while it is to come")
+        .contains("WHERE id = :order AND payment_method = 'CASH_ON_DELIVERY' AND payment_status = 'COD_PENDING'\n")
+        .contains("AND status IN ('DELIVERED', 'RETURN_REQUESTED', 'RETURNED')\n");
     assertThat(count(book, "WHERE id = :order AND payment_method = 'ONLINE' AND status IN ('CANCELLED', 'RTO', 'RETURNED')\n"))
         .as("only an order paid online that does not go on gets its money back")
         .isEqualTo(2);

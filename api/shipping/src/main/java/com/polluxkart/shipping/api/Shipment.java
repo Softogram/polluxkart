@@ -14,6 +14,8 @@ import org.jspecify.annotations.Nullable;
  * @param trackingLink where to follow the parcel, made from the courier's tracking page as it is now. Null for a
  *     courier without one: then the name and the number are all there is
  * @param recordedAt when the shop recorded that it left
+ * @param deliveredAt when it reached its shopper: the moment of the order's move to delivered (#150). Null while it is
+ *     on its way
  */
 public record Shipment(
     UUID id,
@@ -22,7 +24,8 @@ public record Shipment(
     String courier,
     String trackingNumber,
     @Nullable String trackingLink,
-    Instant recordedAt) {
+    Instant recordedAt,
+    @Nullable Instant deliveredAt) {
 
   public Shipment {
     Objects.requireNonNull(id, "id");
