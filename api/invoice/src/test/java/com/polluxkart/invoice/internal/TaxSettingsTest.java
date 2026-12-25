@@ -78,7 +78,7 @@ class TaxSettingsTest {
 
   /**
    * The website puts each at the field that its code begins with. The others refuse to issue an invoice (#155), or to
-   * hand out its PDF (#156).
+   * hand out its PDF (#156), or the one of its credit note (#388).
    */
   @Test
   void everyCodeBeginsWithItsField() {
@@ -87,7 +87,7 @@ class TaxSettingsTest {
             code ->
                 code.matches(
                     "(state|gstin|signature|invoice_prefix)_.+|invoice_(settings|state|numbers)_.+"
-                        + "|invoice_not_found|invoice_unavailable"));
+                        + "|(invoice|credit_note)_(not_found|unavailable)"));
   }
 
   private static ErrorCode refusalOf(IndianState state, String gstin) {

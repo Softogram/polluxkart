@@ -24,8 +24,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The issued GST invoices, for admins (#155, #156), each with the credit note that took it back (#157). It only reads:
- * no address changes or deletes one of them.
+ * The issued GST invoices, for admins (#155), each with the credit note that took it back (#157), and the PDFs of both
+ * (#156, #388). It only reads: no address changes or deletes one of them.
  */
 @RestController
 @RequestMapping("/api/v1/admin/invoices")
@@ -40,9 +40,10 @@ class AdminInvoiceController {
   }
 
   /**
-   * The PDF of any invoice, to download. Its number PK/26-27/000123 is written as three parts of the address.
+   * The PDF of any invoice or credit note, to download. Its number PK/26-27/000123 is written as three parts of the
+   * address. No invoice begins with CN, so CN/26-27/000012 is always a credit note.
    *
-   * @param prefix such as PK
+   * @param prefix such as PK, or CN for a credit note
    * @param year such as 26-27
    * @param running such as 000123
    */

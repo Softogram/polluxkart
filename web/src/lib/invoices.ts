@@ -10,8 +10,20 @@ export const invoiceOfOrder = (number: string): Promise<Blob> =>
     }),
   )
 
-/** The PDF of any invoice, for admins. Its number, such as PK/26-27/000123, is three parts of the address. */
-export function invoiceForAdmin(number: string): Promise<Blob> {
+/** The PDF of the credit note that took this invoice back (#388). It is always the same file too. */
+export const creditNoteOfOrder = (number: string): Promise<Blob> =>
+  unwrap(
+    browserApi.GET('/api/v1/orders/{number}/credit-note', {
+      params: { path: { number } },
+      parseAs: 'blob',
+    }),
+  )
+
+/**
+ * The PDF of any invoice or credit note, for admins. Its number, such as PK/26-27/000123 or CN/26-27/000012, is three
+ * parts of the address.
+ */
+export function paperForAdmin(number: string): Promise<Blob> {
   const [prefix = '', year = '', running = ''] = number.split('/')
   return unwrap(
     browserApi.GET('/api/v1/admin/invoices/{prefix}/{year}/{running}/pdf', {
@@ -22,4 +34,5 @@ export function invoiceForAdmin(number: string): Promise<Blob> {
 }
 
 /** As the API names the file too. No file name holds a slash. */
-export const fileNameOf = (invoice: string) => `invoice-${invoice.replaceAll('/', '-')}.pdf`
+export const fileNameOf = (paper: 'invoice' | 'credit note', number: string) =>
+  `${paper} ${number}.pdf`.replaceAll(/[ /]/g, '-')

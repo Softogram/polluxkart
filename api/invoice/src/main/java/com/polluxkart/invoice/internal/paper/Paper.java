@@ -7,6 +7,7 @@ import com.polluxkart.invoice.internal.PrintedInvoice;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +18,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Every word and amount on the PDF of an invoice, ready to be put in its place by {@code invoice.html}. It copies the
- * amounts of the invoice and works none out. It is public because the template reads it.
+ * amounts of the invoice and works none out. A credit note says the same of the invoice that it takes back, and has
+ * {@link TakingBack} beside it. It is public because the template reads it.
  *
  * @param withinState the tax is CGST and SGST. Otherwise it is IGST
  * @param discounted some line has a discount, so the table has a column for it
@@ -45,7 +47,7 @@ public record Paper(
   private static final DateTimeFormatter DAY =
       DateTimeFormatter.ofPattern("d MMMM uuuu", Locale.ENGLISH).withZone(FinancialYear.INDIA);
 
-  /** The size of the letters, and how wide each place is, in points. They follow {@code invoice.html}. */
+  /** The size of the letters, and how wide each place is, in points. They follow {@code parts.html}. */
   private static final float LETTERS = 8.5f;
 
   private static final float NAME = 10;
@@ -115,6 +117,11 @@ public record Paper(
     }
   }
 
+  /** The day in India, such as 25 December 2026. */
+  static String day(Instant moment) {
+    return DAY.format(moment);
+  }
+
   static Paper of(PrintedInvoice invoice) {
     IssueInvoice asked = invoice.asked();
     var widths = Widths.of(asked);
@@ -122,9 +129,9 @@ public record Paper(
     var buyer = asked.buyer();
     return new Paper(
         invoice.number(),
-        DAY.format(invoice.issuedAt()),
+        day(invoice.issuedAt()),
         asked.orderNumber(),
-        DAY.format(asked.orderedAt()),
+        day(asked.orderedAt()),
         switch (asked.payment()) {
           case ONLINE -> "Online";
           case CASH_ON_DELIVERY -> "Cash on delivery";

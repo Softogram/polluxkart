@@ -130,6 +130,15 @@ it('says which credit note took an invoice back, on which day in India, and why'
   expect(second).toContain('ask your accountant')
   // An invoice that was taken back stays, and so does its PDF.
   expect(screen.getAllByRole('button', { name: /^Download invoice/ })).toHaveLength(3)
+  // B5 of docs/design/test/issue-388-credit-note-pdf.md
+  expect(
+    screen
+      .getAllByRole('button', { name: /^Download credit note/ })
+      .map((button) => [button.getAttribute('aria-label'), button.closest('tr')]),
+  ).toEqual([
+    ['Download credit note CN/27-28/000001', screen.getAllByRole('row')[2]],
+    ['Download credit note CN/26-27/000012', screen.getAllByRole('row')[3]],
+  ])
 })
 
 // W2

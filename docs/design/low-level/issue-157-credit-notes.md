@@ -136,7 +136,7 @@ Section 34 lets a credit note lower the tax only until 30 November after the fin
 ## What other services get
 
 - **`InvoiceApi.issueCreditNote`** and **`InvoiceApi.creditNotesOf(orders)`:** each credit note with its number and moment, the number and moment of its invoice, the reason and the total.
-- **The event `CreditNoteIssued`** with the order, the number and the moment, and no person. Nothing listens to it yet.
+- **The event `CreditNoteIssued`** with the order, the number and the moment, and no person. Since #388 it makes the PDF.
 
 ## What admins see
 
@@ -180,13 +180,13 @@ The copy of #166 gets the part `creditNotes`: number, order, invoice, moment, re
 - **#152, a parcel that came back:** call `issueCreditNote(order, SENT_BACK)` outside a transaction, because the lock is held until its transaction ends. Repeat it after a lost answer. It also lets the daily check of [#149](issue-149-pack-and-ship.md) leave out an invoice that a credit note answers, with `creditNotesOf`.
 - **#151, returns:** the same with `RETURNED`, once the return is accepted, and not when it is asked for. Accept no return of a part of an order.
 - **#158, the export for the accountant:** the credit notes of a period are those whose `issued_at` lies in it, whatever the period of their invoice. List the late ones apart. The first and last number of a year are in `credit_note_sequences`.
-- **#388, the PDF:** draw it from the credit note, its lines and its invoice, and never from the settings. Rule 53 lists what it must say, with the number and the day of the invoice.
+- **#388, the PDF:** built (2026-12-25), from the credit note, its lines and its invoice, and never from the settings: [issue-388-credit-note-pdf.md](issue-388-credit-note-pdf.md).
 - **#167, deleting an account:** leave the credit notes, as the invoices.
 - **A second parcel for an order that came back:** its one invoice was taken back, so it would need a new order or a design of its own.
 
 ## What is cut
 
-- **The PDF** (#388) and **the export** (#158).
+- **The PDF** (#388, built since) and **the export** (#158).
 - **Credit notes over a part of an invoice,** and **debit notes** (papers that raise an invoice).
 - **A page of its own for credit notes.** Each belongs to one invoice, and the search for `CN` lists them.
 - **An address or a button to issue one by hand.** Nobody needs one while only two things can reverse an order.

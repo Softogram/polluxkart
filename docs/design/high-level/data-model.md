@@ -172,6 +172,7 @@ Asked on #130 on 2026-12-21, with a recommendation for each.
 | `credit_note_sequences` | **Built (#157, 2026-12-25).** `financial_year PRIMARY KEY`, `last_number`: the numbers of credit notes, apart from those of invoices. Only the trigger `count_the_credit_note` writes here. Design: [../low-level/issue-157-credit-notes.md](../low-level/issue-157-credit-notes.md) |
 | `credit_notes` | **Built (#157).** `invoice_id UNIQUE`, `number UNIQUE` (for example `CN/26-27/000012`), `financial_year`, `sequence_number`, `issued_at`, `reason CHECK IN ('SENT_BACK','RETURNED')`, and copies of the invoice's discount, total, taxable value and each tax. Never changed or deleted, as an invoice |
 | `credit_note_lines` | **Built (#157).** `PRIMARY KEY (credit_note_id, position)` and every column of `invoice_lines`. The trigger `credit_notes_equal_the_invoice` compares the sums and each line with the invoice when the transaction ends |
+| `credit_note_pdfs` | **Built (#388, 2026-12-25).** `credit_note_id PRIMARY KEY`, `sha256`, `stored_at`: the PDF of a credit note, in the same store and with the same rules as `invoice_pdfs`. Design: [../low-level/issue-388-credit-note-pdf.md](../low-level/issue-388-credit-note-pdf.md) |
 
 The next number is taken while holding the row of `store_settings`, inside the same transaction that writes the invoice, so numbers have no gaps.
 The lock lies there because an admin who changes the prefix must wait too, and because a year has no row in `invoice_sequences` before its first invoice.

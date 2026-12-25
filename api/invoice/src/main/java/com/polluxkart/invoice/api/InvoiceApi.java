@@ -78,4 +78,13 @@ public interface InvoiceApi {
    * shopper: the caller names the orders, and has checked who asks.
    */
   List<IssuedCreditNote> creditNotesOf(List<OrderId> orders);
+
+  /**
+   * The PDF of this order's credit note, always the same file. As for {@link #pdfOf}, the caller has checked that the
+   * order belongs to whoever asks.
+   *
+   * @throws com.polluxkart.shared.ServiceException {@code credit_note_not_found} when the order has no credit note, and
+   *     {@code credit_note_unavailable} when the file cannot be fetched just now
+   */
+  InvoicePdf creditNotePdfOf(OrderId order);
 }

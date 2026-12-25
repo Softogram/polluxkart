@@ -1,0 +1,38 @@
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <!--/* The PDF of a credit note (#388), as rule 53(1A) of the CGST Rules wants it. ${note} is the credit note itself,
+         and ${invoice} the invoice that it takes back. Everything that both papers share is in parts.html. */-->
+  <head>
+    <title th:text="|Credit note ${note.number}|">Credit note CD/20-21/000003</title>
+    <meta name="subject" content="GST credit note" />
+    <meta name="description" content="GST credit note" />
+    <style th:replace="~{parts.html :: style}"></style>
+    <style>
+      .facts td:first-child { width: 92pt; }
+    </style>
+  </head>
+  <body>
+    <p th:replace="~{parts.html :: foot(|Credit note ${note.number}|)}">Credit note CD/20-21/000003</p>
+    <table th:replace="~{parts.html :: top('Credit note', null)}"></table>
+
+    <table class="parts" role="presentation">
+      <tr>
+        <td th:replace="~{parts.html :: seller}">The seller</td>
+        <td style="padding-right: 0">
+          <table class="facts" role="presentation">
+            <tr><td>Credit note number</td><td class="strong" th:text="${note.number}">CD/20-21/000003</td></tr>
+            <tr><td>Credit note date</td><td class="strong" th:text="${note.issuedOn}">9 May 2020</td></tr>
+            <tr><td>For invoice number</td><td class="strong" th:text="${invoice.number}">AB/20-21/000007</td></tr>
+            <tr><td>Invoice date</td><td class="strong" th:text="${invoice.issuedOn}">6 April 2020</td></tr>
+            <tr><td>Order number</td><td th:text="${invoice.orderNumber}">AB2004-00001</td></tr>
+            <tr><td>Place of supply</td><td th:text="${invoice.placeOfSupply}">Delhi (07)</td></tr>
+            <tr><td>Reason</td><td th:text="${note.reason}">As agreed</td></tr>
+          </table>
+        </td>
+      </tr>
+      <tr th:replace="~{parts.html :: buyer('Buyer, and address of delivery')}"></tr>
+    </table>
+
+    <table th:replace="~{parts.html :: lines}"></table>
+    <table th:replace="~{parts.html :: end('Total of this credit note, GST included', |It takes back the whole of invoice ${invoice.number}.|)}"></table>
+  </body>
+</html>

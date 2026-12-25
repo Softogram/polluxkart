@@ -318,6 +318,11 @@ final class Invoicing {
     return OrderToInvoice.pdfEventOf(database, order);
   }
 
+  /** The same for the PDF of this order's credit note (#388). */
+  String creditNotePdfEventOf(OrderId order) {
+    return OrderToInvoice.creditNotePdfEventOf(database, order);
+  }
+
   /**
    * Starts all of them behind one gate, so that they meet.
    *
