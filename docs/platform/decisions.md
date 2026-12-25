@@ -20,6 +20,33 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## Reports of errors, sent to Sentry (2026-12-22 and 2026-12-26)
+
+**Status: Owner decision, 2026-12-22, in the owner's answers on E18-04 (#178).**
+Sentry is a company that collects reports of errors and writes to us when a new one comes.
+
+- **Sentry, on its free plan only.** The reports are kept in the EU, and the privacy policy names Sentry (#169).
+- **Personal data is taken out of every report before it leaves the shop.**
+- **When the free plan's limit for a month is reached, reports pause until the next month.** No paid plan.
+- **Errors in shoppers' browsers are reported too.**
+
+**Status: Delegated choice, 2026-12-22.** Only the owner has access to the account, and gets its messages.
+
+**Status: Delegated choice, 2026-12-26, while building it.**
+
+- **One setting says whether reports are on,** `POLLUXKART_SENTRY_SEND`, and it has no default. On without a right address, the shop does not start. Off, nothing is sent.
+- **A report is a list of what is allowed, and the message of an exception is not on it,** because a message can repeat what somebody typed. The report has the request id, which leads to the message in our own log.
+  Also possible: to send the message and take out what looks like an email. That finds no names.
+- **We send reports with a small piece of our own code, and not with Sentry's library,** which collects what its newest version finds useful. Its Java library is in the tests only.
+- **Browsers and the website's server tell our API, and only the API talks to Sentry.** So Sentry never sees a shopper's internet address, and no page may talk to another company for it.
+- **Every line at the level `ERROR` in the API's log is a report,** so nobody has to remember both.
+- **The same failure once an hour, at most 100 reports a day of the API and 50 of the website.** That stays below the 5,000 a month of the free plan.
+- **The website's source maps are public.** They say which line of our code a report means. Our code is public on GitHub already.
+
+Sentry keeps the reports in the EU, and the names and emails of its own users in the USA. The only user is the owner.
+
+Design: [../design/low-level/issue-178-error-monitoring.md](../design/low-level/issue-178-error-monitoring.md).
+
 ## The credit note as a PDF (2026-12-25)
 
 **Status: Delegated choice, 2026-12-25, while building E15-07 (#388).**

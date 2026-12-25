@@ -131,7 +131,7 @@ Prose and enforcement drift apart silently, and prose is what the next reader tr
 - [ ] If `make ci` reports a breaking API change, the pull request says why it is safe. Every field that can be null is `@Nullable`.
 - [ ] No exception text, SQL or stack trace reaches a client.
 - [ ] **No PII or secrets in logs:** no names, emails, phones, addresses, session or reset tokens, OTPs, TOTP secrets, payment details, Razorpay signatures or raw webhook bodies.
-- [ ] Logs carry ids instead (user id, order id, request id), and Sentry's personal data sending stays off.
+- [ ] Logs carry ids instead (user id, order id, request id), and a report to Sentry gets no new field without a reason (`ErrorReport`, `WebsiteError`).
 - [ ] New login-like or order-creating routes have a rate limit, and mutating routes require the CSRF token.
 - [ ] An uploaded picture is painted anew by `PictureFiles` (the signature on invoices by `SignatureFile`, #154), and the file that came is never stored.
 - [ ] Required configuration is a validated `@ConfigurationProperties` record, so a missing secret stops startup.

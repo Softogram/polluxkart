@@ -10,8 +10,8 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What the website says about an error of its own (#178). Every field has a form that no email address, sentence or
- * phone number fits, so a mistake on the website cannot bring personal data in here.
+ * What the website says about an error of its own (#178). Every field has a form that no email address and no sentence
+ * fits, so a mistake on the website does not bring a shopper's words in here.
  *
  * @param where the visitor's browser, or the server of the website
  * @param name the kind of error, such as TypeError

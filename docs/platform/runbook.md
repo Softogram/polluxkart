@@ -218,8 +218,50 @@ Each entry will say how to notice it, how to confirm it, and what to do.
 | Emails are late or given up | [Below](#emails-are-late-or-given-up) |
 | Emails bouncing | [Below](#emails-bounce-or-are-called-spam) |
 | Shoppers see an old price | [Below](#shoppers-see-an-old-price) |
+| An email of Sentry about an error, or none for too long | [Below](#error-reports) |
 | Suspected security incident or data breach | Incident and breach runbook, Phase 6 |
 | Daily shop operations for the owner's family | Packing, shipping, cash on delivery, refunds, Phase 6 |
+
+### Error reports
+
+Sentry is a company that collects reports of errors.
+Our shop sends one for every error that nobody expected, without any personal data (#178).
+
+**An email of Sentry arrived.** Open it, and read where the error happened. Then look into our own log, which has more:
+
+| The report has | Do this |
+|---|---|
+| `request_id` | Search the log of the API for that `requestId`. The line has the exception's message, and the lines before it tell the story |
+| `reference` | Search the log of the website for that number. A shopper read the same number on the error page |
+| `job` or `listener` | Search the log of the API for that name |
+| only `page` and `browser` | It happened on a shopper's phone. Open that page in such a browser |
+
+Then open a ticket. The same failure is reported once an hour at most, so one email can stand for many shoppers.
+
+**No reports come, and that seems wrong.** Look for `event=error_report_not_sent` in the log of the API. Its field `reason` says why:
+
+| `reason` | What it means | What to do |
+|---|---|---|
+| `sentry answered 429` | The free plan's 5,000 reports of this month are used up, or too many came at once | Nothing. Reports go on by themselves, at the latest next month (owner decision, 2026-12-22). Repair what fails so often |
+| `sentry answered 401`, `403` or `404` | The address is wrong, or its key was switched off | Compare `POLLUXKART_SENTRY_ADDRESS` with the project's settings at Sentry |
+| `ConnectException`, `HttpConnectTimeoutException`, `TimeoutException` | Sentry could not be reached, or is slow | Look at Sentry's status page. The shop is not slowed by it, and the log has every error |
+
+When there is no such line either, `POLLUXKART_SENTRY_SEND` may be `false`.
+
+**Set it up, once for each environment.** Only the owner has the account (delegated choice, 2026-12-22).
+
+1. Make an organisation at Sentry on the free plan, and **choose the European Union as its data region. That choice can never be changed.**
+2. Make one project, and leave these settings of it as they are: fetching source maps on, session replay and tracing unused.
+3. Put the project's address, which Sentry calls the DSN, into `POLLUXKART_SENTRY_ADDRESS` in the secrets store. Never write it into a ticket or this repository.
+4. Set `POLLUXKART_SENTRY_ENVIRONMENT` to `staging` or `production`, `POLLUXKART_SENTRY_COMMIT` to the commit id of the image, and `POLLUXKART_SENTRY_SEND` to `true`, and start the API again. It refuses to start when one is wrong.
+5. **Check it on staging with an error made on purpose.** Give a table that nobody needs there for a minute another name, open the page that reads it, and give it its name back:
+
+```sql
+ALTER TABLE catalog.brands RENAME TO brands_away;   -- now open /api/v1/brands?email=test@example.com
+ALTER TABLE catalog.brands_away RENAME TO brands;
+```
+
+One report must arrive with the environment, the commit id and the stack trace, and without the email address anywhere in it.
 
 ### Emails are late or given up
 

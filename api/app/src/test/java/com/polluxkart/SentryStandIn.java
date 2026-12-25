@@ -20,7 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
 final class SentryStandIn implements AutoCloseable {
 
   /** Plainly made up, in the form of a real one. */
-  static final String KEY = "5e".repeat(16).repeat(2);
+  static final String KEY = "5e".repeat(16);
 
   static final String COMMIT = "c0ffee".repeat(6) + "c0ff";
 

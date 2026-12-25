@@ -86,7 +86,7 @@ Both are written up in [the E03-01 design](../design/low-level/issue-55-backend-
 | Secrets | AWS SSM Parameter Store | Encrypted, readable only by the server, never in git. |
 | Payments | Razorpay | Indian cards, UPI, net banking; plus cash on delivery handled by the store. |
 | Sign-in | Google OAuth client | Sign in with Google without Firebase. |
-| Error monitoring | Sentry (free tier), personal data sending off | Errors with context, without shopper data. |
+| Error monitoring | Sentry (free plan, EU region), with a small sender of our own in the API (#178) | One report for each unexpected error, and a list of what may be in it, so no shopper's data. |
 | Analytics | Google Search Console at launch; Plausible optional | No cookie banner needed; business numbers come from our own database. |
 | CI | `make ci` on the laptop for the light checks, and `make ci-heavy` on GitHub Actions for the heavy ones, before every merge and every release (2026-12-25) | The laptop stays cool, and a public repository pays nothing. |
 

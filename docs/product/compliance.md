@@ -89,7 +89,8 @@ The calculation rules live in [../design/high-level/data-model.md](../design/hig
 
 ## 6. DPDP Act, 2023
 
-- A plain-language notice at sign-up and in the privacy policy listing what is collected, why, and which processors see it (AWS, Razorpay, Google, error monitoring).
+- A plain-language notice at sign-up and in the privacy policy listing what is collected, why, and which processors see it (AWS, Razorpay, Google, and Sentry for reports of errors).
+  A report holds no personal data, and is kept in the EU (#178). The notice names Sentry anyway (owner decision, 2026-12-22).
 - Consent for marketing is separate from what is needed to fulfil an order, and withdrawing it is as easy as giving it.
 - Shoppers can download their data (built in #166, [the design](../design/low-level/issue-166-account-data-export.md)), correct it, and delete their account.
 - A named contact for data requests.

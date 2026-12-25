@@ -1,0 +1,117 @@
+# Test plan: E18-04 Reports of unexpected errors, sent to Sentry without personal data
+
+Parent: [test/](README.md) | Index: [docs/](../../README.md)
+
+**Status: RUN (2026-12-26).**
+One check waits for staging: an error made on purpose there, which arrives in the owner's real account (#85).
+Ticket: #178 (E18-04).
+Design: [../low-level/issue-178-error-monitoring.md](../low-level/issue-178-error-monitoring.md)
+
+## Words used below
+
+- **Report, frame, minified code, source map:** as in the design.
+- **Stand-in for Sentry:** a small server inside the tests (`SentryStandIn`), which keeps every byte it gets, and can refuse, break, stay silent, or stop in the middle of an answer. **Nothing in any test reaches the real Sentry.**
+- **Unit test:** a test of one piece of logic, with no database and no network.
+- **Integration test:** a test that starts the whole API against a real PostgreSQL in a throw-away container, and asks it over HTTP.
+- **Browser test:** a test that drives real browsers (Playwright) against the whole shop in containers.
+- **Planted mistake:** a small wrong change made in the code on purpose, to see that a test notices it.
+
+## Where the tests are
+
+| Kind | Where | Run by |
+|---|---|---|
+| Unit | `ErrorReportTest` in `api/app` | `make ci-heavy` |
+| Integration | `ErrorReportsTest`, and the changed `SettingsTest` and `WhoMayCallWhatTest` in `api/app` | `make ci-heavy` |
+| Website, small parts | `error-report.test.ts`, `report-in-browser.test.ts`, `report-on-server.test.ts` in `web/src/lib/api/`, and `web/src/app/error.test.tsx` | `make ci` |
+| Website, as it is built | `web/tests/addresses.test.ts` | `make ci` |
+| Browser | `web/e2e/error-reports.spec.ts`, on an Android phone, an iPhone and a laptop | `make ci-heavy` |
+
+## The acceptance criteria
+
+| The ticket asks | Shown by |
+|---|---|
+| One report for an unexpected error, with environment and commit, and without email, name, address, cookie, token, query string or body | A1, A2, B1 |
+| None for an expected 404 or 409 | A4 |
+| An error in a browser is reported without personal data, and session replay is off | A9, W2, B1, B2. There is no code of Sentry in the page that could film anything |
+| Staging and production do not start when reports are on without an address. Nothing is sent from a laptop or a check | S1, A15 |
+| Requests succeed while Sentry cannot be reached | A7, A8 |
+
+## The API with a stand-in for Sentry (`ErrorReportsTest`)
+
+"Asha pays" is a request with her email, name, card and phone number in the query string, the body, a cookie, the `Authorization` header and the browser's name, and with a caller's own request id. The exception's message repeats some of them.
+
+| Id | Case | Expected |
+|---|---|---|
+| A1 | Asha pays, and an exception with a cause is thrown | One report, with environment, commit, request id and route, our own frame marked as ours, and both exceptions. None of Asha's details is in any byte that arrived. The log line with the same request id has the message |
+| A2 | The names of all fields in that report, and of all headers | Exactly the written list. A new field fails this test, and needs a reason |
+| A3 | Sentry's own Java library reads a report of an exception, of a log line and of the website | It knows every field |
+| A4 | Refusals: 401, 403, 404, 405, and 409, also from a constraint of the database | No report |
+| A5 | The same failure twice, then an hour later | One report, then a second one |
+| A6 | A job that fails; an `ERROR` line without an exception | One report with the job's name; one with the name of its event |
+| A7 | Sentry answers 500, says nothing, or stops halfway | The shopper's answer comes at once, the log has the warning `error_report_not_sent`, and the warning is no report |
+| A8 | Nobody is at Sentry's address | The same |
+| A9 | An error of a browser is told to the API | 204; one report with page, browser and the full address of the script, so that Sentry finds its map; a `WARN` line in the log |
+| A10 | An error of the website's server | One report with its reference number |
+| A11 | Eleven spoiled reports: an email as the name, a query string in the page, digits in the page, a sentence, and more | 400 each, and no report |
+| A12 | Eleven from one connection; then 100 made up of the website | The eleventh is 429; after 50 of the website none of it goes out, and the API's next one does |
+| A13 | Sentry answers 429 with `Retry-After`, without it, and with nonsense in it | Quiet for exactly that long, otherwise 60 seconds, and then it sends again |
+| A14 | The program stops while a report waits | The report still arrives |
+| A15 | Reports are off | Nothing is sent, and the error is in the log |
+| A16 | The budgets of a day, times 32 | Less than the 5,000 a month that are free |
+
+## The allow-list (`ErrorReportTest`)
+
+| Id | Case | Expected |
+|---|---|---|
+| L1 | A usual value for each fact | Kept |
+| L2 | An email, a full name, a phone number with its country, an internet address, an address with a query string, and a sentence, for **every** fact | Left out |
+| L3 | A request id that a caller chose | Left out |
+| L4 | A class, function or file whose name is a sentence | `?` in its place |
+| L5 | 500 frames and 10 causes | The nearest 60, and the first 5 |
+| L6 | Two failures with another nearest line of ours; the same with other lines of a library | Two failures; one |
+
+## The settings (`SettingsTest`)
+
+| Id | Case | Expected |
+|---|---|---|
+| S1 | `staging` and `production` with reports on, and no address | The shop does not start, and names the setting |
+| S2 | Another region, no encryption, another company's address, a stand-in in production, another environment, a commit that is none | The same, and no value is printed |
+| S3 | `POLLUXKART_SENTRY_SEND` missing or no truth value | The same |
+| S4 | A stand-in with `local` | Accepted, and the key is not printed |
+
+## The website
+
+| Id | Where | Case | Expected |
+|---|---|---|---|
+| W1 | `error-report.test.ts` | Stack traces as Chrome, Node, Safari and Firefox write them | The same frames |
+| W2 | the same | A message, a function name and an error's name with a person in them | None of it is told |
+| W3 | `report-in-browser.test.ts` | An error on `/orders/PK2612-00042?email=...#token` | One report, with the page `/orders` |
+| W4 | the same | A refusal of the API, a broken connection, a browser extension, another website, the server's own error | No report |
+| W5 | the same | The report does not arrive | No second error |
+| W6 | the same | The first folder of every page in `src/app` | Is on the list of pages, so none is reported as `/other` by mistake |
+| W7 | `report-on-server.test.ts` | An error on the server, an answer of the API, an API that is gone | Told; not told; told, and harmless when it does not arrive |
+| W8 | `addresses.test.ts` | The built website breaks on a product, asked with an email, a cookie and a browser's name | Status 500, and reports without any of them |
+| W9 | the same | A 404, and a session that ended | No report |
+| W10 | the same | The script of a page | Has a source map at the address that it names |
+| W11 | the same | Every page for shoppers | Still at most 180 KB of scripts |
+
+## In real browsers (`error-reports.spec.ts`)
+
+Each takes away something that our code needs, on a page with an email in its address.
+
+| Id | Case | Expected |
+|---|---|---|
+| B1 | A press of a button fails | One report that the real API takes, without the email, and the page stays |
+| B2 | A part of the page fails as it opens | The shopper reads "Something went wrong on our side.", and it is reported once |
+
+## Tried by hand in the running shop
+
+TRIED
+
+## Planted mistakes
+
+PLANTED
+
+## See also (do not follow recursively)
+
+- [../low-level/issue-62-request-id-and-json-logs.md](../low-level/issue-62-request-id-and-json-logs.md) - the request id and the log that a report leads to

@@ -26,7 +26,7 @@ They will be replaced with figures from the AWS Pricing Calculator for the Mumba
 |---|---|
 | Razorpay | A percentage fee per successful online payment, as per the merchant agreement; no monthly fee |
 | Domain | Annual renewal |
-| Sentry | Free tier |
+| Sentry | Nothing: the free plan only, 5,000 reports a month, and a pause when they are used up (owner decision, 2026-12-22) |
 | Plausible analytics | Optional, about $9 a month |
 | GitHub | Free for a public repository, including Actions |
 
