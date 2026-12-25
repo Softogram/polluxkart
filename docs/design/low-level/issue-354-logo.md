@@ -122,7 +122,7 @@ An app that cannot show them shows the shop's name, which stands beside the pict
 
 ## What later tickets must do
 
-- **#156 (the invoice as a PDF):** take the `oneColour` form.
+- **#156 (the invoice as a PDF): done** in [issue-156-invoice-pdf-download.md](issue-156-invoice-pdf-download.md) (2026-12-25), as a PNG. It was asked to take the `oneColour` form.
   Add its file to `COPIES` in `web/tests/logo-files.test.tsx`, as a copy in the invoice service's resources, and run `make logo`.
   OpenHTMLtoPDF, the program that #156 plans for making PDFs, reads SVG only with an extra library, so a PNG may be simpler there.
 - **Razorpay's payment window: done** in [issue-378-razorpay-logo.md](issue-378-razorpay-logo.md) (#378, 2026-12-25).

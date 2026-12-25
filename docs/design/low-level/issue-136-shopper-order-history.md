@@ -236,6 +236,7 @@ Settled while building it, also delegated:
   The list may show "Shipped" with nothing more.
 - **#151, returns:** add `returnable` and the button to ask for a return.
 - **#156, the invoice:** add the address of the invoice to the answer of one order, and a link "Download the GST invoice" on the order's page.
+  Built (2026-12-25) as the invoice's number in the answer and a button on the page: [issue-156-invoice-pdf-download.md](issue-156-invoice-pdf-download.md).
 - **#147, orders in admin:** reads orders through `/api/v1/admin/orders`, never through these addresses.
 - **The new name of the shop (#352):** these pages name no shop; nothing to change.
 - **#356, buying again:** puts the lines of a past order that are still on sale into the cart, at today's prices, with the cart's notices of a changed price (#127).

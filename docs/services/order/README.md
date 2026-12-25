@@ -36,6 +36,8 @@ Schema: `orders` (`order` is a reserved word in SQL).
 - **Ownership.** A shopper can see and act only on their own orders.
   **Built for reading one order (#135, 2026-12-22)** as `ShopperOrders` in `order.internal`: the query asks for the number and the shopper together, so another shopper's number answers `404 order_not_found`, exactly as a number that no order has.
   **Built for the list of a shopper's orders (#136, 2026-12-22)** as `ShopperOrders.list`: the query asks only for the shopper of the session, ten on a page in a stable order, with one query for a page: [../../design/low-level/issue-136-shopper-order-history.md](../../design/low-level/issue-136-shopper-order-history.md).
+- **The invoice of an order goes to its shopper only.** The query asks for the number and the shopper together, and only then order asks invoice for the PDF, so another shopper's number answers `404 order_not_found`.
+  **Built (#156, 2026-12-25)** as `OrderInvoices` in `order.internal`, with "Download invoice" on the order's page: [../../design/low-level/issue-156-invoice-pdf-download.md](../../design/low-level/issue-156-invoice-pdf-download.md).
 - **A payment only for an order that waits for it.** Starting a payment reads the shopper's own order, refuses one that does not wait for its payment online with `409`, and passes payment the order's stored total: the request carries no amount.
   **Built (#138, 2026-12-23)** as `OrderPayments` in `order.internal`, with the page `/orders/<number>/pay` that opens Razorpay's window: [../../design/low-level/issue-138-create-razorpay-payment.md](../../design/low-level/issue-138-create-razorpay-payment.md).
 - **A paid order is confirmed once, whoever says it first.** The shopper's request and the event `PaymentCaptured` both call `PaidOrders`: it commits the reservation, then marks the order `CAPTURED` and moves it to `CONFIRMED` in one transaction.
@@ -76,6 +78,7 @@ Built (#356): `POST /api/v1/orders/{number}/buy-again`, for the signed-in shoppe
 Built (#147): `GET /api/v1/admin/orders` with its filters, and `GET /api/v1/admin/orders/{number}`, for admins.
 Built (#163): `GET /api/v1/admin/orders/summary`, the numbers of the dashboard for admins: what waits to be packed with its cash, and the orders of today and of the last seven days in India by status, in one query.
 Built (#137): `POST /api/v1/orders/{number}/cancellation`, for the signed-in shopper whose order it is, with `Idempotency-Key` and the body `{"from": "<status the page showed>"}`.
+Built (#156): `GET /api/v1/orders/{number}/invoice`, the PDF of the invoice, for the signed-in shopper whose order it is.
 
 `POST /api/v1/checkout/quote`; `POST /api/v1/orders`; `GET /api/v1/orders`, `/orders/{number}`; `POST /api/v1/orders/{number}/payments`, `/payments/verify`, `/buy-again`, `/cancellation`, `/return-requests`.
 Admin: list with filters, pack, ship, deliver, record cash collected, cancel, accept or reject returns under `/api/v1/admin/orders/**`; the rules of the checkout under `/api/v1/admin/checkout/**`.

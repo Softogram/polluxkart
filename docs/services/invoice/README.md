@@ -3,7 +3,7 @@
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
 **Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S8.**
-**Built so far: the shop's tax settings (#154) and invoices with numbers that have no gap (#155), both 2026-12-25.**
+**Built so far: the shop's tax settings (#154), invoices with numbers that have no gap (#155), and their PDFs with the download (#156), all 2026-12-25.**
 Nothing asks for an invoice yet: the shipping of an order does, with #149.
 
 ## Owns
@@ -22,7 +22,10 @@ Schema: `invoice`.
 - The number format is short enough for GST's 16-character limit, for example `PK/26-27/000123`. A longer number is refused, and the prefix stays once the financial year has an invoice. **Built (#155).**
 - Each invoice carries every field GST Rule 46 requires, from snapshots taken at issue time, so later changes to settings, products or addresses never alter an issued invoice. **Built (#155).**
 - Invoices are never edited, and the database refuses it to everybody (**built, #155**); cancellations and returns after invoicing produce credit notes with their own sequence.
-- The PDF is rendered from a template, stored in a private S3 bucket with its hash, and downloaded only through an endpoint that checks the order belongs to the caller.
+- The PDF is made from a template out of what the invoice keeps, stored once in a private store under its SHA-256 (a fingerprint of the file), and handed out only to the order's shopper and to admins.
+  A file that does not fit its fingerprint is never handed out and never made anew.
+  **Built (#156, 2026-12-25)** as `InvoicePdfs`, `MakeInvoicePdf`, `InvoicePrinter` and `InvoiceStore` in `invoice.internal`: [../../design/low-level/issue-156-invoice-pdf-download.md](../../design/low-level/issue-156-invoice-pdf-download.md).
+- Shipping never waits for a PDF. It is made after the invoice, and at the latest when somebody asks for it. **Built (#156).**
 - Invoices are kept for the GST retention period even when the shopper deletes their account.
 - A chartered accountant signs off sample invoices before launch.
 
@@ -34,6 +37,9 @@ The checkout takes the state from it.
 **Built (#155):** `InvoiceApi.issue(IssueInvoice)` issues the one invoice of an order, and gives the same one again when asked again. It refuses with `invoice_settings_incomplete`, `invoice_state_changed` or `invoice_numbers_used_up`, and then no number is lost.
 `InvoiceApi.invoicesOf(orders)` gives the invoices of these orders, for the order's pages and for the shopper's copy of their data (#166).
 
+**Built (#156):** `InvoiceApi.pdfOf(order)` gives the name of the file and the PDF, for whoever has checked that the caller may read this order. It refuses with `invoice_not_found` or `invoice_unavailable`.
+`IssueInvoice` also carries the day of the order and the way to pay, because the PDF prints both.
+
 Planned: issue a credit note for an order with a reason.
 
 ## Endpoints
@@ -41,12 +47,19 @@ Planned: issue a credit note for an order with a reason.
 **Built (#154):** `GET` and `PUT /api/v1/admin/invoices/settings`, and the same for `/api/v1/admin/invoices/settings/signature`.
 **Built (#155):** `GET /api/v1/admin/invoices`, the list of issued invoices with a search by number and day, which names no person.
 
-Planned: `GET /api/v1/orders/{number}/invoice` (owner only).
-Admin: credit notes and GSTR-1 export under `/api/v1/admin/invoices/**`.
+**Built (#156):** `GET /api/v1/admin/invoices/{prefix}/{year}/{running}/pdf`, the PDF of any invoice.
+The shopper's address, `GET /api/v1/orders/{number}/invoice`, belongs to [order](../order/README.md), because only order knows whose order it is.
+
+Planned for admins: credit notes and GSTR-1 export under `/api/v1/admin/invoices/**`.
 
 ## Events
 
 Publishes `InvoiceIssued` (**built, #155**, with the order, the number and the moment), and later `CreditNoteIssued`.
+
+## Where the files are
+
+The setting `POLLUXKART_INVOICE_STORE` says it: a private bucket of its own at Amazon S3 on a server, and a folder on your own machine. The API does not start without it.
+It is never the store with the pictures of products, which everybody may read.
 
 ## Refuses
 

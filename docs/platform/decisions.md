@@ -20,6 +20,25 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## The invoice as a PDF (2026-12-25)
+
+**Status: Delegated choice, 2026-12-25, while building E15-03 (#156).**
+One question about the law, in four parts, is asked on #156 with a recommendation, for the owner and the chartered accountant, and nobody waits for it: what the invoice says beyond the law (the order's number and day, how it is paid, the total in words), the sentences "Original for recipient" and "Tax is not payable on reverse charge", fees without an HSN code, and the unit "PCS".
+
+- **The shipped email leads to the order's page and attaches no invoice.** So nobody's address lies in an inbox for years, and whoever wants the file signs in first.
+  Also possible: the PDF attached to the email, which is one step less.
+- **The logo stands on it in one dark colour, the paper is A4, and its words are English.**
+- **Shipping never waits for the PDF.** It is made right after the invoice, tried again for about two hours, and at the latest made when somebody asks for it.
+- **An issued invoice keeps its PDF for ever,** also when the template gets better. A file that is missing or was changed is never made anew: the download says that it cannot be fetched, and the log says which invoice, so that a person looks.
+- **What people typed in Hindi or another script of India stands there as a picture,** with its text for programs that read aloud. The library that makes the PDF cannot join the letters of these scripts, and a wrong name on a legal paper is worse than one that cannot be copied.
+  Also possible: another library, which costs money or needs a whole browser on the server.
+- **The invoice copies the day of the order and the way to pay too,** so that the PDF asks no other service.
+- **A column for the discount stands there only when there is one.**
+- **The files lie in a store of their own,** `POLLUXKART_INVOICE_STORE`, and never in the one with the pictures of products, which everybody may read.
+- **Admins download by the number of the invoice,** shoppers by the number of their order. Both press a button, because a link would show a page of code when the file cannot be fetched.
+
+Design: [../design/low-level/issue-156-invoice-pdf-download.md](../design/low-level/issue-156-invoice-pdf-download.md).
+
 ## Invoices with numbers that have no gap (2026-12-25)
 
 **Status: Delegated choice, 2026-12-25, while building E15-02 (#155).**
