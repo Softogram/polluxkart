@@ -33,6 +33,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -55,6 +56,9 @@ class SettingsTest {
 
   /** Made up, but shaped as a live key: written in two parts, so that no scan of the repository takes it for one. */
   private static final String LIVE_KEY_ID = "rzp_live_" + "MADE".repeat(4);
+
+  /** Made up, but shaped as the address of a project in Sentry's EU region. Nothing in this class sends a report. */
+  private static final String SENTRY = "https://" + "0123456789abcdef".repeat(2) + "@o1.ingest.de.sentry.io/2";
 
   private final Map<String, Object> settings = new HashMap<>();
 
@@ -80,6 +84,7 @@ class SettingsTest {
     settings.put("POLLUXKART_RAZORPAY_KEY_ID", RazorpayStandIn.KEY_ID);
     settings.put("POLLUXKART_RAZORPAY_KEY_SECRET", RazorpayStandIn.KEY_SECRET);
     settings.put("POLLUXKART_RAZORPAY_WEBHOOK_SECRET", RazorpayStandIn.WEBHOOK_SECRET);
+    settings.put("POLLUXKART_SENTRY_SEND", "false");
   }
 
   @Test
@@ -193,6 +198,7 @@ class SettingsTest {
     "POLLUXKART_RAZORPAY_ANSWER_WITHIN,    500ms",
     "POLLUXKART_RAZORPAY_ANSWER_WITHIN,    21s",
     "POLLUXKART_RAZORPAY_WEBHOOK_SECRET,   hunter2-only-15",
+    "POLLUXKART_SENTRY_SEND,               hunter2",
   })
   void doesNotStartWithAWrongValueAndNeverPrintsIt(
       String name, String value, CapturedOutput output) {
@@ -261,6 +267,60 @@ class SettingsTest {
       assertThat(razorpay.webhookSecret().reveal()).isEqualTo("sixteen-letters!");
       assertThat(razorpay.toString()).doesNotContain("sixteen-letters!", RazorpayStandIn.KEY_SECRET);
     }
+  }
+
+  /** On a real server. A shop that nobody hears from when it breaks must not look like one that works. */
+  @ParameterizedTest
+  @ValueSource(strings = {"staging", "production"})
+  void reportsOfErrorsNeedAnAddressWhenTheyAreOn(String environment, CapturedOutput output) {
+    reportErrors(environment, SENTRY);
+    try (var context = start(OnlySentry.class)) {
+      assertThat(context.getBean(SentrySettings.class).send()).isTrue();
+    }
+
+    settings.remove("POLLUXKART_SENTRY_ADDRESS");
+    assertRefusedNaming("POLLUXKART_SENTRY_ADDRESS must look like", output);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "POLLUXKART_SENTRY_ADDRESS,     https://hunter2@o1.ingest.de.sentry.io/2",
+    "POLLUXKART_SENTRY_ADDRESS,     https://0123456789abcdef0123456789abcdef@o1.ingest.us.sentry.io/2",
+    "POLLUXKART_SENTRY_ADDRESS,     https://0123456789abcdef0123456789abcdef@o1.ingest.sentry.io/2",
+    "POLLUXKART_SENTRY_ADDRESS,     http://0123456789abcdef0123456789abcdef@o1.ingest.de.sentry.io/2",
+    "POLLUXKART_SENTRY_ADDRESS,     https://0123456789abcdef0123456789abcdef@sentry.example/2",
+    "POLLUXKART_SENTRY_ADDRESS,     http://0123456789abcdef0123456789abcdef@localhost:9000/2",
+    "POLLUXKART_SENTRY_ENVIRONMENT, prod",
+    "POLLUXKART_SENTRY_ENVIRONMENT, ''",
+    "POLLUXKART_SENTRY_COMMIT,      latest",
+    "POLLUXKART_SENTRY_COMMIT,      ''"
+  })
+  void doesNotReportErrorsWithAWrongValue(String name, String value, CapturedOutput output) {
+    reportErrors("production", SENTRY);
+    settings.put(name, value);
+
+    assertThatThrownBy(() -> start(OnlySentry.class)).isInstanceOf(Exception.class);
+    assertThat(output).contains(name).doesNotContain("hunter2", "0123456789abcdef");
+  }
+
+  /** So a developer can look at a report, and nothing leaves the machine. */
+  @Test
+  void aStandInForSentryIsForADevelopersOwnMachine() {
+    reportErrors("local", "http://0123456789abcdef0123456789abcdef@localhost:9000/2");
+
+    try (var context = start(OnlySentry.class)) {
+      var sentry = context.getBean(SentrySettings.class);
+      assertThat(sentry.inbox()).hasToString("http://localhost:9000/api/2/envelope/");
+      assertThat(sentry.key()).isEqualTo("0123456789abcdef0123456789abcdef");
+      assertThat(sentry.toString()).contains("local").doesNotContain("0123456789abcdef");
+    }
+  }
+
+  private void reportErrors(String environment, String address) {
+    settings.put("POLLUXKART_SENTRY_SEND", "true");
+    settings.put("POLLUXKART_SENTRY_ADDRESS", address);
+    settings.put("POLLUXKART_SENTRY_ENVIRONMENT", environment);
+    settings.put("POLLUXKART_SENTRY_COMMIT", "0123456789012345678901234567890123456789");
   }
 
   @Test
@@ -333,7 +393,8 @@ class SettingsTest {
         "POLLUXKART_RAZORPAY_MODE",
         "POLLUXKART_RAZORPAY_KEY_ID",
         "POLLUXKART_RAZORPAY_KEY_SECRET",
-        "POLLUXKART_RAZORPAY_WEBHOOK_SECRET");
+        "POLLUXKART_RAZORPAY_WEBHOOK_SECRET",
+        "POLLUXKART_SENTRY_SEND");
   }
 
   private ConfigurableApplicationContext start() {
@@ -366,9 +427,14 @@ class SettingsTest {
     MediaSettings.class,
     InvoiceSettings.class,
     WebsiteSettings.class,
-    RazorpaySettings.class
+    RazorpaySettings.class,
+    SentrySettings.class
   })
   static class EverySetting {}
+
+  /** Never the whole shop with an address of Sentry: an error in it would go there. */
+  @EnableConfigurationProperties(SentrySettings.class)
+  static class OnlySentry {}
 
   private static Map<String, String> example() throws IOException {
     var lines = new Properties();

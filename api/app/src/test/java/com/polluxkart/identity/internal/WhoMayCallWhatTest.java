@@ -60,6 +60,8 @@ class WhoMayCallWhatTest extends IdentityIntegrationTest {
           "PATCH /api/v1/cart/items/{sku}",
           "DELETE /api/v1/cart/items/{sku}",
           "PUT /api/v1/cart/items/{sku}/price-seen",
+          // A page can break for a stranger too (#178).
+          "POST /api/v1/error-reports",
           // Razorpay's servers: the signature over the bytes is the only proof (#140).
           "POST /api/v1/webhooks/razorpay");
 

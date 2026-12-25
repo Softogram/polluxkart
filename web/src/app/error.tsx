@@ -1,8 +1,10 @@
 'use client'
 
+import { useEffect } from 'react'
 import { Failed } from '@/components/states/Failed'
 import { ApiError } from '@/lib/api/errors'
 import { GENERAL } from '@/lib/api/general'
+import { reportInBrowser } from '@/lib/api/report-in-browser'
 
 interface Props {
   error: unknown
@@ -15,6 +17,8 @@ interface Props {
  * explain.ts, which each page would otherwise load once more for every page for errors above it (#162).
  */
 export default function ErrorPage({ error, retry }: Props) {
+  useEffect(() => reportInBrowser(error), [error])
+
   return (
     <main>
       <Failed reference={referenceOf(error)} onRetry={retry} isPage>

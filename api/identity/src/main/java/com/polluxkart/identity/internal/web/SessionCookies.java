@@ -1,5 +1,6 @@
 package com.polluxkart.identity.internal.web;
 
+import com.polluxkart.identity.api.BrowserName;
 import com.polluxkart.identity.api.SessionToken;
 import com.polluxkart.identity.internal.Sessions;
 import com.polluxkart.shared.UserId;
@@ -35,8 +36,9 @@ class SessionCookies {
   private void signIn(
       UserId user, boolean codeEntered, HttpServletRequest request, HttpServletResponse response) {
     endOf(request);
-    String browser = BrowserName.in(request.getHeader(HttpHeaders.USER_AGENT));
-    set(response, sessions.start(user, browser, codeEntered).value(), Sessions.AT_MOST);
+    BrowserName browser = BrowserName.in(request.getHeader(HttpHeaders.USER_AGENT));
+    String name = browser == null ? null : browser.value();
+    set(response, sessions.start(user, name, codeEntered).value(), Sessions.AT_MOST);
   }
 
   void signOut(HttpServletRequest request, HttpServletResponse response) {

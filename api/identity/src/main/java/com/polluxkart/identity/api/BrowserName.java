@@ -1,4 +1,4 @@
-package com.polluxkart.identity.internal.web;
+package com.polluxkart.identity.api;
 
 import static java.util.Map.entry;
 
@@ -10,10 +10,11 @@ import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Finds a name that a shopper recognises, such as "Chrome on Android", in what a browser says about
- * itself. That text is long, and different for every version and phone. We keep nothing else of it.
+ * A name that a shopper recognises, such as "Chrome on Android", found in what a browser says about
+ * itself. That text is long, and different for every version and phone. We keep nothing else of it, neither
+ * in the list of a shopper's devices nor in a report of an error (#178).
  */
-final class BrowserName {
+public record BrowserName(String value) {
 
   /** The first one that fits. Most of them also claim to be Chrome, and Chrome claims to be Safari. */
   private static final List<Entry<String, String>> BROWSERS =
@@ -38,10 +39,8 @@ final class BrowserName {
           entry("CrOS", "Chromebook"),
           entry("Linux", "Linux"));
 
-  private BrowserName() {}
-
   /** Returns null when it says nothing that we know. */
-  static @Nullable String in(@Nullable String userAgent) {
+  public static @Nullable BrowserName in(@Nullable String userAgent) {
     if (userAgent == null) {
       return null;
     }
@@ -49,7 +48,7 @@ final class BrowserName {
         Stream.of(firstIn(userAgent, BROWSERS), firstIn(userAgent, SYSTEMS))
             .flatMap(Optional::stream)
             .collect(Collectors.joining(" on "));
-    return name.isEmpty() ? null : name;
+    return name.isEmpty() ? null : new BrowserName(name);
   }
 
   private static Optional<String> firstIn(String userAgent, List<Entry<String, String>> known) {

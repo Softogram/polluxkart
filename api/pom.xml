@@ -52,6 +52,8 @@
     <aws-sdk.version>2.61.3</aws-sdk.version>
     <bouncycastle.version>1.87</bouncycastle.version>
     <archunit.version>1.5.1</archunit.version>
+    <!-- In tests only: it reads our reports as Sentry does. The program sends them without it (#178). -->
+    <sentry.version>8.69.1</sentry.version>
   </properties>
 
   <dependencyManagement>
@@ -104,6 +106,11 @@
         <groupId>com.tngtech.archunit</groupId>
         <artifactId>archunit-junit5</artifactId>
         <version>${archunit.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.sentry</groupId>
+        <artifactId>sentry</artifactId>
+        <version>${sentry.version}</version>
       </dependency>
       <dependency>
         <groupId>com.polluxkart</groupId>
