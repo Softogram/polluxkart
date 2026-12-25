@@ -1,0 +1,167 @@
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <!--/* The PDF of an invoice (#156). Paper.java holds every word and amount in it. Text stands here with th:text only,
+         so that a name can never become a part of the page. The sizes of the places for typed text are in Paper too. */-->
+  <head>
+    <title th:text="|Invoice ${invoice.number}|">Invoice PK/26-27/000123</title>
+    <meta name="subject" content="GST invoice" />
+    <meta name="description" content="GST invoice" />
+    <style>
+      @page {
+        size: A4;
+        margin: 14mm 13mm 18mm;
+        @bottom-left {
+          content: element(foot);
+        }
+        @bottom-right {
+          content: 'Page ' counter(page) ' of ' counter(pages);
+          font: 8pt Inter;
+          color: #265954;
+        }
+      }
+      body { margin: 0; font: 8.5pt/1.4 Inter; color: #1f292e; }
+      h1, h2, p { margin: 0; }
+      .foot { position: running(foot); font: 8pt Inter; color: #265954; }
+      h1 { font: 600 15pt/1.2 Inter; }
+      h2 { font: 600 8.5pt/1.4 Inter; color: #265954; }
+      img { vertical-align: top; }
+      table { width: 100%; border-collapse: collapse; }
+      td, th { padding: 0; text-align: left; vertical-align: top; font-weight: 400; }
+      strong, .strong { font-weight: 600; }
+      .name { font-size: 10pt; font-weight: 600; }
+      .small { font-size: 7.5pt; color: #265954; }
+      .typed { word-wrap: break-word; }
+      .typed img { display: block; }
+      .top { margin-bottom: 14pt; }
+      .top .shop { font: 700 17pt/30pt 'Space Grotesk'; padding-left: 4pt; }
+      .top .title { text-align: right; }
+      .parts { table-layout: fixed; margin-bottom: 14pt; }
+      .parts td { padding-right: 16pt; }
+      .facts td { padding: 0 0 2pt; }
+      .facts td:first-child { width: 78pt; color: #265954; }
+      .lines { table-layout: fixed; -fs-table-paginate: paginate; border-top: 1pt solid #1f292e; }
+      .lines th { padding: 5pt 3pt; font-weight: 600; font-size: 7.5pt; border-bottom: 1pt solid #1f292e; vertical-align: bottom; }
+      .lines td { padding: 5pt 3pt; font-size: 8pt; }
+      .lines tr { page-break-inside: avoid; }
+      .lines tbody td { border-bottom: 0.5pt solid #dae7e5; }
+      .lines .sums td { font-weight: 600; border-bottom: 1pt solid #1f292e; }
+      .lines .number { text-align: right; }
+      .end { margin-top: 12pt; page-break-inside: avoid; }
+      .end .total { font: 600 13pt/1.4 Inter; }
+      .end .sign { width: 170pt; text-align: right; }
+      .end .sign img { max-width: 130pt; max-height: 65pt; margin: 4pt 0; }
+      .notes { margin-top: 12pt; }
+    </style>
+  </head>
+  <body>
+    <p class="foot" th:text="|Invoice ${invoice.number}|">Invoice PK/26-27/000123</p>
+
+    <table class="top" role="presentation">
+      <tr>
+        <td style="width: 26pt"><img th:src="${logo}" th:alt="${shop}" src="logo.png" alt="The shop" style="width: 30pt; height: 30pt; margin-left: -8pt" /></td>
+        <td class="shop" th:text="${shop}">The shop</td>
+        <td class="title">
+          <h1>Tax invoice</h1>
+          <p>Original for recipient</p>
+        </td>
+      </tr>
+    </table>
+
+    <table class="parts" role="presentation">
+      <tr>
+        <td>
+          <h2>Sold by</h2>
+          <p class="name typed"><th:block th:replace="~{typed.html :: typed(${invoice.sellerName})}">Example Traders</th:block></p>
+          <p class="typed" th:each="line : ${invoice.sellerAddress}"><th:block th:replace="~{typed.html :: typed(${line})}">1 Example Road</th:block></p>
+          <p>GSTIN <strong th:text="${invoice.gstin}">09AAAAA0000A1Z0</strong></p>
+        </td>
+        <td style="padding-right: 0">
+          <table class="facts" role="presentation">
+            <tr><td>Invoice number</td><td class="strong" th:text="${invoice.number}">PK/26-27/000123</td></tr>
+            <tr><td>Invoice date</td><td class="strong" th:text="${invoice.issuedOn}">25 December 2026</td></tr>
+            <tr><td>Order number</td><td th:text="${invoice.orderNumber}">PK2612-00042</td></tr>
+            <tr><td>Order date</td><td th:text="${invoice.orderedOn}">24 December 2026</td></tr>
+            <tr><td>Payment</td><td th:text="${invoice.payment}">Online</td></tr>
+            <tr><td>Place of supply</td><td th:text="${invoice.placeOfSupply}">Uttar Pradesh (09)</td></tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td colspan="2" style="padding-top: 12pt">
+          <h2>Billed and delivered to</h2>
+          <p class="name typed"><th:block th:replace="~{typed.html :: typed(${invoice.buyerName})}">Priya Sharma</th:block></p>
+          <p class="typed" th:each="line : ${invoice.buyerAddress}"><th:block th:replace="~{typed.html :: typed(${line})}">Flat 4B</th:block></p>
+        </td>
+      </tr>
+    </table>
+
+    <table class="lines">
+      <thead>
+        <tr>
+          <th style="width: 14pt">No.</th>
+          <th>Item</th>
+          <th class="number" style="width: 34pt">Quantity</th>
+          <th class="number" th:style="|width: ${invoice.widths.price}pt|">Price with GST (₹)</th>
+          <th class="number" th:if="${invoice.discounted}" th:style="|width: ${invoice.widths.discount}pt|">Discount (₹)</th>
+          <th class="number" th:style="|width: ${invoice.widths.taxable}pt|">Taxable value (₹)</th>
+          <th class="number" th:if="${invoice.withinState}" th:style="|width: ${invoice.widths.cgst}pt|">CGST (₹)</th>
+          <th class="number" th:if="${invoice.withinState}" th:style="|width: ${invoice.widths.sgst}pt|">SGST (₹)</th>
+          <th class="number" th:unless="${invoice.withinState}" th:style="|width: ${invoice.widths.igst}pt|">IGST (₹)</th>
+          <th class="number" th:style="|width: ${invoice.widths.total}pt|">Total (₹)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="row : ${invoice.rows}">
+          <td th:text="${row.position}">1</td>
+          <td class="typed">
+            <p class="strong"><th:block th:replace="~{typed.html :: typed(${row.name})}">Galaxy S26</th:block></p>
+            <p th:if="${row.detail}"><th:block th:replace="~{typed.html :: typed(${row.detail})}">Samsung, Black</th:block></p>
+            <p class="small" th:if="${row.hsn}" th:text="|HSN ${row.hsn}|">HSN 85171300</p>
+          </td>
+          <td class="number" th:text="${row.quantity}">1 PCS</td>
+          <td class="number" th:text="${row.price}">1,18,000.00</td>
+          <td class="number" th:if="${invoice.discounted}" th:text="${row.amounts.discount}">0.00</td>
+          <td class="number" th:text="${row.amounts.taxable}">1,00,000.00</td>
+          <td class="number" th:if="${invoice.withinState}">
+            <p th:text="${row.amounts.cgst}">9,000.00</p>
+            <p class="small" th:text="${row.half}">9%</p>
+          </td>
+          <td class="number" th:if="${invoice.withinState}">
+            <p th:text="${row.amounts.sgst}">9,000.00</p>
+            <p class="small" th:text="${row.half}">9%</p>
+          </td>
+          <td class="number" th:unless="${invoice.withinState}">
+            <p th:text="${row.amounts.igst}">18,000.00</p>
+            <p class="small" th:text="${row.rate}">18%</p>
+          </td>
+          <td class="number" th:text="${row.amounts.total}">1,18,000.00</td>
+        </tr>
+        <tr class="sums">
+          <td></td>
+          <td colspan="3">Total</td>
+          <td class="number" th:if="${invoice.discounted}" th:text="${invoice.sums.discount}">0.00</td>
+          <td class="number" th:text="${invoice.sums.taxable}">1,00,000.00</td>
+          <td class="number" th:if="${invoice.withinState}" th:text="${invoice.sums.cgst}">9,000.00</td>
+          <td class="number" th:if="${invoice.withinState}" th:text="${invoice.sums.sgst}">9,000.00</td>
+          <td class="number" th:unless="${invoice.withinState}" th:text="${invoice.sums.igst}">18,000.00</td>
+          <td class="number" th:text="${invoice.sums.total}">1,18,000.00</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table class="end" role="presentation">
+      <tr>
+        <td>
+          <p>Total of this invoice, GST included</p>
+          <p class="total" th:text="${invoice.total}">₹1,18,000.00</p>
+          <p th:text="${invoice.inWords}">Rupees one lakh eighteen thousand only</p>
+          <p class="notes">Tax is not payable on reverse charge.</p>
+        </td>
+        <td class="sign">
+          <p>For <span class="strong"><th:block th:replace="~{typed.html :: typed(${invoice.sellerName})}">Example Traders</th:block></span></p>
+          <p><img th:src="${signature}" src="signature.jpg" alt="Signature" /></p>
+          <p>Authorised signatory</p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

@@ -33,21 +33,19 @@ import com.polluxkart.inventory.Areas;
 import com.polluxkart.inventory.api.PincodeDirectoryApi;
 import com.polluxkart.inventory.internal.AreaPlace;
 import com.polluxkart.inventory.internal.DeliveryAreas;
+import com.polluxkart.invoice.OrderToInvoice;
 import com.polluxkart.invoice.TaxSettingsPage;
 import com.polluxkart.invoice.api.InvoiceApi;
 import com.polluxkart.invoice.api.InvoiceIssued;
 import com.polluxkart.invoice.api.IssueInvoice;
 import com.polluxkart.invoice.api.IssueInvoice.Kind;
 import com.polluxkart.invoice.api.IssuedInvoice;
-import com.polluxkart.shared.IndianState;
-import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
 import java.lang.reflect.Method;
 import java.sql.Timestamp;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -120,10 +118,12 @@ class InvoicesTest {
     Map<String, Object> row = rowOf(asked.order());
     String signature = database.queryForObject("SELECT sha256 FROM invoice.store_signature", String.class);
     assertThat(row)
-        .hasSize(28)
+        .hasSize(30)
         .containsKey("id")
         .containsEntry("order_id", asked.order().value())
         .containsEntry("order_number", "PK2612-00042")
+        .containsEntry("ordered_at", Timestamp.from(Instant.parse("2026-12-24T10:30:00.123456Z")))
+        .containsEntry("payment_method", "ONLINE")
         .containsEntry("number", number)
         .containsEntry("financial_year", year.begins())
         .containsEntry("sequence_number", 1L)
@@ -281,7 +281,7 @@ class InvoicesTest {
   @Test
   void noMethodOfTheInterfaceChangesOrDeletesAnInvoice() {
     assertThat(Arrays.stream(InvoiceApi.class.getMethods()).map(Method::getName))
-        .containsExactlyInAnyOrder("taxDetails", "issue", "invoicesOf");
+        .containsExactlyInAnyOrder("taxDetails", "issue", "invoicesOf", "pdfOf");
   }
 
   /**
@@ -319,7 +319,7 @@ class InvoicesTest {
       database.update("UPDATE orders.delivery_fee_rule SET fee_paise = 0");
       Areas.asANewShopHasThem(database);
     }
-    IssueInvoice asked = asOrderAsks(order);
+    IssueInvoice asked = OrderToInvoice.asked(database, order);
 
     // Through the bean and the clock of the running shop, as the shipping will call it (#149).
     IssuedInvoice issued = invoice.issue(asked);
@@ -371,64 +371,6 @@ class InvoicesTest {
         .contains("Lotus", "Example Traders", "Galaxy A56")
         .doesNotContain("New Street", "Another name", "Bengaluru");
     Logs.assertNeverMention(output, "Priya Sharma", "Flat 4B, Lotus Apartments", "9 New Street");
-  }
-
-  /** What the shipping will do with an order whose goods have one GST rate (#149). */
-  private IssueInvoice asOrderAsks(OrderId id) {
-    Map<String, Object> order = database.queryForMap("SELECT * FROM orders.orders WHERE id = ?", id.value());
-    var lines = new ArrayList<IssueInvoice.Line>();
-    for (Map<String, Object> item :
-        database.queryForList("SELECT * FROM orders.order_items WHERE order_id = ? ORDER BY position", id.value())) {
-      lines.add(
-          new IssueInvoice.Line(
-              Kind.GOODS,
-              new IssueInvoice.Product(
-                  (String) item.get("name"),
-                  (String) item.get("brand"),
-                  (String) item.get("choices"),
-                  (String) item.get("hsn_code")),
-              (int) item.get("gst_rate_bps"),
-              money(item, "unit_price_paise"),
-              (int) item.get("quantity"),
-              money(item, "amount_paise"),
-              money(item, "discount_paise"),
-              money(item, "taxable_paise"),
-              money(item, "cgst_paise"),
-              money(item, "sgst_paise"),
-              money(item, "igst_paise")));
-    }
-    lines.add(
-        fee(
-            Kind.DELIVERY_FEE,
-            lines.getFirst().gstRateBps(),
-            (long) order.get("delivery_fee_paise"),
-            (long) order.get("delivery_taxable_paise"),
-            (long) order.get("delivery_cgst_paise"),
-            (long) order.get("delivery_sgst_paise"),
-            (long) order.get("delivery_igst_paise")));
-    return new IssueInvoice(
-        id,
-        (String) order.get("number"),
-        new IssueInvoice.Buyer(
-            (String) order.get("deliver_to"),
-            (String) order.get("line1"),
-            (String) order.get("line2"),
-            (String) order.get("city"),
-            IndianState.valueOf((String) order.get("state")),
-            (String) order.get("pincode")),
-        IndianState.valueOf((String) order.get("shop_state")),
-        IndianState.valueOf((String) order.get("place_of_supply")),
-        lines,
-        money(order, "discount_paise"),
-        money(order, "total_paise"),
-        money(order, "taxable_paise"),
-        money(order, "cgst_paise"),
-        money(order, "sgst_paise"),
-        money(order, "igst_paise"));
-  }
-
-  private static Money money(Map<String, Object> row, String column) {
-    return new Money((long) row.get(column));
   }
 
   private Map<String, Object> rowOf(OrderId order) {

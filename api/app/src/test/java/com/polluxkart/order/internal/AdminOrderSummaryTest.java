@@ -354,7 +354,7 @@ class AdminOrderSummaryTest {
             throw new AssertionError("the summary asks payment");
           }
         };
-    return new AdminOrders(ordersForAdmins, neverAsked, Clock.fixed(now, ZoneOffset.UTC)).summary();
+    return new AdminOrders(ordersForAdmins, neverAsked, null, Clock.fixed(now, ZoneOffset.UTC)).summary();
   }
 
   /** A period of the answer as its count and value, then each of its rows. */

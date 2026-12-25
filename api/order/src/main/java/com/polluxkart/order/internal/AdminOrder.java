@@ -9,20 +9,23 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * One order as an admin is shown it (#147): everything that its shopper sees, and also the coupon's code, and who made
- * each move of its history with its note, and its attempts to pay (#139) and the refunds of their money (#145).
+ * each move of its history with its note, its attempts to pay (#139) and the refunds of their money (#145), and the
+ * number of its invoice (#156).
  *
  * @param order as its shopper is shown it, with the same history as {@code history}, without who made each move
  * @param coupon the code that the shopper typed, as the coupon has it. Null for none
  * @param history every move, the oldest first, beginning with the status that the order was placed in
  * @param payments every attempt to pay it online, the oldest first, as payment keeps them. Empty for an order in cash
  * @param refunds every refund of those attempts' money, the oldest first, as payment keeps them
+ * @param invoice the number of its GST invoice. Null before it was shipped
  */
 public record AdminOrder(
     ShownOrder order,
     @Nullable String coupon,
     List<Step> history,
     List<SavedPayment> payments,
-    List<SavedRefund> refunds) {
+    List<SavedRefund> refunds,
+    @Nullable String invoice) {
 
   public AdminOrder {
     Objects.requireNonNull(order, "order");
@@ -31,9 +34,9 @@ public record AdminOrder(
     refunds = List.copyOf(refunds);
   }
 
-  /** The same order, with its attempts to pay and their refunds. */
-  AdminOrder with(List<SavedPayment> attempts, List<SavedRefund> given) {
-    return new AdminOrder(order, coupon, history, attempts, given);
+  /** The same order, with its attempts to pay, their refunds and the number of its invoice. */
+  AdminOrder with(List<SavedPayment> attempts, List<SavedRefund> given, @Nullable String invoiceNumber) {
+    return new AdminOrder(order, coupon, history, attempts, given, invoiceNumber);
   }
 
   /**

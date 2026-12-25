@@ -230,6 +230,7 @@ class AdminOrderController {
    * @param history every move, the oldest first, beginning with the status that the order was placed in
    * @param payments every attempt to pay it online, the oldest first. Empty for an order in cash
    * @param refunds every refund of those attempts' money, the oldest first (#145)
+   * @param invoiceNumber such as PK/26-27/000123, once the order has its GST invoice (#156). Null before it was shipped
    */
   record View(
       String number,
@@ -255,7 +256,8 @@ class AdminOrderController {
       int mostDays,
       List<StepView> history,
       List<AttemptView> payments,
-      List<RefundView> refunds) {
+      List<RefundView> refunds,
+      @Nullable String invoiceNumber) {
 
     static View of(AdminOrder found) {
       ShownOrder order = found.order();
@@ -293,7 +295,8 @@ class AdminOrderController {
           order.mostDays(),
           found.history().stream().map(StepView::of).toList(),
           found.payments().stream().map(AttemptView::of).toList(),
-          found.refunds().stream().map(RefundView::of).toList());
+          found.refunds().stream().map(RefundView::of).toList(),
+          found.invoice());
     }
   }
 

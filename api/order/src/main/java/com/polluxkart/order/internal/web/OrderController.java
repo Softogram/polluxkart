@@ -2,11 +2,13 @@ package com.polluxkart.order.internal.web;
 
 import com.polluxkart.cart.api.PutLine;
 import com.polluxkart.catalog.api.CatalogPicture;
+import com.polluxkart.invoice.api.InvoicePdf;
 import com.polluxkart.order.internal.BoughtAgain;
 import com.polluxkart.order.internal.BuyingAgain;
 import com.polluxkart.order.internal.Cancellations;
 import com.polluxkart.order.internal.ListedOrder;
 import com.polluxkart.order.internal.Moved;
+import com.polluxkart.order.internal.OrderInvoices;
 import com.polluxkart.order.internal.OrderPayments;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.order.internal.PaymentMethod;
@@ -29,10 +31,15 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -55,18 +62,21 @@ class OrderController {
   private final OrderPayments payments;
   private final BuyingAgain buyingAgain;
   private final Cancellations cancellations;
+  private final OrderInvoices invoices;
 
   OrderController(
       Placements placements,
       ShopperOrders orders,
       OrderPayments payments,
       BuyingAgain buyingAgain,
-      Cancellations cancellations) {
+      Cancellations cancellations,
+      OrderInvoices invoices) {
     this.placements = placements;
     this.orders = orders;
     this.payments = payments;
     this.buyingAgain = buyingAgain;
     this.cancellations = cancellations;
+    this.invoices = invoices;
   }
 
   /**
@@ -97,7 +107,23 @@ class OrderController {
   @GetMapping("/api/v1/orders/{number}")
   ShownView readOwnOrder(@AuthenticationPrincipal UserId shopper, @PathVariable String number) {
     ShownOrder order = orders.one(shopper, number);
-    return ShownView.of(order, payments.canPay(order));
+    return ShownView.of(order, payments.canPay(order), invoices.numberFor(order.id()));
+  }
+
+  /**
+   * The GST invoice of the shopper's own order, as a PDF to download (#156). Another shopper's order answers 404
+   * {@code order_not_found}, exactly as a number that no order has, and an order that was not shipped 404 {@code
+   * invoice_not_found}. No answer of the API may be kept by a browser or anything on the way, and this one is somebody's
+   * name and address.
+   */
+  @GetMapping(path = "/api/v1/orders/{number}/invoice", produces = MediaType.APPLICATION_PDF_VALUE)
+  ResponseEntity<byte[]> downloadOwnInvoice(@AuthenticationPrincipal UserId shopper, @PathVariable String number) {
+    InvoicePdf invoice = invoices.pdf(shopper, number);
+    return ResponseEntity.ok()
+        .header(
+            HttpHeaders.CONTENT_DISPOSITION,
+            ContentDisposition.attachment().filename(invoice.fileName()).build().toString())
+        .body(Base64.getDecoder().decode(invoice.base64()));
   }
 
   /**
@@ -323,6 +349,8 @@ class OrderController {
    *     payment. Null otherwise
    * @param cancellable whether the shopper may cancel it now (#137): until it is packed, and not while a payment of it
    *     is being checked
+   * @param invoiceNumber such as PK/26-27/000123, once the order has its GST invoice, which {@code
+   *     /api/v1/orders/{number}/invoice} downloads (#156). Null before it was shipped
    */
   record ShownView(
       String number,
@@ -347,9 +375,10 @@ class OrderController {
       List<StepView> history,
       PayNow payNow,
       @Nullable Instant payBefore,
-      boolean cancellable) {
+      boolean cancellable,
+      @Nullable String invoiceNumber) {
 
-    static ShownView of(ShownOrder order, OrderPayments.CanPay canPay) {
+    static ShownView of(ShownOrder order, OrderPayments.CanPay canPay, @Nullable String invoiceNumber) {
       var to = order.deliverTo();
       return new ShownView(
           order.number(),
@@ -383,7 +412,8 @@ class OrderController {
           order.history().stream().map(StepView::of).toList(),
           canPay.payNow(),
           canPay.payBefore(),
-          Cancellations.mayCancel(order.status(), canPay.payNow()));
+          Cancellations.mayCancel(order.status(), canPay.payNow()),
+          invoiceNumber);
     }
   }
 

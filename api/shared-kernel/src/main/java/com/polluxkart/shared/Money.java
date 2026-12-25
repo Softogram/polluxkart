@@ -39,6 +39,13 @@ public record Money(long paise) implements Comparable<Money> {
     return new Money(Math.multiplyExact(paise, quantity));
   }
 
+  /** Such as 1,18,000.00, with the Indian grouping of lakhs and crores, and always with its paise. */
+  public String grouped() {
+    // The last three digits stand together, and every two before them.
+    String rupees = Long.toString(paise / 100).replaceAll("(?<=[0-9])(?=([0-9]{2})*[0-9]{3}$)", ",");
+    return "%s.%02d".formatted(rupees, paise % 100);
+  }
+
   @Override
   public int compareTo(Money other) {
     return Long.compare(paise, other.paise);

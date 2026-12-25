@@ -35,23 +35,8 @@ public final class Formats {
    * the Indian grouping of lakhs and crores.
    */
   public String money(Money amount) {
-    long rupees = amount.paise() / 100;
-    long paise = amount.paise() % 100;
-    String digits = Long.toString(rupees);
-    var grouped = new StringBuilder();
-    // The last three digits stand together, and every two before them.
-    int head = digits.length() - 3;
-    if (head > 0) {
-      int first = head % 2 == 0 ? 2 : 1;
-      grouped.append(digits, 0, first);
-      for (int at = first; at < head; at += 2) {
-        grouped.append(',').append(digits, at, at + 2);
-      }
-      grouped.append(',').append(digits, head, digits.length());
-    } else {
-      grouped.append(digits);
-    }
-    return "₹" + grouped + (paise == 0 ? "" : ".%02d".formatted(paise));
+    String grouped = amount.grouped();
+    return "₹" + (grouped.endsWith(".00") ? grouped.substring(0, grouped.length() - 3) : grouped);
   }
 
   /** The GST that the total holds, as the checkout says it ({@code gstNote}). */

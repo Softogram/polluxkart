@@ -227,6 +227,19 @@ public class OrderBook {
         .map(this::withLinesAndHistory);
   }
 
+  /**
+   * Which order of this shopper has this number. The shopper is in the query, so another shopper's order is nothing,
+   * exactly as a number that no order has.
+   */
+  public Optional<OrderId> own(UserId shopper, String number) {
+    return database
+        .sql("SELECT id FROM orders.orders WHERE number = :number AND user_id = :user")
+        .param("number", number)
+        .param("user", shopper.value())
+        .query((row, at) -> new OrderId(row.getObject("id", UUID.class)))
+        .optional();
+  }
+
   /** One order by its id, as its emails tell of it, with three queries. Nothing when no order has this id. */
   public Optional<ShownOrder> shown(OrderId order) {
     return database

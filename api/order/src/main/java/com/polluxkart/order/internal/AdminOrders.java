@@ -83,11 +83,13 @@ public class AdminOrders {
 
   private final OrdersForAdmins orders;
   private final PaymentDataApi payments;
+  private final OrderInvoices invoices;
   private final Clock clock;
 
-  AdminOrders(OrdersForAdmins orders, PaymentDataApi payments, Clock clock) {
+  AdminOrders(OrdersForAdmins orders, PaymentDataApi payments, OrderInvoices invoices, Clock clock) {
     this.orders = orders;
     this.payments = payments;
+    this.invoices = invoices;
     this.clock = clock;
   }
 
@@ -116,7 +118,7 @@ public class AdminOrders {
 
   /**
    * One order, of any shopper, with three queries, and its attempts to pay and their refunds, for which payment is
-   * asked.
+   * asked. invoice is asked for the number of its invoice.
    *
    * @throws ServiceException {@code order_not_found} when no order has this number
    */
@@ -125,6 +127,7 @@ public class AdminOrders {
         orders.one(number)
             .orElseThrow(() -> new ServiceException(OrderErrorCode.ORDER_NOT_FOUND, "no order has this number"));
     List<OrderId> order = List.of(found.order().id());
-    return found.with(payments.paymentsOf(order), payments.refundsOf(order));
+    return found.with(
+        payments.paymentsOf(order), payments.refundsOf(order), invoices.numberFor(found.order().id()));
   }
 }
