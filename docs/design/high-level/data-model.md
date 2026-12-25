@@ -162,18 +162,20 @@ Asked on #130 on 2026-12-21, with a recommendation for each.
 
 | Table | Key columns and constraints |
 |---|---|
-| `store_settings` | **Built (#154, 2026-12-25).** One row: `state` (always there, never one that charges UTGST), `legal_name`, `gstin`, `address_line1`, `address_line2`, `city`, `pincode`, `invoice_prefix` (1 to 3 signs), all but the second line together or not at all, and `version`. `pk_app` neither adds nor deletes a row. Design: [../low-level/issue-154-store-tax-settings.md](../low-level/issue-154-store-tax-settings.md) |
+| `store_settings` | **Built (#154, 2026-12-25).** One row: `state` (always there, never one that charges UTGST), `legal_name`, `gstin`, `address_line1`, `address_line2`, `city`, `pincode`, `invoice_prefix` (1 to 3 signs, never `CN`), all but the second line together or not at all, and `version`. `pk_app` neither adds nor deletes a row. Design: [../low-level/issue-154-store-tax-settings.md](../low-level/issue-154-store-tax-settings.md) |
 | `store_signature` | **Built (#154, 2026-12-25).** One row: `picture` (a JPEG that our own code painted, never given a public address), its `sha256`, and a `version` of its own |
 | `invoice_sequences` | **Built (#155, 2026-12-25).** `financial_year PRIMARY KEY` (the calendar year in which it begins, so 2026 for 2026-27), `prefix` (that of the year's first invoice), `last_number`. Only the trigger `count_the_invoice` writes here. Design: [../low-level/issue-155-issue-invoices-gapless-numbering.md](../low-level/issue-155-issue-invoices-gapless-numbering.md) |
 | `invoices` | **Built (#155).** `order_id UNIQUE`, `number UNIQUE` (for example `PK/26-27/000123`, at most 16 characters), `financial_year`, `sequence_number`, `UNIQUE (financial_year, sequence_number)`, `issued_at`, `ordered_at` and `payment_method` (both #156), copies of the seller and the buyer, `signature_sha256`, `place_of_supply`, discount, total, taxable value and each tax. Never changed or deleted: `pk_app` has no right to, and the trigger `issued_stays` stops everybody else |
 | `invoice_lines` | **Built (#155).** `PRIMARY KEY (invoice_id, position)`, `kind CHECK IN ('GOODS','DELIVERY_FEE','CASH_FEE')`, a copy of the product, `hsn_code`, `gst_rate_bps`, price, quantity, discount, taxable value and each tax. The trigger `invoices_add_up` compares their sums with the invoice when the transaction ends |
 | `signatures` | **Built (#155).** `sha256 PRIMARY KEY`, `picture`: each signature that an invoice carries, kept once |
 | `invoice_pdfs` | **Built (#156, 2026-12-25).** `invoice_id PRIMARY KEY`, `sha256` (the file in the private store is `<sha256>.pdf`), `stored_at`. Written after the file, and never changed or deleted. Design: [../low-level/issue-156-invoice-pdf-download.md](../low-level/issue-156-invoice-pdf-download.md) |
-| `credit_notes` | `invoice_id`, own number and sequence, lines, totals, reason |
+| `credit_note_sequences` | **Built (#157, 2026-12-25).** `financial_year PRIMARY KEY`, `last_number`: the numbers of credit notes, apart from those of invoices. Only the trigger `count_the_credit_note` writes here. Design: [../low-level/issue-157-credit-notes.md](../low-level/issue-157-credit-notes.md) |
+| `credit_notes` | **Built (#157).** `invoice_id UNIQUE`, `number UNIQUE` (for example `CN/26-27/000012`), `financial_year`, `sequence_number`, `issued_at`, `reason CHECK IN ('SENT_BACK','RETURNED')`, and copies of the invoice's discount, total, taxable value and each tax. Never changed or deleted, as an invoice |
+| `credit_note_lines` | **Built (#157).** `PRIMARY KEY (credit_note_id, position)` and every column of `invoice_lines`. The trigger `credit_notes_equal_the_invoice` compares the sums and each line with the invoice when the transaction ends |
 
 The next number is taken while holding the row of `store_settings`, inside the same transaction that writes the invoice, so numbers have no gaps.
 The lock lies there because an admin who changes the prefix must wait too, and because a year has no row in `invoice_sequences` before its first invoice.
-The database refuses an invoice with any other number than the next one (#155).
+The database refuses an invoice with any other number than the next one (#155), and a credit note too (#157), which takes the same lock.
 
 ## shipping
 

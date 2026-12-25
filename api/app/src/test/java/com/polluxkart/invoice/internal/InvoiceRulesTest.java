@@ -11,9 +11,7 @@ import com.polluxkart.IntegrationTest;
 import com.polluxkart.TableOwner;
 import com.polluxkart.invoice.api.IssueInvoice;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,8 +21,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * What the database refuses, whatever the code of the shop does: a gap, a second invoice, amounts that do not add up,
@@ -35,7 +31,6 @@ class InvoiceRulesTest {
 
   @Autowired private ApplicationContext shop;
   @Autowired private JdbcTemplate database;
-  @Autowired private PlatformTransactionManager transactions;
 
   private Invoicing invoicing;
   private FinancialYear year;
@@ -189,9 +184,9 @@ class InvoiceRulesTest {
   /** D9: an invoice without lines, and a line that joins an invoice of yesterday. */
   @Test
   void theLinesComeWithTheirInvoice() {
-    assertThat(refusal(() -> copyInvoice(2, Map.of()))).contains("invoices_add_up");
+    assertThat(invoicing.refusal(() -> copyInvoice(2, Map.of()))).contains("invoices_add_up");
     assertThat(
-            refusal(
+            invoicing.refusal(
                 () ->
                     database.update(
                         """
@@ -208,7 +203,7 @@ class InvoiceRulesTest {
   @Test
   void aSignatureIsNamedByItsPicture() {
     assertThat(
-            refusal(
+            invoicing.refusal(
                 () ->
                     database.update(
                         "INSERT INTO invoice.signatures (sha256, picture) VALUES (repeat('a', 64), 'x'::bytea)")))
@@ -232,57 +227,21 @@ class InvoiceRulesTest {
    * @return the refusal of the database, or an empty text
    */
   private String refusalOf(long running, Map<String, String> ofTheInvoice, Map<String, String> ofTheLine) {
-    return refusal(
+    return invoicing.refusal(
         () -> {
-          String copy = copyInvoice(running, ofTheInvoice);
-          copyRow("invoice_lines", "invoice_id", ofTheLine, Map.of("invoice_id", "'" + copy + "'::uuid"));
+          var line = new HashMap<>(Map.of("invoice_id", "'" + copyInvoice(running, ofTheInvoice) + "'::uuid"));
+          line.putAll(ofTheLine);
+          invoicing.copyRow("invoice_lines", "invoice_id", invoicing.invoiceOf(issued.order()), line);
         });
   }
 
   private String copyInvoice(long running, Map<String, String> changes) {
-    var own = new HashMap<String, String>();
-    own.put("id", "uuidv7()");
-    own.put("order_id", "gen_random_uuid()");
-    own.put("sequence_number", String.valueOf(running));
-    own.put("number", "'PK/%s/%06d'".formatted(year.inShort(), running));
-    return copyRow("invoices", "id", changes, own);
-  }
-
-  /** Copies the row of a table that belongs to the invoice, with other values for some columns. */
-  private String copyRow(String table, String key, Map<String, String> changes, Map<String, String> own) {
-    List<String> columns =
-        database.queryForList(
-            """
-            SELECT column_name FROM information_schema.columns
-             WHERE table_schema = 'invoice' AND table_name = ? ORDER BY ordinal_position
-            """,
-            String.class,
-            table);
-    String values =
-        columns.stream()
-            .map(column -> changes.getOrDefault(column, own.getOrDefault(column, column)))
-            .collect(Collectors.joining(", "));
-    return database.queryForObject(
-        ("INSERT INTO invoice.%s (%s) SELECT %s FROM invoice.%s"
-                + " WHERE %s = (SELECT id FROM invoice.invoices WHERE order_id = ?) RETURNING %s")
-            .formatted(table, String.join(", ", columns), values, table, key, key),
-        String.class,
-        issued.order().value());
-  }
-
-  /** Checks at once what waits for the end of a transaction, and then takes everything back. */
-  private String refusal(Runnable work) {
-    return new TransactionTemplate(transactions)
-        .execute(
-            status -> {
-              status.setRollbackOnly();
-              try {
-                work.run();
-                database.execute("SET CONSTRAINTS ALL IMMEDIATE");
-                return "";
-              } catch (DataAccessException refused) {
-                return String.valueOf(refused.getMostSpecificCause().getMessage());
-              }
-            });
+    var values = new HashMap<String, String>();
+    values.put("id", "uuidv7()");
+    values.put("order_id", "gen_random_uuid()");
+    values.put("sequence_number", String.valueOf(running));
+    values.put("number", "'PK/%s/%06d'".formatted(year.inShort(), running));
+    values.putAll(changes);
+    return invoicing.copyRow("invoices", "id", invoicing.invoiceOf(issued.order()), values);
   }
 }

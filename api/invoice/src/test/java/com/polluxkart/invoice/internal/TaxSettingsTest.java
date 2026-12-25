@@ -57,6 +57,19 @@ class TaxSettingsTest {
     assertThat((prefix + "/26-27/000123").length()).isLessThanOrEqualTo(16);
   }
 
+  /** Y3 of #157: the numbers of credit notes begin with CN, and the two series must never meet. */
+  @Test
+  void thePrefixOfCreditNotesIsRefused() {
+    var before = details("09AAAAA0000A1Z0");
+    var details =
+        new Details(before.legalName(), before.gstin(), before.addressLine1(), null, before.city(), before.pincode(), "CN");
+
+    assertThatThrownBy(() -> TaxSettings.typed(IndianState.UTTAR_PRADESH, details))
+        .isInstanceOfSatisfying(
+            ServiceException.class,
+            refused -> assertThat(refused.errorCode()).isEqualTo(InvoiceErrorCode.INVOICE_PREFIX_RESERVED));
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"", "PKRT", "pk", "P K", "P/K", "P-K", "प"})
   void anyOtherPrefixIsRefused(String prefix) {

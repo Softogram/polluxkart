@@ -5,7 +5,7 @@ import com.polluxkart.shared.OrderId;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** The shop as a seller, and the GST invoices that it issued. */
+/** The shop as a seller, and the GST invoices and credit notes that it issued. */
 public interface InvoiceApi {
 
   /**
@@ -60,4 +60,22 @@ public interface InvoiceApi {
    *     {@code invoice_unavailable} when the file cannot be fetched just now
    */
   InvoicePdf pdfOf(OrderId order);
+
+  /**
+   * Takes the whole invoice of an order back with one credit note, which has the invoice's lines and amounts, and the
+   * next number of the credit notes' own series. The invoice and its PDF stay as they are. Safe to repeat: an order
+   * that has its credit note gets that one again, also with another reason.
+   *
+   * <p>Nothing takes a credit note back, so ask for it only once the goods are in the shop again.
+   *
+   * @throws com.polluxkart.shared.ServiceException {@code invoice_not_found} when the order has no invoice, and {@code
+   *     invoice_numbers_used_up} when no number of 16 signs is left. Nothing is issued then, and no number is lost
+   */
+  IssuedCreditNote issueCreditNote(OrderId order, CreditNoteReason reason);
+
+  /**
+   * The credit notes of these orders, the oldest first. An order whose invoice stands has none. invoice knows no
+   * shopper: the caller names the orders, and has checked who asks.
+   */
+  List<IssuedCreditNote> creditNotesOf(List<OrderId> orders);
 }

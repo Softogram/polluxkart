@@ -1,11 +1,13 @@
 package com.polluxkart.invoice.internal;
 
 import com.polluxkart.Photo;
+import com.polluxkart.invoice.OrderToInvoice;
 import com.polluxkart.invoice.TaxSettingsPage;
 import com.polluxkart.invoice.api.IssueInvoice;
 import com.polluxkart.invoice.api.IssueInvoice.Kind;
 import com.polluxkart.invoice.api.IssueInvoice.Line;
 import com.polluxkart.invoice.api.IssueInvoice.Product;
+import com.polluxkart.invoice.internal.persistence.CreditNoteBook;
 import com.polluxkart.invoice.internal.persistence.InvoiceBook;
 import com.polluxkart.invoice.internal.persistence.StoreSettings;
 import com.polluxkart.shared.IndianState;
@@ -19,6 +21,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
@@ -26,9 +29,12 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.context.ApplicationContext;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Issues invoices as the shop does, by a clock of the test's own. The numbers of a year belong to the whole shared
@@ -39,6 +45,12 @@ final class Invoicing {
 
   /** Far from the year in which the tests run, and before 2100, where the two digits of a year begin again. */
   private static final AtomicInteger NEXT_YEAR = new AtomicInteger(2030);
+
+  /** The numbers of credit notes are a series of their own, so their years are counted apart. */
+  private static final AtomicInteger NEXT_YEAR_OF_CREDIT_NOTES = new AtomicInteger(2030);
+
+  /** The invoices that a test takes back were issued in this year, which all such tests share. */
+  static final FinancialYear LONG_AGO = new FinancialYear(2005);
 
   static final IndianState UP = IndianState.UTTAR_PRADESH;
   static final IndianState KARNATAKA = IndianState.KARNATAKA;
@@ -55,6 +67,11 @@ final class Invoicing {
     return new FinancialYear(NEXT_YEAR.getAndIncrement());
   }
 
+  /** A year without a credit note. Tests of invoices issue in it too, so look only at its credit notes. */
+  static FinancialYear ownYearOfCreditNotes() {
+    return new FinancialYear(NEXT_YEAR_OF_CREDIT_NOTES.getAndIncrement());
+  }
+
   /** Noon in India on a day of the financial year, counted from 0 for 1 April. */
   static Instant dayOf(FinancialYear year, int day) {
     return LocalDate.of(year.begins(), 4, 1).plusDays(day).atTime(12, 0).atZone(FinancialYear.INDIA).toInstant();
@@ -69,9 +86,29 @@ final class Invoicing {
         shop.getBean(StoreSettings.class),
         shop.getBean(InvoiceBook.class),
         shop.getBean(InvoicePdfs.class),
+        creditNotesBy(clock),
         shop,
         clock,
         shop.getBean(PlatformTransactionManager.class));
+  }
+
+  CreditNotes creditNotesAt(Instant moment) {
+    return creditNotesBy(Clock.fixed(moment, ZoneOffset.UTC));
+  }
+
+  private CreditNotes creditNotesBy(Clock clock) {
+    return new CreditNotes(
+        shop.getBean(StoreSettings.class),
+        shop.getBean(InvoiceBook.class),
+        shop.getBean(CreditNoteBook.class),
+        shop,
+        clock,
+        shop.getBean(PlatformTransactionManager.class));
+  }
+
+  /** An order over a phone that got its invoice long ago. */
+  OrderId invoiced() {
+    return at(dayOf(LONG_AGO, 1)).issue(phone()).order();
   }
 
   /** The settings of the shop, as an admin changes them at that moment. */
@@ -184,6 +221,14 @@ final class Invoicing {
         year.begins());
   }
 
+  /** The numbers of the credit notes of a year, in their order. */
+  List<String> creditNotesOf(FinancialYear year) {
+    return database.queryForList(
+        "SELECT number FROM invoice.credit_notes WHERE financial_year = ? ORDER BY sequence_number",
+        String.class,
+        year.begins());
+  }
+
   /** The numbers from 1 to the last one, as a year without a gap has them. */
   static List<String> numbers(String prefix, FinancialYear year, int last) {
     var numbers = new ArrayList<String>();
@@ -197,6 +242,62 @@ final class Invoicing {
   Long lastCounted(FinancialYear year) {
     return database.queryForObject(
         "SELECT max(last_number) FROM invoice.invoice_sequences WHERE financial_year = ?", Long.class, year.begins());
+  }
+
+  /** How many credit notes the shop counted for the year, or null when it has none. */
+  Long lastCreditNoteCounted(FinancialYear year) {
+    return database.queryForObject(
+        "SELECT max(last_number) FROM invoice.credit_note_sequences WHERE financial_year = ?",
+        Long.class,
+        year.begins());
+  }
+
+  /**
+   * Saves a copy of a row, as the running shop could.
+   *
+   * @param key the column that finds the one row, and whose value in the copy comes back
+   * @param changes other values for some columns, written as SQL
+   */
+  String copyRow(String table, String key, UUID value, Map<String, String> changes) {
+    List<String> columns =
+        database.queryForList(
+            """
+            SELECT column_name FROM information_schema.columns
+             WHERE table_schema = 'invoice' AND table_name = ? ORDER BY ordinal_position
+            """,
+            String.class,
+            table);
+    String values =
+        columns.stream().map(column -> changes.getOrDefault(column, column)).collect(Collectors.joining(", "));
+    return database.queryForObject(
+        "INSERT INTO invoice.%s (%s) SELECT %s FROM invoice.%s WHERE %s = ? RETURNING %s"
+            .formatted(table, String.join(", ", columns), values, table, key, key),
+        String.class,
+        value);
+  }
+
+  /**
+   * Checks at once what waits for the end of a transaction, and then takes everything back.
+   *
+   * @return the refusal of the database, or an empty text
+   */
+  String refusal(Runnable work) {
+    return new TransactionTemplate(shop.getBean(PlatformTransactionManager.class))
+        .execute(
+            status -> {
+              status.setRollbackOnly();
+              try {
+                work.run();
+                database.execute("SET CONSTRAINTS ALL IMMEDIATE");
+                return "";
+              } catch (DataAccessException refused) {
+                return String.valueOf(refused.getMostSpecificCause().getMessage());
+              }
+            });
+  }
+
+  UUID invoiceOf(OrderId order) {
+    return database.queryForObject("SELECT id FROM invoice.invoices WHERE order_id = ?", UUID.class, order.value());
   }
 
   /** The invoice of an order with its lines and its picture, every column of it, as one text. */
@@ -214,13 +315,7 @@ final class Invoicing {
 
   /** How far the event that makes the PDF of this order's invoice is, such as COMPLETED or FAILED (#156). */
   String pdfEventOf(OrderId order) {
-    return database.queryForObject(
-        """
-        SELECT max(status) FROM platform.event_publication
-         WHERE listener_id = 'invoice.make_pdf' AND serialized_event LIKE ?
-        """,
-        String.class,
-        "%" + order.value() + "%");
+    return OrderToInvoice.pdfEventOf(database, order);
   }
 
   /**

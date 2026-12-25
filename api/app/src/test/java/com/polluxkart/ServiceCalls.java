@@ -18,7 +18,10 @@ public class ServiceCalls {
 
   private final List<String> calls = new CopyOnWriteArrayList<>();
 
-  /** The calls that this causes, in the order they came, also those of the filters of a request. */
+  /**
+   * The calls that this causes, in the order they came, also those of the filters of a request. What listeners ask
+   * meanwhile, on threads of their own, is left out.
+   */
   public List<String> causedBy(Runnable work) {
     calls.clear();
     work.run();
@@ -27,6 +30,9 @@ public class ServiceCalls {
 
   @Before("execution(* com.polluxkart.*.api.*Api.*(..))")
   void remember(JoinPoint call) {
+    if (ListenerThreads.isOne(Thread.currentThread().getName())) {
+      return;
+    }
     var method = call.getSignature();
     calls.add(method.getDeclaringType().getSimpleName() + "." + method.getName());
   }

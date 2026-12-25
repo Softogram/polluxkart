@@ -30,7 +30,7 @@ test('an admin looks for an invoice by its number and its day', async ({ page, l
 
   // A day is one more filter, and the number stays in its field.
   const search = page.getByRole('search')
-  await expect(search.getByLabel('Invoice number')).toHaveValue(NOBODY_HAS_IT)
+  await expect(search.getByLabel('Invoice or credit note number')).toHaveValue(NOBODY_HAS_IT)
   await search.getByLabel('Until').fill('2026-12-31')
   await search.getByRole('button', { name: 'Search' }).click()
   await expect(page.getByRole('link', { name: 'Take away Until 31 December 2026' })).toBeVisible()

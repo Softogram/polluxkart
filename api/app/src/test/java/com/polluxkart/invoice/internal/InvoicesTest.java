@@ -353,7 +353,9 @@ class InvoicesTest {
   @Test
   void noMethodOfTheInterfaceChangesOrDeletesAnInvoice() {
     assertThat(Arrays.stream(InvoiceApi.class.getMethods()).map(Method::getName))
-        .containsExactlyInAnyOrder("taxDetails", "issue", "requireIssuable", "invoicesOf", "invoicesAfter", "pdfOf");
+        .containsExactlyInAnyOrder(
+            "taxDetails", "issue", "requireIssuable", "invoicesOf", "invoicesAfter", "pdfOf", "issueCreditNote",
+            "creditNotesOf");
   }
 
   /**

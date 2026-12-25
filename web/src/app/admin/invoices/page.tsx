@@ -14,7 +14,7 @@ import { unwrap } from '@/lib/api/errors'
 import type { components } from '@/lib/api/schema'
 import { serverApi } from '@/lib/api/server'
 import { dayInWords } from '@/lib/coupons'
-import { readableMoment } from '@/lib/dates'
+import { readableDay, readableMoment } from '@/lib/dates'
 import { filtersIn } from '@/lib/filters'
 import { formatPaise } from '@/lib/format'
 import { SHOP_NAME } from '@/lib/shop'
@@ -22,12 +22,16 @@ import { AdminFrame } from '../AdminFrame'
 
 export const metadata: Metadata = {
   title: 'Invoices',
-  description: `Every GST invoice that ${SHOP_NAME} issued, for the people who look after the shop.`,
+  description: `Every GST invoice that ${SHOP_NAME} issued, and what took one back, for the people who look after the shop.`,
 }
 
 export type ListedInvoice = components['schemas']['AdminInvoiceListedView']
+type CreditNote = NonNullable<ListedInvoice['creditNote']>
 
-/** Every issued invoice, the newest first (#155), each with its PDF (#156). Nobody can change one. */
+/**
+ * Every issued invoice, the newest first (#155), each with its PDF (#156) and with the credit note that took it back
+ * (#157). Nobody can change one.
+ */
 export default async function InvoicesPage({ searchParams }: PageProps<'/admin/invoices'>) {
   const filters = filtersIn(await searchParams, { number: '', from: '', to: '', page: '1' })
   let found
@@ -69,7 +73,8 @@ export default async function InvoicesPage({ searchParams }: PageProps<'/admin/i
         <>
           <p className="text-sm text-muted-foreground">
             Each shipped order has one GST invoice. Nobody can change or delete one, and the numbers
-            of a financial year, from April to March, have no gap.
+            of a financial year, from April to March, have no gap. When an order comes back, a
+            credit note takes its whole invoice back.
           </p>
           <Filters filters={filters} />
           {items.length === 0 ? (
@@ -102,7 +107,7 @@ function Filters({ filters }: { filters: URLSearchParams }) {
       role="search"
       className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4"
     >
-      <Field label="Invoice number">
+      <Field label="Invoice or credit note number">
         {(field) => (
           <Input
             {...field}
@@ -161,6 +166,7 @@ function Table({ invoices }: { invoices: ListedInvoice[] }) {
                 {`Order ${invoice.orderNumber}`}
               </TextLink>
               <DownloadInvoice invoice={invoice.number} />
+              {invoice.creditNote && <TakenBack creditNote={invoice.creditNote} />}
             </td>
             <td className="py-3 text-right align-top whitespace-nowrap">
               <p className="font-semibold tabular-nums">{formatPaise(invoice.totalPaise)}</p>
@@ -172,6 +178,27 @@ function Table({ invoices }: { invoices: ListedInvoice[] }) {
         ))}
       </tbody>
     </table>
+  )
+}
+
+const WHY = {
+  SENT_BACK: 'because the parcel came back',
+  RETURNED: 'because the shopper returned the order',
+} satisfies Record<CreditNote['reason'], string>
+
+function TakenBack({ creditNote }: { creditNote: CreditNote }) {
+  return (
+    <>
+      <p>
+        {`Taken back by credit note ${creditNote.number} on ${readableDay(creditNote.issuedAt)}, ${WHY[creditNote.reason]}.`}
+      </p>
+      {creditNote.late && (
+        <p>
+          This was after 30 November, the last day on which the law lets it lower the tax. Please
+          ask your accountant.
+        </p>
+      )}
+    </>
   )
 }
 

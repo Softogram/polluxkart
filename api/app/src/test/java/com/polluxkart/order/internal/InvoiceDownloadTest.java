@@ -1,6 +1,7 @@
 package com.polluxkart.order.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import com.polluxkart.Browser;
 import com.polluxkart.Browser.Answer;
@@ -194,6 +195,8 @@ class InvoiceDownloadTest {
   void aStoreThatDoesNotAnswerIsSaidPlainly(CapturedOutput output) throws IOException {
     IssuedInvoice issued = ship();
     priya.browser().download(addressOf(order.number()));
+    // The event's own run may still be on its way, and would put the first file back.
+    await().until(() -> "COMPLETED".equals(OrderToInvoice.pdfEventOf(database, order.id())));
     String sha256 =
         database.queryForObject(
             """
@@ -202,7 +205,6 @@ class InvoiceDownloadTest {
             String.class,
             issued.number());
     Path file = Path.of(System.getProperty("java.io.tmpdir"), "polluxkart-test-invoices", sha256 + ".pdf");
-    // Changed and not deleted: the run of the event may still be on its way, and would put a lost file back.
     Files.write(file, "something else".getBytes(StandardCharsets.UTF_8));
 
     for (Answer answer :

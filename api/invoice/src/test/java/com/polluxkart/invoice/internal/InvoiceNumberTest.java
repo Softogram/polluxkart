@@ -12,7 +12,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * The financial year of a moment, and the number that an invoice gets in it. The ids are those of the test plan,
- * docs/design/test/issue-155-issue-invoices-gapless-numbering.md.
+ * docs/design/test/issue-155-issue-invoices-gapless-numbering.md, and for credit notes
+ * docs/design/test/issue-157-credit-notes.md.
  */
 class InvoiceNumberTest {
 
@@ -66,6 +67,26 @@ class InvoiceNumberTest {
         .isInstanceOfSatisfying(
             ServiceException.class,
             refused -> assertThat(refused.errorCode()).isEqualTo(InvoiceErrorCode.INVOICE_NUMBERS_USED_UP));
+  }
+
+  /** Y1 of #157: a credit note's number has the same form, and room for 9,999,999 of them in a year. */
+  @ParameterizedTest
+  @CsvSource({"12, CN/26-27/000012", "9999999, CN/26-27/9999999"})
+  void aCreditNoteHasANumberOfItsOwnSeries(long running, String number) {
+    assertThat(InvoiceNumber.of(CreditNotes.PREFIX, new FinancialYear(2026), running)).isEqualTo(number);
+    assertThat(number.length()).isLessThanOrEqualTo(16);
+  }
+
+  /** Y2 of #157: a sale of 2026-27 can be taken back until the end of 30 November 2027 in India. */
+  @ParameterizedTest
+  @CsvSource({
+    "2027-03-31T18:29:59Z,    false",
+    "2027-11-30T18:29:59.999Z, false",
+    "2027-11-30T18:30:00Z,    true",
+    "2028-06-01T00:00:00Z,    true",
+  })
+  void aCreditNoteIsLateAfterThirtyNovember(Instant moment, boolean late) {
+    assertThat(new FinancialYear(2026).isLateForACreditNote(moment)).isEqualTo(late);
   }
 
   /** Y4: the days of the list, which an admin may name as they like. */
