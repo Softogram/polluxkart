@@ -106,7 +106,14 @@ Each takes away something that our code needs, on a page with an email in its ad
 
 ## Tried by hand in the running shop
 
-TRIED
+On 2026-12-26, with `make up` and a stand-in for Sentry on the laptop. Nothing reached the real one.
+
+| What was done | What came |
+|---|---|
+| B1 and B2 on an Android phone, an iPhone and a laptop | Reports from Chrome and from Safari's engine, each with the browser, the page and the place in our code. The laptop's failures were the phone's, so they were not sent a second time |
+| A table with another name for a minute, and requests with an email in the address, a cookie and a made-up browser's name, as the [runbook](../../platform/runbook.md) says for staging | One report for each address that failed, with the commit id and the stack trace, and with nothing of the email, the cookie or the name |
+| The same with a Sentry that says nothing, and with none at all | The same answers after 10 to 40 milliseconds, as with one that answers. The log says `error_report_not_sent` |
+| A page of the website that failed because the API did | The API's report only, not a second one of the website |
 
 ## Planted mistakes
 

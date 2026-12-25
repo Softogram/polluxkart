@@ -35,6 +35,7 @@ Security rules for keys and webhooks are summarised here and stated in full in `
 | AWS S3 (product images) | `media` | `PictureStore` (built in #108) | a folder, which Caddy shows | launch |
 | AWS S3 (invoice PDFs) | `invoice` | `InvoiceStore` (built in #156) | a folder that only the API sees | launch |
 | Google sign-in (OAuth) | `identity` | `Google` (built in #96) | `mock-oauth2-server` container, also in the Java tests (`GoogleStandIn`) | launch |
+| Sentry (reports of errors) | none, the program itself (`api/app`) | `ErrorReports`, sent by `SentryGateway` (built in #178) | none by default, because nothing is sent. `SentryStandIn` in the API's tests, and one line of Node in `infra/compose/README.md` to look at a report | launch, off until the owner has the account (#85) |
 | Shiprocket | `shipping` | `ShippingProvider` (a manual implementation at launch) | stub | after launch |
 | SMS OTP provider | `identity` | `OtpSender` | stub | after launch, once DLT registration (India's mandatory registry for SMS senders and templates) is done |
 
@@ -108,6 +109,7 @@ RestClient razorpayRestClient(RestClient.Builder builder, RazorpayProperties pro
 | Razorpay refund | yes, with the header `X-Refund-Idempotency` that Razorpay documents (found in #78, 2026-12-21): the same key and body give back the same refund, another body gives 409. The `receipt` is a second key: a receipt used before on the payment is refused. The stand-in imitates both | built (`RazorpayGateway.refund`, #145): at most three requests with the refund's id as key and receipt, `409` counted busy and asked again. A refund whose answer never came is looked for among the payment's refunds by its receipt before it is asked again, by the job `refund_reconciliation`, because nobody documents how long Razorpay keeps a key; the shop never refunds with a new key by itself |
 | SES send email | no, a retry may send twice | the outbox job retries later, 30 times in 24 hours; a rare duplicate email is better than a lost order email |
 | S3 put, key named by the file's hash | yes, the same key gets the same bytes | retry |
+| Sentry, a report | it could come twice | no retry, and nobody waits for it: the error is in the log anyway |
 | Google sign-in code exchange | no, the code is single-use | no retry; the shopper signs in again |
 
 ## Rule 5: never call a vendor inside a database transaction

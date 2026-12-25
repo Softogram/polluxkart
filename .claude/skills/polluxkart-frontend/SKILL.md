@@ -203,6 +203,7 @@ Catch the error in the page of one visitor and return `<PageFailed error={error}
 It shows the sentence and the request id, sends a signed-out visitor to sign in and back, and passes on what is not an error of the API.
 A page that is kept for everyone (a product, a category) lets the error through instead, so that Next.js goes on showing the last good copy.
 `error.tsx` and `global-error.tsx` are the last resort for unexpected crashes, and they show the `digest`.
+What breaks unexpectedly is reported by itself (#178, `src/instrumentation-client.ts`, `error.tsx` and `src/instrumentation.ts`), so never add a call for it. A new first folder of an address belongs into `PAGES` in `src/lib/api/report-in-browser.ts`, and a test says so.
 A missing product (`product_not_found`) calls `notFound()`, which renders `not-found.tsx` with a real 404 status.
 **Never put a `loading.tsx` above such a page.** The answer would start with status 200 before anybody knows that the product is missing. Wrap only the slow part in `<Suspense>`, after the product was found.
 

@@ -19,7 +19,7 @@ Every rule here answers a real failure found in the first version, listed in [..
 | Passwords | Stored with Argon2id; 8 to 128 characters; the most common ones are refused | Any 6 characters were accepted, checked only on the website at sign-up |
 | Setup and debug | No setup, debug or data-wiping endpoints; somebody becomes an admin with a command on the server, recorded in the audit log, and with no web address (built in #98) | Public OTP debug endpoint; default admin setup key; seed wipe endpoint |
 | Rate limits | Sign-in by IP and email; reset and verification by email and IP; order creation by user; a global per-IP limit; 429 responses | No rate limiting |
-| CSRF | Cookie-based CSRF token checked on every state-changing request, webhooks exempt because they are signature-verified | Not applicable before; required with cookies |
+| CSRF | Cookie-based CSRF token checked on every state-changing request, webhooks exempt because they are signature-verified, and a report of an error on the website because it changes nothing (#178) | Not applicable before; required with cookies |
 | Responses | Built from explicit response records listing allowed fields; entities never serialized | Password hashes leaked by removing the wrong field name |
 | Money | Totals always recomputed on the server; the client's expected total is only compared | Client-computed totals |
 | Payments | Signature checked in constant time; payment fetched from Razorpay to confirm amount and capture; webhook signature over the raw bytes; events deduplicated by id; missing keys stop the app from starting | Webhook check broken; checks skipped when keys missing |
