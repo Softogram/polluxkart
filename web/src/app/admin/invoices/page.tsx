@@ -1,6 +1,7 @@
 import { ReceiptIndianRupee } from 'lucide-react'
 import type { Metadata, Route } from 'next'
 import Form from 'next/form'
+import { DownloadInvoice } from '@/components/orders/DownloadInvoice'
 import type { ChosenFilter } from '@/components/states/ChosenFilters'
 import { PageFailed } from '@/components/states/PageFailed'
 import { Empty, NoMatches } from '@/components/states/States'
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
 
 export type ListedInvoice = components['schemas']['AdminInvoiceListedView']
 
-/** Every issued invoice, the newest first (#155). Nobody can change one, so the page only shows them. */
+/** Every issued invoice, the newest first (#155), each with its PDF (#156). Nobody can change one. */
 export default async function InvoicesPage({ searchParams }: PageProps<'/admin/invoices'>) {
   const filters = filtersIn(await searchParams, { number: '', from: '', to: '', page: '1' })
   let found
@@ -159,6 +160,7 @@ function Table({ invoices }: { invoices: ListedInvoice[] }) {
               >
                 {`Order ${invoice.orderNumber}`}
               </TextLink>
+              <DownloadInvoice invoice={invoice.number} />
             </td>
             <td className="py-3 text-right align-top whitespace-nowrap">
               <p className="font-semibold tabular-nums">{formatPaise(invoice.totalPaise)}</p>

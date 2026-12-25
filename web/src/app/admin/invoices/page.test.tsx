@@ -77,6 +77,13 @@ it('lists each invoice with its day in India, its order, its state and its GST',
   expect(
     within(newest).getByRole('link', { name: 'Order PK2703-00042' }).getAttribute('href'),
   ).toBe('/admin/orders/PK2703-00042')
+  // B6 of docs/design/test/issue-156-invoice-pdf-download.md
+  expect(
+    within(newest).getByRole('button', { name: 'Download invoice PK/27-28/000001' }),
+  ).toBeTruthy()
+  expect(
+    within(before).getByRole('button', { name: 'Download invoice PK/26-27/000123' }),
+  ).toBeTruthy()
   expect(before.textContent).toContain('31 March 2027 at 3:00 pm · to Uttar Pradesh')
   expect(before.textContent).toContain('GST ₹152.39')
   expect(api.calls).toEqual([`GET ${INVOICES}?page=1`])

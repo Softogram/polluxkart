@@ -91,6 +91,7 @@ const DELIVERED = {
   ],
   payments: [],
   refunds: [],
+  invoiceNumber: 'PK/26-27/000123',
 } satisfies AdminOrder
 
 type Step = AdminOrder['history'][number]
@@ -149,6 +150,8 @@ it('shows everything to pack and send the order, and who did what to it', async 
     Payment: 'Cash on Delivery, collected',
     Promised: '2 to 4 days from the day of the order',
     Account: 'Priya Sharma',
+    // B6 of docs/design/test/issue-156-invoice-pdf-download.md
+    'GST invoice': 'PK/26-27/000123Download invoice',
   })
   expect(screen.getByRole('link', { name: 'Priya Sharma' }).getAttribute('href')).toBe(
     '/admin/users/priya',
@@ -419,6 +422,17 @@ it('says what went wrong, with the reference', async () => {
   expect(screen.queryByText('Deliver to')).toBeNull()
 })
 
+// B6 of docs/design/test/issue-156-invoice-pdf-download.md
+it('says nothing of an invoice before the order has one', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, { ...DELIVERED, invoiceNumber: null })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(screen.getByRole('main').textContent).not.toMatch(/invoice/i)
+})
+
 // P13
 it('offers nothing to do yet: each move brings its own button with its ticket', async () => {
   const api = standInApi()
@@ -427,6 +441,10 @@ it('offers nothing to do yet: each move brings its own button with its ticket', 
 
   await open()
 
-  expect(within(screen.getByRole('main')).queryAllByRole('button')).toEqual([])
+  expect(
+    within(screen.getByRole('main'))
+      .queryAllByRole('button')
+      .map((button) => button.textContent),
+  ).toEqual(['Download invoice'])
   expect(screen.getByRole('main').querySelector('form')).toBeNull()
 })
