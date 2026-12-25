@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2026-12-25).**
+**Status: RUN (2026-12-25).**
 Ticket: #153 (E14-08).
 Design: [../low-level/issue-153-admin-cancels-with-refund.md](../low-level/issue-153-admin-cancels-with-refund.md)
 
@@ -75,6 +75,7 @@ The listeners run after the cancel is saved, so every check of what follows wait
 | F2 | The refund listener runs twice, on the test's own thread | One refund; the second answer is the same refund |
 | F3 | The release's event comes twice, on the test's own thread | The units go back once |
 | F4 | The email's event comes twice, of a cancel for suspected fraud | One email in the outbox, which says only that the shop could not confirm the order |
+| F5 | The event of the shop's own cancel, when the time to pay ran out, comes only after a late payment brought the order back (`LatePaymentsTest` K1b) | The listeners of a person's cancel change nothing: the order keeps its units and its payment, no refund, and no cancel email |
 
 ## The tables (integration, `OrderMoveRulesTest`)
 
@@ -106,4 +107,29 @@ The listeners run after the cancel is saved, so every check of what follows wait
 
 ## Seen failing
 
-Filled in when the planted mistakes have run.
+Every row above passed: the changed test classes together, the website's tests, the browser tests against this branch's own shop on a phone, an iPhone and a laptop, and then the full check on the laptop.
+
+The first try in the running shop found two things.
+The dialog kept "Please choose why." and "Please write a note for the shop." after both were filled, until the next press: each message now goes as soon as its field is filled, and W3 checks it.
+B2 asks for a refusal, and the browser noted its 409 as an error of the page: the test now expects it.
+
+Forty-nine mistakes were put into the code, one at a time, in a throw-away copy: 24 in the API and 25 in the website.
+Forty-six made at least one test fail at once, and one more made the type check fail. Among them:
+
+- an admin may cancel a shipped order, or the status is not checked before the order is read;
+- the reason or the note is not sent on, or not written, or a repeat with another reason counts as the same cancel;
+- an admin's cancel keeps its stock, keeps the money, or sends no email;
+- the email never says why, tells suspected fraud as fraud, or has other words for out of stock;
+- the admin's page is offered the shopper's moves, counts a second payment again, or names an amount for every order;
+- the database takes any reason, or a reason with any move;
+- the page makes a new key for each press, or one key for every dialog, sends another status or reason, or takes a note of spaces;
+- a message stays after its field is filled, the dialog keeps the last dialog's fields, or the page does not load the order again;
+- a button for every order, a dialog that names no order, cash told as online, or the total named as what goes back.
+
+The type check alone noticed one: the page sends no reason.
+Its type says that a reason is one of five, so the empty choice cannot be sent.
+
+Two were not noticed at first:
+
+- **The listeners of a person's cancel acted on the shop's own cancel too.** No test had a shop's cancel with something to give back. F5 was written, and it fails for each of the three listeners: the units, the refund and the email.
+- **The email read the reason of another move of the order.** No test can see it: an order has at most one admin's cancel, because no move leaves a cancel by a person.

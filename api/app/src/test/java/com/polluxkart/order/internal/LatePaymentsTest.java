@@ -8,19 +8,26 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.polluxkart.IntegrationTest;
 import com.polluxkart.Logs;
 import com.polluxkart.People;
+import com.polluxkart.identity.api.ShoppersApi;
 import com.polluxkart.inventory.api.InventoryApi;
 import com.polluxkart.inventory.api.ReservationId;
+import com.polluxkart.notification.api.NotificationApi;
 import com.polluxkart.notification.internal.transport.OutgoingEmail;
+import com.polluxkart.order.api.OrderCancelled;
 import com.polluxkart.order.internal.Cancelling.Facts;
 import com.polluxkart.order.internal.Cancelling.Shopper;
 import com.polluxkart.order.internal.Late.Open;
 import com.polluxkart.order.internal.Late.Settled;
 import com.polluxkart.order.internal.OrderWalk.Placed;
 import com.polluxkart.order.internal.Paying.Report;
+import com.polluxkart.order.internal.persistence.LatePaymentBook;
+import com.polluxkart.order.internal.persistence.OrderBook;
 import com.polluxkart.order.internal.persistence.StatusHistory;
 import com.polluxkart.payment.RazorpayStandIn;
+import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.PaymentCaptured;
 import com.polluxkart.shared.Money;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -112,6 +119,46 @@ class LatePaymentsTest {
     JsonNode page = read(shopper, order);
     assertThat(page.required("status").asString()).isEqualTo("CONFIRMED");
     assertThat(page.required("paymentStatus").asString()).isEqualTo("CAPTURED");
+  }
+
+  /**
+   * K1b (#153): the listeners of a person's cancel leave the shop's own cancel alone, also when its event comes only
+   * after a late payment brought the order back. Otherwise they would give back the new units of a confirmed order,
+   * refund the payment that it keeps, and tell the shopper it is cancelled.
+   */
+  @Test
+  void theShopsCancelThatCameBackKeepsItsStockAndItsMoney() {
+    Open open = late.open(shopper);
+    Placed order = open.order();
+    late.ranOut(order);
+    late.pays(open);
+    Facts cameBack = cancelling.factsOf(order);
+    int free = cancelling.free();
+    List<String> emails = late.emailKindsOf(order);
+
+    UUID move = cancelling.cancelOf(order);
+    Instant at =
+        database.queryForObject("SELECT at FROM orders.order_status_history WHERE id = ?", Timestamp.class, move)
+            .toInstant();
+    OrderCancelled ranOut =
+        new OrderCancelled(order.id(), order.number(), order.shopper(), at, "PENDING_PAYMENT", move, "SYSTEM");
+    CancelledOrders listeners =
+        new CancelledOrders(
+            shop.getBean(OrderBook.class),
+            shop.getBean(LatePaymentBook.class),
+            inventory,
+            shop.getBean(PaymentApi.class),
+            shop.getBean(ShoppersApi.class),
+            shop.getBean(NotificationApi.class));
+    listeners.release(ranOut);
+    listeners.refund(ranOut);
+    listeners.tell(ranOut);
+
+    assertThat(cancelling.factsOf(order)).isEqualTo(cameBack);
+    assertThat(cameBack.status()).isEqualTo("CONFIRMED");
+    assertThat(cameBack.refunds()).isEmpty();
+    assertThat(cancelling.free()).isEqualTo(free);
+    assertThat(late.emailKindsOf(order)).isEqualTo(emails).doesNotContain("order.order_cancelled");
   }
 
   /** K2: the sweeper gave the stock back while the order waited; the payment holds it again, as any payment would. */
