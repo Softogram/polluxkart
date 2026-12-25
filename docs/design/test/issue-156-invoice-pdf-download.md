@@ -128,7 +128,7 @@ Each text is read back out of the PDF.
 | B2 | An admin presses it | Asked by the number of the invoice |
 | B3 | Each refusal | Its sentence, nothing saved, the focus stays, and the next press works |
 | B4 | Two presses at once; the page before its script | One request; the button says that it cannot be pressed |
-| B5 | An order with an invoice, and two without | The part under the amounts; no word of an invoice |
+| B5 | An order with an invoice, pressed, and two orders without | The part under the amounts, which asks for this order and never as an admin; no word of an invoice |
 | B6 | The admin's list, and an order with and without an invoice | A button on each row and on the order; none |
 
 ## In real browsers
@@ -136,6 +136,7 @@ Each text is read back out of the PDF.
 - **`invoices.spec.ts`:** a stranger gets 401 at the admin's address of a PDF, a shopper 403, an admin 404 for a number that no invoice has.
 - **Looked at once by hand (2026-12-25), on a laptop, a phone and an iPhone:** a real order of the running shop with a name in Hindi got its invoice by hand, because nothing issues one yet.
   The shopper downloaded it, two places of the admin gave the same file, another shopper got 404, and no address of the shop served the file.
+  The PDF from inside the container shows Hindi and Bengali as they are written, and `<b>` as it was typed.
   From #149 on, a browser test does this with a shipped order.
 
 ## What the user gets when something fails
