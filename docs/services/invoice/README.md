@@ -3,7 +3,8 @@
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
 **Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S8.**
-**Built so far: the shop's tax settings (#154, 2026-12-25).**
+**Built so far: the shop's tax settings (#154) and invoices with numbers that have no gap (#155), both 2026-12-25.**
+Nothing asks for an invoice yet: the shipping of an order does, with #149.
 
 ## Owns
 
@@ -15,11 +16,12 @@ Schema: `invoice`.
 - **One place for what an invoice says about the shop.** Admins type it in at `/admin/tax-settings`. Every change is in the history, and a GSTIN that is mistyped or belongs to another state is refused.
   **Built (#154, 2026-12-25)** as `TaxSettings`, `TaxSettingsAdmin` and `SignatureFile` in `invoice.internal`: [../../design/low-level/issue-154-store-tax-settings.md](../../design/low-level/issue-154-store-tax-settings.md).
 - **The picture of the signature never has a public address.** Only an admin who entered their code, and later the invoice itself, gets it.
-- An invoice is issued when an order is shipped, because GST requires it when goods leave. order asks for it just before saving the `SHIPPED` state; the call is safe to repeat and always returns the one invoice for that order.
-- Numbers run without gaps within each financial year (1 April to 31 March, decided in `Asia/Kolkata` time), taken by locking that year's sequence row in the same transaction that writes the invoice.
-- The number format is short enough for GST's 16-character limit, for example `PK/26-27/000123`.
-- Each invoice carries every field GST Rule 46 requires, from snapshots taken at issue time, so later changes to settings, products or addresses never alter an issued invoice.
-- Invoices are never edited; cancellations and returns after invoicing produce credit notes with their own sequence.
+- An invoice is issued when an order is shipped, because GST requires it when goods leave. order asks for it just before saving the `SHIPPED` state (#149); the call is safe to repeat and always returns the one invoice for that order.
+  **Built (#155, 2026-12-25)** as `Invoices`, `InvoiceNumber` and `FinancialYear` in `invoice.internal`: [../../design/low-level/issue-155-issue-invoices-gapless-numbering.md](../../design/low-level/issue-155-issue-invoices-gapless-numbering.md).
+- Numbers run without gaps within each financial year (1 April to 31 March, decided in `Asia/Kolkata` time). Invoices are issued one after another, each while it holds the row of the tax settings, and the number is counted in the same transaction that writes the invoice. The database refuses any number but the next one. **Built (#155).**
+- The number format is short enough for GST's 16-character limit, for example `PK/26-27/000123`. A longer number is refused, and the prefix stays once the financial year has an invoice. **Built (#155).**
+- Each invoice carries every field GST Rule 46 requires, from snapshots taken at issue time, so later changes to settings, products or addresses never alter an issued invoice. **Built (#155).**
+- Invoices are never edited, and the database refuses it to everybody (**built, #155**); cancellations and returns after invoicing produce credit notes with their own sequence.
 - The PDF is rendered from a template, stored in a private S3 bucket with its hash, and downloaded only through an endpoint that checks the order belongs to the caller.
 - Invoices are kept for the GST retention period even when the shopper deletes their account.
 - A chartered accountant signs off sample invoices before launch.
@@ -29,18 +31,22 @@ Schema: `invoice`.
 **Built (#154):** `InvoiceApi.taxDetails()`: the shop's state, the seller (legal name, GSTIN and address, or null in a new shop), and whether everything that an invoice needs is there.
 The checkout takes the state from it.
 
-Planned: issue an invoice for a shipped order (idempotent per order); issue a credit note for an order with a reason; get invoice metadata for an order.
+**Built (#155):** `InvoiceApi.issue(IssueInvoice)` issues the one invoice of an order, and gives the same one again when asked again. It refuses with `invoice_settings_incomplete`, `invoice_state_changed` or `invoice_numbers_used_up`, and then no number is lost.
+`InvoiceApi.invoicesOf(orders)` gives the invoices of these orders, for the order's pages and for the shopper's copy of their data (#166).
+
+Planned: issue a credit note for an order with a reason.
 
 ## Endpoints
 
 **Built (#154):** `GET` and `PUT /api/v1/admin/invoices/settings`, and the same for `/api/v1/admin/invoices/settings/signature`.
+**Built (#155):** `GET /api/v1/admin/invoices`, the list of issued invoices with a search by number and day, which names no person.
 
 Planned: `GET /api/v1/orders/{number}/invoice` (owner only).
-Admin: invoices, credit notes and GSTR-1 export under `/api/v1/admin/invoices/**`.
+Admin: credit notes and GSTR-1 export under `/api/v1/admin/invoices/**`.
 
 ## Events
 
-Publishes `InvoiceIssued`, `CreditNoteIssued`.
+Publishes `InvoiceIssued` (**built, #155**, with the order, the number and the moment), and later `CreditNoteIssued`.
 
 ## Refuses
 

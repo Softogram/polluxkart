@@ -78,6 +78,14 @@ const SENTENCES: Record<ErrorCode, string> = {
   // It must not tell whether the address has an account.
   invalid_credentials:
     'This email address and this password do not belong together. Please check both. If your account is new, open the link in our email first.',
+  invoice_numbers_used_up:
+    'No invoice number is left in this financial year, because GST allows no longer ones. Please ask whoever looks after the website.',
+  invoice_prefix_in_use:
+    'This financial year has invoices already, and all of them begin with the same prefix. It can change once the next year has begun in April.',
+  invoice_settings_incomplete:
+    'The tax settings lack something that every invoice says. Please fill them in first.',
+  invoice_state_changed:
+    'The shop has moved to another state since this order was placed, so its GST does not fit an invoice any more. Please ask your accountant before you ship it.',
   link_expired: 'This link no longer works. It is too old, or you have used it already.',
   malformed_body: GENERAL,
   method_not_allowed: GENERAL,
@@ -213,6 +221,7 @@ const FIELD_OF: Partial<Record<ErrorCode, string>> = {
   days_do_not_fit: 'mostDays',
   gstin_mistyped: 'gstin',
   gstin_of_another_state: 'gstin',
+  invoice_prefix_in_use: 'invoicePrefix',
   note_needed: 'note',
   move_note_needed: 'note',
   name_without_letters: 'name',

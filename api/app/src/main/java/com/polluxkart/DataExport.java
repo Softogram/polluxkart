@@ -9,6 +9,7 @@ import com.polluxkart.identity.api.ConsentPurpose;
 import com.polluxkart.identity.api.DataRequestStatus;
 import com.polluxkart.identity.api.DeliveryAddress;
 import com.polluxkart.identity.api.Role;
+import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.notification.api.Suppression;
 import com.polluxkart.notification.api.SuppressionReason;
 import com.polluxkart.order.api.SavedOrder;
@@ -38,6 +39,7 @@ import org.jspecify.annotations.Nullable;
  * @param payments every attempt to pay one of the orders, the oldest first
  * @param paymentMessages Razorpay's messages about those attempts, the oldest first
  * @param refunds every refund of those attempts' money, the oldest first
+ * @param invoices the GST invoice of each order that was shipped, the oldest first
  * @param history the newest first
  * @param emailsStopped null when the shop's emails go to the address
  * @param sharedWith the companies that handle this data for the shop
@@ -59,6 +61,7 @@ record DataExport(
     List<ExportedPayment> payments,
     List<ExportedPaymentMessage> paymentMessages,
     List<ExportedRefund> refunds,
+    List<ExportedInvoice> invoices,
     List<ExportedEntry> history,
     @Nullable ExportedStop emailsStopped,
     List<ExportedCompany> sharedWith,
@@ -236,6 +239,26 @@ record DataExport(
       @Nullable Instant endedAt) {}
 
   /**
+   * The GST invoice of an order, with your name and address as they stand on it (#155).
+   *
+   * @param number such as PK/26-27/000123
+   * @param order the number of the order
+   * @param total such as "29999.00 rupees", GST included
+   * @param state as the shop's records name it, such as UTTAR_PRADESH
+   */
+  record ExportedInvoice(
+      String number,
+      String order,
+      Instant issuedAt,
+      String total,
+      String name,
+      String line1,
+      @Nullable String line2,
+      String city,
+      String state,
+      String pincode) {}
+
+  /**
    * @param status such as PACKED
    * @param by "you", "an admin" or "the shop", never which admin
    * @param note the few words of why that came with it, or null
@@ -345,6 +368,10 @@ record DataExport(
               "Each refund of money that you paid online, and what became of it, so that every rupee that went back"
                   + " can be traced. The shop keeps them with the orders."),
           new ExportedPart(
+              "invoices",
+              "The GST invoice of each of your orders that was shipped, with your name and address as they stand on"
+                  + " it. The tax law asks the shop to keep invoices for years, also after you delete your account."),
+          new ExportedPart(
               "history",
               "What was done to your account and by your account, so that a change can always be traced."),
           new ExportedPart(
@@ -363,6 +390,7 @@ record DataExport(
       List<SavedPayment> payments,
       List<SavedPaymentMessage> messages,
       List<SavedRefund> refunds,
+      List<IssuedInvoice> invoices,
       List<PersonalEntry> history,
       @Nullable Suppression stop) {
     var companies = new ArrayList<ExportedCompany>(List.of(AWS));
@@ -455,6 +483,10 @@ record DataExport(
                         refund.razorpayRefundId(),
                         refund.endedAt()))
             .toList(),
+        invoices.stream()
+            .filter(invoice -> numbers.containsKey(invoice.order()))
+            .map(invoice -> invoice(invoice, numbers.get(invoice.order())))
+            .toList(),
         history.stream().map(DataExport::entry).toList(),
         stop == null ? null : new ExportedStop(because(stop.reason()), stop.since()),
         List.copyOf(companies),
@@ -522,6 +554,21 @@ record DataExport(
         order.history().stream()
             .map(step -> new ExportedStep(step.status(), step.at(), mover(step.by()), step.note(), step.reason()))
             .toList());
+  }
+
+  private static ExportedInvoice invoice(IssuedInvoice invoice, String order) {
+    var buyer = invoice.buyer();
+    return new ExportedInvoice(
+        invoice.number(),
+        order,
+        invoice.issuedAt(),
+        rupees(invoice.total()),
+        buyer.name(),
+        buyer.line1(),
+        buyer.line2(),
+        buyer.city(),
+        buyer.state().name(),
+        buyer.pincode());
   }
 
   /** The words of who moved an order: SHOPPER, ADMIN or SYSTEM as the order service writes them. */

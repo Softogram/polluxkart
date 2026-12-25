@@ -1,0 +1,187 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { standInApi } from '@/test/api'
+import LoadingInvoices from './loading'
+import InvoicesPage, { type ListedInvoice } from './page'
+
+vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }))
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<object>()),
+  usePathname: () => '/admin/invoices',
+  useRouter: () => ({}),
+}))
+
+afterEach(cleanup)
+
+const INVOICES = '/api/v1/admin/invoices'
+
+const NEWEST = {
+  number: 'PK/27-28/000001',
+  // Still 31 March in London, and the first hour of the new financial year in India.
+  issuedAt: '2027-03-31T18:45:00Z',
+  orderNumber: 'PK2703-00042',
+  placeOfSupply: 'JAMMU_AND_KASHMIR',
+  totalPaise: 11_800_000,
+  gstPaise: 1_800_000,
+} satisfies ListedInvoice
+
+const BEFORE = {
+  number: 'PK/26-27/000123',
+  issuedAt: '2027-03-31T09:30:00Z',
+  orderNumber: 'PK2703-00041',
+  placeOfSupply: 'UTTAR_PRADESH',
+  totalPaise: 99_900,
+  gstPaise: 15_239,
+} satisfies ListedInvoice
+
+function listOf(
+  items: ListedInvoice[],
+  { page = 1, totalItems = items.length, totalPages = 1 } = {},
+) {
+  return { items, page, size: 50, totalItems, totalPages }
+}
+
+async function show(searchParams: Record<string, string> = {}) {
+  render(
+    await InvoicesPage({
+      params: Promise.resolve({}),
+      searchParams: Promise.resolve(searchParams),
+    }),
+  )
+}
+
+// W1
+it('lists each invoice with its day in India, its order, its state and its GST', async () => {
+  const api = standInApi()
+  api.answers('get', INVOICES, listOf([NEWEST, BEFORE]))
+
+  await show()
+
+  expect(screen.getByText('2 invoices, the newest first')).toBeTruthy()
+  const table = screen.getByRole('table', { name: 'Invoices, the newest first' })
+  expect(
+    within(table)
+      .getAllByRole('columnheader')
+      .map((cell) => cell.textContent),
+  ).toEqual(['Invoice', 'Total'])
+  const [, newest, before] = within(table).getAllByRole('row') as [
+    HTMLElement,
+    HTMLElement,
+    HTMLElement,
+  ]
+  expect(newest.textContent).toContain('PK/27-28/000001')
+  expect(newest.textContent).toContain('1 April 2027 at 12:15 am · to Jammu and Kashmir')
+  expect(newest.textContent).toContain('₹1,18,000')
+  expect(newest.textContent).toContain('GST ₹18,000')
+  expect(
+    within(newest).getByRole('link', { name: 'Order PK2703-00042' }).getAttribute('href'),
+  ).toBe('/admin/orders/PK2703-00042')
+  expect(before.textContent).toContain('31 March 2027 at 3:00 pm · to Uttar Pradesh')
+  expect(before.textContent).toContain('GST ₹152.39')
+  expect(api.calls).toEqual([`GET ${INVOICES}?page=1`])
+})
+
+// W2
+it('asks for what the address says, and keeps it in the fields', async () => {
+  const api = standInApi()
+  api.answers('get', INVOICES, listOf([BEFORE], { page: 2, totalItems: 1051, totalPages: 22 }))
+
+  await show({
+    number: '26-27/0001',
+    from: '2027-03-01',
+    to: '2027-03-31',
+    page: '2',
+    utm_source: 'x',
+  })
+
+  expect(api.calls).toEqual([
+    `GET ${INVOICES}?number=26-27%2F0001&from=2027-03-01&to=2027-03-31&page=2`,
+  ])
+  const search = within(screen.getByRole('search'))
+  expect(search.getByLabelText<HTMLInputElement>('Invoice number').value).toBe('26-27/0001')
+  expect(search.getByLabelText<HTMLInputElement>('From').value).toBe('2027-03-01')
+  expect(search.getByLabelText<HTMLInputElement>('Until').value).toBe('2027-03-31')
+  expect(screen.getByText('1,051 invoices, the newest first')).toBeTruthy()
+  const kept = 'from=2027-03-01&number=26-27%2F0001&to=2027-03-31'
+  expect(screen.getByRole('link', { name: 'Previous page' }).getAttribute('href')).toBe(
+    `/admin/invoices?${kept}`,
+  )
+  expect(screen.getByRole('link', { name: 'Next page' }).getAttribute('href')).toBe(
+    `/admin/invoices?${kept}&page=3`,
+  )
+})
+
+// W3
+it('names the filters that leave nothing, and takes away one at a time', async () => {
+  standInApi().answers('get', INVOICES, listOf([]))
+
+  await show({ number: '999', from: '2026-12-01', to: '2026-12-31', page: '9' })
+
+  expect(screen.getByRole('heading', { name: 'Nothing matches your filters' })).toBeTruthy()
+  const links = Object.fromEntries(
+    screen
+      .getAllByRole('link', { name: /^Take away/ })
+      .map((link) => [link.getAttribute('aria-label')!, link.getAttribute('href')]),
+  )
+  expect(links).toEqual({
+    'Take away Number with 999': '/admin/invoices?from=2026-12-01&to=2026-12-31',
+    'Take away From 1 December 2026': '/admin/invoices?number=999&to=2026-12-31',
+    'Take away Until 31 December 2026': '/admin/invoices?from=2026-12-01&number=999',
+    'Take away Page 9': '/admin/invoices?from=2026-12-01&number=999&to=2026-12-31',
+  })
+  expect(screen.getByRole('link', { name: 'Clear filters' }).getAttribute('href')).toBe(
+    '/admin/invoices',
+  )
+  expect(screen.queryByRole('table')).toBeNull()
+})
+
+// W4
+it('says when there is no invoice at all, and what makes one', async () => {
+  standInApi().answers('get', INVOICES, listOf([]))
+
+  await show()
+
+  expect(screen.getByRole('heading', { name: 'No invoice yet' })).toBeTruthy()
+  expect(screen.getByText(/gets its GST invoice when it is shipped/)).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'To the orders' }).getAttribute('href')).toBe(
+    '/admin/orders',
+  )
+  expect(screen.queryByRole('search')).toBeNull()
+})
+
+it('counts one invoice in words', async () => {
+  standInApi().answers('get', INVOICES, listOf([BEFORE]))
+
+  await show()
+
+  expect(screen.getByText('One invoice, the newest first')).toBeTruthy()
+  expect(screen.queryByRole('navigation', { name: 'Pages' })).toBeNull()
+})
+
+// W5
+it('says what went wrong, with the reference', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  standInApi().refuses('get', INVOICES, 'service_unavailable', 503)
+
+  await show()
+
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+  expect(screen.getByText(/request-1/)).toBeTruthy()
+  expect(screen.queryByRole('table')).toBeNull()
+})
+
+it('is not found for a filter that the API refuses', async () => {
+  standInApi().refuses('get', INVOICES, 'validation_failed', 400)
+
+  await expect(show({ from: 'yesterday' })).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404')
+})
+
+// W6
+it('shows boxes in the place of the list while it loads', () => {
+  render(<LoadingInvoices />)
+
+  const loading = screen.getByRole('status')
+  expect(loading.getAttribute('aria-busy')).toBe('true')
+  expect(loading.textContent).toBe('Loading the invoices')
+})

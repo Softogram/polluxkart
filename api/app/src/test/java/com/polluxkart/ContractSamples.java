@@ -6,6 +6,7 @@ import com.polluxkart.inventory.api.Pincode;
 import com.polluxkart.inventory.api.Reservation;
 import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.inventory.api.ReserveStock;
+import com.polluxkart.invoice.api.IssueInvoice;
 import com.polluxkart.notification.api.OrderCancelledEmail;
 import com.polluxkart.order.api.OrderCancelled;
 import com.polluxkart.payment.api.MoneyOfOrder;
@@ -166,7 +167,83 @@ final class ContractSamples {
                 "/account/orders/PK2612-00044",
                 OrderCancelledEmail.Paid.ONLINE,
                 new Money(2_999_900),
-                OrderCancelledEmail.Why.COULD_NOT_CONFIRM));
+                OrderCancelledEmail.Why.COULD_NOT_CONFIRM))
+        // Every amount adds up, inside one state and between two, and only goods have a product (#155).
+        .with(cable(), deliveryFee())
+        .with(
+            invoiced(
+                IndianState.UTTAR_PRADESH, List.of(cable(), deliveryFee()), 10_000, 94_800, 80_339, 7_231, 7_230, 0),
+            invoiced(IndianState.KARNATAKA, List.of(cableToKarnataka()), 0, 99_900, 84_661, 0, 0, 15_239));
+  }
+
+  /** Rs 999 with 18% GST inside, less Rs 100. */
+  private static IssueInvoice.Line cable() {
+    return new IssueInvoice.Line(
+        IssueInvoice.Kind.GOODS,
+        new IssueInvoice.Product("USB-C cable", "Boat", "Black", "8544"),
+        1800,
+        new Money(99_900),
+        1,
+        new Money(99_900),
+        new Money(10_000),
+        new Money(76_186),
+        new Money(6_857),
+        new Money(6_857),
+        Money.ZERO);
+  }
+
+  private static IssueInvoice.Line cableToKarnataka() {
+    return new IssueInvoice.Line(
+        IssueInvoice.Kind.GOODS,
+        new IssueInvoice.Product("USB-C cable", "Boat", "Black", "8544"),
+        1800,
+        new Money(99_900),
+        1,
+        new Money(99_900),
+        Money.ZERO,
+        new Money(84_661),
+        Money.ZERO,
+        Money.ZERO,
+        new Money(15_239));
+  }
+
+  private static IssueInvoice.Line deliveryFee() {
+    return new IssueInvoice.Line(
+        IssueInvoice.Kind.DELIVERY_FEE,
+        null,
+        1800,
+        new Money(4_900),
+        1,
+        new Money(4_900),
+        Money.ZERO,
+        new Money(4_153),
+        new Money(374),
+        new Money(373),
+        Money.ZERO);
+  }
+
+  private static IssueInvoice invoiced(
+      IndianState place,
+      List<IssueInvoice.Line> lines,
+      long discount,
+      long total,
+      long taxable,
+      long cgst,
+      long sgst,
+      long igst) {
+    return new IssueInvoice(
+        new OrderId(new UUID(33, 34)),
+        "PK2612-00042",
+        new IssueInvoice.Buyer("Priya Sharma", "Flat 4B", "Baner Road", "Somewhere", place, "226001"),
+        IndianState.UTTAR_PRADESH,
+        place,
+        lines,
+        new Money(discount),
+        new Money(total),
+        new Money(taxable),
+        new Money(cgst),
+        new Money(sgst),
+        new Money(igst));
   }
 
   private static SavedRefund processedRefund() {

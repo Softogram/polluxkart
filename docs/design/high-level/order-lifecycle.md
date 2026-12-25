@@ -78,7 +78,7 @@ stateDiagram-v2
 - **An admin's cancel.** Until the order is shipped, an admin cancels it on its page in admin, from the status that the page showed, with a reason from a short list and a note for the shop. The same steps as a shopper's cancel follow: the stock goes back, every payment that Razorpay took is refunded in full, once, and the shopper's email says why in their own words, never the note. Built in #153: [../low-level/issue-153-admin-cancels-with-refund.md](../low-level/issue-153-admin-cancels-with-refund.md).
 - **Refunds.** Before creating a refund, payment checks existing refunds for that payment, so a retried request cannot refund twice.
 - **Cash on delivery limits.** A maximum order value, a serviceable pincode and a cap on open cash on delivery orders per shopper.
-- **Invoice timing.** GST requires the invoice when goods leave. order asks invoice for it just before saving `SHIPPED`; the call returns the same invoice if repeated, so a retry after a failure never creates a second number.
+- **Invoice timing.** GST requires the invoice when goods leave. order asks invoice for it just before saving `SHIPPED`; the call returns the same invoice if repeated, so a retry after a failure never creates a second number. invoice's side is built in #155 (`InvoiceApi.issue`), and order asks for it with #149: [../low-level/issue-155-issue-invoices-gapless-numbering.md](../low-level/issue-155-issue-invoices-gapless-numbering.md).
 - **Credit notes.** Anything that reverses an invoiced order produces a credit note; invoices are never edited.
 - **Idempotency.** Every transition request carries an idempotency key, so a double click performs it once.
 

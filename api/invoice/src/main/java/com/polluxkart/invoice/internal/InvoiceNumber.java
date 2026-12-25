@@ -1,0 +1,25 @@
+package com.polluxkart.invoice.internal;
+
+import com.polluxkart.shared.ServiceException;
+
+/** Writes the number of an invoice, such as PK/26-27/000123. */
+final class InvoiceNumber {
+
+  /** GST Rule 46 allows no more. */
+  private static final int MAX_SIGNS = 16;
+
+  private InvoiceNumber() {}
+
+  /**
+   * @param running counts the invoices of the year from 1. It has six digits, and more once it needs them
+   * @throws ServiceException {@code invoice_numbers_used_up} when the number would be longer than GST allows, which
+   *     with a prefix of three signs is so from the millionth invoice of a year on
+   */
+  static String of(String prefix, FinancialYear year, long running) {
+    String number = "%s/%s/%06d".formatted(prefix, year.inShort(), running);
+    if (number.length() > MAX_SIGNS) {
+      throw new ServiceException(InvoiceErrorCode.INVOICE_NUMBERS_USED_UP, number + " has more than 16 signs");
+    }
+    return number;
+  }
+}
