@@ -4,7 +4,9 @@ import com.polluxkart.catalog.api.CatalogPicture;
 import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.order.api.SavedOrder;
 import com.polluxkart.order.internal.BoughtAgain;
+import com.polluxkart.order.internal.LateOrder;
 import com.polluxkart.order.internal.ListedOrder;
+import com.polluxkart.order.internal.Mover;
 import com.polluxkart.order.internal.NewOrder;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.order.internal.PayableOrder;
@@ -457,6 +459,77 @@ public class OrderBook {
             """)
         .param("order", order.value())
         .update();
+  }
+
+  /**
+   * Writes the new units of an order that a late payment keeps (#144), and that its money is taken, while it waited
+   * for its payment or was cancelled. Only together with the move that confirms it, after the decision that names
+   * these units: the database refuses any other units (trigger {@code orders_reservation_follows_a_late_payment}).
+   *
+   * @return false, and nothing written, when the order does not stand so any more
+   */
+  public boolean revive(OrderId order, ReservationId reservation) {
+    return database
+            .sql(
+                """
+                UPDATE orders.orders SET payment_status = 'CAPTURED', reservation_id = :reservation
+                 WHERE id = :order AND payment_method = 'ONLINE' AND status IN ('PENDING_PAYMENT', 'CANCELLED')
+                   AND payment_status IN ('AWAITING', 'FAILED')
+                """)
+            .param("order", order.value())
+            .param("reservation", reservation.value())
+            .update()
+        == 1;
+  }
+
+  /** What a late payment of an order needs to know of it (#144). Nothing when no order has this id. */
+  public Optional<LateOrder> late(OrderId order) {
+    return database.sql(LATE + "WHERE o.id = :order").param("order", order.value()).query(OrderBook::late).optional();
+  }
+
+  /**
+   * The same, with the order's row held until the transaction ends, so that a move of it, or another late payment of
+   * it, waits for this one and then reads what it did.
+   */
+  public Optional<LateOrder> holdLate(OrderId order) {
+    return database
+        .sql(LATE + "WHERE o.id = :order FOR UPDATE OF o")
+        .param("order", order.value())
+        .query(OrderBook::late)
+        .optional();
+  }
+
+  private static final String LATE =
+      """
+      SELECT o.status, o.payment_method, o.payment_status, o.total_paise, o.reservation_id, o.coupon_code,
+             (SELECT step.actor FROM orders.order_status_history step
+               WHERE step.order_id = o.id AND step.to_status = 'CANCELLED'
+               ORDER BY step.at DESC, step.id DESC LIMIT 1) AS cancelled_by
+        FROM orders.orders o
+      """;
+
+  private static LateOrder late(ResultSet row, int number) throws SQLException {
+    String cancelledBy = row.getString("cancelled_by");
+    return new LateOrder(
+        OrderStatus.valueOf(row.getString("status")),
+        PaymentMethod.valueOf(row.getString("payment_method")),
+        PaymentStatus.valueOf(row.getString("payment_status")),
+        new Money(row.getLong("total_paise")),
+        new ReservationId(row.getObject("reservation_id", UUID.class)),
+        row.getString("coupon_code") != null,
+        cancelledBy == null ? null : Mover.Kind.valueOf(cancelledBy));
+  }
+
+  /** One line of an order to hold in stock. */
+  public record Units(SkuId sku, int quantity) {}
+
+  /** Every line of an order, as stock holds it. */
+  public List<Units> unitsOf(OrderId order) {
+    return database
+        .sql("SELECT sku_id, quantity FROM orders.order_items WHERE order_id = :order ORDER BY position")
+        .param("order", order.value())
+        .query((row, number) -> new Units(new SkuId(row.getObject("sku_id", UUID.class)), row.getInt("quantity")))
+        .list();
   }
 
   /**

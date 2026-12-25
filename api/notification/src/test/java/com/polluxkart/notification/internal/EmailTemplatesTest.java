@@ -8,6 +8,7 @@ import com.polluxkart.notification.api.AuthenticatorSetUpEmail;
 import com.polluxkart.notification.api.ConfirmAddressEmail;
 import com.polluxkart.notification.api.DataExportedEmail;
 import com.polluxkart.notification.api.EmailedOrder;
+import com.polluxkart.notification.api.LatePaymentEmail;
 import com.polluxkart.notification.api.OrderCancelledEmail;
 import com.polluxkart.notification.api.OrderPlacedEmail;
 import com.polluxkart.notification.api.PasswordChangedEmail;
@@ -46,12 +47,13 @@ class EmailTemplatesTest {
           Map.entry("authenticator-set-up", new AuthenticatorSetUpEmail(UNTIL)),
           Map.entry("data-exported", new DataExportedEmail(UNTIL)),
           Map.entry("order-placed", new OrderPlacedEmail(cashOrder())),
-          Map.entry("payment-confirmed", new PaymentConfirmedEmail(toKerala())),
+          Map.entry("payment-confirmed", new PaymentConfirmedEmail(toKerala(), false)),
           Map.entry("payment-ran-out", new PaymentRanOutEmail("PK2612-00045", "/account/orders/PK2612-00045")),
           Map.entry(
               "refund-processed",
               new RefundProcessedEmail("PK2612-00046", "/account/orders/PK2612-00046", new Money(6004750))),
-          Map.entry("order-cancelled", cancelled(OrderCancelledEmail.Paid.ONLINE, new Money(6004750))));
+          Map.entry("order-cancelled", cancelled(OrderCancelledEmail.Paid.ONLINE, new Money(6004750))),
+          Map.entry("late-payment", late(LatePaymentEmail.Why.OUT_OF_STOCK)));
 
   private final EmailTemplates templates =
       new EmailTemplates(new SiteSettings("https://shop.test"));
@@ -230,7 +232,7 @@ class EmailTemplatesTest {
 
   @Test
   void theEmailOfAPaymentToAnotherStateWithADiscountAndADeliveryFee() {
-    var email = templates.fill("payment-confirmed", PRIYA, new PaymentConfirmedEmail(toKerala()));
+    var email = templates.fill("payment-confirmed", PRIYA, new PaymentConfirmedEmail(toKerala(), false));
 
     assertThat(email.subject()).isEqualTo("We have your payment for order PK2612-00043");
     assertThat(email.text())
@@ -249,7 +251,63 @@ class EmailTemplatesTest {
         .contains(">Discount</td>", ">-₹1,000</td>", ">₹50</td>", "IGST ₹4,583.67.")
         .contains(">Lotus Apartments</span>", ">Near the temple</span>")
         .contains("Until we pack it, you can cancel it on its page.")
-        .doesNotContain("Cash on Delivery");
+        .doesNotContain("Cash on Delivery", "time to pay");
+  }
+
+  /** E2 of #144: an order that a late payment brought back from the shop's cancel says so, in one sentence more. */
+  @Test
+  void theEmailOfAPaymentThatBroughtTheOrderBack() {
+    var email = templates.fill("payment-confirmed", PRIYA, new PaymentConfirmedEmail(toKerala(), true));
+
+    assertThat(email.subject()).isEqualTo("We have your payment for order PK2612-00043");
+    assertThat(email.text())
+        .startsWith(
+            "We have your payment of ₹30,048.50 for order PK2612-00043. It reached us after the time to pay ran out,"
+                + " so we had cancelled the order; it is confirmed again now. We deliver it in 5 days."
+                + " Until we pack it, you can cancel it on its page.\n\nWhat you ordered:\n");
+    assertThat(email.html())
+        .contains(
+            "It reached us after the time to pay ran out, so we had cancelled the order; it is confirmed again now.")
+        .contains("Until we pack it, you can cancel it on its page.");
+  }
+
+  /** E1 of #144: a late payment goes back, with the sentence of its reason, its amount and the order's page. */
+  @Test
+  void theEmailOfALatePaymentThatGoesBack() {
+    var sentences =
+        Map.of(
+            LatePaymentEmail.Why.OUT_OF_STOCK,
+            "Your payment for order PK2612-00048 reached us after its time to pay ran out, and by then its items were"
+                + " no longer in stock, so the order is cancelled.",
+            LatePaymentEmail.Why.COUPON_GIVEN_BACK,
+            "Your payment for order PK2612-00048 reached us after its time to pay ran out, and we had cancelled the"
+                + " order, which also gave its coupon back.",
+            LatePaymentEmail.Why.CANCELLED_FIRST,
+            "Your payment for order PK2612-00048 reached us after the order was cancelled.",
+            LatePaymentEmail.Why.PAID_ALREADY,
+            "We received two payments for order PK2612-00048. The order is paid, and the second payment goes back to"
+                + " you.");
+    assertThat(sentences).hasSize(LatePaymentEmail.Why.values().length);
+    sentences.forEach(
+        (why, sentence) -> {
+          var email = templates.fill("late-payment", PRIYA, late(why));
+
+          assertThat(email.subject()).isEqualTo("Your payment for order PK2612-00048 goes back to you");
+          assertThat(email.text())
+              .startsWith(
+                  sentence
+                      + "\n\nWe have started the refund of ₹29,999 back to the account or card that you paid with."
+                      + " We email you again when it is on its way, and your bank shows it within 7 working days"
+                      + " after that.\n\nSee your order:\n\nhttps://shop.test/account/orders/PK2612-00048\n\n");
+          sentences.values().stream()
+              .filter(other -> !other.equals(sentence))
+              .forEach(other -> assertThat(email.text()).doesNotContain(other));
+          String html = email.html().replaceAll("\\s+", " ");
+          assertThat(html)
+              .contains(">Your payment goes back to you</h1>", ">PK2612-00048</strong>", ">₹29,999</strong>")
+              .contains(sentence.replace("PK2612-00048", "<strong>PK2612-00048</strong>"))
+              .contains("within 7 working days", "<a href=\"https://shop.test/account/orders/PK2612-00048\"");
+        });
   }
 
   /** E2, E4 of #142: why the order is cancelled, that money comes back by itself, and where the order is. */
@@ -258,14 +316,17 @@ class EmailTemplatesTest {
     var email = templates.fill("payment-ran-out", PRIYA, EXAMPLES.get("payment-ran-out"));
 
     assertThat(email.subject()).isEqualTo("Your order PK2612-00045 is cancelled");
+    // E3 of #144: a payment that comes late either brings the order back or goes back whole.
     assertThat(email.text())
         .startsWith(
             "We did not receive the payment for order PK2612-00045 within its time to pay, so we have cancelled it.\n\n"
-                + "If money left your account for this order, it goes back to you, and you need to do nothing.\n\n"
+                + "If money left your account for this order, you need to do nothing: we email you again, either to"
+                + " confirm the order, if its items are still in stock, or to say that all of the money goes back to"
+                + " you.\n\n"
                 + "See your order:\n\nhttps://shop.test/account/orders/PK2612-00045\n\n")
         .doesNotContain("₹", "Galaxy", "Lucknow");
-    assertThat(email.html())
-        .contains(">Your order is cancelled</h1>", ">PK2612-00045</strong>", "it goes back to you")
+    assertThat(email.html().replaceAll("\\s+", " "))
+        .contains(">Your order is cancelled</h1>", ">PK2612-00045</strong>", "all of the money goes back to you")
         .contains("<a href=\"https://shop.test/account/orders/PK2612-00045\"", ">See your order</a>")
         .doesNotContain("₹");
   }
@@ -329,6 +390,10 @@ class EmailTemplatesTest {
 
   private static OrderCancelledEmail cancelled(OrderCancelledEmail.Paid paid, Money refund) {
     return new OrderCancelledEmail("PK2612-00047", "/account/orders/PK2612-00047", paid, refund);
+  }
+
+  private static LatePaymentEmail late(LatePaymentEmail.Why why) {
+    return new LatePaymentEmail("PK2612-00048", "/account/orders/PK2612-00048", new Money(2999900), why);
   }
 
   /** What a shopper or an admin typed, as the order keeps it. */

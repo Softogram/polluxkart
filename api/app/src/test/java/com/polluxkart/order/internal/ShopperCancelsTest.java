@@ -345,7 +345,10 @@ class ShopperCancelsTest {
     assertThat(cancelling.factsOf(order)).isEqualTo(cancelled);
   }
 
-  /** C15: an order that two tabs paid gets both payments back, each once. */
+  /**
+   * C15: an order that two tabs paid gets both payments back, each once: the second by itself when it came (#144), and
+   * the first by the cancel, whose email counts only that one.
+   */
   @Test
   void anOrderPaidTwiceGetsBothPaymentsBack() {
     Placed order = cancelling.waiting(shopper);
@@ -363,15 +366,17 @@ class ShopperCancelsTest {
     Facts facts = cancelling.factsOf(order);
     assertThat(facts.status()).isEqualTo("CANCELLED");
     assertThat(facts.payment()).isEqualTo("REFUNDED");
-    assertThat(facts.refunds()).containsExactly(total + " PROCESSED CANCELLED", total + " PROCESSED CANCELLED");
+    assertThat(facts.refunds()).containsExactly(total + " PROCESSED PAID_TWICE", total + " PROCESSED CANCELLED");
     assertThat(RazorpayStandIn.refunds(one.payment())).hasSize(1);
     assertThat(RazorpayStandIn.refunds(two.payment())).hasSize(1);
     UUID move = cancelling.cancelOf(order);
     assertThat(cancelling.refundKeysOf(order))
-        .containsExactlyInAnyOrder(
-            CancelledOrders.keyOf(move, cancelling.attemptOf(order, 1)),
-            CancelledOrders.keyOf(move, cancelling.attemptOf(order, 2)));
-    assertThat(cancelling.emailOf(order).text()).contains("We have started the refund of ₹59,998 back");
+        .containsExactly(
+            LatePayments.refundKeyOf(cancelling.attemptOf(order, 2)),
+            CancelledOrders.keyOf(move, cancelling.attemptOf(order, 1)));
+    assertThat(cancelling.emailOf(order).text())
+        .contains("We have started the refund of ₹29,999 back")
+        .doesNotContain("₹59,998");
   }
 
   /** C17: an admin's cancel and the shop's own are not a shopper's, and what follows them stays as it was. */

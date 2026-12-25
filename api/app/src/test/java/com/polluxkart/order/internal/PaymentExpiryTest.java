@@ -15,12 +15,12 @@ import com.polluxkart.Logs;
 import com.polluxkart.People;
 import com.polluxkart.People.Person;
 import com.polluxkart.inventory.api.InventoryApi;
+import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.notification.internal.WrittenEmails;
 import com.polluxkart.notification.internal.transport.OutgoingEmail;
 import com.polluxkart.order.internal.OrderWalk.Placed;
 import com.polluxkart.order.internal.Paying.Report;
 import com.polluxkart.payment.RazorpayStandIn;
-import com.polluxkart.payment.api.NextAttempt;
 import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.VerifyPayment;
 import com.polluxkart.shared.OrderId;
@@ -217,7 +217,7 @@ class PaymentExpiryTest {
     assertThat(email.subject()).isEqualTo("Your order " + order.number() + " is cancelled");
     assertThat(email.text())
         .contains("We did not receive the payment for order " + order.number() + " within its time to pay")
-        .contains("it goes back to you, and you need to do nothing")
+        .contains("If money left your account for this order, you need to do nothing: we email you again")
         .contains("/account/orders/" + order.number())
         .doesNotContain("₹", "Galaxy", "Lucknow", "Lotus Apartments");
   }
@@ -408,19 +408,24 @@ class PaymentExpiryTest {
     assertThat(expiring.releasesOf(order)).isOne();
   }
 
-  /** S2, S3: paid after its stock went back: never cancelled, named for #144, and never looked at again. */
+  /**
+   * S2, S3: paid after its stock went back: never cancelled, its stock held again for the late payment (#144), and
+   * never looked at again.
+   */
   @Test
-  void anOrderPaidAfterItsStockWentBackIsNeverCancelled(CapturedOutput output) {
+  void anOrderPaidAfterItsStockWentBackIsHeldAgainAndConfirmed(CapturedOutput output) {
     Placed order = paying.waiting(shopper);
     String razorpayOrder = paying.begin(shopper, order);
-    inventory.release(expiring.reservationOf(order));
+    ReservationId old = expiring.reservationOf(order);
+    inventory.release(old);
     paid(razorpayOrder);
 
     expiring.runAfterTheHold(order);
 
-    assertThat(paying.factsOf(order))
-        .isEqualTo(new Paying.Facts("PENDING_PAYMENT", "AWAITING", 0, "RELEASED", WAITING.moves(), 0, 0));
+    assertThat(paying.factsOf(order)).isEqualTo(CONFIRMED);
+    assertThat(expiring.reservationOf(order)).as("new units").isNotEqualTo(old);
     assertThat(paying.attemptOf(order, 1)).containsEntry("status", "CAPTURED");
+    assertThat(decisionOf(order)).isEqualTo("HELD_AGAIN");
     assertThat(expiring.ranOutEmailsOf(order)).isZero();
     assertThat(Logs.withEvent(output, "captured_payment_without_order"))
         .anySatisfy(
@@ -428,34 +433,50 @@ class PaymentExpiryTest {
               assertThat(line.path("orderId").asString()).isEqualTo(order.id().value().toString());
               assertThat(line.path("why").asString()).isEqualTo("its stock was given back");
             });
-    assertThat(realPayments.nextAttempt(order.id())).isEqualTo(NextAttempt.BEING_CHECKED);
 
     expiring.runAMinuteLater();
     expiring.runAt(expiring.clock.instant().plus(Duration.ofDays(1)));
 
     assertThat(expiring.askedAbout(order)).isOne();
-    assertThat(paying.factsOf(order).status()).isEqualTo("PENDING_PAYMENT");
+    assertThat(paying.factsOf(order)).isEqualTo(CONFIRMED);
   }
 
-  /** S4: a capture that comes after the cancel keeps the order cancelled and its stock on the shelf, for #144. */
+  /** S4: a capture that comes after the cancel brings the order back, with its stock held again (#144). */
   @Test
-  void aCaptureAfterTheCancelKeepsTheOrderCancelled(CapturedOutput output) {
+  void aCaptureAfterTheCancelBringsTheOrderBack(CapturedOutput output) {
     Placed order = paying.waiting(shopper);
     String razorpayOrder = paying.begin(shopper, order);
     expiring.runAfterTheHold(order);
-    paying.factsOf(order);
+    assertThat(paying.factsOf(order)).isEqualTo(CANCELLED);
 
     Report report = paid(razorpayOrder);
     realPayments.verify(new VerifyPayment(order.id(), report.payment(), report.signature()));
 
-    assertThat(paying.factsOf(order)).isEqualTo(CANCELLED);
+    assertThat(paying.factsOf(order))
+        .isEqualTo(
+            new Paying.Facts(
+                "CONFIRMED",
+                "CAPTURED",
+                2,
+                "COMMITTED",
+                List.of(
+                    "- PENDING_PAYMENT SHOPPER", "PENDING_PAYMENT CANCELLED SYSTEM", "CANCELLED CONFIRMED SYSTEM"),
+                1,
+                1));
     assertThat(paying.attemptOf(order, 1)).containsEntry("status", "CAPTURED");
+    assertThat(decisionOf(order)).isEqualTo("CAME_BACK");
     assertThat(Logs.withEvent(output, "captured_payment_without_order"))
         .anySatisfy(line -> assertThat(line.path("orderId").asString()).isEqualTo(order.id().value().toString()));
-    assertThat(expiring.releasesOf(order)).isOne();
+    assertThat(expiring.releasesOf(order)).as("the units of the cancel went back once").isOne();
   }
 
   // ------------------------------------------------------------------------------------------------ helpers
+
+  /** What the shop decided for the late payment of the order (#144). */
+  private String decisionOf(Placed order) {
+    return database.queryForObject(
+        "SELECT decision FROM orders.late_payments WHERE order_id = ?", String.class, order.id().value());
+  }
 
   /** Both listeners of the cancel once more, as after a restart. */
   private void expiringAgain(Placed order) {

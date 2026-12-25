@@ -2,7 +2,7 @@ Subject: Your order [(${email.number})] is cancelled
 
 We did not receive the payment for order [(${email.number})] within its time to pay, so we have cancelled it.
 
-If money left your account for this order, it goes back to you, and you need to do nothing.
+If money left your account for this order, you need to do nothing: we email you again, either to confirm the order, if its items are still in stock, or to say that all of the money goes back to you.
 
 See your order:
 

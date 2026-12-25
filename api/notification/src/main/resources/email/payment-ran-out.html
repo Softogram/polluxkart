@@ -5,7 +5,10 @@
       We did not receive the payment for order <strong th:text="${email.number}">PK2612-00042</strong>
       within its time to pay, so we have cancelled it.
     </p>
-    <p>If money left your account for this order, it goes back to you, and you need to do nothing.</p>
+    <p>
+      If money left your account for this order, you need to do nothing: we email you again, either to confirm the
+      order, if its items are still in stock, or to say that all of the money goes back to you.
+    </p>
     <p th:replace="~{parts/layout.html :: button('See your order', ${email.page})}"></p>
   </th:block>
 </html>

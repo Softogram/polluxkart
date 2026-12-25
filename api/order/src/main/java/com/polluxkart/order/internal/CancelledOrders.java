@@ -7,6 +7,7 @@ import com.polluxkart.inventory.api.ReservationMove;
 import com.polluxkart.notification.api.NotificationApi;
 import com.polluxkart.notification.api.OrderCancelledEmail;
 import com.polluxkart.order.api.OrderCancelled;
+import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.order.internal.persistence.OrderBook;
 import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.PaymentCaptured;
@@ -18,6 +19,7 @@ import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,7 +29,8 @@ import org.springframework.transaction.annotation.Propagation;
 
 /**
  * What follows when a shopper cancelled their own order (#137), after the cancel is saved: its stock goes back, each
- * payment of it that Razorpay took is refunded in full, and the shopper gets an email. Each listener runs again until
+ * payment of it that Razorpay took is refunded in full, and the shopper gets an email. A second payment of an order
+ * that was paid already goes back by itself when it comes (#144), so the cancel leaves it out. Each listener runs again until
  * it succeeds, and a repeat changes nothing: a released reservation is released already, a refund's key gets the same
  * refund, and the outbox keeps an email's key once.
  *
@@ -41,6 +44,7 @@ class CancelledOrders {
   private static final Logger LOG = LoggerFactory.getLogger(CancelledOrders.class);
 
   private final OrderBook book;
+  private final LatePaymentBook late;
   private final InventoryApi inventory;
   private final PaymentApi payments;
   private final ShoppersApi shoppers;
@@ -48,11 +52,13 @@ class CancelledOrders {
 
   CancelledOrders(
       OrderBook book,
+      LatePaymentBook late,
       InventoryApi inventory,
       PaymentApi payments,
       ShoppersApi shoppers,
       NotificationApi notification) {
     this.book = book;
+    this.late = late;
     this.inventory = inventory;
     this.payments = payments;
     this.shoppers = shoppers;
@@ -78,15 +84,16 @@ class CancelledOrders {
   }
 
   /**
-   * Every payment of the order that Razorpay took goes back whole: also a second one of an order paid twice. Payment
-   * writes each refund before it asks Razorpay, and finishes it by itself, so this asks once.
+   * Every payment of the order that Razorpay took goes back whole, but a second one of an order paid twice, which goes
+   * back by itself (#144). Payment writes each refund before it asks Razorpay, and finishes it by itself, so this asks
+   * once.
    */
   @ApplicationModuleListener(id = "order.refund_cancelled_order", propagation = Propagation.NOT_SUPPORTED)
   void refund(OrderCancelled cancelled) {
     if (!cancelled.byTheShopper()) {
       return;
     }
-    for (PaymentCaptured taken : payments.taken(cancelled.order())) {
+    for (PaymentCaptured taken : toGiveBack(cancelled.order())) {
       RefundAnswer answer =
           payments.refund(
               new RefundPayment(
@@ -118,7 +125,13 @@ class CancelledOrders {
     notification.send(
         "order.order_cancelled/" + cancelled.move(),
         shoppers.contactOf(order.shopper()).email(),
-        emailOf(order.number(), order.paymentMethod(), payments.taken(order.id())));
+        emailOf(order.number(), order.paymentMethod(), toGiveBack(order.id())));
+  }
+
+  /** What Razorpay took that the cancel gives back: not a second payment, whose own email told the shopper (#144). */
+  private List<PaymentCaptured> toGiveBack(OrderId order) {
+    Set<UUID> paidTwice = late.paidTwice(order);
+    return payments.taken(order).stream().filter(taken -> !paidTwice.contains(taken.payment())).toList();
   }
 
   /** The same for one move and one payment, so that a repeated event asks for the same refund. */

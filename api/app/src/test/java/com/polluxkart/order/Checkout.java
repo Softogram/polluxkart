@@ -49,7 +49,7 @@ public final class Checkout {
   }
 
   /** The quote with the code that the shopper typed into the field of the page. */
-  static JsonNode quote(Browser shopper, String address, String paymentMethod, String coupon) {
+  public static JsonNode quote(Browser shopper, String address, String paymentMethod, String coupon) {
     Answer answer =
         shopper.post(QUOTE, Map.of("addressId", address, "paymentMethod", paymentMethod, "couponCode", coupon));
     assertThat(answer.status()).as(answer.body()).isEqualTo(200);
@@ -70,7 +70,7 @@ public final class Checkout {
   }
 
   /** Places the order of a quote with a coupon, as the page sends it: the code as the shopper typed it. */
-  static Answer place(
+  public static Answer place(
       Browser shopper, String key, String address, String paymentMethod, long totalPaise, String coupon) {
     var asked = new HashMap<String, Object>(asked(address, paymentMethod, totalPaise));
     asked.put("couponCode", coupon);

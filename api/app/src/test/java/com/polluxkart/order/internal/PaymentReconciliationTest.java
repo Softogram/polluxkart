@@ -342,10 +342,10 @@ class PaymentReconciliationTest {
 
   /**
    * G5: an order cancelled after its hold with its payment failed; the bank says yes on day 2 and Razorpay captures,
-   * its messages lost. A quiet look finds the money for #144, and the order stays cancelled.
+   * its messages lost. A quiet look finds the money, and the order comes back with its stock held again (#144).
    */
   @Test
-  void aLateCaptureOfACancelledOrderIsFound(CapturedOutput output) {
+  void aLateCaptureOfACancelledOrderIsFoundAndBringsItBack(CapturedOutput output) {
     Paid paid = paidWith(paying, reconciling, shopper, "failed");
     expiring.runAfterTheHold(paid.order());
     assertThat(paying.factsOf(paid.order())).isEqualTo(CANCELLED);
@@ -357,7 +357,11 @@ class PaymentReconciliationTest {
 
     assertThat(paying.attemptOf(paid.order(), 1)).containsEntry("status", "CAPTURED");
     assertThat(reconciling.checkOf(paid.razorpayOrder())).contains(ENDED);
-    assertThat(paying.factsOf(paid.order())).isEqualTo(CANCELLED);
+    Paying.Facts back = paying.factsOf(paid.order());
+    assertThat(back.status()).isEqualTo("CONFIRMED");
+    assertThat(back.payment()).isEqualTo("CAPTURED");
+    assertThat(back.stock()).isEqualTo("COMMITTED");
+    assertThat(back.moves()).endsWith("PENDING_PAYMENT CANCELLED SYSTEM", "CANCELLED CONFIRMED SYSTEM");
     assertThat(linesOf(output, "captured_payment_without_order", paid.order())).hasSize(1);
   }
 

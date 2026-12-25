@@ -113,7 +113,7 @@ class PaymentRetryTest {
 
   /**
    * T3, T4: attempt 2 is paid and confirms the order once. Then the window of attempt 1, left open in another tab, is
-   * paid too: that money is kept and named for #144, and the order stays exactly as attempt 2 left it.
+   * paid too: that money goes back in full (#144), and the order stays exactly as attempt 2 left it.
    */
   @Test
   void theRetryConfirmsOnceAndALaterPaymentOfTheFirstConfirmsNothingMore(CapturedOutput output) {
@@ -135,6 +135,12 @@ class PaymentRetryTest {
         .filteredOn(line -> line.path("orderId").asString("").equals(order.id().value().toString()))
         .isNotEmpty()
         .allSatisfy(line -> assertThat(line.path("orderStatus").asString()).isEqualTo("CONFIRMED"));
+    assertThat(
+            database.queryForList(
+                "SELECT amount_paise || ' ' || reason FROM payment.refunds WHERE payment_id = ?",
+                String.class,
+                paying.attemptOf(order, 1).get("id")))
+        .containsExactly(Paying.TOTAL + " PAID_TWICE");
   }
 
   /**
