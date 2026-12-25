@@ -55,9 +55,12 @@ Design: [../low-level/issue-178-error-monitoring.md](../low-level/issue-178-erro
 | A11 | Eleven spoiled reports: an email as the name, a query string in the page, digits in the page, a sentence, and more | 400 each, and no report |
 | A12 | Eleven from one connection; then 100 made up of the website | The eleventh is 429; after 50 of the website none of it goes out, and the API's next one does |
 | A13 | Sentry answers 429 with `Retry-After`, without it, and with nonsense in it | Quiet for exactly that long, otherwise 60 seconds, and then it sends again |
-| A14 | The program stops while a report waits | The report still arrives |
+| A14 | The program stops while 20 reports wait for a slow Sentry | All of them still arrive |
 | A15 | Reports are off | Nothing is sent, and the error is in the log |
 | A16 | The budgets of a day, times 32 | Less than the 5,000 a month that are free |
+| A17 | A library logs an error with text about Asha, and names no event | A report with the name of the library, and nothing of the text |
+| A18 | Sentry's answer names another address | Nothing goes there, because it may be outside the EU |
+| A19 | Everything breaks at once while Sentry says nothing | What finds no place is dropped, nobody notices, and the program still stops within 10 seconds |
 
 ## The allow-list (`ErrorReportTest`)
 
@@ -117,7 +120,41 @@ On 2026-12-26, with `make up` and a stand-in for Sentry on the laptop. Nothing r
 
 ## Planted mistakes
 
-PLANTED
+Each mistake was planted alone in a throw-away copy of the code, and the tests above ran.
+The code without a mistake passed.
+
+**The API: 60 mistakes, all noticed in the end.**
+
+| Mistakes, for example | Noticed by |
+|---|---|
+| What may leave the shop: a fact of any form, a name that is a sentence, a new field, a new header, the message of the exception, the text of a line of the log | L1 to L6, A1, A2, A17 |
+| Which line of the log is a report: also a warning, also a refusal, no name of the job, no route | A1, A4, A6 |
+| How many and how fast: the same failure again and again, one budget for both, a request that sends it itself, a stop that drops what waits, a full queue that throws | A5, A7, A12, A14, A16, A19 |
+| How Sentry is asked: no time limit, no silence after 429, a redirect that is followed, a report that did not arrive as an error of the log | A7, A13, A18 |
+| What the website tells: any name, any page, any function, no limit for one connection, only with a token of our page | A9 to A12 |
+| The settings: on without an address, another region, a stand-in in production, off when it is not said | S1 to S4 |
+
+**The website: 32 mistakes, all noticed in the end.**
+
+| Mistakes, for example | Noticed by |
+|---|---|
+| What an error tells: its message as its name, any function, Safari's form not read | W1, W2 |
+| Which error is told: a refusal of the API, a browser extension, the same one each time | W3, W4, W7 |
+| The page: the whole address, a page that is missing on the list | W3, W6 |
+| The built website: its server says nothing, no source maps | W8, W10 |
+
+**Nine went unnoticed at first,** and each made a test sharper:
+
+- Three in the website: a refusal whose stack trace names our own code, and a second error when the report itself fails, in the browser and on the server.
+- Six in the API: A14, A17, A18 and A19 came out of them, and a row of A4. Reports that are off had two guards that hid each other, so one was taken out.
+
+A seventh in the API showed code that did nothing: a rule for a logger of Hibernate, which writes no errors in this version. The rule is gone, and A4 notices if a new version changes that.
+
+**GitHub noticed one more, and it was no planted one.** The test that each credit note is told of once counted on the order in which two threads deliver events.
+It and its twin for invoices now look at the list of what is to be delivered, which is written together with the paper.
+
+**A test of our own failed now and then,** and the planted mistakes showed it. A13 moved the clock on while a report still waited for its thread, and a stop left that thread running for a moment.
+A13 now asks the sender directly, a stop waits until its thread has ended, and `ErrorReportsTest` passed ten times in a row.
 
 ## See also (do not follow recursively)
 

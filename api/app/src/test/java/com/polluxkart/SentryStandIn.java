@@ -74,11 +74,14 @@ final class SentryStandIn implements AutoCloseable {
   }
 
   private void answer(HttpExchange exchange) throws IOException {
+    // Before anybody sees the report. The next test may change both as soon as it does.
+    Mood now = mood;
+    String seconds = retryAfter;
     var headers = Map.copyOf(exchange.getRequestHeaders());
     String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
     String address = exchange.getRequestMethod() + " " + exchange.getRequestURI();
     received.add(new Received(address, headers, body, address + "\n" + headers + "\n" + body));
-    switch (mood) {
+    switch (now) {
       case TAKES_IT -> end(exchange, 200);
       case TAKES_ITS_TIME -> {
         rest();
@@ -90,8 +93,8 @@ final class SentryStandIn implements AutoCloseable {
         end(exchange, 307);
       }
       case WANTS_NO_MORE -> {
-        if (retryAfter != null) {
-          exchange.getResponseHeaders().set("Retry-After", retryAfter);
+        if (seconds != null) {
+          exchange.getResponseHeaders().set("Retry-After", seconds);
         }
         end(exchange, 429);
       }
@@ -106,7 +109,7 @@ final class SentryStandIn implements AutoCloseable {
 
   private static void rest() {
     try {
-      Thread.sleep(50);
+      Thread.sleep(20);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
     }

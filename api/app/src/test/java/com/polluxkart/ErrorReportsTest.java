@@ -366,23 +366,30 @@ class ErrorReportsTest {
     }
   }
 
-  /** The free plan is used up, or something breaks everywhere at once. */
+  /**
+   * The free plan is used up, or something breaks everywhere at once. Asked without the thread that sends, or the clock
+   * could move on while a report waits for it.
+   */
   @ParameterizedTest
   @CsvSource({"120, 119", ", 59", "soon, 59"})
-  void isQuietForAsLongAsSentryWants(String retryAfter, int seconds, CapturedOutput output) throws Exception {
-    sentry.wantNoMoreFor(retryAfter);
-    askFor("/api/v1/test/reports/other");
-    sentry.next();
-    await().untilAsserted(() -> assertThat(Logs.withEvent(output, "error_report_not_sent")).hasSize(1));
-    sentry.be(Mood.TAKES_IT);
+  void isQuietForAsLongAsSentryWants(String retryAfter, int seconds, CapturedOutput output) {
+    var gateway = new SentryGateway(settings(), "https://shop.test", CLOCK);
+    try {
+      sentry.wantNoMoreFor(retryAfter);
+      gateway.send(madeUp(ErrorReport.Source.API, 1));
+      assertThat(sentry.waiting()).hasSize(1);
+      assertThat(Logs.withEvent(output, "error_report_not_sent")).hasSize(1);
+      sentry.be(Mood.TAKES_IT);
 
-    CLOCK.advance(Duration.ofSeconds(seconds));
-    ashaPays("a-name-of-the-caller");
-    CLOCK.advance(Duration.ofSeconds(2));
-    askFor("/api/v1/test/reports/without-exception");
-
-    assertThat(sentry.next().tag("event").asString()).as("the first after the pause").isEqualTo("event_given_up");
-    assertThat(sentry.waiting()).isEmpty();
+      CLOCK.advance(Duration.ofSeconds(seconds));
+      gateway.send(madeUp(ErrorReport.Source.API, 2));
+      assertThat(sentry.waiting()).as("in the pause").isEmpty();
+      CLOCK.advance(Duration.ofSeconds(2));
+      gateway.send(madeUp(ErrorReport.Source.API, 3));
+      assertThat(sentry.waiting()).as("after the pause").hasSize(1);
+    } finally {
+      gateway.close();
+    }
   }
 
   /** The address in the settings is in the EU, and the one that an answer names may be anywhere. */
@@ -399,8 +406,7 @@ class ErrorReportsTest {
   @Test
   void aReportWithoutAPlaceIsDroppedAndNobodyNotices() throws Exception {
     sentry.be(Mood.SAYS_NOTHING);
-    var settings = new SentrySettings(true, sentry.address(), "local", SentryStandIn.COMMIT);
-    var reports = new ErrorReports(settings, new InMemoryRateLimiter(CLOCK), CLOCK, "https://shop.test");
+    var reports = new ErrorReports(settings(), new InMemoryRateLimiter(CLOCK), CLOCK, "https://shop.test");
     try {
       assertThatCode(
               () -> {
@@ -532,6 +538,10 @@ class ErrorReportsTest {
     assertThat(aDay * 32).isLessThan(5000);
     assertThat(ErrorReports.OF_THE_API.per()).isEqualTo(Duration.ofDays(1));
     assertThat(ErrorReports.OF_THE_WEBSITE.per()).isEqualTo(Duration.ofDays(1));
+  }
+
+  private static SentrySettings settings() {
+    return new SentrySettings(true, sentry.address(), "local", SentryStandIn.COMMIT);
   }
 
   private static ErrorReport madeUp(ErrorReport.Source source, int line) {

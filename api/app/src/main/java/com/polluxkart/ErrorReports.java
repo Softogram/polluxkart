@@ -80,6 +80,8 @@ class ErrorReports implements DisposableBean {
     sender.shutdown();
     if (!sender.awaitTermination(LAST_ONES.toSeconds(), TimeUnit.SECONDS)) {
       sender.shutdownNow();
+      // It ends at once now, and nothing of it runs on after the stop.
+      sender.awaitTermination(1, TimeUnit.SECONDS);
     }
     if (sentry != null) {
       sentry.close();
