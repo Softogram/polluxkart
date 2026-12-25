@@ -5,12 +5,13 @@ The Makefile is the front door. Python under `tools/checks/` does the work.
 | Command | What it runs |
 | --- | --- |
 | `make doctor` | Is this machine missing anything the checks need? |
-| `make ci` | Every check a pull request must pass. |
+| `make ci` | Every light check, on the laptop. |
+| `make ci-heavy` | Every heavy check, on GitHub, for the pushed commit: `ci-api` and `ci-e2e`. It waits for them. |
 | `make ci-docs` | Docs checks only (the `docs` workflow). |
 | `make ci-tooling` | Tooling checks only (the `tooling-tests` workflow). |
 | `make ci-web` | Website checks only (the `web` workflow). |
-| `make ci-api` | Backend checks only (the `api` workflow). Docker must be running. |
-| `make ci-e2e` | The whole shop in containers, used in real browsers (the `e2e` workflow). Docker must be running. |
+| `make ci-api` | Backend checks only. The `api` workflow runs it on GitHub, never a laptop. |
+| `make ci-e2e` | The whole shop in containers, used in real browsers. The `e2e` workflow runs it on GitHub, never a laptop. |
 
 `make ci` keeps going after a failure and prints a summary. Ctrl+C stops the current check; later checks are listed as not run.
 
@@ -91,5 +92,5 @@ A test fails if a folder exists without its language, or a language is listed wi
 ## How to add a check
 
 Add a row to `CHECKS` in `checks.py` with a group name.
-If the group is new, add a `ci-<group>` target in the `Makefile` and one workflow job that runs `make ci-<group>`. It does not run while GitHub Actions is off.
+If the group is new, add a `ci-<group>` target in the `Makefile` and one workflow job that runs `make ci-<group>`. A heavy group joins `HEAVY` in `checks.py` and `HEAVY_WORKFLOWS` in `tools/pull_requests/check.py`. The workflow of a light one stays switched off on GitHub.
 `test_coverage.py` fails until all three exist.

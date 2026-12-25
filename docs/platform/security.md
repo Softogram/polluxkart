@@ -103,7 +103,7 @@ Owner-only approval of a bypass needs GitHub's paid Secret Protection add-on, wh
 - Development uses test-mode keys in a local `.env`, copied from `.env.example`, which lists every setting.
 - The backend has no default for any setting, except for the public addresses of Google, and does not start when one is missing, blank or malformed. The message names the setting and never prints a value.
 - Production secrets live in AWS SSM Parameter Store as encrypted values and reach the server at deploy time.
-- CI deploys through short-lived AWS credentials (GitHub OIDC), never stored access keys. GitHub Actions is off since 2026-12-20, so how to deploy is a question for the owner before it is built.
+- CI deploys through short-lived AWS credentials (GitHub OIDC), never stored access keys. Since 2026-12-25 GitHub Actions runs only the heavy tests, so how to deploy is a question for the owner before it is built.
 - Any secret that ever reaches a commit (pushed or not), a pushed branch, a document, a chat, a ticket or a log is treated as public and rotated the same day (owner decision, 2026-09-14).
 A key the pre-commit hook blocked before any commit existed does not need rotating, only removing.
 - The repository is public: account ids, live resource ids and credential status belong in the private operations reference described in [runbook.md](runbook.md), never in this tree.
@@ -134,7 +134,7 @@ Database errors are cut short for the same reason, because PostgreSQL explains a
 ## Dependencies and scanning
 
 - Dependabot, GitHub's dependency update bot, opens one grouped pull request per ecosystem per week (owner decision, 2026-09-14).
-These updates may have stopped when GitHub Actions was switched off (owner decision, 2026-12-20).
+They need GitHub Actions, which is switched on again since 2026-12-25.
 It covers GitHub Actions, Maven and pnpm. Docker images need no entry, because their names hold only the main version and each build takes the newest repaired one.
 - Major version updates are skipped for Maven, pnpm and Docker and go through a planned ticket instead. GitHub Actions majors are still proposed.
 - Dependabot security updates are on, so a published vulnerability gets its own pull request straight away. The major-version rule does not hold those back.
@@ -144,7 +144,7 @@ GitHub's auto-merge is not switched on, so nothing merges itself.
 - Known vulnerabilities stop `make ci` when they are high or critical: `pnpm audit` for the website's libraries (#76), and `osv-scanner` for the backend's (#81).
 - `make images` stops a release when an image's system packages have a high or critical hole with a repair for that release of the system, and reads every layer of both images for secrets (#86, [decisions.md](decisions.md), "The images for the servers").
 - CodeQL, GitHub's code scanner, runs in advanced setup: `.github/workflows/codeql.yml` and `.github/codeql/codeql-config.yml`, reviewed like any other change.
-It does not run, because GitHub Actions is off (owner decision, 2026-12-20).
+It does not run, because its workflow is switched off (owner decision, 2026-12-20).
 - CodeQL does not scan `legacy/`. It is the first version, kept as reference and never deployed.
 - GitHub closes the Dependabot alerts from `legacy/` by itself. See "Alerts from `legacy/`" below.
 - GitHub Actions pinned to full commit SHAs with read-only default permissions, checked by the `workflow-pins` check in `make ci`.

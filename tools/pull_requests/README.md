@@ -10,6 +10,7 @@ The process in plain words is in `docs/platform/development-process.md`.
 
 Until 2026-12-20 these rules ran on GitHub as the "approval gate", which also asked for a label from the owner.
 The owner then decided that finished work needs no label, and that checks run on the laptop only (ticket #305).
+Since 2026-12-25 the heavy checks run on GitHub (ticket #385): `heavy.py` is `make ci-heavy`, which starts them and waits, and `make pr-check` refuses a pull request whose files have not passed them.
 
 ## What it checks
 

@@ -141,7 +141,7 @@ class ValidateTest(unittest.TestCase):
         self.assertEqual(rulesets.validate(files), [])
 
     def test_no_ruleset_may_require_a_check(self) -> None:
-        # Nothing runs on GitHub for a pull request, so it would wait for ever.
+        # No check starts by itself on GitHub, so it would wait for ever.
         for name in ("development", "main"):
             files = files_copy()
             ruleset(files, name)["rules"].append(copy.deepcopy(A_CHECK))

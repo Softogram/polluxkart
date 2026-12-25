@@ -156,7 +156,7 @@ class ClaudeMdTest(unittest.TestCase):
         self.assertEqual(two_sentence_lines(text), [])
 
     def test_rule_one_says_what_the_owner_decided(self):
-        """Rule one is the owner's (2026-12-19 and 2026-12-20), so its words are kept here too.
+        """Rule one is the owner's (2026-12-19 to 2026-12-25), so its words are kept here too.
 
         Line breaks may move, because the writing rule puts one sentence on
         each line, so the wording is compared with the line breaks ironed out.
@@ -164,15 +164,17 @@ class ClaudeMdTest(unittest.TestCase):
         flat = " ".join(self.text.split())
         self.assertIn(
             "**Finished work is merged into `development` without waiting for a label or for the owner, "
-            "once `make ci` has passed on this laptop.**",
+            "once `make ci` has passed on this laptop and `make ci-heavy` on GitHub.**",
             flat,
         )
         self.assertIn("**Releases into `main` belong to the owner alone.**", flat)
-        self.assertIn("Nothing runs on GitHub Actions.", flat)
+        self.assertIn("## Heavy tests run on GitHub, never on the laptop", self.text)
+        self.assertIn("Never run `make ci-api`, `make ci-e2e` or `./mvnw verify` on the laptop.", flat)
+        self.assertIn("Never let a check start by itself", flat)
 
     def test_the_commands_section_lists_the_everyday_commands(self):
         self.assertIn("## Commands", self.text)
-        for command in ("`make doctor`", "`make ci`", "`make pr-check PR=...`", "`make help`"):
+        for command in ("`make doctor`", "`make ci`", "`make ci-heavy`", "`make pr-check PR=...`", "`make help`"):
             self.assertIn(command, self.text)
 
 

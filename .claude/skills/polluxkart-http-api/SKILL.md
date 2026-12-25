@@ -273,4 +273,4 @@ Built in #66. How to write the file again is in `api/README.md`, "The API's desc
 - [ ] New rate limits have a test that the next request gets 429.
 - [ ] `api/openapi/openapi.json` and the generated frontend types were regenerated and committed.
 - [ ] The change is backward-compatible with the currently deployed web app.
-- [ ] `make ci` passes locally.
+- [ ] `make ci` passes locally, and `make ci-heavy` on GitHub.
