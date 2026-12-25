@@ -24,6 +24,7 @@ const NEWEST = {
   placeOfSupply: 'JAMMU_AND_KASHMIR',
   totalPaise: 11_800_000,
   gstPaise: 1_800_000,
+  creditNote: null,
 } satisfies ListedInvoice
 
 const BEFORE = {
@@ -33,6 +34,7 @@ const BEFORE = {
   placeOfSupply: 'UTTAR_PRADESH',
   totalPaise: 99_900,
   gstPaise: 15_239,
+  creditNote: null,
 } satisfies ListedInvoice
 
 function listOf(
@@ -89,6 +91,47 @@ it('lists each invoice with its day in India, its order, its state and its GST',
   expect(api.calls).toEqual([`GET ${INVOICES}?page=1`])
 })
 
+// W1 of docs/design/test/issue-157-credit-notes.md
+it('says which credit note took an invoice back, on which day in India, and why', async () => {
+  const sentBack = {
+    ...BEFORE,
+    creditNote: {
+      number: 'CN/27-28/000001',
+      // Still 31 March in London.
+      issuedAt: '2027-03-31T18:45:00Z',
+      reason: 'SENT_BACK',
+      late: false,
+    },
+  } satisfies ListedInvoice
+  const returnedLate = {
+    ...BEFORE,
+    number: 'PK/25-26/000007',
+    creditNote: {
+      number: 'CN/26-27/000012',
+      issuedAt: '2026-12-01T09:30:00Z',
+      reason: 'RETURNED',
+      late: true,
+    },
+  } satisfies ListedInvoice
+  standInApi().answers('get', INVOICES, listOf([NEWEST, sentBack, returnedLate]))
+
+  await show()
+
+  const [, stands, first, second] = screen.getAllByRole('row').map((row) => row.textContent)
+  expect(stands).not.toMatch(/credit note|accountant/)
+  expect(first).toContain(
+    'Taken back by credit note CN/27-28/000001 on 1 April 2027, because the parcel came back.',
+  )
+  expect(first).not.toContain('accountant')
+  expect(second).toContain(
+    'Taken back by credit note CN/26-27/000012 on 1 December 2026, because the shopper returned the order.',
+  )
+  expect(second).toContain('This was after 30 November')
+  expect(second).toContain('ask your accountant')
+  // An invoice that was taken back stays, and so does its PDF.
+  expect(screen.getAllByRole('button', { name: /^Download invoice/ })).toHaveLength(3)
+})
+
 // W2
 it('asks for what the address says, and keeps it in the fields', async () => {
   const api = standInApi()
@@ -106,7 +149,9 @@ it('asks for what the address says, and keeps it in the fields', async () => {
     `GET ${INVOICES}?number=26-27%2F0001&from=2027-03-01&to=2027-03-31&page=2`,
   ])
   const search = within(screen.getByRole('search'))
-  expect(search.getByLabelText<HTMLInputElement>('Invoice number').value).toBe('26-27/0001')
+  expect(
+    search.getByLabelText<HTMLInputElement>('Number of the invoice or credit note').value,
+  ).toBe('26-27/0001')
   expect(search.getByLabelText<HTMLInputElement>('From').value).toBe('2027-03-01')
   expect(search.getByLabelText<HTMLInputElement>('Until').value).toBe('2027-03-31')
   expect(screen.getByText('1,051 invoices, the newest first')).toBeTruthy()

@@ -71,7 +71,7 @@ The rules that make that swap real are in [../design/high-level/service-boundari
 | **cart** | Guest and signed-in carts, wishlist, cart merge on sign-in | `cart` | none |
 | **order** | Checkout quote, the tax engine, orders and order items, the order state machine, idempotency keys | `orders` | `OrderPlaced`, and one event for each move (#146): `OrderConfirmed`, `OrderPacked`, `OrderShipped`, `OrderDelivered`, `OrderSentBack`, `OrderReturnRequested`, `OrderReturned`, `OrderReturnDeclined`, `OrderCancelled` |
 | **payment** | Razorpay orders and payments, webhook events, refunds, reconciliation | `payment` | `PaymentCaptured`, `PaymentFailed`, `RefundProcessed` |
-| **invoice** | Store tax settings, GST invoices and credit notes, financial-year numbering, PDFs, GSTR-1 export | `invoice` | `InvoiceIssued` |
+| **invoice** | Store tax settings, GST invoices and credit notes, financial-year numbering, PDFs, GSTR-1 export | `invoice` | `InvoiceIssued`, `CreditNoteIssued` |
 | **shipping** | Shipments, couriers, tracking numbers, the provider seam for Shiprocket later | `shipping` | `ShipmentUpdated` |
 | **promotion** | Coupons, limits, redemptions | `promotion` | none |
 | **review** | Verified-purchase reviews, moderation, rating summaries | `review` | `ReviewPublished` |

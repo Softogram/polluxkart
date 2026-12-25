@@ -83,6 +83,8 @@ const SENTENCES: Record<ErrorCode, string> = {
     'No invoice number is left in this financial year, because GST allows no longer ones. Please ask whoever looks after the website.',
   invoice_prefix_in_use:
     'This financial year has invoices already, and all of them begin with the same prefix. It can change once the next year has begun in April.',
+  invoice_prefix_reserved:
+    'The numbers of credit notes begin with CN, so no invoice can. Please choose other letters.',
   invoice_settings_incomplete:
     'The tax settings lack something that every invoice says. Please fill them in first.',
   invoice_state_changed:
@@ -224,6 +226,7 @@ const FIELD_OF: Partial<Record<ErrorCode, string>> = {
   gstin_mistyped: 'gstin',
   gstin_of_another_state: 'gstin',
   invoice_prefix_in_use: 'invoicePrefix',
+  invoice_prefix_reserved: 'invoicePrefix',
   note_needed: 'note',
   move_note_needed: 'note',
   name_without_letters: 'name',

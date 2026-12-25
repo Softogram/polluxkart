@@ -18,6 +18,8 @@ public enum InvoiceErrorCode implements ErrorCode {
   SIGNATURE_WRONG_SIZE(
       ErrorCategory.INVALID_ARGUMENT, "The longer side of the signature has 200 to 600 pixels"),
   SIGNATURE_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no signature yet"),
+  /** The numbers of credit notes begin with it, and the two must never meet. */
+  INVOICE_PREFIX_RESERVED(ErrorCategory.INVALID_ARGUMENT, "This prefix is the one of credit notes"),
   INVOICE_PREFIX_IN_USE(
       ErrorCategory.FAILED_PRECONDITION, "This financial year has invoices with another prefix"),
   // These refuse to issue an invoice.

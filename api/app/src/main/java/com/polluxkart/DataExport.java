@@ -9,6 +9,7 @@ import com.polluxkart.identity.api.ConsentPurpose;
 import com.polluxkart.identity.api.DataRequestStatus;
 import com.polluxkart.identity.api.DeliveryAddress;
 import com.polluxkart.identity.api.Role;
+import com.polluxkart.invoice.api.IssuedCreditNote;
 import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.notification.api.Suppression;
 import com.polluxkart.notification.api.SuppressionReason;
@@ -40,6 +41,7 @@ import org.jspecify.annotations.Nullable;
  * @param paymentMessages Razorpay's messages about those attempts, the oldest first
  * @param refunds every refund of those attempts' money, the oldest first
  * @param invoices the GST invoice of each order that was shipped, the oldest first
+ * @param creditNotes the credit note of each of those invoices that was taken back, the oldest first
  * @param history the newest first
  * @param emailsStopped null when the shop's emails go to the address
  * @param sharedWith the companies that handle this data for the shop
@@ -62,6 +64,7 @@ record DataExport(
     List<ExportedPaymentMessage> paymentMessages,
     List<ExportedRefund> refunds,
     List<ExportedInvoice> invoices,
+    List<ExportedCreditNote> creditNotes,
     List<ExportedEntry> history,
     @Nullable ExportedStop emailsStopped,
     List<ExportedCompany> sharedWith,
@@ -259,6 +262,18 @@ record DataExport(
       String pincode) {}
 
   /**
+   * The GST paper that takes a whole invoice back (#157).
+   *
+   * @param number such as CN/26-27/000012
+   * @param order the number of the order
+   * @param invoice the number of the invoice that it takes back
+   * @param reason why, such as SENT_BACK
+   * @param total what the invoice asked, such as "29999.00 rupees", GST included
+   */
+  record ExportedCreditNote(
+      String number, String order, String invoice, Instant issuedAt, String reason, String total) {}
+
+  /**
    * @param status such as PACKED
    * @param by "you", "an admin" or "the shop", never which admin
    * @param note the few words of why that came with it, or null
@@ -372,6 +387,10 @@ record DataExport(
               "The GST invoice of each of your orders that was shipped, with your name and address as they stand on"
                   + " it. The tax law asks the shop to keep invoices for years, also after you delete your account."),
           new ExportedPart(
+              "creditNotes",
+              "The credit note of each of those invoices that was taken back, because the parcel came back to the shop"
+                  + " or you returned the order. The shop keeps them as long as the invoices."),
+          new ExportedPart(
               "history",
               "What was done to your account and by your account, so that a change can always be traced."),
           new ExportedPart(
@@ -391,6 +410,7 @@ record DataExport(
       List<SavedPaymentMessage> messages,
       List<SavedRefund> refunds,
       List<IssuedInvoice> invoices,
+      List<IssuedCreditNote> creditNotes,
       List<PersonalEntry> history,
       @Nullable Suppression stop) {
     var companies = new ArrayList<ExportedCompany>(List.of(AWS));
@@ -486,6 +506,18 @@ record DataExport(
         invoices.stream()
             .filter(invoice -> numbers.containsKey(invoice.order()))
             .map(invoice -> invoice(invoice, numbers.get(invoice.order())))
+            .toList(),
+        creditNotes.stream()
+            .filter(note -> numbers.containsKey(note.order()))
+            .map(
+                note ->
+                    new ExportedCreditNote(
+                        note.number(),
+                        numbers.get(note.order()),
+                        note.invoice(),
+                        note.issuedAt(),
+                        note.reason().name(),
+                        rupees(note.total())))
             .toList(),
         history.stream().map(DataExport::entry).toList(),
         stop == null ? null : new ExportedStop(because(stop.reason()), stop.since()),

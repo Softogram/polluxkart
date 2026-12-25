@@ -63,6 +63,9 @@ public record TaxSettings(IndianState state, @Nullable Details details) {
     if (!Gstin.isOf(state, details.gstin())) {
       throw new ServiceException(InvoiceErrorCode.GSTIN_OF_ANOTHER_STATE, "the GSTIN is not one of " + state);
     }
+    if (details.prefix().equals(CreditNotes.PREFIX)) {
+      throw new ServiceException(InvoiceErrorCode.INVOICE_PREFIX_RESERVED, "credit notes begin with it");
+    }
     return new TaxSettings(state, details);
   }
 }

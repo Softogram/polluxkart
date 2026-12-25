@@ -19,6 +19,15 @@ public record FinancialYear(int begins) {
     return new FinancialYear(LocalDate.ofInstant(moment, INDIA).minusMonths(3).getYear());
   }
 
+  /**
+   * Whether a credit note of this moment comes too late to lower the tax of a sale of this year. Section 34 of the CGST
+   * Act takes it until 30 November after the year has ended. The law ends it even earlier once the shop has filed its
+   * annual return, which nobody tells the shop's software.
+   */
+  public boolean isLateForACreditNote(Instant moment) {
+    return LocalDate.ofInstant(moment, INDIA).isAfter(LocalDate.of(begins + 1, 11, 30));
+  }
+
   /** As an invoice number writes it, such as 26-27. */
   String inShort() {
     return "%02d-%02d".formatted(begins % 100, (begins + 1) % 100);

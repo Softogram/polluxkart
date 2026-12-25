@@ -3,8 +3,9 @@
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
 **Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S8.**
-**Built so far: the shop's tax settings (#154), invoices with numbers that have no gap (#155), and their PDFs with the download (#156), all 2026-12-25.**
+**Built so far: the shop's tax settings (#154), invoices with numbers that have no gap (#155), their PDFs with the download (#156), and credit notes (#157), all 2026-12-25.**
 Nothing asks for an invoice yet: the shipping of an order does, with #149.
+Nothing asks for a credit note yet: a parcel that comes back does with #152, and an accepted return with #151.
 
 ## Owns
 
@@ -21,7 +22,9 @@ Schema: `invoice`.
 - Numbers run without gaps within each financial year (1 April to 31 March, decided in `Asia/Kolkata` time). Invoices are issued one after another, each while it holds the row of the tax settings, and the number is counted in the same transaction that writes the invoice. The database refuses any number but the next one. **Built (#155).**
 - The number format is short enough for GST's 16-character limit, for example `PK/26-27/000123`. A longer number is refused, and the prefix stays once the financial year has an invoice. **Built (#155).**
 - Each invoice carries every field GST Rule 46 requires, from snapshots taken at issue time, so later changes to settings, products or addresses never alter an issued invoice. **Built (#155).**
-- Invoices are never edited, and the database refuses it to everybody (**built, #155**); cancellations and returns after invoicing produce credit notes with their own sequence.
+- Invoices are never edited, and the database refuses it to everybody (**built, #155**).
+- A parcel that comes back, or an accepted return, gets one credit note: the paper that takes the whole invoice back. It copies the invoice's sums and lines to the paisa, and has a number of its own series without a gap, such as `CN/26-27/000012`. No invoice may begin with `CN`. Nobody changes or deletes a credit note either.
+  **Built (#157, 2026-12-25)** as `CreditNotes` in `invoice.internal`: [../../design/low-level/issue-157-credit-notes.md](../../design/low-level/issue-157-credit-notes.md).
 - The PDF is made from a template out of what the invoice keeps, stored once in a private store under its SHA-256 (a fingerprint of the file), and handed out only to the order's shopper and to admins.
   A file that does not fit its fingerprint is never handed out and never made anew.
   **Built (#156, 2026-12-25)** as `InvoicePdfs`, `MakeInvoicePdf`, `InvoicePrinter` and `InvoiceStore` in `invoice.internal`: [../../design/low-level/issue-156-invoice-pdf-download.md](../../design/low-level/issue-156-invoice-pdf-download.md).
@@ -40,21 +43,22 @@ The checkout takes the state from it.
 **Built (#156):** `InvoiceApi.pdfOf(order)` gives the name of the file and the PDF, for whoever has checked that the caller may read this order. It refuses with `invoice_not_found` or `invoice_unavailable`.
 `IssueInvoice` also carries the day of the order and the way to pay, because the PDF prints both.
 
-Planned: issue a credit note for an order with a reason.
+**Built (#157):** `InvoiceApi.issueCreditNote(order, reason)` takes the whole invoice of an order back, for the reason `SENT_BACK` or `RETURNED`, and gives the same credit note again when asked again. It refuses with `invoice_not_found` or `invoice_numbers_used_up`. Call it outside a transaction, as `issue`.
+`InvoiceApi.creditNotesOf(orders)` gives the credit notes of these orders.
 
 ## Endpoints
 
 **Built (#154):** `GET` and `PUT /api/v1/admin/invoices/settings`, and the same for `/api/v1/admin/invoices/settings/signature`.
-**Built (#155):** `GET /api/v1/admin/invoices`, the list of issued invoices with a search by number and day, which names no person.
+**Built (#155):** `GET /api/v1/admin/invoices`, the list of issued invoices with a search by number and day, which names no person. Since #157 each invoice names the credit note that took it back, and the search finds the numbers of credit notes too.
 
 **Built (#156):** `GET /api/v1/admin/invoices/{prefix}/{year}/{running}/pdf`, the PDF of any invoice.
 The shopper's address, `GET /api/v1/orders/{number}/invoice`, belongs to [order](../order/README.md), because only order knows whose order it is.
 
-Planned for admins: credit notes and GSTR-1 export under `/api/v1/admin/invoices/**`.
+Planned for admins: the GSTR-1 export under `/api/v1/admin/invoices/**` (#158). Planned for the shopper and admins: the credit note as a PDF (#388).
 
 ## Events
 
-Publishes `InvoiceIssued` (**built, #155**, with the order, the number and the moment), and later `CreditNoteIssued`.
+Publishes `InvoiceIssued` (**built, #155**, with the order, the number and the moment), and `CreditNoteIssued` (**built, #157**, with the same three).
 
 ## Where the files are
 
@@ -64,7 +68,9 @@ It is never the store with the pictures of products, which everybody may read.
 ## Refuses
 
 - Issuing a second invoice for the same order.
-- Editing an issued invoice.
+- Editing an issued invoice or credit note.
+- A second credit note for the same order.
+- A credit note for an order without an invoice.
 - Downloading an invoice for an order the caller does not own.
 
 ## See also (do not follow recursively)

@@ -1,5 +1,6 @@
 package com.polluxkart.invoice.internal.web;
 
+import com.polluxkart.invoice.api.CreditNoteReason;
 import com.polluxkart.invoice.internal.AdminInvoices;
 import com.polluxkart.invoice.internal.InvoicePdfs;
 import com.polluxkart.shared.IndianState;
@@ -22,7 +23,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The issued GST invoices, for admins (#155, #156). It only reads: no address changes or deletes an invoice. */
+/**
+ * The issued GST invoices, for admins (#155, #156), each with the credit note that took it back (#157). It only reads:
+ * no address changes or deletes one of them.
+ */
 @RestController
 @RequestMapping("/api/v1/admin/invoices")
 class AdminInvoiceController {
@@ -57,8 +61,9 @@ class AdminInvoiceController {
    * The invoices that match, the newest first, 50 at a time unless asked otherwise. Every filter is optional, and all
    * that are given must hold.
    *
-   * @param number a part of the invoice's number, in any letters
-   * @param from the first day, in India
+   * @param number a part of the invoice's number, or of the number of its credit note, in any letters. So "CN" finds
+   *     every invoice that was taken back
+   * @param from the first day of the invoice, in India
    * @param to the last day, in India, which counts in full
    * @param page counts from 1. A page behind the last one has no items
    */
@@ -98,6 +103,7 @@ class AdminInvoiceController {
    * @param placeOfSupply the state that the goods went to
    * @param totalPaise what the buyer pays, GST included
    * @param gstPaise the GST inside the total
+   * @param creditNote the credit note that took the whole invoice back, or null while the invoice stands
    */
   record ListedView(
       String number,
@@ -105,7 +111,8 @@ class AdminInvoiceController {
       String orderNumber,
       IndianState placeOfSupply,
       long totalPaise,
-      long gstPaise) {
+      long gstPaise,
+      @Nullable CreditNoteView creditNote) {
 
     static ListedView of(AdminInvoices.Listed invoice) {
       return new ListedView(
@@ -114,7 +121,23 @@ class AdminInvoiceController {
           invoice.orderNumber(),
           invoice.placeOfSupply(),
           invoice.total().paise(),
-          invoice.gst().paise());
+          invoice.gst().paise(),
+          CreditNoteView.of(invoice.takenBack()));
+    }
+  }
+
+  /**
+   * The credit note over the whole of an invoice.
+   *
+   * @param number such as CN/26-27/000012
+   * @param issuedAt its date is the day of this moment in India
+   * @param late issued after 30 November that follows the financial year of the invoice. The law lets a credit note
+   *     lower the tax only until then, so the accountant decides
+   */
+  record CreditNoteView(String number, Instant issuedAt, CreditNoteReason reason, boolean late) {
+
+    static @Nullable CreditNoteView of(AdminInvoices.@Nullable TakenBack note) {
+      return note == null ? null : new CreditNoteView(note.number(), note.issuedAt(), note.reason(), note.late());
     }
   }
 }

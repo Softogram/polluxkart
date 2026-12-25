@@ -1,9 +1,11 @@
 package com.polluxkart.invoice.internal;
 
+import com.polluxkart.invoice.api.CreditNoteReason;
 import com.polluxkart.invoice.api.InvoiceApi;
 import com.polluxkart.invoice.api.InvoiceIssued;
 import com.polluxkart.invoice.api.InvoicePdf;
 import com.polluxkart.invoice.api.IssueInvoice;
+import com.polluxkart.invoice.api.IssuedCreditNote;
 import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.invoice.api.StoreTaxDetails;
 import com.polluxkart.invoice.internal.persistence.InvoiceBook;
@@ -31,6 +33,7 @@ class Invoices implements InvoiceApi {
   private final StoreSettings store;
   private final InvoiceBook book;
   private final InvoicePdfs pdfs;
+  private final CreditNotes creditNotes;
   private final ApplicationEventPublisher events;
   private final Clock clock;
   private final TransactionTemplate transaction;
@@ -39,12 +42,14 @@ class Invoices implements InvoiceApi {
       StoreSettings store,
       InvoiceBook book,
       InvoicePdfs pdfs,
+      CreditNotes creditNotes,
       ApplicationEventPublisher events,
       Clock clock,
       PlatformTransactionManager transactions) {
     this.store = store;
     this.book = book;
     this.pdfs = pdfs;
+    this.creditNotes = creditNotes;
     this.events = events;
     this.clock = clock;
     this.transaction = new TransactionTemplate(transactions);
@@ -78,6 +83,16 @@ class Invoices implements InvoiceApi {
   public InvoicePdf pdfOf(OrderId order) {
     InvoicePdfs.File file = pdfs.of(order);
     return new InvoicePdf(file.name(), Base64.getEncoder().encodeToString(file.pdf()));
+  }
+
+  @Override
+  public IssuedCreditNote issueCreditNote(OrderId order, CreditNoteReason reason) {
+    return creditNotes.issue(order, reason);
+  }
+
+  @Override
+  public List<IssuedCreditNote> creditNotesOf(List<OrderId> orders) {
+    return creditNotes.of(orders);
   }
 
   @Override

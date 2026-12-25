@@ -12,7 +12,9 @@ import com.polluxkart.identity.api.DataExportApi;
 import com.polluxkart.identity.api.Role;
 import com.polluxkart.invoice.api.InvoiceApi;
 import com.polluxkart.invoice.api.InvoicePdf;
+import com.polluxkart.invoice.api.CreditNoteReason;
 import com.polluxkart.invoice.api.IssueInvoice;
+import com.polluxkart.invoice.api.IssuedCreditNote;
 import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.invoice.api.StoreTaxDetails;
 import com.polluxkart.notification.api.Suppression;
@@ -310,9 +312,63 @@ class DataExportsTest {
     assertThat(asked).containsExactly("begin", "accountOf " + REQUEST, "fail " + REQUEST);
   }
 
+  /** E2 of #157: the credit note of another order stays out of the copy. */
+  @Test
+  void aCreditNoteOfAnotherOrderStaysOut() {
+    var stray =
+        new IssuedCreditNote(
+            new OrderId(UUID.randomUUID()),
+            "CN/26-27/000012",
+            NOW,
+            "PK/26-27/000123",
+            NOW,
+            CreditNoteReason.RETURNED,
+            new Money(2_999_900));
+
+    DataExport file = exportsWith(invoices(placed -> List.of(), placed -> List.of(stray))).makeFor(PRIYA);
+
+    assertThat(file.creditNotes()).isEmpty();
+  }
+
+  /** E3 of #157 */
+  @Test
+  void creditNotesThatFailGiveNoHalfFileEither() {
+    var broken = new IllegalStateException("the invoice's database is away");
+    var exports =
+        exportsWith(
+            invoices(
+                placed -> List.of(),
+                placed -> {
+                  throw broken;
+                }));
+
+    assertThatThrownBy(() -> exports.makeFor(PRIYA)).isSameAs(broken);
+    assertThat(asked).containsExactly("begin", "accountOf " + REQUEST, "fail " + REQUEST);
+  }
+
   // Helpers.
 
+  /** Of a shopper without an order, by an invoice service of the test's own. */
+  private DataExports exportsWith(InvoiceApi invoices) {
+    return new DataExports(
+        new Identity(),
+        cart(user -> null),
+        user -> List.of(),
+        payments(placed -> List.of()),
+        invoices,
+        user -> List.of(),
+        suppressions(),
+        Clock.fixed(NOW, ZoneOffset.UTC));
+  }
+
+  /** Invoice with these invoices, none of which was taken back. */
   private static InvoiceApi invoices(Function<List<OrderId>, List<IssuedInvoice>> invoicesOf) {
+    return invoices(invoicesOf, orders -> List.of());
+  }
+
+  private static InvoiceApi invoices(
+      Function<List<OrderId>, List<IssuedInvoice>> invoicesOf,
+      Function<List<OrderId>, List<IssuedCreditNote>> creditNotesOf) {
     return new InvoiceApi() {
       @Override
       public StoreTaxDetails taxDetails() {
@@ -332,6 +388,16 @@ class DataExportsTest {
       @Override
       public InvoicePdf pdfOf(OrderId order) {
         throw new AssertionError("the export holds no PDF");
+      }
+
+      @Override
+      public IssuedCreditNote issueCreditNote(OrderId order, CreditNoteReason reason) {
+        throw new AssertionError("nothing is issued");
+      }
+
+      @Override
+      public List<IssuedCreditNote> creditNotesOf(List<OrderId> orders) {
+        return creditNotesOf.apply(orders);
       }
     };
   }

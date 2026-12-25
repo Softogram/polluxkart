@@ -79,7 +79,7 @@ stateDiagram-v2
 - **Refunds.** Before creating a refund, payment checks existing refunds for that payment, so a retried request cannot refund twice.
 - **Cash on delivery limits.** A maximum order value, a serviceable pincode and a cap on open cash on delivery orders per shopper.
 - **Invoice timing.** GST requires the invoice when goods leave. order asks invoice for it just before saving `SHIPPED`; the call returns the same invoice if repeated, so a retry after a failure never creates a second number. invoice's side is built in #155 (`InvoiceApi.issue`), and order asks for it with #149: [../low-level/issue-155-issue-invoices-gapless-numbering.md](../low-level/issue-155-issue-invoices-gapless-numbering.md).
-- **Credit notes.** Anything that reverses an invoiced order produces a credit note; invoices are never edited.
+- **Credit notes.** Anything that reverses an invoiced order produces a credit note over the whole invoice; invoices are never edited. invoice's side is built in #157 (`InvoiceApi.issueCreditNote`), safe to repeat, and order asks for it with #152 (`RTO`) and #151 (`RETURNED`): [../low-level/issue-157-credit-notes.md](../low-level/issue-157-credit-notes.md).
 - **Idempotency.** Every transition request carries an idempotency key, so a double click performs it once.
 
 ## See also (do not follow recursively)

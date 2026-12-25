@@ -325,10 +325,11 @@ An RTO on a COD order has nothing to refund, and stock returns after the check.
   Invoices render with Thymeleaf and OpenHTMLtoPDF into a private store, and every download checks ownership (built in #156).
   Text that somebody typed goes into a paper only as `Typed`, because the library joins no letters of India's scripts.
   An issued invoice keeps its PDF for ever: never make a missing or changed file anew.
-- **Credit notes:** a cancellation, RTO or return after an invoice exists gets a credit note referencing it.
-  Credit notes use their own gapless series (proposed `CN/26-27/000012`, CA confirms) with the same locking.
+- **Credit notes:** an RTO or an accepted return gets a credit note over the whole invoice (built in #157): `InvoiceApi.issueCreditNote(order, reason)`, outside a transaction and safe to repeat.
+  Credit notes use their own gapless series (`CN/26-27/000012`, CA confirms) with the same locking, so no invoice may begin with `CN`.
+  The trigger `credit_notes_equal_the_invoice` compares every sum and every line with the invoice.
   An issued invoice is never edited or deleted: the trigger `issued_stays` refuses it to everybody.
-  Section 34 sets a deadline of 30 November after the FY ends, or the annual return date if earlier (CA confirms).
+  Section 34 sets a deadline of 30 November after the FY ends, or the annual return date if earlier (CA confirms). A later credit note is issued and marked, never refused.
 - **GSTR-1 export:** CSV with B2C summaries by place of supply and rate, large inter-state B2C invoices one by one, the HSN summary, credit notes and the document number ranges.
   Thresholds are settings, not code, and the CA reviews the first export.
 - **Sign-off:** the CA approves HSN codes, rates, the template and a sample PDF before launch.

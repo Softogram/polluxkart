@@ -20,6 +20,24 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## Credit notes (2026-12-25)
+
+**Status: Delegated choice, 2026-12-25, while building E15-04 (#157).**
+A credit note is the paper of GST that takes an issued invoice back.
+Five questions about the law, or about what the shop is, are asked on #157 with a recommendation, for the owner and the chartered accountant, and nobody waits for them: the format `CN/26-27/000012`, no return of a part of an order at launch, a credit note also for a cash order that nobody paid, one after the law's deadline, and a PDF for the shopper (#388).
+
+- **Two reasons, as fixed words:** the parcel came back (`SENT_BACK`), and a return was accepted (`RETURNED`). They are the words of the refunds.
+  Also possible: a free text beside them, which would stand on a legal paper for ever.
+- **`CN` stands in the code, and no invoice may begin with it.** The tax settings refuse it as a prefix, and so does the database.
+  Also possible: a second prefix that an admin types in, which is one more thing to get wrong for no gain.
+- **Asked again, an order gets the same credit note,** also when the second one names another reason.
+- **The same lock as for invoices.** All papers of the shop are issued one after another.
+- **It copies the sums and the lines of the invoice,** and the database compares every one of them. The seller, the buyer and the signature are those of the invoice, so a shop that moved can still take an old invoice back.
+- **Admins see it in the list of invoices,** under the invoice that it takes back, and the search finds its number.
+  Also possible: a page of its own, which would show the same rows once more.
+
+Design: [../design/low-level/issue-157-credit-notes.md](../design/low-level/issue-157-credit-notes.md).
+
 ## Heavy tests run on GitHub Actions (2026-12-25)
 
 **Status: Owner decision, 2026-12-25, stated by the owner in a Claude Code session:** "can you run these kind of heavy tests on GHA?", then "yes turn it on for polluxkart and merge #156 if it passes", answering "Should I turn GitHub Actions on for the PolluxKart repository, for the API tests and the browser tests only, and merge #156 if they and the other 23 checks pass?", and "also save in project rule that all heavy tests will run on GHA".

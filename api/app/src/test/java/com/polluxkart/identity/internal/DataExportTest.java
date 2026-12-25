@@ -14,8 +14,10 @@ import com.polluxkart.identity.api.AccountData;
 import com.polluxkart.identity.api.DataExportApi;
 import com.polluxkart.identity.api.Role;
 import com.polluxkart.invoice.TaxSettingsPage;
+import com.polluxkart.invoice.api.CreditNoteReason;
 import com.polluxkart.invoice.api.InvoiceApi;
 import com.polluxkart.invoice.api.IssueInvoice;
+import com.polluxkart.invoice.api.IssuedCreditNote;
 import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.notification.api.DataExportedEmail;
 import com.polluxkart.order.internal.CancelReason;
@@ -110,6 +112,7 @@ class DataExportTest extends IdentityIntegrationTest {
           "paymentMessages",
           "refunds",
           "invoices",
+          "creditNotes",
           "history",
           "emailsStopped",
           "sharedWith",
@@ -201,6 +204,9 @@ class DataExportTest extends IdentityIntegrationTest {
     TaxSettingsPage.complete(admin.browser());
     IssuedInvoice priyasInvoice = invoices.issue(invoiceOf(priyasOrder.value()));
     IssuedInvoice rahulsInvoice = invoices.issue(invoiceOf(rahulsOrder));
+    // E1 of #157: Priya's parcel came back, and Rahul returned his order.
+    IssuedCreditNote priyasNote = invoices.issueCreditNote(priyasOrder, CreditNoteReason.SENT_BACK);
+    IssuedCreditNote rahulsNote = invoices.issueCreditNote(new OrderId(rahulsOrder), CreditNoteReason.RETURNED);
     // D1 of #140: Razorpay told the shop of each payment, and of one that is nobody's attempt.
     String priyasMessage = message("payment.authorized", "pay_PriyasPayment0", "order_PriyasAttempt0", "priya.sharma@okaxis");
     String rahulsMessage = message("payment.captured", "pay_RahulsPayment0", "order_RahulsAttempt0", "rahul.verma@oksbi");
@@ -384,6 +390,20 @@ class DataExportTest extends IdentityIntegrationTest {
               assertThat(invoice.path("pincode").asString()).isEqualTo("411045");
             });
     assertThat(texts(rahuls.path("invoices"), "number")).containsExactly(rahulsInvoice.number());
+    assertThat(priyas.path("creditNotes"))
+        .singleElement()
+        .satisfies(
+            note -> {
+              assertThat(note.propertyNames())
+                  .containsExactly("number", "order", "invoice", "issuedAt", "reason", "total");
+              assertThat(note.path("number").asString()).isEqualTo(priyasNote.number());
+              assertThat(note.path("order").asString()).isEqualTo(order.path("number").asString());
+              assertThat(note.path("invoice").asString()).isEqualTo(priyasInvoice.number());
+              assertThat(Instant.parse(note.path("issuedAt").asString())).isEqualTo(priyasNote.issuedAt());
+              assertThat(note.path("reason").asString()).isEqualTo("SENT_BACK");
+              assertThat(note.path("total").asString()).isEqualTo("59998.00 rupees");
+            });
+    assertThat(texts(rahuls.path("creditNotes"), "number")).containsExactly(rahulsNote.number());
     assertThat(payments.messagesOf(List.of(priyasOrder)))
         .as("payment gives the messages of the orders asked about, and no others")
         .extracting(SavedPaymentMessage::body)
@@ -502,6 +522,7 @@ class DataExportTest extends IdentityIntegrationTest {
     assertThat(file.path("orders")).isEmpty();
     assertThat(file.path("paymentMessages")).isEmpty();
     assertThat(file.path("invoices")).isEmpty();
+    assertThat(file.path("creditNotes")).isEmpty();
     assertThat(file.path("emailsStopped").isNull()).isTrue();
     assertThat(file.path("sharedWith")).hasSize(1);
   }
