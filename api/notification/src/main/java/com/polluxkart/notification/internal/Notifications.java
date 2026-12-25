@@ -8,6 +8,7 @@ import com.polluxkart.notification.api.LatePaymentEmail;
 import com.polluxkart.notification.api.NotificationApi;
 import com.polluxkart.notification.api.OrderCancelledEmail;
 import com.polluxkart.notification.api.OrderPlacedEmail;
+import com.polluxkart.notification.api.OrderShippedEmail;
 import com.polluxkart.notification.api.PasswordChangedEmail;
 import com.polluxkart.notification.api.PaymentConfirmedEmail;
 import com.polluxkart.notification.api.PaymentRanOutEmail;
@@ -102,6 +103,11 @@ class Notifications implements NotificationApi {
   @Override
   public void send(String key, EmailAddress to, LatePaymentEmail email) {
     write(key, to, "late-payment", email);
+  }
+
+  @Override
+  public void send(String key, EmailAddress to, OrderShippedEmail email) {
+    write(key, to, "order-shipped", email);
   }
 
   private void write(String key, EmailAddress to, String template, Record email) {

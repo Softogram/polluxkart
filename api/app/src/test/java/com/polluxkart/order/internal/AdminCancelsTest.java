@@ -395,16 +395,9 @@ class AdminCancelsTest {
     return JSON.readTree(answer.body());
   }
 
-  /** An admin hands the packed order to the courier, as #149 will. */
+  /** An admin hands the packed order to the courier: its ship request, and the move (#149). */
   private void ship(Placed order) {
-    cancelling.states.move(
-        new Move(
-            order.id(),
-            OrderStatus.PACKED,
-            OrderStatus.SHIPPED,
-            Mover.admin(Cancelling.ADMIN),
-            null,
-            UUID.randomUUID()));
+    ShipRequestRows.ship(cancelling.states, database, order.id(), Cancelling.ADMIN);
   }
 
   private long totalOf(Placed order) {

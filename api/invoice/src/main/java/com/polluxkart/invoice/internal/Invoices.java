@@ -8,6 +8,7 @@ import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.invoice.api.StoreTaxDetails;
 import com.polluxkart.invoice.internal.persistence.InvoiceBook;
 import com.polluxkart.invoice.internal.persistence.StoreSettings;
+import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.ServiceException;
 import java.time.Clock;
@@ -16,6 +17,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -75,6 +77,27 @@ class Invoices implements InvoiceApi {
   }
 
   @Override
+  public List<IssuedInvoice> invoicesAfter(@Nullable String after, int most) {
+    if (most < 1 || most > 500) {
+      throw new IllegalArgumentException("a page has 1 to 500 invoices, not " + most);
+    }
+    return book.after(after, most);
+  }
+
+  @Override
+  public void requireIssuable(OrderId order, IndianState shop) {
+    if (!book.of(List.of(order)).isEmpty()) {
+      return;
+    }
+    SavedSettings saved = store.read();
+    TaxSettings settings = saved.typed().settings();
+    requireComplete(saved);
+    requireState(settings, shop, order.value().toString());
+    var year = FinancialYear.of(clock.instant());
+    InvoiceNumber.of(settings.details().prefix(), year, book.lastNumberOf(year) + 1);
+  }
+
+  @Override
   public InvoicePdf pdfOf(OrderId order) {
     InvoicePdfs.File file = pdfs.of(order);
     return new InvoicePdf(file.name(), Base64.getEncoder().encodeToString(file.pdf()));
@@ -99,16 +122,8 @@ class Invoices implements InvoiceApi {
     }
     var saved = new SavedSettings(typed, store.holdSignature());
     TaxSettings settings = saved.typed().settings();
-    if (!saved.complete()) {
-      throw new ServiceException(
-          InvoiceErrorCode.INVOICE_SETTINGS_INCOMPLETE, "the tax details or the signature are missing");
-    }
-    if (settings.state() != asked.shop()) {
-      throw new ServiceException(
-          InvoiceErrorCode.INVOICE_STATE_CHANGED,
-          "order %s was taxed from %s, and the shop is in %s"
-              .formatted(asked.orderNumber(), asked.shop(), settings.state()));
-    }
+    requireComplete(saved);
+    requireState(settings, asked.shop(), asked.orderNumber());
     // Taken while holding the lock, so that the dates follow the numbers. The database keeps microseconds and rounds
     // the rest, which could carry the last moment of a year into the next one.
     Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
@@ -118,5 +133,20 @@ class Invoices implements InvoiceApi {
     book.save(new NewInvoice(number, year, running, now, settings.details(), saved.signature().sha256(), asked));
     events.publishEvent(new InvoiceIssued(asked.order(), number, now));
     return new IssuedInvoice(asked.order(), number, now, asked.buyer(), asked.total());
+  }
+
+  private static void requireComplete(SavedSettings saved) {
+    if (!saved.complete()) {
+      throw new ServiceException(
+          InvoiceErrorCode.INVOICE_SETTINGS_INCOMPLETE, "the tax details or the signature are missing");
+    }
+  }
+
+  private static void requireState(TaxSettings settings, IndianState shop, String order) {
+    if (settings.state() != shop) {
+      throw new ServiceException(
+          InvoiceErrorCode.INVOICE_STATE_CHANGED,
+          "order %s was taxed from %s, and the shop is in %s".formatted(order, shop, settings.state()));
+    }
   }
 }

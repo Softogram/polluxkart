@@ -49,7 +49,8 @@ public class OrderStates {
    * A refusal leaves that transaction able to commit.
    *
    * @throws ServiceException {@code illegal_transition}, {@code move_note_needed}, {@code order_not_found}, {@code
-   *     move_key_reused} or {@code order_status_changed}. Nothing changed then
+   *     move_key_reused}, {@code order_status_changed}, or {@code order_being_shipped} for a move of a packed order
+   *     whose shipping began (#149) but to SHIPPED. Nothing changed then
    */
   public Moved move(Move asked) {
     Mover.Kind mover = asked.by().kind();
@@ -103,6 +104,17 @@ public class OrderStates {
       return Outcome.refused(
           OrderErrorCode.ORDER_STATUS_CHANGED,
           "the order is " + order.status() + ", not " + asked.from() + " as the mover saw");
+    }
+    if (asked.from() == OrderStatus.PACKED) {
+      // Once an admin began shipping it, the order moves only to SHIPPED, with the ship request's key (#149). The
+      // database refuses any other move too (orders.move_follows_ship_request).
+      Optional<UUID> shipping = history.shippingKey(asked.order());
+      if (shipping.isPresent() && asked.to() != OrderStatus.SHIPPED) {
+        return Outcome.refused(OrderErrorCode.ORDER_BEING_SHIPPED, "an admin began shipping the order");
+      }
+      if (asked.to() == OrderStatus.SHIPPED && !shipping.equals(Optional.of(asked.key()))) {
+        throw new IllegalStateException("an order is shipped only with the key of its ship request");
+      }
     }
     // As the database keeps it, so that a repeat answers with the same moment.
     Instant at = clock.instant().truncatedTo(ChronoUnit.MICROS);

@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: the couriers and their tracking links are BUILT (#148, 2026-12-21). Shipments are PROPOSED (2026-09-13), for #149.**
+**Status: the couriers and their tracking links are BUILT (#148, 2026-12-21), and shipments of orders that leave the shop (#149, 2026-12-25). Delivered and back to the shop are PROPOSED (2026-09-13), for #150 and #152.**
 
 ## Owns
 
@@ -17,25 +17,33 @@ Schema: `shipping`.
 - A tracking link is never written by hand. The tracking number is percent-encoded as one piece and put where the courier's tracking page has `{number}`, and the link must keep the tracking page's own host.
 - A courier is never deleted, only hidden: a hidden courier is not offered for new parcels, and the links of parcels that it carried keep working.
 
-## Interface (planned)
+## Interface
 
-`ShippingApi`: record a shipment for an order; mark delivered or returned to origin; get shipment details for an order.
+**Built (#149):** `ShippingApi.checkParcel` says whether a courier that the shop offers may carry a parcel with this tracking number, and tidies the number, without writing anything.
+`ShippingApi.record` records the one parcel of a shipping, keyed by the order's ship request, so a repeat gives the same shipment.
+`ShippingApi.shipmentsOf(orders)` gives the parcels of these orders, the oldest first, each with the link that the courier's tracking page makes now.
+The shop's database login may not change or delete a shipment, and an order has at most one parcel on its way.
+Design: [../../design/low-level/issue-149-pack-and-ship.md](../../design/low-level/issue-149-pack-and-ship.md).
 
-## Endpoints (planned)
+Planned: mark delivered (#150) or returned to origin (#152).
 
-Shopper: shipment details inside `GET /api/v1/orders/{number}`.
+## Endpoints
+
+Shopper: the parcel inside `GET /api/v1/orders/{number}` (built, #149).
 Admin: couriers under `/api/v1/admin/shipping/couriers` (built, #148): list, add, read, change, hide or offer again (`PUT /{id}/status`), and `GET /{id}/tracking?number=` for the link that a shopper would get.
 The page for them is "Couriers" in the admin area.
-Shipment actions through the order admin screens (#149).
+Shipping an order goes through order's `POST /api/v1/admin/orders/{number}/shipment` (built, #149), and the parcel stands in `GET /api/v1/admin/orders/{number}`.
 Design: [../../design/low-level/issue-148-couriers-and-tracking-links.md](../../design/low-level/issue-148-couriers-and-tracking-links.md).
 
 ## Events
 
-Publishes `ShipmentUpdated`.
+Planned: `ShipmentUpdated`, once a courier tells the shop where a parcel is (E20-02).
+Nothing is published yet: order publishes `OrderShipped` when its parcel left.
 
 ## Refuses
 
-- A shipment without a courier and tracking number.
+- A shipment without a courier and tracking number, or with a number of more than 40 signs (`400 tracking_number_invalid`).
+- A new parcel with a courier that the shop no longer offers (`409 courier_hidden`, #149).
 - A tracking page that does not begin with `https://`, that holds `{number}` other than once or inside the name of the website, or that is no web address (#148).
 - A second courier with the same name in any letters, and deleting a courier (#148).
 - A second active shipment for the same order.

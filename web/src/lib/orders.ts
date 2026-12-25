@@ -9,6 +9,8 @@ export type OrderLine = ShownOrder['lines'][number]
 export type OrderStep = ShownOrder['history'][number]
 export type OrderStatus = ShownOrder['status']
 export type PaymentStatus = ShownOrder['paymentStatus']
+/** The parcel of an order that left the shop (#149), with the courier's page of it when the courier has one. */
+export type Parcel = NonNullable<ShownOrder['shipment']>
 
 /** One page of the shopper's orders, and one order in it (#136). */
 export type OrderList = components['schemas']['OrderListView']
@@ -145,4 +147,9 @@ export function headingOf({ status }: Pick<ShownOrder, 'status'>): string {
     default:
       return 'Thank you, your order is placed'
   }
+}
+
+/** Where the parcel is, as the shopper's and the admin's pages of the order say it (#149). */
+export function parcelInWords(parcel: Pick<Parcel, 'courier' | 'trackingNumber'>): string {
+  return `On its way with ${parcel.courier}, tracking number ${parcel.trackingNumber}.`
 }

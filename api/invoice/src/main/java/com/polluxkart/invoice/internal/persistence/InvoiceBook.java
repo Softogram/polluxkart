@@ -72,6 +72,26 @@ public class InvoiceBook {
         .list();
   }
 
+  /** The invoices after this number, in the order of their numbers, at most this many. */
+  public List<IssuedInvoice> after(@Nullable String number, int most) {
+    return database
+        .sql(
+            """
+            SELECT order_id, number, issued_at, buyer_name, buyer_address_line1, buyer_address_line2, buyer_city,
+                   buyer_state, buyer_pincode, total_paise
+              FROM invoice.invoices
+             WHERE CAST(:after AS text) IS NULL
+                OR (financial_year, sequence_number) > (
+                       SELECT financial_year, sequence_number FROM invoice.invoices WHERE number = :after)
+             ORDER BY financial_year, sequence_number
+             LIMIT :most
+            """)
+        .param("after", number)
+        .param("most", most)
+        .query((row, at) -> issued(row))
+        .list();
+  }
+
   private static IssuedInvoice issued(ResultSet row) throws SQLException {
     return new IssuedInvoice(
         new OrderId(row.getObject("order_id", UUID.class)),

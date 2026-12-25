@@ -4,7 +4,7 @@ Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
 **Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S8.**
 **Built so far: the shop's tax settings (#154), invoices with numbers that have no gap (#155), and their PDFs with the download (#156), all 2026-12-25.**
-Nothing asks for an invoice yet: the shipping of an order does, with #149.
+The shipping of an order asks for its invoice (#149, 2026-12-25).
 
 ## Owns
 
@@ -39,6 +39,8 @@ The checkout takes the state from it.
 
 **Built (#156):** `InvoiceApi.pdfOf(order)` gives the name of the file and the PDF, for whoever has checked that the caller may read this order. It refuses with `invoice_not_found` or `invoice_unavailable`.
 `IssueInvoice` also carries the day of the order and the way to pay, because the PDF prints both.
+**Built (#149):** `InvoiceApi.requireIssuable(order, state)` says whether an invoice could be issued now, with the same refusals as `issue`, and issues nothing: shipping asks it before it begins.
+`InvoiceApi.invoicesAfter(number, most)` reads every invoice page by page in the order of their numbers, for the daily check of invoices whose order did not leave.
 
 Planned: issue a credit note for an order with a reason.
 

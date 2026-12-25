@@ -495,6 +495,29 @@
         "required" : [ "at", "currency", "kind", "takenPaise" ],
         "type" : "object"
       },
+      "AdminOrderPackAsked" : {
+        "properties" : {
+          "from" : {
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "CANCELLED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "from" ],
+        "type" : "object"
+      },
+      "AdminOrderPackedView" : {
+        "properties" : {
+          "number" : {
+            "type" : "string"
+          },
+          "packedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "number", "packedAt" ],
+        "type" : "object"
+      },
       "AdminOrderPlacedView" : {
         "properties" : {
           "byStatus" : {
@@ -554,6 +577,65 @@
           }
         },
         "required" : [ "amountPaise", "attempt", "reason", "requestedAt", "status" ],
+        "type" : "object"
+      },
+      "AdminOrderShipAsked" : {
+        "properties" : {
+          "courierId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "from" : {
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "CANCELLED" ],
+            "type" : "string"
+          },
+          "trackingNumber" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "courierId", "from", "trackingNumber" ],
+        "type" : "object"
+      },
+      "AdminOrderShipRequestView" : {
+        "properties" : {
+          "askedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "askedBy" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "courierId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "trackingNumber" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "askedAt", "askedBy", "courierId", "trackingNumber" ],
+        "type" : "object"
+      },
+      "AdminOrderShippedView" : {
+        "properties" : {
+          "invoiceNumber" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "shipment" : {
+            "$ref" : "#/components/schemas/OrderShipmentView"
+          },
+          "shippedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "invoiceNumber", "number", "shipment", "shippedAt" ],
         "type" : "object"
       },
       "AdminOrderStatusCountView" : {
@@ -736,6 +818,20 @@
           "sgstPaise" : {
             "format" : "int64",
             "type" : "integer"
+          },
+          "shipRequest" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AdminOrderShipRequestView"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "shipment" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/OrderShipmentView"
+            }, {
+              "type" : "null"
+            } ]
           },
           "shopperId" : {
             "format" : "uuid",
@@ -2225,6 +2321,12 @@
             },
             "type" : "array"
           },
+          "shipments" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DataExportExportedShipment"
+            },
+            "type" : "array"
+          },
           "wishlist" : {
             "items" : {
               "$ref" : "#/components/schemas/DataExportExportedWish"
@@ -2232,7 +2334,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "about", "account", "addresses", "agreements", "devicesSignedIn", "earlierCopies", "explained", "history", "invoices", "leftOut", "linksForANewPassword", "madeAt", "orders", "paymentMessages", "payments", "refunds", "sharedWith", "wishlist" ],
+        "required" : [ "about", "account", "addresses", "agreements", "devicesSignedIn", "earlierCopies", "explained", "history", "invoices", "leftOut", "linksForANewPassword", "madeAt", "orders", "paymentMessages", "payments", "refunds", "sharedWith", "shipments", "wishlist" ],
         "type" : "object"
       },
       "DataExportExportedAccount" : {
@@ -2715,6 +2817,25 @@
           }
         },
         "required" : [ "amount", "attempt", "order", "reason", "requestedAt", "status" ],
+        "type" : "object"
+      },
+      "DataExportExportedShipment" : {
+        "properties" : {
+          "courier" : {
+            "type" : "string"
+          },
+          "order" : {
+            "type" : "string"
+          },
+          "shippedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "trackingNumber" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "courier", "order", "shippedAt", "trackingNumber" ],
         "type" : "object"
       },
       "DataExportExportedStep" : {
@@ -3821,6 +3942,25 @@
         "required" : [ "razorpayPaymentId", "razorpaySignature" ],
         "type" : "object"
       },
+      "OrderShipmentView" : {
+        "properties" : {
+          "courier" : {
+            "type" : "string"
+          },
+          "shippedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "trackingLink" : {
+            "type" : [ "string", "null" ]
+          },
+          "trackingNumber" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "courier", "shippedAt", "trackingNumber" ],
+        "type" : "object"
+      },
       "OrderShownView" : {
         "properties" : {
           "cancellable" : {
@@ -3902,6 +4042,13 @@
           "sgstPaise" : {
             "format" : "int64",
             "type" : "integer"
+          },
+          "shipment" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/OrderShipmentView"
+            }, {
+              "type" : "null"
+            } ]
           },
           "status" : {
             "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "CANCELLED" ],
@@ -4021,7 +4168,7 @@
       "Problem" : {
         "properties" : {
           "code" : {
-            "enum" : [ "account_is_admin", "account_not_found", "address_not_found", "area_covers_nothing", "area_name_taken", "area_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "cancel_reason_needed", "cart_full", "cash_limits_too_high", "cash_needs_delivery", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "cod_not_available", "concurrent_update", "coupon_code_invalid", "coupon_dates_invalid", "coupon_exists", "coupon_limit_below_uses", "coupon_not_found", "coupon_refused", "coupon_value_invalid", "courier_exists", "courier_not_found", "csrf_invalid", "days_do_not_fit", "delivery_address_not_found", "everywhere_else_stays", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "gstin_mistyped", "gstin_of_another_state", "idempotency_key_reused", "illegal_transition", "internal_error", "invalid_credentials", "invoice_not_found", "invoice_numbers_used_up", "invoice_prefix_in_use", "invoice_settings_incomplete", "invoice_state_changed", "invoice_unavailable", "link_expired", "malformed_body", "method_not_allowed", "move_key_reused", "move_note_needed", "name_without_letters", "not_acceptable", "not_enough_stock", "not_found", "not_in_cart", "not_on_sale", "note_needed", "order_being_placed", "order_does_not_fit", "order_holds_stock", "order_key_reused", "order_not_awaiting_payment", "order_not_found", "order_not_ready", "order_status_changed", "out_of_stock", "password_too_common", "payload_too_large", "payment_attempts_used_up", "payment_being_checked", "payment_being_created", "payment_check_unavailable", "payment_not_verified", "payment_too_late", "payment_unavailable", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "price_changed", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_on_sale", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "quantity_limit", "rate_limited", "reservation_not_found", "service_unavailable", "session_not_found", "signature_not_found", "signature_unreadable", "signature_wrong_size", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "state_charges_utgst", "stock_too_low", "too_many_addresses", "too_many_exports", "totp_required", "tracking_number_invalid", "tracking_page_invalid", "tracking_page_not_https", "tracking_page_number_too_early", "tracking_page_without_number", "unauthenticated", "unsupported_media_type", "validation_failed", "webhook_signature_invalid", "wishlist_full", "wrong_code", "wrong_current_password", "wrong_password" ],
+            "enum" : [ "account_is_admin", "account_not_found", "address_not_found", "area_covers_nothing", "area_name_taken", "area_not_found", "authenticator_exists", "brand_exists", "brand_in_use", "brand_not_found", "cancel_reason_needed", "cart_full", "cash_limits_too_high", "cash_needs_delivery", "category_exists", "category_in_use", "category_not_found", "category_too_deep", "cause_does_not_fit", "cod_not_available", "concurrent_update", "coupon_code_invalid", "coupon_dates_invalid", "coupon_exists", "coupon_limit_below_uses", "coupon_not_found", "coupon_refused", "coupon_value_invalid", "courier_exists", "courier_hidden", "courier_not_found", "csrf_invalid", "days_do_not_fit", "delivery_address_not_found", "everywhere_else_stays", "forbidden", "google_email_unconfirmed", "google_failed", "google_not_linked", "gstin_mistyped", "gstin_of_another_state", "idempotency_key_reused", "illegal_transition", "internal_error", "invalid_credentials", "invoice_not_found", "invoice_numbers_used_up", "invoice_prefix_in_use", "invoice_settings_incomplete", "invoice_state_changed", "invoice_unavailable", "link_expired", "malformed_body", "method_not_allowed", "move_key_reused", "move_note_needed", "name_without_letters", "not_acceptable", "not_enough_stock", "not_found", "not_in_cart", "not_on_sale", "note_needed", "order_being_placed", "order_being_shipped", "order_does_not_fit", "order_holds_stock", "order_key_reused", "order_not_awaiting_payment", "order_not_found", "order_not_ready", "order_status_changed", "out_of_stock", "password_too_common", "payload_too_large", "payment_attempts_used_up", "payment_being_checked", "payment_being_created", "payment_check_unavailable", "payment_not_verified", "payment_too_late", "payment_unavailable", "picture_store_unavailable", "picture_unreadable", "picture_wrong_size", "price_above_mrp", "price_changed", "product_category_fixed", "product_exists", "product_incomplete", "product_not_found", "product_not_on_sale", "product_not_published", "product_pictures_wrong", "product_was_shown", "products_not_comparable", "quantity_limit", "rate_limited", "reservation_not_found", "service_unavailable", "session_not_found", "signature_not_found", "signature_unreadable", "signature_wrong_size", "sku_code_exists", "sku_exists", "sku_not_found", "sku_options_wrong", "spec_field_contradiction", "spec_field_exists", "spec_field_in_use", "spec_field_not_found", "spec_value_wrong", "state_charges_utgst", "stock_too_low", "too_many_addresses", "too_many_exports", "totp_required", "tracking_number_invalid", "tracking_page_invalid", "tracking_page_not_https", "tracking_page_number_too_early", "tracking_page_without_number", "unauthenticated", "unsupported_media_type", "validation_failed", "webhook_signature_invalid", "wishlist_full", "wrong_code", "wrong_current_password", "wrong_password" ],
             "type" : "string"
           },
           "errors" : {
@@ -7822,6 +7969,114 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AdminOrderCancelledView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "order" ]
+      }
+    },
+    "/api/v1/admin/orders/{number}/packing" : {
+      "post" : {
+        "operationId" : "packOrderAsAdmin",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "number",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminOrderPackAsked"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderPackedView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "order" ]
+      }
+    },
+    "/api/v1/admin/orders/{number}/shipment" : {
+      "post" : {
+        "operationId" : "shipOrderAsAdmin",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "number",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminOrderShipAsked"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderShippedView"
                 }
               }
             },

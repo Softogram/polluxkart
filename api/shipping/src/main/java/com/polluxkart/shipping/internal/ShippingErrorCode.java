@@ -4,10 +4,15 @@ import com.polluxkart.shared.ErrorCategory;
 import com.polluxkart.shared.ErrorCode;
 import java.util.Locale;
 
-/** Only admins meet these. The four about the tracking page are each about that one field of the form. */
+/**
+ * Only admins meet these. The four about the tracking page are each about that one field of the form. A hidden courier
+ * and a tracking number that is not 1 to 40 signs are refused for a parcel that an admin ships (#149).
+ */
 public enum ShippingErrorCode implements ErrorCode {
   COURIER_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no such courier"),
   COURIER_EXISTS(ErrorCategory.ALREADY_EXISTS, "Another courier has this name"),
+  /** A courier that the shop no longer offers carries no new parcel (#149). */
+  COURIER_HIDDEN(ErrorCategory.FAILED_PRECONDITION, "The shop no longer offers this courier"),
   TRACKING_PAGE_NOT_HTTPS(ErrorCategory.INVALID_ARGUMENT, "A tracking page begins with https://"),
   TRACKING_PAGE_WITHOUT_NUMBER(
       ErrorCategory.INVALID_ARGUMENT, "A tracking page holds {number} once, and no other curly bracket"),
