@@ -9,6 +9,7 @@ import com.polluxkart.invoice.api.IssueInvoice.Kind;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,8 @@ import org.junit.jupiter.api.Test;
 class ShippingInvoiceTest {
 
   private static final OrderId ORDER = new OrderId(UUID.fromString("00000000-0000-4000-8000-000000000149"));
+
+  private static final Instant PLACED = Instant.parse("2026-12-25T06:30:00Z");
 
   private static final GstRate EIGHTEEN = new GstRate(1800);
   private static final GstRate FIVE = new GstRate(500);
@@ -52,6 +55,8 @@ class ShippingInvoiceTest {
     assertThat(invoice.total()).isEqualTo(stored.total()).isEqualTo(new Money(2_999_900 + 4_900 + 2_900));
     assertThat(invoice.taxable()).isEqualTo(stored.taxable());
     assertThat(invoice.orderNumber()).isEqualTo("PK0001-00149");
+    assertThat(invoice.orderedAt()).as("the invoice names the day of the order (#156)").isEqualTo(PLACED);
+    assertThat(invoice.payment()).isEqualTo(IssueInvoice.Payment.CASH_ON_DELIVERY);
     assertThat(invoice.buyer().state()).isEqualTo(IndianState.UTTAR_PRADESH);
     IssueInvoice.Line goods = invoice.lines().getFirst();
     assertThat(goods.product()).isEqualTo(new IssueInvoice.Product("Galaxy A56", "Samsung", "Black", "85171300"));
@@ -141,6 +146,8 @@ class ShippingInvoiceTest {
     var offByOne =
         new ShippingInvoice.Stored(
             right.number(),
+            right.placedAt(),
+            right.payment(),
             right.deliverTo(),
             right.line1(),
             right.line2(),
@@ -238,6 +245,8 @@ class ShippingInvoiceTest {
     }
     return new ShippingInvoice.Stored(
         "PK0001-00149",
+        PLACED,
+        PaymentMethod.CASH_ON_DELIVERY,
         "Priya Sharma",
         "12 Hazratganj",
         null,

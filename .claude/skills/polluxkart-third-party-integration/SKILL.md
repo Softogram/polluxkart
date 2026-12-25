@@ -33,7 +33,7 @@ Security rules for keys and webhooks are summarised here and stated in full in `
 | Razorpay | `payment` | `PaymentGateway` | the stand-in of #78, `infra/razorpay-stand-in/`: `RazorpayStandIn` in the API's tests, `razorpay` in `compose.yml` | launch |
 | AWS SES (email) | `notification` | `EmailSender` | Mailpit, a fake inbox with a web page | launch |
 | AWS S3 (product images) | `media` | `PictureStore` (built in #108) | a folder, which Caddy shows | launch |
-| AWS S3 (invoice PDFs) | `invoice` | `InvoiceStore` | a folder | launch |
+| AWS S3 (invoice PDFs) | `invoice` | `InvoiceStore` (built in #156) | a folder that only the API sees | launch |
 | Google sign-in (OAuth) | `identity` | `Google` (built in #96) | `mock-oauth2-server` container, also in the Java tests (`GoogleStandIn`) | launch |
 | Shiprocket | `shipping` | `ShippingProvider` (a manual implementation at launch) | stub | after launch |
 | SMS OTP provider | `identity` | `OtpSender` | stub | after launch, once DLT registration (India's mandatory registry for SMS senders and templates) is done |

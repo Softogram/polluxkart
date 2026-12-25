@@ -51,4 +51,13 @@ public interface InvoiceApi {
    * @param most how many at most, from 1 to 500
    */
   List<IssuedInvoice> invoicesAfter(@Nullable String after, int most);
+
+  /**
+   * The PDF of this order's invoice, always the same file. invoice knows no shopper: the caller has checked that the
+   * order belongs to whoever asks.
+   *
+   * @throws com.polluxkart.shared.ServiceException {@code invoice_not_found} when the order has no invoice yet, and
+   *     {@code invoice_unavailable} when the file cannot be fetched just now
+   */
+  InvoicePdf pdfOf(OrderId order);
 }

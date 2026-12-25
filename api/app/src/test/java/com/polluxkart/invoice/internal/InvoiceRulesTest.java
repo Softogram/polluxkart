@@ -65,12 +65,13 @@ class InvoiceRulesTest {
                 SELECT table_name || ': ' || string_agg(privilege_type, ', ' ORDER BY privilege_type)
                   FROM information_schema.table_privileges
                  WHERE grantee = 'pk_app' AND table_schema = 'invoice'
-                   AND table_name IN ('signatures', 'invoices', 'invoice_lines', 'invoice_sequences')
+                   AND table_name IN ('signatures', 'invoices', 'invoice_lines', 'invoice_sequences', 'invoice_pdfs')
                  GROUP BY table_name ORDER BY table_name
                 """,
                 String.class))
         .containsExactly(
             "invoice_lines: INSERT, SELECT",
+            "invoice_pdfs: INSERT, SELECT",
             "invoice_sequences: SELECT",
             "invoices: INSERT, SELECT",
             "signatures: INSERT, SELECT");

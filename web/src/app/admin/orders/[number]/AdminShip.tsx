@@ -215,7 +215,7 @@ export function AdminShip({
               )}
             </Field>
           </div>
-          {mistake && <FormAlert>{mistake}</FormAlert>}
+          {mistake && asking && <FormAlert>{mistake}</FormAlert>}
         </div>
       </ConfirmDialog>
     </div>

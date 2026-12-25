@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+import type { Locator, Page } from '@playwright/test'
 import { importSample, onlyEverywhereElse, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
 import { emailsTo } from './inbox'
@@ -188,7 +189,12 @@ async function packAndShip(
   )
   await expect(shipping).toBeHidden()
   await expect(standing).toContainText('Shipped')
-  await expect(main.getByRole('button')).toHaveCount(0)
+  // Nothing more to press but the invoice that shipping issued (#156), which downloads.
+  const press = main.getByRole('button', { name: /^Download invoice / })
+  await expect(main.getByRole('button')).toHaveCount(1)
+  const invoice = (await press.getAttribute('aria-label'))!.replace('Download invoice ', '')
+  expect(invoice).toMatch(/^[A-Z0-9]{1,3}\/\d\d-\d\d\/\d{6,}$/)
+  expect(await downloaded(admin, press)).toBe(`invoice-${invoice.replaceAll('/', '-')}.pdf`)
   const link = `https://courier.example/track/${encodeURIComponent(tracking)}`
   const parcel = main.getByRole('region', { name: 'The parcel' })
   await expect(parcel).toContainText(
@@ -209,7 +215,8 @@ async function packAndShip(
   )
   expect(shipped!.Text).toContain(link)
   expect(shipped!.Text).toContain('Please keep ₹9,999 ready for the courier, in cash.')
-  expect(shipped!.Text).toMatch(/Your GST invoice is [A-Z0-9]{1,3}\/\d\d-\d\d\/\d{6,}\./)
+  expect(shipped!.Text).toContain(`Your GST invoice is ${invoice}.`)
+  expect(shipped!.Text).toContain(`/account/orders/${number}`)
   expect(shipped!.HTML).toContain(`href="${link}"`)
 
   await shopper.goto(`/account/orders/${number}`)
@@ -220,7 +227,22 @@ async function packAndShip(
   const follow = theirs.getByRole('link', { name: /Follow your parcel/ })
   await expect(follow).toHaveAttribute('href', link)
   await expect(follow).toHaveAttribute('target', '_blank')
+  // The invoice that the email named, as the shopper's own (#156).
+  const theirInvoice = shopper.getByRole('button', { name: `Download invoice ${invoice}` })
+  expect(await downloaded(shopper, theirInvoice)).toBe(
+    `invoice-${invoice.replaceAll('/', '-')}.pdf`,
+  )
+  await expect(shopper.getByText('The invoice is downloading.')).toBeVisible()
   expect(await problemsOf(shopper)).toEqual([])
+}
+
+/** Presses the button, checks that the file it downloads is a PDF, and answers with the file's name. */
+async function downloaded(page: Page, press: Locator) {
+  const download = page.waitForEvent('download')
+  await press.click()
+  const file = await download
+  expect((await readFile(await file.path())).subarray(0, 5).toString('latin1')).toBe('%PDF-')
+  return file.suggestedFilename()
 }
 
 // B2: another tab shipped the order with another parcel while this page still showed it packed.
@@ -258,6 +280,6 @@ async function shippedInAnotherTab(
     'tracking number FIRST-1.',
   )
   await expect(main).not.toContainText('SECOND-2')
-  await expect(main.getByRole('button')).toHaveCount(0)
+  await expect(main.getByRole('button')).toHaveText(['Download invoice'])
   await look()
 }

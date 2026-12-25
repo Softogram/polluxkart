@@ -3,6 +3,7 @@ package com.polluxkart.invoice.api;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -13,6 +14,8 @@ import org.jspecify.annotations.Nullable;
  * the rules here only refuse amounts that do not add up.
  *
  * @param orderNumber such as PK2612-00042
+ * @param orderedAt when the shopper placed the order
+ * @param payment how they pay
  * @param shop the state that the order's GST was worked out from. The invoice is refused when it is not the shop's any
  *     more
  * @param placeOfSupply where the goods went, which decides between CGST with SGST and IGST
@@ -24,6 +27,8 @@ import org.jspecify.annotations.Nullable;
 public record IssueInvoice(
     OrderId order,
     String orderNumber,
+    Instant orderedAt,
+    Payment payment,
     Buyer buyer,
     IndianState shop,
     IndianState placeOfSupply,
@@ -38,6 +43,8 @@ public record IssueInvoice(
   public IssueInvoice {
     Objects.requireNonNull(order, "order");
     Objects.requireNonNull(orderNumber, "orderNumber");
+    Objects.requireNonNull(orderedAt, "orderedAt");
+    Objects.requireNonNull(payment, "payment");
     Objects.requireNonNull(buyer, "buyer");
     Objects.requireNonNull(shop, "shop");
     Objects.requireNonNull(placeOfSupply, "placeOfSupply");
@@ -65,6 +72,14 @@ public record IssueInvoice(
 
   private static boolean isNothing(Money amount) {
     return amount.equals(Money.ZERO);
+  }
+
+  /** How an order is paid. */
+  public enum Payment {
+    /** Before it was packed. */
+    ONLINE,
+    /** To the courier, at the door. */
+    CASH_ON_DELIVERY
   }
 
   /** What a line is for. */

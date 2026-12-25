@@ -21,6 +21,8 @@ COPY --from=build /layers/dependencies/ ./
 COPY --from=build /layers/spring-boot-loader/ ./
 COPY --from=build /layers/snapshot-dependencies/ ./
 COPY --from=build /layers/application/ ./
+# Where your own machine keeps the PDFs of the invoices, for the API's own user. A server keeps them at Amazon.
+RUN install -d -m 700 -o 10001 -g 10001 /var/invoices
 # Not the administrator, so a break-in stays small.
 USER 10001
 EXPOSE 8080

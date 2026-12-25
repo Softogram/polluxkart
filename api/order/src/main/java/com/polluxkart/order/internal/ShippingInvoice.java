@@ -4,6 +4,7 @@ import com.polluxkart.invoice.api.IssueInvoice;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,6 +25,8 @@ public final class ShippingInvoice {
   /**
    * An order as it was placed.
    *
+   * @param placedAt when the shopper placed it
+   * @param payment how the shopper pays it
    * @param lines in the order of the cart
    * @param buyerState the state of the delivery address
    * @param delivery the delivery fee with the GST inside it, as the order kept it
@@ -31,6 +34,8 @@ public final class ShippingInvoice {
    */
   public record Stored(
       String number,
+      Instant placedAt,
+      PaymentMethod payment,
       String deliverTo,
       String line1,
       @Nullable String line2,
@@ -103,6 +108,11 @@ public final class ShippingInvoice {
       return new IssueInvoice(
           order,
           stored.number(),
+          stored.placedAt(),
+          switch (stored.payment()) {
+            case ONLINE -> IssueInvoice.Payment.ONLINE;
+            case CASH_ON_DELIVERY -> IssueInvoice.Payment.CASH_ON_DELIVERY;
+          },
           new IssueInvoice.Buyer(
               stored.deliverTo(),
               stored.line1(),

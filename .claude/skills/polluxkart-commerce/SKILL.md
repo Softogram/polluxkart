@@ -322,7 +322,9 @@ An RTO on a COD order has nothing to refund, and stock returns after the check.
 - **Fees are lines of their own,** one for each GST rate of the goods, and never one of nothing (#155). Whoever builds `IssueInvoice` splits them.
 - **Rule 46 fields:** supplier legal name, address and GSTIN; invoice number and date; buyer name and delivery address with state name and code (required for unregistered buyers at ₹50,000 or more, and we always print it); HSN; description; quantity and unit; total value; taxable value after discount; rate and amount of CGST and SGST (or UTGST), or IGST; place of supply with state name for inter-state sales; delivery address if different from place of supply; whether tax is payable on reverse charge (no); signature or digital signature.
 - Amounts come from the tax parts stored on the order lines, and the template only formats them.
-  Invoices render with Thymeleaf and OpenHTMLtoPDF into private S3, and every download checks ownership.
+  Invoices render with Thymeleaf and OpenHTMLtoPDF into a private store, and every download checks ownership (built in #156).
+  Text that somebody typed goes into a paper only as `Typed`, because the library joins no letters of India's scripts.
+  An issued invoice keeps its PDF for ever: never make a missing or changed file anew.
 - **Credit notes:** a cancellation, RTO or return after an invoice exists gets a credit note referencing it.
   Credit notes use their own gapless series (proposed `CN/26-27/000012`, CA confirms) with the same locking.
   An issued invoice is never edited or deleted: the trigger `issued_stays` refuses it to everybody.

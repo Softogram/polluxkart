@@ -57,6 +57,7 @@ export const SHOWN: ShownOrder = {
   payNow: 'NOT_WAITING',
   payBefore: null,
   cancellable: true,
+  invoiceNumber: null,
   shipment: null,
 }
 
@@ -87,6 +88,7 @@ export const SHIPPED: ShownOrder = {
   ...SHOWN,
   status: 'SHIPPED',
   cancellable: false,
+  invoiceNumber: 'PK/26-27/000123',
   history: [
     ...SHOWN.history,
     { from: 'CONFIRMED', to: 'PACKED', at: '2026-12-24T04:00:00Z' },

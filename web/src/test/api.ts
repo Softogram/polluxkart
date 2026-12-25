@@ -84,6 +84,11 @@ export function standInApi() {
       })
     },
 
+    /** Hands out a file of this type, such as application/pdf, that holds this text. */
+    handsOut(path: PathWith<'get'>, type: string, text: string) {
+      add('get', path, () => new Response(text, { headers: { 'Content-Type': type } }))
+    },
+
     refuses<M extends Method>(
       method: M,
       path: PathWith<M>,

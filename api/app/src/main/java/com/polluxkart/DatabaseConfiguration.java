@@ -4,8 +4,10 @@ import com.zaxxer.hikari.HikariDataSource;
 import javax.sql.DataSource;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.jdbc.DataSourceBuilder;
+import org.springframework.boot.transaction.autoconfigure.TransactionManagerCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.transaction.support.AbstractPlatformTransactionManager;
 
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(DatabaseSettings.class)
@@ -26,5 +28,16 @@ class DatabaseConfiguration {
     // Otherwise an error repeats the row's values, such as an email that is already registered.
     connections.addDataSourceProperty("logServerErrorDetail", "false");
     return connections;
+  }
+
+  /**
+   * Only a real transaction keeps a connection. Otherwise Spring also keeps one for the whole run of a listener with
+   * {@code NOT_SUPPORTED}, and ten that wait for Amazon or Razorpay would stop the shop (#156).
+   */
+  @Bean
+  TransactionManagerCustomizer<AbstractPlatformTransactionManager> connectionsOnlyForTransactions() {
+    return transactions ->
+        transactions.setTransactionSynchronization(
+            AbstractPlatformTransactionManager.SYNCHRONIZATION_ON_ACTUAL_TRANSACTION);
   }
 }

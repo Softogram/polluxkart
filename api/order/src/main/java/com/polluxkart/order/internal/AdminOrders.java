@@ -91,6 +91,7 @@ public class AdminOrders {
   private final PaymentDataApi payments;
   private final PaymentApi money;
   private final LatePaymentBook late;
+  private final OrderInvoices invoices;
   private final ShipRequests requests;
   private final ShippingApi shipping;
   private final Clock clock;
@@ -100,6 +101,7 @@ public class AdminOrders {
       PaymentDataApi payments,
       PaymentApi money,
       LatePaymentBook late,
+      OrderInvoices invoices,
       ShipRequests requests,
       ShippingApi shipping,
       Clock clock) {
@@ -107,6 +109,7 @@ public class AdminOrders {
     this.payments = payments;
     this.money = money;
     this.late = late;
+    this.invoices = invoices;
     this.requests = requests;
     this.shipping = shipping;
     this.clock = clock;
@@ -137,9 +140,9 @@ public class AdminOrders {
 
   /**
    * One order, of any shopper, with three queries, and its attempts to pay and their refunds, for which payment is
-   * asked. For an order that an admin may cancel, also what the cancel would give back, as its listener works it out
-   * (#153): one more query, and payment is asked what it took. Then whether its shipping began, with one more query,
-   * and once it began its parcel, for which shipping is asked (#149).
+   * asked. invoice is asked for the number of its invoice. For an order that an admin may cancel, also what the cancel
+   * would give back, as its listener works it out (#153): one more query, and payment is asked what it took. Then
+   * whether its shipping began, with one more query, and once it began its parcel, for which shipping is asked (#149).
    *
    * @throws ServiceException {@code order_not_found} when no order has this number
    */
@@ -157,6 +160,6 @@ public class AdminOrders {
         found.allowedMoves().contains(OrderStatus.CANCELLED)
             ? CancelledOrders.sumOf(CancelledOrders.toGiveBack(money.taken(id), late.paidTwice(id)))
             : null;
-    return found.with(payments.paymentsOf(order), payments.refundsOf(order), back);
+    return found.with(payments.paymentsOf(order), payments.refundsOf(order), back, invoices.numberFor(id));
   }
 }

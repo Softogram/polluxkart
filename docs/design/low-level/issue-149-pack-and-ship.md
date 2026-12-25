@@ -235,7 +235,7 @@ Settled while building it, also delegated:
 
 - **#150 (delivered):** the move `SHIPPED` to `DELIVERED` adds `DELIVERED` to `shipments_status_known` and lets `pk_app` change a shipment's status. The shipment's `IN_TRANSIT` is what `shipments_one_active_for_an_order` counts.
 - **#152 (back to the shop):** an RTO keeps its invoice and gets a credit note (#157). A parcel sent again after an RTO is a second shipment of the same order, which the partial index allows once the first is no longer `IN_TRANSIT`; the ship request stays one for each order and would need its own design.
-- **#156 (the PDF):** the email and the shopper's page lead to the order's page; the download joins it there.
+- **#156 (the PDF), merged before this:** the invoice carries the day of the order and the way to pay, the email leads to the order's page, and the browser test downloads the invoice that shipping issued.
 - **#157 (credit notes):** the daily check leaves out an invoice that a credit note answers.
 - **#177 (alarms):** an alarm on `invoice_without_shipped_order`.
 - **E20-02 (Shiprocket):** books the parcel in `ShippingProvider`, and gives the tracking number back to the ship request in place of the admin's.
@@ -243,7 +243,7 @@ Settled while building it, also delegated:
 
 ## What is cut
 
-- **Delivered** (#150), **returns** (#151), **parcels that came back** (#152), **credit notes** (#157) and **the invoice's PDF** (#156).
+- **Delivered** (#150), **returns** (#151), **parcels that came back** (#152) and **credit notes** (#157). The invoice's PDF is #156's.
 - **Tracking from the couriers by themselves** (E20-02).
 - **Correcting a shipment,** and shipping part of an order.
 - **Weight, boxes, a ship date and a packing slip.**

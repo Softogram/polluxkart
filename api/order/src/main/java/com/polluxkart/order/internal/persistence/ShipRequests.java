@@ -3,6 +3,7 @@ package com.polluxkart.order.internal.persistence;
 import com.polluxkart.order.internal.Charge;
 import com.polluxkart.order.internal.GstRate;
 import com.polluxkart.order.internal.OrderStatus;
+import com.polluxkart.order.internal.PaymentMethod;
 import com.polluxkart.order.internal.ShipRequest;
 import com.polluxkart.order.internal.ShippingInvoice;
 import com.polluxkart.shared.IndianState;
@@ -118,7 +119,8 @@ public class ShipRequests {
     return database
         .sql(
             """
-            SELECT number, deliver_to, line1, line2, city, state, pincode, shop_state, place_of_supply,
+            SELECT number, placed_at, payment_method, deliver_to, line1, line2, city, state, pincode, shop_state,
+                   place_of_supply,
                    discount_paise, total_paise, taxable_paise, cgst_paise, sgst_paise, igst_paise,
                    delivery_fee_paise, delivery_taxable_paise, delivery_cgst_paise, delivery_sgst_paise,
                    delivery_igst_paise, cash_fee_paise, cash_fee_taxable_paise, cash_fee_cgst_paise,
@@ -130,6 +132,8 @@ public class ShipRequests {
             (row, number) ->
                 new ShippingInvoice.Stored(
                     row.getString("number"),
+                    row.getTimestamp("placed_at").toInstant(),
+                    PaymentMethod.valueOf(row.getString("payment_method")),
                     row.getString("deliver_to"),
                     row.getString("line1"),
                     row.getString("line2"),

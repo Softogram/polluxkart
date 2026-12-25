@@ -236,6 +236,8 @@ it.each([
   const alert = await screen.findByRole('alert')
   expect(alert.textContent).toContain(sentence)
   expect(screen.queryByRole('alertdialog')).toBeNull()
+  // Said once: the dialog is still in the page for a moment, and would say it a second time.
+  expect(screen.getAllByRole('alert', { hidden: true })).toHaveLength(1)
   expect(screen.getByRole('status').textContent).toBe('')
   expect(refresh).toHaveBeenCalledTimes(loadsAgain ? 1 : 0)
 })

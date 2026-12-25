@@ -1,3 +1,4 @@
+import { DownloadInvoice } from '@/components/orders/DownloadInvoice'
 import {
   DeliverTo,
   OrderLines,
@@ -15,8 +16,8 @@ import { CancelOrder } from './CancelOrder'
  * One order of the shopper: where it stands and how it is paid, every step it took, and the order as it was placed.
  * "Pay now" (#141) stands with how it is paid, while the API says that a payment would start. "Buy again" (#356)
  * follows, and then "Cancel order" (#137), while the API says that the shopper may cancel. Once the order left the
- * shop, its parcel follows, with the courier's page of it (#149); returns (#151) and the invoice (#156) each bring
- * their own, beside them.
+ * shop, its parcel follows, with the courier's page of it (#149). The GST invoice (#156) stands with what it is about,
+ * the amounts, and returns (#151) bring their own.
  */
 export function OrderDetail({ order }: { order: ShownOrder }) {
   return (
@@ -53,6 +54,21 @@ export function OrderDetail({ order }: { order: ShownOrder }) {
 
       <OrderLines order={order} />
       <OrderSums order={order} />
+      {order.invoiceNumber && (
+        <section
+          aria-labelledby="invoice"
+          className="space-y-2 rounded-lg border border-border p-4"
+        >
+          <h2 id="invoice" className="text-lg font-bold">
+            GST invoice
+          </h2>
+          <p className="text-sm">{`Invoice number ${order.invoiceNumber}`}</p>
+          <DownloadInvoice invoice={order.invoiceNumber} order={order.number} />
+          <p className="hidden text-sm text-muted-foreground noscript:block">
+            The download needs JavaScript.
+          </p>
+        </section>
+      )}
       <DeliverTo order={order} />
 
       <TextLink href="/account/orders" standsAlone>

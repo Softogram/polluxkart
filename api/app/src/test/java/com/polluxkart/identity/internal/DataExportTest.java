@@ -960,6 +960,8 @@ class DataExportTest extends IdentityIntegrationTest {
     return new IssueInvoice(
         new OrderId(order),
         (String) row.get("number"),
+        Instant.parse("2026-12-24T10:30:00Z"),
+        IssueInvoice.Payment.ONLINE,
         new IssueInvoice.Buyer(
             (String) row.get("deliver_to"),
             (String) row.get("line1"),

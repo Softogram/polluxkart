@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class MoneyTest {
 
@@ -39,6 +41,26 @@ class MoneyTest {
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("-1");
     assertThatThrownBy(() -> new Money(100).times(-1)).isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      textBlock =
+          """
+          0             | 0.00
+          7             | 0.07
+          99900         | 999.00
+          100000        | 1,000.00
+          9999999       | 99,999.99
+          10000000      | 1,00,000.00
+          11800000      | 1,18,000.00
+          123456789     | 12,34,567.89
+          1000000000    | 1,00,00,000.00
+          1234567890123 | 12,34,56,78,901.23
+          """)
+  void groupsLakhsAndCrores(long paise, String written) {
+    assertThat(new Money(paise).grouped()).isEqualTo(written);
   }
 
   @Test

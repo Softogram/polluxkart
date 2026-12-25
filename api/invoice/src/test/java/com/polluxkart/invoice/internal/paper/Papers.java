@@ -1,0 +1,130 @@
+package com.polluxkart.invoice.internal.paper;
+
+import com.polluxkart.invoice.api.IssueInvoice;
+import com.polluxkart.invoice.api.IssueInvoice.Buyer;
+import com.polluxkart.invoice.api.IssueInvoice.Kind;
+import com.polluxkart.invoice.api.IssueInvoice.Line;
+import com.polluxkart.invoice.api.IssueInvoice.Payment;
+import com.polluxkart.invoice.api.IssueInvoice.Product;
+import com.polluxkart.invoice.internal.PrintedInvoice;
+import com.polluxkart.invoice.internal.TaxSettings;
+import com.polluxkart.shared.IndianState;
+import com.polluxkart.shared.Money;
+import com.polluxkart.shared.OrderId;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Function;
+import javax.imageio.ImageIO;
+
+/** Invoices to print. Every shop, person and GSTIN is made up. */
+final class Papers {
+
+  static final IndianState UP = IndianState.UTTAR_PRADESH;
+  static final IndianState KARNATAKA = IndianState.KARNATAKA;
+
+  /** 0:29 on 25 December in India, where the server's clock still says the 24th. */
+  static final Instant ISSUED = Instant.parse("2026-12-24T18:59:00.123456Z");
+
+  /** 23:59 on 21 December in India. */
+  static final Instant ORDERED = Instant.parse("2026-12-21T18:29:59Z");
+
+  private static final byte[] SIGNATURE = signature();
+
+  private Papers() {}
+
+  static PrintedInvoice of(Payment payment, Buyer buyer, Line... lines) {
+    return new PrintedInvoice(
+        new UUID(1, 2),
+        "PK/26-27/000123",
+        ISSUED,
+        new TaxSettings.Details(
+            "Example Traders", "09AAAAA0000A1Z0", "1 Example Road", "Example Market", "Lucknow", "226001", "PK"),
+        SIGNATURE,
+        new IssueInvoice(
+            new OrderId(new UUID(3, 4)),
+            "PK2612-00042",
+            ORDERED,
+            payment,
+            buyer,
+            UP,
+            buyer.state(),
+            List.of(lines),
+            sum(lines, Line::discount),
+            sum(lines, line -> line.amount().minus(line.discount())),
+            sum(lines, Line::taxable),
+            sum(lines, Line::cgst),
+            sum(lines, Line::sgst),
+            sum(lines, Line::igst)));
+  }
+
+  static Buyer priyaIn(IndianState state) {
+    return new Buyer("Priya Sharma", "Flat 4B, Lotus Apartments", "Baner Road", "Somewhere", state, "411045");
+  }
+
+  /** The tax is given, not worked out here: these are the examples of data-model.md. */
+  static Line goods(
+      Product product, int rate, long price, int quantity, long discount, long taxable, long cgst, long sgst, long igst) {
+    return new Line(
+        Kind.GOODS,
+        product,
+        rate,
+        new Money(price),
+        quantity,
+        new Money(price * quantity),
+        new Money(discount),
+        new Money(taxable),
+        new Money(cgst),
+        new Money(sgst),
+        new Money(igst));
+  }
+
+  static Line fee(Kind kind, int rate, long amount, long taxable, long cgst, long sgst) {
+    return new Line(
+        kind,
+        null,
+        rate,
+        new Money(amount),
+        1,
+        new Money(amount),
+        Money.ZERO,
+        new Money(taxable),
+        new Money(cgst),
+        new Money(sgst),
+        Money.ZERO);
+  }
+
+  static Product phone(String name) {
+    return new Product(name, "Samsung", "Black, 256 GB", "85171300");
+  }
+
+  private static Money sum(Line[] lines, Function<Line, Money> part) {
+    return List.of(lines).stream().map(part).reduce(Money.ZERO, Money::plus);
+  }
+
+  /** A line that looks like one of a pen. */
+  private static byte[] signature() {
+    var picture = new BufferedImage(400, 200, BufferedImage.TYPE_INT_RGB);
+    var pen = picture.createGraphics();
+    pen.setColor(Color.WHITE);
+    pen.fillRect(0, 0, 400, 200);
+    pen.setColor(Color.BLUE);
+    pen.setStroke(new BasicStroke(5));
+    pen.drawArc(40, 40, 120, 120, 0, 270);
+    pen.drawArc(140, 60, 200, 80, 180, 270);
+    pen.dispose();
+    var file = new ByteArrayOutputStream();
+    try {
+      ImageIO.write(picture, "jpeg", file);
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+    return file.toByteArray();
+  }
+}

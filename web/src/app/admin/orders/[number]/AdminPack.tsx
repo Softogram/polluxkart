@@ -96,7 +96,7 @@ export function AdminPack({ order }: { order: Packable }) {
           <p>
             Once it is packed, the shopper can no longer cancel it. You can still cancel it here.
           </p>
-          {mistake && <FormAlert>{mistake}</FormAlert>}
+          {mistake && asking && <FormAlert>{mistake}</FormAlert>}
         </div>
       </ConfirmDialog>
     </div>

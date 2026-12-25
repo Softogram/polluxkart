@@ -2,6 +2,7 @@ package com.polluxkart.invoice.internal;
 
 import com.polluxkart.invoice.api.InvoiceApi;
 import com.polluxkart.invoice.api.InvoiceIssued;
+import com.polluxkart.invoice.api.InvoicePdf;
 import com.polluxkart.invoice.api.IssueInvoice;
 import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.invoice.api.StoreTaxDetails;
@@ -13,6 +14,7 @@ import com.polluxkart.shared.ServiceException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
@@ -30,6 +32,7 @@ class Invoices implements InvoiceApi {
 
   private final StoreSettings store;
   private final InvoiceBook book;
+  private final InvoicePdfs pdfs;
   private final ApplicationEventPublisher events;
   private final Clock clock;
   private final TransactionTemplate transaction;
@@ -37,11 +40,13 @@ class Invoices implements InvoiceApi {
   Invoices(
       StoreSettings store,
       InvoiceBook book,
+      InvoicePdfs pdfs,
       ApplicationEventPublisher events,
       Clock clock,
       PlatformTransactionManager transactions) {
     this.store = store;
     this.book = book;
+    this.pdfs = pdfs;
     this.events = events;
     this.clock = clock;
     this.transaction = new TransactionTemplate(transactions);
@@ -90,6 +95,12 @@ class Invoices implements InvoiceApi {
     requireState(settings, shop, order.value().toString());
     var year = FinancialYear.of(clock.instant());
     InvoiceNumber.of(settings.details().prefix(), year, book.lastNumberOf(year) + 1);
+  }
+
+  @Override
+  public InvoicePdf pdfOf(OrderId order) {
+    InvoicePdfs.File file = pdfs.of(order);
+    return new InvoicePdf(file.name(), Base64.getEncoder().encodeToString(file.pdf()));
   }
 
   @Override

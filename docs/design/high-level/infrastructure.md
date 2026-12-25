@@ -46,7 +46,7 @@ flowchart TB
 | RDS PostgreSQL 18 | Private subnets only; encrypted; deletion protection; 14-day point-in-time restore; single availability zone while the app runs on one server |
 | Backups | AWS Backup copies weekly snapshots to a second region |
 | S3 media | Private, and served only through CloudFront at the media domain, with `X-Content-Type-Options: nosniff`. Only the API puts files there. Its role may put them and not delete them (#108) |
-| S3 invoices | Private, versioned, kept for the GST retention period; downloads only through an ownership-checked API endpoint |
+| S3 invoices | Private, versioned, kept for the GST retention period; downloads only through an API endpoint that checks whose order it is (built in #156). A bucket of its own, named in `POLLUXKART_INVOICE_STORE`, without CloudFront. The API's role may put files there and read them, and not delete them |
 | SES | Domain verified with DKIM, SPF and DMARC (email authentication records) |
 | SQS | One queue for each environment with the bounces and complaints that SES reports, through an SNS topic. It keeps them for 14 days, and a second queue takes what the shop could not read five times. Only the shop's server may open them (#102) |
 | SSM Parameter Store | Every secret as an encrypted parameter, read at deploy time |

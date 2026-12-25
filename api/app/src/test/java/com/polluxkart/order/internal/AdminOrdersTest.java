@@ -11,7 +11,6 @@ import com.polluxkart.People;
 import com.polluxkart.People.Person;
 import com.polluxkart.Statements;
 import com.polluxkart.order.internal.OrderWalk.Placed;
-import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -418,6 +417,7 @@ class AdminOrdersTest {
             "refunds",
             "allowedMoves",
             "refundIfCancelledPaise",
+            "invoiceNumber",
             "shipRequest",
             "shipment");
     assertThat(read.required("shipRequest").isNull()).as("not packed yet").isTrue();

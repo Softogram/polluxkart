@@ -195,6 +195,22 @@ class PackAndShipTest {
     assertThat(email.html())
         .contains("href=\"https://courier.example/track/AWB%202002\"", ">" + invoice + "</strong>")
         .doesNotContain("in cash");
+    assertThat(email.text()).as("and leads to the order's page, where the invoice is (#156)")
+        .contains("/account/orders/" + order.number());
+    assertThat(invoiceOf(order)).as("the invoice names the day of the order and how it was paid (#156)")
+        .isEqualTo("true ONLINE");
+  }
+
+  /** Whether the order's invoice has the moment that the order was placed, and the way it is paid. */
+  private String invoiceOf(Placed order) {
+    return database.queryForObject(
+        """
+        SELECT (i.ordered_at = o.placed_at) || ' ' || i.payment_method
+          FROM invoice.invoices i JOIN orders.orders o ON o.id = i.order_id
+         WHERE i.order_id = ?
+        """,
+        String.class,
+        order.id().value());
   }
 
   /** S2: an order in cash, with a delivery fee and a fee for cash: the fees stand on the invoice, each as a line. */
@@ -229,6 +245,7 @@ class PackAndShipTest {
           .isEqualTo(total)
           .isEqualTo(2999900 + 4900 + 2900);
       assertThat(shipping.emailOf(order).text()).contains("Please keep ₹30,077 ready for the courier, in cash.");
+      assertThat(invoiceOf(order)).isEqualTo("true CASH_ON_DELIVERY");
     } finally {
       database.update("UPDATE orders.cash_rule SET fee_paise = ?", cash.get("fee_paise"));
       database.update(

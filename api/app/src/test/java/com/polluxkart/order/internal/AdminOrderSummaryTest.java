@@ -382,6 +382,7 @@ class AdminOrderSummaryTest {
             neverAsked,
             neverTaken,
             latePayments,
+            null,
             shipRequests,
             noParcels,
             Clock.fixed(now, ZoneOffset.UTC))

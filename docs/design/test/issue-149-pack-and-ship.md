@@ -52,8 +52,8 @@ It has a Spring context of its own for that.
 | P2 | Each status but `CONFIRMED` as `from` of a pack | `409 illegal_transition`; nothing changed |
 | P3 | A pack of an order that a shopper cancelled since | `409 order_status_changed` |
 | P4 | A pack repeated with its key, after the order was shipped | The first answer |
-| S1 | An admin ships a packed order paid online | `200` with the invoice's number, the courier, the number and the link; `SHIPPED` with one history row by the admin; one invoice; one shipment with the courier and the tidy number; the reservation `CONSUMED`, on hand and held both lower by the quantity; one email with the link and the invoice's number |
-| S2 | A packed order in cash, with a fee for cash and a delivery fee | As S1; the invoice has the fees as lines; the email names the amount to keep ready |
+| S1 | An admin ships a packed order paid online | `200` with the invoice's number, the courier, the number and the link; `SHIPPED` with one history row by the admin; one invoice; one shipment with the courier and the tidy number; the reservation `CONSUMED`, on hand and held both lower by the quantity; one email with the link, the invoice's number and the order's page; the invoice names the moment the order was placed and `ONLINE` (#156) |
+| S2 | A packed order in cash, with a fee for cash and a delivery fee | As S1; the invoice has the fees as lines and `CASH_ON_DELIVERY`; the email names the amount to keep ready |
 | S3 | Each status but `PACKED` as `from` of a ship, also `CONFIRMED` and `CANCELLED` | `409 illegal_transition`; nothing read, nothing changed |
 | S4 | A ship of an order that an admin cancelled since its page showed it packed | `409 order_status_changed`; no request, no invoice |
 | S5 | No courier, no tracking number, a number of spaces, one of 41 signs, no key, no `from` | `400` with the field; no request, no invoice, no shipment |
@@ -128,7 +128,7 @@ It has a Spring context of its own for that.
 |---|---|---|
 | W1 | "Mark as packed" from `allowedMoves`, its dialog, and the key | Shown only while `PACKED` is allowed; one key for each dialog; the page loads again and says it is packed |
 | W2 | "Ship this order": the courier list, the fields, what is missing | Shown while `SHIPPED` is allowed and no request exists; only offered couriers; each missing field says so and goes on its own change; nothing sent without both |
-| W3 | A refusal | Its sentence; `order_status_changed`, `illegal_transition`, `order_being_shipped` and `courier_hidden` load the page again; a 4xx closes the dialog, except a refused tracking number, which stands under its field |
+| W3 | A refusal | Its sentence, said once; `order_status_changed`, `illegal_transition`, `order_being_shipped` and `courier_hidden` load the page again; a 4xx closes the dialog, except a refused tracking number, which stands under its field |
 | W4 | An unfinished request | The sentence with when, the courier and the number, and "Finish shipping", which sends them with a new key |
 | W5 | No courier offered | A sentence and a link to the couriers, no button |
 | W6 | Once shipped, on the admin's and the shopper's pages | The courier, the number and "Follow your parcel" ("Follow the parcel" for an admin), which opens in a new tab; no link for a courier without a tracking page |
@@ -138,7 +138,7 @@ It has a Spring context of its own for that.
 
 | Id | Case | Expected |
 |---|---|---|
-| B1 | An admin packs and ships a cash order on a phone, an iPhone and a laptop | The page shows the parcel; the shopper's email in the fake inbox has the tracking link, which leads to the courier's page; the shopper's page shows it; `look()` passes on every page |
+| B1 | An admin packs and ships a cash order on a phone, an iPhone and a laptop | The page shows the parcel; the shopper's email in the fake inbox has the tracking link, which leads to the courier's page, names the invoice and leads to the order's page; the shopper's page shows the parcel; the admin and the shopper each download that invoice, a PDF (#156); `look()` passes on every page |
 | B2 | Another admin ships the same order with another parcel | The refusal's sentence, and the page shows the order shipped |
 
 ## Seen failing

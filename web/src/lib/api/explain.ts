@@ -80,6 +80,7 @@ const SENTENCES: Record<ErrorCode, string> = {
   // It must not tell whether the address has an account.
   invalid_credentials:
     'This email address and this password do not belong together. Please check both. If your account is new, open the link in our email first.',
+  invoice_not_found: 'There is no invoice yet. An order gets it when it is shipped.',
   invoice_numbers_used_up:
     'No invoice number is left in this financial year, because GST allows no longer ones. Please ask whoever looks after the website.',
   invoice_prefix_in_use:
@@ -88,6 +89,7 @@ const SENTENCES: Record<ErrorCode, string> = {
     'The tax settings lack something that every invoice says. Please fill them in first.',
   invoice_state_changed:
     'The shop has moved to another state since this order was placed, so its GST does not fit an invoice any more. Please ask your accountant before you ship it.',
+  invoice_unavailable: 'The invoice cannot be fetched just now. Please try again in a moment.',
   link_expired: 'This link no longer works. It is too old, or you have used it already.',
   malformed_body: GENERAL,
   method_not_allowed: GENERAL,

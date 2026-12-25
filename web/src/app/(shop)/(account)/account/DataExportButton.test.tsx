@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { Button } from '@/components/ui/Button'
 import type { components } from '@/lib/api/schema'
 import { SHOP_NAME } from '@/lib/shop'
 import { standInApi } from '@/test/api'
+import { savedFiles } from '@/test/saved-files'
 import { DataExportButton } from './DataExportButton'
 
 const EXPORT = '/api/v1/me/data-export'
@@ -45,29 +46,7 @@ const FILE: components['schemas']['DataExport'] = {
   explained: [],
 }
 
-/** What the browser was handed to save, and under which name. */
-let saved: { name: string; address: string; file: Blob }[]
-let revoked: string[]
-
-beforeEach(() => {
-  saved = []
-  revoked = []
-  const files = new Map<string, Blob>()
-  vi.spyOn(URL, 'createObjectURL').mockImplementation((file) => {
-    const address = `blob:shop/${files.size + 1}`
-    files.set(address, file as Blob)
-    return address
-  })
-  vi.spyOn(URL, 'revokeObjectURL').mockImplementation((address) => {
-    revoked.push(address)
-  })
-  // jsdom cannot download, so the click only says what it would have saved.
-  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
-    this: HTMLAnchorElement,
-  ) {
-    saved.push({ name: this.download, address: this.href, file: files.get(this.href)! })
-  })
-})
+const { saved, revoked } = savedFiles()
 
 afterEach(() => {
   cleanup()

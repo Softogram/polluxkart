@@ -247,6 +247,8 @@ final class ContractSamples {
     return new IssueInvoice(
         new OrderId(new UUID(33, 34)),
         "PK2612-00042",
+        Instant.parse("2026-12-24T10:30:00.123456Z"),
+        IssueInvoice.Payment.ONLINE,
         new IssueInvoice.Buyer("Priya Sharma", "Flat 4B", "Baner Road", "Somewhere", place, "226001"),
         IndianState.UTTAR_PRADESH,
         place,

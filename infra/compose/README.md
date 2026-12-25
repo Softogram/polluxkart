@@ -5,6 +5,7 @@ Parent: [docs/](../../docs/README.md)
 One command starts everything that a server runs: the database, the API, the website, and Caddy in front of them.
 Instead of a real mail service there is a fake inbox, Mailpit, which shows every email and sends none of them on.
 Instead of Amazon's storage, the pictures of products are in a folder, and Caddy shows them.
+The PDFs of the invoices are in a folder of their own, which only the API sees, because they hold names and addresses.
 "Continue with Google" leads to a page that plays Google, and lets you be whoever you want.
 Instead of Razorpay, the payment company, there is a stand-in that answers as Razorpay does and takes no money ([its README](../razorpay-stand-in/README.md)).
 Each part runs in a container, a packaged program that brings along what it needs. Docker Compose starts them together.

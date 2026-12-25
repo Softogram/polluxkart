@@ -68,6 +68,7 @@ final class Invoicing {
     return new Invoices(
         shop.getBean(StoreSettings.class),
         shop.getBean(InvoiceBook.class),
+        shop.getBean(InvoicePdfs.class),
         shop,
         clock,
         shop.getBean(PlatformTransactionManager.class));
@@ -157,6 +158,8 @@ final class Invoicing {
     return new IssueInvoice(
         new OrderId(UUID.randomUUID()),
         "PK2612-00042",
+        Instant.parse("2026-12-24T10:30:00.123456Z"),
+        IssueInvoice.Payment.ONLINE,
         new IssueInvoice.Buyer("Priya Sharma", "Flat 4B, Lotus Apartments", "Baner Road", "Somewhere", place, "411045"),
         shop,
         place,
@@ -207,6 +210,17 @@ final class Invoicing {
         """,
         String.class,
         order.value());
+  }
+
+  /** How far the event that makes the PDF of this order's invoice is, such as COMPLETED or FAILED (#156). */
+  String pdfEventOf(OrderId order) {
+    return database.queryForObject(
+        """
+        SELECT max(status) FROM platform.event_publication
+         WHERE listener_id = 'invoice.make_pdf' AND serialized_event LIKE ?
+        """,
+        String.class,
+        "%" + order.value() + "%");
   }
 
   /**

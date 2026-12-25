@@ -11,6 +11,7 @@ import com.polluxkart.identity.api.AccountData;
 import com.polluxkart.identity.api.DataExportApi;
 import com.polluxkart.identity.api.Role;
 import com.polluxkart.invoice.api.InvoiceApi;
+import com.polluxkart.invoice.api.InvoicePdf;
 import com.polluxkart.invoice.api.IssueInvoice;
 import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.invoice.api.StoreTaxDetails;
@@ -381,6 +382,11 @@ class DataExportsTest {
       @Override
       public List<IssuedInvoice> invoicesAfter(@Nullable String after, int most) {
         throw new AssertionError("a shopper's copy has only the invoices of their own orders");
+      }
+
+      @Override
+      public InvoicePdf pdfOf(OrderId order) {
+        throw new AssertionError("the export holds no PDF");
       }
     };
   }
