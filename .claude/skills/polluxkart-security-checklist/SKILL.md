@@ -219,7 +219,7 @@ public record AdminUserView(UUID id, String email, Role role, UserStatus status,
 
 - Production and staging secrets live only in SSM Parameter Store under `/polluxkart/<environment>/`, and each server's role reads only its own environment.
 - Locally, secrets live only in a gitignored `.env`; `.env.example` is committed with names and placeholder values only.
-- No AWS access keys exist anywhere: the server uses its instance role, and GitHub Actions deploys through OIDC (short-lived credentials GitHub requests per run). GitHub Actions is off since 2026-12-20, so this cannot work as written: ask the owner before building a deploy.
+- No AWS access keys exist anywhere: the server uses its instance role, and GitHub Actions deploys through OIDC (short-lived credentials GitHub requests per run). Since 2026-12-25 GitHub Actions runs only the heavy tests: ask the owner before building a deploy.
 - `gitleaks`, a secret scanner, runs in the pre-commit hook (`gitleaks git --pre-commit --staged`, the form that replaced the older `gitleaks protect`) and in `make ci`, through `tools/secrets/scan.py`.
 - A false alarm is allowed only by an entry in `.gitleaks.toml` with a description starting `YYYY-MM-DD:` and a reason. Inline `gitleaks:allow` comments are refused.
 - **Any secret that ever reaches a commit is public, and is rotated the same day**, whether or not the commit was pushed; follow the rotation steps in `docs/platform/runbook.md`.
@@ -229,8 +229,8 @@ A key the pre-commit hook blocked before any commit existed only needs removing 
 ## Dependencies
 
 - `pnpm audit` checks the website's libraries for known vulnerabilities in `make ci` (#76). Those that only build or test it are left to Dependabot.
-- `osv-scanner` checks the backend's libraries in `make ci` (#81), from the list that the build writes. Never point it at the jar files: it gives half of them a wrong name.
-- Dependabot opens weekly update pull requests, which may have stopped with GitHub Actions off. CodeQL, GitHub's code scanner, does not run (owner decision, 2026-12-20).
+- `osv-scanner` checks the backend's libraries in `make ci-heavy` (#81), from the list that the build writes. Never point it at the jar files: it gives half of them a wrong name.
+- Dependabot opens weekly update pull requests. CodeQL, GitHub's code scanner, does not run (owner decision, 2026-12-20).
 - A high or critical finding is fixed before merge, and any ignore entry carries a dated reason.
 
 ## Personal data and the DPDP Act

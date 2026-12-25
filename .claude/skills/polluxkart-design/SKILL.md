@@ -286,4 +286,4 @@ If only one tab or filter is empty, say which.
 - [ ] Reduced motion honoured, focus ring visible, real buttons and links, and 44px tap targets.
 - [ ] Add to cart is visible without hover on every product surface.
 - [ ] Copy is plain, specific and free of em dashes.
-- [ ] `make ci-web` passes locally, and `make ci-e2e` with axe when pages changed.
+- [ ] `make ci-web` passes locally, and `make ci-heavy` on GitHub, with axe on every page.

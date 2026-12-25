@@ -353,4 +353,4 @@ A `Job` (`polluxkart-observability`) already runs on one server at a time, throu
 - [ ] No SQL is built from user input; sort fields come from an enum.
 - [ ] No transaction contains a remote call or a call to another service.
 - [ ] Stock and counters change through conditional updates; multi-row locks are taken in sorted order; edits check `@Version`.
-- [ ] New queries were run against Testcontainers `postgres:18`, and `make ci` passes locally.
+- [ ] New queries were run against Testcontainers `postgres:18`, and `make ci-heavy` passes on GitHub.

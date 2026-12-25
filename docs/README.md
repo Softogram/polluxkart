@@ -17,7 +17,7 @@ They exist so that finding an answer costs a couple of files rather than twenty,
 4. **Stop when the question is answered.** Most answers sit two files deep. If you are four files in and still reading, you are probably in the wrong branch; come back here and pick another.
 
 **These rules are checked automatically.**
-`tools/docslint` runs locally before every pull request (`make ci`). Nothing runs on GitHub Actions, which is off (owner decision, 2026-12-20).
+`tools/docslint` runs locally before every pull request (`make ci`). Only the heavy tests run on GitHub Actions (owner decision, 2026-12-25).
 A broken link, a "Read next" link pointing sideways or upward, a loop, a document nobody can reach from this page, or an em dash all fail the check.
 
 ## The branches

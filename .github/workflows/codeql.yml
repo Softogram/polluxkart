@@ -6,9 +6,9 @@ name: codeql
 #
 # It cannot block a merge. Findings go to the Security tab for the owner.
 #
-# Owner decision, 2026-12-20: GitHub Actions is off for the whole repository,
-# so this does not run. The file is kept for the day the owner switches
-# Actions on again: it would then start on a push to main and by hand.
+# Switched off on GitHub (owner decision, 2026-12-20): only api and e2e run there.
+# The file is kept for the day the owner switches it on again: it would then
+# start on a push to main and by hand.
 
 on:
   push:

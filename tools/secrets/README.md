@@ -25,7 +25,7 @@ So the scan is repeated at three points, and each one catches what the one befor
 | 3 | GitHub secret scanning and push protection | Every push, and the whole history | The push, unless the pusher bypasses with a reason |
 
 Layer 2 does not re-run in GitHub Actions on a pull request into `development` (owner decision, 2026-09-16).
-It runs on your machine. GitHub Actions is off, so it does not run a second time at a release (owner decision, 2026-12-20).
+It runs on your machine. The workflow that would run it a second time at a release is switched off (owner decision, 2026-12-20).
 
 ## The two commands
 
@@ -42,7 +42,7 @@ Exit code 0 means nothing was found. Exit code 1 means a finding or an allow-lis
 ## Which commits `scan.py ci` covers
 
 - On your machine: from where the branch left `origin/development` up to `HEAD`.
-- In a workflow (none runs while GitHub Actions is off): the workflow passes the pull request's base commit in `SCAN_BASE`, so the range is exactly the pull request's commits, including ones a later commit undid.
+- In a workflow (the one that does this is switched off): the workflow passes the pull request's base commit in `SCAN_BASE`, so the range is exactly the pull request's commits, including ones a later commit undid.
 - After a merge, the range is empty and only the tracked files are scanned.
 - If the starting point cannot be found on your machine, the scan fails with "fetch origin first" rather than silently scanning nothing.
 - In a workflow, a run with no starting point, such as a release push, has no commit range of its own. It scans the tracked files and says so in the log.

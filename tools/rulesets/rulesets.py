@@ -192,7 +192,7 @@ def validate(files) -> list[str]:
         pr_rule = next((rule for rule in rules if rule.get("type") == "pull_request"), None)
         if "required_status_checks" in types:
             problems.append(
-                "%s must not require a check: they run on the laptop only, so GitHub would wait for ever "
+                "%s must not require a check: none starts by itself on GitHub, so it would wait for ever "
                 "(owner decision, 2026-12-20)" % name
             )
         if name == "development":

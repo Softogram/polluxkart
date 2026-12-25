@@ -20,6 +20,26 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## Heavy tests run on GitHub Actions (2026-12-25)
+
+**Status: Owner decision, 2026-12-25, stated by the owner in a Claude Code session:** "can you run these kind of heavy tests on GHA?", then "yes turn it on for polluxkart and merge #156 if it passes", answering "Should I turn GitHub Actions on for the PolluxKart repository, for the API tests and the browser tests only, and merge #156 if they and the other 23 checks pass?", and "also save in project rule that all heavy tests will run on GHA".
+GHA is GitHub Actions, GitHub's machines that run checks.
+The reason: these tests made the owner's laptop hot. For a public repository GitHub's machines cost nothing.
+
+- **Heavy tests never run on the laptop.** Heavy is the whole test suite of the backend (`api`), and the browser tests of the whole shop in containers (`e2e`).
+- **Nothing on GitHub starts by itself.** Somebody starts the two with `make ci-heavy`.
+- **The other six workflows stay switched off:** `board-sync`, `codeql`, `docs`, `rulesets-drift`, `tooling-tests` and `web`.
+
+This replaces "GitHub Actions is off" (2026-12-20) for these two workflows, and "Checks run on the laptop only" (2026-12-20).
+
+**Delegated choices, 2026-12-25, while building E00-19 (#385):**
+
+- **`make ci` keeps its name and runs the 22 light checks,** in about three minutes, so every habit and the pre-push hook go on working and stop heating the laptop. Also possible: a new name for the light ones, which everybody would have to learn.
+- **`make pr-check` refuses a pull request whose files have not passed both heavy parts.** It compares the files, so a merge of `development` that changed nothing needs no second run. Pull requests that change only Markdown need none. Also possible: GitHub itself requires the checks, but then GitHub would also hold back a pull request of documents.
+- **The search for known holes in the backend's libraries goes along,** because it reads what the build of the backend writes. So three of the 25 checks run on GitHub.
+
+Design: [../design/low-level/issue-385-heavy-tests-on-github.md](../design/low-level/issue-385-heavy-tests-on-github.md).
+
 ## The invoice as a PDF (2026-12-25)
 
 **Status: Delegated choice, 2026-12-25, while building E15-03 (#156).**
@@ -364,6 +384,8 @@ Design: [../design/low-level/issue-305-merge-rules.md](../design/low-level/issue
 
 ## Checks run on the laptop only (2026-12-20)
 
+**Superseded 2026-12-25** by "Heavy tests run on GitHub Actions": the light checks stay on the laptop.
+
 **Status: Owner decision, 2026-12-20, stated by the owner in a Claude Code session:** "please dont run CI on GHA, run in local only like we do for spicecraft". GHA is GitHub Actions, GitHub's machines that run checks.
 
 - **No check starts by itself on GitHub for a pull request or on a timetable.** It starts there only at a release, which is a push to `main`, or when a person starts it by hand. **Revised later that day:** nothing starts there at all, see "GitHub Actions is off".
@@ -377,6 +399,8 @@ It supersedes the Dependabot workflow of "A Dependabot pull request runs `make c
 Design: [../design/low-level/issue-305-merge-rules.md](../design/low-level/issue-305-merge-rules.md).
 
 ## GitHub Actions is off (2026-12-20)
+
+**Superseded in part 2026-12-25** by "Heavy tests run on GitHub Actions": the workflows `api` and `e2e` run there, started by somebody. The others stay off.
 
 **Status: Owner decision, 2026-12-20, stated by the owner in a Claude Code session:** "I HAVE SAID THAT PLEASE DON'T RUN CI ON GHA FOR POLLUXKART [...] CAN YOU PLEASE STOP RUNNING IT AND MAKE SURE THE AGENTS RUNNING SHOULD FOLLOW IT", then "YES" to "Should I turn GitHub Actions off completely for the Softogram/polluxkart repository, accepting that Dependabot updates may stop?".
 The reason: the runs there failed, and the owner wants local checks only.

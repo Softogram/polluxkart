@@ -174,7 +174,7 @@ Required tests: verify-then-webhook and webhook-then-verify end in identical row
 - Two have two adapters, each chosen by a required setting and never by a key happening to be absent: email (SMTP to Mailpit or the SES API, `POLLUXKART_NOTIFICATION_TRANSPORT`) and pictures (a folder or S3, `POLLUXKART_MEDIA_STORE`).
 - **An error from a vendor can repeat personal data.** SES answers "Address priya@example.com is not verified". So an adapter passes on the kind of error only, without the message or the cause. `SesEmailSender` shows how, and `AmazonStandIn` beside its test is a stand-in of a few lines.
 - The SES adapter is covered by an integration test against a local HTTP stub, and by the SES mailbox simulator in the nightly staging run.
-- `make ci` runs the whole suite with no vendor secret configured at all.
+- `make ci-heavy` runs the whole suite on GitHub with no vendor secret configured at all.
 
 ## Rule 8: test keys, live keys, and where each lives (decided 2026-09-13)
 
@@ -212,7 +212,7 @@ Required tests: verify-then-webhook and webhook-then-verify end in identical row
 - [ ] Only idempotent calls are retried, at most twice, with backoff and jitter, and the retry table is updated.
 - [ ] No vendor call runs inside a database transaction or a transactional event listener.
 - [ ] Webhooks verify the raw-byte HMAC in constant time, store the raw body, dedupe by provider event id, and converge with the verify path.
-- [ ] `make ci` passes with no vendor secret present, using stubs only.
+- [ ] `make ci-heavy` passes with no vendor secret present, using stubs only.
 - [ ] Keys live only in local `.env` and SSM, the key-mode guard is in place, and no key appears in code, tests, logs or the pull request.
 - [ ] Docs, runbook, `.env.example`, Terraform placeholders and the privacy processor list are updated for any new vendor.
 - [ ] No em dash anywhere in the change.
