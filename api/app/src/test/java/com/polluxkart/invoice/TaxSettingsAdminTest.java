@@ -261,6 +261,19 @@ class TaxSettingsAdminTest {
     assertThat(read(browser).required(field).asString()).hasSize(most);
   }
 
+  /** D11 of #157: the numbers of credit notes begin with CN, however an admin types it. */
+  @ParameterizedTest
+  @ValueSource(strings = {"CN", " cn "})
+  void thePrefixOfCreditNotesIsRefused(String prefix) {
+    JsonNode before = read(browser);
+
+    Answer answer = save(browser, formWith("invoicePrefix", prefix));
+
+    assertThat(answer.status()).as(answer.body()).isEqualTo(400);
+    assertThat(answer.code()).isEqualTo("invoice_prefix_reserved");
+    assertThat(read(browser)).isEqualTo(before);
+  }
+
   /** I11: what the fields say together. The code begins with the field that the page marks. */
   @ParameterizedTest(name = "{0} with {1}: {2}")
   @CsvSource({

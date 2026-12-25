@@ -11,15 +11,16 @@ import static com.polluxkart.invoice.internal.Invoicing.ownYear;
 import static com.polluxkart.invoice.internal.Invoicing.phone;
 import static com.polluxkart.invoice.internal.Invoicing.phoneLine;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.awaitility.Awaitility.await;
 
 import com.polluxkart.Browser;
 import com.polluxkart.Browser.Answer;
 import com.polluxkart.IntegrationTest;
 import com.polluxkart.People;
 import com.polluxkart.Statements;
+import com.polluxkart.invoice.api.CreditNoteReason;
 import com.polluxkart.invoice.api.InvoiceApi;
 import com.polluxkart.invoice.api.IssueInvoice;
+import com.polluxkart.invoice.api.IssuedCreditNote;
 import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.shared.OrderId;
 import java.net.URLEncoder;
@@ -28,6 +29,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -91,7 +93,7 @@ class AdminInvoicesTest {
     assertThat(JSON.writeValueAsString(list.required("items").get(0)))
         .isEqualTo(
             ("{\"number\":\"%s\",\"issuedAt\":\"%s\",\"orderNumber\":\"PK2612-00042\","
-                    + "\"placeOfSupply\":\"KARNATAKA\",\"totalPaise\":11800000,\"gstPaise\":1800000}")
+                    + "\"placeOfSupply\":\"KARNATAKA\",\"totalPaise\":11800000,\"gstPaise\":1800000,\"creditNote\":null}")
                 .formatted(second.number(), second.issuedAt()));
     assertThat(list.required("items").get(1).required("gstPaise").asLong()).as("CGST and SGST").isEqualTo(18_000_00L);
     assertThat(JSON.writeValueAsString(list)).doesNotContain("Priya", "Lotus", "Somewhere", "411045");
@@ -156,10 +158,8 @@ class AdminInvoicesTest {
   @Test
   void aPageTakesOneQuery() {
     Invoices invoices = invoicing.at(dayOf(year, 3));
-    OrderId first = invoices.issue(phone()).order();
-    OrderId second = invoices.issue(phone()).order();
-    // Making their PDFs asks the same tables, beside this test.
-    await().until(() -> List.of(first, second).stream().map(invoicing::pdfEventOf).allMatch("COMPLETED"::equals));
+    invoices.issue(phone());
+    invoices.issue(phone());
 
     assertThat(statements.causedBy(() -> list(wholeYear()), "invoice")).isEqualTo(1);
   }
@@ -195,6 +195,38 @@ class AdminInvoicesTest {
           .isBetween(400, 405);
     }
     assertThat(found(wholeYear())).containsExactly(issued.number());
+  }
+
+  /** A1 and A2 of #157: which credit note took an invoice back, when, why, and whether the law's deadline was over. */
+  @Test
+  void anInvoiceThatWasTakenBackNamesItsCreditNote() {
+    var nextYear = new FinancialYear(Invoicing.LONG_AGO.begins() + 1);
+    OrderId standing = invoicing.invoiced();
+    IssuedCreditNote inTime =
+        invoicing.creditNotesAt(dayOf(nextYear, 1)).issue(invoicing.invoiced(), CreditNoteReason.SENT_BACK);
+    IssuedCreditNote late =
+        invoicing.creditNotesAt(dayOf(nextYear, 300)).issue(invoicing.invoiced(), CreditNoteReason.RETURNED);
+
+    // Found by the number of the credit note, in any letters.
+    JsonNode found = list("?number=" + encoded(inTime.number().toLowerCase(Locale.ROOT)));
+    assertThat(numbersIn(found)).containsExactly(inTime.invoice());
+    assertThat(JSON.writeValueAsString(found.required("items").get(0).required("creditNote")))
+        .isEqualTo(
+            "{\"number\":\"%s\",\"issuedAt\":\"%s\",\"reason\":\"SENT_BACK\",\"late\":false}"
+                .formatted(inTime.number(), inTime.issuedAt()));
+    // Found by the number of the invoice, as before.
+    JsonNode note = list("?number=" + encoded(late.invoice())).required("items").get(0).required("creditNote");
+    assertThat(note.required("number").asString()).isEqualTo(late.number());
+    assertThat(note.required("reason").asString()).isEqualTo("RETURNED");
+    assertThat(note.required("late").asBoolean()).isTrue();
+
+    String stands = invoice.invoicesOf(List.of(standing)).getFirst().number();
+    assertThat(list("?number=" + encoded(stands)).required("items").get(0).required("creditNote").isNull()).isTrue();
+    assertThat(found("?size=100&number=CN"))
+        .as("every invoice that was taken back, and no other")
+        .contains(inTime.invoice(), late.invoice())
+        .doesNotContain(stands);
+    assertThat(JSON.writeValueAsString(found)).doesNotContain("Priya", "Lotus", "Somewhere", "411045");
   }
 
   /** L9: the form of the tax settings, once this financial year has an invoice with the prefix PK. */

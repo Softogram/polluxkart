@@ -204,7 +204,7 @@ Asked before: the parts of a fee over two rates (#130, question 4), and the pref
   - Its browser test sees the first invoice in the list, so `invoices.spec.ts` can look at a row.
 - **#156, the PDF:** BUILT (2026-12-25), see [its design](issue-156-invoice-pdf-download.md). Draw it from `invoices`, `invoice_lines` and `signatures`, never from the settings. The columns for the file's place and fingerprint come with it, in a table of its own, because an invoice never changes.
   Put each state's GST number beside its name.
-- **#157, credit notes:** a series of its own with the same way of numbering, each naming its invoice. Add them to the shopper's copy.
+- **#157, credit notes:** BUILT (2026-12-25), see [its design](issue-157-credit-notes.md): a series of its own with the same way of numbering, each naming its invoice. Since then no invoice may begin with `CN`.
 - **#158, the export for the tax office:** the numbers from and to of a year are in `invoice_sequences`.
 - **#167, deleting an account:** leave the invoices as they are.
 - **#176, backups, and its runbook in #180:** an older copy of the database would give out numbers a second time.

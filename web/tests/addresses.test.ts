@@ -444,6 +444,7 @@ const ANSWERS: Record<string, object> = {
         placeOfSupply: 'KARNATAKA',
         totalPaise: 5999800,
         gstPaise: 915224,
+        creditNote: null,
       },
     ],
     page: 1,

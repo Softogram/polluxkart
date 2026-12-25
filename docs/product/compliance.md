@@ -78,7 +78,8 @@ The store never uses:
 - The invoice is issued when goods leave the shop, which the system treats as the moment an order is marked shipped.
 - Invoice numbers are sequential with no gaps within a financial year (April to March), unique, and at most 16 characters.
 - The invoice carries the fields GST Rule 46 requires: supplier name, address and GSTIN; invoice number and date; buyer name and address; place of supply; HSN code, description, quantity, taxable value, rate and tax amounts per line; total; signature.
-- Cancellations or returns after invoicing produce credit notes, not edited invoices.
+- Parcels that come back and accepted returns after invoicing produce credit notes, not edited invoices. A credit note has a number of its own series, without a gap (built in #157, [the design](../design/low-level/issue-157-credit-notes.md)).
+- A credit note lowers the tax only until 30 November after the financial year of the sale (Section 34 of the CGST Act). A later one is issued and marked, and the accountant decides.
 - Monthly data for the GSTR-1 return is exported for the accountant.
 - Invoices are kept for the retention period GST law requires, even when a shopper deletes their account.
 - E-invoicing (IRN generation) applies only above a turnover threshold and is out of launch scope.

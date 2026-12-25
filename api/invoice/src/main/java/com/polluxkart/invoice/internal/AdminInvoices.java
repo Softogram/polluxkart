@@ -1,5 +1,6 @@
 package com.polluxkart.invoice.internal;
 
+import com.polluxkart.invoice.api.CreditNoteReason;
 import com.polluxkart.invoice.internal.persistence.InvoiceBook;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
@@ -9,7 +10,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
-/** The issued invoices, for admins (#155). It only reads: nobody changes an invoice. */
+/** The issued invoices and the credit notes that took some of them back, for admins (#155, #157). It only reads. */
 @Service
 public class AdminInvoices {
 
@@ -22,8 +23,9 @@ public class AdminInvoices {
   /**
    * What to look for. Every part is optional, and all that are given must hold.
    *
-   * @param number a part of the invoice's number, in any letters. {@code %} and {@code _} mean themselves
-   * @param from the first day, in India
+   * @param number a part of the invoice's number or of its credit note's, in any letters. {@code %} and {@code _} mean
+   *     themselves
+   * @param from the first day of the invoice, in India
    * @param to the last day, in India, which counts in full. Before {@code from}, nothing matches
    */
   public record Filter(@Nullable String number, @Nullable LocalDate from, @Nullable LocalDate to) {
@@ -60,9 +62,19 @@ public class AdminInvoices {
    *
    * @param total what the buyer pays, GST included
    * @param gst the CGST and SGST, or the IGST, inside the total
+   * @param takenBack the credit note over the whole invoice, or null while the invoice stands
    */
   public record Listed(
-      String number, Instant issuedAt, String orderNumber, IndianState placeOfSupply, Money total, Money gst) {}
+      String number,
+      Instant issuedAt,
+      String orderNumber,
+      IndianState placeOfSupply,
+      Money total,
+      Money gst,
+      @Nullable TakenBack takenBack) {}
+
+  /** @param late issued after the deadline until which the law lets it lower the tax, so the accountant decides */
+  public record TakenBack(String number, Instant issuedAt, CreditNoteReason reason, boolean late) {}
 
   /**
    * One page of the invoices that match, the newest first, with one query.
