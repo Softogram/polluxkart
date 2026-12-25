@@ -10,7 +10,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * One order as an admin is shown it (#147): everything that its shopper sees, and also the coupon's code, and who made
- * each move of its history with its note, and its attempts to pay (#139) and the refunds of their money (#145).
+ * each move of its history with its note, its attempts to pay (#139) and the refunds of their money (#145), and the
+ * number of its invoice (#156).
  *
  * @param order as its shopper is shown it, with the same history as {@code history}, without who made each move
  * @param coupon the code that the shopper typed, as the coupon has it. Null for none
@@ -19,6 +20,7 @@ import org.jspecify.annotations.Nullable;
  * @param refunds every refund of those attempts' money, the oldest first, as payment keeps them
  * @param refundIfCancelled what an admin's cancel would give back now, the same as its refunds (#153): zero for an
  *     order in cash. Null when no admin may cancel the order now
+ * @param invoice the number of its GST invoice. Null before it was shipped
  */
 public record AdminOrder(
     ShownOrder order,
@@ -26,7 +28,8 @@ public record AdminOrder(
     List<Step> history,
     List<SavedPayment> payments,
     List<SavedRefund> refunds,
-    @Nullable Money refundIfCancelled) {
+    @Nullable Money refundIfCancelled,
+    @Nullable String invoice) {
 
   public AdminOrder {
     Objects.requireNonNull(order, "order");
@@ -35,9 +38,16 @@ public record AdminOrder(
     refunds = List.copyOf(refunds);
   }
 
-  /** The same order, with its attempts to pay, their refunds, and what a cancel now would give back. */
-  AdminOrder with(List<SavedPayment> attempts, List<SavedRefund> given, @Nullable Money back) {
-    return new AdminOrder(order, coupon, history, attempts, given, back);
+  /**
+   * The same order, with its attempts to pay, their refunds, what a cancel now would give back, and the number of its
+   * invoice.
+   */
+  AdminOrder with(
+      List<SavedPayment> attempts,
+      List<SavedRefund> given,
+      @Nullable Money back,
+      @Nullable String invoiceNumber) {
+    return new AdminOrder(order, coupon, history, attempts, given, back, invoiceNumber);
   }
 
   /**

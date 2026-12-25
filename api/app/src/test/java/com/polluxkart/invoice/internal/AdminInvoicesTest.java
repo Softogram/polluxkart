@@ -11,6 +11,7 @@ import static com.polluxkart.invoice.internal.Invoicing.ownYear;
 import static com.polluxkart.invoice.internal.Invoicing.phone;
 import static com.polluxkart.invoice.internal.Invoicing.phoneLine;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import com.polluxkart.Browser;
 import com.polluxkart.Browser.Answer;
@@ -155,8 +156,10 @@ class AdminInvoicesTest {
   @Test
   void aPageTakesOneQuery() {
     Invoices invoices = invoicing.at(dayOf(year, 3));
-    invoices.issue(phone());
-    invoices.issue(phone());
+    OrderId first = invoices.issue(phone()).order();
+    OrderId second = invoices.issue(phone()).order();
+    // Making their PDFs asks the same tables, beside this test.
+    await().until(() -> List.of(first, second).stream().map(invoicing::pdfEventOf).allMatch("COMPLETED"::equals));
 
     assertThat(statements.causedBy(() -> list(wholeYear()), "invoice")).isEqualTo(1);
   }

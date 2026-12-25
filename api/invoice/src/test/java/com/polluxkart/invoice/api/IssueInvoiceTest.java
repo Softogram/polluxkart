@@ -10,6 +10,7 @@ import com.polluxkart.invoice.api.IssueInvoice.Product;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -158,6 +159,8 @@ class IssueInvoiceTest {
     return new IssueInvoice(
         new OrderId(UUID.randomUUID()),
         "PK2612-00042",
+        Instant.parse("2026-12-24T10:30:00Z"),
+        IssueInvoice.Payment.ONLINE,
         new Buyer("Priya Sharma", "Flat 4B, Lotus Apartments", null, "Lucknow", place, "226001"),
         IndianState.UTTAR_PRADESH,
         place,

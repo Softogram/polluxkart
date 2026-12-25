@@ -7,13 +7,11 @@ import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import { fileDayInIndia } from '@/lib/dates'
+import { save } from '@/lib/download'
 import { SHOP_NAME } from '@/lib/shop'
 
 /** The shop's name as a file name holds it, such as my-shop. */
 const SHOP = SHOP_NAME.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')
-
-/** How long the browser holds the file for the download, which some browsers start a moment later. */
-const HELD_FOR_MS = 40_000
 
 /**
  * A copy of everything the shop keeps about the shopper, as one file (#166). The server makes it when they
@@ -31,7 +29,11 @@ export function DataExportButton() {
     setDone(false)
     try {
       const file = await unwrap(browserApi.POST('/api/v1/me/data-export'))
-      save(JSON.stringify(file, null, 2), `${SHOP}-my-data-${fileDayInIndia(file.madeAt)}.json`)
+      const text = `${JSON.stringify(file, null, 2)}\n`
+      save(
+        new Blob([text], { type: 'application/json' }),
+        `${SHOP}-my-data-${fileDayInIndia(file.madeAt)}.json`,
+      )
       setDone(true)
     } catch (error) {
       setMistake(explain(error))
@@ -56,16 +58,4 @@ export function DataExportButton() {
       </p>
     </div>
   )
-}
-
-/** Hands the text to the browser as a file, the way a link with a download name does. */
-function save(text: string, name: string) {
-  const address = URL.createObjectURL(new Blob([`${text}\n`], { type: 'application/json' }))
-  const link = document.createElement('a')
-  link.href = address
-  link.download = name
-  document.body.append(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(address), HELD_FOR_MS)
 }

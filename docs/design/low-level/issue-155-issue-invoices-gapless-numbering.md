@@ -197,12 +197,12 @@ Asked before: the parts of a fee over two rates (#130, question 4), and the pref
 ## What later tickets must do
 
 - **#149, shipping:**
-  - Build `IssueInvoice` from what the order stored. Split each fee into one line for each GST rate of the goods, and leave out a line of nothing.
+  - Build `IssueInvoice` from what the order stored, since #156 also with the day of the order and the way to pay. Split each fee into one line for each GST rate of the goods, and leave out a line of nothing.
   - Call `issue` outside a transaction, before saving `SHIPPED`. Inside one, a slow step would hold the lock for everybody.
   - When saving `SHIPPED` fails, try again with the same order: `issue` answers with the same invoice.
   - Refuse to ship on each of the three refusals. The website has a sentence for each.
   - Its browser test sees the first invoice in the list, so `invoices.spec.ts` can look at a row.
-- **#156, the PDF:** draw it from `invoices`, `invoice_lines` and `signatures`, never from the settings. The columns for the file's place and fingerprint come with it, in a table of its own, because an invoice never changes.
+- **#156, the PDF:** BUILT (2026-12-25), see [its design](issue-156-invoice-pdf-download.md). Draw it from `invoices`, `invoice_lines` and `signatures`, never from the settings. The columns for the file's place and fingerprint come with it, in a table of its own, because an invoice never changes.
   Put each state's GST number beside its name.
 - **#157, credit notes:** a series of its own with the same way of numbering, each naming its invoice. Add them to the shopper's copy.
 - **#158, the export for the tax office:** the numbers from and to of a year are in `invoice_sequences`.

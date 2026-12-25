@@ -1,0 +1,92 @@
+package com.polluxkart.invoice;
+
+import com.polluxkart.invoice.api.IssueInvoice;
+import com.polluxkart.invoice.api.IssueInvoice.Kind;
+import com.polluxkart.shared.IndianState;
+import com.polluxkart.shared.Money;
+import com.polluxkart.shared.OrderId;
+import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/** What the shipping will ask invoice for a saved order whose goods have one GST rate (#149). */
+public final class OrderToInvoice {
+
+  private OrderToInvoice() {}
+
+  public static IssueInvoice asked(JdbcTemplate database, OrderId id) {
+    Map<String, Object> order = database.queryForMap("SELECT * FROM orders.orders WHERE id = ?", id.value());
+    var lines = new ArrayList<IssueInvoice.Line>();
+    for (Map<String, Object> item :
+        database.queryForList("SELECT * FROM orders.order_items WHERE order_id = ? ORDER BY position", id.value())) {
+      lines.add(
+          new IssueInvoice.Line(
+              Kind.GOODS,
+              new IssueInvoice.Product(
+                  (String) item.get("name"),
+                  (String) item.get("brand"),
+                  (String) item.get("choices"),
+                  (String) item.get("hsn_code")),
+              (int) item.get("gst_rate_bps"),
+              money(item, "unit_price_paise"),
+              (int) item.get("quantity"),
+              money(item, "amount_paise"),
+              money(item, "discount_paise"),
+              money(item, "taxable_paise"),
+              money(item, "cgst_paise"),
+              money(item, "sgst_paise"),
+              money(item, "igst_paise")));
+    }
+    int rate = lines.getFirst().gstRateBps();
+    lines.addAll(fee(Kind.DELIVERY_FEE, rate, order, "delivery"));
+    lines.addAll(fee(Kind.CASH_FEE, rate, order, "cash_fee"));
+    return new IssueInvoice(
+        id,
+        (String) order.get("number"),
+        ((Timestamp) order.get("placed_at")).toInstant(),
+        IssueInvoice.Payment.valueOf((String) order.get("payment_method")),
+        new IssueInvoice.Buyer(
+            (String) order.get("deliver_to"),
+            (String) order.get("line1"),
+            (String) order.get("line2"),
+            (String) order.get("city"),
+            IndianState.valueOf((String) order.get("state")),
+            (String) order.get("pincode")),
+        IndianState.valueOf((String) order.get("shop_state")),
+        IndianState.valueOf((String) order.get("place_of_supply")),
+        lines,
+        money(order, "discount_paise"),
+        money(order, "total_paise"),
+        money(order, "taxable_paise"),
+        money(order, "cgst_paise"),
+        money(order, "sgst_paise"),
+        money(order, "igst_paise"));
+  }
+
+  /** Nothing for an order without this fee. */
+  private static List<IssueInvoice.Line> fee(Kind kind, int rate, Map<String, Object> order, String columns) {
+    Money amount = money(order, kind == Kind.DELIVERY_FEE ? "delivery_fee_paise" : "cash_fee_paise");
+    if (amount.equals(Money.ZERO)) {
+      return List.of();
+    }
+    return List.of(
+        new IssueInvoice.Line(
+            kind,
+            null,
+            rate,
+            amount,
+            1,
+            amount,
+            Money.ZERO,
+            money(order, columns + "_taxable_paise"),
+            money(order, columns + "_cgst_paise"),
+            money(order, columns + "_sgst_paise"),
+            money(order, columns + "_igst_paise")));
+  }
+
+  private static Money money(Map<String, Object> row, String column) {
+    return new Money((long) row.get(column));
+  }
+}

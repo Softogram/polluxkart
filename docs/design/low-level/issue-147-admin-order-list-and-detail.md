@@ -263,6 +263,7 @@ Where a question decides how much personal data an admin sees, the narrower opti
 - **#145, refunds:** the payment words for `REFUND_PENDING` and `REFUNDED` stand already; add the amount and the day of each refund.
 - **#151, returns:** the reason and the pictures of a return, and its buttons.
 - **#155, #156, invoices:** the invoice's number and a link to its PDF on the page of one order.
+  Built (#156, 2026-12-25) as a button: [issue-156-invoice-pdf-download.md](issue-156-invoice-pdf-download.md).
 - **#163, the dashboard:** can count the orders that wait to be packed with `?status=CONFIRMED&size=1`, and link to that view.
 - **#167, deleting an account:** decides what its orders keep; the page already says "An account that was deleted".
 - **E20-11, staff roles:** a role that may look at orders but not at accounts needs its own rule, both here and in `WhoMayCallWhatTest`.

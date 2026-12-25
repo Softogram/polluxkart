@@ -366,7 +366,8 @@ class AdminOrderSummaryTest {
                 (self, method, arguments) -> {
                   throw new AssertionError("the summary asks payment");
                 });
-    return new AdminOrders(ordersForAdmins, neverAsked, neverTaken, latePayments, Clock.fixed(now, ZoneOffset.UTC))
+    return new AdminOrders(
+            ordersForAdmins, neverAsked, neverTaken, latePayments, null, Clock.fixed(now, ZoneOffset.UTC))
         .summary();
   }
 

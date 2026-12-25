@@ -71,6 +71,8 @@ services:
       # A folder of the image that every user may write to.
       POLLUXKART_MEDIA_STORE: file:///var/tmp
       POLLUXKART_MEDIA_ADDRESS: &pictures /pictures
+      # A folder of the image that belongs to the API alone. Caddy serves the pictures, and never this one.
+      POLLUXKART_INVOICE_STORE: file:///var/invoices
       POLLUXKART_WEBSITE_ADDRESS: http://${POLLUXKART_WEB_AT:-web:3000}
       POLLUXKART_WEBSITE_SECRET: &website-secret only-for-your-own-machine-0123456789
       # The stand-in plays Razorpay, with the same made-up keys. A test key: a live configuration refuses it.
@@ -79,7 +81,7 @@ services:
       POLLUXKART_RAZORPAY_KEY_ID: &razorpay-key-id rzp_test_StandInOnly000
       POLLUXKART_RAZORPAY_KEY_SECRET: &razorpay-key-secret only-for-the-stand-in-of-razorpay
       POLLUXKART_RAZORPAY_WEBHOOK_SECRET: &razorpay-webhook-secret only-for-the-stand-in-webhooks
-    volumes: ["pictures:/var/tmp"]
+    volumes: ["pictures:/var/tmp", "invoices:/var/invoices"]
     extra_hosts: &your-machine ["host.docker.internal:host-gateway"]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -141,3 +143,4 @@ services:
 volumes:
   db:
   pictures:
+  invoices:

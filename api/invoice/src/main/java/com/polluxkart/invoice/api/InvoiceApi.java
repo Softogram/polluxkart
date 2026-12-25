@@ -30,4 +30,13 @@ public interface InvoiceApi {
    * the caller names the orders, and has checked who asks.
    */
   List<IssuedInvoice> invoicesOf(List<OrderId> orders);
+
+  /**
+   * The PDF of this order's invoice, always the same file. invoice knows no shopper: the caller has checked that the
+   * order belongs to whoever asks.
+   *
+   * @throws com.polluxkart.shared.ServiceException {@code invoice_not_found} when the order has no invoice yet, and
+   *     {@code invoice_unavailable} when the file cannot be fetched just now
+   */
+  InvoicePdf pdfOf(OrderId order);
 }

@@ -63,11 +63,18 @@ class TaxSettingsTest {
     assertThat(prefix).doesNotMatch(TaxSettings.PREFIX);
   }
 
-  /** The website puts each at the field that its code begins with. The others refuse to issue an invoice (#155). */
+  /**
+   * The website puts each at the field that its code begins with. The others refuse to issue an invoice (#155), or to
+   * hand out its PDF (#156).
+   */
   @Test
   void everyCodeBeginsWithItsField() {
     assertThat(Arrays.stream(InvoiceErrorCode.values()).map(InvoiceErrorCode::code))
-        .allMatch(code -> code.matches("(state|gstin|signature|invoice_prefix)_.+|invoice_(settings|state|numbers)_.+"));
+        .allMatch(
+            code ->
+                code.matches(
+                    "(state|gstin|signature|invoice_prefix)_.+|invoice_(settings|state|numbers)_.+"
+                        + "|invoice_not_found|invoice_unavailable"));
   }
 
   private static ErrorCode refusalOf(IndianState state, String gstin) {

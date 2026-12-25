@@ -1,19 +1,28 @@
 package com.polluxkart.invoice.internal;
 
 import com.polluxkart.invoice.api.InvoiceIssued;
+import com.polluxkart.invoice.internal.store.InvoiceStore;
 import com.polluxkart.shared.OrderId;
+import java.io.IOException;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.context.event.EventListener;
 import org.springframework.modulith.events.ApplicationModuleListener;
 
 /**
- * Hears of each issued invoice, as the PDF will (#156), and lets the issue of chosen orders fail in its last step, when
- * the invoice, its lines and its number are written and not yet committed.
+ * Hears of each issued invoice, as the maker of its PDF does (#156), and stands before the store of the PDFs. It also
+ * lets the issue of chosen orders fail in its last step, when the invoice, its lines and its number are written and not
+ * yet committed.
  */
 @TestConfiguration(proxyBeanMethods = false)
 class SeenInvoices {
@@ -22,6 +31,55 @@ class SeenInvoices {
   static final Queue<InvoiceIssued> SEEN = new ConcurrentLinkedQueue<>();
 
   static final Set<OrderId> FAILING = ConcurrentHashMap.newKeySet();
+
+  /** While it is true, the store answers nothing, as Amazon on a bad day. */
+  static final AtomicBoolean STORE_IS_DOWN = new AtomicBoolean();
+
+  /** While it is set, whoever puts a file into the store waits for it, as at a slow Amazon. */
+  static final AtomicReference<CountDownLatch> STORE_IS_SLOW = new AtomicReference<>();
+
+  /** How many wait there. */
+  static final AtomicInteger WAITING = new AtomicInteger();
+
+  /** The name of every file that was put into the store. */
+  static final Queue<String> STORED = new ConcurrentLinkedQueue<>();
+
+  /** The store of the running shop, behind the two switches of the tests. */
+  @Bean
+  @Primary
+  InvoiceStore watchedStore(@Qualifier("invoiceStore") InvoiceStore real) {
+    return new InvoiceStore() {
+      @Override
+      public void put(String name, byte[] pdf) throws IOException {
+        refuse();
+        CountDownLatch slow = STORE_IS_SLOW.get();
+        if (slow != null) {
+          WAITING.incrementAndGet();
+          try {
+            slow.await();
+          } catch (InterruptedException e) {
+            throw new IOException(e);
+          } finally {
+            WAITING.decrementAndGet();
+          }
+        }
+        real.put(name, pdf);
+        STORED.add(name);
+      }
+
+      @Override
+      public byte[] get(String name) throws IOException {
+        refuse();
+        return real.get(name);
+      }
+
+      private void refuse() throws IOException {
+        if (STORE_IS_DOWN.get()) {
+          throw new IOException("the store does not answer");
+        }
+      }
+    };
+  }
 
   @Bean
   Listener seenInvoices() {

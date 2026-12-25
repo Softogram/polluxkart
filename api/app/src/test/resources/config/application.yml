@@ -42,6 +42,9 @@ polluxkart:
     # The name of a file comes from its content, so tests can share them, and one run can follow another.
     store: file://${java.io.tmpdir}/polluxkart-test-pictures
     address: https://media.shop.test
+  invoice:
+    # Never the folder of the pictures, as on a server.
+    store: file://${java.io.tmpdir}/polluxkart-test-invoices
   website:
     # Nobody listens there. The test of the news to the website has a stand-in.
     address: http://127.0.0.1:1

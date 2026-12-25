@@ -20,6 +20,11 @@ const COPIES: { file: string; made: () => Buffer | Promise<Buffer> }[] = [
     file: '../api/notification/src/main/resources/pictures/logo.png',
     made: () => painted('tile', 108),
   },
+  // The PDF of an invoice, 30 points wide there, so sharp on paper too. All in one colour, as a paper is printed (#156).
+  {
+    file: '../api/invoice/src/main/resources/invoice/logo.png',
+    made: () => painted('oneColour', 180),
+  },
   // Razorpay's window gets it inside its options (windowOptions in payments.ts), sharp up to 64 wide on such phones.
   { file: 'src/lib/logo-for-razorpay.ts', made: () => logoForRazorpay() },
   ...(['tile', 'onDark', 'onWhite', 'oneColour'] as const).map((form) => ({

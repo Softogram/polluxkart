@@ -4,7 +4,10 @@ import com.polluxkart.shared.ErrorCategory;
 import com.polluxkart.shared.ErrorCode;
 import java.util.Locale;
 
-/** Only admins meet these. Each of the tax settings begins with the field of the form that it is about. */
+/**
+ * What an admin meets in the tax settings, where each code begins with the field of the form that it is about, and
+ * when an invoice cannot be issued. A shopper meets only the last two.
+ */
 public enum InvoiceErrorCode implements ErrorCode {
   STATE_CHARGES_UTGST(
       ErrorCategory.INVALID_ARGUMENT, "A shop in this union territory charges UTGST, which is not built"),
@@ -23,7 +26,12 @@ public enum InvoiceErrorCode implements ErrorCode {
   INVOICE_STATE_CHANGED(
       ErrorCategory.FAILED_PRECONDITION, "The shop is registered in another state than the order was taxed from"),
   INVOICE_NUMBERS_USED_UP(
-      ErrorCategory.FAILED_PRECONDITION, "The next invoice number would have more than 16 signs");
+      ErrorCategory.FAILED_PRECONDITION, "The next invoice number would have more than 16 signs"),
+  // These answer whoever asks for the PDF of one.
+  /** The order was not shipped yet, or no invoice has this number. */
+  INVOICE_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no such invoice"),
+  /** The store of the files does not answer. The same request a moment later may get the file. */
+  INVOICE_UNAVAILABLE(ErrorCategory.UNAVAILABLE, "The invoice cannot be fetched just now");
 
   private final ErrorCategory category;
   private final String title;

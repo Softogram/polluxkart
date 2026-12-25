@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.polluxkart.catalog.internal.WebsiteSettings;
 import com.polluxkart.identity.internal.IdentitySettings;
 import com.polluxkart.identity.internal.google.GoogleSettings;
+import com.polluxkart.invoice.internal.InvoiceSettings;
 import com.polluxkart.media.internal.MediaSettings;
 import com.polluxkart.notification.internal.NotificationSettings;
 import com.polluxkart.notification.internal.SiteSettings;
@@ -72,6 +73,7 @@ class SettingsTest {
     settings.put("POLLUXKART_IDENTITY_AUTHENTICATOR_KEY", "another-made-up-key-of-32-characters");
     settings.put("POLLUXKART_MEDIA_STORE", "s3://ap-south-1/pictures-of-the-shop");
     settings.put("POLLUXKART_MEDIA_ADDRESS", "https://media.shop.test");
+    settings.put("POLLUXKART_INVOICE_STORE", "s3://ap-south-1/invoices-of-the-shop");
     settings.put("POLLUXKART_WEBSITE_ADDRESS", "http://web:3000");
     settings.put("POLLUXKART_WEBSITE_SECRET", "made-up-secret-of-the-website-32");
     settings.put("POLLUXKART_RAZORPAY_MODE", "test");
@@ -171,6 +173,8 @@ class SettingsTest {
     "POLLUXKART_MEDIA_STORE,               s3://pictures-of-the-shop",
     "POLLUXKART_MEDIA_STORE,               s3://Mumbai/pictures-of-the-shop",
     "POLLUXKART_MEDIA_STORE,               https://pictures.example",
+    "POLLUXKART_INVOICE_STORE,             s3://invoices-of-the-shop",
+    "POLLUXKART_INVOICE_STORE,             https://invoices.example",
     "POLLUXKART_MEDIA_ADDRESS,             media.shop.example",
     "POLLUXKART_MEDIA_ADDRESS,             http://media.shop.example",
     "POLLUXKART_MEDIA_ADDRESS,             https://media.shop.example/",
@@ -325,6 +329,7 @@ class SettingsTest {
         "POLLUXKART_NOTIFICATION_CONTENT_KEY",
         "POLLUXKART_MEDIA_STORE",
         "POLLUXKART_MEDIA_ADDRESS",
+        "POLLUXKART_INVOICE_STORE",
         "POLLUXKART_RAZORPAY_MODE",
         "POLLUXKART_RAZORPAY_KEY_ID",
         "POLLUXKART_RAZORPAY_KEY_SECRET",
@@ -359,6 +364,7 @@ class SettingsTest {
     GoogleSettings.class,
     IdentitySettings.class,
     MediaSettings.class,
+    InvoiceSettings.class,
     WebsiteSettings.class,
     RazorpaySettings.class
   })

@@ -116,13 +116,13 @@ public class InvoiceBook {
         .sql(
             """
             INSERT INTO invoice.invoices (
-                order_id, order_number, number, financial_year, sequence_number, issued_at,
+                order_id, order_number, ordered_at, payment_method, number, financial_year, sequence_number, issued_at,
                 seller_legal_name, seller_gstin, seller_address_line1, seller_address_line2, seller_city, seller_state,
                 seller_pincode, signature_sha256,
                 buyer_name, buyer_address_line1, buyer_address_line2, buyer_city, buyer_state, buyer_pincode,
                 place_of_supply, discount_paise, total_paise, taxable_paise, cgst_paise, sgst_paise, igst_paise)
             VALUES (
-                :order, :orderNumber, :number, :year, :running, :issuedAt,
+                :order, :orderNumber, :orderedAt, :payment, :number, :year, :running, :issuedAt,
                 :legalName, :gstin, :sellerLine1, :sellerLine2, :sellerCity, :sellerState,
                 :sellerPincode, :signature,
                 :buyerName, :buyerLine1, :buyerLine2, :buyerCity, :buyerState, :buyerPincode,
@@ -131,6 +131,8 @@ public class InvoiceBook {
             """)
         .param("order", asked.order().value())
         .param("orderNumber", asked.orderNumber())
+        .param("orderedAt", Timestamp.from(asked.orderedAt()))
+        .param("payment", asked.payment().name())
         .param("number", invoice.number())
         .param("year", invoice.year().begins())
         .param("running", invoice.running())

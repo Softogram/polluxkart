@@ -289,6 +289,7 @@ class AdminOrderController {
    * @param allowedMoves the statuses that an admin may move it to now, in the order of the table of moves (#153)
    * @param refundIfCancelledPaise what a cancel now would give back, every payment that Razorpay took but one that
    *     went back as paid twice: 0 for an order in cash. Null while no admin may cancel it
+   * @param invoiceNumber such as PK/26-27/000123, once the order has its GST invoice (#156). Null before it was shipped
    */
   record View(
       String number,
@@ -316,7 +317,8 @@ class AdminOrderController {
       List<AttemptView> payments,
       List<RefundView> refunds,
       List<OrderStatus> allowedMoves,
-      @Nullable Long refundIfCancelledPaise) {
+      @Nullable Long refundIfCancelledPaise,
+      @Nullable String invoiceNumber) {
 
     static View of(AdminOrder found) {
       Money back = found.refundIfCancelled();
@@ -357,7 +359,8 @@ class AdminOrderController {
           found.payments().stream().map(AttemptView::of).toList(),
           found.refunds().stream().map(RefundView::of).toList(),
           found.allowedMoves(),
-          back == null ? null : back.paise());
+          back == null ? null : back.paise(),
+          found.invoice());
     }
   }
 

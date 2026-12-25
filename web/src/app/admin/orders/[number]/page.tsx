@@ -1,5 +1,6 @@
 import type { Metadata, Route } from 'next'
 import type { ReactNode } from 'react'
+import { DownloadInvoice } from '@/components/orders/DownloadInvoice'
 import { DeliverTo, OrderLines, OrderSums, StatusBadge } from '@/components/orders/OrderParts'
 import { PageFailed } from '@/components/states/PageFailed'
 import { TextLink } from '@/components/ui/TextLink'
@@ -81,6 +82,12 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
             </TextLink>
           )}
         </Detail>
+        {order.invoiceNumber && (
+          <Detail term="GST invoice">
+            <p>{order.invoiceNumber}</p>
+            <DownloadInvoice invoice={order.invoiceNumber} />
+          </Detail>
+        )}
       </dl>
       <AdminCancel order={order} />
 
