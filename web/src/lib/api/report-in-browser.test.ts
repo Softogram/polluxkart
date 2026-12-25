@@ -66,7 +66,9 @@ describe('an error in the browser', () => {
   it.each([
     [
       'a call that the API refused',
-      new ApiError({ code: 'not_found', status: 404, requestId: 'r' }),
+      Object.assign(new ApiError({ code: 'not_found', status: 404, requestId: 'r' }), {
+        stack: OURS,
+      }),
     ],
     ['an error that the server has reported', broken(OURS, { digest: '1234567' })],
     ['a connection that broke off', broken(OURS, { message: 'Failed to fetch' })],
@@ -83,7 +85,8 @@ describe('an error in the browser', () => {
   it('makes no second error when the report does not arrive', async () => {
     const unhandled = vi.fn()
     process.on('unhandledRejection', unhandled)
-    send.mockRejectedValue(new TypeError('Failed to fetch'))
+    // Not the stand-in of the others: Vitest handles the promise that it returns, so nothing would be unhandled.
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')))
 
     reportInBrowser(broken())
 

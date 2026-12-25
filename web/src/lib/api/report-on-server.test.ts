@@ -73,7 +73,8 @@ it('tells that the API did not answer, and not what the API answered', () => {
 it('does no harm when the API is down', async () => {
   const unhandled = vi.fn()
   process.on('unhandledRejection', unhandled)
-  send.mockRejectedValue(new TypeError('fetch failed'))
+  // Not the stand-in of the others: Vitest handles the promise that it returns, so nothing would be unhandled.
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('fetch failed')))
 
   reportOnServer(broken(), PAGE)
 
