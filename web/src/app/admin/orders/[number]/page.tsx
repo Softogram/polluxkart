@@ -14,6 +14,7 @@ import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
 import {
   ATTEMPTS,
+  CANCEL_REASONS,
   REFUND_REASONS,
   REFUNDS,
   mismatchInWords,
@@ -24,6 +25,7 @@ import {
   type AdminOrder,
   type AdminRefund,
 } from '../words'
+import { AdminCancel } from './AdminCancel'
 
 export const metadata: Metadata = {
   title: 'An order',
@@ -31,9 +33,9 @@ export const metadata: Metadata = {
 }
 
 /**
- * One order of any shopper, with everything to pack and send it (#147). It only shows: packing, shipping and
- * cancelling each bring their own button with their tickets. There is no loading page above it, so an order
- * that does not exist never answers with status 200 first.
+ * One order of any shopper, with everything to pack and send it (#147), and its cancel (#153). Packing and shipping
+ * bring their own buttons with #149, beside the cancel, from the same list of moves that the API allows now. There is
+ * no loading page above it, so an order that does not exist never answers with status 200 first.
  */
 export default async function OrderPage({ params }: PageProps<'/admin/orders/[number]'>) {
   const { number } = await params
@@ -87,6 +89,7 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
           </Detail>
         )}
       </dl>
+      <AdminCancel order={order} />
 
       <OrderLines order={order} heading="What was ordered" />
       <OrderSums order={order} coupon={order.couponCode} />
@@ -135,6 +138,7 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
                 <span className="font-medium">{stepOf(step)}</span>
                 {` ${moverOf(step, names)}, ${readableMoment(step.at)}`}
               </p>
+              {step.reason && <p>{`Why: ${CANCEL_REASONS[step.reason]}`}</p>}
               {step.note && <p className="text-muted-foreground wrap-anywhere">{step.note}</p>}
             </li>
           ))}

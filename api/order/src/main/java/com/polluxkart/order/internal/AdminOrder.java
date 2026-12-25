@@ -2,6 +2,7 @@ package com.polluxkart.order.internal;
 
 import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.payment.api.SavedRefund;
+import com.polluxkart.shared.Money;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -17,6 +18,8 @@ import org.jspecify.annotations.Nullable;
  * @param history every move, the oldest first, beginning with the status that the order was placed in
  * @param payments every attempt to pay it online, the oldest first, as payment keeps them. Empty for an order in cash
  * @param refunds every refund of those attempts' money, the oldest first, as payment keeps them
+ * @param refundIfCancelled what an admin's cancel would give back now, the same as its refunds (#153): zero for an
+ *     order in cash. Null when no admin may cancel the order now
  * @param invoice the number of its GST invoice. Null before it was shipped
  */
 public record AdminOrder(
@@ -25,6 +28,7 @@ public record AdminOrder(
     List<Step> history,
     List<SavedPayment> payments,
     List<SavedRefund> refunds,
+    @Nullable Money refundIfCancelled,
     @Nullable String invoice) {
 
   public AdminOrder {
@@ -34,9 +38,27 @@ public record AdminOrder(
     refunds = List.copyOf(refunds);
   }
 
-  /** The same order, with its attempts to pay, their refunds and the number of its invoice. */
-  AdminOrder with(List<SavedPayment> attempts, List<SavedRefund> given, @Nullable String invoiceNumber) {
-    return new AdminOrder(order, coupon, history, attempts, given, invoiceNumber);
+  /**
+   * The same order, with its attempts to pay, their refunds, what a cancel now would give back, and the number of its
+   * invoice.
+   */
+  AdminOrder with(
+      List<SavedPayment> attempts,
+      List<SavedRefund> given,
+      @Nullable Money back,
+      @Nullable String invoiceNumber) {
+    return new AdminOrder(order, coupon, history, attempts, given, back, invoiceNumber);
+  }
+
+  /**
+   * The statuses that an admin may move the order to now, in the order of the table (#153). The page shows a button
+   * for each action that it has, and decides nothing from rules of its own.
+   */
+  public List<OrderStatus> allowedMoves() {
+    return Transitions.TABLE.stream()
+        .filter(rule -> rule.from() == order.status() && rule.allows(Mover.Kind.ADMIN))
+        .map(Transitions.Rule::to)
+        .toList();
   }
 
   /**
@@ -45,9 +67,15 @@ public record AdminOrder(
    * @param from null for the first row, the status that the order was placed in
    * @param by the shopper, an admin, or the shop
    * @param note what the mover wrote. Null for none
+   * @param reason why an admin cancelled it (#153). Null for every other move
    */
   public record Step(
-      @Nullable OrderStatus from, OrderStatus to, Mover by, @Nullable String note, Instant at) {
+      @Nullable OrderStatus from,
+      OrderStatus to,
+      Mover by,
+      @Nullable String note,
+      @Nullable CancelReason reason,
+      Instant at) {
 
     /** The same move, as the shopper's page tells of it: without who made it and the note. */
     public ShownOrder.Step shown() {

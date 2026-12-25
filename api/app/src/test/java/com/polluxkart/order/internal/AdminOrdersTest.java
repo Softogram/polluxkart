@@ -416,6 +416,8 @@ class AdminOrdersTest {
             "history",
             "payments",
             "refunds",
+            "allowedMoves",
+            "refundIfCancelledPaise",
             "invoiceNumber");
     assertThat(read.required("payments")).as("an order in cash").isEmpty();
     assertThat(read.required("refunds")).as("an order in cash").isEmpty();
@@ -453,7 +455,11 @@ class AdminOrdersTest {
                 + "\"state\":\"UTTAR_PRADESH\",\"pincode\":\"226010\",\"district\":\"Lucknow\"}");
     JsonNode step = read.required("history").get(0);
     assertThat(read.required("history")).hasSize(1);
-    assertThat(step.propertyNames()).containsExactly("from", "to", "by", "byId", "note", "at");
+    assertThat(step.propertyNames()).containsExactly("from", "to", "by", "byId", "note", "reason", "at");
+    assertThat(step.required("reason").isNull()).isTrue();
+    // #153: an admin may pack or cancel a confirmed order, and a cancel of one in cash gives nothing back.
+    assertThat(read.required("allowedMoves").valueStream().map(JsonNode::asString)).containsExactly("PACKED", "CANCELLED");
+    assertThat(read.required("refundIfCancelledPaise").asLong()).isZero();
     assertThat(step.required("from").isNull()).isTrue();
     assertThat(step.required("to").asString()).isEqualTo("CONFIRMED");
     assertThat(step.required("by").asString()).isEqualTo("SHOPPER");
@@ -583,7 +589,10 @@ class AdminOrdersTest {
     assertThat(answer.code()).isEqualTo("order_not_found");
   }
 
-  /** D5: three queries for an order, however many lines and moves it has. */
+  /**
+   * D5: three queries for an order, however many lines and moves it has, and a fourth for one that an admin may
+   * cancel, which asks what went back as paid twice (#153).
+   */
   @Test
   void threeQueriesForAnOrder() {
     Placed small = walk.placed(true, idOf(people.shopper(port)));
@@ -591,9 +600,17 @@ class AdminOrdersTest {
     Placed large = walk.placedAt(idOf(people.shopper(port)), noonOf(ownDay()), 3, false, false);
 
     for (Placed order : List.of(small, walked, large)) {
-      assertThat(statements.causedBy(() -> read(order.number()), "orders")).as(order.number()).isEqualTo(3);
+      boolean mayCancel =
+          read(order.number()).required("allowedMoves").valueStream().anyMatch(to -> to.asString().equals("CANCELLED"));
+      assertThat(statements.causedBy(() -> read(order.number()), "orders"))
+          .as(order.number())
+          .isEqualTo(mayCancel ? 4 : 3);
       assertThat(statements.causedBy(() -> read(order.number()), ANY_OTHER)).isZero();
     }
+    assertThat(read(small.number()).required("refundIfCancelledPaise").asLong()).isZero();
+    assertThat(read(walked.number()).required("refundIfCancelledPaise").isNull()).as("a shipped order").isTrue();
+    assertThat(read(walked.number()).required("allowedMoves").valueStream().map(JsonNode::asString))
+        .containsExactly("DELIVERED", "RTO");
     assertThat(read(large.number()).required("lines").valueStream().map(line -> line.required("name").asString()))
         .containsExactly("Galaxy A56 1", "Galaxy A56 2", "Galaxy A56 3");
     assertThat(read(walked.number()).required("history")).hasSize(4);

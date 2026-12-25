@@ -296,14 +296,8 @@ class OrderEmailsTest {
             Mover.shop(),
             null,
             UUID.randomUUID()));
-    states.move(
-        new Move(
-            cancelledAfter.id(),
-            OrderStatus.CONFIRMED,
-            OrderStatus.CANCELLED,
-            Mover.admin(ADMIN),
-            "Checked by E6b.",
-            UUID.randomUUID()));
+    // Quietly: what follows an admin's cancel (#153) has nothing to act on for a made-up order.
+    walk.cancelQuietly(cancelledAfter, OrderStatus.CONFIRMED, ADMIN);
     OrderWalk.Placed cameBack = walk.placed(false, buyer);
     states.move(
         new Move(

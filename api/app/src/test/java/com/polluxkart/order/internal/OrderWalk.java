@@ -275,6 +275,7 @@ final class OrderWalk {
     for (Transitions.Rule step : way) {
       // A cancel by the shop or an admin where the table allows one: a shopper's cancel starts what follows it (#137),
       // stock, refunds and an email, which these made-up orders have no use for, and which would run beside the test.
+      // An admin's cancel starts the same since #153, so the walk writes it quietly (cancelQuietly).
       boolean cancel = step.to() == OrderStatus.CANCELLED;
       Mover.Kind kind =
           step.by().stream()
@@ -283,6 +284,10 @@ final class OrderWalk {
                       .thenComparing(Comparator.naturalOrder()))
               .findFirst()
               .orElseThrow();
+      if (cancel && kind == Mover.Kind.ADMIN) {
+        cancelQuietly(order, step.from(), admin);
+        continue;
+      }
       Mover mover =
           switch (kind) {
             case SHOPPER -> Mover.shopper(order.shopper());
@@ -292,6 +297,27 @@ final class OrderWalk {
       states.move(new Move(order.id(), step.from(), step.to(), mover, NOTE, UUID.randomUUID()));
     }
     return order;
+  }
+
+  /**
+   * An admin's cancel of the order, with {@link #NOTE} and the reason that says nothing, written as a row of its
+   * history alone. The table's trigger moves the order, as for every move. Since #153 what follows a person's cancel
+   * also follows an admin's: its stock, its refunds and an email. These made-up orders have none of them, and the
+   * listeners would run beside the test, so no event is published, and no audit entry is written. A test of an admin's
+   * cancel itself cancels through the shop's address ({@code AdminCancelsTest}).
+   */
+  void cancelQuietly(Placed order, OrderStatus from, UserId admin) {
+    database.update(
+        """
+        INSERT INTO orders.order_status_history
+            (order_id, from_status, to_status, actor, actor_id, note, reason, move_key, at)
+        VALUES (?, ?, 'CANCELLED', 'ADMIN', ?, ?, 'OTHER', ?, clock_timestamp())
+        """,
+        order.id().value(),
+        from.name(),
+        admin.value(),
+        NOTE,
+        UUID.randomUUID());
   }
 
   /**

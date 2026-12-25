@@ -141,6 +141,14 @@ final class ContractSamples {
                 new UUID(25, 26),
                 "SHOPPER"),
             new OrderCancelled(
+                new OrderId(new UUID(33, 34)),
+                "PK2612-00044",
+                new UserId(new UUID(35, 36)),
+                Instant.parse("2026-12-25T10:32:00.123456Z"),
+                "PACKED",
+                new UUID(37, 38),
+                "ADMIN"),
+            new OrderCancelled(
                 new OrderId(new UUID(27, 28)),
                 "PK2612-00043",
                 new UserId(new UUID(29, 30)),
@@ -148,12 +156,18 @@ final class ContractSamples {
                 "PENDING_PAYMENT",
                 new UUID(31, 32),
                 "SYSTEM"))
-        // Only a cancel of an order paid online names what goes back (#137).
+        // Only a cancel of an order paid online names what goes back (#137), and only an admin's says why (#153).
         .with(
             new OrderCancelledEmail(
                 "PK2612-00042", "/account/orders/PK2612-00042", OrderCancelledEmail.Paid.ONLINE, new Money(2_999_900)),
             new OrderCancelledEmail(
-                "PK2612-00043", "/account/orders/PK2612-00043", OrderCancelledEmail.Paid.IN_CASH, null))
+                "PK2612-00043", "/account/orders/PK2612-00043", OrderCancelledEmail.Paid.IN_CASH, null),
+            new OrderCancelledEmail(
+                "PK2612-00044",
+                "/account/orders/PK2612-00044",
+                OrderCancelledEmail.Paid.ONLINE,
+                new Money(2_999_900),
+                OrderCancelledEmail.Why.COULD_NOT_CONFIRM))
         // Every amount adds up, inside one state and between two, and only goods have a product (#155).
         .with(cable(), deliveryFee())
         .with(

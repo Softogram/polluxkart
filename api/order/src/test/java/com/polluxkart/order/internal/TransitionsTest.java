@@ -150,10 +150,71 @@ class TransitionsTest {
         assertThat(cancelled.by()).isEqualTo(by.name());
         assertThat(cancelled.move()).isEqualTo(MOVE);
         assertThat(cancelled.byTheShopper()).isEqualTo(by == Mover.Kind.SHOPPER);
+        // U5 of #153: what follows a person's cancel leaves out only the shop's own.
+        assertThat(cancelled.byTheShop()).isEqualTo(by == Mover.Kind.SYSTEM);
       }
     }
     assertThat(OrderCancelled.MOVERS)
         .containsExactlyInAnyOrderElementsOf(Arrays.stream(Mover.Kind.values()).map(Enum::name).toList());
+  }
+
+  /** U1 of #153: exactly an admin's cancel gives a reason, which the shopper is told, of every move by every mover. */
+  @Test
+  void onlyAnAdminsCancelGivesAReason() {
+    int reasons = 0;
+    for (OrderStatus from : OrderStatus.values()) {
+      for (OrderStatus to : OrderStatus.values()) {
+        for (Mover.Kind mover : Mover.Kind.values()) {
+          boolean admins = to == OrderStatus.CANCELLED && mover == Mover.Kind.ADMIN;
+          assertThat(Transitions.needsReason(to, mover)).as("%s to %s by %s", from, to, mover).isEqualTo(admins);
+          if (admins && Transitions.allowed(from, to, mover).isPresent()) {
+            reasons++;
+          }
+        }
+      }
+    }
+    assertThat(reasons).as("the admin's cancels of the table: from CONFIRMED and from PACKED").isEqualTo(2);
+  }
+
+  /** U2 of #153: a move with a reason is refused when it is built, unless it is an admin's cancel. */
+  @Test
+  void aReasonComesOnlyWithAnAdminsCancel() {
+    UUID key = UUID.randomUUID();
+    Mover admin = Mover.admin(SHOPPER);
+
+    assertThat(
+            new Move(ORDER, OrderStatus.PACKED, OrderStatus.CANCELLED, admin, "Damaged", CancelReason.OUT_OF_STOCK, key)
+                .reason())
+        .isEqualTo(CancelReason.OUT_OF_STOCK);
+    assertThat(new Move(ORDER, OrderStatus.CONFIRMED, OrderStatus.CANCELLED, admin, "Asked", key).reason()).isNull();
+    assertThatThrownBy(
+            () ->
+                new Move(
+                    ORDER, OrderStatus.CONFIRMED, OrderStatus.PACKED, admin, null, CancelReason.OTHER, key))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("only an admin's cancel");
+    assertThatThrownBy(
+            () ->
+                new Move(
+                    ORDER,
+                    OrderStatus.CONFIRMED,
+                    OrderStatus.CANCELLED,
+                    Mover.shopper(SHOPPER),
+                    null,
+                    CancelReason.SHOPPER_ASKED,
+                    key))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(
+            () ->
+                new Move(
+                    ORDER,
+                    OrderStatus.PENDING_PAYMENT,
+                    OrderStatus.CANCELLED,
+                    Mover.shop(),
+                    null,
+                    CancelReason.OTHER,
+                    key))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 
   /** U3: the table has each pair once, and its rows refuse what makes no sense. */

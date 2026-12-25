@@ -202,6 +202,67 @@ class OrderMoveRulesTest {
     for (String check : List.of("status_moves_actor_known", "order_status_history_actor_known")) {
       assertThat(namesIn(check)).as(check).containsExactlyInAnyOrderElementsOf(movers);
     }
+    assertThat(namesIn("order_status_history_reason_known"))
+        .as("the reasons of an admin's cancel (#153)")
+        .containsExactlyInAnyOrderElementsOf(Arrays.stream(CancelReason.values()).map(Enum::name).toList());
+  }
+
+  /** T1 of #153: a reason that the shop does not know. */
+  @Test
+  void aReasonIsOneOfTheList() {
+    Placed order = walk.placed(true);
+
+    assertThat(
+            refusal(
+                order,
+                OrderStatus.CONFIRMED,
+                OrderStatus.CANCELLED,
+                Mover.Kind.ADMIN,
+                A_NOTE,
+                "LOST_IN_THE_POST",
+                UUID.randomUUID()))
+        .contains("order_status_history_reason_known");
+    assertThat(statusAndVersion(order)).isEqualTo("CONFIRMED 0");
+    for (CancelReason reason : CancelReason.values()) {
+      Placed another = walk.placed(true);
+      assertThat(
+              refusal(
+                  another,
+                  OrderStatus.CONFIRMED,
+                  OrderStatus.CANCELLED,
+                  Mover.Kind.ADMIN,
+                  A_NOTE,
+                  reason.name(),
+                  UUID.randomUUID()))
+          .as("%s", reason)
+          .isEmpty();
+    }
+  }
+
+  /** T2 of #153: a reason exactly with an admin's cancel, and with no other move. */
+  @Test
+  void onlyAnAdminsCancelHasAReason() {
+    Placed order = walk.placed(true);
+    OrderStatus from = OrderStatus.CONFIRMED;
+    OrderStatus to = OrderStatus.CANCELLED;
+    String reason = CancelReason.SHOPPER_ASKED.name();
+
+    assertThat(refusal(order, from, to, Mover.Kind.ADMIN, A_NOTE, null, UUID.randomUUID()))
+        .as("an admin's cancel without a reason")
+        .contains("order_status_history_reason_of_an_admins_cancel");
+    assertThat(refusal(order, from, to, Mover.Kind.SHOPPER, null, reason, UUID.randomUUID()))
+        .as("a shopper's cancel with one")
+        .contains("order_status_history_reason_of_an_admins_cancel");
+    assertThat(refusal(order, from, OrderStatus.PACKED, Mover.Kind.ADMIN, null, reason, UUID.randomUUID()))
+        .as("an admin's pack with one")
+        .contains("order_status_history_reason_of_an_admins_cancel");
+    Placed waiting = walk.placed(false);
+    assertThat(
+            refusal(waiting, OrderStatus.PENDING_PAYMENT, to, Mover.Kind.SYSTEM, null, reason, UUID.randomUUID()))
+        .as("the shop's own cancel with one")
+        .contains("order_status_history_reason_of_an_admins_cancel");
+    assertThat(statusAndVersion(order)).isEqualTo("CONFIRMED 0");
+    assertThat(statusAndVersion(waiting)).isEqualTo("PENDING_PAYMENT 0");
   }
 
   /** D9: a new order starts as an order is placed, with the first row of its history. */
@@ -233,9 +294,25 @@ class OrderMoveRulesTest {
     return order;
   }
 
-  /** Adds a move to the order's history by hand. Returns what the database said when it refused, or nothing. */
+  /**
+   * Adds a move to the order's history by hand, with a reason exactly for an admin's cancel (#153). Returns what the
+   * database said when it refused, or nothing.
+   */
   private String refusal(
       Placed order, OrderStatus from, OrderStatus to, Mover.Kind actor, @Nullable String note, @Nullable UUID key) {
+    String reason = Transitions.needsReason(to, actor) ? CancelReason.OTHER.name() : null;
+    return refusal(order, from, to, actor, note, reason, key);
+  }
+
+  /** The same, with this reason. */
+  private String refusal(
+      Placed order,
+      OrderStatus from,
+      OrderStatus to,
+      Mover.Kind actor,
+      @Nullable String note,
+      @Nullable String reason,
+      @Nullable UUID key) {
     UUID actorId =
         switch (actor) {
           case SHOPPER -> order.shopper().value();
@@ -247,8 +324,8 @@ class OrderMoveRulesTest {
             database.update(
                 """
                 INSERT INTO orders.order_status_history
-                    (order_id, from_status, to_status, actor, actor_id, note, move_key, at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    (order_id, from_status, to_status, actor, actor_id, note, reason, move_key, at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 order.id().value(),
                 from.name(),
@@ -256,6 +333,7 @@ class OrderMoveRulesTest {
                 actor.name(),
                 actorId,
                 note,
+                reason,
                 key,
                 Timestamp.from(Instant.now())));
   }

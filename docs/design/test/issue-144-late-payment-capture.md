@@ -49,6 +49,7 @@ The listeners run after each change is saved, so every check waits for them firs
 | Id | Case | Expected |
 |---|---|---|
 | K1 | The time ran out and the shop cancelled the order; then the shopper's payment is captured, with stock left | `CONFIRMED` and `CAPTURED`; history "PENDING_PAYMENT CANCELLED SYSTEM" then "CANCELLED CONFIRMED SYSTEM"; a new reservation `COMMITTED`, the old one `RELEASED`, and the version's held units one more than before the capture; one email "We have your payment" with the sentence of a late payment; no refund; one row `CAME_BACK` |
+| K1b | As K1, and then the listeners of a person's cancel (#153) get the event of the shop's cancel, on the test's own thread | Nothing changes: the order keeps its units and its payment, no refund, and no email "Your order is cancelled" |
 | K2 | The sweeper gave the stock back while the order waited; then the payment is captured, with stock left | `CONFIRMED` and `CAPTURED`; one move "PENDING_PAYMENT CONFIRMED SYSTEM"; a new reservation `COMMITTED`; one email "We have your payment", without the sentence; no refund; one row `HELD_AGAIN`; the expiry job leaves the order alone afterwards |
 | K3 | K1, heard by Razorpay's message instead of the page | The same end |
 | K4 | K1, then the shopper cancels the revived order on its page | `CANCELLED`; the new reservation `RELEASED`; one refund `CANCELLED` of the whole amount; the order `REFUNDED` once processed |

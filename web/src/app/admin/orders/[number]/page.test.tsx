@@ -2,6 +2,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { standInApi } from '@/test/api'
+import '@/test/dialog'
 import type { AdminOrder } from '../words'
 import OrderPage from './page'
 
@@ -91,6 +92,8 @@ const DELIVERED = {
   ],
   payments: [],
   refunds: [],
+  allowedMoves: [],
+  refundIfCancelledPaise: null,
   invoiceNumber: 'PK/26-27/000123',
 } satisfies AdminOrder
 
@@ -103,8 +106,9 @@ function step(
   byId: string | null,
   note: string | null,
   at: string,
+  reason: Step['reason'] = null,
 ): Step {
-  return { from, to, by, byId, note, at }
+  return { from, to, by, byId, note, reason, at }
 }
 
 const NAMED = {
@@ -447,4 +451,69 @@ it('offers nothing to do yet: each move brings its own button with its ticket', 
       .map((button) => button.textContent),
   ).toEqual(['Download invoice'])
   expect(screen.getByRole('main').querySelector('form')).toBeNull()
+})
+
+// W1 of #153
+it('offers the cancel exactly while the API allows it, under the details', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...DELIVERED,
+    status: 'CONFIRMED',
+    paymentMethod: 'ONLINE',
+    paymentStatus: 'CAPTURED',
+    history: DELIVERED.history.slice(0, 1),
+    allowedMoves: ['PACKED', 'CANCELLED'],
+    refundIfCancelledPaise: 6_004_600,
+  })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  const cancel = screen.getByRole('button', { name: 'Cancel this order' })
+  const terms = screen.getAllByRole('term').filter((term) => term.closest('section') === null)
+  expect(terms.at(-1)?.closest('dl')?.compareDocumentPosition(cancel) ?? 0).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  )
+  expect(cancel.closest('section')).toBeNull()
+})
+
+it('offers no cancel of an order that the API says no admin may cancel now', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, { ...DELIVERED, allowedMoves: [] })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(screen.queryByRole('button', { name: 'Cancel this order' })).toBeNull()
+})
+
+// W7 of #153
+it("shows why an admin cancelled, in the reason's words, with the note under it", async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...DELIVERED,
+    status: 'CANCELLED',
+    history: [
+      ...DELIVERED.history.slice(0, 2),
+      step(
+        'PACKED',
+        'CANCELLED',
+        'ADMIN',
+        'ramesh',
+        'The box came crushed.',
+        '2026-12-22T12:00:00Z',
+        'OUT_OF_STOCK',
+      ),
+    ],
+  })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  const cancelled = within(part('What happened')).getAllByRole('listitem')[2]
+  expect([...(cancelled?.children ?? [])].map((line) => line.textContent)).toEqual([
+    'Cancelled by Ramesh Kumar, 22 December 2026 at 5:30 pm',
+    'Why: Out of stock, or damaged',
+    'The box came crushed.',
+  ])
 })
