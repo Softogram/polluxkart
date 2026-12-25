@@ -17,8 +17,9 @@ import org.springframework.context.event.EventListener;
 import org.springframework.modulith.events.ApplicationModuleListener;
 
 /**
- * Hears of each issued invoice, as the maker of its PDF does (#156), stands before the store of the PDFs, and lets the issue of chosen orders fail in its last step, when
- * the invoice, its lines and its number are written and not yet committed.
+ * Hears of each issued invoice, as the maker of its PDF does (#156), and stands before the store of the PDFs. It also
+ * lets the issue of chosen orders fail in its last step, when the invoice, its lines and its number are written and not
+ * yet committed.
  */
 @TestConfiguration(proxyBeanMethods = false)
 class SeenInvoices {

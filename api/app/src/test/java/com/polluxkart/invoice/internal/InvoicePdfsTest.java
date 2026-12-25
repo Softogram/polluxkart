@@ -1,7 +1,12 @@
 package com.polluxkart.invoice.internal;
 
+import static com.polluxkart.invoice.internal.Invoicing.KARNATAKA;
+import static com.polluxkart.invoice.internal.Invoicing.UP;
+import static com.polluxkart.invoice.internal.Invoicing.asked;
 import static com.polluxkart.invoice.internal.Invoicing.atOnce;
 import static com.polluxkart.invoice.internal.Invoicing.dayOf;
+import static com.polluxkart.invoice.internal.Invoicing.fee;
+import static com.polluxkart.invoice.internal.Invoicing.goods;
 import static com.polluxkart.invoice.internal.Invoicing.inBengaluru;
 import static com.polluxkart.invoice.internal.Invoicing.inLucknow;
 import static com.polluxkart.invoice.internal.Invoicing.ownYear;
@@ -18,7 +23,9 @@ import com.polluxkart.TableOwner;
 import com.polluxkart.invoice.api.InvoiceApi;
 import com.polluxkart.invoice.api.InvoicePdf;
 import com.polluxkart.invoice.api.IssueInvoice;
+import com.polluxkart.invoice.api.IssueInvoice.Kind;
 import com.polluxkart.invoice.api.IssuedInvoice;
+import com.polluxkart.invoice.internal.persistence.InvoicePdfBook;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.ServiceException;
 import java.io.IOException;
@@ -209,6 +216,34 @@ class InvoicePdfsTest {
     assertThat(text)
         .contains("1 Example Road", "Lucknow 226001", "GSTIN 09AAAAA0000A1Z0")
         .doesNotContain("Bengaluru", "29AAAAA0000A1ZY", "Sample Street");
+  }
+
+  /** M12: what the PDF is drawn from is the invoice as it was issued, field by field, whatever changed since. */
+  @Test
+  void theInvoiceIsReadBackAsItWasIssued() {
+    IssueInvoice asked =
+        asked(
+            UP,
+            KARNATAKA,
+            goods("Galaxy S26", 1800, 1_18_000_00, 2, 1_000_00, 1_99_152_54, 0, 0, 35_847_46),
+            goods("USB-C cable", 500, 999_00, 1, 0, 951_43, 0, 0, 47_57),
+            fee(Kind.DELIVERY_FEE, 1800, 48_00, 40_68, 0, 0, 7_32),
+            fee(Kind.CASH_FEE, 500, 1_00, 95, 0, 0, 5));
+    byte[] signature = database.queryForObject("SELECT picture FROM invoice.store_signature", byte[].class);
+    IssuedInvoice issued = invoicing.at(dayOf(YEAR, 7)).issue(asked);
+    invoicing.complete(inBengaluru("PK"));
+
+    UUID id =
+        database.queryForObject(
+            "SELECT id FROM invoice.invoices WHERE order_id = ?", UUID.class, asked.order().value());
+    PrintedInvoice printed = shop.getBean(InvoicePdfBook.class).printed(id);
+
+    assertThat(printed.asked()).isEqualTo(asked);
+    assertThat(printed.seller()).isEqualTo(inLucknow("PK").details());
+    assertThat(printed.signature()).isEqualTo(signature);
+    assertThat(printed.number()).isEqualTo(issued.number());
+    assertThat(printed.issuedAt()).isEqualTo(dayOf(YEAR, 7));
+    assertThat(printed.id()).isEqualTo(id);
   }
 
   /** M8: an order that was not shipped. */

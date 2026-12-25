@@ -102,6 +102,7 @@ Each text is read back out of the PDF.
 | M9 | A second row for an invoice, a wrong fingerprint, an invoice that does not exist | Refused by the name of each rule |
 | M10 | The shop, and the owner of the tables, change or delete a row | No right; `issued_stays` |
 | M11 | The answer between services written into a log | The file's name alone |
+| M12 | An invoice with four lines to another state, read back after the shop moved and changed its signature | Every field as it was issued |
 
 `InvoiceRulesTest` D1 also lists the shop's rights on the new table, and `InvoicesTest` I1 the two new columns.
 
