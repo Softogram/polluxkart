@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Run every check a pull request must pass.
+"""Run the light checks of a pull request, or one group of checks.
+
+The heavy groups run on GitHub's machines only (owner decision, 2026-12-25):
+make ci-heavy starts them there, and make pr-check asks whether they passed.
 
 Python 3.7 can parse this file so an older interpreter prints a version
 message instead of a syntax error. Runtime still needs 3.10 or newer.
@@ -54,6 +57,9 @@ CHECKS = (
 # version from the folder that it is started in, and from no other.
 FOLDERS = {"web": "web", "api": "api"}
 
+# They make a laptop hot for most of an hour, so make ci leaves them out.
+HEAVY = ("api", "e2e")
+
 
 class UnknownGroup(Exception):
     def __init__(self, name, valid):
@@ -76,7 +82,7 @@ def groups():
 
 def select_checks(checks, group):
     if group is None:
-        return list(checks)
+        return [c for c in checks if c[1] not in HEAVY]
     selected = [c for c in checks if c[1] == group]
     if not selected:
         raise UnknownGroup(group, groups())

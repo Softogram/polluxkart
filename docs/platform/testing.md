@@ -7,7 +7,7 @@ The bar a pull request has to clear, and the kinds of test that prove it.
 
 ## The rules
 
-1. **`make ci` passes locally before a pull request is opened.** Checks run on the laptop only (owner decision, 2026-12-20). Nothing runs on GitHub Actions, also not at a release.
+1. **`make ci` passes locally before a pull request is opened, and `make ci-heavy` on GitHub before it is merged.** Heavy tests never run on the laptop, and nothing on GitHub starts by itself (owner decision, 2026-12-25).
 2. **A bug fix starts with a failing end-to-end reproduction**, as close as possible to what a shopper or admin actually does. Then the fix makes it pass.
 3. **Flaky tests get fixed, not retried.** Traces are kept for every failure.
 The one second try is for a test during which Chrome dropped a request because the computer's network changed, and every other failure fails at once (delegated choice, 2026-12-24, #370, [decisions.md](decisions.md)).
@@ -48,25 +48,28 @@ The one second try is for a test during which Chrome dropped a request because t
 - Storefront first-load JavaScript at most 180 KB compressed, checked by `make ci-web` since E04-08. React and Next.js alone take about 130 KB of it.
 - API: p95 (the time 95% of requests finish within) under 500 ms for browse and checkout in the nightly load test.
 
-## What `make ci` runs (today)
+## What the checks are (today)
+
+`make ci` runs these on the laptop:
 
 - `docslint-tests` and `docslint` (`make ci-docs`, the `docs` workflow).
 - `pull-request-tests`, `agent-hook-tests`, `board-tests`, `checks-tests` and `actionlint` (`make ci-tooling`, the `tooling-tests` workflow).
 - `web-install`, `web-lint`, `web-types`, `web-tests` and `web-vulnerabilities` (`make ci-web`, the `web` workflow).
+
+`make ci-heavy` runs these on GitHub, never on the laptop (owner decision, 2026-12-25):
+
 - `api-tests` and `api-vulnerabilities` (`make ci-api`, the `api` workflow).
 - `shop-tests` (`make ci-e2e`, the `e2e` workflow), which starts the whole shop as in [infra/compose](../../infra/compose/README.md), and uses it in real browsers: an Android phone, an iPhone and a laptop.
 
-Docker must be running for the last three.
-
-## Today (2026-12-20)
+## Today (2026-12-25)
 
 `make doctor` checks the tools this machine has.
-`make ci` runs every check a pull request must pass.
-`make pr-check PR=<number>` then looks at the pull request itself before it is merged: its ticket, its tests and its branch.
-GitHub Actions is off, so no workflow runs (owner decision, 2026-12-20).
+`make ci` runs every light check, and `make ci-heavy` every heavy one on GitHub.
+`make pr-check PR=<number>` then looks at the pull request itself before it is merged: its ticket, its tests, its branch, and whether the heavy checks passed for its files.
+On GitHub Actions only the workflows `api` and `e2e` are switched on, and nothing starts by itself.
 The files are kept: `docs`, `tooling-tests`, `web`, `api` and `e2e` each run the `make` target of the same group, and `codeql` and `rulesets-drift` are not part of `make ci`.
 `tools/checks/test_workflow_triggers.py` fails when a workflow gets a trigger other than a push to `main` or a start by hand.
-The nightly checks against staging in the table above need a decision of their own (E18-08), because nothing runs on GitHub Actions.
+The nightly checks against staging in the table above need a decision of their own (E18-08), because nothing on GitHub starts by itself.
 
 ## See also (do not follow recursively)
 

@@ -29,9 +29,9 @@ Follow `ops/maintenance/README.md` in the repository.
 
 ## Board sync GitHub App
 
-**Off since 2026-12-20:** GitHub Actions is switched off for the whole repository, so cards do not move by themselves, and `make board-check` may report differences.
+**Off since 2026-12-20:** the workflow `board-sync` is switched off, so cards do not move by themselves, and `make board-check` may report differences.
 Only the owner decides to switch it on again.
-Then: allow Actions in the repository settings, enable the `board-sync` workflow, and give it back its triggers `issues` and `schedule` (see [the design](../design/low-level/issue-33-board-label-sync.md)), with the two tests that refuse them.
+Then: enable the `board-sync` workflow, and give it back its triggers `issues` and `schedule` (see [the design](../design/low-level/issue-33-board-label-sync.md)), with the two tests that refuse them.
 
 The `board-sync` workflow moves cards on the PolluxKart project board to match each ticket's stage label.
 GitHub's built-in workflow token cannot change an organisation project, so this uses a GitHub App.
@@ -57,7 +57,7 @@ Open the failed run. If the token step failed, the App is missing, uninstalled, 
 The files in `.github/rulesets/` are the source of truth.
 Apply them from a clone with an admin GitHub login.
 The rules of `development` have been on since September 2026, and those of `main` since 2026-12-20.
-Neither branch requires a check, because checks run on the laptop only, and `make ci` fails if a file asks for one.
+Neither branch requires a check, because `make pr-check` asks for the heavy ones, and `make ci` fails if a file asks for one.
 
 Nothing on GitHub refuses a pull request into `main` that does not come from `development`.
 Run `make pr-check PR=<number>` before a release. Only the owner can merge it.
@@ -75,7 +75,7 @@ Later rule changes: open a pull request, merge it, then apply the named rulesets
 `make rulesets-apply` with no `RULESETS` applies all three.
 `make rulesets-apply-dry-run` prints the planned writes and changes nothing.
 
-The `rulesets-drift` workflow does not run, because GitHub Actions is off, so run `make rulesets-check` after every change.
+The `rulesets-drift` workflow is switched off, so run `make rulesets-check` after every change.
 When it reports a difference, either someone edited a ruleset in the website, or a merged change has not been applied yet.
 Run `make rulesets-check` with an admin login to compare bypass lists too, then apply if the files are right.
 
@@ -104,10 +104,10 @@ Full details: [tools/secrets/README.md](../../tools/secrets/README.md).
 
 Dependabot opens one grouped pull request per ecosystem every Monday morning, and a separate one as soon as a vulnerability is published for a dependency in use.
 
-- **Nothing has checked a Dependabot pull request,** because nothing runs on GitHub. Run `make ci` on its branch, read what changed, then merge. An agent may do it; a major version bump goes to the owner (owner decisions, 2026-09-23 and 2026-12-20).
+- **Nothing has checked a Dependabot pull request,** because no check starts by itself. Run `make ci` and `make ci-heavy` on its branch, read what changed, then merge. An agent may do it; a major version bump goes to the owner (owner decisions, 2026-09-23 and 2026-12-20).
 - **A grouped pull request that breaks a check** is closed, or split by commenting `@dependabot ignore <dependency>` so the rest can go in. Do not merge it red.
 - **A security update needing a new major version** still arrives, because a known hole outweighs an upgrade surprise. It gets the same checks.
-- **A CodeQL alert** can appear in the Security tab only after a run, and there are none while GitHub Actions is off. For one that is there already: Fix it, or dismiss it with a reason starting with today's date.
+- **A CodeQL alert** can appear in the Security tab only after a run, and the `codeql` workflow is switched off. For one that is there already: Fix it, or dismiss it with a reason starting with today's date.
 - **A Dependabot alert under `legacy/`** is closed by GitHub itself. See below.
 - **A CodeQL alert under `legacy/`** can only be an old one, because CodeQL does not scan it. Dismiss it with reason "won't fix" and the comment "YYYY-MM-DD: legacy/ is the first version, kept as reference and never deployed".
 
@@ -118,7 +118,7 @@ make rulesets-apply RULESETS=development
 make rulesets-check
 ```
 
-CodeQL does not run while GitHub Actions is off. That command turns CodeQL default setup off. It must be off before the `codeql` workflow can upload results, because GitHub refuses results from advanced setup while default setup is on.
+The `codeql` workflow is switched off (owner decision, 2026-12-20). That command turns CodeQL default setup off. It must be off before the `codeql` workflow can upload results, because GitHub refuses results from advanced setup while default setup is on.
 
 ### Alerts from `legacy/`
 

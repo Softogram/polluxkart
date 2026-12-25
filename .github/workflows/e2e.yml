@@ -2,13 +2,10 @@ name: e2e
 
 # The whole shop in containers, run through make ci-e2e.
 #
-# Owner decision, 2026-12-20: GitHub Actions is off for the whole repository,
-# so this does not run. The file is kept for the day the owner switches
-# Actions on again: it would then start on a push to main and by hand.
+# Owner decision, 2026-12-25: this is too heavy for a laptop, so it runs here.
+# It starts only when somebody starts it, with make ci-heavy, never by itself.
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -20,8 +17,9 @@ concurrency:
 
 jobs:
   e2e:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # An ARM machine, because the images are built for the ARM servers.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,6 +30,9 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: web/package.json
+
+      - name: Install the pinned gitleaks, which looks for secrets in the images
+        run: python3 tools/checks/install_linters.py gitleaks
 
       - name: Install what the browsers need from Linux
         working-directory: web

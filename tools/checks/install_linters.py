@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Install the pinned tools of linters.py on GitHub's Linux machines."""
+"""Install the pinned tools of linters.py on GitHub's Linux machines.
+
+usage: install_linters.py [name ...], all of them without a name. On an ARM
+machine, only a tool with an "arm64" entry can be installed.
+"""
 
 from __future__ import annotations
 
@@ -17,6 +21,7 @@ from linters import LINTERS
 
 MESSAGE = "meant for GitHub's Linux machines; install locally with Homebrew or your package manager"
 LINUX_MACHINES = ("x86_64", "amd64")
+ARM_MACHINES = ("aarch64", "arm64")
 
 
 def _is_github_linux(platform=None, machine=None, environ=None):
@@ -25,7 +30,7 @@ def _is_github_linux(platform=None, machine=None, environ=None):
     environ = os.environ if environ is None else environ
     return (
         str(platform).startswith("linux")
-        and str(machine).lower() in LINUX_MACHINES
+        and str(machine).lower() in LINUX_MACHINES + ARM_MACHINES
         and bool(environ.get("GITHUB_PATH"))
     )
 
@@ -34,12 +39,31 @@ def _sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def install(linters=LINTERS, fetch=None, dest=None, environ=None, platform=None, machine=None):
+def for_this_machine(linters, names, machine):
+    """The tools with these names, each with the download for this kind of machine."""
+    unknown = sorted(set(names) - {item["name"] for item in linters})
+    if unknown:
+        raise ValueError("no such tool in linters.py: %s" % ", ".join(unknown))
+    chosen = [item for item in linters if not names or item["name"] in names]
+    if str(machine).lower() not in ARM_MACHINES:
+        return chosen
+    missing = [item["name"] for item in chosen if "arm64" not in item]
+    if missing:
+        raise ValueError("linters.py has no ARM build of: %s" % ", ".join(missing))
+    return [dict(item, **item["arm64"]) for item in chosen]
+
+
+def install(linters=LINTERS, names=(), fetch=None, dest=None, environ=None, platform=None, machine=None):
     environ = os.environ if environ is None else environ
     platform = sys.platform if platform is None else platform
     machine = platform_mod.machine() if machine is None else machine
     if not _is_github_linux(platform=platform, machine=machine, environ=environ):
         sys.stderr.write(MESSAGE + "\n")
+        return 1
+    try:
+        linters = for_this_machine(linters, names, machine)
+    except ValueError as error:
+        sys.stderr.write("%s\n" % error)
         return 1
     github_path = environ.get("GITHUB_PATH")
     dest = dest or tempfile.mkdtemp(prefix="polluxkart-linters-")
@@ -83,7 +107,7 @@ def install(linters=LINTERS, fetch=None, dest=None, environ=None, platform=None,
 
 
 def main(argv=None):
-    return install()
+    return install(names=tuple(sys.argv[1:] if argv is None else argv))
 
 
 if __name__ == "__main__":

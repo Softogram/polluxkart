@@ -1,7 +1,8 @@
 """Tests for the pull request check: each rule is shown passing and failing.
 
 Run with: python3 -m unittest discover -s tools/pull_requests
-Test plan: docs/design/test/issue-305-merge-rules.md
+Test plans: docs/design/test/issue-305-merge-rules.md and
+docs/design/test/issue-385-heavy-tests-on-github.md
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ import subprocess
 import unittest
 
 import check
-from check import GhError, RealGh, Ticket, evaluate, pull_context
+from check import HEAVY_WORKFLOWS, GhError, RealGh, Ticket, evaluate, pull_context
 
 CONTRIBUTOR = "someone"
 REPO = "Softogram/polluxkart"
@@ -126,16 +127,22 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(context, {"base_ref": "main", "head_ref": "development", "head_repository": "none"})
 
 
-class FakeGh:
-    """GitHub with one pull request, #1."""
+def heavy_run(tree="tree-of-the-branch", status="completed", conclusion="success"):
+    return {"status": status, "conclusion": conclusion, "head_commit": {"tree_id": tree}, "html_url": "https://run"}
 
-    def __init__(self, body="Implements #42\nCloses #42", files=None, issues=None, broken=False) -> None:
+
+class FakeGh:
+    """GitHub with one pull request, #1, whose files passed the heavy checks."""
+
+    def __init__(self, body="Implements #42\nCloses #42", files=None, issues=None, broken=False, runs=None) -> None:
         self.pull = {
             "user": {"login": CONTRIBUTOR},
             "body": body,
             "base": {"ref": "development"},
-            "head": {"ref": "feature/x", "repo": {"full_name": REPO}},
+            "head": {"ref": "feature/x", "sha": "c0ffee", "repo": {"full_name": REPO}},
         }
+        self.runs = {name: [heavy_run()] for name in HEAVY_WORKFLOWS} | (runs or {})
+        self.asked = []
         self.names = CODE_AND_TESTS if files is None else files
         self.issues = {42: {"state": "open", "labels": []}} if issues is None else issues
         self.broken = broken
@@ -143,6 +150,12 @@ class FakeGh:
     def get(self, path: str) -> dict:
         if self.broken:
             raise GhError("error connecting to api.github.com")
+        self.asked.append(path)
+        if path == f"repos/{REPO}/commits/c0ffee":
+            return {"commit": {"tree": {"sha": "tree-of-the-branch"}}}
+        for name, runs in self.runs.items():
+            if path.startswith(f"repos/{REPO}/actions/workflows/{name}/runs?branch=feature%2Fx&"):
+                return {"workflow_runs": runs}
         kind, number = path.rsplit("/", 2)[1:]
         if kind == "pulls" and number == "1":
             return self.pull
@@ -191,6 +204,53 @@ class CommandTest(unittest.TestCase):
     def test_it_wants_one_number(self) -> None:
         for arguments in ((), ("1", "2"), ("main",), ("",)):
             self.assertEqual(self.command(*arguments)[0], 1, arguments)
+
+
+class HeavyChecksTest(unittest.TestCase):
+    command = CommandTest.command
+
+    def refused(self, runs, files=None):
+        code, said = self.command("1", gh=FakeGh(runs=runs, files=files))
+        self.assertEqual(code, 1, said)
+        return said
+
+    def test_each_of_the_two_must_have_run(self) -> None:
+        for name in HEAVY_WORKFLOWS:
+            self.assertIn(f"{name} did not run", self.refused({name: []}))
+
+    def test_a_run_for_other_files_does_not_count(self) -> None:
+        self.assertIn("e2e.yml did not run", self.refused({"e2e.yml": [heavy_run(tree="another")]}))
+
+    def test_a_failed_or_stopped_run_does_not_pass(self) -> None:
+        for conclusion in ("failure", "cancelled", "timed_out", "startup_failure"):
+            self.assertIn(f"did not pass on GitHub ({conclusion})", self.refused({"api.yml": [heavy_run(conclusion=conclusion)]}))
+
+    def test_a_run_that_is_not_over_does_not_pass(self) -> None:
+        self.assertIn("still running", self.refused({"api.yml": [heavy_run(status="in_progress", conclusion=None)]}))
+
+    def test_the_newest_run_for_these_files_decides(self) -> None:
+        failed, passed, other = heavy_run(conclusion="failure"), heavy_run(), heavy_run(tree="another", conclusion="failure")
+        self.refused({"api.yml": [failed, passed]})
+        code, said = self.command("1", gh=FakeGh(runs={"api.yml": [other, passed, failed]}))
+        self.assertEqual(code, 0, said)
+
+    def test_documents_alone_need_none(self) -> None:
+        gh = FakeGh(body="Plans #42", files=["docs/a.md"], runs={name: [] for name in HEAVY_WORKFLOWS})
+        self.assertEqual(self.command("1", gh=gh)[0], 0)
+        self.assertFalse([path for path in gh.asked if "/actions/" in path])
+
+    def test_what_else_is_wrong_is_said_too(self) -> None:
+        said = self.refused({"api.yml": []}, files=CODE_AND_TESTS[:1])
+        self.assertIn("no test changed", said)
+        self.assertIn("api.yml did not run", said)
+
+    def test_dependabot_and_a_release_need_them_too(self) -> None:
+        for change in ({"user": {"login": "dependabot[bot]"}}, {"base": {"ref": "main"}}):
+            gh = FakeGh(runs={"e2e.yml": []})
+            gh.pull.update(change)
+            code, said = self.command("1", gh=gh)
+            self.assertEqual(code, 1)
+            self.assertIn("e2e.yml did not run", said)
 
 
 class RealGhTest(unittest.TestCase):

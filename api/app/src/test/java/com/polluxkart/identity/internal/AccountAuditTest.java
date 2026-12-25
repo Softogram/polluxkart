@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.polluxkart.Browser;
 import com.polluxkart.GoogleStandIn;
-import java.sql.Timestamp;
 import java.time.Duration;
-import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,13 +20,14 @@ class AccountAuditTest extends IdentityIntegrationTest {
 
   private static final String RAHUL = "rahul.made.up.for.a.test@gmail.com";
 
-  private Instant start;
+  /** What other tests left behind. Their clocks may be ahead of ours, so a time could not tell. */
+  private Set<UUID> before;
 
   record Entry(String actor, UUID actorId, String action, String subject, String requestId) {}
 
   @BeforeEach
   void remember() {
-    start = CLOCK.instant();
+    before = Set.copyOf(log().keySet());
   }
 
   @ParameterizedTest
@@ -164,20 +165,28 @@ class AccountAuditTest extends IdentityIntegrationTest {
     assertThat(isSignedIn(browser)).isTrue();
   }
 
+  /** What was added since the test began, the oldest first. */
   private List<Entry> entries() {
+    Map<UUID, Entry> added = log();
+    added.keySet().removeAll(before);
+    return List.copyOf(added.values());
+  }
+
+  private Map<UUID, Entry> log() {
     awaitListeners();
-    return database.query(
-        """
-        SELECT actor, actor_id, action, subject, request_id FROM audit.audit_log
-         WHERE happened_at >= ? ORDER BY happened_at, id
-        """,
-        (row, i) ->
-            new Entry(
-                row.getString("actor"),
-                row.getObject("actor_id", UUID.class),
-                row.getString("action"),
-                row.getString("subject"),
-                row.getString("request_id")),
-        Timestamp.from(start));
+    var log = new LinkedHashMap<UUID, Entry>();
+    database.query(
+        "SELECT id, actor, actor_id, action, subject, request_id FROM audit.audit_log ORDER BY happened_at, id",
+        row -> {
+          log.put(
+              row.getObject("id", UUID.class),
+              new Entry(
+                  row.getString("actor"),
+                  row.getObject("actor_id", UUID.class),
+                  row.getString("action"),
+                  row.getString("subject"),
+                  row.getString("request_id")));
+        });
+    return log;
   }
 }

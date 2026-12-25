@@ -4,9 +4,9 @@ name: board-sync
 # Uses a GitHub App because the workflow token cannot change an organisation project.
 # Rules: docs/design/low-level/issue-33-board-label-sync.md
 #
-# Owner decision, 2026-12-20: GitHub Actions is off for the whole repository,
-# so this does not run. It is kept, and starts by hand only, for the day the
-# owner switches Actions on again.
+# Switched off on GitHub (owner decision, 2026-12-20): only api and e2e run there.
+# The file is kept, and starts by hand only, for the day the owner switches it
+# on again.
 
 on:
   workflow_dispatch:

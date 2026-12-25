@@ -31,7 +31,7 @@ Each section names the skill that covers its topic in depth.
 1. Read the issue, its design in `docs/design/low-level/issue-<N>-<slug>.md`, and its test plan in `docs/design/test/`.
 2. If the change needs a table, endpoint or contract the design does not describe, flag it back rather than approving improvised structure.
 3. Read the whole diff, then open the files around it, because the guard you need to compare against usually lives beside the other door, outside the diff.
-4. Run `make ci` in your own worktree, or read its full output; never take "tests pass" on trust.
+4. Run `make ci` in your own worktree and `make ci-heavy` for its pushed commit, or read their full output; never take "tests pass" on trust.
 5. For every sentence claiming something is enforced, find the test or constraint that enforces it.
 6. Report findings by severity, using the format at the end.
 
@@ -181,7 +181,7 @@ Prose and enforcement drift apart silently, and prose is what the next reader tr
 - [ ] No closing keyword such as `fixes` or `closes` sits before an issue reference unless the issue really closes, since GitHub closes it even inside "does not fix".
 - [ ] `CHANGELOG` files and generated files (`api/openapi/openapi.json`, the generated TypeScript client) were regenerated, never hand-edited.
 - [ ] Docs changed in the same pull request as the behaviour they describe (`polluxkart-documentation`), with no em dash characters.
-- [ ] `make ci` passed locally before the pull request was opened.
+- [ ] `make ci` passed locally before the pull request was opened, and `make ci-heavy` on GitHub before the merge.
 - [ ] Unrelated lint errors, test failures or flaky tests you noticed are reported too, because the owner wants them fixed wherever they are found.
 
 ## Reporting findings
@@ -217,4 +217,4 @@ Never approve while a blocker is open.
 - [ ] Migrations are new, forward-only and backward-compatible.
 - [ ] Frontend calls go through `web/src/lib/api/`, lists have four states, filters live in the URL, and only existing theme tokens are used.
 - [ ] Staged paths were explicit, `git status --short` and `git diff --cached --stat` were read, and no commit has an agent co-author trailer.
-- [ ] `make ci` passed locally in your own worktree.
+- [ ] `make ci` passed locally in your own worktree, and `make ci-heavy` on GitHub.

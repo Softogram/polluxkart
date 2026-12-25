@@ -2,12 +2,12 @@
 
 Parent: [platform/](README.md) | Index: [docs/](../README.md)
 
-**Status: Owner decisions, 2026-09-13, 2026-12-19 and 2026-12-20.** Recorded in [decisions.md](decisions.md): "Work goes ahead without waiting for approval", "Finished work is merged without a label" and "Checks run on the laptop only".
+**Status: Owner decisions, 2026-09-13, 2026-12-19, 2026-12-20 and 2026-12-25.** Recorded in [decisions.md](decisions.md): "Work goes ahead without waiting for approval", "Finished work is merged without a label" and "Heavy tests run on GitHub Actions".
 Until 2026-12-20 nothing could be merged before the owner had put a label on its ticket. That rule is gone.
 
 ## The rule
 
-**Finished work is merged into `development` once the full check has passed on the laptop. That check, `make ci`, is the only gate.**
+**Finished work is merged into `development` once the full check has passed. That check, `make ci` on the laptop and `make ci-heavy` on GitHub, is the only gate.**
 
 Nobody waits for a label or for the owner.
 Nothing merges that has not passed, and nobody merges around a failing check: find the cause and fix it.
@@ -30,7 +30,7 @@ Every smaller question is settled with the recommended option, and written into 
 - **Stage label:** a label on a ticket showing where it stands, such as `stage: planning`.
 - **Implementation pull request:** a pull request that changes code, configuration or infrastructure, together with its tests. Usually it holds the design and the test plan too.
 - **Planning pull request:** a pull request that adds or changes documents only.
-- **Full check:** `make ci`, every check of this repository, run on the laptop.
+- **Full check:** every check of this repository: `make ci` on the laptop and `make ci-heavy` on GitHub.
 
 ## How work is broken down
 
@@ -46,7 +46,7 @@ Every smaller question is settled with the recommended option, and written into 
 The [PolluxKart project board](https://github.com/orgs/Softogram/projects/2) is public.
 The **Tickets** view is a board with one column per stage, filtered to hide epics.
 The **Epics** view is a table of epic issues with their progress.
-Cards do not move by themselves now, because GitHub Actions is off (owner decision, 2026-12-20).
+Cards do not move by themselves now, because the workflow `board-sync` is off (owner decision, 2026-12-20).
 `make board-check` reports where board and labels differ, and differences are expected.
 
 ## The stages
@@ -74,7 +74,7 @@ Every ticket is responsible, from start to finish, for:
 2. **Test planning:** a test plan in `docs/design/test/issue-<N>-<slug>.md`.
 3. **Feature implementation.**
 4. **Test implementation.**
-5. **A verified test run:** `make ci` passing on the laptop, with the output recorded in the pull request.
+5. **A verified test run:** `make ci` passing on the laptop and `make ci-heavy` on GitHub, with both outputs recorded in the pull request.
 
 All five normally arrive in **one implementation pull request**.
 Parts 1 and 2 may come earlier in a planning pull request, when the owner must answer something first.
@@ -94,29 +94,36 @@ The feature and its tests always arrive together.
 `make pr-check PR=<number>` checks this table on the laptop.
 
 Pull requests opened by Dependabot (automated dependency updates) need no ticket.
-Nothing has checked them, because Dependabot works on GitHub's machines and no check runs there.
-So whoever merges one runs `make ci` on its branch first.
+Nothing has checked them, because no check starts by itself.
+So whoever merges one runs `make ci` and `make ci-heavy` on its branch first.
 An agent may do that (owner decision, 2026-09-23). A major version bump still goes to the owner while that question is open on #228.
 GitHub's auto-merge is not switched on, so someone still looks at the pull request and presses merge.
 
 ## Where the checks run
 
-**On the laptop only** (owner decision, 2026-12-20).
-Nothing runs on GitHub Actions, which is switched off for the whole repository (owner decision, 2026-12-20).
-No check starts there, also not at a release and not by hand.
-So `make ci` on the laptop is run before a release into `main` too.
-The workflow files are kept. A test in `tools/checks/` fails when one gets a trigger other than a push to `main` or a start by hand.
+**The light checks run on the laptop, and the heavy ones on GitHub** (owner decision, 2026-12-25).
+
+| Command | What runs | Where |
+|---|---|---|
+| `make ci` | Documents, tooling and the website: 22 checks, about three minutes | The laptop |
+| `make ci-heavy` | The backend's tests, the known holes in its libraries, and the whole shop in real browsers: 3 checks | GitHub Actions, GitHub's machines that run checks |
+
+- **Heavy tests never run on the laptop,** because they made it hot. While you build, run only the test class or test file that you work on.
+- `make ci-heavy` checks the commit that you pushed. It starts the workflows `api` and `e2e`, waits for them, and says how they ended. When they passed for the same files already, it starts nothing.
+- **Nothing starts by itself there,** also not at a release. So both commands are run before a release into `main` too.
+- The other workflows are switched off on GitHub, and their files are kept. A test in `tools/checks/` fails when a workflow gets a trigger that nobody decided on.
+- It costs nothing, because the repository is public.
 
 ## How the rules are enforced
 
-- **The full check,** `make ci`: run before each merge. The pre-push hook also runs it when the branch has an open pull request.
-- **The pull request check,** `make pr-check` (`tools/pull_requests/`): run before each merge.
+- **The full check,** `make ci` and `make ci-heavy`: run before each merge. The pre-push hook also runs `make ci` when the branch has an open pull request.
+- **The pull request check,** `make pr-check` (`tools/pull_requests/`): run before each merge. It asks GitHub whether the heavy checks passed for exactly the files of the pull request.
 - **Branch rules on GitHub** (`.github/rulesets/`, written with `make rulesets-apply`): GitHub itself refuses a direct push to `development` or `main`, a force push, or their deletion. It allows only squash merges into `development` and only merge commits into `main`, and only the owner can merge into `main`.
 - **Agent guard** (`.claude/settings.json` with `.claude/hooks/guard_approval_label.py`): Claude Code refuses any command that would apply, create, rename or delete the old approval label.
 - **Written rules:** this page, the repository `CLAUDE.md`, the `polluxkart-workflow` skill, the pull request template and the issue templates.
 
 **A known limit, stated plainly:** GitHub cannot see whether `make ci` ran on the laptop, so it would also merge a pull request that nobody checked.
-The two commands before a merge are a habit that each session keeps, not a lock.
+The commands before a merge are a habit that each session keeps, not a lock.
 Nor does GitHub refuse a pull request into `main` from another branch than `development`. `make pr-check` does, and the owner's own merge is the guard.
 
 ## Recording decisions
@@ -132,9 +139,9 @@ Nor does GitHub refuse a pull request into `main` from another branch than `deve
 2. Assign yourself and change the stage to `stage: in-progress`.
 3. Create a git worktree from a freshly fetched `origin/development`.
 4. Write the design and the test plan, then build the feature and its tests together.
-5. Run `make ci`. Everything must pass, also what was broken before.
-6. Open one pull request with `Implements #N` and `Closes #N`, paste the end of the output, and change the stage to `stage: in-review`.
-7. If `development` has moved since, merge it into the branch and run `make ci` again. GitHub does not refuse a branch that is behind.
+5. Run `make ci`, push, and run `make ci-heavy`. Everything must pass, also what was broken before.
+6. Open one pull request with `Implements #N` and `Closes #N`, paste the end of both outputs, and change the stage to `stage: in-review`.
+7. If `development` has moved since, merge it into the branch and run both again. GitHub does not refuse a branch that is behind.
 8. Run `make pr-check PR=<number>`, then merge with squash.
 9. The ticket closes as completed and `stage: done` is set automatically. Check the card, and remove the worktree.
 

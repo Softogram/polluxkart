@@ -19,12 +19,13 @@ Source of truth: `docs/platform/development-process.md` and `docs/platform/decis
 
 ## The rules
 
-1. **Finished work is merged into `development` once `make ci` has passed on this laptop.**
-   That is the only gate. Do not wait for a label, a review or the owner.
+1. **Finished work is merged into `development` once `make ci` has passed on this laptop and `make ci-heavy` on GitHub.**
+   Together they are the full check, and the only gate. Do not wait for a label, a review or the owner.
    If a check fails, find the cause and fix it, also when your change did not cause it. Never merge around it.
-2. **Checks run on this laptop only, never on GitHub Actions.**
-   GitHub Actions is off for the whole repository (owner decision, 2026-12-20), so nothing runs there, also not at a release.
-   Never switch it or a workflow on, start one or add one unless the owner asks.
+2. **Heavy tests run on GitHub Actions, never on this laptop** (owner decision, 2026-12-25).
+   Heavy is the whole test suite of the backend, and the browser tests of the whole shop in containers. `make ci-heavy` starts them for the pushed commit and waits.
+   Never run `make ci-api`, `make ci-e2e` or `./mvnw verify` here. While you build, run only the test class or test file that you work on.
+   Only the workflows `api` and `e2e` are switched on. Never let a check start by itself, and never switch on or add another workflow unless the owner asks.
 3. **Ask the owner only when something is very important:** money, the law, the owner's accounts, something that cannot be undone, or a choice that changes what the shop is.
    Ask with options and a recommendation, and explain every technical term.
 4. **Settle every smaller question with the recommended option** and record it in `docs/platform/decisions.md` as "Delegated choice, <date>", with the other options.
@@ -51,9 +52,9 @@ gh issue view <N> --repo Softogram/polluxkart --json title,labels,state,body
 1. Read the ticket, its linked design documents, and every entry on its topic in `docs/platform/decisions.md`. The latest dated entry holds. "Proposed" in the docs means not decided.
 2. Write `docs/design/low-level/issue-<N>-<slug>.md` and `docs/design/test/issue-<N>-<slug>.md` (follow `docs/design/test/README.md` and `polluxkart-testing`).
 3. Build the feature with its tests. Record each choice as rule 4 says.
-4. Run `make ci`. Everything must pass.
-5. Open one pull request: `Implements #N` and `Closes #N` on their own lines, and the end of the `make ci` output. Set `stage: in-review`.
-6. If `development` has moved, merge it into the branch and run `make ci` again. GitHub does not refuse a branch that is behind.
+4. Run `make ci`, push, and run `make ci-heavy`. Everything must pass.
+5. Open one pull request: `Implements #N` and `Closes #N` on their own lines, and the end of both outputs. Set `stage: in-review`.
+6. If `development` has moved, merge it into the branch and run both again. GitHub does not refuse a branch that is behind.
 7. Run `make pr-check PR=<number>`, then merge with squash.
 8. The ticket closes as completed and `stage: done` is set automatically. Remove the worktree.
 
@@ -87,13 +88,13 @@ Keep exactly one stage label on a ticket, because the project board follows it.
 - Backend code under `api/**/src/main/` without a test change under `api/**/src/test/`, or `web/src/` code without a test file or `e2e/` change.
 - A pull request into `main` that does not come from this repository's `development` branch.
 
-Dependabot pull requests need no ticket. **You may merge one after running `make ci` on its branch yourself** (owner decisions, 2026-09-23 and 2026-12-20), because nothing on GitHub has checked it. Leave a major version bump to the owner.
+Dependabot pull requests need no ticket. **You may merge one after running `make ci` and `make ci-heavy` on its branch yourself** (owner decisions, 2026-09-23 and 2026-12-20), because nothing on GitHub has checked it. Leave a major version bump to the owner.
 
 ## Checklist before you merge
 
-- [ ] `make ci` passed on this laptop, on the commit that will be merged, and the branch holds all of `development`.
+- [ ] `make ci` passed on this laptop and `make ci-heavy` on GitHub, on the commit that will be merged, and the branch holds all of `development`.
 - [ ] `make pr-check` passed.
-- [ ] The pull request says `Implements #N` and `Closes #N`, and shows the end of the `make ci` output.
+- [ ] The pull request says `Implements #N` and `Closes #N`, and shows the end of both outputs.
 - [ ] Every choice in the change is in `docs/platform/decisions.md`, as the owner's or as a delegated one; changed ones mark the old entry superseded.
 - [ ] Nothing in it was something to ask the owner first.
 - [ ] You did not touch the approval label, and nothing went into `main`.

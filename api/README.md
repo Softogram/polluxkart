@@ -9,10 +9,11 @@ You need Java 25, and Docker running for the tests that use a real database.
 The Maven wrapper (`mvnw`) downloads the right Maven by itself.
 
 ```
-./mvnw -B verify                     # build every module and run every test
+./mvnw -B test -pl app -am -Dtest=InvoicesTest -Dsurefire.failIfNoSpecifiedTests=false   # the test class that you work on
 ```
 
-`make ci-api` in the folder above does the same, and looks for known security holes in our libraries. `make ci` runs it too.
+`make ci-heavy` in the folder above builds every module on GitHub, runs every test there, and looks for known security holes in our libraries.
+The whole suite never runs on a laptop, because it makes one hot (owner decision, 2026-12-25).
 
 To see the whole shop, start it in containers as in [infra/compose](../infra/compose/README.md).
 

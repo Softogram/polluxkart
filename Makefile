@@ -7,7 +7,7 @@
 PYTHON ?= python3
 
 .DEFAULT_GOAL := help
-.PHONY: help up down db-reset admin pincodes images shop logo gen-api ci ci-docs ci-tooling ci-web ci-api ci-e2e doctor pr-check board-check rulesets-check rulesets-apply rulesets-apply-dry-run
+.PHONY: help up down db-reset admin pincodes images shop logo gen-api ci ci-docs ci-tooling ci-web ci-api ci-e2e ci-heavy doctor pr-check board-check rulesets-check rulesets-apply rulesets-apply-dry-run
 
 help: ## list every target
 	@$(PYTHON) tools/checks/make_help.py Makefile
@@ -43,7 +43,7 @@ gen-api: ## write the API's description and the website's types again, after a c
 doctor: ## check this machine has the tools the checks need
 	@$(PYTHON) tools/checks/doctor.py
 
-ci: ## run every check a pull request must pass
+ci: ## run every light check on this laptop. The heavy ones run on GitHub: make ci-heavy
 	@$(PYTHON) tools/checks/checks.py
 
 ci-docs: ## run only the docs checks (the docs workflow)
@@ -55,10 +55,13 @@ ci-tooling: ## run only the tooling checks (the tooling-tests workflow)
 ci-web: ## run only the website checks (the web workflow)
 	@$(PYTHON) tools/checks/checks.py --group web
 
-ci-api: ## run only the backend checks (the api workflow)
+ci-heavy: ## run the backend checks and the whole shop in browsers on GitHub, for the pushed commit, and wait for them
+	@$(PYTHON) tools/pull_requests/heavy.py
+
+ci-api: ## what the api workflow runs on GitHub: only the backend checks. Heavy, so never on a laptop
 	@$(PYTHON) tools/checks/checks.py --group api
 
-ci-e2e: ## run only the checks of the whole shop in containers (the e2e workflow)
+ci-e2e: ## what the e2e workflow runs on GitHub: only the whole shop in containers. Heavy, so never on a laptop
 	@$(PYTHON) tools/checks/checks.py --group e2e
 
 pr-check: ## check one pull request's ticket, tests and branch before it is merged: make pr-check PR=305

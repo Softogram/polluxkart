@@ -1,11 +1,12 @@
 """Tests that no check starts by itself on GitHub.
 
-Test plan: docs/design/test/issue-305-merge-rules.md
+Test plans: docs/design/test/issue-305-merge-rules.md and
+docs/design/test/issue-385-heavy-tests-on-github.md
 
-Owner decisions, 2026-12-20: checks run on the laptop only, and GitHub Actions
-is off for the whole repository. The workflow files are kept. So that nothing
-runs by surprise if Actions is switched on again, each may start only at a
-release, which is a push to main, or by hand.
+Owner decision, 2026-12-25: the heavy checks run on GitHub, and only when
+somebody starts them. The other workflows are switched off there. Their files
+are kept, and so that nothing runs by surprise when one is switched on again,
+each may start only at a release, which is a push to main, or by hand.
 """
 
 from __future__ import annotations
@@ -48,6 +49,11 @@ class WorkflowTriggersTest(unittest.TestCase):
         for path in files:
             found.extend(problems(path.name, miniyaml.load_file(str(path))))
         self.assertEqual(found, [])
+
+    def test_the_heavy_ones_start_by_hand_only(self):
+        for name in ("api.yml", "e2e.yml"):
+            with self.subTest(name):
+                self.assertEqual(miniyaml.load_file(str(WORKFLOWS / name)).get("on"), {"workflow_dispatch": None})
 
     def test_release_and_by_hand_pass(self):
         self.assertEqual(problems("t", read("on:\n  push:\n    branches: [main]\n  workflow_dispatch:\n")), [])

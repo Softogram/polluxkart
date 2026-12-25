@@ -8,6 +8,9 @@ export const PAGE_BAR = 'page-bar'
 /** The ring around what has the focus stands 2 pixels outside it and is 2 pixels wide, and should be seen too. */
 const ROOM_FOR_THE_RING = 8
 
+/** Milliseconds after which the browser has moved the page to what got the focus, if it does so at all. */
+const BROWSER_IS_DONE = 100
+
 /**
  * Everything that stays at the bottom of the screen while the page moves: a page's own bar, such as the price of a
  * product on a phone, and below it the bar of compare. It is one part of the page, which stays there until the
@@ -15,6 +18,9 @@ const ROOM_FOR_THE_RING = 8
  *
  * Its height is the room that the browser keeps clear when the keyboard leads somewhere, see the main layout. When
  * it grows over what has the focus, it moves that thing above itself.
+ *
+ * It does the same when the browser left the focus below it. Safari moves the page a moment after the focus, and
+ * not at all when the page moves in between, such as by a card that rises under the pointer (#385).
  */
 export function BottomBars({ children }: { children: ReactNode }) {
   const band = useRef<HTMLDivElement>(null)
@@ -32,7 +38,19 @@ export function BottomBars({ children }: { children: ReactNode }) {
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(bars)
+
+    let later: number | undefined
+    const lookAgain = () => {
+      window.clearTimeout(later)
+      later = window.setTimeout(() => {
+        // Not after a press with the mouse: the page would move away under the pointer.
+        if (document.activeElement?.matches(':focus-visible')) keepTheFocusInSight(bars)
+      }, BROWSER_IS_DONE)
+    }
+    document.addEventListener('focusin', lookAgain)
     return () => {
+      document.removeEventListener('focusin', lookAgain)
+      window.clearTimeout(later)
       observer.disconnect()
       page.style.removeProperty('--bottom-bars')
     }
