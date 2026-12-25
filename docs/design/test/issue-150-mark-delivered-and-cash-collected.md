@@ -150,4 +150,6 @@ Then 73 planted mistakes were tried one at a time in a throw-away copy of the br
 
 **The first run of the whole backend on GitHub found an older test that broke the new rule:** `OrderMoveRulesTest` D1 showed the right to write a payment status by setting a confirmed cash order's to `COD_COLLECTED`, which `orders_cash_collected_as_recorded` now refuses. It writes the status that the order has (S6).
 
+**The second run found an older test that failed by chance,** not from #150: `WebsiteNewsTest` could end while the website was still being told of its last change, and that late news then arrived inside the next test, which counts what the website heard. It was seen here too: the news of `itHearsNothingOfASaveWithoutAChange` was still on its way when the test ended. Each test of that class now waits until the website has heard the news of the test before it.
+
 **One cannot be noticed,** because the page already makes it impossible: delivering always from `SHIPPED`, since the button stands only for a shipped order.
