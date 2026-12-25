@@ -79,7 +79,8 @@ final class Paying {
                 new OrderId(id),
                 List.of(new ReserveStock.Line(new SkuId(UUID.fromString(sku)), 1)),
                 30));
-    return walk.placedHoldingAt(new UserId(shopper.id()), id, Objects.requireNonNull(held.id()).value(), placedAt);
+    return walk.placedHoldingAt(
+        new UserId(shopper.id()), id, Objects.requireNonNull(held.id()).value(), UUID.fromString(sku), placedAt);
   }
 
   /** The Razorpay order of the order's next attempt, as the page asks for one. */

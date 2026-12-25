@@ -47,12 +47,24 @@ class OrderEmails {
     }
   }
 
-  /** Only an order that waited for its payment moves to confirmed (#146), when the payment is verified (E13). */
+  /**
+   * Only an order that waited for its payment moves to confirmed (#146), when the payment is verified (E13), or one
+   * that the shop had cancelled when its time to pay ran out and a late payment brought back (#144). Each is confirmed
+   * once, so it gets one email.
+   */
   @ApplicationModuleListener(id = "order.payment_confirmed_email", propagation = Propagation.NOT_SUPPORTED)
   void on(OrderConfirmed confirmed) {
     ShownOrder order = orderOf(confirmed.order());
     notification.send(
-        "order.payment_confirmed/" + order.id().value(), addressOf(order), new PaymentConfirmedEmail(emailed(order)));
+        "order.payment_confirmed/" + order.id().value(),
+        addressOf(order),
+        new PaymentConfirmedEmail(emailed(order), cameBack(order)));
+  }
+
+  /** A late payment brought the order back from a cancel. A cancel after the order was confirmed does not count. */
+  static boolean cameBack(ShownOrder order) {
+    return order.history().stream()
+        .anyMatch(step -> step.from() == OrderStatus.CANCELLED && step.to() == OrderStatus.CONFIRMED);
   }
 
   /**

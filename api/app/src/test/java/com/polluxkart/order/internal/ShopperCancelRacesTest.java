@@ -160,7 +160,7 @@ class ShopperCancelRacesTest {
 
   /**
    * R4: the shopper cancels while the shop confirms the payment of the waiting order: exactly one of the two moves
-   * happens, and never a cancelled order that keeps its stock, nor a confirmed one whose stock went back.
+   * happens, and never a cancelled order that keeps its stock or the money, nor a confirmed one whose stock went back.
    */
   @Test
   void aCancelAndAPaymentAtOnceMakeExactlyOneMove() throws Exception {
@@ -182,9 +182,10 @@ class ShopperCancelRacesTest {
         assertThat(facts.status()).isEqualTo("CANCELLED");
         assertThat(facts.stock()).as("a cancelled order keeps no stock").isEqualTo("RELEASED");
         assertThat(facts.moves()).last().isEqualTo("PENDING_PAYMENT CANCELLED SHOPPER");
-        // The money that Razorpay took goes back once, or waits for #144 when it was heard after the cancel.
-        assertThat(facts.refunds()).hasSizeLessThanOrEqualTo(1);
-        assertThat(RazorpayStandIn.refunds(report.payment())).hasSizeLessThanOrEqualTo(1);
+        // The money that Razorpay took goes back once: by the cancel when it was heard first, or as a late payment
+        // when it was heard after the cancel (#144), never both.
+        assertThat(facts.refunds()).hasSize(1);
+        assertThat(RazorpayStandIn.refunds(report.payment())).hasSize(1);
       } else {
         assertThat(cancel.code()).isIn("payment_being_checked", "order_status_changed");
         assertThat(facts.status()).isEqualTo("CONFIRMED");

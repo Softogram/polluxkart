@@ -18,8 +18,10 @@ import com.polluxkart.inventory.internal.AreaPlace;
 import com.polluxkart.inventory.internal.DeliveryAreas;
 import com.polluxkart.notification.internal.WrittenEmails;
 import com.polluxkart.notification.internal.transport.OutgoingEmail;
+import com.polluxkart.order.Checkout;
 import com.polluxkart.order.internal.OrderWalk.Placed;
 import com.polluxkart.order.internal.Paying.Report;
+import com.polluxkart.promotion.Coupons;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
@@ -56,6 +58,8 @@ final class Cancelling {
    * empties the catalog, also one that another test class makes, and a version kept from before would then be off sale.
    */
   private final String sku;
+
+  private final Store store;
 
   /** A shopper and their address in the area where these tests deliver. */
   record Shopper(Person person, String home) {
@@ -94,7 +98,7 @@ final class Cancelling {
     this.database = shop.getBean(JdbcTemplate.class);
     this.states = shop.getBean(OrderStates.class);
     this.paying = new Paying(shop, people, port);
-    Store store = new Store(people.admin(port).browser(), database);
+    this.store = new Store(people.admin(port).browser(), database);
     this.sku = store.phone("Galaxy A56").get(0);
     store.receive(sku, 5_000);
     this.pincode = String.valueOf(NEXT.getAndIncrement());
@@ -146,6 +150,20 @@ final class Cancelling {
         UUID.class,
         order.id().value(),
         attempt);
+  }
+
+  /** The same, with Rs 1,000 off by a new coupon that an admin made for it (#144). */
+  Placed waitingWithCoupon(Shopper shopper) {
+    String code = Coupons.newCode();
+    Coupons.add(people.admin(port).browser(), code, Coupons.fixed(100_000L));
+    var browser = shopper.person().browser();
+    add(browser, sku, 1);
+    long total =
+        Checkout.quote(browser, shopper.home(), "ONLINE", code).required("totalPaise").asLong();
+    JsonNode order =
+        placed(Checkout.place(browser, UUID.randomUUID().toString(), shopper.home(), "ONLINE", total, code));
+    String number = order.required("number").asString();
+    return new Placed(new OrderId(idOf(database, number)), number, shopper.id());
   }
 
   private Placed placedBy(Shopper shopper, String paymentMethod) {
@@ -236,6 +254,28 @@ final class Cancelling {
   /** "Your order is cancelled", as it will be sent. */
   OutgoingEmail emailOf(Placed order) {
     return new WrittenEmails(shop).of("order.order_cancelled/" + cancelOf(order));
+  }
+
+  /** The version of the phone that every order of these tests holds. */
+  String sku() {
+    return sku;
+  }
+
+  /** How many units of the phone are free to be held: in the shop, and held by no order. */
+  int free() {
+    return database.queryForObject(
+        "SELECT on_hand - reserved FROM inventory.stock WHERE sku_id = ?::uuid", Integer.class, sku);
+  }
+
+  /** An admin writes off units of the phone until exactly this many are free (#144). */
+  void leaveFree(int units) {
+    int free = free();
+    if (free > units) {
+      store.lose(sku, free - units);
+    } else if (free < units) {
+      store.receive(sku, units - free);
+    }
+    assertThat(free()).isEqualTo(units);
   }
 
   /** How many units of the phone are held by orders, of all the orders of these tests. */

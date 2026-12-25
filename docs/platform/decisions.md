@@ -20,6 +20,30 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## Payments that come late (2026-12-25)
+
+**Status: Delegated choice, 2026-12-25, while building E13-07 (#144).**
+The four questions that touch money were asked on #144 on 2026-12-25, with the recommended option of each built; nobody waits for the answers.
+They are listed here as built, and an "Owner decision" entry replaces them when the owner answers.
+
+- **Asked on #144, built as recommended: a payment that comes after the shop cancelled the order when its time to pay ran out brings the order back,** with new stock and at the amount that was paid, when the stock is there. Also possible: always refund, and the shopper orders again.
+- **Asked on #144, built as recommended: with no stock left, the payment goes back in full at once, by itself,** with an email that says why. Also possible: a person who contacts the shopper first.
+- **Asked on #144, built as recommended: a second payment of one order goes back in full at once, by itself,** and the order stays as it is.
+- **Asked on #144, built as recommended: the price of a revived order is the amount that was paid,** the order exactly as it was placed, because an order's amounts never change after placing.
+- **An order that its shopper or an admin cancelled is never brought back,** and its late payment goes back in full: bringing it back would send what they said they did not want.
+- **An order that took a coupon is never brought back from a cancel,** because the cancel gave the coupon's use back and it may be used up since. Its late payment goes back in full.
+- **The emails:** a payment that is kept gets "We have your payment", with one sentence that it came after the time to pay ran out when the order came back from a cancel; a payment that goes back gets one email that says why, in one of four sentences. The email of a cancel when the time ran out now says that a late payment either confirms the order or goes back in full. The review of #174 reads them.
+- **The owner is not emailed for a late payment.** The order's history and its page in admin show it. Also possible: an email to the owner each time.
+
+Settled while building it:
+
+- **The listener of `PaymentCaptured` settles a late payment, and only it,** so each payment is settled once; the shopper's request and the expiry job leave it to the listener.
+- **Each late payment has one row in `orders.late_payments`, with its decision written once under the order's lock,** and a claim of 5 minutes for one delivery at a time, so that two deliveries of one event never hold stock twice.
+- **A waiting order whose stock went back and finds none is cancelled by the shop,** with its payment `CAPTURED`, so that it never waits for ever.
+- **No time limit for bringing an order back.** Also possible: a refund for a payment that comes more than a day after the cancel.
+
+Design: [../design/low-level/issue-144-late-payment-capture.md](../design/low-level/issue-144-late-payment-capture.md).
+
 ## The logo in Razorpay's window (2026-12-25)
 
 **Status: Delegated choice, 2026-12-25, while building E02-11 (#378).**

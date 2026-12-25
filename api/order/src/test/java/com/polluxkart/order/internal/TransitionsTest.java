@@ -48,7 +48,7 @@ class TransitionsTest {
       RTO              -               -         -      -       -         -   -                -        -
       RETURN_REQUESTED -               -         -      -       A!        -   -                A        -
       RETURNED         -               -         -      -       -         -   -                -        -
-      CANCELLED        -               -         -      -       -         -   -                -        -
+      CANCELLED        -               Y         -      -       -         -   -                -        -
       """;
 
   private static final Map<Character, Mover.Kind> LETTERS =
@@ -105,7 +105,7 @@ class TransitionsTest {
       }
     }
     // Without this, a matrix that allowed nothing would pass with a table that allows nothing.
-    assertThat(allowed).isEqualTo(13);
+    assertThat(allowed).isEqualTo(14);
   }
 
   /**
@@ -117,6 +117,7 @@ class TransitionsTest {
     Map<String, Object> expected = new HashMap<>();
     expected.put("PENDING_PAYMENT CONFIRMED", new OrderConfirmed(ORDER, "PK2612-00042", SHOPPER, AT));
     expected.put("PENDING_PAYMENT CANCELLED", new OrderCancelled(ORDER, "PK2612-00042", SHOPPER, AT, "PENDING_PAYMENT", MOVE, "ADMIN"));
+    expected.put("CANCELLED CONFIRMED", new OrderConfirmed(ORDER, "PK2612-00042", SHOPPER, AT));
     expected.put("CONFIRMED PACKED", new OrderPacked(ORDER, "PK2612-00042", SHOPPER, AT));
     expected.put("CONFIRMED CANCELLED", new OrderCancelled(ORDER, "PK2612-00042", SHOPPER, AT, "CONFIRMED", MOVE, "ADMIN"));
     expected.put("PACKED SHIPPED", new OrderShipped(ORDER, "PK2612-00042", SHOPPER, AT));
@@ -191,12 +192,24 @@ class TransitionsTest {
         .hasMessageContaining("may make the move");
   }
 
-  /** U3: an order never waits for its payment again, and an order that ended stays as it is. */
+  /**
+   * U3: an order never waits for its payment again, and an order that ended stays as it is, but for a cancelled one
+   * that a late payment brings back, by the shop alone (#144).
+   */
   @Test
   void nothingLeadsBackToWaitingForThePaymentAndNothingLeavesAnEnd() {
     assertThat(Transitions.TABLE).noneMatch(rule -> rule.to() == OrderStatus.PENDING_PAYMENT);
     assertThat(Transitions.TABLE)
-        .noneMatch(rule -> EnumSet.of(OrderStatus.CANCELLED, OrderStatus.RTO, OrderStatus.RETURNED).contains(rule.from()));
+        .noneMatch(rule -> EnumSet.of(OrderStatus.RTO, OrderStatus.RETURNED).contains(rule.from()));
+    assertThat(Transitions.TABLE)
+        .filteredOn(rule -> rule.from() == OrderStatus.CANCELLED)
+        .singleElement()
+        .satisfies(
+            rule -> {
+              assertThat(rule.to()).isEqualTo(OrderStatus.CONFIRMED);
+              assertThat(rule.by()).containsExactly(Mover.Kind.SYSTEM);
+              assertThat(rule.mustSayWhy()).isEmpty();
+            });
   }
 
   /** U3: every status but waiting for the payment is reached from an order as it is placed. */

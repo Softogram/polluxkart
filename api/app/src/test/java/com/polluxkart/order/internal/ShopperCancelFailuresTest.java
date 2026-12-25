@@ -18,6 +18,7 @@ import com.polluxkart.order.internal.Cancelling.Facts;
 import com.polluxkart.order.internal.Cancelling.Paid;
 import com.polluxkart.order.internal.Cancelling.Shopper;
 import com.polluxkart.order.internal.OrderWalk.Placed;
+import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.order.internal.persistence.OrderBook;
 import com.polluxkart.payment.RazorpayStandIn;
 import com.polluxkart.payment.api.MoneyOfOrder;
@@ -92,6 +93,7 @@ class ShopperCancelFailuresTest {
     listeners =
         new CancelledOrders(
             shop.getBean(OrderBook.class),
+            shop.getBean(LatePaymentBook.class),
             shop.getBean(InventoryApi.class),
             shop.getBean(PaymentApi.class),
             shop.getBean(ShoppersApi.class),

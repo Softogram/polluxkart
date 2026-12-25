@@ -18,6 +18,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Confirms an order once its money is taken (#139): keeps its stock past the hold, then moves it on. The request that
  * checked the payment calls it, so that the shopper sees the paid order at once, and the event of the payment calls it
  * again, so that a crash between the two loses nothing. A repeat changes nothing.
+ *
+ * <p>A payment that cannot confirm its order is settled by the event's listener alone, through {@link LatePayments}
+ * (#144), so that each payment is settled once: the request and the expiry job leave it to the listener.
  */
 @Component
 class PaidOrders {
@@ -27,19 +30,28 @@ class PaidOrders {
   private final OrderBook book;
   private final OrderStates states;
   private final InventoryApi inventory;
+  private final LatePayments late;
   private final TransactionTemplate transaction;
 
   PaidOrders(
-      OrderBook book, OrderStates states, InventoryApi inventory, PlatformTransactionManager transactions) {
+      OrderBook book,
+      OrderStates states,
+      InventoryApi inventory,
+      LatePayments late,
+      PlatformTransactionManager transactions) {
     this.book = book;
     this.states = states;
     this.inventory = inventory;
+    this.late = late;
     this.transaction = new TransactionTemplate(transactions);
   }
 
+  /** Confirms the order, or settles a payment that came too late for it, or twice. */
   @ApplicationModuleListener(id = "order.confirm_paid_order", propagation = Propagation.NOT_SUPPORTED)
   void on(PaymentCaptured captured) {
-    confirm(captured);
+    if (!confirm(captured)) {
+      late.settle(captured);
+    }
   }
 
   /**
@@ -47,7 +59,7 @@ class PaidOrders {
    * open, because it asks inventory.
    *
    * @return false, and nothing of the order changed, when the order cannot be confirmed: it was cancelled, another
-   *     payment paid it, or its stock went back on the shelf. The money is then known to payment alone (#144)
+   *     payment paid it, or its stock went back on the shelf. The event's listener then settles the payment (#144)
    */
   boolean confirm(PaymentCaptured captured) {
     OrderId id = captured.order();
@@ -81,7 +93,8 @@ class PaidOrders {
   }
 
   private static boolean notConfirmed(PaymentCaptured captured, OrderStatus status, String why) {
-    LOG.atError()
+    // Settled by the event's listener (#144), so no person needs to act on it.
+    LOG.atInfo()
         .addKeyValue("event", "captured_payment_without_order")
         .addKeyValue("orderId", captured.order().value())
         .addKeyValue("orderStatus", status.name())

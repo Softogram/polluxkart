@@ -342,9 +342,9 @@ class PaymentCheckTest {
     assertThat(paying.factsOf(order)).isEqualTo(CONFIRMED);
   }
 
-  /** V12: two tabs paid. Both payments are kept, and the order is confirmed by the first alone. */
+  /** V12: two tabs paid. The order is confirmed by the first alone, and the second goes back in full (#144). */
   @Test
-  void aSecondPaymentIsKeptAndConfirmsNothingMore(CapturedOutput output) {
+  void aSecondPaymentGoesBackAndConfirmsNothingMore(CapturedOutput output) {
     Placed order = paying.waiting(shopper);
     String first = paying.begin(shopper, order);
     String second = paying.begin(shopper, order);
@@ -361,11 +361,17 @@ class PaymentCheckTest {
     assertThat(linesOf(output, "captured_payment_without_order", order))
         .isNotEmpty()
         .allSatisfy(line -> assertThat(line.path("orderStatus").asString()).isEqualTo("CONFIRMED"));
+    assertThat(refundsOf(order, 1)).isEmpty();
+    assertThat(refundsOf(order, 2)).containsExactly(TOTAL + " PROCESSED PAID_TWICE");
   }
 
-  /** V13: an order that was cancelled meanwhile stays cancelled, and the payment is kept. */
+  /**
+   * V13: an order that was cancelled meanwhile, other than by its time to pay running out, stays cancelled, and the
+   * payment goes back in full (#144). This walk's cancel, unlike the shop's own, leaves the order's payment status as
+   * it was.
+   */
   @Test
-  void aCancelledOrderStaysCancelled(CapturedOutput output) {
+  void aCancelledOrderStaysCancelledAndThePaymentGoesBack(CapturedOutput output) {
     Placed order = paying.waiting(shopper);
     Report report = paid(paying.begin(shopper, order));
     paying.walk.walked(order, OrderStatus.CANCELLED, false, ADMIN);
@@ -378,11 +384,16 @@ class PaymentCheckTest {
     assertThat(cancelled.payment()).isEqualTo("AWAITING");
     assertThat(paying.attemptOf(order, 1)).containsEntry("status", "CAPTURED");
     assertThat(linesOf(output, "captured_payment_without_order", order)).isNotEmpty();
+    assertThat(refundsOf(order, 1)).containsExactly(TOTAL + " PROCESSED PAID_LATE");
   }
 
-  /** V14, V16: an order whose stock went back is not confirmed, and is not paid a second time either. */
+  /**
+   * V14, V16: an order whose stock went back is not confirmed by the check, which says that its payment is being
+   * checked; a moment later its stock is held again for the payment that came, and the order confirmed (#144). It is
+   * not paid a second time either.
+   */
   @Test
-  void anOrderWithoutItsStockIsNotConfirmed(CapturedOutput output) {
+  void anOrderWithoutItsStockIsHeldAgainAfterTheCheck(CapturedOutput output) {
     Placed order = paying.waiting(shopper);
     Report report = paid(paying.begin(shopper, order));
     inventory.release(
@@ -394,11 +405,12 @@ class PaymentCheckTest {
     assertRefused(check(shopper, order, report), 409, "payment_being_checked");
 
     assertThat(released.stock()).isEqualTo("RELEASED");
-    assertThat(paying.factsOf(order)).isEqualTo(released);
+    assertThat(paying.factsOf(order)).isEqualTo(CONFIRMED);
     assertThat(paying.attemptOf(order, 1)).containsEntry("status", "CAPTURED");
     assertThat(linesOf(output, "captured_payment_without_order", order)).isNotEmpty();
+    assertThat(refundsOf(order, 1)).isEmpty();
     assertRefused(
-        pay(shopper.browser(), order.number(), UUID.randomUUID().toString()), 409, "payment_being_checked");
+        pay(shopper.browser(), order.number(), UUID.randomUUID().toString()), 409, "order_not_awaiting_payment");
     assertThat(paying.attemptsOf(order)).isEqualTo(1);
   }
 
@@ -498,6 +510,16 @@ class PaymentCheckTest {
   }
 
   // ------------------------------------------------------------------------------------------------ helpers
+
+  /** The refunds of the order's attempt with this number (#144, #145): amount, status and reason, oldest first. */
+  private List<String> refundsOf(Placed order, int attempt) {
+    paying.awaitListeners();
+    return database.queryForList(
+        "SELECT amount_paise || ' ' || status || ' ' || reason FROM payment.refunds WHERE payment_id = ?"
+            + " ORDER BY requested_at, id",
+        String.class,
+        paying.attemptOf(order, attempt).get("id"));
+  }
 
   /** From now on Razorpay fails when it is asked about this payment, so an answer without a failure did not ask. */
   private static void failsWhenAsked(Report report) {

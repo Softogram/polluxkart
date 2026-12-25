@@ -67,10 +67,11 @@ class OneWayToMoveAnOrderTest {
   }
 
   /**
-   * A2: four statements of the shop's code change an order, and only its payment status: once its payment is captured
+   * A2: five statements of the shop's code change an order, and only its payment status: once its payment is captured
    * (#139), and once its time to pay ran out (#142), each only while the order waits for it, and while the money of an
-   * order paid online and since cancelled, sent back or returned goes back (#145). Only two classes add rows to its
-   * history.
+   * order paid online and since cancelled, sent back or returned goes back (#145). The fifth also gives an order that
+   * comes back with a late payment its new units (#144), only while it waits or was cancelled. Only two classes add
+   * rows to its history.
    */
   @Test
   void noOtherCodeChangesAnOrderOrAddsAMove() {
@@ -87,10 +88,17 @@ class OneWayToMoveAnOrderTest {
         .containsExactlyInAnyOrder("StatusHistory.java", "OrderBook.java");
     String book =
         read(API.resolve("order/src/main/java/com/polluxkart/order/internal/persistence/OrderBook.java"));
-    assertThat(CHANGES_AN_ORDER.matcher(book).results().count()).as("four statements change an order").isEqualTo(4);
+    assertThat(CHANGES_AN_ORDER.matcher(book).results().count()).as("five statements change an order").isEqualTo(5);
     assertThat(SETS.matcher(book).results().map(set -> set.group(1)))
-        .as("each changes only the payment status")
+        .as("four change only the payment status")
         .containsExactly("payment_status", "payment_status", "payment_status", "payment_status");
+    assertThat(count(book, "UPDATE orders.orders SET payment_status = 'CAPTURED', reservation_id = :reservation\n"))
+        .as("the fifth, of a late payment that is kept, sets its units with it")
+        .isOne();
+    assertThat(book)
+        .as("only while it waits or was cancelled, with its money not taken before")
+        .contains("WHERE id = :order AND payment_method = 'ONLINE' AND status IN ('PENDING_PAYMENT', 'CANCELLED')\n")
+        .contains("AND payment_status IN ('AWAITING', 'FAILED')\n");
     assertThat(book)
         .contains(
             "UPDATE orders.orders SET payment_status = 'CAPTURED' WHERE id = :order AND payment_status = 'AWAITING'\n")

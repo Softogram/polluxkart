@@ -4,7 +4,7 @@ Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 
 **Status: PROPOSED (2026-09-13).** Written from the plan the owner approved on 2026-09-13. Owner decisions are marked in [decisions.md](../../platform/decisions.md); everything else here is confirmed or changed in its GitHub ticket before anything is built on it.
 The transition table and the one method that makes a move are built (#146, 2026-12-22): [../low-level/issue-146-order-state-machine.md](../low-level/issue-146-order-state-machine.md).
-The actions and what each one does to stock, money, invoices and email are not built yet.
+The actions and what each one does to stock, money, invoices and email are built ticket by ticket; each row below names its ticket once it is built.
 
 An order has two separate states:
 - **Order status:** where the goods are in the process.
@@ -22,6 +22,7 @@ stateDiagram-v2
   [*] --> CONFIRMED: placed, cash on delivery
   PENDING_PAYMENT --> CONFIRMED: payment captured
   PENDING_PAYMENT --> CANCELLED: expired, failed, or cancelled
+  CANCELLED --> CONFIRMED: paid late, stock held again
   CONFIRMED --> PACKED: admin packs
   CONFIRMED --> CANCELLED: shopper or admin cancels
   PACKED --> SHIPPED: admin ships with tracking number
@@ -45,6 +46,7 @@ stateDiagram-v2
 | (new) | `CONFIRMED` | Shopper, cash on delivery | Reserve and commit | Payment status `COD_PENDING` | none | Order placed |
 | `PENDING_PAYMENT` | `CONFIRMED` | System, verified payment | Commit reservation | `CAPTURED` | none | Payment confirmed |
 | `PENDING_PAYMENT` | `CANCELLED` | System on expiry or failure; shopper | Release | `FAILED` or none | none | Cancelled, if the shopper had started paying |
+| `CANCELLED` | `CONFIRMED` | System, a late payment of an order that the shop cancelled when its time ran out, without a coupon (#144) | Reserve again and commit | `CAPTURED` | none | Payment confirmed, saying that it came late |
 | `CONFIRMED` | `PACKED` | Admin | none | none | none | none |
 | `CONFIRMED` | `CANCELLED` | Shopper before packing; admin | Release | Refund if captured | none | Cancelled, refund started |
 | `PACKED` | `CANCELLED` | Admin | Release | Refund if captured | none | Cancelled, refund started |
@@ -70,7 +72,7 @@ stateDiagram-v2
 ## Rules that sit around the table
 
 - **Expiry.** A scheduled job in the order service finds `PENDING_PAYMENT` orders past their payment hold, asks the payment service for the latest status (payment asks Razorpay), and only then confirms, or cancels and releases stock. inventory's own sweeper releases reservations that never got an order, after the hold time plus a grace period. Built in #142 as the job `payment_expiry`: [../low-level/issue-142-payment-expiry-job.md](../low-level/issue-142-payment-expiry-job.md).
-- **Late capture.** If payment reports a capture for an order that was already cancelled, order tries to re-reserve the stock and confirm; if the stock is gone, order asks payment to refund automatically and emails the shopper.
+- **Late capture.** If payment reports a capture for an order that the shop cancelled when its time to pay ran out, or whose stock went back while it waited, order holds the stock again and confirms it; if the stock is gone, or the order took a coupon, order asks payment to refund in full and emails the shopper. A capture of an order that its shopper or an admin cancelled is refunded, and so is a second capture of an order that is paid already. Built in #144: [../low-level/issue-144-late-payment-capture.md](../low-level/issue-144-late-payment-capture.md).
 - **Retry payment.** While an order is `PENDING_PAYMENT`, the shopper can retry; each attempt is a new row in `payments` for the same order.
 - **A shopper's cancel.** Until the order is packed, the shopper cancels it on its page, sending the status that the page showed; a waiting order's payment becomes `FAILED`, and an order paid online is refunded in full, once for each payment that Razorpay took. While a payment of a waiting order is being checked, the cancel waits. Built in #137: [../low-level/issue-137-shopper-cancels-before-packing.md](../low-level/issue-137-shopper-cancels-before-packing.md).
 - **Refunds.** Before creating a refund, payment checks existing refunds for that payment, so a retried request cannot refund twice.

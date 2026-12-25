@@ -97,7 +97,8 @@ class OrderMovesTest {
       }
       assertThat(walk.trailOf(waiting)).as("refused moves from %s changed nothing", from).isEqualTo(before);
     }
-    assertThat(made).isEqualTo(13);
+    // 14 since a late payment brings a cancelled order back (#144).
+    assertThat(made).isEqualTo(14);
   }
 
   /** M2: everything that one move writes and publishes. */

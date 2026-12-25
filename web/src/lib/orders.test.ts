@@ -152,6 +152,7 @@ it('names each step by where it went, and by where it came from where that matte
   expect(stepOf({ from: null, to: 'CONFIRMED' })).toBe('Placed')
   expect(stepOf({ from: null, to: 'PENDING_PAYMENT' })).toBe('Placed')
   expect(stepOf({ from: 'PENDING_PAYMENT', to: 'CONFIRMED' })).toBe('Paid')
+  expect(stepOf({ from: 'CANCELLED', to: 'CONFIRMED' })).toBe('Paid late, confirmed again')
   expect(stepOf({ from: 'RETURN_REQUESTED', to: 'DELIVERED' })).toBe('Return not accepted')
   expect(stepOf({ from: 'SHIPPED', to: 'DELIVERED' })).toBe('Delivered')
   expect(stepOf({ from: 'CONFIRMED', to: 'PACKED' })).toBe('Packed')

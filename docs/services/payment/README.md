@@ -33,7 +33,7 @@ Schema: `payment`.
   Money that Razorpay still calls authorized after that is given up, in the table `payment.attempt_checks`, and `moneyOf` no longer counts it; a capture always wins.
   It never captures and never refunds: [../../design/low-level/issue-143-payment-reconciliation.md](../../design/low-level/issue-143-payment-reconciliation.md).
 - A capture that arrives after the order was cancelled re-reserves stock if possible, otherwise refunds automatically.
-  Not built: the refund of a late or second payment is #144's, which calls the refund of #145.
+  **Built (#144, 2026-12-25)** in the order service, which asks payment for the refund of #145 with `PAID_LATE` or `PAID_TWICE`: [../../design/low-level/issue-144-late-payment-capture.md](../../design/low-level/issue-144-late-payment-capture.md).
 - Before creating a refund, existing refunds for the payment are checked, so a retried request never refunds twice.
   **Built (#145, 2026-12-24)** as `Refunds` and `RazorpayRefunds` in `payment.internal`, with the table `payment.refunds`.
   A refund names one captured attempt, and its row is written first under the attempt's lock, never past what is left of the attempt's amount; the trigger `refunds_within_the_capture` checks that again.
