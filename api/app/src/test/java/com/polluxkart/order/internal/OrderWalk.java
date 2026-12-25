@@ -294,7 +294,12 @@ final class OrderWalk {
             case ADMIN -> Mover.admin(admin);
             case SYSTEM -> Mover.shop();
           };
-      states.move(new Move(order.id(), step.from(), step.to(), mover, NOTE, UUID.randomUUID()));
+      // A packed order is shipped only as its ship request asked (#149).
+      UUID key =
+          step.to() == OrderStatus.SHIPPED
+              ? ShipRequestRows.write(database, order.id(), Objects.requireNonNull(mover.user()))
+              : UUID.randomUUID();
+      states.move(new Move(order.id(), step.from(), step.to(), mover, NOTE, key));
     }
     return order;
   }

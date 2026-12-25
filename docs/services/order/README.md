@@ -52,6 +52,11 @@ Schema: `orders` (`order` is a reserved word in SQL).
   A payment of an order that its shopper or an admin cancelled, and a second payment of a paid order, go back too.
   Each payment has one row in `orders.late_payments`: one delivery of the event at a time holds the claim, the units that it held are written down at once, and the decision is written once under the order's lock.
   **Built (#144, 2026-12-25)** as `LatePayments` and `LateRule` in `order.internal`: [../../design/low-level/issue-144-late-payment-capture.md](../../design/low-level/issue-144-late-payment-capture.md).
+- **An order is packed, then shipped once, with one invoice number, one parcel and one sale of its units, also when a step fails and is tried again or two admins ship at once.** An admin packs a confirmed order with one move.
+  Shipping writes a ship request first, under the order's lock, with the courier and the tracking number; from then on the order can only be shipped, with that parcel.
+  Then, with no transaction open, invoice issues the GST invoice, shipping records the parcel, inventory sells the units held for it, and one move makes the order `SHIPPED`; each step done before is a repeat, so "Finish shipping" mends a shipping that stopped.
+  The shopper gets one email with the tracking link, whose key names the order, and the daily job `invoices_of_unshipped_orders` names any invoice whose order did not leave.
+  **Built (#149, 2026-12-25)** as `AdminPacking`, `AdminShipping`, `ShippedOrders` and `InvoicesOfUnshippedOrders` in `order.internal`, with the table `orders.ship_requests` and the buttons on the order's page in admin: [../../design/low-level/issue-149-pack-and-ship.md](../../design/low-level/issue-149-pack-and-ship.md).
 
 ## Interface (planned)
 
@@ -77,15 +82,16 @@ Built (#147): `GET /api/v1/admin/orders` with its filters, and `GET /api/v1/admi
 Built (#163): `GET /api/v1/admin/orders/summary`, the numbers of the dashboard for admins: what waits to be packed with its cash, and the orders of today and of the last seven days in India by status, in one query.
 Built (#137): `POST /api/v1/orders/{number}/cancellation`, for the signed-in shopper whose order it is, with `Idempotency-Key` and the body `{"from": "<status the page showed>"}`.
 Built (#153): `POST /api/v1/admin/orders/{number}/cancellation`, for admins, with `Idempotency-Key` and the body `{"from": "<status the page showed>", "reason": "<one of five>", "note": "<for the shop>"}`. `GET /api/v1/admin/orders/{number}` names the moves that an admin may make now (`allowedMoves`) and what a cancel would give back (`refundIfCancelledPaise`).
+Built (#149): `POST /api/v1/admin/orders/{number}/packing`, for admins, with `Idempotency-Key` and the body `{"from": "CONFIRMED"}`; `POST /api/v1/admin/orders/{number}/shipment`, with `Idempotency-Key` and the body `{"from": "PACKED", "courierId": "...", "trackingNumber": "..."}`, which answers the invoice's number and the parcel. `GET /api/v1/admin/orders/{number}` names a shipping that began (`shipRequest`) and the parcel (`shipment`), and `GET /api/v1/orders/{number}` the parcel for its shopper.
 
 `POST /api/v1/checkout/quote`; `POST /api/v1/orders`; `GET /api/v1/orders`, `/orders/{number}`; `POST /api/v1/orders/{number}/payments`, `/payments/verify`, `/buy-again`, `/cancellation`, `/return-requests`.
 Admin: list with filters, pack, ship, deliver, record cash collected, cancel, accept or reject returns under `/api/v1/admin/orders/**`; the rules of the checkout under `/api/v1/admin/checkout/**`.
 
 ## Events
 
-Publishes `OrderPlaced` (built, #133), `OrderConfirmed` (built, #146, when a move confirms an order), `OrderPacked`, `OrderShipped`, `OrderDelivered`, `OrderCancelled` (built, #146; since #137 it names the move and who made it), `OrderReturned`.
+Publishes `OrderPlaced` (built, #133), `OrderConfirmed` (built, #146, when a move confirms an order), `OrderPacked` and `OrderShipped` (built, #149), `OrderDelivered`, `OrderCancelled` (built, #146; since #137 it names the move and who made it), `OrderReturned`.
 
-Listens to its own `OrderPlaced` (commits a cash order's reservation, #134, and writes its email, #135), `OrderConfirmed` (writes the email of the payment, #135) and `OrderCancelled` (a person's cancel gives the stock back, refunds and writes its email: the shopper's since #137, an admin's since #153, whose email says why), and to payment's `PaymentCaptured` (confirms the order, #139).
+Listens to its own `OrderPlaced` (commits a cash order's reservation, #134, and writes its email, #135), `OrderConfirmed` (writes the email of the payment, #135) and `OrderCancelled` (a person's cancel gives the stock back, refunds and writes its email: the shopper's since #137, an admin's since #153, whose email says why), `OrderShipped` (writes the email of the parcel, #149), and to payment's `PaymentCaptured` (confirms the order, #139).
 
 ## Refuses
 
@@ -95,6 +101,7 @@ Listens to its own `OrderPlaced` (commits a cash order's reservation, #134, and 
 - Any transition not in the table.
 - Cancelling after packing (shoppers, `409 illegal_transition`, built #137) or after shipping (anyone; admins built #153).
 - An admin's cancel without a reason from the list (`400 cancel_reason_needed`) or without a note (`400 move_note_needed`), built #153.
+- An admin's cancel of an order whose shipping began (`409 order_being_shipped`), and a second parcel for it, built #149.
 - Reading or acting on another shopper's order.
 
 ## See also (do not follow recursively)

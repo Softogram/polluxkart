@@ -6,6 +6,7 @@ import {
   moreLinesOf,
   orderPageOf,
   ordersPage,
+  parcelInWords,
   paymentOf,
   payPageOf,
   STATUSES,
@@ -201,4 +202,11 @@ it('writes no code and no word in capitals in any sentence', () => {
     ]),
   ]
   for (const sentence of sentences) expect(sentence).not.toMatch(/[A-Z]{2,}|_/)
+})
+
+// W6 of docs/design/test/issue-149-pack-and-ship.md
+it('says where a parcel is, with its courier and its number as typed', () => {
+  expect(parcelInWords({ courier: 'Swift Couriers', trackingNumber: 'AWB 123/4' })).toBe(
+    'On its way with Swift Couriers, tracking number AWB 123/4.',
+  )
 })

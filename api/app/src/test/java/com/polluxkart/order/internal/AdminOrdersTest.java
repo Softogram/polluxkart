@@ -417,7 +417,11 @@ class AdminOrdersTest {
             "payments",
             "refunds",
             "allowedMoves",
-            "refundIfCancelledPaise");
+            "refundIfCancelledPaise",
+            "shipRequest",
+            "shipment");
+    assertThat(read.required("shipRequest").isNull()).as("not packed yet").isTrue();
+    assertThat(read.required("shipment").isNull()).isTrue();
     assertThat(read.required("payments")).as("an order in cash").isEmpty();
     assertThat(read.required("refunds")).as("an order in cash").isEmpty();
     Map<String, Object> row = database.queryForMap("SELECT * FROM orders.orders WHERE id = ?", order.id().value());
@@ -589,8 +593,9 @@ class AdminOrdersTest {
   }
 
   /**
-   * D5: three queries for an order, however many lines and moves it has, and a fourth for one that an admin may
-   * cancel, which asks what went back as paid twice (#153).
+   * D5: four queries for an order, however many lines and moves it has: three for the order and one for how its
+   * shipping began (#149). A fifth for one that an admin may cancel, which asks what went back as paid twice (#153).
+   * Shipping is asked for the parcel only once shipping began.
    */
   @Test
   void threeQueriesForAnOrder() {
@@ -603,8 +608,9 @@ class AdminOrdersTest {
           read(order.number()).required("allowedMoves").valueStream().anyMatch(to -> to.asString().equals("CANCELLED"));
       assertThat(statements.causedBy(() -> read(order.number()), "orders"))
           .as(order.number())
-          .isEqualTo(mayCancel ? 4 : 3);
-      assertThat(statements.causedBy(() -> read(order.number()), ANY_OTHER)).isZero();
+          .isEqualTo(mayCancel ? 5 : 4);
+      assertThat(statements.causedBy(() -> read(order.number()), ANY_OTHER))
+          .isEqualTo(order == walked ? 1 : 0);
     }
     assertThat(read(small.number()).required("refundIfCancelledPaise").asLong()).isZero();
     assertThat(read(walked.number()).required("refundIfCancelledPaise").isNull()).as("a shipped order").isTrue();

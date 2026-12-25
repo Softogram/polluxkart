@@ -9,12 +9,12 @@ import com.polluxkart.Browser.Answer;
 import com.polluxkart.IntegrationTest;
 import com.polluxkart.People;
 import com.polluxkart.People.Person;
+import com.polluxkart.invoice.TaxSettingsPage;
 import com.polluxkart.order.internal.Cancelling.Facts;
 import com.polluxkart.order.internal.Cancelling.Paid;
 import com.polluxkart.order.internal.Cancelling.Shopper;
 import com.polluxkart.order.internal.OrderWalk.Placed;
 import com.polluxkart.payment.RazorpayStandIn;
-import com.polluxkart.shared.ServiceException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.time.Duration;
@@ -116,46 +116,66 @@ class AdminCancelRacesTest {
   }
 
   /**
-   * R3: an admin cancels a packed order while another hands it to the courier: exactly one of the two happens, a
-   * cancelled order gets its money back once, and a shipped one never.
+   * R3: an admin cancels a packed order while another ships it (#149): exactly one of the two happens. A cancelled
+   * order gets its money back once and has no invoice and no parcel; a shipped one keeps its money, and has one invoice
+   * and one parcel, and its unit is sold.
    */
   @Test
   void aCancelAndAShipAtOnceMakeExactlyOneMove() throws Exception {
-    for (int round = 0; round < 10; round++) {
-      Paid paid = cancelling.paid(cancelling.shopper());
-      Placed order = paid.order();
-      cancelling.pack(order);
-      cancelling.factsOf(order);
-      int held = cancelling.held();
+    Shipping shipping = new Shipping(shop, cancelling, admin);
+    String courier = shipping.courier();
+    try {
+      for (int round = 0; round < 10; round++) {
+        Paid paid = cancelling.paid(cancelling.shopper());
+        Placed order = paid.order();
+        cancelling.pack(order);
+        cancelling.factsOf(order);
+        int held = cancelling.held();
+        String number = "AWB-R3-" + round;
 
-      List<Object> got = race(List.of(() -> cancel(order, "PACKED", UUID.randomUUID()), () -> ship(order)));
+        List<Answer> got =
+            race(
+                List.of(
+                    () -> cancel(order, "PACKED", UUID.randomUUID()),
+                    () -> shipping.ship(order, courier, number, UUID.randomUUID())));
 
-      Answer cancel = (Answer) got.get(0);
-      Facts facts = cancelling.factsOf(order);
-      List<String> before =
-          List.of("- PENDING_PAYMENT SHOPPER", "PENDING_PAYMENT CONFIRMED SYSTEM", "CONFIRMED PACKED ADMIN");
-      if (cancel.status() == 200) {
-        assertThat(got.get(1)).isEqualTo(OrderErrorCode.ORDER_STATUS_CHANGED);
-        assertThat(facts.status()).isEqualTo("CANCELLED");
-        assertThat(facts.payment()).isEqualTo("REFUNDED");
-        assertThat(facts.stock()).isEqualTo("RELEASED");
-        assertThat(facts.moves()).isEqualTo(append(before, "PACKED CANCELLED ADMIN"));
-        assertThat(facts.refunds()).hasSize(1);
-        assertThat(facts.emails()).isOne();
-        assertThat(RazorpayStandIn.refunds(paid.razorpayPayment())).hasSize(1);
-        assertThat(cancelling.held()).isEqualTo(held - 1);
-      } else {
-        Paying.assertRefused(cancel, 409, "order_status_changed");
-        assertThat(got.get(1)).isInstanceOf(Moved.class);
-        assertThat(facts.status()).isEqualTo("SHIPPED");
-        assertThat(facts.payment()).isEqualTo("CAPTURED");
-        assertThat(facts.stock()).as("a shipped order keeps its stock").isEqualTo("COMMITTED");
-        assertThat(facts.moves()).isEqualTo(append(before, "PACKED SHIPPED ADMIN"));
-        assertThat(facts.refunds()).isEmpty();
-        assertThat(facts.emails()).isZero();
-        assertThat(RazorpayStandIn.refunds(paid.razorpayPayment())).isEmpty();
-        assertThat(cancelling.held()).isEqualTo(held);
+        Answer cancel = got.get(0);
+        Answer ship = got.get(1);
+        Facts facts = cancelling.factsOf(order);
+        Shipping.Facts shipped = shipping.factsOf(order);
+        List<String> before =
+            List.of("- PENDING_PAYMENT SHOPPER", "PENDING_PAYMENT CONFIRMED SYSTEM", "CONFIRMED PACKED ADMIN");
+        if (cancel.status() == 200) {
+          Paying.assertRefused(ship, 409, "order_status_changed");
+          assertThat(facts.status()).isEqualTo("CANCELLED");
+          assertThat(facts.payment()).isEqualTo("REFUNDED");
+          assertThat(facts.stock()).isEqualTo("RELEASED");
+          assertThat(facts.moves()).isEqualTo(append(before, "PACKED CANCELLED ADMIN"));
+          assertThat(facts.refunds()).hasSize(1);
+          assertThat(facts.emails()).isOne();
+          assertThat(shipped.invoices()).as("a cancelled order has no invoice").isEmpty();
+          assertThat(shipped.shipments()).isEmpty();
+          assertThat(shipped.requests()).isEmpty();
+          assertThat(RazorpayStandIn.refunds(paid.razorpayPayment())).hasSize(1);
+          assertThat(cancelling.held()).isEqualTo(held - 1);
+        } else {
+          assertThat(cancel.status()).as(cancel.body()).isEqualTo(409);
+          assertThat(cancel.code()).isIn("order_being_shipped", "order_status_changed");
+          Shipping.assertShipped(ship, order);
+          assertThat(facts.status()).isEqualTo("SHIPPED");
+          assertThat(facts.payment()).isEqualTo("CAPTURED");
+          assertThat(facts.stock()).as("a shipped order's unit is sold").isEqualTo("CONSUMED");
+          assertThat(facts.moves()).isEqualTo(append(before, "PACKED SHIPPED ADMIN"));
+          assertThat(facts.refunds()).isEmpty();
+          assertThat(facts.emails()).isZero();
+          assertThat(shipped.invoices()).hasSize(1);
+          assertThat(shipped.shipments()).containsExactly(courier + " " + number);
+          assertThat(RazorpayStandIn.refunds(paid.razorpayPayment())).isEmpty();
+          assertThat(cancelling.held()).isEqualTo(held - 1);
+        }
       }
+    } finally {
+      TaxSettingsPage.asANewShopHasThem(database);
     }
   }
 
@@ -205,22 +225,6 @@ class AdminCancelRacesTest {
 
   private Answer cancel(Placed order, String from, UUID key) {
     return cancelAsAdmin(admin, order.number(), from, "OUT_OF_STOCK", NOTE, key.toString());
-  }
-
-  /** Another admin hands the packed order to the courier, as #149 will: the move, or why it was refused. */
-  private Object ship(Placed order) {
-    try {
-      return cancelling.states.move(
-          new Move(
-              order.id(),
-              OrderStatus.PACKED,
-              OrderStatus.SHIPPED,
-              Mover.admin(Cancelling.ADMIN),
-              null,
-              UUID.randomUUID()));
-    } catch (ServiceException refused) {
-      return refused.errorCode();
-    }
   }
 
   /** One cancel, one release, one refund, one email. */

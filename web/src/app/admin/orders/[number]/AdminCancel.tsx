@@ -16,7 +16,11 @@ type Cancellable = Pick<
 >
 
 /** Refusals after which the page loads the order again, to show where it stands now. */
-const MOVED_ON = new Set<string>(['order_status_changed', 'illegal_transition'])
+const MOVED_ON = new Set<string>([
+  'order_status_changed',
+  'illegal_transition',
+  'order_being_shipped',
+])
 
 /** As many characters as the API keeps of a note, counted as the browser counts them. */
 const LONGEST_NOTE = 500

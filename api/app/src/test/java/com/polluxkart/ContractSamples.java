@@ -7,7 +7,9 @@ import com.polluxkart.inventory.api.Reservation;
 import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.inventory.api.ReserveStock;
 import com.polluxkart.invoice.api.IssueInvoice;
+import com.polluxkart.notification.api.EmailedOrder;
 import com.polluxkart.notification.api.OrderCancelledEmail;
+import com.polluxkart.notification.api.OrderShippedEmail;
 import com.polluxkart.order.api.OrderCancelled;
 import com.polluxkart.payment.api.MoneyOfOrder;
 import com.polluxkart.payment.api.MoneyOutcome;
@@ -168,12 +170,23 @@ final class ContractSamples {
                 OrderCancelledEmail.Paid.ONLINE,
                 new Money(2_999_900),
                 OrderCancelledEmail.Why.COULD_NOT_CONFIRM))
+        // A tracking link is always https, and a courier without a tracking page has none (#149).
+        .with(
+            new OrderShippedEmail(
+                emailedOrder(), "Swift Couriers", "AWB 123", "https://courier.example/track/AWB%20123", "PK/26-27/000123",
+                true),
+            new OrderShippedEmail(emailedOrder(), "Town Post", "TP-42", null, "PK/26-27/000124", false))
         // Every amount adds up, inside one state and between two, and only goods have a product (#155).
         .with(cable(), deliveryFee())
         .with(
             invoiced(
                 IndianState.UTTAR_PRADESH, List.of(cable(), deliveryFee()), 10_000, 94_800, 80_339, 7_231, 7_230, 0),
             invoiced(IndianState.KARNATAKA, List.of(cableToKarnataka()), 0, 99_900, 84_661, 0, 0, 15_239));
+  }
+
+  /** An order as every email of it shows it, built from the types alone like any other sample. */
+  private static EmailedOrder emailedOrder() {
+    return (EmailedOrder) new ContractSamples().of(EmailedOrder.class).getFirst();
   }
 
   /** Rs 999 with 18% GST inside, less Rs 100. */

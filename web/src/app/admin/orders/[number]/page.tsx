@@ -1,8 +1,15 @@
 import type { Metadata, Route } from 'next'
 import type { ReactNode } from 'react'
-import { DeliverTo, OrderLines, OrderSums, StatusBadge } from '@/components/orders/OrderParts'
+import {
+  DeliverTo,
+  OrderLines,
+  OrderSums,
+  ParcelOf,
+  StatusBadge,
+} from '@/components/orders/OrderParts'
 import { PageFailed } from '@/components/states/PageFailed'
 import { TextLink } from '@/components/ui/TextLink'
+import type { Courier } from '@/lib/admin-ship'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { readableMoment } from '@/lib/dates'
@@ -20,11 +27,14 @@ import {
   moverOf,
   orderPage,
   paymentInWords,
+  unfinishedShipping,
   type AdminAttempt,
   type AdminOrder,
   type AdminRefund,
 } from '../words'
 import { AdminCancel } from './AdminCancel'
+import { AdminPack } from './AdminPack'
+import { AdminShip } from './AdminShip'
 
 export const metadata: Metadata = {
   title: 'An order',
@@ -32,18 +42,22 @@ export const metadata: Metadata = {
 }
 
 /**
- * One order of any shopper, with everything to pack and send it (#147), and its cancel (#153). Packing and shipping
- * bring their own buttons with #149, beside the cancel, from the same list of moves that the API allows now. There is
- * no loading page above it, so an order that does not exist never answers with status 200 first.
+ * One order of any shopper, with everything to pack and send it (#147): "Mark as packed" and "Ship this order" (#149)
+ * beside its cancel (#153), each from the list of moves that the API allows now, and the parcel once it left. The
+ * couriers are read only while the order can be shipped. There is no loading page above it, so an order that does not
+ * exist never answers with status 200 first.
  */
 export default async function OrderPage({ params }: PageProps<'/admin/orders/[number]'>) {
   const { number } = await params
   let order: AdminOrder
   let names: ReadonlyMap<string, string>
+  let couriers: readonly Courier[] = []
   try {
     order = await unwrap(
       serverApi.GET('/api/v1/admin/orders/{number}', { params: { path: { number } } }),
     )
+    if (order.allowedMoves.includes('SHIPPED'))
+      couriers = (await unwrap(serverApi.GET('/api/v1/admin/shipping/couriers'))).items
     // The shopper and every admin who moved it, with one call. An account that was deleted is not in the answer.
     const ids = [
       ...new Set([
@@ -82,7 +96,14 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
           )}
         </Detail>
       </dl>
+      <AdminPack order={order} />
+      <AdminShip
+        order={order}
+        couriers={couriers}
+        began={order.shipRequest ? unfinishedShipping(order.shipRequest, couriers) : null}
+      />
       <AdminCancel order={order} />
+      <ParcelOf parcel={order.shipment} follow="Follow the parcel" />
 
       <OrderLines order={order} heading="What was ordered" />
       <OrderSums order={order} coupon={order.couponCode} />

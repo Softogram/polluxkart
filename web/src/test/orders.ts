@@ -57,6 +57,7 @@ export const SHOWN: ShownOrder = {
   payNow: 'NOT_WAITING',
   payBefore: null,
   cancellable: true,
+  shipment: null,
 }
 
 /** The same order paid online, waiting for its payment, with a coupon and a delivery fee, to another state. */
@@ -91,6 +92,12 @@ export const SHIPPED: ShownOrder = {
     { from: 'CONFIRMED', to: 'PACKED', at: '2026-12-24T04:00:00Z' },
     { from: 'PACKED', to: 'SHIPPED', at: '2026-12-25T06:30:00Z' },
   ],
+  shipment: {
+    courier: 'Swift Couriers',
+    trackingNumber: 'AWB 123',
+    trackingLink: 'https://courier.example/track/AWB%20123',
+    shippedAt: '2026-12-25T06:30:00Z',
+  },
 }
 
 /** SHOWN as the list of orders shows it. */

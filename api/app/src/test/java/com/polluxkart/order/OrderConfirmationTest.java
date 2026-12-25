@@ -104,7 +104,9 @@ class OrderConfirmationTest {
             "number", "placedAt", "status", "paymentMethod", "paymentStatus", "lines", "units", "goodsPaise",
             "discountPaise", "deliveryFeePaise", "cashFeePaise", "totalPaise", "supply", "cgstPaise", "sgstPaise",
             "igstPaise", "deliverTo", "fewestDays", "mostDays", "history", "payNow", "payBefore",
-            "cancellable");
+            "cancellable", "shipment");
+    // Nothing left the shop yet (#149).
+    assertThat(order.required("shipment").isNull()).isTrue();
     Map<String, Object> saved =
         database.queryForMap("SELECT * FROM orders.orders WHERE id = ?", idOf(database, number));
     assertThat(order.required("number").asString()).isEqualTo(number);

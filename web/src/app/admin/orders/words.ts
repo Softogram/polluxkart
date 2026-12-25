@@ -1,8 +1,9 @@
 import type { Route } from 'next'
 import type { ChosenFilter } from '@/components/states/ChosenFilters'
 import type { CancelReason } from '@/lib/admin-cancel'
+import type { Courier, ShipRequest } from '@/lib/admin-ship'
 import type { components } from '@/lib/api/schema'
-import { readableDay } from '@/lib/dates'
+import { readableDay, readableMoment } from '@/lib/dates'
 import { formatPaise } from '@/lib/format'
 import { ON_ITS_WAY, STATUSES, type OrderStatus, type PaymentStatus } from '@/lib/orders'
 
@@ -220,4 +221,16 @@ export function inWords(filters: URLSearchParams, owner: string | null): ChosenF
 /** A day of the address, such as 2026-12-22, as "22 December 2026". Noon in India is that day everywhere. */
 function dayInWords(day: string): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(day) ? readableDay(`${day}T12:00:00+05:30`) : day
+}
+
+/**
+ * A shipping that began and did not finish (#149), as the admin's page says it, with the name of its courier. Only for
+ * the server, as {@link readableMoment}.
+ */
+export function unfinishedShipping(request: ShipRequest, couriers: readonly Courier[]): string {
+  const courier = couriers.find(({ id }) => id === request.courierId)?.name ?? 'its courier'
+  return (
+    `Shipping began ${readableMoment(request.askedAt)} with ${courier}, tracking number ` +
+    `${request.trackingNumber}, and did not finish. Finish it to issue the invoice and email the shopper.`
+  )
 }

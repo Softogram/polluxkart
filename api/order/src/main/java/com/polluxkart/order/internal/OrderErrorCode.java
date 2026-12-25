@@ -48,6 +48,11 @@ public enum OrderErrorCode implements ErrorCode {
   /** An admin who cancels an order picks why from the list, because the shopper is told it (#153). */
   CANCEL_REASON_NEEDED(ErrorCategory.INVALID_ARGUMENT, "Choose why the order is cancelled"),
   /**
+   * An admin began shipping this packed order with a courier and a tracking number (#149), so it can only be shipped
+   * now, with that parcel: not cancelled, and not shipped with another.
+   */
+  ORDER_BEING_SHIPPED(ErrorCategory.CONFLICT, "Shipping of this order began"),
+  /**
    * The open cash orders of one shopper could together reach Rs 2 lakh, which the income tax law forbids taking in
    * cash. Lower the highest total or the most of open orders.
    */

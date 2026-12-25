@@ -19,6 +19,7 @@ import com.polluxkart.payment.api.SavedRefund;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.OurShop;
+import com.polluxkart.shipping.api.Shipment;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -40,6 +41,7 @@ import org.jspecify.annotations.Nullable;
  * @param paymentMessages Razorpay's messages about those attempts, the oldest first
  * @param refunds every refund of those attempts' money, the oldest first
  * @param invoices the GST invoice of each order that was shipped, the oldest first
+ * @param shipments the parcel of each order that left the shop, the oldest first (#149)
  * @param history the newest first
  * @param emailsStopped null when the shop's emails go to the address
  * @param sharedWith the companies that handle this data for the shop
@@ -62,6 +64,7 @@ record DataExport(
     List<ExportedPaymentMessage> paymentMessages,
     List<ExportedRefund> refunds,
     List<ExportedInvoice> invoices,
+    List<ExportedShipment> shipments,
     List<ExportedEntry> history,
     @Nullable ExportedStop emailsStopped,
     List<ExportedCompany> sharedWith,
@@ -259,6 +262,15 @@ record DataExport(
       String pincode) {}
 
   /**
+   * The parcel of an order that left the shop (#149).
+   *
+   * @param order the number of the order
+   * @param courier the courier's name as it is now
+   * @param trackingNumber the number that the courier gave the parcel
+   */
+  record ExportedShipment(String order, String courier, String trackingNumber, Instant shippedAt) {}
+
+  /**
    * @param status such as PACKED
    * @param by "you", "an admin" or "the shop", never which admin
    * @param note the few words of why that came with it, or null
@@ -372,6 +384,10 @@ record DataExport(
               "The GST invoice of each of your orders that was shipped, with your name and address as they stand on"
                   + " it. The tax law asks the shop to keep invoices for years, also after you delete your account."),
           new ExportedPart(
+              "shipments",
+              "The courier and the tracking number of each of your orders that left the shop, so that you and the"
+                  + " shop can follow the parcel. The shop keeps them with the orders."),
+          new ExportedPart(
               "history",
               "What was done to your account and by your account, so that a change can always be traced."),
           new ExportedPart(
@@ -391,6 +407,7 @@ record DataExport(
       List<SavedPaymentMessage> messages,
       List<SavedRefund> refunds,
       List<IssuedInvoice> invoices,
+      List<Shipment> shipments,
       List<PersonalEntry> history,
       @Nullable Suppression stop) {
     var companies = new ArrayList<ExportedCompany>(List.of(AWS));
@@ -486,6 +503,13 @@ record DataExport(
         invoices.stream()
             .filter(invoice -> numbers.containsKey(invoice.order()))
             .map(invoice -> invoice(invoice, numbers.get(invoice.order())))
+            .toList(),
+        shipments.stream()
+            .filter(parcel -> numbers.containsKey(parcel.order()))
+            .map(
+                parcel ->
+                    new ExportedShipment(
+                        numbers.get(parcel.order()), parcel.courier(), parcel.trackingNumber(), parcel.recordedAt()))
             .toList(),
         history.stream().map(DataExport::entry).toList(),
         stop == null ? null : new ExportedStop(because(stop.reason()), stop.since()),

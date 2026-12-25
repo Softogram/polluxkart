@@ -234,6 +234,76 @@ class InvoicesTest {
     assertThat(invoices.issue(asked).number()).isEqualTo("PK/" + year.inShort() + "/000001");
   }
 
+  /**
+   * H6 of #149: shipping asks before it begins whether the invoice could be issued, and nothing is issued by asking.
+   * Once an order has its invoice, the answer is yes whatever the settings say now, because the invoice stays.
+   */
+  @Test
+  void whetherAnInvoiceCouldBeIssuedIsAskedWithoutIssuingIt() {
+    FinancialYear year = ownYear();
+    Invoices invoices = invoicing.at(dayOf(year, 20));
+    IssueInvoice asked = phone();
+
+    invoices.requireIssuable(asked.order(), UP);
+    assertThatThrownBy(() -> invoices.requireIssuable(asked.order(), KARNATAKA))
+        .isInstanceOfSatisfying(
+            ServiceException.class,
+            refused -> assertThat(refused.errorCode()).isEqualTo(InvoiceErrorCode.INVOICE_STATE_CHANGED));
+    invoicing.asANewShopHasThem();
+    assertThatThrownBy(() -> invoices.requireIssuable(asked.order(), UP))
+        .isInstanceOfSatisfying(
+            ServiceException.class,
+            refused -> assertThat(refused.errorCode()).isEqualTo(InvoiceErrorCode.INVOICE_SETTINGS_INCOMPLETE));
+    assertThat(invoicing.numbersOf(year)).as("asking issues nothing").isEmpty();
+    assertThat(invoicing.lastCounted(year)).isNull();
+
+    invoicing.complete(inLucknow("PK"));
+    IssuedInvoice issued = invoices.issue(asked);
+    invoicing.asANewShopHasThem();
+    invoices.requireIssuable(asked.order(), UP);
+    invoices.requireIssuable(asked.order(), KARNATAKA);
+    assertThat(invoicing.numbersOf(year)).containsExactly(issued.number());
+  }
+
+  /**
+   * H7 of #149: the daily check reads every invoice page by page, from the first or from a number, across financial
+   * years, each once and in the order of their numbers.
+   */
+  @Test
+  void invoicesAreReadPageByPageInTheOrderOfTheirNumbers() {
+    FinancialYear first = ownYear();
+    FinancialYear second = ownYear();
+    var ours = new ArrayList<String>();
+    for (FinancialYear year : List.of(second, first)) {
+      Invoices invoices = invoicing.at(dayOf(year, 30));
+      for (int i = 0; i < 3; i++) {
+        ours.add(invoices.issue(phone()).number());
+      }
+    }
+    List<String> all =
+        database.queryForList(
+            "SELECT number FROM invoice.invoices ORDER BY financial_year, sequence_number", String.class);
+
+    var read = new ArrayList<String>();
+    String after = null;
+    for (List<IssuedInvoice> page = invoice.invoicesAfter(null, 2);
+        !page.isEmpty();
+        page = invoice.invoicesAfter(after, 2)) {
+      assertThat(page).hasSizeLessThanOrEqualTo(2);
+      page.forEach(one -> read.add(one.number()));
+      after = page.getLast().number();
+    }
+
+    assertThat(read.subList(0, all.size())).isEqualTo(all);
+    assertThat(read).doesNotHaveDuplicates();
+    assertThat(all.indexOf(ours.get(3))).as("an older year comes first").isLessThan(all.indexOf(ours.get(0)));
+    String middle = ours.get(4);
+    assertThat(invoice.invoicesAfter(middle, 1)).extracting(IssuedInvoice::number).containsExactly(ours.get(5));
+    for (int most : new int[] {0, 501}) {
+      assertThatThrownBy(() -> invoice.invoicesAfter(null, most)).isInstanceOf(IllegalArgumentException.class);
+    }
+  }
+
   private static void refuses(Invoices invoices, IssueInvoice asked, InvoiceErrorCode code) {
     assertThatThrownBy(() -> invoices.issue(asked))
         .isInstanceOfSatisfying(ServiceException.class, refused -> assertThat(refused.errorCode()).isEqualTo(code));
@@ -277,11 +347,11 @@ class InvoicesTest {
     assertThat(invoice.invoicesOf(List.of())).isEmpty();
   }
 
-  /** I7: other services can issue, read, and nothing else. */
+  /** I7: other services can issue, ask whether they could, read, and nothing else (#149). */
   @Test
   void noMethodOfTheInterfaceChangesOrDeletesAnInvoice() {
     assertThat(Arrays.stream(InvoiceApi.class.getMethods()).map(Method::getName))
-        .containsExactlyInAnyOrder("taxDetails", "issue", "invoicesOf");
+        .containsExactlyInAnyOrder("taxDetails", "issue", "requireIssuable", "invoicesOf", "invoicesAfter");
   }
 
   /**

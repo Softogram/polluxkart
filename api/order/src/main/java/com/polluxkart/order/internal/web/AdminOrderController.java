@@ -5,6 +5,8 @@ import com.polluxkart.order.internal.AdminListedOrder;
 import com.polluxkart.order.internal.AdminOrder;
 import com.polluxkart.order.internal.AdminOrderSummary;
 import com.polluxkart.order.internal.AdminOrders;
+import com.polluxkart.order.internal.AdminPacking;
+import com.polluxkart.order.internal.AdminShipping;
 import com.polluxkart.order.internal.CancelReason;
 import com.polluxkart.order.internal.Move;
 import com.polluxkart.order.internal.Moved;
@@ -12,10 +14,12 @@ import com.polluxkart.order.internal.Mover;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.order.internal.PaymentMethod;
 import com.polluxkart.order.internal.PaymentStatus;
+import com.polluxkart.order.internal.ShipRequest;
 import com.polluxkart.order.internal.ShownOrder;
 import com.polluxkart.order.internal.Supply;
 import com.polluxkart.order.internal.web.OrderController.DeliverToView;
 import com.polluxkart.order.internal.web.OrderController.LineView;
+import com.polluxkart.order.internal.web.OrderController.ShipmentView;
 import com.polluxkart.payment.api.AttemptStatus;
 import com.polluxkart.payment.api.PaymentMismatch;
 import com.polluxkart.payment.api.RefundReason;
@@ -25,6 +29,8 @@ import com.polluxkart.payment.api.SavedRefund;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.Tidy;
 import com.polluxkart.shared.UserId;
+import com.polluxkart.shipping.api.CourierId;
+import com.polluxkart.shipping.api.Shipment;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -48,8 +54,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Every order of the shop, for admins who pack and send them (#147), and the cancel of one (#153). Each answer names
- * its fields one by one: the list names no person, and the page of one order names whom the parcel goes to.
+ * Every order of the shop, for admins who pack and send them (#147), the cancel of one (#153), and packing and
+ * shipping it (#149). Each answer names its fields one by one: the list names no person, and the page of one order
+ * names whom the parcel goes to.
  */
 @RestController
 @RequestMapping("/api/v1/admin/orders")
@@ -57,10 +64,15 @@ class AdminOrderController {
 
   private final AdminOrders orders;
   private final AdminCancellations cancellations;
+  private final AdminPacking packing;
+  private final AdminShipping shipping;
 
-  AdminOrderController(AdminOrders orders, AdminCancellations cancellations) {
+  AdminOrderController(
+      AdminOrders orders, AdminCancellations cancellations, AdminPacking packing, AdminShipping shipping) {
     this.orders = orders;
     this.cancellations = cancellations;
+    this.packing = packing;
+    this.shipping = shipping;
   }
 
   /**
@@ -142,6 +154,105 @@ class AdminOrderController {
     Moved moved =
         cancellations.cancel(admin, number, asked.from(), asked.reason(), asked.note(), idempotencyKey);
     return new CancelledView(number, moved.at());
+  }
+
+  /**
+   * An admin packs a confirmed order (#149). The body names the status that their page showed, and packing succeeds
+   * only while the order is still there. From then on its shopper can no longer cancel it. The same key again answers
+   * with the same move, also after the order moved on.
+   *
+   * <p>A status that is not CONFIRMED answers 409 {@code illegal_transition}, and an order that somebody moved since
+   * 409 {@code order_status_changed}. A number that no order has answers 404 {@code order_not_found}. Nothing changes
+   * then.
+   */
+  @PostMapping("/{number}/packing")
+  PackedView packOrderAsAdmin(
+      @AuthenticationPrincipal UserId admin,
+      @PathVariable String number,
+      @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+      @Valid @RequestBody PackAsked asked) {
+    Moved moved = packing.pack(admin, number, asked.from(), idempotencyKey);
+    return new PackedView(number, moved.at());
+  }
+
+  /**
+   * An admin ships a packed order with a courier and a tracking number (#149). The GST invoice is issued, the parcel
+   * recorded, the units sold and the order moved to SHIPPED, each once, and the shopper gets an email with the link to
+   * follow it. The same key again, or another key with the same courier and tracking number, answers with the same
+   * shipping, and finishes one that stopped half way.
+   *
+   * <p>A status that is not PACKED answers 409 {@code illegal_transition}, and an order that somebody moved since 409
+   * {@code order_status_changed}. A courier that does not exist answers 404 {@code courier_not_found}, a hidden one 409
+   * {@code courier_hidden}, and a tracking number that is not 1 to 40 signs 400 {@code tracking_number_invalid}. While
+   * the shop's tax settings could not issue an invoice, 409 {@code invoice_settings_incomplete}, {@code
+   * invoice_state_changed} or {@code invoice_numbers_used_up}. Once shipping began with another parcel, 409 {@code
+   * order_being_shipped}, and the same key with another parcel answers 400 {@code move_key_reused}. Nothing changes
+   * then.
+   */
+  @PostMapping("/{number}/shipment")
+  ShippedView shipOrderAsAdmin(
+      @AuthenticationPrincipal UserId admin,
+      @PathVariable String number,
+      @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+      @Valid @RequestBody ShipAsked asked) {
+    AdminShipping.Shipped shipped =
+        shipping.ship(
+            admin, number, asked.from(), new CourierId(asked.courierId()), asked.trackingNumber(), idempotencyKey);
+    return ShippedView.of(shipped);
+  }
+
+  /**
+   * What the admin asks to pack.
+   *
+   * @param from the status that the order's page showed: CONFIRMED
+   */
+  record PackAsked(@NotNull OrderStatus from) {}
+
+  /**
+   * A packing, as it was made the first time.
+   *
+   * @param packedAt when the order was packed
+   */
+  record PackedView(String number, Instant packedAt) {}
+
+  /**
+   * What the admin asks to ship.
+   *
+   * @param from the status that the order's page showed: PACKED
+   * @param courierId one of the couriers that the shop offers for new parcels
+   * @param trackingNumber the number that the courier gave the parcel, 1 to 40 signs
+   */
+  record ShipAsked(
+      @NotNull OrderStatus from, @NotNull UUID courierId, @NotBlank @Size(max = 40) String trackingNumber) {}
+
+  /**
+   * A shipping, as it was made the first time.
+   *
+   * @param shippedAt when the order was shipped
+   * @param invoiceNumber the number of its GST invoice, such as PK/26-27/000123
+   * @param shipment the parcel, as its shopper is shown it
+   */
+  record ShippedView(String number, Instant shippedAt, String invoiceNumber, ShipmentView shipment) {
+
+    static ShippedView of(AdminShipping.Shipped shipped) {
+      return new ShippedView(
+          shipped.number(), shipped.shippedAt(), shipped.invoiceNumber(), ShipmentView.of(shipped.shipment()));
+    }
+  }
+
+  /**
+   * How an admin began shipping an order (#149), which only the same parcel finishes.
+   *
+   * @param courierId the courier that was chosen
+   * @param trackingNumber as it was typed, tidied
+   * @param askedBy the admin who began
+   */
+  record ShipRequestView(UUID courierId, String trackingNumber, UUID askedBy, Instant askedAt) {
+
+    static ShipRequestView of(ShipRequest request) {
+      return new ShipRequestView(
+          request.courier().value(), request.trackingNumber(), request.askedBy().value(), request.askedAt());
+    }
   }
 
   /**
@@ -289,6 +400,9 @@ class AdminOrderController {
    * @param allowedMoves the statuses that an admin may move it to now, in the order of the table of moves (#153)
    * @param refundIfCancelledPaise what a cancel now would give back, every payment that Razorpay took but one that
    *     went back as paid twice: 0 for an order in cash. Null while no admin may cancel it
+   * @param shipRequest how an admin began shipping it (#149). Null until then. While it is packed with one, only the
+   *     same courier and tracking number finish the shipping
+   * @param shipment its parcel, once it left (#149). Null until then
    */
   record View(
       String number,
@@ -316,11 +430,15 @@ class AdminOrderController {
       List<AttemptView> payments,
       List<RefundView> refunds,
       List<OrderStatus> allowedMoves,
-      @Nullable Long refundIfCancelledPaise) {
+      @Nullable Long refundIfCancelledPaise,
+      @Nullable ShipRequestView shipRequest,
+      @Nullable ShipmentView shipment) {
 
     static View of(AdminOrder found) {
       Money back = found.refundIfCancelled();
       ShownOrder order = found.order();
+      ShipRequest request = found.shipRequest();
+      Shipment parcel = found.shipment();
       var to = order.deliverTo();
       return new View(
           order.number(),
@@ -357,7 +475,9 @@ class AdminOrderController {
           found.payments().stream().map(AttemptView::of).toList(),
           found.refunds().stream().map(RefundView::of).toList(),
           found.allowedMoves(),
-          back == null ? null : back.paise());
+          back == null ? null : back.paise(),
+          request == null ? null : ShipRequestView.of(request),
+          parcel == null ? null : ShipmentView.of(parcel));
     }
   }
 

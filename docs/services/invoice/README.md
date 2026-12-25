@@ -4,7 +4,7 @@ Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
 **Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S8.**
 **Built so far: the shop's tax settings (#154) and invoices with numbers that have no gap (#155), both 2026-12-25.**
-Nothing asks for an invoice yet: the shipping of an order does, with #149.
+The shipping of an order asks for its invoice (#149, 2026-12-25).
 
 ## Owns
 
@@ -33,6 +33,9 @@ The checkout takes the state from it.
 
 **Built (#155):** `InvoiceApi.issue(IssueInvoice)` issues the one invoice of an order, and gives the same one again when asked again. It refuses with `invoice_settings_incomplete`, `invoice_state_changed` or `invoice_numbers_used_up`, and then no number is lost.
 `InvoiceApi.invoicesOf(orders)` gives the invoices of these orders, for the order's pages and for the shopper's copy of their data (#166).
+
+**Built (#149):** `InvoiceApi.requireIssuable(order, state)` says whether an invoice could be issued now, with the same refusals as `issue`, and issues nothing: shipping asks it before it begins.
+`InvoiceApi.invoicesAfter(number, most)` reads every invoice page by page in the order of their numbers, for the daily check of invoices whose order did not leave.
 
 Planned: issue a credit note for an order with a reason.
 

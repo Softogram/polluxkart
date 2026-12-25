@@ -20,6 +20,29 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## Packing and shipping an order (2026-12-25)
+
+**Status: Delegated choice, 2026-12-25, while building E14-04 (#149).**
+The ticket asked seven questions; none moves money or touches the law, so each is settled with the recommended option.
+When an invoice is issued was asked on #155 already (when the order is shipped), and is not asked again.
+
+- **"Packed" is its own step before "shipped",** as the table of moves has it since #146. An admin can still cancel a packed order, and its units go back as they lie on the shelf. Also possible: one step from confirmed to shipped, which leaves the shopper able to cancel while the parcel is being packed.
+- **An admin types only the courier, from the couriers that the shop offers, and the tracking number.** Weight, boxes and a ship date belong to an aggregator such as Shiprocket later (E20-02).
+- **The shipped email names the invoice and leads to the order's page, where the shopper downloads it; it attaches nothing.** An attachment would put a person's name and address into every mailbox that the email passes. #156's choice "The invoice as a PDF (2026-12-25)" says the same.
+- **The email says that the order is on its way, with the courier, the tracking number, the link to follow it, the invoice's number, and for an order in cash the amount to keep ready.** The review of #174 reads it before launch.
+- **A mistyped tracking number is not corrected in this ticket.** A correction changes the shopper's link and needs its own history; it is a wish for a later ticket.
+- **No packing or shipping of several orders at once, and no packing slip,** unless the owner asks.
+
+Settled while building it:
+
+- **The order service writes its ship request before it asks for the invoice,** under the same lock as every move, and from then on the order moves only to shipped. So of a ship and a cancel at the same moment exactly one wins, and a cancelled order never has an invoice. Also possible: the invoice first, and a credit note when a cancel wins, which gives the tax office an invoice for an order that never left.
+- **The settings of the invoice, the courier and the tracking number are checked before the ship request,** so that a refusal there leaves an order that can still be cancelled.
+- **"Finish shipping" sends the same courier and number with a new key, and the same parcel continues the ship request.** Two admins who typed the same parcel both see it shipped once; two parcels for one order are refused. Also possible: the page keeps the first key, which a closed tab loses.
+- **A fee stands on the invoice as one line for each GST rate of the goods, split again exactly as the quote split it,** and checked to the paisa against what the order stored. Also possible: storing each fee's parts by rate when the order is placed, which changes every order of the shop.
+- **A daily job names every invoice whose order did not leave the shop,** an hour after it was issued, for the alarm of #177.
+
+Design: [../design/low-level/issue-149-pack-and-ship.md](../design/low-level/issue-149-pack-and-ship.md).
+
 ## An admin cancels an order (2026-12-25)
 
 **Status: Delegated choice, 2026-12-25, while building E14-08 (#153).**

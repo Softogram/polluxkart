@@ -1,0 +1,23 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{parts/layout.html :: email('Your order is on its way', ~{::content})}">
+  <th:block th:fragment="content">
+    <p>
+      Your order <strong th:text="${email.order.number}">PK2612-00042</strong> has left us with
+      <strong th:text="${email.courier}">Delhivery</strong>. Its tracking number is
+      <strong th:text="${email.trackingNumber}">1234567890</strong>.
+      <th:block th:if="${email.trackingLink == null}">Ask <span th:text="${email.courier}">Delhivery</span> with this number where your parcel is.</th:block>
+    </p>
+    <p th:if="${email.inCash}">
+      Please keep <strong th:text="${format.money(email.order.total)}">₹29,999</strong> ready for the courier, in cash.
+    </p>
+    <p th:if="${email.trackingLink != null}" style="margin: 24px 0;">
+      <a th:href="${email.trackingLink}" style="display: inline-block; padding: 12px 24px; background-color: #20c5b5; border-radius: 8px; color: #1f292e; font-weight: 600; text-decoration: none;">Follow your parcel</a>
+    </p>
+    <p>
+      Your GST invoice is <strong th:text="${email.invoiceNumber}">PK/26-27/000123</strong>. You can download it on
+      your order's page.
+    </p>
+    <th:block th:replace="~{parts/order.html :: order(${email.order})}"></th:block>
+    <p th:replace="~{parts/layout.html :: button('See your order', ${email.order.page})}"></p>
+  </th:block>
+</html>

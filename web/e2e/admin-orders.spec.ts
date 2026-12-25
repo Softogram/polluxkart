@@ -98,7 +98,7 @@ async function findAndLook(shopper: Page, admin: Page, look: () => Promise<void>
   await expect(main.getByRole('table')).not.toContainText('Priya')
   await look()
 
-  // B2: the order's page, with everything to pack and send it, and only its cancel to press (#153).
+  // B2: the order's page, with everything to pack and send it, its packing (#149) and its cancel (#153).
   await found.nth(1).getByRole('link', { name: cash }).click()
   await expect(admin).toHaveURL(new RegExp(`/admin/orders/${cash}$`))
   await expect(admin.getByRole('heading', { level: 1 })).toHaveText(`Order ${cash}`)
@@ -115,7 +115,7 @@ async function findAndLook(shopper: Page, admin: Page, look: () => Promise<void>
   await expect(main.getByRole('region', { name: 'What happened' })).toContainText(
     'Placed by the shopper',
   )
-  await expect(main.getByRole('button')).toHaveText(['Cancel this order'])
+  await expect(main.getByRole('button')).toHaveText(['Mark as packed', 'Cancel this order'])
   await look()
 
   // B3: from the order to the account, and from the account to its orders, the newest first.

@@ -3,6 +3,7 @@ package com.polluxkart.order.internal;
 import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.payment.api.SavedRefund;
 import com.polluxkart.shared.Money;
+import com.polluxkart.shipping.api.Shipment;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -19,6 +20,8 @@ import org.jspecify.annotations.Nullable;
  * @param refunds every refund of those attempts' money, the oldest first, as payment keeps them
  * @param refundIfCancelled what an admin's cancel would give back now, the same as its refunds (#153): zero for an
  *     order in cash. Null when no admin may cancel the order now
+ * @param shipRequest how an admin began shipping it (#149). Null until then
+ * @param shipment its parcel, once it left (#149). Null until then
  */
 public record AdminOrder(
     ShownOrder order,
@@ -26,7 +29,9 @@ public record AdminOrder(
     List<Step> history,
     List<SavedPayment> payments,
     List<SavedRefund> refunds,
-    @Nullable Money refundIfCancelled) {
+    @Nullable Money refundIfCancelled,
+    @Nullable ShipRequest shipRequest,
+    @Nullable Shipment shipment) {
 
   public AdminOrder {
     Objects.requireNonNull(order, "order");
@@ -37,14 +42,23 @@ public record AdminOrder(
 
   /** The same order, with its attempts to pay, their refunds, and what a cancel now would give back. */
   AdminOrder with(List<SavedPayment> attempts, List<SavedRefund> given, @Nullable Money back) {
-    return new AdminOrder(order, coupon, history, attempts, given, back);
+    return new AdminOrder(order, coupon, history, attempts, given, back, shipRequest, shipment);
+  }
+
+  /** The same order, with how its shipping began and its parcel. */
+  AdminOrder shipping(@Nullable ShipRequest request, @Nullable Shipment parcel) {
+    return new AdminOrder(order, coupon, history, payments, refunds, refundIfCancelled, request, parcel);
   }
 
   /**
    * The statuses that an admin may move the order to now, in the order of the table (#153). The page shows a button
-   * for each action that it has, and decides nothing from rules of its own.
+   * for each action that it has, and decides nothing from rules of its own. Once an admin began shipping a packed
+   * order, it moves only to SHIPPED (#149).
    */
   public List<OrderStatus> allowedMoves() {
+    if (order.status() == OrderStatus.PACKED && shipRequest != null) {
+      return List.of(OrderStatus.SHIPPED);
+    }
     return Transitions.TABLE.stream()
         .filter(rule -> rule.from() == order.status() && rule.allows(Mover.Kind.ADMIN))
         .map(Transitions.Rule::to)

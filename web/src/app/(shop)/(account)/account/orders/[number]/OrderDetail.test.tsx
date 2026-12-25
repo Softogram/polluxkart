@@ -155,8 +155,34 @@ it('offers nothing that the shop does not do yet', () => {
   show(SHIPPED)
 
   expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Buy again'])
-  for (const missing of ['Cancel', 'Track', 'Invoice', 'Return', 'Pay now'])
+  for (const missing of ['Cancel', 'Invoice', 'Return', 'Pay now'])
     expect(text()).not.toContain(missing)
+})
+
+// W6 of docs/design/test/issue-149-pack-and-ship.md
+it("shows the parcel of a shipped order, and opens the courier's page of it in a new tab", () => {
+  show(SHIPPED)
+
+  const parcel = within(screen.getByRole('region', { name: 'The parcel' }))
+  expect(parcel.getByText('On its way with Swift Couriers, tracking number AWB 123.')).toBeDefined()
+  const follow = parcel.getByRole('link', { name: 'Follow your parcel (opens in a new tab)' })
+  expect(follow.getAttribute('href')).toBe('https://courier.example/track/AWB%20123')
+  expect(follow.getAttribute('target')).toBe('_blank')
+  expect(follow.getAttribute('rel')).toBe('noopener noreferrer')
+  // Right under "Buy again", above what happened.
+  expect(screen.getByRole('region', { name: 'The parcel' }).previousElementSibling).toBe(
+    screen.getByRole('button', { name: 'Buy again' }).closest('div'),
+  )
+})
+
+it('shows no link for a courier without a tracking page, and no parcel before it left', () => {
+  show({ ...SHIPPED, shipment: { ...SHIPPED.shipment!, trackingLink: null } })
+
+  expect(text()).toContain('On its way with Swift Couriers, tracking number AWB 123.')
+  expect(screen.queryByRole('link', { name: /Follow your parcel/ })).toBeNull()
+  cleanup()
+  show(SHOWN)
+  expect(screen.queryByRole('region', { name: 'The parcel' })).toBeNull()
 })
 
 // P1 of docs/design/test/issue-356-buy-again.md

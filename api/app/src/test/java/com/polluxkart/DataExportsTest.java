@@ -29,6 +29,11 @@ import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
+import com.polluxkart.shipping.api.CourierId;
+import com.polluxkart.shipping.api.Parcel;
+import com.polluxkart.shipping.api.RecordShipment;
+import com.polluxkart.shipping.api.Shipment;
+import com.polluxkart.shipping.api.ShippingApi;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -36,6 +41,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 /** How the program puts a copy together when one of the services fails meanwhile (#166). */
@@ -128,6 +134,7 @@ class DataExportsTest {
             user -> List.of(),
             payments(orders -> List.of()),
             invoices(orders -> List.of()),
+            shipments(parcels -> List.of()),
             user -> {
               throw broken;
             },
@@ -166,6 +173,10 @@ class DataExportsTest {
                 orders -> {
                   throw new AssertionError("invoice was asked");
                 }),
+            shipments(
+                orders -> {
+                  throw new AssertionError("shipping was asked");
+                }),
             user -> {
               throw new AssertionError("audit was asked");
             },
@@ -198,6 +209,7 @@ class DataExportsTest {
             user -> List.of(),
             payments(placed -> List.of(stray)),
             invoices(placed -> List.of()),
+            shipments(parcels -> List.of()),
             user -> List.of(),
             suppressions(),
             Clock.fixed(NOW, ZoneOffset.UTC));
@@ -220,6 +232,7 @@ class DataExportsTest {
             user -> List.of(),
             payments(placed -> List.of(), placed -> List.of(stray)),
             invoices(placed -> List.of()),
+            shipments(parcels -> List.of()),
             user -> List.of(),
             suppressions(),
             Clock.fixed(NOW, ZoneOffset.UTC));
@@ -251,6 +264,7 @@ class DataExportsTest {
             user -> List.of(),
             payments(placed -> List.of(), placed -> List.of(), placed -> List.of(stray)),
             invoices(placed -> List.of()),
+            shipments(parcels -> List.of()),
             user -> List.of(),
             suppressions(),
             Clock.fixed(NOW, ZoneOffset.UTC));
@@ -278,6 +292,7 @@ class DataExportsTest {
             user -> List.of(),
             payments(placed -> List.of()),
             invoices(placed -> List.of(stray)),
+            shipments(parcels -> List.of()),
             user -> List.of(),
             suppressions(),
             Clock.fixed(NOW, ZoneOffset.UTC));
@@ -285,6 +300,35 @@ class DataExportsTest {
     DataExport file = exports.makeFor(PRIYA);
 
     assertThat(file.invoices()).isEmpty();
+  }
+
+  /** E1 of #149: the parcel of another order, with its tracking number, stays out of the copy. */
+  @Test
+  void aParcelOfAnotherOrderStaysOut() {
+    var stray =
+        new Shipment(
+            UUID.randomUUID(),
+            new OrderId(UUID.randomUUID()),
+            new CourierId(UUID.randomUUID()),
+            "Swift Couriers",
+            "AWB123456",
+            "https://courier.example/track/AWB123456",
+            NOW);
+    var exports =
+        new DataExports(
+            new Identity(),
+            cart(user -> null),
+            user -> List.of(),
+            payments(placed -> List.of()),
+            invoices(placed -> List.of()),
+            shipments(placed -> List.of(stray)),
+            user -> List.of(),
+            suppressions(),
+            Clock.fixed(NOW, ZoneOffset.UTC));
+
+    DataExport file = exports.makeFor(PRIYA);
+
+    assertThat(file.shipments()).isEmpty();
   }
 
   /** E3 of #155 */
@@ -301,6 +345,7 @@ class DataExportsTest {
                 placed -> {
                   throw broken;
                 }),
+            shipments(parcels -> List.of()),
             user -> List.of(),
             suppressions(),
             Clock.fixed(NOW, ZoneOffset.UTC));
@@ -324,8 +369,38 @@ class DataExportsTest {
       }
 
       @Override
+      public void requireIssuable(OrderId order, IndianState shop) {
+        throw new AssertionError("nothing is issued");
+      }
+
+      @Override
       public List<IssuedInvoice> invoicesOf(List<OrderId> orders) {
         return invoicesOf.apply(orders);
+      }
+
+      @Override
+      public List<IssuedInvoice> invoicesAfter(@Nullable String after, int most) {
+        throw new AssertionError("a shopper's copy has only the invoices of their own orders");
+      }
+    };
+  }
+
+  /** Shipping with these parcels, which records none. */
+  private static ShippingApi shipments(Function<List<OrderId>, List<Shipment>> shipmentsOf) {
+    return new ShippingApi() {
+      @Override
+      public Parcel checkParcel(CourierId courier, String trackingNumber) {
+        throw new AssertionError("nothing is shipped");
+      }
+
+      @Override
+      public Shipment record(RecordShipment shipment) {
+        throw new AssertionError("nothing is shipped");
+      }
+
+      @Override
+      public List<Shipment> shipmentsOf(List<OrderId> orders) {
+        return shipmentsOf.apply(orders);
       }
     };
   }
@@ -374,6 +449,7 @@ class DataExportsTest {
         orders,
         payments(placed -> List.of()),
         invoices(placed -> List.of()),
+        shipments(parcels -> List.of()),
         audit,
         suppressions(),
         Clock.fixed(NOW, ZoneOffset.UTC));

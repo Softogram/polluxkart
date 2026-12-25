@@ -57,6 +57,18 @@ public class StatusHistory {
         .optional();
   }
 
+  /**
+   * The key of the order's ship request, once an admin began shipping it (#149), or nothing. Ask it after {@link
+   * #hold}, in a statement of its own, so that it reads a request that was saved while this waited for the lock.
+   */
+  public Optional<UUID> shippingKey(OrderId order) {
+    return database
+        .sql("SELECT request_key FROM orders.ship_requests WHERE order_id = :order")
+        .param("order", order.value())
+        .query(UUID.class)
+        .optional();
+  }
+
   /** The move of this order that came with this key, or nothing. */
   public Optional<Written> moveWith(OrderId order, UUID key) {
     return database
