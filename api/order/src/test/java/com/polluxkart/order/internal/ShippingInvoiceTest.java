@@ -134,7 +134,8 @@ class ShippingInvoiceTest {
                 ShippingInvoice.of(
                     ORDER, stored(List.of(covered, cable), wrong, Charge.NONE, IndianState.UTTAR_PRADESH)))
         .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("PK0001-00149");
+        .hasMessageContaining("PK0001-00149")
+        .hasMessageContaining("does not split by rate");
 
     var right = stored(List.of(covered), Charge.NONE, Charge.NONE, IndianState.UTTAR_PRADESH);
     var offByOne =
@@ -160,6 +161,38 @@ class ShippingInvoiceTest {
     assertThatThrownBy(() -> ShippingInvoice.of(ORDER, offByOne))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("does not add up");
+  }
+
+  /** U7: a line's share of a coupon stands on its line, taxed on what is left, and the invoice's discount is theirs. */
+  @Test
+  void theDiscountOfALineStandsOnItsLine() {
+    var amount = new Money(299_900);
+    var share = new Money(42_867);
+    TaxedLine taxed = TaxEngine.line(amount.minus(share), EIGHTEEN, Supply.WITHIN_STATE);
+    var covered =
+        new ShippingInvoice.Line(
+            "Case",
+            "Spigen",
+            "Clear",
+            "39269099",
+            EIGHTEEN,
+            amount,
+            1,
+            amount,
+            share,
+            taxed.taxable(),
+            taxed.cgst(),
+            taxed.sgst(),
+            taxed.igst());
+
+    IssueInvoice invoice =
+        ShippingInvoice.of(ORDER, stored(List.of(covered), Charge.NONE, Charge.NONE, IndianState.UTTAR_PRADESH));
+
+    IssueInvoice.Line line = invoice.lines().getFirst();
+    assertThat(line.discount()).isEqualTo(share);
+    assertThat(line.taxable()).isEqualTo(taxed.taxable());
+    assertThat(invoice.discount()).isEqualTo(share);
+    assertThat(invoice.total()).isEqualTo(new Money(299_900 - 42_867));
   }
 
   /** A line of goods as the quote taxed it, without a discount. */
@@ -190,12 +223,14 @@ class ShippingInvoiceTest {
   private static ShippingInvoice.Stored stored(
       List<ShippingInvoice.Line> lines, Charge delivery, Charge cash, IndianState buyer) {
     Money total = delivery.amount().plus(cash.amount());
+    Money discount = Money.ZERO;
     Money taxable = delivery.taxable().plus(cash.taxable());
     Money cgst = delivery.cgst().plus(cash.cgst());
     Money sgst = delivery.sgst().plus(cash.sgst());
     Money igst = delivery.igst().plus(cash.igst());
     for (ShippingInvoice.Line line : lines) {
       total = total.plus(line.amount().minus(line.discount()));
+      discount = discount.plus(line.discount());
       taxable = taxable.plus(line.taxable());
       cgst = cgst.plus(line.cgst());
       sgst = sgst.plus(line.sgst());
@@ -212,7 +247,7 @@ class ShippingInvoiceTest {
         IndianState.UTTAR_PRADESH,
         buyer,
         lines,
-        Money.ZERO,
+        discount,
         total,
         taxable,
         cgst,

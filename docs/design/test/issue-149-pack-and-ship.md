@@ -42,6 +42,7 @@ It has a Spring context of its own for that.
 | U4 | A stored fee whose taxes do not split as the quote split them | Refused with an exception; no `IssueInvoice` |
 | U5 | `Charge.partsOf` for many fees and lines (`ChargeTest`) | The parts add up to `Charge.of` of the same fee, to the paisa |
 | U6 | Which moves stay possible once shipping began: the answer for admins, not the table of moves, which stays as it is (S13 and F4) | Only `SHIPPED` |
+| U7 | A line of goods with its share of a coupon | The share stands on its line, the line is taxed on what is left, and the invoice's discount is the shares together |
 
 ## Packing and shipping (integration, `PackAndShipTest`)
 
@@ -88,6 +89,7 @@ It has a Spring context of its own for that.
 | F5 | The server stopped after the request, before the invoice | The page's "Finish shipping" does all four steps |
 | F6 | After each failure, before it is finished | The order stays `PACKED` with its request; a cancel is refused |
 | F7 | The settings change after the request and before the invoice | The ship answers `invoice_settings_incomplete`; the request stays; after the settings are complete, "Finish shipping" ships it |
+| F8 | The order's units were given back before it ships | The ship answers `500`; the order stays `PACKED` with its request and its invoice; nothing leaves the shelf; no email |
 
 ## The daily check (integration, `InvoicedOrdersCheckTest`)
 
@@ -110,6 +112,7 @@ It has a Spring context of its own for that.
 | H5 | A move to `SHIPPED` without a request, or with another key; a cancel with one (`OrderMoveRulesTest`) | Refused by `order_status_history_shipped_as_asked` and `order_status_history_shipping_began` |
 | H6 | `requireIssuable` with complete settings, incomplete ones, another state (`InvoicesTest`) | Nothing, `invoice_settings_incomplete`, `invoice_state_changed`; no invoice issued |
 | H7 | `invoicesAfter` from nothing and from a number, across two financial years | Every invoice once, in the order of their numbers |
+| H8 | A move to `SHIPPED` through `OrderStates.move` with another key than its request's, or with no request (`OrderMovesTest`) | Refused by the code before the database; nothing changed |
 
 ## The email (`EmailTemplatesTest`)
 

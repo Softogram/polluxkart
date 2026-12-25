@@ -390,6 +390,26 @@ class OrderMovesTest {
             "OrderPacked", "OrderShipped", "OrderDelivered", "OrderReturnRequested", "OrderReturnDeclined");
   }
 
+  /**
+   * H8 of docs/design/test/issue-149-pack-and-ship.md: a packed order moves to SHIPPED only with the key of its ship
+   * request. Another key, or a move with no request at all, is refused here before the database refuses it too.
+   */
+  @Test
+  void aShipWithAnotherKeyThanItsRequestIsRefused() {
+    Placed waiting = walk.at(PACKED, ADMIN);
+    Placed asked = walk.at(PACKED, ADMIN);
+    ShipRequestRows.write(database, asked.id(), ADMIN);
+    Trail before = walk.trailOf(asked);
+
+    for (Placed order : List.of(waiting, asked)) {
+      assertThatThrownBy(() -> states.move(new Move(order.id(), PACKED, SHIPPED, Mover.admin(ADMIN), null, key())))
+          .isInstanceOf(IllegalStateException.class)
+          .hasMessageContaining("only with the key of its ship request");
+    }
+    assertThat(walk.trailOf(asked)).isEqualTo(before);
+    assertThat(walk.trailOf(waiting).events()).containsExactly("OrderPacked");
+  }
+
   // Helpers.
 
   private Move move(Placed order, OrderStatus from, OrderStatus to, Mover.Kind kind, String note) {

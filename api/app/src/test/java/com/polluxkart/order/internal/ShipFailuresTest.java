@@ -191,6 +191,31 @@ class ShipFailuresTest {
   }
 
   /**
+   * F8: the units of the order are not held any more when it is shipped, as when somebody gave them back by mistake.
+   * The shipping stops before the move: the order stays packed with its request, nothing leaves the shelf, and the
+   * shopper is not told that it is on its way. Its invoice stays, for the daily check and the runbook.
+   */
+  @Test
+  void unitsThatAreNotHeldAnyMoreStopTheShippingBeforeTheMove() {
+    Placed order = shipping.packedInCash();
+    int onHand = shipping.onHand();
+    shop.getBean(InventoryApi.class)
+        .release(shop.getBean(OrderBook.class).payable(order.id()).orElseThrow().reservation());
+
+    Answer failed = shipping.ship(order, courier, "AWB8080", UUID.randomUUID());
+
+    assertThat(failed.status()).as(failed.body()).isEqualTo(500);
+    Facts facts = shipping.factsOf(order);
+    assertThat(facts.status()).isEqualTo("PACKED");
+    assertThat(facts.stock()).isEqualTo("RELEASED");
+    assertThat(facts.moves()).isEqualTo(PACKED);
+    assertThat(facts.requests()).containsExactly(courier + " AWB8080");
+    assertThat(facts.invoices()).hasSize(1);
+    assertThat(facts.emails()).isZero();
+    assertThat(shipping.onHand()).as("nothing left the shelf").isEqualTo(onHand);
+  }
+
+  /**
    * The step whose answer this count loses is done, and the shipping answers that the shop is away; the order stays
    * packed with its request and cannot be cancelled. The same press again ships it with one of everything.
    */
