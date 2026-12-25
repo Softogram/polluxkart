@@ -24,6 +24,7 @@ import {
   CANCEL_REASONS,
   REFUND_REASONS,
   REFUNDS,
+  cashInWords,
   mismatchInWords,
   moverOf,
   orderPage,
@@ -34,6 +35,8 @@ import {
   type AdminRefund,
 } from '../words'
 import { AdminCancel } from './AdminCancel'
+import { AdminCash } from './AdminCash'
+import { AdminDeliver } from './AdminDeliver'
 import { AdminPack } from './AdminPack'
 import { AdminShip } from './AdminShip'
 
@@ -43,10 +46,10 @@ export const metadata: Metadata = {
 }
 
 /**
- * One order of any shopper, with everything to pack and send it (#147): "Mark as packed" and "Ship this order" (#149)
- * beside its cancel (#153), each from the list of moves that the API allows now, and the parcel once it left. The
- * couriers are read only while the order can be shipped. There is no loading page above it, so an order that does not
- * exist never answers with status 200 first.
+ * One order of any shopper, with everything to pack and send it (#147): "Mark as packed" and "Ship this order" (#149),
+ * "Mark as delivered" and "Record the cash" (#150) beside its cancel (#153), each from what the API allows now, and
+ * the parcel once it left. The couriers are read only while the order can be shipped. There is no loading page above
+ * it, so an order that does not exist never answers with status 200 first.
  */
 export default async function OrderPage({ params }: PageProps<'/admin/orders/[number]'>) {
   const { number } = await params
@@ -59,11 +62,13 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
     )
     if (order.allowedMoves.includes('SHIPPED'))
       couriers = (await unwrap(serverApi.GET('/api/v1/admin/shipping/couriers'))).items
-    // The shopper and every admin who moved it, with one call. An account that was deleted is not in the answer.
+    // The shopper, every admin who moved it, and the admin who recorded its cash, with one call. An account that was
+    // deleted is not in the answer.
     const ids = [
       ...new Set([
         order.shopperId,
         ...order.history.flatMap(({ by, byId }) => (by === 'ADMIN' && byId ? [byId] : [])),
+        ...(order.cashCollection ? [order.cashCollection.collectedBy] : []),
       ]),
     ]
     const named = await unwrap(
@@ -83,7 +88,10 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
       </div>
       <dl className="space-y-3">
         <Detail term="Placed">{readableMoment(order.placedAt)}</Detail>
-        <Detail term="Payment">{paymentInWords(order)}</Detail>
+        <Detail term="Payment">
+          <p>{paymentInWords(order)}</p>
+          {order.cashCollection && <p>{cashInWords(order.cashCollection, names)}</p>}
+        </Detail>
         <Detail term="Promised">
           {`${daysOf(order.fewestDays, order.mostDays)} from the day of the order`}
         </Detail>
@@ -109,8 +117,10 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
         couriers={couriers}
         began={order.shipRequest ? unfinishedShipping(order.shipRequest, couriers) : null}
       />
+      <AdminDeliver order={order} />
+      <AdminCash order={order} />
       <AdminCancel order={order} />
-      <ParcelOf parcel={order.shipment} follow="Follow the parcel" />
+      <ParcelOf parcel={order.shipment} status={order.status} follow="Follow the parcel" />
 
       <OrderLines order={order} heading="What was ordered" />
       <OrderSums order={order} coupon={order.couponCode} />

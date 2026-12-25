@@ -10,6 +10,11 @@ export type AdminShipAsked = components['schemas']['AdminOrderShipAsked']
 export type AdminShipped = components['schemas']['AdminOrderShippedView']
 /** A shipping that began: once it is written, the order can only be shipped, with this parcel. */
 export type ShipRequest = components['schemas']['AdminOrderShipRequestView']
+/** What an admin sends to mark an order delivered (#150), and the delivery as the API made it the first time. */
+export type AdminDeliverAsked = components['schemas']['AdminOrderDeliverAsked']
+export type AdminDelivered = components['schemas']['AdminOrderDeliveredView']
+/** The record of an order's cash, as the API made it the first time (#150). */
+export type AdminCashCollected = components['schemas']['AdminOrderCashCollectedView']
 /** A courier as the admin's list gives it. */
 export type Courier = Pick<components['schemas']['CourierAdminView'], 'id' | 'name' | 'status'>
 
@@ -43,6 +48,36 @@ export function shipAsAdmin(
     browserApi.POST('/api/v1/admin/orders/{number}/shipment', {
       params: { path: { number }, header: { 'Idempotency-Key': key } },
       body: asked,
+    }),
+  )
+}
+
+/**
+ * An admin marks a shipped order delivered, once the courier says that the parcel reached its shopper (#150). It sends
+ * the status that the page showed, and one key for each dialog, so a second press after a lost answer is the same
+ * delivery.
+ */
+export function deliverAsAdmin(
+  number: string,
+  asked: AdminDeliverAsked,
+  key: string,
+): Promise<AdminDelivered> {
+  return unwrap(
+    browserApi.POST('/api/v1/admin/orders/{number}/delivery', {
+      params: { path: { number }, header: { 'Idempotency-Key': key } },
+      body: asked,
+    }),
+  )
+}
+
+/**
+ * An admin records that the courier paid the shop the cash of an order in cash, once it was delivered (#150). There is
+ * nothing to send but the key: the cash is the order's total, and a second press with the same key records nothing.
+ */
+export function recordCashAsAdmin(number: string, key: string): Promise<AdminCashCollected> {
+  return unwrap(
+    browserApi.POST('/api/v1/admin/orders/{number}/cash-collection', {
+      params: { path: { number }, header: { 'Idempotency-Key': key } },
     }),
   )
 }

@@ -20,6 +20,27 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## Delivered and cash collected (2026-12-25)
+
+**Status: Delegated choice, 2026-12-25, while building E14-05 (#150).**
+The ticket asked four questions.
+Two touch money, so they were asked on #150 the same day with the recommended option, which is built; nobody waits for the answer.
+The other two do not move money, and are settled with the recommended option.
+
+- **The moment of delivery is when an admin presses "Mark as delivered",** from the shop's clock. A date typed in from the courier's website is a wish for later; courier updates (E20-02) will bring the courier's own time. A return (#151) counts its days from this moment.
+- **Cash is "collected" when the courier pays it to the shop, recorded by an admin as its own step after the delivery** (asked on #150). The order's page in admin shows the amount still to come from the courier until then. Also possible: marking the cash collected together with the delivery, which puts money into the books that the courier still holds.
+- **The admin records no amount** (asked on #150). The amount is the order's total, which the courier collected at the door; a shortfall is the shop's matter with its courier. Matching each remittance (the courier's transfer of the cash it collected) against its orders is a wish for a later ticket.
+- **The delivered email says that the order arrived, and invites no review yet.** Reviews come with #160 and #161, returns with #151, and the review of #174 reads every email before launch.
+
+Settled while building it:
+
+- **The move to delivered comes first, and a listener of it marks the parcel delivered,** so the move decides, and a parcel never says delivered for an order that came back. Also possible: marking the parcel first, as shipping records its parcel before its move.
+- **The cash of an order is one record of its own, written once under the order's lock,** with the admin and the moment, and the payment status follows it. Another key after it is refused with `cash_collected_already`, so a second admin learns that somebody else recorded it. Also possible: answering the second admin as the first, which hides who did it.
+- **Cash may be recorded for an order that reached its shopper:** delivered, or with a return asked for or accepted. A parcel sent back by the courier has no cash.
+- **The shopper's page says "Paid in cash on delivery." from the delivery on,** because the shopper paid at the door; when the courier pays the shop is the shop's own matter.
+
+Design: [../design/low-level/issue-150-mark-delivered-and-cash-collected.md](../design/low-level/issue-150-mark-delivered-and-cash-collected.md).
+
 ## The credit note as a PDF (2026-12-25)
 
 **Status: Delegated choice, 2026-12-25, while building E15-07 (#388).**

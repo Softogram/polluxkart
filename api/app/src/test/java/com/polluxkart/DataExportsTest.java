@@ -316,7 +316,8 @@ class DataExportsTest {
             "Swift Couriers",
             "AWB123456",
             "https://courier.example/track/AWB123456",
-            NOW);
+            NOW,
+            null);
     var exports =
         new DataExports(
             new Identity(),
@@ -474,6 +475,11 @@ class DataExportsTest {
       @Override
       public Shipment record(RecordShipment shipment) {
         throw new AssertionError("nothing is shipped");
+      }
+
+      @Override
+      public Shipment markDelivered(OrderId order, Instant at) {
+        throw new AssertionError("nothing is delivered");
       }
 
       @Override

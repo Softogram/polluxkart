@@ -324,15 +324,28 @@ class InvoicesTest {
     invoices.issue(asked);
     IssuedInvoice next = invoices.issue(phone());
 
-    // The event of the next one shows that those before it had their time.
-    await().until(() -> heardOf(next.order()).size() == 1);
+    // Each event is heard on a thread of its own, so the next one's may come first: wait for each. What is published is
+    // written with the invoice, so the counts of a repeat and of a failure need no waiting.
+    await().until(() -> !heardOf(asked.order()).isEmpty() && !heardOf(next.order()).isEmpty());
     assertThat(heardOf(asked.order()))
         .containsExactly(new InvoiceIssued(asked.order(), issued.number(), issued.issuedAt()));
+    assertThat(publishedFor(asked.order())).as("none for the repeat").isEqualTo(1);
+    assertThat(publishedFor(failing.order())).as("none for the invoice that was never saved").isZero();
     assertThat(heardOf(failing.order())).isEmpty();
   }
 
   private static List<InvoiceIssued> heardOf(OrderId order) {
     return SEEN.stream().filter(event -> event.order().equals(order)).toList();
+  }
+
+  private int publishedFor(OrderId order) {
+    return database.queryForObject(
+        """
+        SELECT count(*) FROM platform.event_publication
+         WHERE listener_id = 'test.seen_invoice_issued' AND serialized_event LIKE ?
+        """,
+        Integer.class,
+        "%" + order.value() + "%");
   }
 
   /** I6: only the orders asked about, the oldest first, and none for an order that was not shipped. */

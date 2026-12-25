@@ -26,6 +26,10 @@ const SENTENCES: Record<ErrorCode, string> = {
   cancel_reason_needed: 'Please choose why the order is cancelled.',
   cause_does_not_fit:
     'Damage and loss only take units away. For units that turned up, choose a counting correction.',
+  cash_collected_already:
+    'Somebody recorded the cash of this order already. Please look at the order again.',
+  // Only a mistake of our own page causes this: it makes a new key for each dialog.
+  cash_key_reused: GENERAL,
   cash_needs_delivery:
     'Cash on Delivery can only be offered where the shop delivers in a number of days.',
   cash_limits_too_high:
@@ -108,6 +112,7 @@ const SENTENCES: Record<ErrorCode, string> = {
     'Too few are left of something in your order, because others bought it meanwhile. Please look at your order again.',
   not_in_cart: 'This is not in your cart any more. Please load the page again.',
   not_on_sale: 'This is not on sale any more, so it cannot go into your cart.',
+  not_paid_in_cash: 'This order is paid online, so there is no cash of it to record.',
   note_needed: 'Please say in the note what happened.',
   not_acceptable: GENERAL,
   not_found: 'We could not find what you were looking for.',
@@ -123,6 +128,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   order_not_ready: 'Something in your order needs a look first. Please check it on this page.',
   order_not_awaiting_payment:
     'This order does not wait for a payment, so there is nothing to pay here.',
+  order_not_delivered:
+    'This order is not delivered, so the courier has no cash of it. Mark it as delivered first.',
   order_not_found: 'We could not find this order.',
   order_status_changed:
     'Somebody changed this order since you looked. Please load the page and look at it again.',

@@ -654,6 +654,24 @@ public class OrderBook {
         .update();
   }
 
+  /**
+   * Writes that the courier paid the shop the cash of an order paid in cash that reached its shopper (#150). Only under
+   * the order's lock, with its record of the cash written first ({@code orders_cash_collected_as_recorded}). Answers
+   * whether it was written.
+   */
+  public boolean markCashCollected(OrderId order) {
+    return database
+            .sql(
+                """
+                UPDATE orders.orders SET payment_status = 'COD_COLLECTED'
+                 WHERE id = :order AND payment_method = 'CASH_ON_DELIVERY' AND payment_status = 'COD_PENDING'
+                   AND status IN ('DELIVERED', 'RETURN_REQUESTED', 'RETURNED')
+                """)
+            .param("order", order.value())
+            .update()
+        == 1;
+  }
+
   /** The versions of an order, each once. */
   public List<SkuId> versionsOf(OrderId order) {
     return database

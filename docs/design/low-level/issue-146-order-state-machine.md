@@ -187,7 +187,7 @@ Each does its own steps around one call of `move`, and none writes a status itse
 | #138 to #144 (paying) | `PENDING_PAYMENT` to `CONFIRMED` or `CANCELLED`, by the shop | the payment status in the same move; commit or release the stock after |
 | #137 (a shopper cancels) | `PENDING_PAYMENT` or `CONFIRMED` to `CANCELLED`, by the shopper | release and refund after |
 | #147, #149 (admin, packing and shipping) | `CONFIRMED` to `PACKED`, `PACKED` to `SHIPPED` | the invoice and the stock before shipping |
-| #150 (delivered) | `SHIPPED` to `DELIVERED` | cash collected in the same move |
+| #150 (delivered) | `SHIPPED` to `DELIVERED` | the cash collected as its own step afterwards, once the courier paid the shop (settled while building #150) |
 | #151 to #153 (returns, RTO, an admin cancels) | the moves of returns, `SHIPPED` to `RTO`, cancelling | credit note, stock back, refund after |
 
 A payment that is captured after its order was cancelled ("late capture" in [order-lifecycle.md](../high-level/order-lifecycle.md)) needs a move from `CANCELLED` back to `CONFIRMED`, only for an order cancelled while it waited for its payment.

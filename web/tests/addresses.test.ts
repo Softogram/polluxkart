@@ -501,6 +501,9 @@ const ANSWERS: Record<string, object> = {
     refundIfCancelledPaise: 0,
     shipRequest: null,
     shipment: null,
+    // Not delivered yet, so no cash to record (#150).
+    mayRecordCash: false,
+    cashCollection: null,
     history: [
       {
         from: null,

@@ -52,6 +52,17 @@ public enum OrderErrorCode implements ErrorCode {
    * now, with that parcel: not cancelled, and not shipped with another.
    */
   ORDER_BEING_SHIPPED(ErrorCategory.CONFLICT, "Shipping of this order began"),
+  /** The order is paid online, so there is no cash of it for the courier to pay the shop (#150). */
+  NOT_PAID_IN_CASH(ErrorCategory.FAILED_PRECONDITION, "This order is not paid in cash"),
+  /**
+   * The order has not reached its shopper: it is not delivered yet, or the courier brought it back. Its cash is
+   * recorded once the order is delivered (#150).
+   */
+  ORDER_NOT_DELIVERED(ErrorCategory.FAILED_PRECONDITION, "This order is not delivered"),
+  /** Somebody recorded the cash of this order already, with another press (#150). Look at the order again. */
+  CASH_COLLECTED_ALREADY(ErrorCategory.CONFLICT, "The cash of this order is recorded already"),
+  /** The idempotency key recorded the cash of another order before. A mistake of the page. */
+  CASH_KEY_REUSED(ErrorCategory.INVALID_ARGUMENT, "This key came before for another order"),
   /**
    * The open cash orders of one shopper could together reach Rs 2 lakh, which the income tax law forbids taking in
    * cash. Lower the highest total or the most of open orders.

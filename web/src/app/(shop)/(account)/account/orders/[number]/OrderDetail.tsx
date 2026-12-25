@@ -37,7 +37,7 @@ export function OrderDetail({ order }: { order: ShownOrder }) {
 
       <BuyAgain number={order.number} />
       <CancelOrder order={order} />
-      <ParcelOf parcel={order.shipment} />
+      <ParcelOf parcel={order.shipment} status={order.status} />
 
       <section aria-labelledby="happened" className="space-y-2 rounded-lg border border-border p-4">
         <h2 id="happened" className="text-lg font-bold">
