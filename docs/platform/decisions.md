@@ -20,6 +20,24 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## Invoices with numbers that have no gap (2026-12-25)
+
+**Status: Delegated choice, 2026-12-25, while building E15-02 (#155).**
+Five questions about the law are asked on #155 with a recommendation, for the owner and the chartered accountant, and nobody waits for them: when an invoice is issued (when the order is shipped), its format (`PK/26-27/000123`), whether the numbers begin at 1 on each 1 April (yes), how many digits of the HSN code it prints (as the product has them), and what happens to an order when the shop moves to another state before it is shipped (no invoice, and a person decides).
+
+- **Invoices are issued one after another,** each while it holds the row of the tax settings. Numbers without a gap cannot be given any other way.
+  Also possible: a counter of PostgreSQL, which is faster and loses the number of every invoice that fails.
+- **The database refuses a gap, a second prefix in a year and any change of an invoice,** also from whoever owns the tables. So a mistake in the code cannot do it either.
+- **An invoice copies everything that it prints:** the seller, the signature, the buyer, each product and each amount. Nothing that changes later reaches it.
+- **An order that has its invoice gets that one again,** also when the settings changed since, so a lost answer never makes a second one.
+- **A fee over goods with two GST rates stands on the invoice as one line for each rate,** because every line names its rate.
+- **Once the numbers of a year have reached 16 signs, no more invoices are issued,** with a sentence that says why. With the prefix `PK` that is after 9,999,999 in one year.
+- **The list for admins names no person.** Whoever needs the buyer opens the order.
+- **The shopper's copy of their data has a part `invoices`,** and says that the shop keeps them also after the account is deleted.
+- **The event `InvoiceIssued` carries the order, the number and the moment,** and no name or amount.
+
+Design: [../design/low-level/issue-155-issue-invoices-gapless-numbering.md](../design/low-level/issue-155-issue-invoices-gapless-numbering.md).
+
 ## The shop's tax settings (2026-12-25)
 
 **Status: Delegated choice, 2026-12-25, while building E15-01 (#154).**

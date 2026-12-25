@@ -19,10 +19,7 @@ public final class TableOwner {
    * @return the message of the database's refusal, or an empty text when it worked
    */
   public static String tries(String sql) {
-    var login = new Properties();
-    login.setProperty("user", "pk_migrator");
-    login.setProperty("password", TestDatabase.MIGRATOR_PASSWORD);
-    try (Connection owner = DriverManager.getConnection(TestDatabase.shared(), login)) {
+    try (Connection owner = connect()) {
       owner.setAutoCommit(false);
       try (var statement = owner.createStatement()) {
         statement.execute(sql);
@@ -35,5 +32,21 @@ public final class TableOwner {
     } catch (SQLException e) {
       throw new IllegalStateException(e);
     }
+  }
+
+  /** Runs one statement that stays, for a state that the shop itself reaches only after years. */
+  public static void does(String sql) {
+    try (Connection owner = connect(); var statement = owner.createStatement()) {
+      statement.execute(sql);
+    } catch (SQLException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  private static Connection connect() throws SQLException {
+    var login = new Properties();
+    login.setProperty("user", "pk_migrator");
+    login.setProperty("password", TestDatabase.MIGRATOR_PASSWORD);
+    return DriverManager.getConnection(TestDatabase.shared(), login);
   }
 }

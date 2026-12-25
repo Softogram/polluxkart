@@ -4,11 +4,13 @@ import com.polluxkart.audit.api.AuditEntry.Change;
 import com.polluxkart.audit.api.AuditedAction;
 import com.polluxkart.audit.api.AuditedField;
 import com.polluxkart.invoice.internal.TaxSettings.Details;
+import com.polluxkart.invoice.internal.persistence.InvoiceBook;
 import com.polluxkart.invoice.internal.persistence.StoreSettings;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
@@ -30,12 +32,21 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class TaxSettingsAdmin {
 
   private final StoreSettings store;
+  private final InvoiceBook invoices;
   private final InvoiceLog log;
+  private final Clock clock;
   private final TransactionTemplate transaction;
 
-  TaxSettingsAdmin(StoreSettings store, InvoiceLog log, PlatformTransactionManager transactions) {
+  TaxSettingsAdmin(
+      StoreSettings store,
+      InvoiceBook invoices,
+      InvoiceLog log,
+      Clock clock,
+      PlatformTransactionManager transactions) {
     this.store = store;
+    this.invoices = invoices;
     this.log = log;
+    this.clock = clock;
     this.transaction = new TransactionTemplate(transactions);
   }
 
@@ -45,6 +56,7 @@ public class TaxSettingsAdmin {
 
   /**
    * @param version of the settings that the admin saw. Somebody else may have changed them since
+   * @throws ServiceException {@code invoice_prefix_in_use} when this financial year has invoices with another prefix
    * @throws OptimisticLockingFailureException when they are not at that version any more. Nothing changes then
    */
   public void change(UserId admin, long version, TaxSettings settings) {
@@ -57,6 +69,7 @@ public class TaxSettingsAdmin {
           if (changes.isEmpty()) {
             return;
           }
+          refuseAPrefixBesideTheYears(settings);
           store.change(settings);
           log.write(admin, AuditedAction.TAX_SETTINGS_CHANGED, changes);
         });
@@ -97,6 +110,19 @@ public class TaxSettingsAdmin {
               AuditedAction.TAX_SIGNATURE_CHANGED,
               List.of(new Change(AuditedField.SIGNATURE_SHA256, before.sha256(), sha256)));
         });
+  }
+
+  /**
+   * All invoices of a financial year have the prefix of its first one (#155). Holding the settings keeps the first one
+   * from being issued meanwhile.
+   */
+  private void refuseAPrefixBesideTheYears(TaxSettings settings) {
+    var year = FinancialYear.of(clock.instant());
+    String inUse = invoices.prefixOf(year);
+    if (inUse != null && !inUse.equals(of(settings, Details::prefix))) {
+      throw new ServiceException(
+          InvoiceErrorCode.INVOICE_PREFIX_IN_USE, "the invoices of " + year.inShort() + " begin with " + inUse);
+    }
   }
 
   private static void refuseAnOld(long seen, long newest) {

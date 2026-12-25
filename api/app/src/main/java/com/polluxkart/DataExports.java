@@ -7,6 +7,8 @@ import com.polluxkart.cart.api.SavedCart;
 import com.polluxkart.cart.api.SavedWish;
 import com.polluxkart.identity.api.AccountData;
 import com.polluxkart.identity.api.DataExportApi;
+import com.polluxkart.invoice.api.InvoiceApi;
+import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.notification.api.Suppression;
 import com.polluxkart.notification.api.SuppressionsApi;
 import com.polluxkart.order.api.OrderDataApi;
@@ -39,6 +41,7 @@ class DataExports {
   private final CartDataApi cart;
   private final OrderDataApi orders;
   private final PaymentDataApi payments;
+  private final InvoiceApi invoices;
   private final AuditHistoryApi audit;
   private final SuppressionsApi suppressions;
   private final Clock clock;
@@ -48,6 +51,7 @@ class DataExports {
       CartDataApi cart,
       OrderDataApi orders,
       PaymentDataApi payments,
+      InvoiceApi invoices,
       AuditHistoryApi audit,
       SuppressionsApi suppressions,
       Clock clock) {
@@ -55,6 +59,7 @@ class DataExports {
     this.cart = cart;
     this.orders = orders;
     this.payments = payments;
+    this.invoices = invoices;
     this.audit = audit;
     this.suppressions = suppressions;
     this.clock = clock;
@@ -69,16 +74,27 @@ class DataExports {
       SavedCart savedCart = cart.cartOf(user);
       List<SavedWish> wishlist = cart.wishlistOf(user);
       List<SavedOrder> placed = orders.ordersOf(user);
-      // payment knows no shopper: it is asked about the shopper's own orders.
+      // payment and invoice know no shopper: they are asked about the shopper's own orders.
       List<OrderId> ids = placed.stream().map(SavedOrder::id).toList();
       List<SavedPayment> paid = payments.paymentsOf(ids);
       List<SavedPaymentMessage> messages = payments.messagesOf(ids);
       List<SavedRefund> refunds = payments.refundsOf(ids);
+      List<IssuedInvoice> issued = invoices.invoicesOf(ids);
       List<PersonalEntry> history = audit.historyOf(user);
       Suppression stop = suppressions.of(account.email());
       file =
           DataExport.of(
-              clock.instant(), account, savedCart, wishlist, placed, paid, messages, refunds, history, stop);
+              clock.instant(),
+              account,
+              savedCart,
+              wishlist,
+              placed,
+              paid,
+              messages,
+              refunds,
+              issued,
+              history,
+              stop);
     } catch (RuntimeException failure) {
       // No half file: the shopper gets the error, and the request does not count.
       try {

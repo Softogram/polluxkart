@@ -4,7 +4,7 @@ import com.polluxkart.shared.ErrorCategory;
 import com.polluxkart.shared.ErrorCode;
 import java.util.Locale;
 
-/** Only admins meet these. Each begins with the field of the form that it is about. */
+/** Only admins meet these. Each of the tax settings begins with the field of the form that it is about. */
 public enum InvoiceErrorCode implements ErrorCode {
   STATE_CHARGES_UTGST(
       ErrorCategory.INVALID_ARGUMENT, "A shop in this union territory charges UTGST, which is not built"),
@@ -14,7 +14,16 @@ public enum InvoiceErrorCode implements ErrorCode {
   SIGNATURE_UNREADABLE(ErrorCategory.INVALID_ARGUMENT, "The signature is not a whole JPEG picture"),
   SIGNATURE_WRONG_SIZE(
       ErrorCategory.INVALID_ARGUMENT, "The longer side of the signature has 200 to 600 pixels"),
-  SIGNATURE_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no signature yet");
+  SIGNATURE_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no signature yet"),
+  INVOICE_PREFIX_IN_USE(
+      ErrorCategory.FAILED_PRECONDITION, "This financial year has invoices with another prefix"),
+  // These refuse to issue an invoice.
+  INVOICE_SETTINGS_INCOMPLETE(
+      ErrorCategory.FAILED_PRECONDITION, "The tax settings lack something that an invoice says"),
+  INVOICE_STATE_CHANGED(
+      ErrorCategory.FAILED_PRECONDITION, "The shop is registered in another state than the order was taxed from"),
+  INVOICE_NUMBERS_USED_UP(
+      ErrorCategory.FAILED_PRECONDITION, "The next invoice number would have more than 16 signs");
 
   private final ErrorCategory category;
   private final String title;

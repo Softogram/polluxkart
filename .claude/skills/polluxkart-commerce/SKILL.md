@@ -307,8 +307,10 @@ An RTO on a COD order has nothing to refund, and stock returns after the check.
 ## 10. GST invoices and credit notes
 
 - **When:** issued as part of `PACKED` to `SHIPPED`, because GST requires the invoice by the time goods leave.
-- **Gapless numbering:** one `invoice_sequences` row per series and FY.
-  Create it with `INSERT ... ON CONFLICT DO NOTHING`, then `SELECT ... FOR UPDATE`, increment, insert the invoice and commit, all in one transaction.
+  The invoice side is built (#155): `InvoiceApi.issue`. Call it outside a transaction, because it holds the one lock of all invoices until its transaction ends.
+- **Gapless numbering:** one `invoice_sequences` row per FY.
+  `Invoices` holds the row of `store_settings` (`SELECT ... FOR UPDATE`), takes the number after the year's last one, and inserts the invoice, all in one transaction.
+  The trigger `count_the_invoice` moves the counter and refuses any other number, so never write to `invoice_sequences` yourself.
   Never use a Postgres `SEQUENCE`, which skips numbers on rollback, because GST numbers must be consecutive.
 - **Financial year** is computed in `Asia/Kolkata` from an injected `Clock`, never the server's zone, because EC2 runs in UTC.
   `2027-03-31T18:29:59Z` is 23:59:59 IST on 31 March, so it belongs to FY 2026-27.
@@ -316,12 +318,14 @@ An RTO on a COD order has nothing to refund, and stock returns after the check.
 - **Format:** `PK/26-27/000123` is 15 characters. Its prefix is a setting of 1 to 3 letters or digits that an admin types in (#154), never written into code. The letters of an order number are `OurShop.LETTERS` (#352).
   Rule 46 allows at most 16, using letters, digits, hyphen and slash, unique within the FY.
   A seventh digit still fits in exactly 16 with a prefix of two, and not with one of three, and a CHECK enforces length and pattern.
+  The prefix stays for the whole FY once it has an invoice.
+- **Fees are lines of their own,** one for each GST rate of the goods, and never one of nothing (#155). Whoever builds `IssueInvoice` splits them.
 - **Rule 46 fields:** supplier legal name, address and GSTIN; invoice number and date; buyer name and delivery address with state name and code (required for unregistered buyers at ₹50,000 or more, and we always print it); HSN; description; quantity and unit; total value; taxable value after discount; rate and amount of CGST and SGST (or UTGST), or IGST; place of supply with state name for inter-state sales; delivery address if different from place of supply; whether tax is payable on reverse charge (no); signature or digital signature.
 - Amounts come from the tax parts stored on the order lines, and the template only formats them.
   Invoices render with Thymeleaf and OpenHTMLtoPDF into private S3, and every download checks ownership.
 - **Credit notes:** a cancellation, RTO or return after an invoice exists gets a credit note referencing it.
   Credit notes use their own gapless series (proposed `CN/26-27/000012`, CA confirms) with the same locking.
-  An issued invoice is never edited or deleted.
+  An issued invoice is never edited or deleted: the trigger `issued_stays` refuses it to everybody.
   Section 34 sets a deadline of 30 November after the FY ends, or the annual return date if earlier (CA confirms).
 - **GSTR-1 export:** CSV with B2C summaries by place of supply and rate, large inter-state B2C invoices one by one, the HSN summary, credit notes and the document number ranges.
   Thresholds are settings, not code, and the CA reviews the first export.

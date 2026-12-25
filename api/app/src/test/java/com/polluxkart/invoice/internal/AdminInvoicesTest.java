@@ -1,0 +1,241 @@
+package com.polluxkart.invoice.internal;
+
+import static com.polluxkart.invoice.TaxSettingsPage.formWith;
+import static com.polluxkart.invoice.TaxSettingsPage.save;
+import static com.polluxkart.invoice.internal.Invoicing.KARNATAKA;
+import static com.polluxkart.invoice.internal.Invoicing.UP;
+import static com.polluxkart.invoice.internal.Invoicing.asked;
+import static com.polluxkart.invoice.internal.Invoicing.dayOf;
+import static com.polluxkart.invoice.internal.Invoicing.inLucknow;
+import static com.polluxkart.invoice.internal.Invoicing.ownYear;
+import static com.polluxkart.invoice.internal.Invoicing.phone;
+import static com.polluxkart.invoice.internal.Invoicing.phoneLine;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.polluxkart.Browser;
+import com.polluxkart.Browser.Answer;
+import com.polluxkart.IntegrationTest;
+import com.polluxkart.People;
+import com.polluxkart.Statements;
+import com.polluxkart.invoice.api.InvoiceApi;
+import com.polluxkart.invoice.api.IssueInvoice;
+import com.polluxkart.invoice.api.IssuedInvoice;
+import com.polluxkart.shared.OrderId;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationContext;
+import org.springframework.jdbc.core.JdbcTemplate;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * The list of issued invoices in admin, asked as an admin's browser asks it (#155). The list sees every invoice of the
+ * shared test database, so each test names the days of a financial year of its own. The ids are those of the test plan.
+ */
+@IntegrationTest
+class AdminInvoicesTest {
+
+  private static final String INVOICES = "/api/v1/admin/invoices";
+  private static final JsonMapper JSON = new JsonMapper();
+
+  @LocalServerPort private int port;
+  @Autowired private People people;
+  @Autowired private ApplicationContext shop;
+  @Autowired private JdbcTemplate database;
+  @Autowired private InvoiceApi invoice;
+  @Autowired private Statements statements;
+
+  private Invoicing invoicing;
+  private FinancialYear year;
+  private Browser admin;
+
+  @BeforeEach
+  void anAdminOfAShopThatMayIssue() {
+    invoicing = new Invoicing(shop, database);
+    invoicing.complete(inLucknow("PK"));
+    year = ownYear();
+    admin = people.admin(port).browser();
+  }
+
+  @AfterEach
+  void asANewShopHasThem() {
+    invoicing.asANewShopHasThem();
+  }
+
+  /** L1: the newest first, each with the fields of the design, and no person. */
+  @Test
+  void theListNamesEachInvoiceAndNoPerson() {
+    IssuedInvoice first = invoicing.at(dayOf(year, 3)).issue(phone());
+    IssuedInvoice second = invoicing.at(dayOf(year, 4)).issue(asked(UP, KARNATAKA, phoneLine(UP, KARNATAKA)));
+
+    JsonNode list = list(wholeYear());
+
+    assertThat(list.propertyNames()).containsExactly("items", "page", "size", "totalItems", "totalPages");
+    assertThat(numbersIn(list)).containsExactly(second.number(), first.number());
+    assertThat(list.required("page").asInt()).isEqualTo(1);
+    assertThat(list.required("size").asInt()).isEqualTo(50);
+    assertThat(list.required("totalItems").asLong()).isEqualTo(2);
+    assertThat(list.required("totalPages").asInt()).isEqualTo(1);
+    assertThat(JSON.writeValueAsString(list.required("items").get(0)))
+        .isEqualTo(
+            ("{\"number\":\"%s\",\"issuedAt\":\"%s\",\"orderNumber\":\"PK2612-00042\","
+                    + "\"placeOfSupply\":\"KARNATAKA\",\"totalPaise\":11800000,\"gstPaise\":1800000}")
+                .formatted(second.number(), second.issuedAt()));
+    assertThat(list.required("items").get(1).required("gstPaise").asLong()).as("CGST and SGST").isEqualTo(18_000_00L);
+    assertThat(JSON.writeValueAsString(list)).doesNotContain("Priya", "Lotus", "Somewhere", "411045");
+  }
+
+  /** L2: a part of the number, in any letters, in which % and _ mean themselves. */
+  @Test
+  void anInvoiceIsFoundByAPartOfItsNumber() {
+    Invoices invoices = invoicing.at(dayOf(year, 3));
+    String first = invoices.issue(phone()).number();
+    String second = invoices.issue(phone()).number();
+
+    assertThat(found(wholeYear() + "&number=" + encoded(second))).containsExactly(second);
+    assertThat(found(wholeYear() + "&number=000001")).containsExactly(first);
+    assertThat(found(wholeYear() + "&number=" + encoded(" pk/" + year.inShort() + " "))).containsExactly(second, first);
+    assertThat(found("?number=" + encoded(first))).as("without a day").containsExactly(first);
+    assertThat(found(wholeYear() + "&number=" + encoded("%"))).isEmpty();
+    assertThat(found(wholeYear() + "&number=" + encoded("PK_"))).isEmpty();
+    assertThat(found(wholeYear() + "&number=" + encoded("  "))).as("nothing typed in").hasSize(2);
+  }
+
+  /** L3: days in India, both counted in full. */
+  @Test
+  void theDaysAreThoseInIndia() {
+    LocalDate day = LocalDate.of(year.begins(), 6, 15);
+    Instant midnight = day.atStartOfDay(FinancialYear.INDIA).toInstant();
+    String before = invoicing.at(midnight.minusMillis(1)).issue(phone()).number();
+    String first = invoicing.at(midnight).issue(phone()).number();
+    String last = invoicing.at(midnight.plusSeconds(86_400).minusMillis(1)).issue(phone()).number();
+    String after = invoicing.at(midnight.plusSeconds(86_400)).issue(phone()).number();
+
+    assertThat(found("?from=" + day + "&to=" + day)).containsExactly(last, first);
+    assertThat(found("?from=" + day + "&to=" + day.plusDays(1))).containsExactly(after, last, first);
+    assertThat(found("?from=" + day.minusDays(1) + "&to=" + day.minusDays(1))).containsExactly(before);
+    assertThat(found("?from=" + day.plusDays(1) + "&to=" + day)).as("the wrong way round").isEmpty();
+  }
+
+  /** L4: each invoice stands on exactly one page, and one behind the last still counts them. */
+  @Test
+  void everyInvoiceStandsOnExactlyOnePage() {
+    Invoices invoices = invoicing.at(dayOf(year, 3));
+    for (int i = 0; i < 5; i++) {
+      invoices.issue(phone());
+    }
+    var newestFirst = new ArrayList<>(Invoicing.numbers("PK", year, 5)).reversed();
+
+    var pages = new ArrayList<String>();
+    for (int page = 1; page <= 3; page++) {
+      pages.addAll(found(wholeYear() + "&size=2&page=" + page));
+    }
+    assertThat(pages).containsExactlyElementsOf(newestFirst);
+    JsonNode behind = list(wholeYear() + "&size=2&page=4");
+    assertThat(behind.required("items")).isEmpty();
+    assertThat(behind.required("totalItems").asLong()).isEqualTo(5);
+    assertThat(behind.required("totalPages").asInt()).isEqualTo(3);
+    JsonNode none = list(wholeYear() + "&number=999");
+    assertThat(none.required("totalItems").asLong()).isZero();
+    assertThat(none.required("totalPages").asInt()).isZero();
+  }
+
+  /** L5 */
+  @Test
+  void aPageTakesOneQuery() {
+    Invoices invoices = invoicing.at(dayOf(year, 3));
+    invoices.issue(phone());
+    invoices.issue(phone());
+
+    assertThat(statements.causedBy(() -> list(wholeYear()), "invoice")).isEqualTo(1);
+  }
+
+  /** L6 */
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "?page=0", "?page=10001", "?size=0", "?size=101", "?from=yesterday", "?to=2026-02-30",
+        "?number=PK/26-27/00000000000001"
+      })
+  void anotherFilterIsRefused(String filter) {
+    assertThat(admin.get(INVOICES + filter).status()).isEqualTo(400);
+  }
+
+  /** L7: only an admin with a code. The sweep of every address checks the same. */
+  @Test
+  void onlyAdminsSeeTheList() {
+    assertThat(new Browser(port).get(INVOICES).status()).isEqualTo(401);
+    assertThat(people.shopper(port).browser().get(INVOICES).status()).isEqualTo(403);
+    assertThat(people.adminWithoutCode(port).browser().get(INVOICES).status()).isEqualTo(403);
+  }
+
+  /** L8: no address changes or deletes an invoice. */
+  @Test
+  void theListTakesNoOrders() {
+    IssuedInvoice issued = invoicing.at(dayOf(year, 3)).issue(phone());
+
+    for (String method : List.of("POST", "PUT", "PATCH", "DELETE")) {
+      assertThat(admin.call(method, INVOICES, "{}").status()).as(method).isEqualTo(405);
+      assertThat(admin.call(method, INVOICES + "/" + encoded(issued.number()), "{}").status())
+          .as(method)
+          .isBetween(400, 405);
+    }
+    assertThat(found(wholeYear())).containsExactly(issued.number());
+  }
+
+  /** L9: the form of the tax settings, once this financial year has an invoice with the prefix PK. */
+  @Test
+  void theFormSaysThatThePrefixIsInUse() {
+    // By the clock of the running shop, whose year every test shares. So its prefix is PK for all of them.
+    IssueInvoice asked = phone();
+    assertThat(invoice.issue(asked).number()).startsWith("PK/");
+
+    Answer refused = save(admin, formWith("invoicePrefix", "AB"));
+
+    assertThat(refused.status()).isEqualTo(409);
+    assertThat(refused.code()).isEqualTo("invoice_prefix_in_use");
+    assertThat(database.queryForObject("SELECT invoice_prefix FROM invoice.store_settings", String.class)).isEqualTo("PK");
+    assertThat(save(admin, formWith("legalName", "Example Traders and Sons")).status()).isEqualTo(204);
+    assertThat(sellerOf(asked.order())).as("an issued invoice keeps its seller").isEqualTo("Example Traders");
+  }
+
+  private String sellerOf(OrderId order) {
+    return database.queryForObject(
+        "SELECT seller_legal_name FROM invoice.invoices WHERE order_id = ?", String.class, order.value());
+  }
+
+  private String wholeYear() {
+    return "?from=%d-04-01&to=%d-03-31".formatted(year.begins(), year.begins() + 1);
+  }
+
+  private List<String> found(String filter) {
+    return numbersIn(list(filter));
+  }
+
+  private JsonNode list(String filter) {
+    Answer answer = admin.get(INVOICES + filter);
+    assertThat(answer.status()).as(answer.body()).isEqualTo(200);
+    return JSON.readTree(answer.body());
+  }
+
+  private static List<String> numbersIn(JsonNode list) {
+    var numbers = new ArrayList<String>();
+    list.required("items").forEach(item -> numbers.add(item.required("number").asString()));
+    return numbers;
+  }
+
+  private static String encoded(String text) {
+    return URLEncoder.encode(text, StandardCharsets.UTF_8);
+  }
+}

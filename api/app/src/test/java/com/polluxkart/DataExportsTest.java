@@ -10,6 +10,10 @@ import com.polluxkart.cart.api.SavedWish;
 import com.polluxkart.identity.api.AccountData;
 import com.polluxkart.identity.api.DataExportApi;
 import com.polluxkart.identity.api.Role;
+import com.polluxkart.invoice.api.InvoiceApi;
+import com.polluxkart.invoice.api.IssueInvoice;
+import com.polluxkart.invoice.api.IssuedInvoice;
+import com.polluxkart.invoice.api.StoreTaxDetails;
 import com.polluxkart.notification.api.Suppression;
 import com.polluxkart.notification.api.SuppressionsApi;
 import com.polluxkart.order.api.OrderDataApi;
@@ -21,6 +25,7 @@ import com.polluxkart.payment.api.RefundStatus;
 import com.polluxkart.payment.api.SavedPaymentMessage;
 import com.polluxkart.payment.api.SavedRefund;
 import com.polluxkart.shared.EmailAddress;
+import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
@@ -122,6 +127,7 @@ class DataExportsTest {
             cart(user -> null),
             user -> List.of(),
             payments(orders -> List.of()),
+            invoices(orders -> List.of()),
             user -> {
               throw broken;
             },
@@ -156,6 +162,10 @@ class DataExportsTest {
                 orders -> {
                   throw new AssertionError("payment was asked");
                 }),
+            invoices(
+                orders -> {
+                  throw new AssertionError("invoice was asked");
+                }),
             user -> {
               throw new AssertionError("audit was asked");
             },
@@ -187,6 +197,7 @@ class DataExportsTest {
             cart(user -> null),
             user -> List.of(),
             payments(placed -> List.of(stray)),
+            invoices(placed -> List.of()),
             user -> List.of(),
             suppressions(),
             Clock.fixed(NOW, ZoneOffset.UTC));
@@ -208,6 +219,7 @@ class DataExportsTest {
             cart(user -> null),
             user -> List.of(),
             payments(placed -> List.of(), placed -> List.of(stray)),
+            invoices(placed -> List.of()),
             user -> List.of(),
             suppressions(),
             Clock.fixed(NOW, ZoneOffset.UTC));
@@ -238,6 +250,7 @@ class DataExportsTest {
             cart(user -> null),
             user -> List.of(),
             payments(placed -> List.of(), placed -> List.of(), placed -> List.of(stray)),
+            invoices(placed -> List.of()),
             user -> List.of(),
             suppressions(),
             Clock.fixed(NOW, ZoneOffset.UTC));
@@ -247,7 +260,75 @@ class DataExportsTest {
     assertThat(file.refunds()).isEmpty();
   }
 
+  /** E2 of #155: the invoice of another order, with somebody's name and address, stays out of the copy. */
+  @Test
+  void anInvoiceOfAnotherOrderStaysOut() {
+    var stray =
+        new IssuedInvoice(
+            new OrderId(UUID.randomUUID()),
+            "PK/26-27/000123",
+            NOW,
+            new IssueInvoice.Buyer(
+                "Rahul Verma", "221 Lake View Colony", null, "Bhopal", IndianState.MADHYA_PRADESH, "462013"),
+            new Money(2_999_900));
+    var exports =
+        new DataExports(
+            new Identity(),
+            cart(user -> null),
+            user -> List.of(),
+            payments(placed -> List.of()),
+            invoices(placed -> List.of(stray)),
+            user -> List.of(),
+            suppressions(),
+            Clock.fixed(NOW, ZoneOffset.UTC));
+
+    DataExport file = exports.makeFor(PRIYA);
+
+    assertThat(file.invoices()).isEmpty();
+  }
+
+  /** E3 of #155 */
+  @Test
+  void invoicesThatFailGiveNoHalfFileEither() {
+    var broken = new IllegalStateException("the invoice's database is away");
+    var exports =
+        new DataExports(
+            new Identity(),
+            cart(user -> null),
+            user -> List.of(),
+            payments(placed -> List.of()),
+            invoices(
+                placed -> {
+                  throw broken;
+                }),
+            user -> List.of(),
+            suppressions(),
+            Clock.fixed(NOW, ZoneOffset.UTC));
+
+    assertThatThrownBy(() -> exports.makeFor(PRIYA)).isSameAs(broken);
+    assertThat(asked).containsExactly("begin", "accountOf " + REQUEST, "fail " + REQUEST);
+  }
+
   // Helpers.
+
+  private static InvoiceApi invoices(Function<List<OrderId>, List<IssuedInvoice>> invoicesOf) {
+    return new InvoiceApi() {
+      @Override
+      public StoreTaxDetails taxDetails() {
+        throw new AssertionError("a shopper's copy says nothing about the seller");
+      }
+
+      @Override
+      public IssuedInvoice issue(IssueInvoice invoice) {
+        throw new AssertionError("nothing is issued");
+      }
+
+      @Override
+      public List<IssuedInvoice> invoicesOf(List<OrderId> orders) {
+        return invoicesOf.apply(orders);
+      }
+    };
+  }
 
   /** Payment with these attempts, and no message of Razorpay's. */
   private static PaymentDataApi payments(Function<List<OrderId>, List<SavedPayment>> attempts) {
@@ -292,6 +373,7 @@ class DataExportsTest {
         cart,
         orders,
         payments(placed -> List.of()),
+        invoices(placed -> List.of()),
         audit,
         suppressions(),
         Clock.fixed(NOW, ZoneOffset.UTC));

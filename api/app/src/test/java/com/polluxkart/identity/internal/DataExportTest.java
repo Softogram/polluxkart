@@ -13,6 +13,10 @@ import com.polluxkart.cart.Store;
 import com.polluxkart.identity.api.AccountData;
 import com.polluxkart.identity.api.DataExportApi;
 import com.polluxkart.identity.api.Role;
+import com.polluxkart.invoice.TaxSettingsPage;
+import com.polluxkart.invoice.api.InvoiceApi;
+import com.polluxkart.invoice.api.IssueInvoice;
+import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.notification.api.DataExportedEmail;
 import com.polluxkart.order.internal.Move;
 import com.polluxkart.order.internal.Mover;
@@ -20,6 +24,8 @@ import com.polluxkart.order.internal.OrderStates;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.payment.api.SavedPaymentMessage;
+import com.polluxkart.shared.IndianState;
+import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.OurShop;
 import com.polluxkart.shared.UserId;
@@ -37,6 +43,7 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -101,6 +108,7 @@ class DataExportTest extends IdentityIntegrationTest {
           "payments",
           "paymentMessages",
           "refunds",
+          "invoices",
           "history",
           "emailsStopped",
           "sharedWith",
@@ -112,6 +120,7 @@ class DataExportTest extends IdentityIntegrationTest {
   @Autowired private DataExportApi exports;
   @Autowired private OrderStates states;
   @Autowired private PaymentDataApi payments;
+  @Autowired private InvoiceApi invoices;
   @Autowired private PlatformTransactionManager transactions;
 
   /** Why an admin cancelled Priya's order, which only her copy holds. */
@@ -123,6 +132,11 @@ class DataExportTest extends IdentityIntegrationTest {
   @BeforeEach
   void noAddressIsStopped() {
     database.update("DELETE FROM notification.email_suppressions");
+  }
+
+  @AfterEach
+  void taxSettingsAsANewShopHasThem() {
+    TaxSettingsPage.asANewShopHasThem(database);
   }
 
   @Test
@@ -176,6 +190,10 @@ class DataExportTest extends IdentityIntegrationTest {
           FROM payment.payments WHERE order_id = ?
         """,
         rahulsOrder);
+    // E1 of #155: each order has its invoice, whose number is the next one of the shop.
+    TaxSettingsPage.complete(admin.browser());
+    IssuedInvoice priyasInvoice = invoices.issue(invoiceOf(priyasOrder.value()));
+    IssuedInvoice rahulsInvoice = invoices.issue(invoiceOf(rahulsOrder));
     // D1 of #140: Razorpay told the shop of each payment, and of one that is nobody's attempt.
     String priyasMessage = message("payment.authorized", "pay_PriyasPayment0", "order_PriyasAttempt0", "priya.sharma@okaxis");
     String rahulsMessage = message("payment.captured", "pay_RahulsPayment0", "order_RahulsAttempt0", "rahul.verma@oksbi");
@@ -337,6 +355,25 @@ class DataExportTest extends IdentityIntegrationTest {
               assertThat(refund.path("atRazorpay").isNull()).isTrue();
               assertThat(refund.path("endedAt").isNull()).isTrue();
             });
+    assertThat(priyas.path("invoices"))
+        .singleElement()
+        .satisfies(
+            invoice -> {
+              assertThat(invoice.propertyNames())
+                  .containsExactly(
+                      "number", "order", "issuedAt", "total", "name", "line1", "line2", "city", "state", "pincode");
+              assertThat(invoice.path("number").asString()).isEqualTo(priyasInvoice.number());
+              assertThat(invoice.path("order").asString()).isEqualTo(order.path("number").asString());
+              assertThat(Instant.parse(invoice.path("issuedAt").asString())).isEqualTo(priyasInvoice.issuedAt());
+              assertThat(invoice.path("total").asString()).isEqualTo("59998.00 rupees");
+              assertThat(invoice.path("name").asString()).isEqualTo("Priya Sharma");
+              assertThat(invoice.path("line1").asString()).isEqualTo("Flat 4B, Lotus Apartments");
+              assertThat(invoice.path("line2").asString()).isEqualTo("Baner Road");
+              assertThat(invoice.path("city").asString()).isEqualTo("Pune");
+              assertThat(invoice.path("state").asString()).isEqualTo("MAHARASHTRA");
+              assertThat(invoice.path("pincode").asString()).isEqualTo("411045");
+            });
+    assertThat(texts(rahuls.path("invoices"), "number")).containsExactly(rahulsInvoice.number());
     assertThat(payments.messagesOf(List.of(priyasOrder)))
         .as("payment gives the messages of the orders asked about, and no others")
         .extracting(SavedPaymentMessage::body)
@@ -454,6 +491,7 @@ class DataExportTest extends IdentityIntegrationTest {
     assertThat(file.path("wishlist")).isEmpty();
     assertThat(file.path("orders")).isEmpty();
     assertThat(file.path("paymentMessages")).isEmpty();
+    assertThat(file.path("invoices")).isEmpty();
     assertThat(file.path("emailsStopped").isNull()).isTrue();
     assertThat(file.path("sharedWith")).hasSize(1);
   }
@@ -854,6 +892,47 @@ class DataExportTest extends IdentityIntegrationTest {
         "UPDATE payment.payments SET status = 'CREATED', razorpay_order_id = ?, ended_at = now() WHERE order_id = ?",
         razorpayOrder,
         order);
+  }
+
+  /** What the shipping asks for an order of this test (#149): one line of two phones, to another state. */
+  private IssueInvoice invoiceOf(UUID order) {
+    Map<String, Object> row = database.queryForMap("SELECT * FROM orders.orders WHERE id = ?", order);
+    var total = new Money((long) row.get("total_paise"));
+    var taxable = new Money((long) row.get("taxable_paise"));
+    var igst = new Money((long) row.get("igst_paise"));
+    var phones =
+        new IssueInvoice.Line(
+            IssueInvoice.Kind.GOODS,
+            new IssueInvoice.Product("Galaxy A56", "Samsung", "Black", "8517"),
+            1800,
+            new Money(2_999_900),
+            2,
+            total,
+            Money.ZERO,
+            taxable,
+            Money.ZERO,
+            Money.ZERO,
+            igst);
+    IndianState state = IndianState.valueOf((String) row.get("state"));
+    return new IssueInvoice(
+        new OrderId(order),
+        (String) row.get("number"),
+        new IssueInvoice.Buyer(
+            (String) row.get("deliver_to"),
+            (String) row.get("line1"),
+            (String) row.get("line2"),
+            (String) row.get("city"),
+            state,
+            (String) row.get("pincode")),
+        IndianState.UTTAR_PRADESH,
+        state,
+        List.of(phones),
+        Money.ZERO,
+        total,
+        taxable,
+        Money.ZERO,
+        Money.ZERO,
+        igst);
   }
 
   private long totalOf(UUID order) {

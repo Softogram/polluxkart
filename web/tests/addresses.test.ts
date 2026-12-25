@@ -435,6 +435,22 @@ const ANSWERS: Record<string, object> = {
     totalItems: 1,
     totalPages: 1,
   },
+  '/api/v1/admin/invoices?page=1': {
+    items: [
+      {
+        number: 'PK/26-27/000123',
+        issuedAt: '2026-12-22T09:30:00Z',
+        orderNumber: 'PK2612-00042',
+        placeOfSupply: 'KARNATAKA',
+        totalPaise: 5999800,
+        gstPaise: 915224,
+      },
+    ],
+    page: 1,
+    size: 50,
+    totalItems: 1,
+    totalPages: 1,
+  },
   '/api/v1/admin/orders/PK2612-00042': {
     number: 'PK2612-00042',
     placedAt: '2026-12-22T09:30:00Z',
@@ -798,6 +814,7 @@ describe('the addresses of the website', () => {
     ['/admin/coupons', 'Coupons'],
     ['/admin/coupons/new', 'Add a coupon'],
     ['/admin/coupons/1', 'DIWALI10'],
+    ['/admin/invoices', 'Invoices'],
     ['/admin/tax-settings', 'Tax settings'],
   ])('%s answers with a page built on the server', async (path, heading) => {
     const answer = await fetch(shop + path)
@@ -1069,6 +1086,7 @@ describe('what search engines and link previews see', () => {
         '/admin/coupons/1',
         '/admin/delivery-fee',
         '/admin/cash-on-delivery',
+        '/admin/invoices',
         '/admin/tax-settings',
       ].map(seenAt),
     )
@@ -1129,6 +1147,7 @@ describe('what search engines and link previews see', () => {
       `A coupon | ${SHOP_NAME}`,
       `Delivery fee | ${SHOP_NAME}`,
       `Cash on Delivery | ${SHOP_NAME}`,
+      `Invoices | ${SHOP_NAME}`,
       `Tax settings | ${SHOP_NAME}`,
     ])
     expect(new Set(pages.map(({ description }) => description)).size).toBe(pages.length)

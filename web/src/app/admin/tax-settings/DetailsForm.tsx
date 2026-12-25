@@ -140,7 +140,7 @@ export function DetailsForm({ settings }: { settings: TaxSettings }) {
       </Field>
       <Field
         label="Invoice prefix"
-        hint="What every invoice number begins with, such as AB in AB/26-27/000123. 1 to 3 letters or digits."
+        hint="What every invoice number begins with, such as AB in AB/26-27/000123. 1 to 3 letters or digits. It stays for the whole financial year once an invoice has it."
         error={wrong.invoicePrefix}
       >
         {(field) => (
