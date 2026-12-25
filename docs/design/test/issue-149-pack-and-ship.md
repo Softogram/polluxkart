@@ -144,6 +144,7 @@ It has a Spring context of its own for that.
 ## Seen failing
 
 Every row above passed: the changed test classes, the website's tests, and the browser tests against this branch's own shop on a phone, an iPhone and a laptop, one browser at a time, with photos of each step.
+That was before #156 merged. B1's download of the invoice, which came with it, ran first on GitHub, with the other browser tests, in `make ci-heavy`.
 The full check runs on the pull request.
 
 The first try in the running shop found two things.

@@ -163,8 +163,7 @@ it('offers nothing that the shop does not do yet', () => {
     'Buy again',
     'Download invoice',
   ])
-  for (const missing of ['Cancel', 'Return', 'Pay now'])
-    expect(text()).not.toContain(missing)
+  for (const missing of ['Cancel', 'Return', 'Pay now']) expect(text()).not.toContain(missing)
 })
 
 // W6 of docs/design/test/issue-149-pack-and-ship.md
