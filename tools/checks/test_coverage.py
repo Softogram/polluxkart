@@ -3,16 +3,23 @@
 from __future__ import annotations
 
 import re
+import sys
 import unittest
 from pathlib import Path
 
 import checks
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "pull_requests"))
+
+import check as pull_request_check  # noqa: E402
+
+# make ci-heavy is no group: it starts the workflows of the heavy groups on GitHub (#385).
+NO_GROUP = {"heavy"}
 
 
 def makefile_ci_targets(text: str) -> set[str]:
-    return set(re.findall(r"^ci-([a-z0-9-]+):", text, re.M))
+    return set(re.findall(r"^ci-([a-z0-9-]+):", text, re.M)) - NO_GROUP
 
 
 def workflow_ci_groups(texts: list[str]) -> list[str]:
@@ -52,6 +59,10 @@ class CoverageTest(unittest.TestCase):
         makefile = (ROOT / "Makefile").read_text()
         workflows = [p.read_text() for p in sorted((ROOT / ".github" / "workflows").glob("*.yml"))]
         self.assertEqual(coverage_problems(checks.CHECKS, makefile, workflows), [])
+
+    def test_a_merge_asks_for_every_heavy_group(self) -> None:
+        texts = {name: (ROOT / ".github" / "workflows" / name).read_text() for name in pull_request_check.HEAVY_WORKFLOWS}
+        self.assertEqual(sorted(workflow_ci_groups(list(texts.values()))), sorted(checks.HEAVY))
 
     def test_c2_2_new_group_with_no_runner_fails(self) -> None:
         extra = checks.CHECKS + (("x", "extra", ["-m", "unittest"], ()),)
