@@ -132,6 +132,49 @@ E1 issues credit notes through the interface of the running shop and reads them 
 A1 reads them as an admin over HTTP.
 Nobody can issue one over HTTP yet, because #151 and #152 build that.
 
+## Seen failing
+
+Each mistake was planted alone in a throw-away copy of the code, and the tests above ran.
+The code without a mistake passed.
+The build stops at the first part whose tests fail, so a mistake that a unit test notices may have more rows that would notice it.
+
+**The API: 69 mistakes, all noticed.**
+
+| Mistake | Noticed by |
+|---|---|
+| No lock; a repeat not looked for, or looked for before the lock | N2, N3, N5; N3, C4, C7; N3 |
+| Numbers that begin at 2, that follow the invoices' or the invoice's year; no transaction | N1 to N5 and more |
+| The clock not cut to microseconds | N4 |
+| Another prefix; `CN` allowed for invoices, in the settings, by the database or on an invoice | Y1, Y3; Y3; D11 |
+| No event, or one for a repeat | N2, C7; C7 |
+| The number or the moment of the invoice lost | C1, C4, N4 and more |
+| Refused in a shop without settings; another code for an order without an invoice | C5; C6 |
+| Late a day too early or too late, in the wrong year, or by the server's clock | Y2 |
+| The log never says late, always does, or takes the wrong year | C9 |
+| Always the same reason, sums that changed places, a line or a discount lost | C1, N3, A1 |
+| The newest first, or the years mixed | N4, C8 |
+| The list: the search knows no credit notes, invoices that stand are lost, the wrong moment, never or always late | A1, A2, and L1 to L4 of #155 |
+| The database takes a gap, a number twice, 17 signs, other parts, the year of UTC | D4, D5, N4 |
+| The database takes two for an invoice, any reason, one older than its invoice, or none at the moment of its invoice | D6, D10 |
+| The running shop or the owner of the tables may change something | D1, D2 |
+| Any one sum not compared with the invoice, other lines, a missing or a later line | D7, D8, D9 |
+| The copy of a shopper with others' credit notes, without any, or with the wrong number | E2; E1, E3; E1 |
+
+**The website: 9 mistakes, all noticed.**
+
+| Mistake | Noticed by |
+|---|---|
+| Nothing said of a credit note, its number lost, the moment as the API writes it, the reasons changed places | W1 |
+| Always or never too late; no download any more once taken back | W1 |
+| The refused prefix without its sentence, or not at its field | W2 |
+
+## Also repaired
+
+Two helpers count what a page asks: `Statements` the questions to the database, `ServiceCalls` those to other services.
+Both also counted the listeners of earlier tests, which work on threads of their own.
+On GitHub's slower machine one of them was still at work while `OrderConfirmationTest` counted, and that test failed.
+Both leave listeners out now. `CountingTest` failed before the repair and passes after it.
+
 ## Not covered, and why
 
 - **A parcel that comes back, or a return, that asks for the credit note:** #152 and #151.
