@@ -38,7 +38,6 @@ class ErrorReports implements DisposableBean {
   /** How long a stop of the program waits for reports that are on their way. */
   private static final Duration LAST_ONES = Duration.ofSeconds(5);
 
-  private final boolean isOn;
   private final RateLimiter limits;
   /** None when nothing is sent. */
   private final @Nullable SentryGateway sentry;
@@ -50,9 +49,8 @@ class ErrorReports implements DisposableBean {
       Clock clock,
       // Empty when it is missing. Whoever needs it to start says so, and in better words.
       @Value("${polluxkart.site.public-url:}") String site) {
-    this.isOn = settings.send();
     this.limits = limits;
-    this.sentry = isOn ? new SentryGateway(settings, site, clock) : null;
+    this.sentry = settings.send() ? new SentryGateway(settings, site, clock) : null;
     this.sender =
         new ThreadPoolExecutor(
             1,
@@ -65,12 +63,12 @@ class ErrorReports implements DisposableBean {
   }
 
   boolean isOn() {
-    return isOn;
+    return sentry != null;
   }
 
   /** Never waits and never fails. */
   void send(ErrorReport report) {
-    if (isOn
+    if (sentry != null
         && limits.allows(SAME_FAILURE, report.failure())
         && limits.allows(report.source() == Source.API ? OF_THE_API : OF_THE_WEBSITE, "everybody")) {
       sender.execute(() -> sentry.send(report));

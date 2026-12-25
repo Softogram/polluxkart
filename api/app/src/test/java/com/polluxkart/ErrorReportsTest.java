@@ -1,6 +1,7 @@
 package com.polluxkart;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.awaitility.Awaitility.await;
 
 import com.polluxkart.SentryStandIn.Mood;
@@ -248,6 +249,7 @@ class ErrorReportsTest {
     "GET,  /api/v1/test/reports/twice,     409",
     "GET,  /api/v1/products/none,  404",
     "GET,  /api/v1/orders,         401",
+    "GET,  /api/v1/error-reports,  401",
     "POST, /api/v1/orders,         403",
     "PUT,  /api/v1/test/reports/missing,   405"
   })
@@ -302,6 +304,17 @@ class ErrorReportsTest {
     assertThat(received.tag("listener").asString()).isEqualTo("order.confirmation_email");
     assertThat(received.report().has("exception")).isFalse();
     Logs.assertNeverMention(received.raw(), PERSONAL);
+  }
+
+  /** A library writes what it likes. Its text stays in our log, and the report has the name of who wrote it. */
+  @Test
+  void theTextOfALineStaysHere() throws Exception {
+    askFor("/api/v1/test/reports/without-event");
+
+    Received received = sentry.next();
+    assertThat(received.report().path("message").path("formatted").asString()).isEqualTo(Counter.class.getName());
+    assertThat(received.tag("event").isMissingNode()).isTrue();
+    Logs.assertNeverMention(received.raw(), "asha", "owes");
   }
 
   // Sentry fails
@@ -370,6 +383,40 @@ class ErrorReportsTest {
 
     assertThat(sentry.next().tag("event").asString()).as("the first after the pause").isEqualTo("event_given_up");
     assertThat(sentry.waiting()).isEmpty();
+  }
+
+  /** The address in the settings is in the EU, and the one that an answer names may be anywhere. */
+  @Test
+  void aReportIsNotSentOnToAnotherAddress(CapturedOutput output) throws Exception {
+    sentry.be(Mood.SENDS_ELSEWHERE);
+    askFor("/api/v1/test/reports/other");
+    await().untilAsserted(() -> assertThat(Logs.withEvent(output, "error_report_not_sent")).hasSize(1));
+
+    assertThat(sentry.waiting()).extracting(Received::address).containsExactly("POST /api/42/envelope/");
+  }
+
+  /** Everything breaks at once while Sentry says nothing. 150 reports are allowed, and 101 have a place. */
+  @Test
+  void aReportWithoutAPlaceIsDroppedAndNobodyNotices() throws Exception {
+    sentry.be(Mood.SAYS_NOTHING);
+    var settings = new SentrySettings(true, sentry.address(), "local", SentryStandIn.COMMIT);
+    var reports = new ErrorReports(settings, new InMemoryRateLimiter(CLOCK), CLOCK, "https://shop.test");
+    try {
+      assertThatCode(
+              () -> {
+                for (int i = 0; i < 100; i++) {
+                  reports.send(madeUp(ErrorReport.Source.API, i));
+                  reports.send(madeUp(ErrorReport.Source.WEBSITE, i));
+                }
+              })
+          .doesNotThrowAnyException();
+    } finally {
+      long start = System.nanoTime();
+      reports.destroy();
+      assertThat(Duration.ofNanos(System.nanoTime() - start))
+          .as("a stop does not wait for all of them")
+          .isLessThan(Duration.ofSeconds(10));
+    }
   }
 
   // The website
@@ -513,6 +560,7 @@ class ErrorReportsTest {
   /** An error in the last second of a release is one that matters. */
   @Test
   void aStopSendsWhatStillWaits() throws Exception {
+    sentry.be(Mood.TAKES_ITS_TIME);
     try (var other = open("--polluxkart.sentry.send=true", "--polluxkart.sentry.address=" + sentry.address())) {
       for (int i = 0; i < 20; i++) {
         other.getBean(ErrorReports.class).send(madeUp(ErrorReport.Source.API, i));
@@ -613,7 +661,7 @@ class ErrorReportsTest {
       throw new ServiceException(Refusal.SOLD_OUT, "the last one went to " + EMAIL);
     }
 
-    /** As every service does with a rule of the database: Hibernate logs an error, and we expected it. */
+    /** As every service does with a rule of the database: Hibernate logs the refusal too, and we expected it. */
     @GetMapping("/api/v1/test/reports/twice")
     String twice() {
       try {
@@ -631,6 +679,12 @@ class ErrorReportsTest {
           .addKeyValue("listener", "order.confirmation_email")
           .addKeyValue("orderNumber", "PK-9876543210")
           .log("the email to {} was given up", EMAIL);
+      return "";
+    }
+
+    @GetMapping("/api/v1/test/reports/without-event")
+    String withoutEvent() {
+      LoggerFactory.getLogger(Counter.class).error("asha owes us money");
       return "";
     }
   }

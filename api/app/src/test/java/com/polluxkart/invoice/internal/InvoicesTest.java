@@ -322,13 +322,14 @@ class InvoicesTest {
 
     IssuedInvoice issued = invoices.issue(asked);
     invoices.issue(asked);
-    IssuedInvoice next = invoices.issue(phone());
 
-    // The event of the next one shows that those before it had their time.
-    await().until(() -> heardOf(next.order()).size() == 1);
-    assertThat(heardOf(asked.order()))
-        .containsExactly(new InvoiceIssued(asked.order(), issued.number(), issued.issuedAt()));
-    assertThat(heardOf(failing.order())).isEmpty();
+    assertThat(invoicing.timesTold("test.seen_invoice_issued", asked.order())).isOne();
+    assertThat(invoicing.timesTold("test.seen_invoice_issued", failing.order())).isZero();
+    await()
+        .untilAsserted(
+            () ->
+                assertThat(heardOf(asked.order()))
+                    .containsExactly(new InvoiceIssued(asked.order(), issued.number(), issued.issuedAt())));
   }
 
   private static List<InvoiceIssued> heardOf(OrderId order) {

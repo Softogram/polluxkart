@@ -29,8 +29,12 @@ final class SentryStandIn implements AutoCloseable {
   /** How it answers. */
   enum Mood {
     TAKES_IT,
+    /** Is slower than the errors come. */
+    TAKES_ITS_TIME,
     WANTS_NO_MORE,
     BREAKS,
+    /** Names another address, and again there. */
+    SENDS_ELSEWHERE,
     SAYS_NOTHING,
     /** Begins an answer and never ends it. */
     STOPS_HALFWAY
@@ -76,7 +80,15 @@ final class SentryStandIn implements AutoCloseable {
     received.add(new Received(address, headers, body, address + "\n" + headers + "\n" + body));
     switch (mood) {
       case TAKES_IT -> end(exchange, 200);
+      case TAKES_ITS_TIME -> {
+        rest();
+        end(exchange, 200);
+      }
       case BREAKS -> end(exchange, 500);
+      case SENDS_ELSEWHERE -> {
+        exchange.getResponseHeaders().set("Location", "/elsewhere");
+        end(exchange, 307);
+      }
       case WANTS_NO_MORE -> {
         if (retryAfter != null) {
           exchange.getResponseHeaders().set("Retry-After", retryAfter);
@@ -89,6 +101,14 @@ final class SentryStandIn implements AutoCloseable {
         exchange.getResponseBody().flush();
       }
       case SAYS_NOTHING -> {}
+    }
+  }
+
+  private static void rest() {
+    try {
+      Thread.sleep(50);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
     }
   }
 

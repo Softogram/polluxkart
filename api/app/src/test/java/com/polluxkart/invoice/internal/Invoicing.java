@@ -252,6 +252,15 @@ final class Invoicing {
         year.begins());
   }
 
+  /** How often a listener is told of an order. The rows are written in the transaction that tells it. */
+  int timesTold(String listener, OrderId order) {
+    return database.queryForObject(
+        "SELECT count(*) FROM platform.event_publication WHERE listener_id = ? AND serialized_event LIKE ?",
+        Integer.class,
+        listener,
+        "%" + order.value() + "%");
+  }
+
   /**
    * Saves a copy of a row, as the running shop could.
    *

@@ -28,12 +28,6 @@ import org.springframework.stereotype.Component;
 class ReportedLines extends UnsynchronizedAppenderBase<ILoggingEvent>
     implements InitializingBean, DisposableBean {
 
-  /**
-   * Hibernate writes here whenever the database refuses something, also when our own code expects the refusal and
-   * answers it. When it was not expected, the exception arrives in a line of our own.
-   */
-  static final String EVERY_REFUSAL_OF_THE_DATABASE = "org.hibernate.orm.jdbc.error";
-
   private static final String OUR_CODE = "com.polluxkart.";
 
   private final ErrorReports reports;
@@ -65,8 +59,7 @@ class ReportedLines extends UnsynchronizedAppenderBase<ILoggingEvent>
   /** Runs on the thread that logs, which belongs to somebody's request. */
   @Override
   protected void append(ILoggingEvent line) {
-    if (line.getLevel().isGreaterOrEqual(Level.ERROR)
-        && !line.getLoggerName().equals(EVERY_REFUSAL_OF_THE_DATABASE)) {
+    if (line.getLevel().isGreaterOrEqual(Level.ERROR)) {
       reports.send(
           new ErrorReport(line.getInstant(), Source.API, failuresIn(line.getThrowableProxy()), factsIn(line)));
     }

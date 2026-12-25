@@ -71,7 +71,7 @@ Each report says `infer_ip: never`, and the address would be our server's anyway
 1. `ReportedLines` listens to our log. **Every line at the level `ERROR` is one report.**
    Our rule for that level is "a person must look at it", so there is no second place where somebody has to remember Sentry.
    An expected refusal, such as a 404 or a 409, is logged as `INFO`, and is no report.
-   One logger is left out: Hibernate writes an `ERROR` line whenever the database refuses something, also when our code expects that and answers with a 409.
+   Hibernate logs every refusal of the database too, also one that our code expects and answers with a 409. It does so as `WARN`, and a test notices when a new version changes that.
 2. `ErrorReports` decides whether it goes out, and hands it to one thread of its own. **The request never waits.**
    At most 100 reports wait there. When there are more, the new one is dropped.
 3. `SentryGateway` sends it. It waits 2 seconds for a connection and 5 for the whole answer, follows no redirect, and never tries again.
