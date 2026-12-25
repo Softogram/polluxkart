@@ -43,7 +43,7 @@ public final class Logs {
    */
   static List<JsonNode> ofJob(CapturedOutput output, String job) {
     return with(output, "job", job).stream()
-        .filter(line -> !line.path("thread_name").asString("").startsWith("task-"))
+        .filter(line -> !ListenerThreads.isOne(line.path("thread_name").asString("")))
         .toList();
   }
 

@@ -16,7 +16,10 @@ public final class Statements implements BeanPostProcessor {
 
   private final List<String> asked = new CopyOnWriteArrayList<>();
 
-  /** How many of them this causes that name one of these schemas, such as "catalog". */
+  /**
+   * How many of them this causes that name one of these schemas, such as "catalog". What listeners ask meanwhile, on
+   * threads of their own, does not count.
+   */
   public long causedBy(Runnable work, String... schemas) {
     asked.clear();
     work.run();
@@ -36,7 +39,8 @@ public final class Statements implements BeanPostProcessor {
             type.getClassLoader(),
             new Class<?>[] {type},
             (self, method, arguments) -> {
-              if (method.getName().equals("prepareStatement")) {
+              if (method.getName().equals("prepareStatement")
+                  && !ListenerThreads.isOne(Thread.currentThread().getName())) {
                 asked.add((String) arguments[0]);
               }
               try {
