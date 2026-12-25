@@ -10,13 +10,16 @@ import com.polluxkart.People;
 import com.polluxkart.People.Person;
 import com.polluxkart.Statements;
 import com.polluxkart.order.internal.OrderWalk.Placed;
+import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.order.internal.persistence.OrdersForAdmins;
+import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.payment.api.SavedPaymentMessage;
 import com.polluxkart.payment.api.SavedRefund;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
+import java.lang.reflect.Proxy;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -75,6 +78,7 @@ class AdminOrderSummaryTest {
   @Autowired private PlatformTransactionManager transactions;
   @Autowired private OrderStates states;
   @Autowired private OrdersForAdmins ordersForAdmins;
+  @Autowired private LatePaymentBook latePayments;
   @Autowired private Statements statements;
 
   private OrderWalk walk;
@@ -354,7 +358,16 @@ class AdminOrderSummaryTest {
             throw new AssertionError("the summary asks payment");
           }
         };
-    return new AdminOrders(ordersForAdmins, neverAsked, Clock.fixed(now, ZoneOffset.UTC)).summary();
+    PaymentApi neverTaken =
+        (PaymentApi)
+            Proxy.newProxyInstance(
+                PaymentApi.class.getClassLoader(),
+                new Class<?>[] {PaymentApi.class},
+                (self, method, arguments) -> {
+                  throw new AssertionError("the summary asks payment");
+                });
+    return new AdminOrders(ordersForAdmins, neverAsked, neverTaken, latePayments, Clock.fixed(now, ZoneOffset.UTC))
+        .summary();
   }
 
   /** A period of the answer as its count and value, then each of its rows. */

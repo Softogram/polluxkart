@@ -306,23 +306,17 @@ class LatePaymentsTest {
 
   /**
    * B5: an admin cancelled the order, which another attempt had paid: a late payment of the first attempt goes back
-   * too. What becomes of the money of the paid attempt is #153's.
+   * too, and the cancel gave back the paid attempt's money, once (#153).
    */
   @Test
   void aPaymentAfterAnAdminsCancelGoesBack() {
     Placed order = cancelling.waiting(shopper);
     String first = cancelling.paying.begin(shopper.person(), order);
     String second = cancelling.paying.begin(shopper.person(), order);
-    Paying.assertPaid(Paying.check(shopper.person(), order, Paying.paid(second)));
+    Report paid = Paying.paid(second);
+    Paying.assertPaid(Paying.check(shopper.person(), order, paid));
     cancelling.factsOf(order);
-    cancelling.states.move(
-        new Move(
-            order.id(),
-            OrderStatus.CONFIRMED,
-            OrderStatus.CANCELLED,
-            Mover.admin(Cancelling.ADMIN),
-            "The shopper asked us to.",
-            UUID.randomUUID()));
+    cancelling.adminCancels(order, OrderStatus.CONFIRMED, CancelReason.SHOPPER_ASKED);
     cancelling.factsOf(order);
     int free = cancelling.free();
 
@@ -337,6 +331,7 @@ class LatePaymentsTest {
     assertThat(late.reservationsOf(attempt)).isZero();
     assertThat(cancelling.free()).isEqualTo(free);
     assertThat(RazorpayStandIn.refunds(report.payment())).hasSize(1);
+    assertThat(RazorpayStandIn.refunds(paid.payment())).as("the paid attempt, by the admin's cancel").hasSize(1);
   }
 
   /** B6: a capture of another amount than the order's total is never kept and never refunded here. */

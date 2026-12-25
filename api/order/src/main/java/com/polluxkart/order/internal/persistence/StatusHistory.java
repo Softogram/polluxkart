@@ -1,5 +1,6 @@
 package com.polluxkart.order.internal.persistence;
 
+import com.polluxkart.order.internal.CancelReason;
 import com.polluxkart.order.internal.Move;
 import com.polluxkart.order.internal.Mover;
 import com.polluxkart.order.internal.OrderStatus;
@@ -30,7 +31,14 @@ public class StatusHistory {
   public record Held(OrderStatus status, String number, UserId shopper) {}
 
   /** A move as its history keeps it. */
-  public record Written(UUID id, OrderStatus from, OrderStatus to, Mover by, @Nullable String note, Instant at) {}
+  public record Written(
+      UUID id,
+      OrderStatus from,
+      OrderStatus to,
+      Mover by,
+      @Nullable String note,
+      @Nullable CancelReason reason,
+      Instant at) {}
 
   /**
    * The order, with its row locked until the transaction ends, so that a move from another request waits for this
@@ -54,7 +62,7 @@ public class StatusHistory {
     return database
         .sql(
             """
-            SELECT id, from_status, to_status, actor, actor_id, note, at FROM orders.order_status_history
+            SELECT id, from_status, to_status, actor, actor_id, note, reason, at FROM orders.order_status_history
              WHERE order_id = :order AND move_key = :key
             """)
         .param("order", order.value())
@@ -62,12 +70,14 @@ public class StatusHistory {
         .query(
             (row, number) -> {
               UUID actor = row.getObject("actor_id", UUID.class);
+              String reason = row.getString("reason");
               return new Written(
                   row.getObject("id", UUID.class),
                   OrderStatus.valueOf(row.getString("from_status")),
                   OrderStatus.valueOf(row.getString("to_status")),
                   new Mover(Mover.Kind.valueOf(row.getString("actor")), actor == null ? null : new UserId(actor)),
                   row.getString("note"),
+                  reason == null ? null : CancelReason.valueOf(reason),
                   row.getTimestamp("at").toInstant());
             })
         .optional();
@@ -81,12 +91,13 @@ public class StatusHistory {
    */
   public UUID write(Move move, Instant at) {
     UserId actor = move.by().user();
+    CancelReason reason = move.reason();
     return database
         .sql(
             """
             INSERT INTO orders.order_status_history
-                (order_id, from_status, to_status, actor, actor_id, note, move_key, at)
-            VALUES (:order, :from, :to, :actor, :actorId, :note, :key, :at)
+                (order_id, from_status, to_status, actor, actor_id, note, reason, move_key, at)
+            VALUES (:order, :from, :to, :actor, :actorId, :note, :reason, :key, :at)
             RETURNING id
             """)
         .param("order", move.order().value())
@@ -95,6 +106,7 @@ public class StatusHistory {
         .param("actor", move.by().kind().name())
         .param("actorId", actor == null ? null : actor.value())
         .param("note", move.note())
+        .param("reason", reason == null ? null : reason.name())
         .param("key", move.key())
         .param("at", Timestamp.from(at))
         .query(UUID.class)

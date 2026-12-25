@@ -1,5 +1,6 @@
 import type { Route } from 'next'
 import type { ChosenFilter } from '@/components/states/ChosenFilters'
+import type { CancelReason } from '@/lib/admin-cancel'
 import type { components } from '@/lib/api/schema'
 import { readableDay } from '@/lib/dates'
 import { formatPaise } from '@/lib/format'
@@ -122,6 +123,18 @@ export const REFUND_REASONS: Record<AdminRefund['reason'], string> = {
   RETURNED: 'the shopper returned it',
   PAID_LATE: 'the payment came too late',
   PAID_TWICE: 'the order was paid twice',
+}
+
+/**
+ * Why an admin cancels an order (#153), as the dialog lists them and the history shows them. The shopper is told the
+ * reason in their own words by email, and suspected fraud only as an order that the shop could not confirm.
+ */
+export const CANCEL_REASONS: Record<CancelReason, string> = {
+  OUT_OF_STOCK: 'Out of stock, or damaged',
+  SHOPPER_ASKED: 'The shopper asked for it',
+  ADDRESS_NOT_REACHABLE: 'No courier reaches the address',
+  SUSPECTED_FRAUD: 'It looks like fraud',
+  OTHER: 'Another reason',
 }
 
 /** What was wrong with a payment: what Razorpay took, beside what the order costs. */

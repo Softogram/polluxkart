@@ -4,6 +4,7 @@ import com.polluxkart.catalog.api.CatalogPicture;
 import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.order.api.SavedOrder;
 import com.polluxkart.order.internal.BoughtAgain;
+import com.polluxkart.order.internal.CancelReason;
 import com.polluxkart.order.internal.LateOrder;
 import com.polluxkart.order.internal.ListedOrder;
 import com.polluxkart.order.internal.Mover;
@@ -191,6 +192,24 @@ public class OrderBook {
         .param("user", order.shopper().value())
         .param("at", Timestamp.from(order.placedAt()))
         .update();
+  }
+
+  /** The id of the order with this number, of any shopper, for an admin's action (#153). Nothing for no such order. */
+  public Optional<OrderId> idOf(String number) {
+    return database
+        .sql("SELECT id FROM orders.orders WHERE number = :number")
+        .param("number", number)
+        .query((row, at) -> new OrderId(row.getObject("id", UUID.class)))
+        .optional();
+  }
+
+  /** Why an admin cancelled, as the move wrote it (#153). Nothing for another move, and for no such move. */
+  public Optional<CancelReason> reasonOf(UUID move) {
+    return database
+        .sql("SELECT reason FROM orders.order_status_history WHERE id = :move AND reason IS NOT NULL")
+        .param("move", move)
+        .query((row, at) -> CancelReason.valueOf(row.getString("reason")))
+        .optional();
   }
 
   /** The order as the shopper is told of it, or nothing when no order has this id. */
@@ -675,7 +694,7 @@ public class OrderBook {
         database
             .sql(
                 """
-                SELECT step.order_id, step.to_status, step.at, step.actor, step.note
+                SELECT step.order_id, step.to_status, step.at, step.actor, step.note, step.reason
                   FROM orders.order_status_history step JOIN orders.orders o ON o.id = step.order_id
                  WHERE o.user_id = :user ORDER BY step.order_id, step.at, step.id
                 """)
@@ -688,7 +707,8 @@ public class OrderBook {
                             row.getString("to_status"),
                             row.getTimestamp("at").toInstant(),
                             row.getString("actor"),
-                            row.getString("note"))))
+                            row.getString("note"),
+                            row.getString("reason"))))
             .list()
             .stream()
             .collect(

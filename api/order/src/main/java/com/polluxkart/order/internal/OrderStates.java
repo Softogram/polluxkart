@@ -64,6 +64,9 @@ public class OrderStates {
       throw new ServiceException(
           OrderErrorCode.MOVE_NOTE_NEEDED, "a move from " + asked.from() + " to " + asked.to() + " says why");
     }
+    if (Transitions.needsReason(asked.to(), mover) && asked.reason() == null) {
+      throw new ServiceException(OrderErrorCode.CANCEL_REASON_NEEDED, "an admin's cancel gives a reason");
+    }
     // A refusal leaves the transaction, so that it does not doom a transaction of the action that is open around it:
     // the action may catch it and carry on. Nothing was written before a refusal.
     Outcome outcome = Objects.requireNonNull(transaction.execute(status -> moveHeld(asked, rule)));
@@ -128,7 +131,8 @@ public class OrderStates {
         earlier.from() == asked.from()
             && earlier.to() == asked.to()
             && earlier.by().equals(asked.by())
-            && Objects.equals(earlier.note(), asked.note());
+            && Objects.equals(earlier.note(), asked.note())
+            && earlier.reason() == asked.reason();
     if (!same) {
       return Outcome.refused(
           OrderErrorCode.MOVE_KEY_REUSED, "the key moved the order from " + earlier.from() + " to " + earlier.to());

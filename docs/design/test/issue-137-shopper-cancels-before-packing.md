@@ -58,7 +58,7 @@ The listeners run after the cancel is saved, so every check of what follows wait
 | C13 | The same key again, after the cancel | `200` with the first answer; one move, one refund, one email |
 | C14 | The same key with another `from` | `400 move_key_reused`, and nothing changes |
 | C15 | An order paid twice: two captured attempts | Both refunded, each once and in full, each with its own key; `REFUNDED` once both are processed |
-| C17 | An admin's cancel of a paid order, and the shop's cancel of an unpaid order that ran out | Neither the release, the refund nor the email of #137 acts on them: the admin's keeps its stock and its money until #153; the shop's is given back once, by #142, with its own email |
+| C17 | The shop's cancel of an unpaid order that ran out (an admin's cancel left this row on 2026-12-25: since #153 the same steps follow it, `AdminCancelsTest`) | Neither the release, the refund nor the email of #137 acts on it: it is given back once, by #142, with its own email |
 | C18 | A cash order cancelled before its reservation was committed | No `cash_order_lost_its_stock` |
 
 ## At the same moment (`ShopperCancelRacesTest`)

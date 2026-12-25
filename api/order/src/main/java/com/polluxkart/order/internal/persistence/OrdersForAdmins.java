@@ -4,6 +4,7 @@ import com.polluxkart.order.internal.AdminListedOrder;
 import com.polluxkart.order.internal.AdminOrder;
 import com.polluxkart.order.internal.AdminOrderSummary;
 import com.polluxkart.order.internal.AdminOrders;
+import com.polluxkart.order.internal.CancelReason;
 import com.polluxkart.order.internal.Mover;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.order.internal.PaymentMethod;
@@ -259,7 +260,7 @@ public class OrdersForAdmins {
         database
             .sql(
                 """
-                SELECT from_status, to_status, actor, actor_id, note, at FROM orders.order_status_history
+                SELECT from_status, to_status, actor, actor_id, note, reason, at FROM orders.order_status_history
                  WHERE order_id = :order ORDER BY at, id
                 """)
             .param("order", order.value())
@@ -267,16 +268,18 @@ public class OrdersForAdmins {
                 (row, at) -> {
                   String from = row.getString("from_status");
                   UUID actor = row.getObject("actor_id", UUID.class);
+                  String reason = row.getString("reason");
                   return new AdminOrder.Step(
                       from == null ? null : OrderStatus.valueOf(from),
                       OrderStatus.valueOf(row.getString("to_status")),
                       new Mover(Mover.Kind.valueOf(row.getString("actor")), actor == null ? null : new UserId(actor)),
                       row.getString("note"),
+                      reason == null ? null : CancelReason.valueOf(reason),
                       row.getTimestamp("at").toInstant());
                 })
             .list();
     ShownOrder shown =
         found.order().with(book.linesOf(order), history.stream().map(AdminOrder.Step::shown).toList());
-    return new AdminOrder(shown, found.coupon(), history, List.of(), List.of());
+    return new AdminOrder(shown, found.coupon(), history, List.of(), List.of(), null);
   }
 }

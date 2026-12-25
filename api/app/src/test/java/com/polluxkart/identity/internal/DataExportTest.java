@@ -14,6 +14,7 @@ import com.polluxkart.identity.api.AccountData;
 import com.polluxkart.identity.api.DataExportApi;
 import com.polluxkart.identity.api.Role;
 import com.polluxkart.notification.api.DataExportedEmail;
+import com.polluxkart.order.internal.CancelReason;
 import com.polluxkart.order.internal.Move;
 import com.polluxkart.order.internal.Mover;
 import com.polluxkart.order.internal.OrderStates;
@@ -143,7 +144,7 @@ class DataExportTest extends IdentityIntegrationTest {
     CLOCK.advance(Duration.ofSeconds(1));
     Shopper priya = everything(priyaId, PRIYA, PRIYAS_HOME, ON_A_PHONE, phone.get(0), a56, "BOUNCE");
     Shopper rahul = everything(rahulId, RAHUL, RAHULS_HOME, ON_A_LAPTOP, phone.get(1), a17, "COMPLAINT");
-    // An admin packs Priya's order, and then cancels it, saying why (#146).
+    // An admin packs Priya's order, and then cancels it, saying why (#146), with a reason from the list (#153).
     var priyasOrder =
         new OrderId(database.queryForObject("SELECT id FROM orders.orders WHERE user_id = ?", UUID.class, priyaId));
     Mover anAdmin = Mover.admin(new UserId(admin.id()));
@@ -154,7 +155,13 @@ class DataExportTest extends IdentityIntegrationTest {
     Instant cancelledAt = CLOCK.instant();
     states.move(
         new Move(
-            priyasOrder, OrderStatus.PACKED, OrderStatus.CANCELLED, anAdmin, CANCELLED_BECAUSE, UUID.randomUUID()));
+            priyasOrder,
+            OrderStatus.PACKED,
+            OrderStatus.CANCELLED,
+            anAdmin,
+            CANCELLED_BECAUSE,
+            CancelReason.ADDRESS_NOT_REACHABLE,
+            UUID.randomUUID()));
     // Each tried to pay their order once (#138).
     UUID rahulsOrder = database.queryForObject("SELECT id FROM orders.orders WHERE user_id = ?", UUID.class, rahulId);
     attempted(priyasOrder.value(), 5_999_800L, "order_PriyasAttempt0");
@@ -273,6 +280,9 @@ class DataExportTest extends IdentityIntegrationTest {
     assertThat(steps.get(0).path("note").isNull()).isTrue();
     assertThat(steps.get(1).path("note").isNull()).isTrue();
     assertThat(steps.get(2).path("note").asString()).isEqualTo(CANCELLED_BECAUSE);
+    assertThat(steps.get(0).path("reason").isNull()).isTrue();
+    assertThat(steps.get(1).path("reason").isNull()).isTrue();
+    assertThat(steps.get(2).path("reason").asString()).isEqualTo("ADDRESS_NOT_REACHABLE");
     assertThat(Instant.parse(steps.get(2).path("at").asString())).isEqualTo(cancelledAt);
     assertThat(texts(rahuls.path("orders").get(0).path("history"), "status")).containsExactly("CONFIRMED");
     assertThat(rahulsFile).as("Priya's notes are hers").doesNotContain(CANCELLED_BECAUSE);

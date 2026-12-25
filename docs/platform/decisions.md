@@ -20,6 +20,25 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## An admin cancels an order (2026-12-25)
+
+**Status: Delegated choice, 2026-12-25, while building E14-08 (#153).**
+Three of the ticket's questions touch money or what the shop is, so they were asked on #153 on 2026-12-25 with the recommended option of each, which is built; nobody waits for the answers: always a full refund, any admin, and no admin's cancel of an order that waits for its payment.
+Until when an admin may cancel was settled on #146 ("The states of an order (2026-12-22)"), and whether a coupon's use comes back on #162.
+
+- **An admin picks a reason from a short list and writes a note.** The list: out of stock or damaged, the shopper asked, the address cannot be reached, suspected fraud, and other. The note was required of an admin's cancel since #146. Also possible: free text only, which the shopper's email could not show safely.
+- **The shopper is told the reason in their own words, and never the note,** because a note may name a suspicion. For suspected fraud the email says only that the shop could not confirm the order. Also possible: no reason in the email, which leaves a shopper who did nothing wrong guessing.
+- **The email of an admin's cancel says who cancelled and why in its first line,** and then what becomes of the money, as the shopper's own does. The review of #174 reads it before launch.
+
+Settled while building it:
+
+- **The page sends the status that it showed,** as the shopper's does, so a repeat with the same key gets the first answer, and an admin never cancels an order that moved on since their page showed it.
+- **The listeners of a shopper's cancel act on an admin's cancel too,** with their ids kept, rather than three new listeners: a waiting event names its listener, and one release, refund and email for a person's cancel is one rule. Also possible: listeners of their own for an admin's cancel, which would repeat the same steps.
+- **The reason is a column of the order's history, written by the move,** so a repeat with another reason is refused like one with another note. Also possible: the reason as a part of the note, which a shopper's email could not tell apart from the admin's own words.
+- **The answer of one order for admins says which moves an admin may make now** (`allowedMoves`), from the table of moves, and what a cancel now would give back. The page decides nothing from rules of its own, and #149 uses the same list.
+
+Design: [../design/low-level/issue-153-admin-cancels-with-refund.md](../design/low-level/issue-153-admin-cancels-with-refund.md).
+
 ## The shop's tax settings (2026-12-25)
 
 **Status: Delegated choice, 2026-12-25, while building E15-01 (#154).**
@@ -125,7 +144,7 @@ Settled while building it:
 - **The page sends the status that it showed,** and the cancel succeeds only from it: a repeat with the same key gets the first answer, and a shopper who saw an unpaid order never cancels a paid one without seeing it first.
 - **No cancel while a payment of a waiting order is being checked** (`409 payment_being_checked`), so a cancel does not race a payment that is about to be taken.
 - **An unpaid order's payment becomes `FAILED` when the shopper cancels it,** as when its time to pay runs out, so a refund of money taken a moment before is followed truly to `REFUNDED`. Also possible: keeping `AWAITING`, which would show a cancelled order as "not paid yet".
-- **What follows a cancel (the stock, the refund, the email) acts on the shopper's own cancel only.** The shop's cancel of an unpaid order has its own (#142), and an admin's cancel is #153's.
+- **What follows a cancel (the stock, the refund, the email) acts on the shopper's own cancel only.** The shop's cancel of an unpaid order has its own (#142), and an admin's cancel is #153's. **Superseded on 2026-12-25** by "An admin cancels an order": the same listeners act on an admin's cancel too.
 - **The emails of a placed cash order and of a confirmed payment say that it can be cancelled on its page until it is packed.**
 
 Design: [../design/low-level/issue-137-shopper-cancels-before-packing.md](../design/low-level/issue-137-shopper-cancels-before-packing.md).

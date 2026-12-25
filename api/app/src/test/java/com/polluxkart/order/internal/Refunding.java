@@ -24,8 +24,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * the stand-in, which an admin then cancels, and the refund that a caller asks payment for. The ids are those of
  * docs/design/test/issue-145-refunds.md.
  *
- * <p>An admin cancels, and not the shopper, because a shopper's cancel asks for its refunds itself (#137), and these
- * tests ask for each refund themselves. An admin's cancel asks for none until #153, which then changes this.
+ * <p>The order is cancelled quietly, by a row of its history alone, because a person's cancel asks for its refunds
+ * itself (the shopper's since #137, an admin's since #153), and these tests ask for each refund themselves. The tests
+ * of the refund that a cancel asks for are {@code ShopperCancelsTest} and {@code AdminCancelsTest}.
  */
 final class Refunding {
 
@@ -40,7 +41,6 @@ final class Refunding {
 
   final Paying paying;
   private final PaymentApi payments;
-  private final OrderStates states;
   private final JdbcTemplate database;
   /** Whose orders these are. */
   final Person shopper;
@@ -48,7 +48,6 @@ final class Refunding {
   Refunding(ApplicationContext shop, People people, int port) {
     this.paying = new Paying(shop, people, port);
     this.payments = shop.getBean(PaymentApi.class);
-    this.states = shop.getBean(OrderStates.class);
     this.database = shop.getBean(JdbcTemplate.class);
     this.shopper = people.shopper(port);
   }
@@ -75,15 +74,21 @@ final class Refunding {
     return paid;
   }
 
+  /**
+   * An admin's cancel, written as a row of the order's history: the table's trigger moves the order, and no event is
+   * published, so nothing asks for a refund but the test.
+   */
   void cancel(Placed order) {
-    states.move(
-        new Move(
-            order.id(),
-            OrderStatus.CONFIRMED,
-            OrderStatus.CANCELLED,
-            Mover.admin(ADMIN),
-            "The shopper asked us to.",
-            UUID.randomUUID()));
+    database.update(
+        """
+        INSERT INTO orders.order_status_history
+            (order_id, from_status, to_status, actor, actor_id, note, reason, move_key, at)
+        VALUES (?, 'CONFIRMED', 'CANCELLED', 'ADMIN', ?, 'The shopper asked us to.', 'SHOPPER_ASKED', ?,
+                clock_timestamp())
+        """,
+        order.id().value(),
+        ADMIN.value(),
+        UUID.randomUUID());
   }
 
   /** The caller asks for all of it back. */

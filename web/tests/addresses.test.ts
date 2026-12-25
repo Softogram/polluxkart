@@ -479,6 +479,9 @@ const ANSWERS: Record<string, object> = {
     mostDays: 4,
     payments: [],
     refunds: [],
+    // A packed order in cash, which an admin may still cancel (#153).
+    allowedMoves: ['SHIPPED', 'CANCELLED'],
+    refundIfCancelledPaise: 0,
     history: [
       {
         from: null,
@@ -486,6 +489,7 @@ const ANSWERS: Record<string, object> = {
         by: 'SHOPPER',
         byId: '1',
         note: null,
+        reason: null,
         at: '2026-12-22T09:30:00Z',
       },
       {
@@ -494,6 +498,7 @@ const ANSWERS: Record<string, object> = {
         by: 'ADMIN',
         byId: 'a1',
         note: 'Packed with a spare charger',
+        reason: null,
         at: '2026-12-22T11:00:00Z',
       },
     ],

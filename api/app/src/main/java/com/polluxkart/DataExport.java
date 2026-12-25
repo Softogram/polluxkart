@@ -239,8 +239,9 @@ record DataExport(
    * @param status such as PACKED
    * @param by "you", "an admin" or "the shop", never which admin
    * @param note the few words of why that came with it, or null
+   * @param reason why an admin cancelled the order, such as OUT_OF_STOCK (#153), or null for every other step
    */
-  record ExportedStep(String status, Instant at, String by, @Nullable String note) {}
+  record ExportedStep(String status, Instant at, String by, @Nullable String note, @Nullable String reason) {}
 
   /**
    * @param what the shop's code for it, such as USER_PASSWORD_CHANGED
@@ -519,7 +520,7 @@ record DataExport(
                         line.product(), line.brand(), line.choices(), line.quantity(), rupees(line.unitPrice())))
             .toList(),
         order.history().stream()
-            .map(step -> new ExportedStep(step.status(), step.at(), mover(step.by()), step.note()))
+            .map(step -> new ExportedStep(step.status(), step.at(), mover(step.by()), step.note(), step.reason()))
             .toList());
   }
 

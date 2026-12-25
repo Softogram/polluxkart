@@ -23,6 +23,7 @@ const SENTENCES: Record<ErrorCode, string> = {
   brand_not_found: 'This brand does not exist any more.',
   brand_in_use:
     'A product has this brand, so it cannot be deleted. Give its products another brand first.',
+  cancel_reason_needed: 'Please choose why the order is cancelled.',
   cause_does_not_fit:
     'Damage and loss only take units away. For units that turned up, choose a counting correction.',
   cash_needs_delivery:
@@ -199,6 +200,7 @@ const SENTENCES: Record<ErrorCode, string> = {
 const FIELD_OF: Partial<Record<ErrorCode, string>> = {
   area_name_taken: 'name',
   brand_exists: 'name',
+  cancel_reason_needed: 'reason',
   cash_needs_delivery: 'cashOnDelivery',
   category_exists: 'name',
   courier_exists: 'name',

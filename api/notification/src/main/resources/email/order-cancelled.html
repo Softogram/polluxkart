@@ -1,7 +1,27 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{parts/layout.html :: email('Your order is cancelled', ~{::content})}">
   <th:block th:fragment="content">
-    <p>Order <strong th:text="${email.number}">PK2612-00042</strong> is cancelled, as you asked.</p>
+    <p th:if="${email.why == null}">
+      Order <strong th:text="${email.number}">PK2612-00042</strong> is cancelled, as you asked.
+    </p>
+    <p th:if="${email.why != null and email.why.name() == 'YOU_ASKED'}">
+      We have cancelled order <strong th:text="${email.number}">PK2612-00042</strong>, as you asked us to.
+    </p>
+    <p th:if="${email.why != null and email.why.name() == 'OUT_OF_STOCK'}">
+      We are sorry: we have cancelled order <strong th:text="${email.number}">PK2612-00042</strong>, because we cannot
+      send it. The item is out of stock, or the one we have is damaged.
+    </p>
+    <p th:if="${email.why != null and email.why.name() == 'ADDRESS_NOT_REACHABLE'}">
+      We are sorry: we have cancelled order <strong th:text="${email.number}">PK2612-00042</strong>, because we cannot
+      deliver to its address.
+    </p>
+    <p th:if="${email.why != null and email.why.name() == 'COULD_NOT_CONFIRM'}">
+      We are sorry: we have cancelled order <strong th:text="${email.number}">PK2612-00042</strong>, because we could
+      not confirm it.
+    </p>
+    <p th:if="${email.why != null and email.why.name() == 'OTHER'}">
+      We are sorry: we have cancelled order <strong th:text="${email.number}">PK2612-00042</strong>.
+    </p>
     <p th:if="${email.paid.name() == 'ONLINE'}">
       We have started the refund of <strong th:text="${format.money(email.refund)}">₹29,999</strong> back to the
       account or card that you paid with. We email you again when it is on its way, and your bank shows it

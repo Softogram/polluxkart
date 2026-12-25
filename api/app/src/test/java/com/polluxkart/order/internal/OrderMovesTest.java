@@ -182,23 +182,36 @@ class OrderMovesTest {
     assertThat(walk.trailOf(waiting).history()).containsExactly("- PENDING_PAYMENT SHOPPER", "PENDING_PAYMENT CANCELLED SYSTEM");
   }
 
-  /** M4: an admin who cancels, or declines a return, says why. */
+  /**
+   * M4: an admin who cancels, or declines a return, says why; and one who cancels also picks the reason that the
+   * shopper is told (#153).
+   */
   @Test
   void anAdminWhoCancelsOrDeclinesAReturnSaysWhy() {
     for (OrderStatus from : List.of(CONFIRMED, PACKED, RETURN_REQUESTED)) {
       OrderStatus to = from == RETURN_REQUESTED ? DELIVERED : CANCELLED;
+      CancelReason reason = to == CANCELLED ? CancelReason.SHOPPER_ASKED : null;
       Placed order = walk.at(from, ADMIN);
       Trail before = walk.trailOf(order);
 
       for (String none : new String[] {null, "", "  \n\t "}) {
         refused(
-            () -> states.move(new Move(order.id(), from, to, Mover.admin(ADMIN), none, key())),
+            () -> states.move(new Move(order.id(), from, to, Mover.admin(ADMIN), none, reason, key())),
             OrderErrorCode.MOVE_NOTE_NEEDED);
+      }
+      if (to == CANCELLED) {
+        refused(
+            () -> states.move(new Move(order.id(), from, to, Mover.admin(ADMIN), "The shopper asked.", key())),
+            OrderErrorCode.CANCEL_REASON_NEEDED);
       }
       assertThat(walk.trailOf(order)).as("%s to %s", from, to).isEqualTo(before);
 
-      Moved moved = states.move(new Move(order.id(), from, to, Mover.admin(ADMIN), "The shopper asked.", key()));
+      Moved moved =
+          states.move(new Move(order.id(), from, to, Mover.admin(ADMIN), "The shopper asked.", reason, key()));
       assertThat(noteOf(moved)).isEqualTo("The shopper asked.");
+      assertThat(database.queryForObject(
+              "SELECT reason FROM orders.order_status_history WHERE id = ?", String.class, moved.id()))
+          .isEqualTo(reason == null ? null : reason.name());
     }
   }
 
@@ -230,16 +243,18 @@ class OrderMovesTest {
   void aKeyThatCameWithAnotherMoveIsRefused() {
     Placed order = walk.placed(true);
     UUID key = key();
-    states.move(new Move(order.id(), CONFIRMED, CANCELLED, Mover.admin(ADMIN), "Out of stock.", key));
+    CancelReason stock = CancelReason.OUT_OF_STOCK;
+    states.move(new Move(order.id(), CONFIRMED, CANCELLED, Mover.admin(ADMIN), "Out of stock.", stock, key));
     Trail cancelled = walk.trailOf(order);
 
     for (Move other :
         List.of(
             new Move(order.id(), CONFIRMED, PACKED, Mover.admin(ADMIN), null, key),
             new Move(order.id(), CONFIRMED, CANCELLED, Mover.shopper(order.shopper()), "Out of stock.", key),
-            new Move(order.id(), CONFIRMED, CANCELLED, Mover.admin(ANOTHER_ADMIN), "Out of stock.", key),
-            new Move(order.id(), CONFIRMED, CANCELLED, Mover.admin(ADMIN), "The courier lost it.", key),
-            new Move(order.id(), PACKED, CANCELLED, Mover.admin(ADMIN), "Out of stock.", key))) {
+            new Move(order.id(), CONFIRMED, CANCELLED, Mover.admin(ANOTHER_ADMIN), "Out of stock.", stock, key),
+            new Move(order.id(), CONFIRMED, CANCELLED, Mover.admin(ADMIN), "The courier lost it.", stock, key),
+            new Move(order.id(), CONFIRMED, CANCELLED, Mover.admin(ADMIN), "Out of stock.", CancelReason.OTHER, key),
+            new Move(order.id(), PACKED, CANCELLED, Mover.admin(ADMIN), "Out of stock.", stock, key))) {
       refused(() -> states.move(other), OrderErrorCode.MOVE_KEY_REUSED);
     }
     assertThat(walk.trailOf(order)).isEqualTo(cancelled);
@@ -384,7 +399,9 @@ class OrderMovesTest {
           case ADMIN -> Mover.admin(ADMIN);
           case SYSTEM -> Mover.shop();
         };
-    return new Move(order.id(), from, to, mover, note, key());
+    // An admin's cancel gives a reason too (#153), and no other move has one.
+    CancelReason reason = Transitions.needsReason(to, kind) ? CancelReason.OTHER : null;
+    return new Move(order.id(), from, to, mover, note, reason, key());
   }
 
   private static UUID key() {
