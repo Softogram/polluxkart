@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2026-12-25).**
+**Status: RUN (2026-12-25).**
 Ticket: #149 (E14-04).
 Design: [../low-level/issue-149-pack-and-ship.md](../low-level/issue-149-pack-and-ship.md)
 
@@ -141,10 +141,43 @@ It has a Spring context of its own for that.
 | B1 | An admin packs and ships a cash order on a phone, an iPhone and a laptop | The page shows the parcel; the shopper's email in the fake inbox has the tracking link, which leads to the courier's page; the shopper's page shows it; `look()` passes on every page |
 | B2 | Another admin ships the same order with another parcel | The refusal's sentence, and the page shows the order shipped |
 
-## Planted mistakes
-
-Planted in a throw-away copy with `mutate.py` and `mutate_web.py`; the results are in "Seen failing" below once run.
-
 ## Seen failing
 
-To be filled in once run.
+Every row above passed: the changed test classes, the website's tests, and the browser tests against this branch's own shop on a phone, an iPhone and a laptop, one browser at a time, with photos of each step.
+The full check runs on the pull request.
+
+The first try in the running shop found two things.
+The axe check of the shopper's page in B1 came from a page of no context of its own, which axe refuses: the test now makes one with `browser.newContext()`.
+"The order is packed." stood on the page after the same order was shipped: W1 now checks that it goes once the order moved on.
+
+Eighty-seven mistakes were put into the code, one at a time, in a throw-away copy: 50 in the API and 37 in the website.
+The laptop got hot halfway through the API's, so the rest ran in groups, each with only the test classes of its files.
+Seventy-six made at least one test fail at once, and the type check caught one more. Among them:
+
+- any status ships, the page's status is not compared, the request is not read again under the lock, or another parcel continues a request;
+- the parcel gets a new key at each press, the move gets a new key, the units are not sold, or a cancel after the request is let through;
+- a fee line of nothing, the cash fee as a delivery fee, or every part of a fee at the first rate;
+- the settings, the state or an issued invoice are not minded before the request;
+- a hidden courier carries, the number is not tidied, a key's other parcel counts as the same, or two parcels are on their way;
+- the answers name no request, no parcel or no invoice number, and the shopper's copy of their data holds no parcel;
+- the email has no link, takes every order for cash, names no invoice, or its button leads nowhere;
+- the daily check minds no hour, reads only one page, takes a delivered order for one that stayed, or counts nothing;
+- the tables take a request for any order, a cancel after it, a ship without its key, or a change of it;
+- a button for every order, a new key at each press, couriers that are hidden, a number of spaces or without end, messages that stay, or no reload.
+
+The type check alone noticed one: a link drawn for a courier without a tracking page.
+
+Seven were not noticed at first, and got a test:
+
+- **A page of the daily check that repeats its last invoice** made the check read for ever, so the run could only be stopped. The check now stops at such a page, D6 tests it, and H7 says that no page holds the invoice that it began after.
+- **The units of an order that are not held any more** shipped anyway: F8.
+- **A move to `SHIPPED` with another key** was refused only by the database: H8 checks that the code refuses it first.
+- **A fee that does not split as it was kept** was refused by the second check of the invoice instead: U4 now checks the words of the first.
+- **A line's share of a coupon** was lost from its line: U7.
+- **A new ship dialog after an answer that never came** kept the old key: W1 of the ship dialog.
+- **An admin's cancel refused because shipping began** did not load the page again: the cancel's W6 asks for `order_being_shipped` too. Its sentence spoke of another courier or number, which a cancel has not, and now fits both.
+
+Three cannot be noticed:
+
+- **The invoice is not built before the request.** It refuses only an order whose stored fees do not add up, and the tables refuse such an order before it is saved.
+- **Packing always from `CONFIRMED`, and shipping always from `PACKED`.** The page offers each button only in that one status.
