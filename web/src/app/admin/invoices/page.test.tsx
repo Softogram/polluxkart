@@ -149,9 +149,9 @@ it('asks for what the address says, and keeps it in the fields', async () => {
     `GET ${INVOICES}?number=26-27%2F0001&from=2027-03-01&to=2027-03-31&page=2`,
   ])
   const search = within(screen.getByRole('search'))
-  expect(
-    search.getByLabelText<HTMLInputElement>('Number of the invoice or credit note').value,
-  ).toBe('26-27/0001')
+  expect(search.getByLabelText<HTMLInputElement>('Invoice or credit note number').value).toBe(
+    '26-27/0001',
+  )
   expect(search.getByLabelText<HTMLInputElement>('From').value).toBe('2027-03-01')
   expect(search.getByLabelText<HTMLInputElement>('Until').value).toBe('2027-03-31')
   expect(screen.getByText('1,051 invoices, the newest first')).toBeTruthy()

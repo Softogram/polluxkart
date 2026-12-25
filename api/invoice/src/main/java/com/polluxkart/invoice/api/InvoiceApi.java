@@ -42,8 +42,8 @@ public interface InvoiceApi {
 
   /**
    * Takes the whole invoice of an order back with one credit note, which has the invoice's lines and amounts, and the
-   * next number of the credit notes' own series. The invoice and its PDF stay as they are. Safe to repeat: an order that
-   * has its credit note gets that one again, also with another reason.
+   * next number of the credit notes' own series. The invoice and its PDF stay as they are. Safe to repeat: an order
+   * that has its credit note gets that one again, also with another reason.
    *
    * <p>Nothing takes a credit note back, so ask for it only once the goods are in the shop again.
    *

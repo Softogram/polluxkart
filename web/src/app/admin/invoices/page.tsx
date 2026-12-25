@@ -107,7 +107,7 @@ function Filters({ filters }: { filters: URLSearchParams }) {
       role="search"
       className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4"
     >
-      <Field label="Number of the invoice or credit note">
+      <Field label="Invoice or credit note number">
         {(field) => (
           <Input
             {...field}

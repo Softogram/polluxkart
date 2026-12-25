@@ -11,7 +11,8 @@ final class InvoiceNumber {
   private InvoiceNumber() {}
 
   /**
-   * @param running counts the invoices, or the credit notes, of the year from 1. It has six digits, and more once it needs them
+   * @param running counts the invoices, or the credit notes, of the year from 1. It has six digits, and more once it
+   *     needs them
    * @throws ServiceException {@code invoice_numbers_used_up} when the number would be longer than GST allows, which
    *     with a prefix of three signs is so from the millionth invoice of a year on
    */

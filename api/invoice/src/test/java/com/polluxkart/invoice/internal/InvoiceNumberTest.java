@@ -12,7 +12,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * The financial year of a moment, and the number that an invoice gets in it. The ids are those of the test plan,
- * docs/design/test/issue-155-issue-invoices-gapless-numbering.md, and for credit notes docs/design/test/issue-157-credit-notes.md.
+ * docs/design/test/issue-155-issue-invoices-gapless-numbering.md, and for credit notes
+ * docs/design/test/issue-157-credit-notes.md.
  */
 class InvoiceNumberTest {
 

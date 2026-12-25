@@ -45,8 +45,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * One credit note takes a whole invoice back, to the paisa, and leaves the invoice as it is (#157). The ids are those of
- * the test plan, docs/design/test/issue-157-credit-notes.md.
+ * One credit note takes a whole invoice back, to the paisa, and leaves the invoice as it is (#157). The ids are those
+ * of the test plan, docs/design/test/issue-157-credit-notes.md.
  */
 @IntegrationTest
 @Import(SeenInvoices.class)
