@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: READY (2026-12-25).**
+**Status: RUN (2026-12-25), every row passed.**
 Ticket: #388 (E15-07).
 Design: [../low-level/issue-388-credit-note-pdf.md](../low-level/issue-388-credit-note-pdf.md)
 
@@ -81,7 +81,7 @@ They are the nine that `InvoicePrinterTest` leaves in `target/invoices/`: inside
 | M11 | A second row for a credit note, a wrong fingerprint, a credit note that does not exist | Refused by the name of each rule |
 | M12 | The shop, and the owner of the tables, change or delete a row | No right; `issued_stays` |
 
-`CreditNoteRulesTest` D1 also lists the shop's rights on the new table, and `InvoicesTest` I7 the new method.
+`CreditNoteRulesTest` D1 also lists the shop's rights on the new table, `InvoicesTest` I7 the new method, and `TaxSettingsTest` the two new codes among those that belong to no field of the tax settings.
 
 ## Who may download it (`CreditNoteDownloadTest`)
 
@@ -112,6 +112,11 @@ They are the nine that `InvoicePrinterTest` leaves in `target/invoices/`: inside
 
 - **`invoices.spec.ts`:** at the admin's address of a credit note's PDF, a stranger gets 401, a shopper 403, and an admin 404 for a number that no credit note has.
 
+- **By hand in the running shop,** on a phone and a laptop: an admin shipped a real order, and its credit note was written into the database, because no address issues one before #152.
+  Both downloads gave the same file, and the PDF of the invoice was the same before and after.
+  A stranger, another shopper and the folder of the pictures gave nothing, and the log named nobody.
+  The PDF was looked at by eye, with a name in Hindi and an address in Hindi and Bengali.
+
 ## What the user gets when something fails
 
 | Fails | The person gets |
@@ -119,3 +124,54 @@ They are the nine that `InvoicePrinterTest` leaves in `target/invoices/`: inside
 | The store does not answer | "The credit note cannot be fetched just now. Please try again in a moment." |
 | The invoice stands | No button. Whoever asks all the same reads "There is no credit note. An order gets one when it comes back and its invoice is taken back." |
 | The session is over | The sentence that asks to sign in |
+
+## The reachability check
+
+A1 and A6 download the PDF over HTTP, as the shopper and as an admin, after `InvoiceApi.issueCreditNote`.
+Nobody can issue a credit note over HTTP yet, because #151 and #152 build that.
+
+## Seen failing
+
+Each mistake was planted alone in a throw-away copy of the code, and the tests above ran.
+The code without a mistake passed.
+The build stops at the first part whose tests fail, so a mistake that a unit test notices may have more rows that would notice it.
+
+**The API: 52 mistakes, all noticed.**
+
+| Mistake | Noticed by |
+|---|---|
+| The number or the day of the invoice as those of the credit note, the reasons changed places | P1, P2, P5, P6 |
+| Called a tax invoice, "Original for recipient", or the way to pay on it | P1, P4 |
+| The number or the day of the invoice, the place of supply, the reason or the buyer missing | P1, P2 |
+| The foot, the title of the file or the words of the total speak of the invoice; an example word stays | P1, P5, P6 |
+| Another colour, or typed text put in as code | L1 |
+| The clock's day and id in the file, or the day of the invoice | S1 |
+| A paper that lacks its signature is handed out | S2 |
+| CGST and SGST changed places on the paper, or when read | P3, and the invoice's own check of its sums |
+| No event, or the event makes the invoice's PDF | M1 to M6 |
+| A connection to the database is held while the store works | M5 |
+| A changed file is handed out, a missing one is made anew, the row is written before the file | M6, M7, M4 |
+| The codes, the file's name or the lines of the log are those of an invoice | M1, M6, M10, A4, A6, A8 |
+| The lines without an order, another reason or another number when read | M9 |
+| A part of a number is enough | A6 |
+| The shop or the owner of the tables may change or delete a row; any fingerprint; a row for no credit note | M11, M12, D1 |
+| Another shopper's order gets another answer; the invoice in the place of the credit note | A2, A1 |
+| The page of the order names no credit note, or the invoice in its place | A4, A5 |
+
+**The website: 15 mistakes, all noticed.**
+
+| Mistake | Noticed by |
+|---|---|
+| The invoice's file, name or words for the credit note; the shopper asks as an admin | B1, B2, B4 |
+| Always a credit note on the page of an order, or never; no invoice any more once taken back | B4 |
+| No button for an admin, or only for a late credit note | B5 |
+| Another sentence for a refusal | B3 |
+
+**GitHub noticed one more, and it was no planted one.**
+The first run of the whole suite there failed, because `TaxSettingsTest` did not know the two new codes. That class had not run on the laptop.
+
+## Not covered, and why
+
+- **A parcel that comes back, or a return, whose credit note is downloaded:** #152 and #151.
+- **A download of a credit note in the browser tests:** no address makes a credit note before those tickets. B1, B2 and B5 press the buttons, and it was tried by hand in the running shop.
+- **Whether the paper is right in the eyes of the law:** the accountant answers that, on #388 and with #159.
