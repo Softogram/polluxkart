@@ -107,6 +107,7 @@ An order that a test needs at a status that no address reaches yet, such as a re
 | S3 | The admin sweep (`WhoMayCallWhatTest`, `RequestRulesTest`) | Both addresses only for an admin with the code |
 | S4 | The email's example (`EmailTemplatesTest`) | Its subject names the order, its text the moment in India, and the order's lines |
 | S5 | The shopper's copy (`DataExportTest`) | A delivered parcel names its moment of delivery |
+| S6 | The shop's right to write an order's payment status (`OrderMoveRulesTest` D1) | It writes the status that the order has, because collected cash needs its record now |
 
 ## The website
 
@@ -146,5 +147,7 @@ Then 73 planted mistakes were tried one at a time in a throw-away copy of the br
 - **"Mark as delivered" for any shipped order, whatever the API allows:** W1 now has a shipped order whose `allowedMoves` lacks `DELIVERED`.
 - **"The order is delivered." staying after the order moved on:** W3 now loads the page with the return asked for, and the news is gone.
 - **One key for every dialog of the cash:** W7 now presses again after a refusal, and the second dialog has its own key.
+
+**The first run of the whole backend on GitHub found an older test that broke the new rule:** `OrderMoveRulesTest` D1 showed the right to write a payment status by setting a confirmed cash order's to `COD_COLLECTED`, which `orders_cash_collected_as_recorded` now refuses. It writes the status that the order has (S6).
 
 **One cannot be noticed,** because the page already makes it impossible: delivering always from `SHIPPED`, since the button stands only for a shipped order.
