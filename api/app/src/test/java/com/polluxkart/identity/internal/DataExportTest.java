@@ -32,6 +32,11 @@ import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.OurShop;
 import com.polluxkart.shared.UserId;
+import com.polluxkart.shipping.api.CourierId;
+import com.polluxkart.shipping.api.Parcel;
+import com.polluxkart.shipping.api.RecordShipment;
+import com.polluxkart.shipping.api.Shipment;
+import com.polluxkart.shipping.api.ShippingApi;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -113,6 +118,7 @@ class DataExportTest extends IdentityIntegrationTest {
           "refunds",
           "invoices",
           "creditNotes",
+          "shipments",
           "history",
           "emailsStopped",
           "sharedWith",
@@ -125,6 +131,7 @@ class DataExportTest extends IdentityIntegrationTest {
   @Autowired private OrderStates states;
   @Autowired private PaymentDataApi payments;
   @Autowired private InvoiceApi invoices;
+  @Autowired private ShippingApi shipping;
   @Autowired private PlatformTransactionManager transactions;
 
   /** Why an admin cancelled Priya's order, which only her copy holds. */
@@ -207,6 +214,20 @@ class DataExportTest extends IdentityIntegrationTest {
     // E1 of #157: Priya's parcel came back, and Rahul returned his order.
     IssuedCreditNote priyasNote = invoices.issueCreditNote(priyasOrder, CreditNoteReason.SENT_BACK);
     IssuedCreditNote rahulsNote = invoices.issueCreditNote(new OrderId(rahulsOrder), CreditNoteReason.RETURNED);
+    // E1 of #149: each order left the shop with a parcel of its own.
+    Answer added =
+        admin
+            .browser()
+            .post(
+                "/api/v1/admin/shipping/couriers",
+                Map.of(
+                    "name", "Export " + UUID.randomUUID().toString().substring(0, 8),
+                    "trackingPage", "https://courier.example/track/{number}"));
+    assertThat(added.status()).as(added.body()).isEqualTo(201);
+    var courier = new CourierId(UUID.fromString(JSON.readTree(added.body()).path("id").asString()));
+    Shipment priyasParcel =
+        shipping.record(new RecordShipment(priyasOrder, new Parcel(courier, "AWB-PRIYA-1"), UUID.randomUUID()));
+    shipping.record(new RecordShipment(new OrderId(rahulsOrder), new Parcel(courier, "AWB-RAHUL-1"), UUID.randomUUID()));
     // D1 of #140: Razorpay told the shop of each payment, and of one that is nobody's attempt.
     String priyasMessage = message("payment.authorized", "pay_PriyasPayment0", "order_PriyasAttempt0", "priya.sharma@okaxis");
     String rahulsMessage = message("payment.captured", "pay_RahulsPayment0", "order_RahulsAttempt0", "rahul.verma@oksbi");
@@ -404,6 +425,17 @@ class DataExportTest extends IdentityIntegrationTest {
               assertThat(note.path("total").asString()).isEqualTo("59998.00 rupees");
             });
     assertThat(texts(rahuls.path("creditNotes"), "number")).containsExactly(rahulsNote.number());
+    assertThat(priyas.path("shipments"))
+        .singleElement()
+        .satisfies(
+            parcel -> {
+              assertThat(parcel.propertyNames()).containsExactly("order", "courier", "trackingNumber", "shippedAt");
+              assertThat(parcel.path("order").asString()).isEqualTo(order.path("number").asString());
+              assertThat(parcel.path("courier").asString()).isEqualTo(priyasParcel.courier());
+              assertThat(parcel.path("trackingNumber").asString()).isEqualTo("AWB-PRIYA-1");
+              assertThat(Instant.parse(parcel.path("shippedAt").asString())).isEqualTo(priyasParcel.recordedAt());
+            });
+    assertThat(texts(rahuls.path("shipments"), "trackingNumber")).containsExactly("AWB-RAHUL-1");
     assertThat(payments.messagesOf(List.of(priyasOrder)))
         .as("payment gives the messages of the orders asked about, and no others")
         .extracting(SavedPaymentMessage::body)
@@ -523,6 +555,7 @@ class DataExportTest extends IdentityIntegrationTest {
     assertThat(file.path("paymentMessages")).isEmpty();
     assertThat(file.path("invoices")).isEmpty();
     assertThat(file.path("creditNotes")).isEmpty();
+    assertThat(file.path("shipments")).isEmpty();
     assertThat(file.path("emailsStopped").isNull()).isTrue();
     assertThat(file.path("sharedWith")).hasSize(1);
   }

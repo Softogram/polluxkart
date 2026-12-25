@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.polluxkart.IntegrationTest;
 import com.polluxkart.order.internal.OrderWalk.Placed;
+import com.polluxkart.shared.UserId;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -84,7 +85,7 @@ class OrderMoveRulesTest {
             continue;
           }
           Placed order = walkedByHand(from);
-          assertThat(refusal(order, from, to, actor, A_NOTE, UUID.randomUUID())).isEmpty();
+          assertThat(refusal(order, from, to, actor, A_NOTE, keyFor(order, to))).isEmpty();
           assertThat(statusAndVersion(order)).isEqualTo(to + " " + (OrderWalk.wayTo(from).size() + 1));
           applied++;
         }
@@ -280,6 +281,65 @@ class OrderMoveRulesTest {
     assertThat(savedOrder(Map.of("status", "CONFIRMED", "payment_status", "COD_PENDING"), true)).isEmpty();
   }
 
+  /** H4 of #149: a ship request is written only for a packed order, once, and its key only once. */
+  @Test
+  void aShipRequestIsOnlyForAPackedOrderAndOnlyOnce() {
+    Placed confirmed = walkedByHand(OrderStatus.CONFIRMED);
+    Placed packed = walkedByHand(OrderStatus.PACKED);
+    Placed other = walkedByHand(OrderStatus.PACKED);
+    UserId admin = new UserId(UUID.randomUUID());
+
+    assertThat(refusal(() -> ShipRequestRows.write(database, confirmed.id(), admin)))
+        .contains("ship_requests_of_packed_orders");
+    UUID key = ShipRequestRows.write(database, packed.id(), admin);
+    assertThat(refusal(() -> ShipRequestRows.write(database, packed.id(), admin))).contains("ship_requests_order_once");
+    assertThat(
+            refusal(
+                () ->
+                    database.update(
+                        """
+                        INSERT INTO orders.ship_requests
+                            (order_id, request_key, courier_id, tracking_number, asked_by, asked_at)
+                        VALUES (?, ?, ?, 'AWB1', ?, now())
+                        """,
+                        other.id().value(),
+                        key,
+                        ShipRequestRows.NO_COURIER,
+                        admin.value())))
+        .contains("ship_requests_key_once");
+    for (String statement :
+        List.of(
+            "UPDATE orders.ship_requests SET tracking_number = 'AWB2' WHERE order_id = ?",
+            "DELETE FROM orders.ship_requests WHERE order_id = ?")) {
+      assertThatThrownBy(() -> database.update(statement, packed.id().value()))
+          .as(statement)
+          .hasMessageContaining("permission denied");
+    }
+  }
+
+  /**
+   * H5 of #149: a packed order moves to SHIPPED only with the key of its ship request, and once shipping began it
+   * moves nowhere else.
+   */
+  @Test
+  void aPackedOrderIsShippedOnlyAsItsRequestAsked() {
+    Placed order = walkedByHand(OrderStatus.PACKED);
+
+    assertThat(refusal(order, OrderStatus.PACKED, OrderStatus.SHIPPED, Mover.Kind.ADMIN, null, UUID.randomUUID()))
+        .as("without a request")
+        .contains("order_status_history_shipped_as_asked");
+    UUID key = ShipRequestRows.write(database, order.id(), new UserId(UUID.randomUUID()));
+    assertThat(refusal(order, OrderStatus.PACKED, OrderStatus.SHIPPED, Mover.Kind.ADMIN, null, UUID.randomUUID()))
+        .as("with another key")
+        .contains("order_status_history_shipped_as_asked");
+    assertThat(refusal(order, OrderStatus.PACKED, OrderStatus.CANCELLED, Mover.Kind.ADMIN, A_NOTE, UUID.randomUUID()))
+        .contains("order_status_history_shipping_began");
+    assertThat(statusAndVersion(order)).isEqualTo("PACKED 1");
+
+    assertThat(refusal(order, OrderStatus.PACKED, OrderStatus.SHIPPED, Mover.Kind.ADMIN, null, key)).isEmpty();
+    assertThat(statusAndVersion(order)).isEqualTo("SHIPPED 2");
+  }
+
   // Helpers.
 
   /** An order at this status, walked there by rows of its history written by hand, along the shortest way. */
@@ -289,9 +349,16 @@ class OrderMoveRulesTest {
     Placed order = walk.placed(start == OrderStatus.CONFIRMED);
     for (Transitions.Rule step : way) {
       Mover.Kind actor = step.by().stream().sorted().findFirst().orElseThrow();
-      assertThat(refusal(order, step.from(), step.to(), actor, A_NOTE, UUID.randomUUID())).isEmpty();
+      assertThat(refusal(order, step.from(), step.to(), actor, A_NOTE, keyFor(order, step.to()))).isEmpty();
     }
     return order;
+  }
+
+  /** A new key for a move, and for a move to SHIPPED the key of a ship request written for it (#149). */
+  private UUID keyFor(Placed order, OrderStatus to) {
+    return to == OrderStatus.SHIPPED
+        ? ShipRequestRows.write(database, order.id(), new UserId(UUID.randomUUID()))
+        : UUID.randomUUID();
   }
 
   /**

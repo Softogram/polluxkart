@@ -12,6 +12,7 @@ import com.polluxkart.Statements;
 import com.polluxkart.order.internal.OrderWalk.Placed;
 import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.order.internal.persistence.OrdersForAdmins;
+import com.polluxkart.order.internal.persistence.ShipRequests;
 import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.payment.api.SavedPayment;
@@ -19,6 +20,7 @@ import com.polluxkart.payment.api.SavedPaymentMessage;
 import com.polluxkart.payment.api.SavedRefund;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
+import com.polluxkart.shipping.api.ShippingApi;
 import java.lang.reflect.Proxy;
 import java.time.Clock;
 import java.time.Instant;
@@ -79,6 +81,7 @@ class AdminOrderSummaryTest {
   @Autowired private OrderStates states;
   @Autowired private OrdersForAdmins ordersForAdmins;
   @Autowired private LatePaymentBook latePayments;
+  @Autowired private ShipRequests shipRequests;
   @Autowired private Statements statements;
 
   private OrderWalk walk;
@@ -366,8 +369,23 @@ class AdminOrderSummaryTest {
                 (self, method, arguments) -> {
                   throw new AssertionError("the summary asks payment");
                 });
+    ShippingApi noParcels =
+        (ShippingApi)
+            Proxy.newProxyInstance(
+                ShippingApi.class.getClassLoader(),
+                new Class<?>[] {ShippingApi.class},
+                (self, method, arguments) -> {
+                  throw new AssertionError("the summary asks shipping");
+                });
     return new AdminOrders(
-            ordersForAdmins, neverAsked, neverTaken, latePayments, null, Clock.fixed(now, ZoneOffset.UTC))
+            ordersForAdmins,
+            neverAsked,
+            neverTaken,
+            latePayments,
+            null,
+            shipRequests,
+            noParcels,
+            Clock.fixed(now, ZoneOffset.UTC))
         .summary();
   }
 

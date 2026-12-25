@@ -2,12 +2,15 @@ package com.polluxkart.order.internal;
 
 import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.order.internal.persistence.OrdersForAdmins;
+import com.polluxkart.order.internal.persistence.ShipRequests;
 import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
+import com.polluxkart.shipping.api.Shipment;
+import com.polluxkart.shipping.api.ShippingApi;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -89,6 +92,8 @@ public class AdminOrders {
   private final PaymentApi money;
   private final LatePaymentBook late;
   private final OrderInvoices invoices;
+  private final ShipRequests requests;
+  private final ShippingApi shipping;
   private final Clock clock;
 
   AdminOrders(
@@ -97,12 +102,16 @@ public class AdminOrders {
       PaymentApi money,
       LatePaymentBook late,
       OrderInvoices invoices,
+      ShipRequests requests,
+      ShippingApi shipping,
       Clock clock) {
     this.orders = orders;
     this.payments = payments;
     this.money = money;
     this.late = late;
     this.invoices = invoices;
+    this.requests = requests;
+    this.shipping = shipping;
     this.clock = clock;
   }
 
@@ -132,16 +141,21 @@ public class AdminOrders {
   /**
    * One order, of any shopper, with three queries, and its attempts to pay and their refunds, for which payment is
    * asked. invoice is asked for the number of its invoice. For an order that an admin may cancel, also what the cancel
-   * would give back, as its listener works it out (#153): one more query, and payment is asked what it took.
+   * would give back, as its listener works it out (#153): one more query, and payment is asked what it took. Then
+   * whether its shipping began, with one more query, and once it began its parcel, for which shipping is asked (#149).
    *
    * @throws ServiceException {@code order_not_found} when no order has this number
    */
   public AdminOrder one(String number) {
-    AdminOrder found =
+    AdminOrder read =
         orders.one(number)
             .orElseThrow(() -> new ServiceException(OrderErrorCode.ORDER_NOT_FOUND, "no order has this number"));
-    OrderId id = found.order().id();
+    OrderId id = read.order().id();
     List<OrderId> order = List.of(id);
+    ShipRequest request = requests.of(id).orElse(null);
+    // A parcel is recorded only after its request, so shipping is asked only once shipping began.
+    List<Shipment> parcels = request == null ? List.of() : shipping.shipmentsOf(order);
+    AdminOrder found = read.shipping(request, parcels.isEmpty() ? null : parcels.getLast());
     Money back =
         found.allowedMoves().contains(OrderStatus.CANCELLED)
             ? CancelledOrders.sumOf(CancelledOrders.toGiveBack(money.taken(id), late.paidTwice(id)))

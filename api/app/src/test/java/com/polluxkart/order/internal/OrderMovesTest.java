@@ -230,7 +230,7 @@ class OrderMovesTest {
         .isEqualTo(first);
     assertThat(walk.trailOf(order)).isEqualTo(packed);
 
-    states.move(new Move(order.id(), PACKED, SHIPPED, Mover.admin(ADMIN), null, key()));
+    ShipRequestRows.ship(states, database, order.id(), ADMIN);
     Trail shipped = walk.trailOf(order);
     assertThat(states.move(packing)).as("a late click, after the order moved on").isEqualTo(first);
     assertThat(walk.trailOf(order)).isEqualTo(shipped);
@@ -393,6 +393,26 @@ class OrderMovesTest {
             "OrderPacked", "OrderShipped", "OrderDelivered", "OrderReturnRequested", "OrderReturnDeclined");
   }
 
+  /**
+   * H8 of docs/design/test/issue-149-pack-and-ship.md: a packed order moves to SHIPPED only with the key of its ship
+   * request. Another key, or a move with no request at all, is refused here before the database refuses it too.
+   */
+  @Test
+  void aShipWithAnotherKeyThanItsRequestIsRefused() {
+    Placed waiting = walk.at(PACKED, ADMIN);
+    Placed asked = walk.at(PACKED, ADMIN);
+    ShipRequestRows.write(database, asked.id(), ADMIN);
+    Trail before = walk.trailOf(asked);
+
+    for (Placed order : List.of(waiting, asked)) {
+      assertThatThrownBy(() -> states.move(new Move(order.id(), PACKED, SHIPPED, Mover.admin(ADMIN), null, key())))
+          .isInstanceOf(IllegalStateException.class)
+          .hasMessageContaining("only with the key of its ship request");
+    }
+    assertThat(walk.trailOf(asked)).isEqualTo(before);
+    assertThat(walk.trailOf(waiting).events()).containsExactly("OrderPacked");
+  }
+
   // Helpers.
 
   private Move move(Placed order, OrderStatus from, OrderStatus to, Mover.Kind kind, String note) {
@@ -404,7 +424,10 @@ class OrderMovesTest {
         };
     // An admin's cancel gives a reason too (#153), and no other move has one.
     CancelReason reason = Transitions.needsReason(to, kind) ? CancelReason.OTHER : null;
-    return new Move(order.id(), from, to, mover, note, reason, key());
+    // A packed order is shipped only as its ship request asked, with the request's key (#149).
+    boolean ships = to == SHIPPED && Transitions.allowed(from, to, kind).isPresent();
+    UUID key = ships ? ShipRequestRows.write(database, order.id(), ADMIN) : key();
+    return new Move(order.id(), from, to, mover, note, reason, key);
   }
 
   private static UUID key() {

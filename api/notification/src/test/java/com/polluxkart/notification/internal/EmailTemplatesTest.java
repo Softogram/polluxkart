@@ -11,6 +11,7 @@ import com.polluxkart.notification.api.EmailedOrder;
 import com.polluxkart.notification.api.LatePaymentEmail;
 import com.polluxkart.notification.api.OrderCancelledEmail;
 import com.polluxkart.notification.api.OrderPlacedEmail;
+import com.polluxkart.notification.api.OrderShippedEmail;
 import com.polluxkart.notification.api.PasswordChangedEmail;
 import com.polluxkart.notification.api.PaymentConfirmedEmail;
 import com.polluxkart.notification.api.PaymentRanOutEmail;
@@ -38,6 +39,9 @@ class EmailTemplatesTest {
   private static final EmailAddress PRIYA = new EmailAddress("priya@example.com");
   private static final Instant UNTIL = Instant.parse("2026-12-21T18:45:00Z");
   private static final Path PREVIEWS = Path.of("target/emails");
+  /** The courier's page of a parcel (#149): the one link of an email that leads away from the shop. */
+  private static final String TRACKING_LINK = "https://courier.example/track/AWB%20123";
+
   private static final Map<String, Record> EXAMPLES =
       Map.ofEntries(
           Map.entry("confirm-address", new ConfirmAddressEmail("/verify-email#a1", UNTIL)),
@@ -53,7 +57,10 @@ class EmailTemplatesTest {
               "refund-processed",
               new RefundProcessedEmail("PK2612-00046", "/account/orders/PK2612-00046", new Money(6004750))),
           Map.entry("order-cancelled", cancelled(OrderCancelledEmail.Paid.ONLINE, new Money(6004750))),
-          Map.entry("late-payment", late(LatePaymentEmail.Why.OUT_OF_STOCK)));
+          Map.entry("late-payment", late(LatePaymentEmail.Why.OUT_OF_STOCK)),
+          Map.entry(
+              "order-shipped",
+              new OrderShippedEmail(toKerala(), "Swift Couriers", "AWB 123", TRACKING_LINK, "PK/26-27/000123", false)));
 
   private final EmailTemplates templates =
       new EmailTemplates(new SiteSettings("https://shop.test"));
@@ -329,6 +336,50 @@ class EmailTemplatesTest {
         .contains(">Your order is cancelled</h1>", ">PK2612-00045</strong>", "all of the money goes back to you")
         .contains("<a href=\"https://shop.test/account/orders/PK2612-00045\"", ">See your order</a>")
         .doesNotContain("₹");
+  }
+
+  /** E1 of #149: the parcel left with a courier who has a tracking page, for an order paid online. */
+  @Test
+  void theEmailOfAParcelWithItsLink() {
+    var email = templates.fill("order-shipped", PRIYA, EXAMPLES.get("order-shipped"));
+
+    assertThat(email.subject()).isEqualTo("Your order PK2612-00043 is on its way");
+    assertThat(email.text())
+        .startsWith(
+            "Your order PK2612-00043 has left us with Swift Couriers. Its tracking number is AWB 123.\n\n"
+                + "Follow your parcel:\n\nhttps://courier.example/track/AWB%20123\n\n"
+                + "Your GST invoice is PK/26-27/000123. You can download it on your order's page.\n\n")
+        .contains("Galaxy A56", "Clear Case", "\nhttps://shop.test/account/orders/PK2612-00043\n")
+        .doesNotContain("Ask Swift Couriers", "in cash");
+    assertThat(email.html())
+        .contains(">Your order is on its way</h1>", ">PK2612-00043</strong>", ">Swift Couriers</strong>")
+        .contains(">AWB 123</strong>", ">PK/26-27/000123</strong>", "Galaxy A56")
+        .contains("<a href=\"https://courier.example/track/AWB%20123\"", ">Follow your parcel</a>")
+        .contains("<a href=\"https://shop.test/account/orders/PK2612-00043\"", ">See your order</a>")
+        .doesNotContain("Ask <span", "in cash");
+  }
+
+  /** E2 of #149: a courier without a tracking page, and an order to be paid in cash at the door. */
+  @Test
+  void theEmailOfAParcelWithoutALinkPaidInCash() {
+    var email =
+        templates.fill(
+            "order-shipped",
+            PRIYA,
+            new OrderShippedEmail(cashOrder(), "Town Post", "TP-42", null, "PK/26-27/000124", true));
+
+    assertThat(email.text())
+        .startsWith(
+            "Your order PK2612-00042 has left us with Town Post. Its tracking number is TP-42. Ask Town Post with"
+                + " this number where your parcel is.\n\n"
+                + "Please keep ₹60,047 ready for the courier, in cash.\n\n"
+                + "Your GST invoice is PK/26-27/000124.")
+        .doesNotContain("Follow your parcel", "courier.example");
+    assertThat(email.html())
+        .contains("Ask <span>Town Post</span> with this number where your parcel is.", ">₹60,047</strong>")
+        .doesNotContain("Follow your parcel");
+    assertThatThrownBy(() -> new OrderShippedEmail(cashOrder(), "Town Post", "TP-42", "http://x.example/1", "PK/1", true))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 
   /** E1 of #137: a shopper cancelled an order paid online, and its refund has started. */
@@ -612,9 +663,13 @@ class EmailTemplatesTest {
     assertThat(email.html())
         .contains(
             "<img src=\"cid:logo\" width=\"36\" height=\"36\" alt=\"\" style=\"display: block; border: 0;\">");
-    assertThat(found("href=\"([^\"]*)\"", email.html()))
+    List<String> links = found("href=\"([^\"]*)\"", email.html());
+    assertThat(links)
+        .as("every link leads to the shop, but for the courier's page of a parcel")
         .isNotEmpty()
+        .filteredOn(link -> !link.equals(TRACKING_LINK))
         .allSatisfy(link -> assertThat(link).startsWith("https://shop.test/"));
+    assertThat(links.stream().filter(TRACKING_LINK::equals).count()).isEqualTo(name.equals("order-shipped") ? 1 : 0);
     assertThat(found("(?:color:|solid) ([^;]+);", email.html())).isSubsetOf(coloursOfTheTheme());
     assertThat(email.html())
         .as("white on our teal is too faint to read, and the browser tests let it pass for the website")

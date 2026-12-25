@@ -177,7 +177,7 @@ The copy of #166 gets the part `creditNotes`: number, order, invoice, moment, re
 
 ## What later tickets must do
 
-- **#152, a parcel that came back:** call `issueCreditNote(order, SENT_BACK)` outside a transaction, because the lock is held until its transaction ends. Repeat it after a lost answer.
+- **#152, a parcel that came back:** call `issueCreditNote(order, SENT_BACK)` outside a transaction, because the lock is held until its transaction ends. Repeat it after a lost answer. It also lets the daily check of [#149](issue-149-pack-and-ship.md) leave out an invoice that a credit note answers, with `creditNotesOf`.
 - **#151, returns:** the same with `RETURNED`, once the return is accepted, and not when it is asked for. Accept no return of a part of an order.
 - **#158, the export for the accountant:** the credit notes of a period are those whose `issued_at` lies in it, whatever the period of their invoice. List the late ones apart. The first and last number of a year are in `credit_note_sequences`.
 - **#388, the PDF:** draw it from the credit note, its lines and its invoice, and never from the settings. Rule 53 lists what it must say, with the number and the day of the invoice.

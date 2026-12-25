@@ -20,6 +20,8 @@ import com.polluxkart.payment.api.SavedPaymentMessage;
 import com.polluxkart.payment.api.SavedRefund;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
+import com.polluxkart.shipping.api.Shipment;
+import com.polluxkart.shipping.api.ShippingApi;
 import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
@@ -43,6 +45,7 @@ class DataExports {
   private final OrderDataApi orders;
   private final PaymentDataApi payments;
   private final InvoiceApi invoices;
+  private final ShippingApi shipping;
   private final AuditHistoryApi audit;
   private final SuppressionsApi suppressions;
   private final Clock clock;
@@ -53,6 +56,7 @@ class DataExports {
       OrderDataApi orders,
       PaymentDataApi payments,
       InvoiceApi invoices,
+      ShippingApi shipping,
       AuditHistoryApi audit,
       SuppressionsApi suppressions,
       Clock clock) {
@@ -61,6 +65,7 @@ class DataExports {
     this.orders = orders;
     this.payments = payments;
     this.invoices = invoices;
+    this.shipping = shipping;
     this.audit = audit;
     this.suppressions = suppressions;
     this.clock = clock;
@@ -75,13 +80,14 @@ class DataExports {
       SavedCart savedCart = cart.cartOf(user);
       List<SavedWish> wishlist = cart.wishlistOf(user);
       List<SavedOrder> placed = orders.ordersOf(user);
-      // payment and invoice know no shopper: they are asked about the shopper's own orders.
+      // payment, invoice and shipping know no shopper: they are asked about the shopper's own orders.
       List<OrderId> ids = placed.stream().map(SavedOrder::id).toList();
       List<SavedPayment> paid = payments.paymentsOf(ids);
       List<SavedPaymentMessage> messages = payments.messagesOf(ids);
       List<SavedRefund> refunds = payments.refundsOf(ids);
       List<IssuedInvoice> issued = invoices.invoicesOf(ids);
       List<IssuedCreditNote> takenBack = invoices.creditNotesOf(ids);
+      List<Shipment> parcels = shipping.shipmentsOf(ids);
       List<PersonalEntry> history = audit.historyOf(user);
       Suppression stop = suppressions.of(account.email());
       file =
@@ -96,6 +102,7 @@ class DataExports {
               refunds,
               issued,
               takenBack,
+              parcels,
               history,
               stop);
     } catch (RuntimeException failure) {

@@ -496,9 +496,11 @@ const ANSWERS: Record<string, object> = {
     mostDays: 4,
     payments: [],
     refunds: [],
-    // A packed order in cash, which an admin may still cancel (#153).
+    // A packed order in cash, which an admin may still cancel (#153) or ship with a courier (#149).
     allowedMoves: ['SHIPPED', 'CANCELLED'],
     refundIfCancelledPaise: 0,
+    shipRequest: null,
+    shipment: null,
     history: [
       {
         from: null,
@@ -616,6 +618,7 @@ const ANSWERS: Record<string, object> = {
     payNow: 'NOT_WAITING',
     payBefore: null,
     cancellable: true,
+    shipment: null,
     lines: [
       {
         name: 'Galaxy A56',

@@ -29,6 +29,7 @@ import com.polluxkart.order.internal.Move;
 import com.polluxkart.order.internal.Mover;
 import com.polluxkart.order.internal.OrderStates;
 import com.polluxkart.order.internal.OrderStatus;
+import com.polluxkart.order.internal.ShipRequestRows;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
@@ -158,7 +159,7 @@ class CashOnDeliveryTest {
 
     move(first, OrderStatus.CONFIRMED, OrderStatus.PACKED, Mover.admin(MOVER));
     assertThat(refusals(quote(browser, home, "ONLINE"))).as("packed is still on its way").isNotEmpty();
-    move(first, OrderStatus.PACKED, OrderStatus.SHIPPED, Mover.admin(MOVER));
+    ShipRequestRows.ship(states, database, first, MOVER);
     assertThat(refusals(quote(browser, home, "ONLINE"))).as("shipped is still on its way").isNotEmpty();
     move(first, OrderStatus.SHIPPED, OrderStatus.DELIVERED, Mover.admin(MOVER));
     JsonNode afterTheDelivery = quote(browser, home, "ONLINE");

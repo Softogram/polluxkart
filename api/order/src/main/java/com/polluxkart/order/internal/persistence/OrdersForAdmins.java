@@ -280,6 +280,6 @@ public class OrdersForAdmins {
             .list();
     ShownOrder shown =
         found.order().with(book.linesOf(order), history.stream().map(AdminOrder.Step::shown).toList());
-    return new AdminOrder(shown, found.coupon(), history, List.of(), List.of(), null, null);
+    return new AdminOrder(shown, found.coupon(), history, List.of(), List.of(), null, null, null, null);
   }
 }

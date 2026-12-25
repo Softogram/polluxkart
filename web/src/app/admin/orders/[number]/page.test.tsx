@@ -95,6 +95,41 @@ const DELIVERED = {
   allowedMoves: [],
   refundIfCancelledPaise: null,
   invoiceNumber: 'PK/26-27/000123',
+  shipRequest: null,
+  shipment: {
+    courier: 'Swift Couriers',
+    trackingNumber: 'AWB 123',
+    trackingLink: 'https://courier.example/track/AWB%20123',
+    shippedAt: '2026-12-22T13:15:00Z',
+  },
+} satisfies AdminOrder
+
+const COURIERS = '/api/v1/admin/shipping/couriers'
+const SWIFT = {
+  id: 'swift',
+  name: 'Swift Couriers',
+  status: 'OFFERED' as const,
+  version: 0,
+  trackingPage: null,
+}
+const OLD_POST = {
+  id: 'old',
+  name: 'Old Post',
+  status: 'HIDDEN' as const,
+  version: 3,
+  trackingPage: null,
+}
+
+/** The same order, packed and not shipped yet: its cash is still to be collected. */
+const PACKED = {
+  ...DELIVERED,
+  status: 'PACKED',
+  paymentStatus: 'COD_PENDING',
+  history: DELIVERED.history.slice(0, 2),
+  allowedMoves: ['SHIPPED', 'CANCELLED'],
+  refundIfCancelledPaise: 0,
+  invoiceNumber: null,
+  shipment: null,
 } satisfies AdminOrder
 
 type Step = AdminOrder['history'][number]
@@ -195,6 +230,95 @@ it('shows everything to pack and send the order, and who did what to it', async 
   expect(api.calls).toEqual([
     'GET /api/v1/admin/orders/PK2612-00042',
     `GET ${NAMES}?id=priya&id=ramesh`,
+  ])
+})
+
+// W6 of docs/design/test/issue-149-pack-and-ship.md
+it("shows the parcel of an order that left, with the courier's page of it in a new tab", async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, DELIVERED)
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  const parcel = within(part('The parcel'))
+  expect(parcel.getByText('On its way with Swift Couriers, tracking number AWB 123.')).toBeTruthy()
+  const follow = parcel.getByRole('link', { name: 'Follow the parcel (opens in a new tab)' })
+  expect(follow.getAttribute('href')).toBe('https://courier.example/track/AWB%20123')
+  expect(follow.getAttribute('target')).toBe('_blank')
+  expect(follow.getAttribute('rel')).toBe('noopener noreferrer')
+  for (const button of [
+    'Mark as packed',
+    'Ship this order',
+    'Finish shipping',
+    'Cancel this order',
+  ])
+    expect(screen.queryByRole('button', { name: button })).toBeNull()
+})
+
+// W1 and W2
+it('offers to pack a confirmed order and to cancel it, and reads no courier', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...PACKED,
+    status: 'CONFIRMED',
+    history: DELIVERED.history.slice(0, 1),
+    allowedMoves: ['PACKED', 'CANCELLED'],
+  })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Mark as packed',
+    'Cancel this order',
+  ])
+  expect(screen.queryByRole('region', { name: 'The parcel' })).toBeNull()
+  expect(api.calls.filter((call) => call.includes(COURIERS))).toEqual([])
+})
+
+it('offers to ship a packed order with the couriers that the shop offers, and to cancel it', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, PACKED)
+  api.answers('get', NAMES, NAMED)
+  api.answers('get', COURIERS, { items: [SWIFT, OLD_POST] })
+
+  await open()
+
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Ship this order',
+    'Cancel this order',
+  ])
+  expect(api.calls).toContain(`GET ${COURIERS}`)
+})
+
+// W4
+it('says how a shipping that did not finish began, naming its courier, and offers only to finish it', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...PACKED,
+    allowedMoves: ['SHIPPED'],
+    refundIfCancelledPaise: null,
+    shipRequest: {
+      courierId: 'old',
+      trackingNumber: 'OP-77',
+      askedBy: 'ramesh',
+      askedAt: '2026-12-22T13:15:00Z',
+    },
+  })
+  api.answers('get', NAMES, NAMED)
+  api.answers('get', COURIERS, { items: [SWIFT, OLD_POST] })
+
+  await open()
+
+  expect(
+    screen.getByText(
+      'Shipping began 22 December 2026 at 6:45 pm with Old Post, tracking number OP-77, and did not' +
+        ' finish. Finish it to issue the invoice and email the shopper.',
+    ),
+  ).toBeTruthy()
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Finish shipping',
   ])
 })
 

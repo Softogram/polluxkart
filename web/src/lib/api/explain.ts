@@ -40,6 +40,8 @@ const SENTENCES: Record<ErrorCode, string> = {
     'Cash on Delivery is not possible for this order any more. Please choose to pay online.',
   courier_exists:
     'There is a courier with this name already. Please choose another name, or go back and change that one.',
+  courier_hidden:
+    'The shop no longer offers this courier. Please choose another one, or offer it again on its page.',
   courier_not_found: 'We could not find this courier. Please go back to the list of couriers.',
   coupon_code_invalid: 'A code has three to twenty letters and digits, without spaces or signs.',
   coupon_dates_invalid: 'The last day cannot come before the first day.',
@@ -108,6 +110,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   order_does_not_fit:
     'The list of areas changed while you looked at it. Please load the page again and move the area once more.',
   order_being_placed: 'We are still placing your order. Please wait a moment and try again.',
+  order_being_shipped:
+    'Shipping of this order began already, so it can only be finished now, as its page shows.',
   // Only a mistake between our own services causes these two, when an order holds stock.
   order_holds_stock: GENERAL,
   // Only a mistake of our own page causes this: it makes a new key for other choices.

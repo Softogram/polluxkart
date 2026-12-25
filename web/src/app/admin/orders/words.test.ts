@@ -10,6 +10,7 @@ import {
   pageWith,
   PAYMENTS,
   paymentInWords,
+  unfinishedShipping,
   type Mismatch,
   type PaymentMethod,
 } from './words'
@@ -196,5 +197,31 @@ describe('the reasons of an admin who cancels', () => {
     for (const said of words) {
       expect(said).toMatch(/^[A-Z][a-z ,]+$/)
     }
+  })
+})
+
+// W4 of docs/design/test/issue-149-pack-and-ship.md
+describe('a shipping that began and did not finish', () => {
+  const request = {
+    courierId: 'old',
+    trackingNumber: 'OP-77',
+    askedBy: 'ramesh',
+    askedAt: '2026-12-25T09:00:00Z',
+  }
+
+  it('names when, by its day and hour in India, the courier and the number', () => {
+    expect(
+      unfinishedShipping(request, [
+        { id: 'swift', name: 'Swift Couriers', status: 'OFFERED' },
+        { id: 'old', name: 'Old Post', status: 'HIDDEN' },
+      ]),
+    ).toBe(
+      'Shipping began 25 December 2026 at 2:30 pm with Old Post, tracking number OP-77, and did not' +
+        ' finish. Finish it to issue the invoice and email the shopper.',
+    )
+  })
+
+  it('still reads when its courier is not in the list', () => {
+    expect(unfinishedShipping(request, [])).toContain('with its courier, tracking number OP-77')
   })
 })

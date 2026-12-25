@@ -1,5 +1,11 @@
 import { DownloadInvoice } from '@/components/orders/DownloadInvoice'
-import { DeliverTo, OrderLines, OrderSums, StatusBadge } from '@/components/orders/OrderParts'
+import {
+  DeliverTo,
+  OrderLines,
+  OrderSums,
+  ParcelOf,
+  StatusBadge,
+} from '@/components/orders/OrderParts'
 import { PayNow } from '@/components/orders/PayNow'
 import { TextLink } from '@/components/ui/TextLink'
 import { dayOf, paymentOf, stepOf, whereItStands, type ShownOrder } from '@/lib/orders'
@@ -9,8 +15,9 @@ import { CancelOrder } from './CancelOrder'
 /**
  * One order of the shopper: where it stands and how it is paid, every step it took, and the order as it was placed.
  * "Pay now" (#141) stands with how it is paid, while the API says that a payment would start. "Buy again" (#356)
- * follows, and then "Cancel order" (#137), while the API says that the shopper may cancel; returns (#151) and tracking
- * (#149) each bring their own, beside them. The GST invoice (#156) stands with what it is about, the amounts.
+ * follows, and then "Cancel order" (#137), while the API says that the shopper may cancel. Once the order left the
+ * shop, its parcel follows, with the courier's page of it (#149). The GST invoice (#156) stands with what it is about,
+ * the amounts, and returns (#151) bring their own.
  */
 export function OrderDetail({ order }: { order: ShownOrder }) {
   return (
@@ -30,6 +37,7 @@ export function OrderDetail({ order }: { order: ShownOrder }) {
 
       <BuyAgain number={order.number} />
       <CancelOrder order={order} />
+      <ParcelOf parcel={order.shipment} />
 
       <section aria-labelledby="happened" className="space-y-2 rounded-lg border border-border p-4">
         <h2 id="happened" className="text-lg font-bold">

@@ -1,0 +1,162 @@
+package com.polluxkart.shipping;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.polluxkart.Browser;
+import com.polluxkart.Browser.Answer;
+import com.polluxkart.IntegrationTest;
+import com.polluxkart.People;
+import com.polluxkart.shared.OrderId;
+import com.polluxkart.shared.ServiceException;
+import com.polluxkart.shipping.api.CourierId;
+import com.polluxkart.shipping.api.Parcel;
+import com.polluxkart.shipping.api.RecordShipment;
+import com.polluxkart.shipping.api.Shipment;
+import com.polluxkart.shipping.api.ShippingApi;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.JdbcTemplate;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * The parcels of orders that the shipping service keeps (#149), through its interface as the order service calls it.
+ * A parcel names an order of another service, which this one never reads, so each test makes up its orders' ids. The
+ * ids are those of docs/design/test/issue-149-pack-and-ship.md.
+ */
+@IntegrationTest
+class ShipmentsTest {
+
+  private static final String COURIERS = "/api/v1/admin/shipping/couriers";
+  private static final JsonMapper JSON = new JsonMapper();
+
+  @LocalServerPort private int port;
+  @Autowired private People people;
+  @Autowired private ShippingApi shipping;
+  @Autowired private JdbcTemplate database;
+
+  private Browser admin;
+  private CourierId swift;
+
+  @BeforeEach
+  void anAdminAndACourier() {
+    admin = people.admin(port).browser();
+    swift = add("https://courier.example/track/{number}");
+  }
+
+  /** A parcel can leave with a courier that the shop offers, and a tracking number of 1 to 40 tidy signs. */
+  @Test
+  void aParcelIsCheckedBeforeItLeaves() {
+    CourierId hidden = add(null);
+    Answer hid = admin.put(COURIERS + "/" + hidden.value() + "/status", Map.of("status", "HIDDEN"));
+    assertThat(hid.status()).as(hid.body()).isEqualTo(204);
+
+    assertThat(shipping.checkParcel(swift, "  AWB   123 ")).isEqualTo(new Parcel(swift, "AWB 123"));
+    assertThat(shipping.checkParcel(swift, "न".repeat(40)).trackingNumber()).hasSize(40);
+    assertRefused(() -> shipping.checkParcel(new CourierId(UUID.randomUUID()), "AWB1"), "courier_not_found");
+    assertRefused(() -> shipping.checkParcel(hidden, "AWB1"), "courier_hidden");
+    for (String wrong : new String[] {"", "  \n\t ", "A".repeat(41)}) {
+      assertRefused(() -> shipping.checkParcel(swift, wrong), "tracking_number_invalid");
+    }
+  }
+
+  /** H1: the same parcel recorded twice with one key is one parcel, with the same answer. */
+  @Test
+  void aParcelRecordedTwiceWithOneKeyIsOneParcel() {
+    var order = new OrderId(UUID.randomUUID());
+    var asked = new RecordShipment(order, new Parcel(swift, "AWB 9/1"), UUID.randomUUID());
+
+    Shipment first = shipping.record(asked);
+    Shipment again = shipping.record(asked);
+
+    assertThat(again).isEqualTo(first);
+    assertThat(first.order()).isEqualTo(order);
+    assertThat(first.courierId()).isEqualTo(swift);
+    assertThat(first.trackingNumber()).isEqualTo("AWB 9/1");
+    assertThat(first.trackingLink()).isEqualTo("https://courier.example/track/AWB%209%2F1");
+    assertThat(shipping.shipmentsOf(List.of(order))).containsExactly(first);
+    assertThat(rowsOf(order)).isOne();
+  }
+
+  /**
+   * H2: an order has one parcel on its way. Another key for the same order, and the key of one parcel with another,
+   * are mistakes of the caller, and change nothing.
+   */
+  @Test
+  void anOrderHasOneParcelOnItsWay() {
+    var order = new OrderId(UUID.randomUUID());
+    UUID key = UUID.randomUUID();
+    Shipment first = shipping.record(new RecordShipment(order, new Parcel(swift, "AWB1"), key));
+
+    assertThatThrownBy(() -> shipping.record(new RecordShipment(order, new Parcel(swift, "AWB2"), UUID.randomUUID())))
+        .isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(() -> shipping.record(new RecordShipment(order, new Parcel(swift, "AWB2"), key)))
+        .isInstanceOf(IllegalStateException.class);
+    var other = new OrderId(UUID.randomUUID());
+    assertThatThrownBy(() -> shipping.record(new RecordShipment(other, new Parcel(swift, "AWB1"), key)))
+        .isInstanceOf(IllegalStateException.class);
+
+    assertThat(shipping.shipmentsOf(List.of(order, other))).containsExactly(first);
+  }
+
+  /** The parcels of many orders, the oldest first; a courier without a tracking page gives no link. */
+  @Test
+  void theParcelsOfManyOrdersComeTheOldestFirst() {
+    CourierId town = add(null);
+    var one = new OrderId(UUID.randomUUID());
+    var other = new OrderId(UUID.randomUUID());
+    Shipment first = shipping.record(new RecordShipment(one, new Parcel(swift, "AWB1"), UUID.randomUUID()));
+    Shipment second = shipping.record(new RecordShipment(other, new Parcel(town, "TP-2"), UUID.randomUUID()));
+
+    assertThat(shipping.shipmentsOf(List.of(other, one))).containsExactly(first, second);
+    assertThat(second.trackingLink()).isNull();
+    assertThat(shipping.shipmentsOf(List.of())).isEmpty();
+    assertThat(shipping.shipmentsOf(List.of(new OrderId(UUID.randomUUID())))).isEmpty();
+  }
+
+  /** H3: the shop's own login may not change or delete a parcel once it left. */
+  @Test
+  void aParcelIsNeverChangedOrDeleted() {
+    var order = new OrderId(UUID.randomUUID());
+    shipping.record(new RecordShipment(order, new Parcel(swift, "AWB1"), UUID.randomUUID()));
+
+    for (String statement :
+        List.of(
+            "UPDATE shipping.shipments SET tracking_number = 'AWB2' WHERE order_id = ?",
+            "DELETE FROM shipping.shipments WHERE order_id = ?")) {
+      assertThatThrownBy(() -> database.update(statement, order.value()))
+          .as(statement)
+          .hasMessageContaining("permission denied");
+    }
+    assertThat(rowsOf(order)).isOne();
+  }
+
+  private CourierId add(@Nullable String page) {
+    Map<String, String> form = new HashMap<>();
+    form.put("name", "Parcels " + UUID.randomUUID().toString().substring(0, 8));
+    if (page != null) {
+      form.put("trackingPage", page);
+    }
+    Answer added = admin.post(COURIERS, form);
+    assertThat(added.status()).as(added.body()).isEqualTo(201);
+    return new CourierId(UUID.fromString(JSON.readTree(added.body()).required("id").asString()));
+  }
+
+  private int rowsOf(OrderId order) {
+    return database.queryForObject(
+        "SELECT count(*) FROM shipping.shipments WHERE order_id = ?", Integer.class, order.value());
+  }
+
+  private static void assertRefused(Runnable call, String code) {
+    assertThatThrownBy(call::run)
+        .isInstanceOfSatisfying(
+            ServiceException.class, refusal -> assertThat(refusal.errorCode().code()).isEqualTo(code));
+  }
+}

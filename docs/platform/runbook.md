@@ -405,6 +405,35 @@ SELECT r.order_id, r.status, r.amount_paise, r.requested_at, r.next_check_at
 A refund that is pending at Razorpay for days is Razorpay's to finish: ask Razorpay's support, and name it.
 A refund that is still requested has never been answered by Razorpay; the job asks again every 15 minutes, so look at Razorpay's status page and at `refund_not_checked`.
 
+### A shipping did not finish
+
+An admin ships a packed order with a courier and a tracking number (#149).
+The shop then writes a ship request (a note that shipping began, with the parcel), issues the GST invoice, records the parcel, sells the units held for it, and moves the order to `SHIPPED`.
+A failure between those steps leaves the order `PACKED` with its request, so nobody can cancel it, and its page in admin says "Shipping began ... and did not finish" with the button "Finish shipping".
+**Finish shipping does every step again, and each one done already is a repeat:** the same invoice number, the same parcel, the units sold once.
+
+**Notice it:** these log lines of the API.
+
+| Line | What it means | What to do |
+|---|---|---|
+| `event=invoice_without_shipped_order`, with `invoiceNumber`, `orderNumber` and `status` | The daily job `invoices_of_unshipped_orders` found an invoice older than an hour whose order did not leave the shop. GST wants every invoice to belong to goods that left | Open the order's page in admin. Press "Finish shipping" when it shows. Otherwise see below |
+| `event=shipped_stock_not_consumed`, with `orderId` and `reservationStatus` | The units of an order that is being shipped are not held for it any more, so they could not be sold. The shipping stops before the move, and the order stays `PACKED` | A developer's bug: open a ticket with the line. Do not press "Finish shipping" until it is answered |
+| `event=job_failed` with `job=invoices_of_unshipped_orders` | The check itself failed. It runs again the next day | Look at the line's error. Nothing was changed by it |
+
+**An invoice whose order did not leave, when the page shows no "Finish shipping":**
+
+```sql
+SELECT i.number, i.order_number, i.issued_at, o.status, r.asked_at, r.tracking_number
+  FROM invoice.invoices i
+  JOIN orders.orders o ON o.id = i.order_id
+  LEFT JOIN orders.ship_requests r ON r.order_id = i.order_id
+ WHERE i.number = '<invoiceNumber of the line>';
+```
+
+An invoice is never deleted and its number never given again, so the answer is never to remove it.
+An order that is cancelled or that came back with an invoice needs a credit note (#157), which a later ticket adds; until then, write the invoice's number down for the chartered accountant.
+Any other case is a developer's bug: open a ticket with the invoice's number.
+
 ### Shoppers see an old price
 
 The website keeps copies of what the API said. After a change of a product, the API tells the website which copies are old.

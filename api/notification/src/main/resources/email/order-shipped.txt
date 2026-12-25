@@ -1,0 +1,13 @@
+Subject: Your order [(${email.order.number})] is on its way
+
+Your order [(${email.order.number})] has left us with [(${email.courier})]. Its tracking number is [(${email.trackingNumber})].[# th:if="${email.trackingLink == null}"] Ask [(${email.courier})] with this number where your parcel is.[/][# th:if="${email.inCash}"]
+
+Please keep [(${format.money(email.order.total)})] ready for the courier, in cash.[/][# th:if="${email.trackingLink != null}"]
+
+Follow your parcel:
+
+[(${email.trackingLink})][/]
+
+Your GST invoice is [(${email.invoiceNumber})]. You can download it on your order's page.
+
+[# th:insert="~{parts/order.txt}" /]

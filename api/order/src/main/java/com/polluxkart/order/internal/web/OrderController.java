@@ -10,6 +10,7 @@ import com.polluxkart.order.internal.ListedOrder;
 import com.polluxkart.order.internal.Moved;
 import com.polluxkart.order.internal.OrderInvoices;
 import com.polluxkart.order.internal.OrderPayments;
+import com.polluxkart.order.internal.OrderShipments;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.order.internal.PaymentMethod;
 import com.polluxkart.order.internal.PayNow;
@@ -23,6 +24,7 @@ import com.polluxkart.order.internal.Supply;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.UserId;
+import com.polluxkart.shipping.api.Shipment;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -62,6 +64,7 @@ class OrderController {
   private final OrderPayments payments;
   private final BuyingAgain buyingAgain;
   private final Cancellations cancellations;
+  private final OrderShipments shipments;
   private final OrderInvoices invoices;
 
   OrderController(
@@ -70,12 +73,14 @@ class OrderController {
       OrderPayments payments,
       BuyingAgain buyingAgain,
       Cancellations cancellations,
+      OrderShipments shipments,
       OrderInvoices invoices) {
     this.placements = placements;
     this.orders = orders;
     this.payments = payments;
     this.buyingAgain = buyingAgain;
     this.cancellations = cancellations;
+    this.shipments = shipments;
     this.invoices = invoices;
   }
 
@@ -107,7 +112,8 @@ class OrderController {
   @GetMapping("/api/v1/orders/{number}")
   ShownView readOwnOrder(@AuthenticationPrincipal UserId shopper, @PathVariable String number) {
     ShownOrder order = orders.one(shopper, number);
-    return ShownView.of(order, payments.canPay(order), invoices.numberFor(order.id()));
+    return ShownView.of(
+        order, payments.canPay(order), invoices.numberFor(order.id()), shipments.of(order.id()).orElse(null));
   }
 
   /**
@@ -351,6 +357,7 @@ class OrderController {
    *     is being checked
    * @param invoiceNumber such as PK/26-27/000123, once the order has its GST invoice, which {@code
    *     /api/v1/orders/{number}/invoice} downloads (#156). Null before it was shipped
+   * @param shipment its parcel, once it left the shop (#149). Null before
    */
   record ShownView(
       String number,
@@ -376,9 +383,14 @@ class OrderController {
       PayNow payNow,
       @Nullable Instant payBefore,
       boolean cancellable,
-      @Nullable String invoiceNumber) {
+      @Nullable String invoiceNumber,
+      @Nullable ShipmentView shipment) {
 
-    static ShownView of(ShownOrder order, OrderPayments.CanPay canPay, @Nullable String invoiceNumber) {
+    static ShownView of(
+        ShownOrder order,
+        OrderPayments.CanPay canPay,
+        @Nullable String invoiceNumber,
+        @Nullable Shipment shipment) {
       var to = order.deliverTo();
       return new ShownView(
           order.number(),
@@ -413,7 +425,25 @@ class OrderController {
           canPay.payNow(),
           canPay.payBefore(),
           Cancellations.mayCancel(order.status(), canPay.payNow()),
-          invoiceNumber);
+          invoiceNumber,
+          shipment == null ? null : ShipmentView.of(shipment));
+    }
+  }
+
+  /**
+   * The parcel of an order that left the shop (#149).
+   *
+   * @param courier the courier's name
+   * @param trackingNumber the number that the courier gave the parcel
+   * @param trackingLink the courier's page of the parcel, made from its tracking page as it is now. Null for a courier
+   *     without one: then the name and the number are all there is
+   * @param shippedAt when the shop recorded that it left
+   */
+  record ShipmentView(String courier, String trackingNumber, @Nullable String trackingLink, Instant shippedAt) {
+
+    static ShipmentView of(Shipment shipment) {
+      return new ShipmentView(
+          shipment.courier(), shipment.trackingNumber(), shipment.trackingLink(), shipment.recordedAt());
     }
   }
 

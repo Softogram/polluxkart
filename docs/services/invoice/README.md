@@ -4,7 +4,7 @@ Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
 **Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S8.**
 **Built so far: the shop's tax settings (#154), invoices with numbers that have no gap (#155), their PDFs with the download (#156), and credit notes (#157), all 2026-12-25.**
-Nothing asks for an invoice yet: the shipping of an order does, with #149.
+The shipping of an order asks for its invoice (#149, 2026-12-25).
 Nothing asks for a credit note yet: a parcel that comes back does with #152, and an accepted return with #151.
 
 ## Owns
@@ -42,6 +42,8 @@ The checkout takes the state from it.
 
 **Built (#156):** `InvoiceApi.pdfOf(order)` gives the name of the file and the PDF, for whoever has checked that the caller may read this order. It refuses with `invoice_not_found` or `invoice_unavailable`.
 `IssueInvoice` also carries the day of the order and the way to pay, because the PDF prints both.
+**Built (#149):** `InvoiceApi.requireIssuable(order, state)` says whether an invoice could be issued now, with the same refusals as `issue`, and issues nothing: shipping asks it before it begins.
+`InvoiceApi.invoicesAfter(number, most)` reads every invoice page by page in the order of their numbers, for the daily check of invoices whose order did not leave.
 
 **Built (#157):** `InvoiceApi.issueCreditNote(order, reason)` takes the whole invoice of an order back, for the reason `SENT_BACK` or `RETURNED`, and gives the same credit note again when asked again. It refuses with `invoice_not_found` or `invoice_numbers_used_up`. Call it outside a transaction, as `issue`.
 `InvoiceApi.creditNotesOf(orders)` gives the credit notes of these orders.

@@ -5,7 +5,14 @@ import { linesOf, readablePhone } from '@/lib/address'
 import { gstNote } from '@/lib/checkout'
 import { formatPaise } from '@/lib/format'
 import { itemsIn } from '@/lib/items'
-import { STATUSES, type OrderLine, type OrderStatus, type ShownOrder } from '@/lib/orders'
+import {
+  STATUSES,
+  parcelInWords,
+  type OrderLine,
+  type OrderStatus,
+  type Parcel,
+  type ShownOrder,
+} from '@/lib/orders'
 
 /*
  * The parts of one order as it was placed, which the confirmation page (#135) and the order's own page (#136)
@@ -123,6 +130,39 @@ export function DeliverTo({ order }: { order: Pick<ShownOrder, 'deliverTo'> }) {
         ))}
         <span className="block">Phone {readablePhone(order.deliverTo.phone)}</span>
       </address>
+    </section>
+  )
+}
+
+/**
+ * The parcel of an order that left the shop (#149): its courier and tracking number, and the courier's page of it,
+ * which opens in a new tab, so that the order stays open behind it.
+ */
+export function ParcelOf({
+  parcel,
+  follow = 'Follow your parcel',
+}: {
+  parcel: Parcel | null | undefined
+  /** The words of the link: the shopper's own parcel, or for an admin, the parcel. */
+  follow?: string
+}) {
+  if (!parcel) return null
+  return (
+    <section aria-labelledby="parcel" className="space-y-1 rounded-lg border border-border p-4">
+      <h2 id="parcel" className="text-lg font-bold">
+        The parcel
+      </h2>
+      <p className="text-sm wrap-anywhere">{parcelInWords(parcel)}</p>
+      {parcel.trackingLink && (
+        <a
+          href={parcel.trackingLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 min-w-11 items-center text-primary underline underline-offset-4"
+        >
+          {follow} <span className="sr-only">(opens in a new tab)</span>
+        </a>
+      )}
     </section>
   )
 }
