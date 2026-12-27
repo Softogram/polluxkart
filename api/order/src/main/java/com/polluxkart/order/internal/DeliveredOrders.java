@@ -1,5 +1,6 @@
 package com.polluxkart.order.internal;
 
+import com.polluxkart.identity.api.Contact;
 import com.polluxkart.identity.api.ShoppersApi;
 import com.polluxkart.notification.api.NotificationApi;
 import com.polluxkart.notification.api.OrderDeliveredEmail;
@@ -44,9 +45,13 @@ class DeliveredOrders {
     OrderId id = delivered.order();
     ShownOrder order =
         book.shown(id).orElseThrow(() -> new IllegalStateException("no order " + id.value() + " for its event"));
+    Contact shopper = shoppers.contactOf(order.shopper());
+    if (shopper == null) {
+      return;
+    }
     notification.send(
         "order.order_delivered/" + id.value(),
-        shoppers.contactOf(order.shopper()).email(),
+        shopper.email(),
         new OrderDeliveredEmail(OrderEmails.emailed(order), delivered.at()));
   }
 }

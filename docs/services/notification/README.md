@@ -32,6 +32,7 @@ Schema: `notification`.
 | `PasswordChangedEmail` | Tells somebody that their password was changed, in case it was not they who did it |
 | `AuthenticatorSetUpEmail` | Tells an admin that an app shows codes for their account now, in case it was not they who set it up |
 | `DataExportedEmail` | Tells a shopper that a copy of their data was downloaded, in case it was not they (#166) |
+| `AccountDeletedEmail` | The last email of an account: it was deleted, and what the shop keeps (#167) |
 | `OrderPlacedEmail` | Thanks a shopper for an order paid in cash, with what they ordered, the sums and the address (#135) |
 | `PaymentConfirmedEmail` | Tells a shopper that the payment of an order paid online is through, with the same parts (#135) |
 
@@ -43,7 +44,7 @@ A record names a page of the shop, such as `/verify-email#...`, and notification
 The key has the form `service.what_it_is/id`, such as `order.order_placed/0198f0a2`. It is logged, so it never holds an address or a name.
 
 `SuppressionsApi.lift` allows emails to an address again, and the command `allow-email` calls it ([runbook.md](../../platform/runbook.md)).
-`SuppressionsApi.of` says whether emails to an address are stopped, why and since when, for the shopper's copy of their data (#166).
+`SuppressionsApi.of` says whether emails to an address are stopped, why and since when, for the shopper's copy of their data (#166). When an account is deleted, identity takes its address off the list with `lift` (#167).
 
 To add an email: a record and a method in `api`, one line in `Notifications`, two files in `src/main/resources/email/`, and an example in `EmailTemplatesTest`.
 The HTML file holds only the sentences and one button. `parts/layout.html` does the rest, `${shop}` is the shop's name (#352), and the test refuses colours that are not the theme's and whatever an email would load.

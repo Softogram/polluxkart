@@ -82,7 +82,7 @@ The store never uses:
 - The credit note is a PDF for the buyer and for admins, with the fields that Rule 53(1A) of the CGST Rules requires: supplier name, address and GSTIN; the words "Credit note"; its number and date; buyer name and address with the state and its code; number and date of the invoice; taxable value, rate and tax; signature (built in #388, [the design](../design/low-level/issue-388-credit-note-pdf.md)).
 - A credit note lowers the tax only until 30 November after the financial year of the sale (Section 34 of the CGST Act). A later one is issued and marked, and the accountant decides.
 - Monthly data for the GSTR-1 return is exported for the accountant.
-- Invoices are kept for the retention period GST law requires, even when a shopper deletes their account.
+- Invoices are kept for the retention period GST law requires, even when a shopper deletes their account (built in #167).
 - E-invoicing (IRN generation) applies only above a turnover threshold and is out of launch scope.
 
 The calculation rules live in [../design/high-level/data-model.md](../design/high-level/data-model.md).
@@ -92,7 +92,8 @@ The calculation rules live in [../design/high-level/data-model.md](../design/hig
 - A plain-language notice at sign-up and in the privacy policy listing what is collected, why, and which processors see it (AWS, Razorpay, Google, and Sentry for reports of errors).
   A report holds no personal data, and is kept in the EU (#178). The notice names Sentry anyway (owner decision, 2026-12-22).
 - Consent for marketing is separate from what is needed to fulfil an order, and withdrawing it is as easy as giving it.
-- Shoppers can download their data (built in #166, [the design](../design/low-level/issue-166-account-data-export.md)), correct it, and delete their account.
+- Shoppers can download their data (built in #166, [the design](../design/low-level/issue-166-account-data-export.md)), correct it, and delete their account (built in #167, [the design](../design/low-level/issue-167-account-deletion.md)).
+  What stays is the order with its invoice and credit note, for 8 years. Two questions about it are asked on #167: whether a part of an order may go sooner, and whether something of the account must be kept for a year.
 - A named contact for data requests.
 - A breach response runbook and a data retention schedule.
 - Personal data never appears in logs.

@@ -63,10 +63,15 @@ Schema: `orders` (`order` is a reserved word in SQL).
 - **Delivered, and the cash of an order in cash.** An admin marks a shipped order delivered with one move; its listeners mark the parcel delivered at the move's moment and write the shopper one email, each once.
   Later, once the courier paid the shop, an admin records the cash: one row of `orders.cash_collections` under the order's lock, and the payment status `COD_PENDING` to `COD_COLLECTED` in the same transaction, only for an order in cash that reached its shopper.
   **Built (#150, 2026-12-25)** as `AdminDeliveries`, `DeliveredOrders`, `CashCollections` and `CashCollection` in `order.internal`, with the buttons on the order's page in admin: [../../design/low-level/issue-150-mark-delivered-and-cash-collected.md](../../design/low-level/issue-150-mark-delivered-and-cash-collected.md).
+- **A shopper with an order under way cannot delete the account, and one who is deleting it cannot order.** Order says which orders stand in the way and why, then promises that none begins in the next ten minutes; a trigger on `orders` keeps that promise, so an order and a deletion at the same moment take turns.
+  A late payment of a cancelled order whose shopper is gone goes back, and no listener writes to them any more.
+  **Built (#167, 2026-12-27)** as `Unfinished` and `LeavingShoppers` in `order.internal`, with the table `orders.leaving_shoppers`: [../../design/low-level/issue-167-account-deletion.md](../../design/low-level/issue-167-account-deletion.md).
 
 ## Interface (planned)
 
 `OrderApi`: order snapshots for review (who received which product).
+
+Built (#167): `LeavingShoppersApi.unfinishedOf(shopper)`, the orders that keep an account from being deleted, and `letGo(shopper)`, the promise. Only `app` calls it.
 
 order is the orchestrator: it calls inventory, payment, cart, shipping, invoice, promotion, catalog, identity, notification and audit, and listens to payment's events.
 No other service calls order except review, which listens to `OrderDelivered`.

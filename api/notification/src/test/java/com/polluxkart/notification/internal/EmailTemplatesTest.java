@@ -3,6 +3,7 @@ package com.polluxkart.notification.internal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.polluxkart.notification.api.AccountDeletedEmail;
 import com.polluxkart.notification.api.AlreadyRegisteredEmail;
 import com.polluxkart.notification.api.AuthenticatorSetUpEmail;
 import com.polluxkart.notification.api.ConfirmAddressEmail;
@@ -51,6 +52,7 @@ class EmailTemplatesTest {
           Map.entry("password-changed", new PasswordChangedEmail(UNTIL)),
           Map.entry("authenticator-set-up", new AuthenticatorSetUpEmail(UNTIL)),
           Map.entry("data-exported", new DataExportedEmail(UNTIL)),
+          Map.entry("account-deleted", new AccountDeletedEmail(UNTIL)),
           Map.entry("order-placed", new OrderPlacedEmail(cashOrder())),
           Map.entry("payment-confirmed", new PaymentConfirmedEmail(toKerala(), false)),
           Map.entry("payment-ran-out", new PaymentRanOutEmail("PK2612-00045", "/account/orders/PK2612-00045")),
@@ -187,6 +189,37 @@ class EmailTemplatesTest {
     assertThat(email.html())
         .contains("<span>22 December 2026, 12:15 AM</span>")
         .contains("<a href=\"https://shop.test/forgot-password\"");
+  }
+
+  /** E1 of #167: the last one of an account, which says what is gone, what stays and why. */
+  @Test
+  void theLastEmailOfAnAccount() {
+    var email = templates.fill("account-deleted", PRIYA, new AccountDeletedEmail(UNTIL));
+
+    assertThat(email.subject()).isEqualTo("Your " + OurShop.NAME + " account is deleted");
+    assertThat(email.text())
+        .isEqualTo(
+            """
+            On 22 December 2026, 12:15 AM, Indian time, your account at {shop} was deleted on our website.
+
+            Your name, email address, password, saved addresses, cart and wishlist are gone, and nobody can sign in\
+             any more. This is the last email about the account.
+
+            We keep your orders with their invoices for 8 years, with the name and the address on them, because the\
+             law asks for that. They no longer lead to an account.
+
+            If it was not you, somebody knew your password or used a device where you were signed in. We cannot bring\
+             the account back. Change the password wherever else you use the same one.
+
+            You are welcome back at any time. A new account begins empty:
+
+            https://shop.test/register
+
+            --\s
+            {shop}
+            We never ask for your password or a code, not by email and not by phone.
+            """.replace("{shop}", OurShop.NAME));
+    assertThat(email.html()).contains("<span>22 December 2026, 12:15 AM</span>").contains("<a href=\"https://shop.test/register\"");
   }
 
   @Test

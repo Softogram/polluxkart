@@ -164,18 +164,23 @@ it('asks nothing for a stranger, and leads them to sign in with the product kept
   expect(kept.until - Date.now()).toBeLessThanOrEqual(30 * 60 * 1000)
 })
 
-it('leads to sign in too when the session ended while the page was open', async () => {
-  await signedIn()
-  api.answers('get', WISHLIST, wishlistOf([]))
-  api.refuses('post', ITEMS, 'unauthenticated', 401)
-  render(<WishlistHeart product={A56.product} name="Galaxy A56" />)
-  await vi.waitFor(() => expect(api.calls).toContain(`GET ${WISHLIST}`))
+it.each(['unauthenticated', 'account_deleted'] as const)(
+  'leads to sign in too when the session ended while the page was open (%s)',
+  async (code) => {
+    await signedIn()
+    api.answers('get', WISHLIST, wishlistOf([]))
+    api.refuses('post', ITEMS, code, 401)
+    render(<WishlistHeart product={A56.product} name="Galaxy A56" />)
+    await vi.waitFor(() => expect(api.calls).toContain(`GET ${WISHLIST}`))
 
-  await userEvent.click(heart())
+    await userEvent.click(heart())
 
-  await vi.waitFor(() => expect(goTo).toHaveBeenCalledWith('/login?next=%2Fc%2Fphones%3Fpage%3D2'))
-  expect(sessionStorage.getItem(KEPT)).toContain(A56.product)
-})
+    await vi.waitFor(() =>
+      expect(goTo).toHaveBeenCalledWith('/login?next=%2Fc%2Fphones%3Fpage%3D2'),
+    )
+    expect(sessionStorage.getItem(KEPT)).toContain(A56.product)
+  },
+)
 
 it('saves the kept product after sign-in, with one request, and says so', async () => {
   sessionStorage.setItem(KEPT, JSON.stringify({ product: A56.product, until: Date.now() + 60_000 }))

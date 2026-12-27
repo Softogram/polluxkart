@@ -26,6 +26,7 @@ Schema: `cart`.
 - Quantity per SKU is between 1 and 10, and a cart holds at most 50 SKUs.
 - A guest cart is kept 30 days after its last change.
 - The wishlist requires sign-in, and belongs to the account, so it is the same on every device. The account comes from the session, never from the address or the body.
+- When an account is deleted, its cart and its wishlist go with it, by the listener `cart.delete_of_account` of identity's `AccountDeleted`. A guest cart belongs to nobody and stays. **Built (#167, 2026-12-27):** [../../design/low-level/issue-167-account-deletion.md](../../design/low-level/issue-167-account-deletion.md).
 - A wish is a whole product, not one version. One product stands once in a wishlist, in the place where it was first saved, and a wishlist holds at most 100.
 - Only a product on sale can be saved. A saved product that is not sold any more stays, without a price, until the shopper removes it.
 

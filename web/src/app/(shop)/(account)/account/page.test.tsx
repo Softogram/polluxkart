@@ -91,6 +91,24 @@ it('offers a copy of the data under its own heading', async () => {
   expect(api.calls.filter((call) => call.includes('data-export'))).toEqual([])
 })
 
+// W15
+it.each([
+  ['a shopper', 'CUSTOMER', ['/account/delete']],
+  ['no admin, whose account stays', 'ADMIN', []],
+] as const)('leads %s to the page that deletes the account', async (_, role, links) => {
+  const api = standInApi()
+  api.answers('get', '/api/v1/me', { ...ME, role })
+  api.answers('get', '/api/v1/me/consents', {
+    terms: null,
+    marketingEmails: { given: false, since: null },
+  })
+
+  render(await AccountPage())
+
+  const data = within(screen.getByRole('region', { name: 'Your data' }))
+  expect(data.queryAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(links)
+})
+
 it('fails as a whole when the choices cannot be read', async () => {
   const api = standInApi()
   api.answers('get', '/api/v1/me', ME)

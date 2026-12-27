@@ -184,5 +184,5 @@ One more could not be caught, and need not be: a product not on sale with a pric
 ## Not covered, and why
 
 - **A wishlist shared by link** is not built (see the design).
-- **Deleting an account** deletes its wishlist with #167, which tests it.
+- **Deleting an account** deletes its wishlist, and #167 tests it ([issue-167-account-deletion.md](issue-167-account-deletion.md)).
 - **A product deleted from catalog:** a product that was on sale is never deleted, and only such a product can be saved.

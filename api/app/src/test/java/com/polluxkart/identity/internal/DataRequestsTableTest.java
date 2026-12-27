@@ -25,10 +25,10 @@ class DataRequestsTableTest extends IdentityIntegrationTest {
       quoteCharacter = '"',
       textBlock =
           """
-          data_requests_kind_known           ; 'DELETE' ; 'DONE'    ; now() - interval '1 second'
-          data_requests_status_known         ; 'EXPORT' ; 'LOST'    ; now() - interval '1 second'
-          data_requests_answered_after_asked ; 'EXPORT' ; 'DONE'    ; now() + interval '1 second'
-          data_requests_answered_once_over   ; 'EXPORT' ; 'STARTED' ; now() - interval '1 second'
+          data_requests_kind_known           ; 'CORRECT' ; 'DONE'    ; now() - interval '1 second'
+          data_requests_status_known         ; 'EXPORT'  ; 'LOST'    ; now() - interval '1 second'
+          data_requests_answered_after_asked ; 'EXPORT'  ; 'DONE'    ; now() + interval '1 second'
+          data_requests_answered_once_over   ; 'EXPORT'  ; 'STARTED' ; now() - interval '1 second'
           """)
   void theDatabaseRefusesARecordThatIsNotTrue(
       String rule, String kind, String status, String asked) {
@@ -113,7 +113,7 @@ class DataRequestsTableTest extends IdentityIntegrationTest {
   @ValueSource(
       strings = {
         "asked_at = asked_at - interval '1 hour'",
-        "kind = 'DELETE'",
+        "kind = 'CORRECT'",
         "user_id = gen_random_uuid()",
         "id = gen_random_uuid()"
       })

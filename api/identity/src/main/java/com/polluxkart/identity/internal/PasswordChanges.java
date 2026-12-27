@@ -15,6 +15,7 @@ import com.polluxkart.shared.UserId;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Locale;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -112,11 +113,7 @@ public class PasswordChanges {
 
   /** The caller is signed out too, and needs a new session. */
   public void change(UserId user, Secret current, Secret password) {
-    limiter.count(CHANGES_PER_USER, user.value().toString());
-    Account account = users.account(user);
-    if (!passwords.matches(current, account.passwordHash())) {
-      throw notTheCurrentOne(user);
-    }
+    Account account = mustKnow(user, current);
     passwords.refuseIfEasyToGuess(password, account.email());
     String passwordHash = passwords.hash(password);
     transaction.executeWithoutResult(
@@ -132,6 +129,21 @@ public class PasswordChanges {
         .addKeyValue("event", "password_changed")
         .addKeyValue("userId", user.value())
         .log("password changed");
+  }
+
+  /**
+   * For whatever asks a signed-in person for the password again. All of it counts together, so that nobody gets more
+   * guesses by going from one page to the next.
+   *
+   * @param current null when they typed nothing
+   */
+  Account mustKnow(UserId user, @Nullable Secret current) {
+    limiter.count(CHANGES_PER_USER, user.value().toString());
+    Account account = users.account(user);
+    if (current == null || !passwords.matches(current, account.passwordHash())) {
+      throw notTheCurrentOne(user);
+    }
+    return account;
   }
 
   /** Somebody else may have known the old password. */
