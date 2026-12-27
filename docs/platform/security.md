@@ -19,7 +19,7 @@ Every rule here answers a real failure found in the first version, listed in [..
 | Passwords | Stored with Argon2id; 8 to 128 characters; the most common ones are refused | Any 6 characters were accepted, checked only on the website at sign-up |
 | Setup and debug | No setup, debug or data-wiping endpoints; somebody becomes an admin with a command on the server, recorded in the audit log, and with no web address (built in #98) | Public OTP debug endpoint; default admin setup key; seed wipe endpoint |
 | Rate limits | Sign-in by IP and email; reset and verification by email and IP; order creation by user; a global per-IP limit; 429 responses | No rate limiting |
-| CSRF | Cookie-based CSRF token checked on every state-changing request, webhooks exempt because they are signature-verified | Not applicable before; required with cookies |
+| CSRF | Cookie-based CSRF token checked on every state-changing request, webhooks exempt because they are signature-verified, and a report of an error on the website because it changes nothing (#178) | Not applicable before; required with cookies |
 | Responses | Built from explicit response records listing allowed fields; entities never serialized | Password hashes leaked by removing the wrong field name |
 | Money | Totals always recomputed on the server; the client's expected total is only compared | Client-computed totals |
 | Payments | Signature checked in constant time; payment fetched from Razorpay to confirm amount and capture; webhook signature over the raw bytes; events deduplicated by id; missing keys stop the app from starting | Webhook check broken; checks skipped when keys missing |
@@ -84,6 +84,7 @@ The reasons are in [decisions.md](decisions.md), "How often is too often".
 | A copy of the shopper's data | user | 5 a day in India, counted in the database | #166 |
 | Making a new cart | internet connection | 100 an hour | #125 |
 | Placing an order | user | 10 an hour | E12-04 |
+| Telling us of an error on the website | internet connection | 10 in 10 minutes | #178 |
 
 An internet connection is one IPv4 address, or the first half of an IPv6 address, which is what one household gets.
 A refusal is 429 `rate_limited`, and its `Retry-After` header says how many seconds to wait.
@@ -126,7 +127,8 @@ Nothing is written for a plain sign-in. The log lines `signed_in` and `request_r
 Database errors are cut short for the same reason, because PostgreSQL explains a duplicate by repeating the row's values.
 - A shopper's IP address may be logged for a security event only, such as repeated failed sign-ins (delegated choice, 2026-12-19).
 - An email that waits is encrypted in the database, and its address and text are erased once it is sent (delegated choice, 2026-12-20).
-- Error monitoring sends no personal data.
+- A report of an error to Sentry holds only what is on a fixed list, and nothing personal is on it (#178).
+A request id leads from the report to our own log. Browsers never talk to Sentry, so it learns no shopper's IP address.
 - Addresses on orders are snapshots, so deleting an account anonymizes the account without changing issued invoices.
 - A shopper can export and delete their data; invoices are kept for the period GST law requires.
 - Details of the legal duties: [../product/compliance.md](../product/compliance.md).

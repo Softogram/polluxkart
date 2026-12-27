@@ -238,6 +238,7 @@ A key the pre-commit hook blocked before any commit existed only needs removing 
 - No PII, tokens, cookies, signatures or presigned URLs in logs; log ids instead (see `polluxkart-observability`).
 - Collect only what an order, invoice or delivery needs, and show admins only what the task needs.
 - The privacy notice lists every processor (Razorpay, AWS, Google, Sentry) in plain language.
+- A report of an error holds only what `ErrorReport` allows (#178). A new field there needs a reason, and never the message of an exception.
 - Marketing consent is separate from service consent and never pre-ticked, recorded in `consents`.
 - Access, correction and erasure requests go through `data_requests`, and erasure anonymises personal data while invoices are kept for the GST retention period.
 - The breach runbook in `docs/platform/runbook.md` holds who to notify under the DPDP rules and how fast.

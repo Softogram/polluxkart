@@ -7,6 +7,9 @@ const config: NextConfig = {
   // next build also writes the server with only the files that it needs, into .next/standalone. The
   // image holds that, a third of everything (#86). next start still works, and the tests use it.
   output: 'standalone',
+  // Next to each file for browsers lies a map from its short code to ours. Sentry fetches it, and a report of an
+  // error then names our own lines (#178). A shopper's browser never loads one, and the code is public anyway.
+  productionBrowserSourceMaps: true,
   // Every visitor gets the title together with the page. Otherwise it comes a moment later, and the
   // browser's tab had no name for 0.2 seconds after about 2 of 100 saves.
   htmlLimitedBots: /.*/,

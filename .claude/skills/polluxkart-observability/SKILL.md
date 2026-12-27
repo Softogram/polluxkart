@@ -1,12 +1,12 @@
 ---
 name: polluxkart-observability
-description: Use when adding or changing logging, a request id, a health check, a scheduled job, a CloudWatch metric filter or alarm, or Sentry setup in PolluxKart's Spring Boot API or Next.js app, or when deciding whether something should page the owner or only be logged.
+description: Use when adding or changing logging, a request id, a health check, a scheduled job, a CloudWatch metric filter or alarm, or reports of errors to Sentry in PolluxKart's Spring Boot API or Next.js app, or when deciding whether something should page the owner or only be logged.
 ---
 
 # Logs, health checks and alerts in PolluxKart
 
-**Status: JSON logs and the request id (#62) and the health checks (#63) are built, 2026-12-19.** The code is in `api/app`: `RequestIdFilter`, `LoggingConfiguration`, `ProblemResponses`, `HealthConfiguration`, `StoreHealth` and `HealthController`.
-Jobs, Sentry, and every Terraform resource below are the plan, not built code.
+**Status: JSON logs and the request id (#62), the health checks (#63), scheduled jobs (#67) and reports to Sentry (#178) are built, 2026-12-26.** The code is in `api/app`: `RequestIdFilter`, `LoggingConfiguration`, `ProblemResponses`, `HealthConfiguration`, `StoreHealth`, `HealthController`, `JobRunner`, `ErrorReports`, `ReportedLines` and `SentryGateway`.
+Every Terraform resource below is the plan, not built code.
 When the repository disagrees with this skill, the repository wins; fix this skill in the same pull request.
 
 Sources: `docs/platform/architecture.md` (deployment on EC2 with Docker and Caddy), `docs/platform/runbook.md` (what to do when an alarm fires), `docs/platform/decisions.md`, `docs/legacy/audit-2026-09.md` section 5.
@@ -188,23 +188,19 @@ Alarms send to an SNS topic (AWS's notification service) that reaches the owner 
 - Staging alarms go to email only.
 - The first production alarm is proven with a test notification that reaches the owner's phone before launch.
 
-## Sentry (decided 2026-09-13)
+## Reports to Sentry (built in #178, 2026-12-26)
 
-```yaml
-sentry:
-  dsn: ${SENTRY_DSN}
-  environment: production
-  release: ${GIT_SHA}
-  send-default-pii: false
-  traces-sample-rate: 0.0
-  logging:
-    minimum-event-level: error   # only ERROR logs become Sentry events, so each failure is reported once
-```
+The whole of it: [the design](../../../docs/design/low-level/issue-178-error-monitoring.md). Off everywhere until the owner has an account (#85).
 
-- The DSN (the Sentry project address) comes from SSM, and a validated settings record decides explicitly whether Sentry is on, and fails boot when it is on without a DSN, because Sentry silently disables itself when the DSN is missing.
-- Expected 4xx errors never reach Sentry.
-- The Next.js app uses Sentry with `sendDefaultPii: false` and session replay turned off, because replay records screens full of addresses.
-- A `beforeSend` hook removes query strings, cookies and request bodies from every event.
+- **Every `ERROR` line of the API is one report.** `ReportedLines` listens to the log, so never call Sentry yourself, and never log an expected refusal as `ERROR`.
+- **`ErrorReport` is the list of what may leave the shop.** The message of an exception is not on it, and neither are the fields that you add to a log line, except `event`, `code`, `method`, `route` and `listener`. A new fact needs a form that no email and no sentence fits, a reason in the design, and a line in `ErrorReportsTest.nothingElseIsInAReport`.
+- **Never add Sentry's own library to the program or the website.** It collects what its newest version finds useful. It is in the tests only, to read our reports as Sentry does.
+- **The website tells our API** (`POST /api/v1/error-reports`, `web/src/lib/api/report-in-browser.ts` and `report-on-server.ts`), and only `SentryGateway` talks to Sentry. No browser does, so the Content Security Policy stays as it is.
+- Nobody waits for Sentry: one thread, at most 100 reports waiting, 5 seconds for an answer, no second try. A report that did not arrive is `event=error_report_not_sent` at `WARN`. An error there would be reported too.
+- The same failure goes out once an hour, 100 a day of the API and 50 of the website, because the free plan has 5,000 a month.
+- `POLLUXKART_SENTRY_SEND` says explicitly whether reports are on. On without a right address, environment or commit id, the shop does not start.
+- `event=website_error` is a `WARN`, because a stranger can make one up. **Never put an alarm on it.**
+- No tracing, and no session replay, which films screens full of addresses.
 
 ## Scheduled jobs
 
@@ -257,5 +253,5 @@ An alarm that fires often and needs no action gets fixed or removed, because an 
 - [ ] Liveness still does not touch the database, and nothing new is exposed on Actuator or the public health endpoint.
 - [ ] A new scheduled job is a `Job` bean, and has a heartbeat metric filter and alarm in Terraform.
 - [ ] A new alarm has a runbook section in `docs/platform/runbook.md`, and its metric filter matches an `event` or `level` field.
-- [ ] New Sentry or logging settings keep PII sending off and fail boot when required values are missing.
+- [ ] A new `ERROR` line is one that a person must look at, because it becomes a report. A new field of a report has a reason and its own form.
 - [ ] No em dash anywhere in the change.

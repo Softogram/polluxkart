@@ -55,6 +55,26 @@ You still open http://localhost:8000, and sign-in cookies behave as they do on a
 
 The API tells the website when a product has changed. When only the API runs on your computer, it does not reach the website in the container. Shopper pages then show a change after five minutes at the latest. To see it at once, run the website yourself too.
 
+## Look at a report of an error
+
+When something unexpected breaks, a real shop sends a report without personal data to Sentry, a service that collects errors (#178).
+Your shop sends none.
+To see what one looks like, start a stand-in for Sentry. It prints every report, and keeps nothing:
+
+```
+node -e "require('node:http').createServer((asked, answer) => { let text = ''; asked.on('data', (part) => (text += part)).on('end', () => { console.log(JSON.stringify(JSON.parse(text.split('\n')[2]), null, 2)); answer.end('{}') }) }).listen(8071)"
+```
+
+In a second window, start the shop with that address. The key and the commit are made up:
+
+```
+POLLUXKART_SENTRY_SEND=true \
+POLLUXKART_SENTRY_ADDRESS=http://00000000000000000000000000000000@host.docker.internal:8071/1 \
+POLLUXKART_SENTRY_COMMIT=0000000000000000000000000000000000000000 make up
+```
+
+Never put the address of the real project here.
+
 ## When it does not start
 
 The last line that Docker prints names the part, and `make up` prints the command that reads its log.

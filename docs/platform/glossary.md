@@ -262,8 +262,14 @@ AWS's managed database service.
 **S3**
 AWS file storage.
 
+**Sentry**
+A company that collects reports of errors from programs, puts equal ones together, and writes an email when a new one comes. Ours hold no personal data (#178).
+
 **SES**
 AWS's email sending service.
+
+**Source map**
+A file that says which line of our code each place in the short code of a browser came from. Sentry reads it to name our own lines in a report.
 
 **SQS**
 AWS's queue, a place where messages wait until a program takes them out.

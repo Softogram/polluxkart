@@ -233,12 +233,14 @@ class CreditNotesTest {
 
     IssuedCreditNote note = notes.issue(order, CreditNoteReason.SENT_BACK);
     notes.issue(order, CreditNoteReason.SENT_BACK);
-    IssuedCreditNote next = notes.issue(invoicing.invoiced(), CreditNoteReason.SENT_BACK);
 
-    // The event of the next one shows that those before it had their time.
-    await().until(() -> heardOf(next.order()).size() == 1);
-    assertThat(heardOf(order)).containsExactly(new CreditNoteIssued(order, note.number(), note.issuedAt()));
-    assertThat(heardOf(failing)).isEmpty();
+    assertThat(invoicing.timesTold("test.seen_credit_note_issued", order)).isOne();
+    assertThat(invoicing.timesTold("test.seen_credit_note_issued", failing)).isZero();
+    await()
+        .untilAsserted(
+            () ->
+                assertThat(heardOf(order))
+                    .containsExactly(new CreditNoteIssued(order, note.number(), note.issuedAt())));
   }
 
   private static List<CreditNoteIssued> heardOf(OrderId order) {

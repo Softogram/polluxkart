@@ -77,6 +77,15 @@ Two codes do not come from the API: `unreachable` (no answer came) and `unreadab
 
 The addresses and fields come from the API's own description. After a change in `api/`, run `make gen-api` and commit `schema.d.ts`. A test fails when it is behind.
 
+## When something breaks
+
+An error that nobody caught is told to our own API, which passes it on to Sentry, a company that collects errors (#178). You need to do nothing for it:
+
+- `src/instrumentation-client.ts` hears of errors in the browser, `src/app/error.tsx` of those that took the page away, and `src/instrumentation.ts` of those on the server.
+- It tells the kind of the error, the page's first folder, and where in our code it happened. Never the error's message, and never the address.
+- **A new first folder of an address** belongs into `PAGES` in `src/lib/api/report-in-browser.ts`. A test fails when it is missing.
+- The build writes a source map next to each script, which says which line of our code each place came from. They are public, as our code is.
+
 ## Forms
 
 `useForm` in `src/components/ui/` checks a form, sends it and says what is wrong with which field:

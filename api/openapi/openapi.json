@@ -5433,6 +5433,66 @@
         "required" : [ "complete", "signature", "state", "version" ],
         "type" : "object"
       },
+      "WebsiteError" : {
+        "properties" : {
+          "code" : {
+            "pattern" : "[a-z][a-z_]{0,59}(-[0-9]{1,4})?",
+            "type" : [ "string", "null" ]
+          },
+          "frames" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WebsiteErrorFrame"
+            },
+            "maxItems" : 30,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "name" : {
+            "pattern" : "[A-Z][A-Za-z]{2,59}",
+            "type" : "string"
+          },
+          "page" : {
+            "pattern" : "/[a-z()\\[\\]/_-]{0,149}",
+            "type" : "string"
+          },
+          "reference" : {
+            "pattern" : "[0-9]{1,12}(@E[0-9]{1,5})?",
+            "type" : [ "string", "null" ]
+          },
+          "where" : {
+            "enum" : [ "BROWSER", "SERVER" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "frames", "name", "page", "where" ],
+        "type" : "object"
+      },
+      "WebsiteErrorFrame" : {
+        "properties" : {
+          "column" : {
+            "format" : "int32",
+            "maximum" : 10000000,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "file" : {
+            "pattern" : "[A-Za-z0-9_./@+()\\[\\]~-]{1,250}\\.[a-z]{2,3}",
+            "type" : "string"
+          },
+          "function" : {
+            "pattern" : "[A-Za-z0-9_.$<>]{1,100}",
+            "type" : "string"
+          },
+          "line" : {
+            "format" : "int32",
+            "maximum" : 10000000,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "column", "file", "function", "line" ],
+        "type" : "object"
+      },
       "WishlistAddition" : {
         "properties" : {
           "product" : {
@@ -9845,6 +9905,37 @@
           }
         },
         "tags" : [ "inventory" ]
+      }
+    },
+    "/api/v1/error-reports" : {
+      "post" : {
+        "operationId" : "reportWebsiteError",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WebsiteError"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "app" ]
       }
     },
     "/api/v1/health" : {

@@ -131,6 +131,9 @@ log.atInfo()
 - Never log an email, a phone number, a name, an address, a password, a token, or the body of a request. Log our ids.
 - A flow that handles personal data has a test that ends with `Logs.assertNeverMention(output, "priya@example.com")`.
 - `ERROR` means a person must look at it. Something we refused on purpose is `INFO`.
+- **On a server, every `ERROR` line is also a report to Sentry,** a company that collects errors (#178). You need to do nothing for it.
+  The report has the exception's type and stack trace, the `event`, and the request id. It never has the message or your other fields, so put what somebody needs to repair it into the log.
+  To see one, follow [infra/compose/README.md](../infra/compose/README.md), "Look at a report of an error".
 
 ## Jobs
 

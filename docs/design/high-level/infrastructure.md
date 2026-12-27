@@ -83,7 +83,10 @@ flowchart TB
 | Server disk above 80% | Logs or images filling the disk |
 | Monthly spend above budget | Cost surprise |
 
-Error details with stack traces go to Sentry with personal data sending turned off.
+Each unexpected error of the API and the website goes to Sentry as a report with its stack trace and without personal data.
+The code is built (#178, [the design](../low-level/issue-178-error-monitoring.md)), and is off until a server sets `POLLUXKART_SENTRY_SEND` to `true`.
+Then the server also needs Sentry's address from the secrets store, the name of its environment, and the commit id of the image that runs.
+The server must be able to reach `*.ingest.de.sentry.io` over HTTPS. When it cannot, the shop works on and the log says `error_report_not_sent`.
 
 ## DNS and certificates
 

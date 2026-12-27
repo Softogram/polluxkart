@@ -3,8 +3,10 @@ import { once } from 'node:events'
 import { globSync, readFileSync } from 'node:fs'
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { text } from 'node:stream/consumers'
 import { gzipSync } from 'node:zlib'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import type { ErrorReport } from '@/lib/api/error-report'
 import { LOGO_FOR_RAZORPAY } from '@/lib/logo-for-razorpay'
 import { SHOP_ADDRESS, SHOP_NAME } from '@/lib/shop'
 import { readPng } from '@/test/png'
@@ -167,6 +169,8 @@ const ANSWERS: Record<string, object> = {
   '/api/v1/categories': { items: [{ slug: 'phones', name: 'Phones', inside: [] }] },
   '/api/v1/products?size=12': LIST,
   '/api/v1/products/samsung-galaxy-a56': GALAXY,
+  // Not what the API promises, so our own code breaks on it.
+  '/api/v1/products/without-versions': { ...GALAXY, versions: null },
   '/api/v1/search?q=galaxy&page=1': { correctedTo: null, list: LIST },
   '/api/v1/compare?product=a56&product=a17': COMPARISON,
   '/api/v1/product-addresses': { items: ['samsung-galaxy-a56'], nextCursor: 'samsung-galaxy-a56' },
@@ -687,6 +691,7 @@ const ANSWERS: Record<string, object> = {
 
 let api: Server
 let received: { call: string; headers: IncomingHttpHeaders }[] = []
+let reports: string[] = []
 let website: ChildProcess
 let shop: string
 
@@ -698,6 +703,10 @@ beforeAll(async () => {
   })
   api = createServer((request, response) => {
     received.push({ call: request.url!, headers: request.headers })
+    if (request.url === '/api/v1/error-reports') {
+      void text(request).then((report) => reports.push(report))
+      return response.writeHead(204).end()
+    }
     const refuse = (status: number, code: string) => {
       const problem = { code, status, requestId: 'r', title: '', type: '' }
       response.writeHead(status, { 'Content-Type': 'application/problem+json' })
@@ -896,6 +905,47 @@ describe('the addresses of the website', () => {
     )
     expect(written.length).toBeGreaterThan(0)
     expect(written.filter((file) => readFileSync(file, 'utf8').includes('/webhooks/'))).toEqual([])
+  })
+})
+
+/** What leaves for Sentry from here goes to the API first (#178). */
+describe('a page that breaks on the server', () => {
+  it('is told to the API with nothing about the shopper', async () => {
+    reports = []
+
+    const answer = await fetch(`${shop}/p/without-versions?email=asha@example.com`, {
+      headers: { Cookie: 'asha=1', 'User-Agent': 'the browser of Asha' },
+    })
+
+    expect(answer.status).toBe(500)
+    // The title of the page and the page itself break at the same line. The API makes one report of both.
+    await expect.poll(() => reports).toHaveLength(2)
+    expect(reports.join()).not.toMatch(/asha|without-versions/i)
+    const [title, page] = reports.map((report) => JSON.parse(report) as ErrorReport)
+    expect(page).toEqual({
+      where: 'SERVER',
+      name: 'TypeError',
+      code: null,
+      page: '/p/[slug]',
+      reference: expect.stringMatching(/^[0-9]+/) as string,
+      frames: expect.any(Array) as [],
+    })
+    expect(page!.frames[0]!.file).toMatch(/^server\/chunks\//)
+    expect(page!.frames[0]).toEqual(title!.frames[0])
+  })
+
+  it('is not told when the API said no by itself', async () => {
+    reports = []
+
+    expect((await fetch(`${shop}/p/nothing-like-it`)).status).toBe(404)
+    expect((await fetch(`${shop}/account`, { headers: { Cookie: 'session=old' } })).url).toContain(
+      '/login',
+    )
+    // One that is told, after them: whatever they had to tell would be here before it.
+    await fetch(`${shop}/p/without-versions`)
+
+    await expect.poll(() => reports.length).toBeGreaterThan(0)
+    expect(reports.every((report) => report.includes('TypeError'))).toBe(true)
   })
 })
 
@@ -1478,6 +1528,19 @@ describe('the size of the website', () => {
 
     const kilobytes = sizes.reduce((sum, size) => sum + size, 0) / 1024
     expect(kilobytes).toBeLessThanOrEqual(LIMIT)
+  })
+
+  /** Sentry fetches it from here, so that a report names our own lines and not the short ones (#178). */
+  it('has a map to our own code next to each script', async () => {
+    const html = await (await fetch(shop)).text()
+    const [, address] = / src="([^"]+\/chunks\/[^"]+\.js)"/.exec(html)!
+
+    const script = await (await fetch(new URL(address!, shop))).text()
+    const [, name] = /\n\/\/# sourceMappingURL=(\S+\.map)\s*$/.exec(script)!
+    const map = await fetch(new URL(name!, new URL(address!, shop)))
+
+    expect(map.status).toBe(200)
+    expect(await map.json()).toMatchObject({ version: 3 })
   })
 
   // The picture is about 4 KB, and the checkout is nearly full (#378).

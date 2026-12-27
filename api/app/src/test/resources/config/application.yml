@@ -59,6 +59,9 @@ polluxkart:
     webhook-secret: only-for-the-stand-in-webhooks
     # Short, so that a test of a late answer takes seconds.
     answer-within: 2s
+  sentry:
+    # No test sends a report, except those of the reports, which have a stand-in.
+    send: false
 
 # Only the tests of the API's description switch it on.
 springdoc:
