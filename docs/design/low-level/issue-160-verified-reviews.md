@@ -230,7 +230,7 @@ On a product's page, below the details, a part "Reviews".
 - **Structured data** gets `aggregateRating` only when the summary is not null, from the same answer as the page.
 - The form follows every rule of the shop's forms: each mistake under its field from the code of the API, 44 pixels for everything one presses, and nothing in the browser's storage.
 
-Stars on the cards of lists and search wait for a ticket of their own: until #161 they would show nothing anywhere.
+Stars on the cards of lists and search wait for #396: until #161 they would show nothing anywhere.
 
 ## Logs, reports and the audit log
 

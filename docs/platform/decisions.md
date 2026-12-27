@@ -39,7 +39,7 @@ The ticket asked the owner eight questions. None is about money, the owner's acc
 - **The summary is counted from the published reviews with each question, and there is no `rating_summaries` table.** A table can be wrong after two admins publish at once (#161), and counting a few rows of one product takes a moment.
 - **Review publishes catalog's event `ProductPageOutdated`, and catalog tells the website,** as audit's `AuditEntry` belongs to audit. Rule 7 allows it, because review may depend on catalog.
 - **`app` hears identity's `AccountDeleted` and asks review to forget the account,** because review may not depend on identity (Rule 7).
-- **Stars on product cards wait for a ticket of their own.** Until #161 they would show nothing.
+- **Stars on product cards wait for #396.** Until #161 they would show nothing.
 
 Design: [../design/low-level/issue-160-verified-reviews.md](../design/low-level/issue-160-verified-reviews.md).
 

@@ -100,30 +100,49 @@ Design: [../low-level/issue-160-verified-reviews.md](../low-level/issue-160-veri
 
 ## Tried by hand in the running shop
 
-In `make up`, with a script that does what B1 does, and looks at each page with a phone's size and a computer's.
-A review published by hand in the database, to see the summary, the stars and the list as #161 will show them.
+On 2026-12-27, with `make up`, at a phone's size and a laptop's, and with made-up people only.
+An admin delivered a shopper's order through the admin's addresses, and the page of its product then offered "Write a review".
+
+- The empty form said "Please fill this in." under each of its four parts, and led to the first star.
+- A title `<b>Charges fast</b>` stood there as those letters, and the text kept its empty line.
+- The review then said "Waiting to be checked", and the list above it still said "No reviews yet."
+- Twelve published reviews of another product, written into the database by hand, showed "2.9 out of 5, from 12 reviews", the count of each star, ten reviews, and two more after "Show more reviews", which then went. Search engines read the same 2.9 and 12.
+- The program's log had five reviews written, three changed and three deleted, no word that anybody typed, and no error.
+
+One thing changed because of it: the thanks after sending said the same sentence as the status below it, so it says "Thank you. Your review is saved." now.
 
 ## Planted mistakes
 
-Each is made in a copy of the branch, and the named test must fail.
+Each mistake was planted alone in a throw-away copy of the code, and the tests above ran.
+The code without a mistake passed.
 
-| Mistake | Must fail |
+**The API and its database: 31 mistakes, all noticed in the end.**
+
+| Mistakes, for example | Noticed by |
 |---|---|
-| The listener writes a purchase row for an order that is not delivered | R2 |
-| The insert of a purchase loses `ON CONFLICT DO NOTHING` | R2 |
-| The foreign key of a review to its purchase is left out | R9 |
-| The controller takes the account from the request's body instead of the session | M5 |
-| A change keeps the status `PUBLISHED` | M2 |
-| The summary counts reviews that wait | P1 |
-| The average rounds down | T4, P2 |
-| The list answers with the account's id | P2 |
-| No news to the website after a published review is deleted | P4 |
-| Admins may write reviews | R6, A2 |
-| Deletion forgets the purchase rows but leaves the reviews | D1 |
-| The export leaves the reviews out | E1 |
-| The page shows "0.0" and empty stars without reviews | W1 |
-| `aggregateRating` with a null summary | W1 |
-| The text of a review goes in as HTML | W3, B1 |
+| Who may: anybody's delivery counts, a shipped order counts, a returned one no longer counts, an admin writes | R1, R3, R6, R8, M5, D2, A2 |
+| One each: two reviews of one product, or a second without a refusal | R4 |
+| The form: six stars, 2001 letters, a text that loses its lines, keeps empty lines or keeps control signs | R7, T1 to T3 |
+| The purchase: no version, the moment of the delivery is now, a delivery told again breaks, no foreign key | R1, R2, R9 |
+| What everybody sees: a waiting review counted or shown, a cursor without the id, a page of eleven, nothing for strangers, the average rounded down | P1 to P3, T4, A1 |
+| Changes: a change stays published, the same words change it again, no news to the page after a change or a delete, catalog names another page | M2, M4, P4 |
+| A deleted account: not forgotten, its purchases stay, a deleted purchase leaves its review, its pages are not told, the copy of its data leaves the reviews out | D1, D2, E1 |
+
+**The website: 23 mistakes, all noticed.**
+
+| Mistakes, for example | Noticed by |
+|---|---|
+| The page: the answer kept under another tag, a failure that breaks the page, no reviews asked for | W4, W9, the page's tests |
+| Made-up numbers: a rating for search engines without reviews, empty stars, an average rounded up, a whole average without its tenth | W1, W2 |
+| A review read as HTML, or without its lines | W2, W3 |
+| More reviews: no cursor, the new ones in place of the others, a button after the last, the focus left behind | W5 |
+| One's own: an admin's refusal read as another, a stranger led back elsewhere, a form for who received nothing, no name to begin with, a delete without a question, a waiting review called published | W6 to W8 |
+| The form: always five stars, a change sent as a new review, a title longer than the API takes, no focus on the stars | W7, W8 |
+
+**One went unnoticed at first,** and made a test sharper: catalog telling the website another tag than the product's page.
+P4 looked for that tag among all news for the website, and making the product had sent it already.
+It counts that news before the delete now, and wants exactly one more.
+R2 was made sharper before the second round: a delivery told again must end well, because a failed one leaves the table as it was and looks the same from there.
 
 ## Not covered, and why
 

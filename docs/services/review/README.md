@@ -24,7 +24,7 @@ Schema: `review`.
 
 - `LeavingReviewersApi.forget(UserId)`: deletes what review knows of an account. `app` calls it when identity deletes one.
 - `ReviewDataApi.reviewsOf(UserId)`: the shopper's reviews for the copy of their data (#166).
-- Planned: rating summaries for many products at once, for stars on product cards.
+- Planned: rating summaries for many products at once, for stars on product cards (#396).
 
 ## Endpoints
 

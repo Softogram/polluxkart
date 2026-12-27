@@ -347,6 +347,8 @@ class ReviewsTest {
     assertThat(nothing.code()).isEqualTo("review_not_found");
     json(priya.browser().post(MINE + product, form(5, "Great", "Great.")), 201);
     publish(priya, Instant.now());
+    // Making the product told the website its tag already, so only one more counts.
+    int told = websiteNewsOf(product);
 
     assertThat(priya.browser().delete(MINE + product).status()).isEqualTo(204);
     assertThat(priya.browser().delete(MINE + product).status()).isEqualTo(204);
@@ -355,16 +357,9 @@ class ReviewsTest {
     assertThat(json(priya.browser().get(MINE + product), 200).required("review").isNull()).isTrue();
     assertThat(pageNewsOf(product)).isOne();
     awaitListener("catalog.product_page_outdated");
-    assertThat(
-            database.queryForObject(
-                """
-                SELECT count(*) FROM platform.event_publication
-                 WHERE listener_id = 'catalog.tell_website' AND serialized_event LIKE ?
-                """,
-                Integer.class,
-                "%product:" + slugOf(product) + "%"))
-        .as("catalog tells the website the tag of the product's page")
-        .isPositive();
+    assertThat(websiteNewsOf(product))
+        .as("catalog tells the website the tag of the product's page, once")
+        .isEqualTo(told + 1);
     assertThat(json(priya.browser().post(MINE + product, form(3, "Again", "Again.")), 201)).isNotNull();
   }
 
@@ -637,6 +632,17 @@ class ReviewsTest {
         """,
         Integer.class,
         "%" + product + "%");
+  }
+
+  /** The news for the website that names the tag of the product's page. */
+  private int websiteNewsOf(String product) {
+    return database.queryForObject(
+        """
+        SELECT count(*) FROM platform.event_publication
+         WHERE listener_id = 'catalog.tell_website' AND serialized_event LIKE ?
+        """,
+        Integer.class,
+        "%\"product:" + slugOf(product) + "\"%");
   }
 
   private int waitingForALock() {
