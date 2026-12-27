@@ -236,6 +236,30 @@ class SentBackTest {
     assertThat(shoppers.toString()).as("the shopper never sees the note").doesNotContain("crushed");
   }
 
+  /**
+   * S15: what came back is read in the order of the lines, also when its numbers sort the other way: the first line
+   * all back, the second all written off. The admin's answer names each line's own, and the same press again finds the
+   * units that it asked for.
+   */
+  @Test
+  void whatCameBackStaysInTheOrderOfTheLines() {
+    Placed order = sendingBack.shippedWithTwoLines(shopper).order();
+    assertThat(sendingBack.quantitiesOf(order)).containsExactly(1, 2);
+    UUID key = UUID.randomUUID();
+    Answer first = sendingBack.sendBack(order, List.of(1, 0), NOTE, key);
+    assertSentBack(first, order);
+
+    JsonNode read = sendingBack.adminRead(order);
+    assertThat(read.required("sentBack").valueStream().map(line -> line.required("unitsBack").asInt()))
+        .containsExactly(1, 0);
+    assertThat(read.required("sentBack").valueStream().map(line -> line.required("unitsWrittenOff").asInt()))
+        .containsExactly(0, 2);
+    Answer again = sendingBack.sendBack(order, List.of(1, 0), NOTE, key);
+    assertSentBack(again, order);
+    assertThat(again.body()).isEqualTo(first.body());
+    assertRefused(sendingBack.sendBack(order, List.of(0, 1), NOTE, key), 400, "move_key_reused");
+  }
+
   /** S4: every unit written off: the reservation comes back, and no unit goes back on sale. */
   @Test
   void anOrderWhoseUnitsAllFailTheCheckPutsNothingBackOnSale() {

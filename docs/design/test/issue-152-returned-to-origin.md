@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2026-12-27).**
+**Status: RUN (2026-12-27).**
 Ticket: #152 (E14-07).
 Design: [../low-level/issue-152-returned-to-origin.md](../low-level/issue-152-returned-to-origin.md)
 
@@ -61,6 +61,7 @@ An order that an older test needs at `RTO` without what follows is walked there 
 | S12 | The admin's answer of a shipped and of a come-back order, online and in cash | `refundIfSentBackPaise` the total, or 0 in cash, while `RTO` is allowed, then null; `allowedMoves` empty after; `sentBack` with each line; `creditNoteNumber` once issued |
 | S13 | The shopper's answer of the come-back order | `RTO`, the move in its history without its note and at the move's moment, the parcel as it left, the credit note's number |
 | S14 | An order paid twice (#144) comes back | Only the payment that the order kept is refunded, and the email names that amount |
+| S15 | An order of two lines comes back with the first line all back and the second all written off, then the same press again, then the same key with the numbers swapped | The admin's answer names each line's own numbers in the order of the lines; the first answer again; `400 move_key_reused` |
 
 ## When something fails (integration, `SentBackFailuresTest`)
 
@@ -135,4 +136,16 @@ Each page passes `look()`: no problem of axe, no line in the console, no text be
 
 ## Seen failing
 
-Filled in when the tests run: each planted mistake and the test that noticed it.
+Every test above ran and passed on this laptop, one test class or file at a time.
+The browser tests of this ticket and of every page that it changed ran against the branch's own shop, one browser at a time: 27 passed.
+Then 86 planted mistakes were tried one at a time in a throw-away copy of the branch: 53 in the API, in groups that ran only the test classes of their files, and 33 in the website.
+83 made a test fail at once.
+Among them: the move with a new key, the rows written again on a repeat, each listener left out or given another moment, key or reason, a delivered parcel come back, every unit or no unit back on sale, a second payment refunded twice, and each rule of the three tables taken away.
+
+**One was not noticed at first, and now has a test:**
+
+- **What came back read in another order than the lines'** (`SentBackLines.of`, sorted by the units back): S3 sent one unit back of each line, so both orders were the same. S15 sends the first line all back and the second all written off, and the admin's answer and a repeat of the same press now see it.
+
+**One showed code that never runs, which is taken out:** the news "The parcel is recorded as come back." was to go once the order moved on, but an order that came back never moves on (`RTO` is an end). The dialog now shows its news as long as the page.
+
+**One cannot be noticed,** because the page makes it impossible: recording always from `SHIPPED`, since the button stands only for a shipped order.

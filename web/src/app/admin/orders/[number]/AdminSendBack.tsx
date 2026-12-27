@@ -102,9 +102,8 @@ export function AdminSendBack({ order }: { order: Returnable }) {
     }
   }
 
-  // The news stands while the order is shipped or came back: after that the page says where it is now.
-  const told = order.status === 'SHIPPED' || order.status === 'RTO' ? news : ''
-  if (!allowed && !told && !mistake) return null
+  // An order that came back never moves on (RTO is an end), so the news can stand as long as the page.
+  if (!allowed && !news && !mistake) return null
 
   return (
     <div className="space-y-2">
@@ -116,7 +115,7 @@ export function AdminSendBack({ order }: { order: Returnable }) {
       )}
       {/* Empty until the parcel is recorded, and then read out. It takes no room before. */}
       <p role="status" className="text-sm font-medium">
-        {told}
+        {news}
       </p>
       {allowed && (
         <p className="hidden text-sm text-muted-foreground noscript:block">
