@@ -90,14 +90,18 @@ final class DatabaseDoor implements AutoCloseable {
     }
   }
 
+  /**
+   * Each one leaves the list as it is closed. Clearing the list afterwards forgot those that came in meanwhile,
+   * and they stayed open through the next {@link #shut} (DatabaseDoorTest).
+   */
   private void disconnectEveryone() {
     for (Socket socket : sockets) {
+      sockets.remove(socket);
       try {
         socket.close();
       } catch (IOException e) {
         // It was gone already.
       }
     }
-    sockets.clear();
   }
 }

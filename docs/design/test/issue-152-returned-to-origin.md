@@ -159,3 +159,7 @@ Among them: the move with a new key, the rows written again on a repeat, each li
 The job `event_retry` hands on 50 at once, the oldest first, so D9's email waited behind them; and the events that it gave up are `ABANDONED`, which `awaitEveryListener` waited for in vain.
 It was seen failing here so, after a throw-away class that left 60 old failed events: D9 failed, and the three tests after it that wait for every listener timed out.
 `AccountDeletionTest` now empties the table of events before each test, as `DurableEventsTest` does, and passes after the same class; the three waits on that table (`AccountDeletionTest`, `IdentityIntegrationTest`, `Paying`) count an `ABANDONED` event as finished, as it is.
+
+**The third run on GitHub failed `HealthTest.whoIsSignedInLearnsThatTheShopIsDown`, which passed in the two before:** the request after `door.shut()` still reached the database and answered `unauthenticated`, not `service_unavailable`.
+The test's `DatabaseDoor` closed the connections that it knew of and then cleared its list, which forgot those that came in meanwhile, while the pool of the program was opening new ones; such a connection stayed open through the next `shut`.
+The new `DatabaseDoorTest` opens 300 connections through the door while it is opened again and again, then shuts it: 23 still answered, in each of three runs. Now each connection leaves the list only as the door closes it, and none answers, in three runs out of three; `HealthTest` passes too.
