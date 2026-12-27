@@ -11,8 +11,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * Each time a shopper asked for a copy of their data or to be forgotten, and how it was answered. The database lets the shop write
- * only the answer. Each query asks for the user, so nobody reaches the requests of somebody else.
+ * Each time a shopper asked for a copy of their data or to be forgotten, and how it was answered. The database lets
+ * the shop write only the answer. Each query asks for the user, so nobody reaches the requests of somebody else.
  */
 @Repository
 public class DataRequests {

@@ -254,8 +254,8 @@ class LeavingShoppersTest {
     database.update(
         "UPDATE orders.leaving_shoppers SET closed_until = now() - interval '1 second' WHERE user_id = ?",
         priya.id().value());
-    assertThat(place(browser, UUID.randomUUID().toString(), priya.home(), "ONLINE", totalOf(browser, priya.home(), "ONLINE")).status())
-        .isEqualTo(201);
+    long totalNow = totalOf(browser, priya.home(), "ONLINE");
+    assertThat(place(browser, UUID.randomUUID().toString(), priya.home(), "ONLINE", totalNow).status()).isEqualTo(201);
   }
 
   /** O6: a real race over HTTP. Whoever wins, an account that is gone never has an order under way. */
