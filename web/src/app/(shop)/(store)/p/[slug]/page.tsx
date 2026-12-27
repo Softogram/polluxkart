@@ -11,6 +11,7 @@ import { Gallery } from '@/components/product/Gallery'
 import { PriceBar } from '@/components/product/PriceBar'
 import { Specifications } from '@/components/product/Specifications'
 import { VersionChoices } from '@/components/product/VersionChoices'
+import { Reviews } from '@/components/review/Reviews'
 import { WishlistHeart } from '@/components/product/WishlistHeart'
 import { CategoryLink } from '@/components/store/CategoryLink'
 import { ForSearchEngines } from '@/components/store/ForSearchEngines'
@@ -23,6 +24,7 @@ import { formatPaise } from '@/lib/format'
 import { PREVIEW } from '@/lib/preview'
 import { inMonths, inPieces } from '@/lib/product'
 import { dataOf, inShort } from '@/lib/product-data'
+import { reviewsOf } from '@/lib/reviews'
 import {
   fullName,
   pageOfProduct,
@@ -59,15 +61,17 @@ const chosenIn = async (product: ShownProduct, searchParams: Props['searchParams
 export default async function ProductPage({ params, searchParams }: Props) {
   const product = await shownProduct((await params).slug)
   const version = await chosenIn(product, searchParams)
-  // Asked anew for every visit, never kept: it changes with every sale.
-  const stock = await stockOf(product)
+  // The stock is asked anew for every visit, never kept: it changes with every sale. The reviews are kept.
+  const [stock, reviews] = await Promise.all([stockOf(product), reviewsOf(product)])
   const inStock = isInStock(stock, version)
   const { pictures, areOfOthers } = picturesOf(product, version)
   const { name, brand, description, specifications } = product
 
   return (
     <main className="mx-auto max-w-5xl space-y-10 px-4 py-4">
-      <ForSearchEngines data={dataOf(product, version, process.env.SITE_PUBLIC_URL!, inStock)} />
+      <ForSearchEngines
+        data={dataOf(product, version, process.env.SITE_PUBLIC_URL!, inStock, reviews?.summary)}
+      />
       <div className="space-y-2">
         <Path categories={product.categories} />
         <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-8">
@@ -132,6 +136,9 @@ export default async function ProductPage({ params, searchParams }: Props) {
       )}
       <Part title="Product details">
         <Details product={product} />
+      </Part>
+      <Part title="Reviews">
+        <Reviews product={product.id} page={reviews} />
       </Part>
     </main>
   )

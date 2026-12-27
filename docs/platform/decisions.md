@@ -44,6 +44,29 @@ Settled while building it:
 
 Design: [../design/low-level/issue-152-returned-to-origin.md](../design/low-level/issue-152-returned-to-origin.md).
 
+## Reviews from shoppers who received the product (2026-12-27)
+
+**Status: Delegated choice, 2026-12-27, while building E16-01 (#160).**
+The ticket asked the owner eight questions. None is about money, the owner's accounts, the law or something that cannot be undone, so each is settled with the recommended option, as the owner said on 2026-12-19 and 2026-12-20.
+
+- **Bought means that an order with the product was marked delivered.** Also possible: paid or shipped, which lets somebody review what never reached them.
+- **A return keeps the right and the review.** Also possible: to take the review away, which loses the reviews of the worst products.
+- **A review can be written any time after the delivery.** Also possible: a window of days.
+- **A review is stars from 1 to 5, a title of up to 100 letters and a text of up to 2,000, all needed. No photos.** Shoppers may not upload files (E09-04).
+- **A shopper may change or delete their review at any time. A change waits for an admin again, and is hidden meanwhile,** also when it was published.
+- **The name shown is what the shopper writes into "Shown as", up to 40 letters, filled in with the first word of their account's name.** Review may not ask identity (Rule 7), and a surname need not stand on a page.
+- **The newest published review comes first.** Also possible: by stars, which hides one side.
+- **One review per product for all its versions, and it names the version bought.**
+- **No email asks for a review.** It would be marketing, which needs the consent of #168.
+- **Admins write no reviews,** because a review by the shop of its own goods is not independent.
+- **Review's addresses are under `/api/v1/reviews`, not `/api/v1/products/{slug}/reviews`,** because no two services share a prefix, and they name the product by its id.
+- **The summary is counted from the published reviews with each question, and there is no `rating_summaries` table.** A table can be wrong after two admins publish at once (#161), and counting a few rows of one product takes a moment.
+- **Review publishes catalog's event `ProductPageOutdated`, and catalog tells the website,** as audit's `AuditEntry` belongs to audit. Rule 7 allows it, because review may depend on catalog.
+- **`app` hears identity's `AccountDeleted` and asks review to forget the account,** because review may not depend on identity (Rule 7).
+- **Stars on product cards wait for #396.** Until #161 they would show nothing.
+
+Design: [../design/low-level/issue-160-verified-reviews.md](../design/low-level/issue-160-verified-reviews.md).
+
 ## A shopper deletes their account (2026-12-27)
 
 **Status: Delegated choice, 2026-12-27, while building E16-08 (#167).**

@@ -204,8 +204,8 @@ class EmailTemplatesTest {
             """
             On 22 December 2026, 12:15 AM, Indian time, your account at {shop} was deleted on our website.
 
-            Your name, email address, password, saved addresses, cart and wishlist are gone, and nobody can sign in\
-             any more. This is the last email about the account.
+            Your name, email address, password, saved addresses, cart, wishlist and reviews are gone, and nobody can\
+             sign in any more. This is the last email about the account.
 
             We keep your orders with their invoices for 8 years, with the name and the address on them, because the\
              law asks for that. They no longer lead to an account.

@@ -199,8 +199,10 @@ The database refuses an invoice with any other number than the next one (#155), 
 
 | Table | Key columns and constraints |
 |---|---|
-| `reviews` | `product_id`, `user_id`, `order_item_id NOT NULL` (verified purchase), `rating CHECK (rating BETWEEN 1 AND 5)`, `title`, `body`, `status CHECK IN ('PENDING','PUBLISHED','REJECTED')`, `UNIQUE (user_id, product_id)` |
-| `rating_summaries` | `product_id PRIMARY KEY`, `review_count`, `rating_total`, counts per star |
+| `purchases` | `PRIMARY KEY (order_id, sku_id)`, `user_id`, `product_id`, `version`, `delivered_at`: a line of an order that was delivered, written from `OrderDelivered` (#160) |
+| `reviews` | `product_id`, `user_id`, a foreign key `(order_id, sku_id, user_id, product_id)` to its purchase with `ON DELETE CASCADE` (verified purchase), `rating CHECK (rating BETWEEN 1 AND 5)`, `title`, `body`, `shown_as`, `status CHECK IN ('PENDING','PUBLISHED','REJECTED')`, `published_at` exactly while published, `UNIQUE (user_id, product_id)` (#160) |
+
+No `rating_summaries`: the summary is counted from the published reviews with each question (#160, delegated choice 2026-12-27).
 
 ## notification
 

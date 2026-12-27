@@ -166,9 +166,13 @@ class AccountDeletionTest extends IdentityIntegrationTest {
     assertThat(rahuls.post("/api/v1/wishlist/items", Map.of("product", product)).status()).isEqualTo(200);
     Browser guest = browser();
     assertThat(guest.post(ITEMS, Map.of("sku", sku, "quantity", 3)).status()).isEqualTo(200);
+    // A published review of each, under the names they chose (#160), as review and #161's admin write them.
+    reviewed(priya, order.value(), sku, product, NAME);
+    reviewed(rahul, UUID.randomUUID(), sku, product, "Rahul V");
 
     assertThat(tablesWith(PRIYA)).as("the search finds what is there").contains("identity.users");
-    assertThat(tablesWith(NAME)).contains("identity.users", "identity.addresses", "orders.orders", "invoice.invoices");
+    assertThat(tablesWith(NAME))
+        .contains("identity.users", "identity.addresses", "orders.orders", "invoice.invoices", "review.reviews");
     assertThat(rowsThatName(rahul))
         .as("he has something in every table that a deletion empties")
         .containsKeys(
@@ -218,6 +222,8 @@ class AccountDeletionTest extends IdentityIntegrationTest {
         .containsOnlyKeys("identity.data_requests");
     assertThat(cartsOf(priya)).isZero();
     assertThat(wishlistsOf(priya)).isZero();
+    assertThat(reviewRowsOf(priya)).as("her reviews and what she received").isZero();
+    assertThat(pageNewsOf(product)).as("the page that showed her review hears of it").isOne();
 
     // The order, its history, its invoice and its credit note are the same, to the last byte.
     assertThat(everythingOfTheOrder(order)).isEqualTo(orderBefore);
@@ -247,6 +253,7 @@ class AccountDeletionTest extends IdentityIntegrationTest {
     assertThat(isSignedIn(rahuls)).isTrue();
     assertThat(cartsOf(rahul)).isOne();
     assertThat(wishlistsOf(rahul)).isOne();
+    assertThat(reviewRowsOf(rahul)).as("his review and his purchase").isEqualTo(2);
     assertThat(guest.get("/api/v1/cart").body()).contains(sku);
   }
 
@@ -419,6 +426,7 @@ class AccountDeletionTest extends IdentityIntegrationTest {
     assertThat(eventsOf(priya))
         .containsOnly(
             Map.entry("cart.delete_of_account", "COMPLETED"),
+            Map.entry("app.reviews_of_deleted_account", "COMPLETED"),
             Map.entry("identity.account_deleted_email", "COMPLETED"));
     deletion.delete(new UserId(priya));
     assertThat(requestsOf(priya)).as("a second deletion changes nothing").containsExactly("DELETE DONE");
@@ -813,7 +821,7 @@ class AccountDeletionTest extends IdentityIntegrationTest {
         """
         SELECT listener_id, max(status) AS status FROM platform.event_publication
          WHERE serialized_event LIKE ?
-           AND listener_id IN ('cart.delete_of_account', 'identity.account_deleted_email',
+           AND listener_id IN ('cart.delete_of_account', 'identity.account_deleted_email', 'app.reviews_of_deleted_account',
                                'identity.password_changed_email', 'identity.authenticator_set_up_email',
                                'identity.data_exported_email')
          GROUP BY listener_id
@@ -823,6 +831,52 @@ class AccountDeletionTest extends IdentityIntegrationTest {
         },
         "%" + account + "%");
     return found;
+  }
+
+  /** A published review, pointing at a delivery of the product to the account (#160). */
+  private void reviewed(UUID account, UUID order, String sku, String product, String shownAs) {
+    database.update(
+        """
+        INSERT INTO review.purchases (order_id, sku_id, user_id, product_id, version, delivered_at)
+        VALUES (?, ?::uuid, ?, ?::uuid, 'Black', now())
+        """,
+        order,
+        sku,
+        account,
+        product);
+    database.update(
+        """
+        INSERT INTO review.reviews (user_id, product_id, order_id, sku_id, rating, title, body, shown_as, status,
+                                    written_at, changed_at, published_at)
+        VALUES (?, ?::uuid, ?, ?::uuid, 5, 'Good', 'It works.', ?, 'PUBLISHED', now(), now(), now())
+        """,
+        account,
+        product,
+        order,
+        sku,
+        shownAs);
+  }
+
+  private int reviewRowsOf(UUID account) {
+    return database.queryForObject(
+        """
+        SELECT (SELECT count(*) FROM review.reviews WHERE user_id = ?)
+             + (SELECT count(*) FROM review.purchases WHERE user_id = ?)
+        """,
+        Integer.class,
+        account,
+        account);
+  }
+
+  /** The news for the website that a product's page shows something else now. */
+  private int pageNewsOf(String product) {
+    return database.queryForObject(
+        """
+        SELECT count(*) FROM platform.event_publication
+         WHERE listener_id = 'catalog.product_page_outdated' AND serialized_event LIKE ?
+        """,
+        Integer.class,
+        "%" + product + "%");
   }
 
   private void awaitEveryListener() {

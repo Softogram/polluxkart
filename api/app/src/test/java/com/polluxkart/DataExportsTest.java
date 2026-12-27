@@ -138,6 +138,7 @@ class DataExportsTest {
             payments(orders -> List.of()),
             invoices(orders -> List.of()),
             shipments(parcels -> List.of()),
+            user -> List.of(),
             user -> {
               throw broken;
             },
@@ -181,6 +182,9 @@ class DataExportsTest {
                   throw new AssertionError("shipping was asked");
                 }),
             user -> {
+              throw new AssertionError("review was asked");
+            },
+            user -> {
               throw new AssertionError("audit was asked");
             },
             suppressions(),
@@ -214,6 +218,7 @@ class DataExportsTest {
             invoices(placed -> List.of()),
             shipments(parcels -> List.of()),
             user -> List.of(),
+            user -> List.of(),
             suppressions(),
             Clock.fixed(NOW, ZoneOffset.UTC));
 
@@ -236,6 +241,7 @@ class DataExportsTest {
             payments(placed -> List.of(), placed -> List.of(stray)),
             invoices(placed -> List.of()),
             shipments(parcels -> List.of()),
+            user -> List.of(),
             user -> List.of(),
             suppressions(),
             Clock.fixed(NOW, ZoneOffset.UTC));
@@ -269,6 +275,7 @@ class DataExportsTest {
             invoices(placed -> List.of()),
             shipments(parcels -> List.of()),
             user -> List.of(),
+            user -> List.of(),
             suppressions(),
             Clock.fixed(NOW, ZoneOffset.UTC));
 
@@ -296,6 +303,7 @@ class DataExportsTest {
             payments(placed -> List.of()),
             invoices(placed -> List.of(stray)),
             shipments(parcels -> List.of()),
+            user -> List.of(),
             user -> List.of(),
             suppressions(),
             Clock.fixed(NOW, ZoneOffset.UTC));
@@ -328,6 +336,7 @@ class DataExportsTest {
             invoices(placed -> List.of()),
             shipments(placed -> List.of(stray)),
             user -> List.of(),
+            user -> List.of(),
             suppressions(),
             Clock.fixed(NOW, ZoneOffset.UTC));
 
@@ -351,6 +360,7 @@ class DataExportsTest {
                   throw broken;
                 }),
             shipments(parcels -> List.of()),
+            user -> List.of(),
             user -> List.of(),
             suppressions(),
             Clock.fixed(NOW, ZoneOffset.UTC));
@@ -404,6 +414,7 @@ class DataExportsTest {
         payments(placed -> List.of()),
         invoices,
         shipments(parcels -> List.of()),
+        user -> List.of(),
         user -> List.of(),
         suppressions(),
         Clock.fixed(NOW, ZoneOffset.UTC));
@@ -540,6 +551,7 @@ class DataExportsTest {
         payments(placed -> List.of()),
         invoices(placed -> List.of()),
         shipments(parcels -> List.of()),
+        user -> List.of(),
         audit,
         suppressions(),
         Clock.fixed(NOW, ZoneOffset.UTC));

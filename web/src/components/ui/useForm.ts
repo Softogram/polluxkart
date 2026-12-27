@@ -36,7 +36,7 @@ export function useForm<Name extends string>(
     }
     setMistakes(found)
     const first = names.find((name) => found.fields[name])
-    if (first) (form.elements.namedItem(first) as Control).focus()
+    if (first) focusOn(form.elements.namedItem(first))
   }
 
   return {
@@ -52,6 +52,12 @@ export function useForm<Name extends string>(
       onSubmit: (event: SyntheticEvent<HTMLFormElement>) => void submit(event),
     },
   }
+}
+
+/** Radio buttons share their name, and the first of them takes the focus, as Tab would give it to them. */
+function focusOn(control: Element | RadioNodeList | null) {
+  const one = control instanceof RadioNodeList ? control[0] : control
+  ;(one as Control | undefined)?.focus()
 }
 
 function brokenRulesIn(form: HTMLFormElement): FieldError[] {

@@ -545,6 +545,12 @@ const ANSWERS: Record<string, object> = {
       { id: 'a2', name: 'Sunita Rao' },
     ],
   },
+  // Nobody reviewed it yet (#160).
+  '/api/v1/reviews?product=0190a1b2-0000-7000-8000-00000000a560': {
+    summary: null,
+    items: [],
+    nextCursor: null,
+  },
   '/api/v1/availability?sku=v-black&sku=v-blue': {
     items: [
       { sku: 'v-black', inStock: true },
@@ -973,12 +979,17 @@ describe('a page for everyone', () => {
       'brand:samsung',
       ['/api/v1/brands', '/api/v1/brands/samsung/products?page=1', '/api/v1/categories'],
     ],
+    // Its reviews are kept with it, and asked again when one that was published changes (#160).
     [
       '/p/samsung-galaxy-a56',
       'product:samsung-galaxy-a56',
-      ['/api/v1/categories', '/api/v1/products/samsung-galaxy-a56'],
+      [
+        '/api/v1/categories',
+        '/api/v1/products/samsung-galaxy-a56',
+        '/api/v1/reviews?product=0190a1b2-0000-7000-8000-00000000a560',
+      ],
     ],
-    // The name of its brand, for example.
+    // The name of its brand, for example, which no review shows.
     [
       '/p/samsung-galaxy-a56',
       'products',

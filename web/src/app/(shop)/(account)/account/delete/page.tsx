@@ -43,6 +43,7 @@ export default async function DeleteAccountPage() {
           <ul className="list-disc space-y-2 pl-5">
             <li>Your name, your email address, and the way you sign in</li>
             <li>Your saved addresses, your cart and your wishlist</li>
+            <li>Your reviews, also those that others can read</li>
             <li>Your choices about offers and news by email</li>
           </ul>
           <p>Every device that is signed in to your account is signed out at once.</p>

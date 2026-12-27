@@ -28,4 +28,12 @@ public interface CatalogApi {
    * @param products at most {@link #MOST_PRODUCTS}
    */
   List<CatalogProduct> products(List<ProductId> products);
+
+  /**
+   * Which product each of these versions belongs to, also when it is not on sale any more, such as for what an order
+   * held (#160). Each once, with one query. A version that catalog does not know is left out.
+   *
+   * @param skus at most {@link #MOST_VERSIONS}
+   */
+  List<VersionOf> productsOf(List<SkuId> skus);
 }
