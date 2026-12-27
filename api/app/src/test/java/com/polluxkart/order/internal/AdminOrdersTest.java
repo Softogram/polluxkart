@@ -419,9 +419,13 @@ class AdminOrdersTest {
             "refundIfCancelledPaise",
             "invoiceNumber",
             "shipRequest",
-            "shipment");
+            "shipment",
+            "mayRecordCash",
+            "cashCollection");
     assertThat(read.required("shipRequest").isNull()).as("not packed yet").isTrue();
     assertThat(read.required("shipment").isNull()).isTrue();
+    assertThat(read.required("mayRecordCash").asBoolean()).as("not delivered yet").isFalse();
+    assertThat(read.required("cashCollection").isNull()).isTrue();
     assertThat(read.required("payments")).as("an order in cash").isEmpty();
     assertThat(read.required("refunds")).as("an order in cash").isEmpty();
     Map<String, Object> row = database.queryForMap("SELECT * FROM orders.orders WHERE id = ?", order.id().value());

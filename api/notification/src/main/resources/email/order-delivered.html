@@ -1,0 +1,11 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{parts/layout.html :: email('Your order was delivered', ~{::content})}">
+  <th:block th:fragment="content">
+    <p>
+      Your order <strong th:text="${email.order.number}">PK2612-00042</strong> was delivered on
+      <strong th:text="${format.moment(email.deliveredAt)}">27 December 2026, 3:30 PM</strong>.
+    </p>
+    <th:block th:replace="~{parts/order.html :: order(${email.order})}"></th:block>
+    <p th:replace="~{parts/layout.html :: button('See your order', ${email.order.page})}"></p>
+  </th:block>
+</html>

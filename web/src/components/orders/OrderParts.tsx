@@ -135,14 +135,17 @@ export function DeliverTo({ order }: { order: Pick<ShownOrder, 'deliverTo'> }) {
 }
 
 /**
- * The parcel of an order that left the shop (#149): its courier and tracking number, and the courier's page of it,
- * which opens in a new tab, so that the order stays open behind it.
+ * The parcel of an order that left the shop (#149): its courier and tracking number, whether it was delivered (#150),
+ * and the courier's page of it, which opens in a new tab, so that the order stays open behind it.
  */
 export function ParcelOf({
   parcel,
+  status,
   follow = 'Follow your parcel',
 }: {
   parcel: Parcel | null | undefined
+  /** The order's status, which says whether the parcel was delivered. */
+  status: OrderStatus
   /** The words of the link: the shopper's own parcel, or for an admin, the parcel. */
   follow?: string
 }) {
@@ -152,7 +155,7 @@ export function ParcelOf({
       <h2 id="parcel" className="text-lg font-bold">
         The parcel
       </h2>
-      <p className="text-sm wrap-anywhere">{parcelInWords(parcel)}</p>
+      <p className="text-sm wrap-anywhere">{parcelInWords(parcel, status)}</p>
       {parcel.trackingLink && (
         <a
           href={parcel.trackingLink}

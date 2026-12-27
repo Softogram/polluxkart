@@ -11,6 +11,7 @@ import com.polluxkart.notification.api.EmailedOrder;
 import com.polluxkart.notification.api.LatePaymentEmail;
 import com.polluxkart.notification.api.OrderCancelledEmail;
 import com.polluxkart.notification.api.OrderPlacedEmail;
+import com.polluxkart.notification.api.OrderDeliveredEmail;
 import com.polluxkart.notification.api.OrderShippedEmail;
 import com.polluxkart.notification.api.PasswordChangedEmail;
 import com.polluxkart.notification.api.PaymentConfirmedEmail;
@@ -60,7 +61,8 @@ class EmailTemplatesTest {
           Map.entry("late-payment", late(LatePaymentEmail.Why.OUT_OF_STOCK)),
           Map.entry(
               "order-shipped",
-              new OrderShippedEmail(toKerala(), "Swift Couriers", "AWB 123", TRACKING_LINK, "PK/26-27/000123", false)));
+              new OrderShippedEmail(toKerala(), "Swift Couriers", "AWB 123", TRACKING_LINK, "PK/26-27/000123", false)),
+          Map.entry("order-delivered", new OrderDeliveredEmail(cashOrder(), Instant.parse("2026-12-27T10:00:00Z"))));
 
   private final EmailTemplates templates =
       new EmailTemplates(new SiteSettings("https://shop.test"));
@@ -380,6 +382,22 @@ class EmailTemplatesTest {
         .doesNotContain("Follow your parcel");
     assertThatThrownBy(() -> new OrderShippedEmail(cashOrder(), "Town Post", "TP-42", "http://x.example/1", "PK/1", true))
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  /** S4 of #150: the parcel reached its shopper, at a moment written in India's time. */
+  @Test
+  void theEmailOfADelivery() {
+    var email = templates.fill("order-delivered", PRIYA, EXAMPLES.get("order-delivered"));
+
+    assertThat(email.subject()).isEqualTo("Your order PK2612-00042 was delivered");
+    assertThat(email.text())
+        .startsWith("Your order PK2612-00042 was delivered on 27 December 2026, 3:30 PM.\n\n")
+        .contains("Galaxy A56", "\nhttps://shop.test/account/orders/PK2612-00042\n")
+        .doesNotContain("review", "return", "in cash");
+    assertThat(email.html().replaceAll("\\s+", " "))
+        .contains(">Your order was delivered</h1>", ">PK2612-00042</strong>", ">27 December 2026, 3:30 PM</strong>")
+        .contains("Galaxy A56", "<a href=\"https://shop.test/account/orders/PK2612-00042\"", ">See your order</a>");
+    assertThatThrownBy(() -> new OrderDeliveredEmail(cashOrder(), null)).isInstanceOf(NullPointerException.class);
   }
 
   /** E1 of #137: a shopper cancelled an order paid online, and its refund has started. */

@@ -7,6 +7,7 @@ import com.polluxkart.Browser;
 import com.polluxkart.Browser.Answer;
 import com.polluxkart.IntegrationTest;
 import com.polluxkart.People;
+import com.polluxkart.TableOwner;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shipping.api.CourierId;
@@ -14,6 +15,7 @@ import com.polluxkart.shipping.api.Parcel;
 import com.polluxkart.shipping.api.RecordShipment;
 import com.polluxkart.shipping.api.Shipment;
 import com.polluxkart.shipping.api.ShippingApi;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -136,6 +138,124 @@ class ShipmentsTest {
           .hasMessageContaining("permission denied");
     }
     assertThat(rowsOf(order)).isOne();
+  }
+
+  /**
+   * T1 and T4 of #150: a parcel on its way is marked delivered once, at the order's moment, and a repeat changes
+   * nothing. An order without a parcel is a mistake of the caller.
+   */
+  @Test
+  void aParcelIsDeliveredOnce() {
+    var order = new OrderId(UUID.randomUUID());
+    Shipment left = shipping.record(new RecordShipment(order, new Parcel(swift, "AWB1"), UUID.randomUUID()));
+    assertThat(left.deliveredAt()).as("on its way").isNull();
+    Instant at = Instant.parse("2026-12-27T10:00:00.123456Z");
+
+    Shipment delivered = shipping.markDelivered(order, at);
+    Shipment again = shipping.markDelivered(order, at.plusSeconds(3600));
+
+    assertThat(delivered.deliveredAt()).isEqualTo(at);
+    assertThat(delivered).isEqualTo(new Shipment(
+        left.id(), order, swift, left.courier(), "AWB1", left.trackingLink(), left.recordedAt(), at));
+    assertThat(again).isEqualTo(delivered);
+    assertThat(shipping.shipmentsOf(List.of(order))).containsExactly(delivered);
+    assertThat(statusOf(order)).isEqualTo("DELIVERED");
+    assertThatThrownBy(() -> shipping.markDelivered(new OrderId(UUID.randomUUID()), at))
+        .isInstanceOf(IllegalStateException.class);
+
+    // A moment finer than the database keeps is cut to the microsecond, as every moment of the shop is. The driver
+    // would round it to the nearest one instead.
+    var finer = new OrderId(UUID.randomUUID());
+    shipping.record(new RecordShipment(finer, new Parcel(swift, "AWB2"), UUID.randomUUID()));
+    assertThat(shipping.markDelivered(finer, Instant.parse("2026-12-27T10:00:00.123456789Z")).deliveredAt())
+        .isEqualTo(Instant.parse("2026-12-27T10:00:00.123456Z"));
+  }
+
+  /** T2 of #150: delivered has its moment, and a moment means delivered; a status is one of those known. */
+  @Test
+  void aDeliveredParcelHasItsMoment() {
+    var order = new OrderId(UUID.randomUUID());
+    shipping.record(new RecordShipment(order, new Parcel(swift, "AWB1"), UUID.randomUUID()));
+
+    assertThatThrownBy(
+            () -> database.update("UPDATE shipping.shipments SET status = 'DELIVERED' WHERE order_id = ?", order.value()))
+        .hasMessageContaining("shipments_delivered_when");
+    for (String status : List.of("'LOST'", "'DELIVERED'")) {
+      assertThatThrownBy(
+              () ->
+                  database.update(
+                      """
+                      INSERT INTO shipping.shipments
+                          (id, order_id, shipping_key, courier_id, tracking_number, status, recorded_at)
+                      VALUES (?, ?, ?, ?, 'AWB9', %s, now())
+                      """
+                          .formatted(status),
+                      UUID.randomUUID(),
+                      UUID.randomUUID(),
+                      UUID.randomUUID(),
+                      swift.value()))
+          .as(status)
+          .hasMessageContaining(status.equals("'LOST'") ? "shipments_status_known" : "shipments_delivered_when");
+    }
+    assertThat(statusOf(order)).isEqualTo("IN_TRANSIT");
+  }
+
+  /**
+   * T3 of #150: a parcel changes once, from on its way to delivered, and nothing else of it ever changes: not by the
+   * shop's own login, and not by one with every right, which the trigger stops.
+   */
+  @Test
+  void aParcelChangesOnlyOnceAndOnlyToDelivered() {
+    var order = new OrderId(UUID.randomUUID());
+    Shipment left = shipping.record(new RecordShipment(order, new Parcel(swift, "AWB1"), UUID.randomUUID()));
+    UUID id = left.id();
+    assertThatThrownBy(
+            () -> database.update("UPDATE shipping.shipments SET delivered_at = now() WHERE order_id = ?", order.value()))
+        .as("a moment without the status")
+        .hasMessageContaining("shipments_only_move_on");
+    assertThat(
+            TableOwner.tries(
+                "UPDATE shipping.shipments SET status = 'DELIVERED', delivered_at = now(), tracking_number = 'AWB2'"
+                    + " WHERE id = '" + id + "'"))
+        .as("delivered, with another number")
+        .contains("shipments_only_move_on");
+    assertThat(
+            database.update(
+                "UPDATE shipping.shipments SET status = 'DELIVERED', delivered_at = now() WHERE order_id = ?",
+                order.value()))
+        .isOne();
+
+    for (String change :
+        List.of(
+            "delivered_at = now() + interval '1 hour'",
+            "status = 'IN_TRANSIT', delivered_at = NULL",
+            "status = 'DELIVERED'")) {
+      assertThatThrownBy(
+              () -> database.update("UPDATE shipping.shipments SET " + change + " WHERE order_id = ?", order.value()))
+          .as(change)
+          .hasMessageContaining("shipments_only_move_on");
+    }
+    for (String change :
+        List.of(
+            "courier_id = gen_random_uuid()",
+            "tracking_number = 'AWB2'",
+            "shipping_key = gen_random_uuid()",
+            "order_id = gen_random_uuid()",
+            "recorded_at = now()")) {
+      assertThatThrownBy(
+              () -> database.update("UPDATE shipping.shipments SET " + change + " WHERE order_id = ?", order.value()))
+          .as(change)
+          .hasMessageContaining("permission denied");
+      assertThat(TableOwner.tries("UPDATE shipping.shipments SET " + change + " WHERE id = '" + id + "'"))
+          .as(change)
+          .contains("shipments_only_move_on");
+    }
+    assertThat(statusOf(order)).isEqualTo("DELIVERED");
+  }
+
+  private String statusOf(OrderId order) {
+    return database.queryForObject(
+        "SELECT status FROM shipping.shipments WHERE order_id = ?", String.class, order.value());
   }
 
   private CourierId add(@Nullable String page) {

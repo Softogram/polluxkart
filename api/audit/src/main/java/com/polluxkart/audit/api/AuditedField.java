@@ -81,6 +81,8 @@ public enum AuditedField {
   CASH_FEE_PAISE,
   /** Where the goods of an order are, such as CONFIRMED or SHIPPED. Never the note of a move, which a person typed. */
   ORDER_STATUS,
+  /** Where the money of an order is, such as COD_PENDING or COD_COLLECTED (#150). */
+  ORDER_PAYMENT_STATUS,
   /** The code of a coupon, in capitals, which never changes. */
   COUPON_CODE,
   /** PERCENT for a share of the goods, FIXED for an amount. */

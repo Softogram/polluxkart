@@ -59,8 +59,10 @@ class OrderMoveRulesTest {
             "UPDATE orders.orders SET status = 'PACKED', version = version + 1 WHERE id = ?")) {
       assertThatThrownBy(() -> database.update(statement, id)).as(statement).hasMessageContaining("permission denied");
     }
-    assertThat(database.update("UPDATE orders.orders SET payment_status = 'COD_COLLECTED' WHERE id = ?", id))
-        .as("the payments of E13 change it")
+    // Written here to the status that the order has: since #150 a cash order's cash becomes collected only with its
+    // record (orders_cash_collected_as_recorded, CashCollectionTablesTest), and this asks only for the right.
+    assertThat(database.update("UPDATE orders.orders SET payment_status = 'COD_PENDING' WHERE id = ?", id))
+        .as("the payments of E13 and the cash of #150 change it")
         .isEqualTo(1);
     String locked =
         new TransactionTemplate(transactions)

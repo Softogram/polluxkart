@@ -80,6 +80,7 @@ export const ACTIONS: Record<Action, { text: string; group: Group }> = {
   COURIER_HIDDEN: { text: 'Courier hidden from new parcels', group: 'Shipping' },
   COURIER_OFFERED: { text: 'Courier offered for new parcels again', group: 'Shipping' },
   ORDER_STATUS_CHANGED: { text: 'Order moved to another status', group: 'Orders' },
+  ORDER_CASH_COLLECTED: { text: 'Cash of an order recorded', group: 'Orders' },
   COUPON_ADDED: { text: 'Coupon added', group: 'Coupons' },
   COUPON_CHANGED: { text: 'Coupon changed', group: 'Coupons' },
   COUPON_PAUSED: { text: 'Coupon paused', group: 'Coupons' },
@@ -164,6 +165,12 @@ export const ORDER_STATUSES: Record<string, string> = {
   RETURN_REQUESTED: 'Return asked for',
   RETURNED: 'Returned',
   CANCELLED: 'Cancelled',
+}
+
+/** Where the money of an order is, in the words of the shop: here only the cash of an order in cash (#150). */
+const ORDER_PAYMENTS: Record<string, string> = {
+  COD_PENDING: 'To come from the courier',
+  COD_COLLECTED: 'Paid to the shop by the courier',
 }
 
 const CATEGORY: Link = { noun: 'category', page: (id) => `/admin/categories/${id}` as Route }
@@ -285,6 +292,7 @@ export const FIELDS: Record<Field, FieldWords> = {
       ] ?? status,
   },
   ORDER_STATUS: { label: 'Status', text: (status) => ORDER_STATUSES[status] ?? status },
+  ORDER_PAYMENT_STATUS: { label: 'Cash', text: (payment) => ORDER_PAYMENTS[payment] ?? payment },
   COUPON_CODE: { label: 'Code' },
   COUPON_KIND: {
     label: 'Kind',
@@ -435,7 +443,7 @@ export function subjectOf({ action, subject }: Entry): { text: string; href?: Ro
   if (action.startsWith('COUPON_')) {
     return { text: 'The coupon', href: `/admin/coupons/${subject}` as Route }
   }
-  if (action === 'ORDER_STATUS_CHANGED') {
+  if (action === 'ORDER_STATUS_CHANGED' || action === 'ORDER_CASH_COLLECTED') {
     return {
       text: `Order ${subject}`,
       href: `/admin/orders/${encodeURIComponent(subject)}` as Route,

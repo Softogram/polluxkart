@@ -120,6 +120,21 @@ describe('the words of an action', () => {
     })
   })
 
+  // W12 of #150: the record of an order's cash, with the change of where its money is.
+  it('put the cash of an order in Orders, and say where its money went', () => {
+    expect(ACTIONS.ORDER_CASH_COLLECTED).toEqual({
+      text: 'Cash of an order recorded',
+      group: 'Orders',
+    })
+    expect(
+      changeInWords(
+        'ORDER_CASH_COLLECTED',
+        change('ORDER_PAYMENT_STATUS', 'COD_PENDING', 'COD_COLLECTED'),
+      ),
+    ).toEqual(['from ', 'To come from the courier', ' to ', 'Paid to the shop by the courier'])
+    expect(pieceOf('ORDER_PAYMENT_STATUS', 'REFUNDED')).toBe('REFUNDED')
+  })
+
   it('know which texts are actions', () => {
     expect(isAction('SKU_CHANGED')).toBe(true)
     expect(isAction('USER_DELETED')).toBe(false)
@@ -425,10 +440,12 @@ describe('what it was done to', () => {
   })
 
   it('names an order by its number, with a link to its page', () => {
-    expect(about('ORDER_STATUS_CHANGED', 'PK2612-00042')).toEqual({
-      text: 'Order PK2612-00042',
-      href: '/admin/orders/PK2612-00042',
-    })
+    for (const action of ['ORDER_STATUS_CHANGED', 'ORDER_CASH_COLLECTED'] as const) {
+      expect(about(action, 'PK2612-00042')).toEqual({
+        text: 'Order PK2612-00042',
+        href: '/admin/orders/PK2612-00042',
+      })
+    }
   })
 
   it('names the state of an entry from before delivery areas, whose page is gone', () => {

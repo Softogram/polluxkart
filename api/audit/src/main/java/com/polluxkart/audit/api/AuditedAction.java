@@ -96,6 +96,11 @@ public enum AuditedAction {
    * the order's number, such as PK2612-00042.
    */
   ORDER_STATUS_CHANGED,
+  /**
+   * An admin recorded that the courier paid the shop the cash of an order paid in cash on delivery (#150). The subject
+   * is the order's number.
+   */
+  ORDER_CASH_COLLECTED,
   /** An admin made a coupon (#162). The subject is its id. */
   COUPON_ADDED,
   /** What it takes off, from which order, when, or how often. The subject is its id. */

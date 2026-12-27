@@ -60,6 +60,9 @@ Schema: `orders` (`order` is a reserved word in SQL).
   Then, with no transaction open, invoice issues the GST invoice, shipping records the parcel, inventory sells the units held for it, and one move makes the order `SHIPPED`; each step done before is a repeat, so "Finish shipping" mends a shipping that stopped.
   The shopper gets one email with the tracking link, whose key names the order, and the daily job `invoices_of_unshipped_orders` names any invoice whose order did not leave.
   **Built (#149, 2026-12-25)** as `AdminPacking`, `AdminShipping`, `ShippedOrders` and `InvoicesOfUnshippedOrders` in `order.internal`, with the table `orders.ship_requests` and the buttons on the order's page in admin: [../../design/low-level/issue-149-pack-and-ship.md](../../design/low-level/issue-149-pack-and-ship.md).
+- **Delivered, and the cash of an order in cash.** An admin marks a shipped order delivered with one move; its listeners mark the parcel delivered at the move's moment and write the shopper one email, each once.
+  Later, once the courier paid the shop, an admin records the cash: one row of `orders.cash_collections` under the order's lock, and the payment status `COD_PENDING` to `COD_COLLECTED` in the same transaction, only for an order in cash that reached its shopper.
+  **Built (#150, 2026-12-25)** as `AdminDeliveries`, `DeliveredOrders`, `CashCollections` and `CashCollection` in `order.internal`, with the buttons on the order's page in admin: [../../design/low-level/issue-150-mark-delivered-and-cash-collected.md](../../design/low-level/issue-150-mark-delivered-and-cash-collected.md).
 
 ## Interface (planned)
 
@@ -88,15 +91,16 @@ Built (#153): `POST /api/v1/admin/orders/{number}/cancellation`, for admins, wit
 Built (#156): `GET /api/v1/orders/{number}/invoice`, the PDF of the invoice, for the signed-in shopper whose order it is.
 Built (#388): `GET /api/v1/orders/{number}/credit-note`, the PDF of the credit note, for the same shopper. `GET /api/v1/orders/{number}` names it in `creditNoteNumber`.
 Built (#149): `POST /api/v1/admin/orders/{number}/packing`, for admins, with `Idempotency-Key` and the body `{"from": "CONFIRMED"}`; `POST /api/v1/admin/orders/{number}/shipment`, with `Idempotency-Key` and the body `{"from": "PACKED", "courierId": "...", "trackingNumber": "..."}`, which answers the invoice's number and the parcel. `GET /api/v1/admin/orders/{number}` names a shipping that began (`shipRequest`) and the parcel (`shipment`), and `GET /api/v1/orders/{number}` the parcel for its shopper.
+Built (#150): `POST /api/v1/admin/orders/{number}/delivery`, for admins, with `Idempotency-Key` and the body `{"from": "SHIPPED"}`; `POST /api/v1/admin/orders/{number}/cash-collection`, with `Idempotency-Key` and no body. `GET /api/v1/admin/orders/{number}` says whether the cash may be recorded now (`mayRecordCash`) and who recorded it (`cashCollection`).
 
 `POST /api/v1/checkout/quote`; `POST /api/v1/orders`; `GET /api/v1/orders`, `/orders/{number}`; `POST /api/v1/orders/{number}/payments`, `/payments/verify`, `/buy-again`, `/cancellation`, `/return-requests`.
 Admin: list with filters, pack, ship, deliver, record cash collected, cancel, accept or reject returns under `/api/v1/admin/orders/**`; the rules of the checkout under `/api/v1/admin/checkout/**`.
 
 ## Events
 
-Publishes `OrderPlaced` (built, #133), `OrderConfirmed` (built, #146, when a move confirms an order), `OrderPacked` and `OrderShipped` (built, #149), `OrderDelivered`, `OrderCancelled` (built, #146; since #137 it names the move and who made it), `OrderReturned`.
+Publishes `OrderPlaced` (built, #133), `OrderConfirmed` (built, #146, when a move confirms an order), `OrderPacked` and `OrderShipped` (built, #149), `OrderDelivered` (built, #150), `OrderCancelled` (built, #146; since #137 it names the move and who made it), `OrderReturned`.
 
-Listens to its own `OrderPlaced` (commits a cash order's reservation, #134, and writes its email, #135), `OrderConfirmed` (writes the email of the payment, #135) and `OrderCancelled` (a person's cancel gives the stock back, refunds and writes its email: the shopper's since #137, an admin's since #153, whose email says why), `OrderShipped` (writes the email of the parcel, #149), and to payment's `PaymentCaptured` (confirms the order, #139).
+Listens to its own `OrderPlaced` (commits a cash order's reservation, #134, and writes its email, #135), `OrderConfirmed` (writes the email of the payment, #135) and `OrderCancelled` (a person's cancel gives the stock back, refunds and writes its email: the shopper's since #137, an admin's since #153, whose email says why), `OrderShipped` (writes the email of the parcel, #149), `OrderDelivered` (marks the parcel delivered and writes its email, #150), and to payment's `PaymentCaptured` (confirms the order, #139).
 
 ## Refuses
 
