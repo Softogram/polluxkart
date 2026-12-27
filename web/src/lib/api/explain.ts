@@ -16,6 +16,8 @@ const SENTENCES: Record<ErrorCode, string> = {
     "An admin's account cannot be changed here. Admins are added and removed with a command on the shop's computer.",
   account_not_found: 'This account does not exist any more.',
   address_not_found: 'This address does not exist any more.',
+  already_reviewed:
+    'You have reviewed this product already. You can change your review on this page.',
   area_covers_nothing:
     'An area covers at least one state, district, pincode or circle. Please choose what it covers.',
   area_name_taken: 'There is a delivery area with this name already. Please choose another name.',
@@ -114,6 +116,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   not_enough_stock:
     'Too few are left of something in your order, because others bought it meanwhile. Please look at your order again.',
   not_in_cart: 'This is not in your cart any more. Please load the page again.',
+  not_received:
+    'Only a shopper who received this product can review it. Once an order of it has reached you, you can write one.',
   not_on_sale: 'This is not on sale any more, so it cannot go into your cart.',
   not_paid_in_cash: 'This order is paid online, so there is no cash of it to record.',
   note_needed: 'Please say in the note what happened.',
@@ -178,6 +182,7 @@ const SENTENCES: Record<ErrorCode, string> = {
   rate_limited: 'That was a lot in a short time. Please wait a minute and try again.',
   reservation_not_found: GENERAL,
   service_unavailable: NOT_AVAILABLE,
+  review_not_found: 'This review does not exist any more. Please load this page again.',
   session_not_found: 'This device is signed out already.',
   sign_in_again:
     'You signed in a while ago. Please sign in with Google once more, so that we know it is you.',
