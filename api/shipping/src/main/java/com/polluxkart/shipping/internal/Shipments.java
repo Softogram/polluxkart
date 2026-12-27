@@ -85,7 +85,25 @@ class Shipments implements ShippingApi {
     if (parcels.isEmpty()) {
       throw new IllegalStateException("order " + order.value() + " was delivered without a parcel");
     }
-    return shown(parcels.getLast());
+    Saved parcel = parcels.getLast();
+    if (parcel.sentBackAt() != null) {
+      throw new IllegalStateException("the parcel of order " + order.value() + " came back, and was never delivered");
+    }
+    return shown(parcel);
+  }
+
+  @Override
+  public Shipment markSentBack(OrderId order, Instant at) {
+    book.markSentBack(order.value(), at.truncatedTo(ChronoUnit.MICROS));
+    List<Saved> parcels = book.of(List.of(order));
+    if (parcels.isEmpty()) {
+      throw new IllegalStateException("order " + order.value() + " came back without a parcel");
+    }
+    Saved parcel = parcels.getLast();
+    if (parcel.deliveredAt() != null) {
+      throw new IllegalStateException("the parcel of order " + order.value() + " was delivered, and never came back");
+    }
+    return shown(parcel);
   }
 
   @Override
@@ -103,6 +121,7 @@ class Shipments implements ShippingApi {
         tracking.trackingNumber(),
         tracking.link(),
         saved.recordedAt(),
-        saved.deliveredAt());
+        saved.deliveredAt(),
+        saved.sentBackAt());
   }
 }

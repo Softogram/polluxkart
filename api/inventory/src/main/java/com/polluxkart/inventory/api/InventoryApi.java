@@ -7,8 +7,8 @@ import java.util.List;
  * What other services may ask inventory.
  *
  * <p>The order service holds stock for an order with {@link #reserve}, before it saves the order, and tells
- * inventory afterwards what became of it. A reservation moves one way only, so a repeated commit, release
- * or consume changes nothing, and answers as the first did.
+ * inventory afterwards what became of it. A reservation moves one way only, so a repeated commit, release,
+ * consume or send back changes nothing, and answers as the first did.
  */
 public interface InventoryApi {
 
@@ -62,4 +62,16 @@ public interface InventoryApi {
    * @throws com.polluxkart.shared.ServiceException {@code reservation_not_found}
    */
   ReservationMove consume(ReservationId reservation);
+
+  /**
+   * The order's parcel came back undelivered, and the units that passed the shop's check go back on sale (#152): on
+   * hand grows by them, and held stays. The others were written off, and the numbers do not count them since the
+   * parcel left. Allowed for a consumed reservation, and repeatable: a reservation that came back changes nothing.
+   *
+   * @param units one for each version of the reservation, each no more than it held
+   * @throws IllegalArgumentException when {@code units} does not name each version of the reservation once, or
+   *     names more units than it held, which only a mistake of the caller sends
+   * @throws com.polluxkart.shared.ServiceException {@code reservation_not_found}
+   */
+  ReservationMove sendBack(ReservationId reservation, List<UnitsBack> units);
 }

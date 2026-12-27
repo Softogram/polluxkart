@@ -386,6 +386,7 @@ class AdminOrderSummaryTest {
             shipRequests,
             noParcels,
             null,
+            null,
             Clock.fixed(now, ZoneOffset.UTC))
         .summary();
   }

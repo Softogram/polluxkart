@@ -156,7 +156,7 @@ class ShipmentsTest {
 
     assertThat(delivered.deliveredAt()).isEqualTo(at);
     assertThat(delivered).isEqualTo(new Shipment(
-        left.id(), order, swift, left.courier(), "AWB1", left.trackingLink(), left.recordedAt(), at));
+        left.id(), order, swift, left.courier(), "AWB1", left.trackingLink(), left.recordedAt(), at, null));
     assertThat(again).isEqualTo(delivered);
     assertThat(shipping.shipmentsOf(List.of(order))).containsExactly(delivered);
     assertThat(statusOf(order)).isEqualTo("DELIVERED");
@@ -251,6 +251,94 @@ class ShipmentsTest {
           .contains("shipments_only_move_on");
     }
     assertThat(statusOf(order)).isEqualTo("DELIVERED");
+  }
+
+  /**
+   * T5 of #152: a parcel on its way comes back once, at the moment of its order's move, and is then never delivered: a
+   * repeat changes nothing, and the database refuses every other change of it.
+   */
+  @Test
+  void aParcelComesBackOnceAndIsNeverDelivered() {
+    var order = new OrderId(UUID.randomUUID());
+    Shipment left = shipping.record(new RecordShipment(order, new Parcel(swift, "AWB1"), UUID.randomUUID()));
+    Instant at = Instant.parse("2026-12-28T09:00:00.123456789Z");
+
+    Shipment back = shipping.markSentBack(order, at);
+    Shipment again = shipping.markSentBack(order, at.plusSeconds(3600));
+
+    Instant micros = Instant.parse("2026-12-28T09:00:00.123456Z");
+    assertThat(back)
+        .isEqualTo(
+            new Shipment(
+                left.id(), order, swift, left.courier(), "AWB1", left.trackingLink(), left.recordedAt(), null, micros));
+    assertThat(again).as("a repeat changes nothing").isEqualTo(back);
+    assertThat(statusOf(order)).isEqualTo("SENT_BACK");
+    assertThatThrownBy(() -> shipping.markDelivered(order, at)).isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(() -> shipping.markSentBack(new OrderId(UUID.randomUUID()), at))
+        .as("an order without a parcel")
+        .isInstanceOf(IllegalStateException.class);
+    for (String change :
+        List.of(
+            "status = 'DELIVERED', delivered_at = now(), sent_back_at = NULL",
+            "status = 'IN_TRANSIT', sent_back_at = NULL",
+            "sent_back_at = now()",
+            "status = 'SENT_BACK'")) {
+      assertThatThrownBy(
+              () -> database.update("UPDATE shipping.shipments SET " + change + " WHERE order_id = ?", order.value()))
+          .as(change)
+          .hasMessageContaining("shipments_only_move_on");
+    }
+    assertThat(shipping.shipmentsOf(List.of(order))).containsExactly(back);
+  }
+
+  /**
+   * T6 of #152: a delivered parcel never comes back, and a parcel has the moment of its coming back exactly when it
+   * came back.
+   */
+  @Test
+  void aDeliveredParcelNeverComesBack() {
+    var delivered = new OrderId(UUID.randomUUID());
+    shipping.record(new RecordShipment(delivered, new Parcel(swift, "AWB1"), UUID.randomUUID()));
+    shipping.markDelivered(delivered, Instant.parse("2026-12-28T09:00:00Z"));
+
+    assertThatThrownBy(() -> shipping.markSentBack(delivered, Instant.now())).isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(
+            () ->
+                database.update(
+                    "UPDATE shipping.shipments SET status = 'SENT_BACK', sent_back_at = now(), delivered_at = NULL"
+                        + " WHERE order_id = ?",
+                    delivered.value()))
+        .hasMessageContaining("shipments_only_move_on");
+    assertThat(statusOf(delivered)).isEqualTo("DELIVERED");
+
+    var onItsWay = new OrderId(UUID.randomUUID());
+    shipping.record(new RecordShipment(onItsWay, new Parcel(swift, "AWB2"), UUID.randomUUID()));
+    assertThatThrownBy(
+            () -> database.update("UPDATE shipping.shipments SET status = 'SENT_BACK' WHERE order_id = ?", onItsWay.value()))
+        .as("come back without its moment")
+        .hasMessageContaining("shipments_sent_back_when");
+    assertThatThrownBy(
+            () ->
+                database.update(
+                    "UPDATE shipping.shipments SET status = 'SENT_BACK', sent_back_at = now(), delivered_at = now()"
+                        + " WHERE order_id = ?",
+                    onItsWay.value()))
+        .as("come back and delivered at once")
+        .hasMessageContaining("shipments_delivered_when");
+    assertThatThrownBy(
+            () ->
+                database.update(
+                    """
+                    INSERT INTO shipping.shipments
+                        (id, order_id, shipping_key, courier_id, tracking_number, status, recorded_at)
+                    VALUES (?, ?, ?, ?, 'AWB9', 'SENT_BACK', now())
+                    """,
+                    UUID.randomUUID(),
+                    UUID.randomUUID(),
+                    UUID.randomUUID(),
+                    swift.value()))
+        .hasMessageContaining("shipments_sent_back_when");
+    assertThat(statusOf(onItsWay)).isEqualTo("IN_TRANSIT");
   }
 
   private String statusOf(OrderId order) {

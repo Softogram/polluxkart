@@ -9,6 +9,7 @@ import com.polluxkart.inventory.api.ReserveStock;
 import com.polluxkart.invoice.api.IssueInvoice;
 import com.polluxkart.notification.api.EmailedOrder;
 import com.polluxkart.notification.api.OrderCancelledEmail;
+import com.polluxkart.notification.api.OrderSentBackEmail;
 import com.polluxkart.notification.api.OrderShippedEmail;
 import com.polluxkart.order.api.OrderCancelled;
 import com.polluxkart.payment.api.MoneyOfOrder;
@@ -33,6 +34,8 @@ import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.SkuId;
 import com.polluxkart.shared.UserId;
+import com.polluxkart.shipping.api.CourierId;
+import com.polluxkart.shipping.api.Shipment;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
@@ -49,6 +52,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Values to send through a contract. They are built from the types alone, with every field filled and no
@@ -170,6 +174,14 @@ final class ContractSamples {
                 OrderCancelledEmail.Paid.ONLINE,
                 new Money(2_999_900),
                 OrderCancelledEmail.Why.COULD_NOT_CONFIRM))
+        // Only an order paid online names a refund, and never one of nothing (#152).
+        .with(
+            new OrderSentBackEmail(emailedOrder(), false, new Money(3_004_850)),
+            new OrderSentBackEmail(emailedOrder(), true, null))
+        // A parcel is delivered or comes back, never both, and is on its way until then (#150, #152).
+        .with(
+            parcel(Instant.parse("2026-12-26T09:00:00.123456Z"), null),
+            parcel(null, Instant.parse("2026-12-27T09:00:00.654321Z")))
         // A tracking link is always https, and a courier without a tracking page has none (#149).
         .with(
             new OrderShippedEmail(
@@ -182,6 +194,20 @@ final class ContractSamples {
             invoiced(
                 IndianState.UTTAR_PRADESH, List.of(cable(), deliveryFee()), 10_000, 94_800, 80_339, 7_231, 7_230, 0),
             invoiced(IndianState.KARNATAKA, List.of(cableToKarnataka()), 0, 99_900, 84_661, 0, 0, 15_239));
+  }
+
+  /** A parcel of Swift Couriers, delivered or come back. */
+  private static Shipment parcel(@Nullable Instant deliveredAt, @Nullable Instant sentBackAt) {
+    return new Shipment(
+        new UUID(41, 42),
+        new OrderId(new UUID(43, 44)),
+        new CourierId(new UUID(45, 46)),
+        "Swift Couriers",
+        "AWB 123",
+        "https://courier.example/track/AWB%20123",
+        Instant.parse("2026-12-25T09:00:00.123456Z"),
+        deliveredAt,
+        sentBackAt);
   }
 
   /** An order as every email of it shows it, built from the types alone like any other sample. */

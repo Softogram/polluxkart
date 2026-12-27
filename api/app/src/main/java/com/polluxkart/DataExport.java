@@ -282,10 +282,17 @@ record DataExport(
    * @param order the number of the order
    * @param courier the courier's name as it is now
    * @param trackingNumber the number that the courier gave the parcel
-   * @param deliveredAt when it reached you (#150). Null while it is on its way
+   * @param deliveredAt when it reached you (#150). Null while it is on its way, and when it came back
+   * @param sentBackAt when it came back to the shop undelivered (#152). Null while it is on its way, and when it
+   *     reached you
    */
   record ExportedShipment(
-      String order, String courier, String trackingNumber, Instant shippedAt, @Nullable Instant deliveredAt) {}
+      String order,
+      String courier,
+      String trackingNumber,
+      Instant shippedAt,
+      @Nullable Instant deliveredAt,
+      @Nullable Instant sentBackAt) {}
 
   /**
    * @param status such as PACKED
@@ -407,7 +414,8 @@ record DataExport(
           new ExportedPart(
               "shipments",
               "The courier and the tracking number of each of your orders that left the shop, so that you and the"
-                  + " shop can follow the parcel, and when it reached you. The shop keeps them with the orders."),
+                  + " shop can follow the parcel, and when it reached you or came back to the shop. The shop keeps them"
+                  + " with the orders."),
           new ExportedPart(
               "history",
               "What was done to your account and by your account, so that a change can always be traced."),
@@ -547,7 +555,8 @@ record DataExport(
                         parcel.courier(),
                         parcel.trackingNumber(),
                         parcel.recordedAt(),
-                        parcel.deliveredAt()))
+                        parcel.deliveredAt(),
+                        parcel.sentBackAt()))
             .toList(),
         history.stream().map(DataExport::entry).toList(),
         stop == null ? null : new ExportedStop(because(stop.reason()), stop.since()),

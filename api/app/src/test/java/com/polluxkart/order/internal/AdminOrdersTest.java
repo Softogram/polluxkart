@@ -421,11 +421,17 @@ class AdminOrdersTest {
             "shipRequest",
             "shipment",
             "mayRecordCash",
-            "cashCollection");
+            "cashCollection",
+            "refundIfSentBackPaise",
+            "sentBack",
+            "creditNoteNumber");
     assertThat(read.required("shipRequest").isNull()).as("not packed yet").isTrue();
     assertThat(read.required("shipment").isNull()).isTrue();
     assertThat(read.required("mayRecordCash").asBoolean()).as("not delivered yet").isFalse();
     assertThat(read.required("cashCollection").isNull()).isTrue();
+    assertThat(read.required("refundIfSentBackPaise").isNull()).as("not shipped yet, X2 of #152").isTrue();
+    assertThat(read.required("sentBack").isNull()).isTrue();
+    assertThat(read.required("creditNoteNumber").isNull()).isTrue();
     assertThat(read.required("payments")).as("an order in cash").isEmpty();
     assertThat(read.required("refunds")).as("an order in cash").isEmpty();
     Map<String, Object> row = database.queryForMap("SELECT * FROM orders.orders WHERE id = ?", order.id().value());
@@ -598,8 +604,8 @@ class AdminOrdersTest {
 
   /**
    * D5: four queries for an order, however many lines and moves it has: three for the order and one for how its
-   * shipping began (#149). A fifth for one that an admin may cancel, which asks what went back as paid twice (#153).
-   * Shipping is asked for the parcel only once shipping began.
+   * shipping began (#149). A fifth for one that an admin may cancel (#153), or record as come back (#152), which asks
+   * what went back as paid twice. Shipping is asked for the parcel only once shipping began.
    */
   @Test
   void threeQueriesForAnOrder() {
@@ -608,11 +614,14 @@ class AdminOrdersTest {
     Placed large = walk.placedAt(idOf(people.shopper(port)), noonOf(ownDay()), 3, false, false);
 
     for (Placed order : List.of(small, walked, large)) {
-      boolean mayCancel =
-          read(order.number()).required("allowedMoves").valueStream().anyMatch(to -> to.asString().equals("CANCELLED"));
+      boolean mayRefund =
+          read(order.number())
+              .required("allowedMoves")
+              .valueStream()
+              .anyMatch(to -> to.asString().equals("CANCELLED") || to.asString().equals("RTO"));
       assertThat(statements.causedBy(() -> read(order.number()), "orders"))
           .as(order.number())
-          .isEqualTo(mayCancel ? 5 : 4);
+          .isEqualTo(mayRefund ? 5 : 4);
       assertThat(statements.causedBy(() -> read(order.number()), ANY_OTHER))
           .isEqualTo(order == walked ? 1 : 0);
     }

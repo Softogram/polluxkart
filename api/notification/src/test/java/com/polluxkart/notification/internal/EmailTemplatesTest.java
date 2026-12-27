@@ -12,6 +12,7 @@ import com.polluxkart.notification.api.LatePaymentEmail;
 import com.polluxkart.notification.api.OrderCancelledEmail;
 import com.polluxkart.notification.api.OrderPlacedEmail;
 import com.polluxkart.notification.api.OrderDeliveredEmail;
+import com.polluxkart.notification.api.OrderSentBackEmail;
 import com.polluxkart.notification.api.OrderShippedEmail;
 import com.polluxkart.notification.api.PasswordChangedEmail;
 import com.polluxkart.notification.api.PaymentConfirmedEmail;
@@ -62,7 +63,8 @@ class EmailTemplatesTest {
           Map.entry(
               "order-shipped",
               new OrderShippedEmail(toKerala(), "Swift Couriers", "AWB 123", TRACKING_LINK, "PK/26-27/000123", false)),
-          Map.entry("order-delivered", new OrderDeliveredEmail(cashOrder(), Instant.parse("2026-12-27T10:00:00Z"))));
+          Map.entry("order-delivered", new OrderDeliveredEmail(cashOrder(), Instant.parse("2026-12-27T10:00:00Z"))),
+          Map.entry("order-sent-back", new OrderSentBackEmail(toKerala(), false, new Money(3_004_850))));
 
   private final EmailTemplates templates =
       new EmailTemplates(new SiteSettings("https://shop.test"));
@@ -398,6 +400,56 @@ class EmailTemplatesTest {
         .contains(">Your order was delivered</h1>", ">PK2612-00042</strong>", ">27 December 2026, 3:30 PM</strong>")
         .contains("Galaxy A56", "<a href=\"https://shop.test/account/orders/PK2612-00042\"", ">See your order</a>");
     assertThatThrownBy(() -> new OrderDeliveredEmail(cashOrder(), null)).isInstanceOf(NullPointerException.class);
+  }
+
+  /** X4 of #152: the parcel of an order paid online came back, and its whole amount goes back. */
+  @Test
+  void theEmailOfAnOrderPaidOnlineThatCameBack() {
+    var email = templates.fill("order-sent-back", PRIYA, EXAMPLES.get("order-sent-back"));
+
+    assertThat(email.subject()).isEqualTo("Your order PK2612-00043 came back to us");
+    assertThat(email.text())
+        .startsWith(
+            "The courier could not deliver your order PK2612-00043, and brought it back to us.\n\n"
+                + "We have started the refund of ₹30,048.50, the whole amount, back to the account or card that you"
+                + " paid with. We email you again when it is on its way, and your bank shows it within 7 working days"
+                + " after that.\n\n"
+                + "If you still want it, please place a new order.\n\n"
+                + "What you ordered:")
+        .contains("Galaxy A56", "Clear Case", "\nhttps://shop.test/account/orders/PK2612-00043\n")
+        .doesNotContain("nothing to pay", "If money left");
+    assertThat(email.html().replaceAll("\\s+", " "))
+        .contains(">Your order came back to us</h1>", ">PK2612-00043</strong>", ">₹30,048.50</strong>, the whole")
+        .contains("If you still want it, please place a new order.", ">See your order</a>")
+        .doesNotContain("nothing to pay");
+  }
+
+  /** X4 of #152: the parcel of an order in cash came back, so there is nothing to pay and nothing to refund. */
+  @Test
+  void theEmailOfAnOrderInCashThatCameBack() {
+    var email = templates.fill("order-sent-back", PRIYA, new OrderSentBackEmail(cashOrder(), true, null));
+
+    assertThat(email.subject()).isEqualTo("Your order PK2612-00042 came back to us");
+    assertThat(email.text())
+        .startsWith(
+            "The courier could not deliver your order PK2612-00042, and brought it back to us.\n\n"
+                + "It was to be paid in cash on delivery, so there is nothing to pay.\n\n"
+                + "If you still want it, please place a new order.\n\n")
+        .doesNotContain("refund", "If money left");
+    assertThat(email.html().replaceAll("\\s+", " "))
+        .contains("It was to be paid in cash on delivery, so there is nothing to pay.")
+        .doesNotContain("refund");
+    assertThat(
+            templates
+                .fill("order-sent-back", PRIYA, new OrderSentBackEmail(toKerala(), false, null))
+                .text())
+        .as("paid online, and nothing was kept")
+        .contains("If money left your account for this order, it goes back to you, and you need to do nothing.")
+        .doesNotContain("refund of", "nothing to pay");
+    assertThatThrownBy(() -> new OrderSentBackEmail(cashOrder(), true, new Money(100)))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new OrderSentBackEmail(toKerala(), false, Money.ZERO))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 
   /** E1 of #137: a shopper cancelled an order paid online, and its refund has started. */

@@ -228,9 +228,11 @@ class DataExportTest extends IdentityIntegrationTest {
     Shipment priyasParcel =
         shipping.record(new RecordShipment(priyasOrder, new Parcel(courier, "AWB-PRIYA-1"), UUID.randomUUID()));
     shipping.record(new RecordShipment(new OrderId(rahulsOrder), new Parcel(courier, "AWB-RAHUL-1"), UUID.randomUUID()));
-    // S5 of #150: Priya's parcel reached her; Rahul's is on its way.
+    // S5 of #150: Priya's parcel reached her. X3 of #152: Rahul's came back to the shop.
     Instant priyaGotIt = Instant.parse("2026-12-27T10:00:00.123456Z");
     shipping.markDelivered(priyasOrder, priyaGotIt);
+    Instant rahulsCameBack = Instant.parse("2026-12-28T09:00:00.654321Z");
+    shipping.markSentBack(new OrderId(rahulsOrder), rahulsCameBack);
     // D1 of #140: Razorpay told the shop of each payment, and of one that is nobody's attempt.
     String priyasMessage = message("payment.authorized", "pay_PriyasPayment0", "order_PriyasAttempt0", "priya.sharma@okaxis");
     String rahulsMessage = message("payment.captured", "pay_RahulsPayment0", "order_RahulsAttempt0", "rahul.verma@oksbi");
@@ -433,15 +435,19 @@ class DataExportTest extends IdentityIntegrationTest {
         .satisfies(
             parcel -> {
               assertThat(parcel.propertyNames())
-                  .containsExactly("order", "courier", "trackingNumber", "shippedAt", "deliveredAt");
+                  .containsExactly("order", "courier", "trackingNumber", "shippedAt", "deliveredAt", "sentBackAt");
               assertThat(parcel.path("order").asString()).isEqualTo(order.path("number").asString());
               assertThat(parcel.path("courier").asString()).isEqualTo(priyasParcel.courier());
               assertThat(parcel.path("trackingNumber").asString()).isEqualTo("AWB-PRIYA-1");
               assertThat(Instant.parse(parcel.path("shippedAt").asString())).isEqualTo(priyasParcel.recordedAt());
               assertThat(Instant.parse(parcel.path("deliveredAt").asString())).isEqualTo(priyaGotIt);
+              assertThat(parcel.path("sentBackAt").isNull()).as("delivered, so it never came back").isTrue();
             });
     assertThat(texts(rahuls.path("shipments"), "trackingNumber")).containsExactly("AWB-RAHUL-1");
-    assertThat(rahuls.path("shipments").get(0).required("deliveredAt").isNull()).as("on its way").isTrue();
+    assertThat(rahuls.path("shipments").get(0).required("deliveredAt").isNull()).as("came back").isTrue();
+    assertThat(Instant.parse(rahuls.path("shipments").get(0).required("sentBackAt").asString()))
+        .as("X3 of #152")
+        .isEqualTo(rahulsCameBack);
     assertThat(payments.messagesOf(List.of(priyasOrder)))
         .as("payment gives the messages of the orders asked about, and no others")
         .extracting(SavedPaymentMessage::body)
