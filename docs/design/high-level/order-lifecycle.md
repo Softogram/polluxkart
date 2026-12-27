@@ -51,7 +51,7 @@ stateDiagram-v2
 | `CONFIRMED` | `CANCELLED` | Shopper before packing; admin, with a reason and a note | Release | Refund if captured | none | Cancelled, refund started; an admin's says why |
 | `PACKED` | `CANCELLED` | Admin, with a reason and a note | Release | Refund if captured | none | Cancelled, refund started, saying why |
 | `PACKED` | `SHIPPED` | Admin, with courier and tracking number | Sale: `on_hand` and `reserved` both decrease | none | **GST invoice issued** | Shipped, with tracking link and invoice |
-| `SHIPPED` | `DELIVERED` | Admin, or courier update later | none | Cash on delivery: admin records `COD_COLLECTED` | none | Delivered |
+| `SHIPPED` | `DELIVERED` | Admin, or courier update later | none | none in the move; for cash on delivery an admin records `COD_COLLECTED` afterwards, once the courier paid the shop (#150) | none | Delivered |
 | `SHIPPED` | `RTO` | Admin | Stock added back after quality check | Refund if captured | Credit note | Returned to sender, refund started if paid |
 | `DELIVERED` | `RETURN_REQUESTED` | Shopper within the return window | none | none | none | Return request received |
 | `RETURN_REQUESTED` | `RETURNED` | Admin on receiving the item | Stock added back after quality check | Refund | Credit note | Return accepted, refund started |

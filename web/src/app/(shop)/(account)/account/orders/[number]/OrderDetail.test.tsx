@@ -182,6 +182,21 @@ it("shows the parcel of a shipped order, and opens the courier's page of it in a
   )
 })
 
+// W10 and W11 of docs/design/test/issue-150-mark-delivered-and-cash-collected.md
+it('says that the parcel of a delivered order was delivered, and that it was paid in cash', () => {
+  show({
+    ...SHIPPED,
+    status: 'DELIVERED',
+    paymentMethod: 'CASH_ON_DELIVERY',
+    paymentStatus: 'COD_PENDING',
+  })
+
+  const parcel = within(screen.getByRole('region', { name: 'The parcel' }))
+  expect(parcel.getByText('Delivered by Swift Couriers, tracking number AWB 123.')).toBeDefined()
+  expect(text()).toContain('Paid in cash on delivery.')
+  expect(text()).not.toContain('you pay')
+})
+
 it('shows no link for a courier without a tracking page, and no parcel before it left', () => {
   show({ ...SHIPPED, shipment: { ...SHIPPED.shipment!, trackingLink: null } })
 

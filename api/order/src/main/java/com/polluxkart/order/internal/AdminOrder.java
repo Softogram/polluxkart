@@ -24,6 +24,7 @@ import org.jspecify.annotations.Nullable;
  * @param invoice the number of its GST invoice. Null before it was shipped
  * @param shipRequest how an admin began shipping it (#149). Null until then
  * @param shipment its parcel, once it left (#149). Null until then
+ * @param cash who recorded its cash in cash on delivery, and when (#150). Null until then, and for an order paid online
  */
 public record AdminOrder(
     ShownOrder order,
@@ -34,7 +35,8 @@ public record AdminOrder(
     @Nullable Money refundIfCancelled,
     @Nullable String invoice,
     @Nullable ShipRequest shipRequest,
-    @Nullable Shipment shipment) {
+    @Nullable Shipment shipment,
+    @Nullable CashCollection cash) {
 
   public AdminOrder {
     Objects.requireNonNull(order, "order");
@@ -52,12 +54,27 @@ public record AdminOrder(
       List<SavedRefund> given,
       @Nullable Money back,
       @Nullable String invoiceNumber) {
-    return new AdminOrder(order, coupon, history, attempts, given, back, invoiceNumber, shipRequest, shipment);
+    return new AdminOrder(order, coupon, history, attempts, given, back, invoiceNumber, shipRequest, shipment, cash);
   }
 
   /** The same order, with how its shipping began and its parcel. */
   AdminOrder shipping(@Nullable ShipRequest request, @Nullable Shipment parcel) {
-    return new AdminOrder(order, coupon, history, payments, refunds, refundIfCancelled, invoice, request, parcel);
+    return new AdminOrder(
+        order, coupon, history, payments, refunds, refundIfCancelled, invoice, request, parcel, cash);
+  }
+
+  /** The same order, with the record of its cash. */
+  AdminOrder collected(@Nullable CashCollection recorded) {
+    return new AdminOrder(
+        order, coupon, history, payments, refunds, refundIfCancelled, invoice, shipRequest, shipment, recorded);
+  }
+
+  /**
+   * Whether an admin may record its cash now (#150): paid in cash, its cash not recorded, and at its shopper. The page
+   * shows "Record the cash" from this alone.
+   */
+  public boolean mayRecordCash() {
+    return CashCollection.mayRecord(order.paymentMethod(), order.paymentStatus(), order.status());
   }
 
   /**

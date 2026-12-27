@@ -37,7 +37,7 @@ Every status with every payment status, and with and without a refund that runs.
 
 | Id | Case | Expected |
 |---|---|---|
-| D1 | A shopper with a name, an address, a cart, a wishlist, consents, two browsers, an open link to a new password, and a cancelled order with its invoice and credit note | 204. The old password and the link are refused, and both browsers are signed out. **Every row of every table of the shop is searched,** before and after: the email address stands nowhere, and the name, the phone number and the street only in the order and its papers. Those rows and the invoice's PDF are the same byte for byte. The account's row holds nothing personal. One last email, one entry in the audit log, one request `DELETE`. No line of the log holds the name, the phone number or the street. Another shopper and a guest keep what they had |
+| D1 | A shopper with a name, an address, a cart, a wishlist, consents, two browsers, an open link to a new password, and a cancelled order with its invoice and credit note | 204. The old password and the link are refused, and both browsers are signed out. **Every row of every table of the shop is searched,** before and after: the email address stands nowhere, and the name, the phone number and the street only in the order and its papers. Those rows and the invoice's PDF are the same byte for byte. The account's row holds nothing personal. One last email, one entry in the audit log, one request `DELETE`. No line of the log holds the name, the phone number or the street. Another shopper, who has a row in each of these tables too, keeps every one of them as it was, and a guest keeps the cart |
 | D2 | The same email address begins again | A new account with another number, no address and nothing in the way. The old browser stays signed out, and the new account can be deleted too |
 | D3 | A wrong password, none, one that is too long, a body that is no JSON, and 10 guesses in 15 minutes, half of them on the page of the password | 400 with the code of each, then 429 `rate_limited`, also with the right password. Nothing changed, and the browser is still signed in. 16 minutes later the right one works |
 | D4 | An account that only uses Google, exactly ten minutes after it signed in, and a second less after it signed in again | 409 `sign_in_again`, then 204. The same person at Google then gets a new account |
@@ -65,14 +65,14 @@ Every status with every payment status, and with and without a refund that runs.
 | O1 | A shopper with orders in every state | `GET` names those that are not finished, each with its reason, the newest first, and no other |
 | O2 | The deletion while an order is not finished | 409 `orders_not_finished`. Nothing is deleted and no promise is left: the shopper can order again. Once it is cancelled, the deletion works |
 | O3 | A cancelled order whose refund is on its way | Refused until Razorpay reports the refund as processed |
-| O4 | An order is being saved, and the deletion begins | The deletion waits, sees it, and is refused |
+| O4 | An order is being saved, and the deletion begins. Or a promise is being given, and an order begins. Each for a shopper's first order and for a later one, because the locks differ | The second waits for the first. The deletion sees the order and is refused, or the order is refused |
 | O5 | The promise is given, and an order begins | 409 `account_being_deleted`. Its stock and its coupon are given back |
 | O6 | An order and the deletion at the same moment over HTTP, 12 rounds | The order or the deletion, never both. A deleted account never has an order under way, and only the orders that were placed hold a unit. O4 and O5 prove each direction by itself |
 | O7 | Two promises, the second one shorter; another shopper; `DELETE` as `pk_app` | The longer one holds, the other shopper is free, and the database refuses the `DELETE` |
 | L1 | A late payment of a cancelled order after the deletion | A full refund, once, with the decision `ACCOUNT_DELETED`. The order stays cancelled, no units are held, and no email |
 | L2 | The late payment comes between the promise and the deletion | It cannot bring the order back, is tried again, and ends as L1. The units that the first try held are free |
 | L3 | The late payment comes before the deletion | The order comes back, and the account stays with it |
-| A1 | A delivered order with a real invoice, then the deletion | Order, lines, history, parcel and invoice are the same rows, and an admin downloads the same PDF |
+| A1 | A cash order that an admin marked delivered, with a real invoice, then the deletion | Order, lines, history, parcel and invoice are the same rows, and an admin downloads the same PDF. The admin can still record the cash when the courier pays it (#150) |
 | A2 | Each listener that writes to the shopper gets its event after the deletion | No email, one line `shopper_is_gone`, and the event is done |
 
 ## The parts around it (`make ci-api`)

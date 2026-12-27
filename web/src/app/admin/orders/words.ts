@@ -5,7 +5,13 @@ import type { Courier, ShipRequest } from '@/lib/admin-ship'
 import type { components } from '@/lib/api/schema'
 import { readableDay, readableMoment } from '@/lib/dates'
 import { formatPaise } from '@/lib/format'
-import { ON_ITS_WAY, STATUSES, type OrderStatus, type PaymentStatus } from '@/lib/orders'
+import {
+  AT_ITS_SHOPPER,
+  ON_ITS_WAY,
+  STATUSES,
+  type OrderStatus,
+  type PaymentStatus,
+} from '@/lib/orders'
 
 /** One order with everything to pack it, for admins (#147), and one move of it with who made it. */
 export type AdminOrder = components['schemas']['AdminOrderView']
@@ -83,7 +89,8 @@ const IN_CASH: Record<PaymentStatus, string> = {
 
 /**
  * How an order is paid, for whoever packs it: the cash to collect only while the parcel is still to come, so
- * that a cancelled order never asks for cash.
+ * that a cancelled order never asks for cash. Once the order reached its shopper, the cash is to come from the courier
+ * until an admin records it (#150).
  */
 export function paymentInWords(order: {
   status: OrderStatus
@@ -94,6 +101,9 @@ export function paymentInWords(order: {
   if (order.paymentMethod === 'ONLINE') return ONLINE[order.paymentStatus]
   if (order.paymentStatus === 'COD_PENDING' && ON_ITS_WAY.includes(order.status)) {
     return `Cash on Delivery, ${formatPaise(order.totalPaise)} to collect`
+  }
+  if (order.paymentStatus === 'COD_PENDING' && AT_ITS_SHOPPER.includes(order.status)) {
+    return `Cash on Delivery, ${formatPaise(order.totalPaise)} to come from the courier`
   }
   return IN_CASH[order.paymentStatus]
 }
@@ -168,6 +178,16 @@ export function moverOf(step: Pick<AdminStep, 'by' | 'byId'>, names: ReadonlyMap
   if (step.by === 'SYSTEM') return 'by the shop'
   const name = step.byId ? names.get(step.byId) : undefined
   return name ? `by ${name}` : 'by an admin whose account was deleted'
+}
+
+/** Who recorded the cash of an order, and when (#150). */
+export type CashCollection = NonNullable<AdminOrder['cashCollection']>
+
+/** "Recorded by Asha, 27 December 2026, 3:30 PM.", for the cash that the courier paid the shop. */
+export function cashInWords(cash: CashCollection, names: ReadonlyMap<string, string>): string {
+  const name = names.get(cash.collectedBy)
+  const by = name ? `by ${name}` : 'by an admin whose account was deleted'
+  return `Recorded ${by}, ${readableMoment(cash.collectedAt)}.`
 }
 
 /** The page of one order. */

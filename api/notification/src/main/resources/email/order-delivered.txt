@@ -1,0 +1,5 @@
+Subject: Your order [(${email.order.number})] was delivered
+
+Your order [(${email.order.number})] was delivered on [(${format.moment(email.deliveredAt)})].
+
+[# th:insert="~{parts/order.txt}" /]

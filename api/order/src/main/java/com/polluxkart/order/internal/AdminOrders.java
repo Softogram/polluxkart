@@ -1,5 +1,6 @@
 package com.polluxkart.order.internal;
 
+import com.polluxkart.order.internal.persistence.CollectedCash;
 import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.order.internal.persistence.OrdersForAdmins;
 import com.polluxkart.order.internal.persistence.ShipRequests;
@@ -94,6 +95,7 @@ public class AdminOrders {
   private final OrderInvoices invoices;
   private final ShipRequests requests;
   private final ShippingApi shipping;
+  private final CollectedCash collected;
   private final Clock clock;
 
   AdminOrders(
@@ -104,6 +106,7 @@ public class AdminOrders {
       OrderInvoices invoices,
       ShipRequests requests,
       ShippingApi shipping,
+      CollectedCash collected,
       Clock clock) {
     this.orders = orders;
     this.payments = payments;
@@ -112,6 +115,7 @@ public class AdminOrders {
     this.invoices = invoices;
     this.requests = requests;
     this.shipping = shipping;
+    this.collected = collected;
     this.clock = clock;
   }
 
@@ -143,6 +147,7 @@ public class AdminOrders {
    * asked. invoice is asked for the number of its invoice. For an order that an admin may cancel, also what the cancel
    * would give back, as its listener works it out (#153): one more query, and payment is asked what it took. Then
    * whether its shipping began, with one more query, and once it began its parcel, for which shipping is asked (#149).
+   * For an order in cash at its shopper, also the record of its cash, with one more query (#150).
    *
    * @throws ServiceException {@code order_not_found} when no order has this number
    */
@@ -155,7 +160,14 @@ public class AdminOrders {
     ShipRequest request = requests.of(id).orElse(null);
     // A parcel is recorded only after its request, so shipping is asked only once shipping began.
     List<Shipment> parcels = request == null ? List.of() : shipping.shipmentsOf(order);
-    AdminOrder found = read.shipping(request, parcels.isEmpty() ? null : parcels.getLast());
+    ShownOrder shown = read.order();
+    // Cash is recorded only for an order paid in cash at its shopper, so only then is it asked for (#150).
+    boolean cashMayBeThere =
+        shown.paymentMethod() == PaymentMethod.CASH_ON_DELIVERY
+            && CashCollection.AT_ITS_SHOPPER.contains(shown.status());
+    AdminOrder found =
+        read.shipping(request, parcels.isEmpty() ? null : parcels.getLast())
+            .collected(cashMayBeThere ? collected.of(id).orElse(null) : null);
     Money back =
         found.allowedMoves().contains(OrderStatus.CANCELLED)
             ? CancelledOrders.sumOf(CancelledOrders.toGiveBack(money.taken(id), late.paidTwice(id)))

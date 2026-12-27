@@ -23,6 +23,7 @@ import com.polluxkart.order.Checkout;
 import com.polluxkart.order.api.LeavingShoppersApi;
 import com.polluxkart.order.api.OrderCancelled;
 import com.polluxkart.order.api.OrderConfirmed;
+import com.polluxkart.order.api.OrderDelivered;
 import com.polluxkart.order.api.OrderPlaced;
 import com.polluxkart.order.api.OrderShipped;
 import com.polluxkart.order.api.UnfinishedOrder;
@@ -410,8 +411,9 @@ class LeavingShoppersTest {
     Placed order = shipping.packedInCash(priya);
     Shipping.assertShipped(shipping.ship(order, shipping.courier(), "AWB 167", UUID.randomUUID()), order);
     assertRefused(delete(priya.person().browser()), 409, "orders_not_finished");
-    states.move(
-        new Move(order.id(), OrderStatus.SHIPPED, OrderStatus.DELIVERED, Mover.admin(ADMIN), null, UUID.randomUUID()));
+    Person admin = people.admin(port);
+    Delivering.assertDelivered(
+        Delivering.deliver(admin, order.number(), "SHIPPED", UUID.randomUUID().toString()), order);
     cancelling.paying.awaitListeners();
     Browser browser = priya.person().browser();
     byte[] invoice = browser.download("/api/v1/orders/" + order.number() + "/invoice");
@@ -420,12 +422,15 @@ class LeavingShoppersTest {
     assertThat(delete(browser).status()).isEqualTo(204);
 
     assertThat(rowsOf(order)).isEqualTo(before).contains("Priya Sharma", "9876543210");
-    Browser admin = people.admin(port).browser();
-    Answer ordersPage = admin.get("/api/v1/admin/orders/" + order.number());
+    Answer ordersPage = admin.browser().get("/api/v1/admin/orders/" + order.number());
     assertThat(ordersPage.status()).isEqualTo(200);
     String invoiceNumber = Checkout.JSON.readTree(ordersPage.body()).required("invoiceNumber").asString();
-    assertThat(admin.download("/api/v1/admin/invoices/" + invoiceNumber + "/pdf")).isEqualTo(invoice);
+    assertThat(admin.browser().download("/api/v1/admin/invoices/" + invoiceNumber + "/pdf")).isEqualTo(invoice);
     assertRefused(browser.get("/api/v1/orders/" + order.number()), 401, "unauthenticated");
+
+    // The courier pays the shop a week later, and that needs no account.
+    Delivering.assertCollected(
+        Delivering.recordCash(admin, order.number(), UUID.randomUUID().toString()), order);
   }
 
   /** A2: every listener of order that writes to the shopper, with an event that reaches it after the deletion. */
@@ -460,6 +465,8 @@ class LeavingShoppersTest {
     emails.on(new RefundProcessed(online.id(), UUID.randomUUID(), UUID.randomUUID(), new Money(100), now));
     new ShippedOrders(book, shop.getBean(ShippingApi.class), invoices, shoppers, notification)
         .tell(new OrderShipped(cash.id(), cash.number(), shopper, now));
+    new DeliveredOrders(book, shop.getBean(ShippingApi.class), shoppers, notification)
+        .tell(new OrderDelivered(cash.id(), cash.number(), shopper, now));
     new ExpiredOrders(book, inventory, shoppers, notification)
         .tell(new PaymentRanOut(online.id(), new ReservationId(UUID.randomUUID()), true));
     new CancelledOrders(

@@ -124,7 +124,7 @@ describe('the words of the payment', () => {
   it('says how an order in cash stands, for every payment status that the database allows', () => {
     expect(
       (['COD_PENDING', 'COD_COLLECTED', 'REFUND_PENDING', 'REFUNDED'] as const).map((paid) =>
-        order('CASH_ON_DELIVERY', paid, 'DELIVERED'),
+        order('CASH_ON_DELIVERY', paid, 'CANCELLED'),
       ),
     ).toEqual([
       'Cash on Delivery.',
@@ -133,6 +133,15 @@ describe('the words of the payment', () => {
       'Paid in cash, and refunded.',
     ])
   })
+
+  // W11 of docs/design/test/issue-150-mark-delivered-and-cash-collected.md
+  it.each(['DELIVERED', 'RETURN_REQUESTED', 'RETURNED'] as const)(
+    'says that the shopper paid in cash once the parcel came (%s), whether the shop has the cash yet or not',
+    (status) => {
+      expect(order('CASH_ON_DELIVERY', 'COD_PENDING', status)).toBe('Paid in cash on delivery.')
+      expect(order('CASH_ON_DELIVERY', 'COD_COLLECTED', status)).toBe('Paid in cash on delivery.')
+    },
+  )
 
   it('asks for cash, with the order total, only while the parcel is still to come', () => {
     const statuses = Object.keys(STATUSES) as OrderStatus[]
@@ -204,9 +213,17 @@ it('writes no code and no word in capitals in any sentence', () => {
   for (const sentence of sentences) expect(sentence).not.toMatch(/[A-Z]{2,}|_/)
 })
 
-// W6 of docs/design/test/issue-149-pack-and-ship.md
-it('says where a parcel is, with its courier and its number as typed', () => {
-  expect(parcelInWords({ courier: 'Swift Couriers', trackingNumber: 'AWB 123/4' })).toBe(
-    'On its way with Swift Couriers, tracking number AWB 123/4.',
-  )
+// W6 of docs/design/test/issue-149-pack-and-ship.md, and W10 of #150
+it('says where a parcel is, with its courier and its number as typed, as the order stands', () => {
+  const parcel = { courier: 'Swift Couriers', trackingNumber: 'AWB 123/4' }
+  for (const status of ['SHIPPED', 'RTO', 'CANCELLED'] as const) {
+    expect(parcelInWords(parcel, status), status).toBe(
+      'On its way with Swift Couriers, tracking number AWB 123/4.',
+    )
+  }
+  for (const status of ['DELIVERED', 'RETURN_REQUESTED', 'RETURNED'] as const) {
+    expect(parcelInWords(parcel, status), status).toBe(
+      'Delivered by Swift Couriers, tracking number AWB 123/4.',
+    )
+  }
 })

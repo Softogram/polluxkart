@@ -11,6 +11,7 @@ import com.polluxkart.shipping.internal.persistence.Couriers;
 import com.polluxkart.shipping.internal.persistence.ShipmentBook;
 import com.polluxkart.shipping.internal.persistence.ShipmentBook.Saved;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -78,6 +79,16 @@ class Shipments implements ShippingApi {
   }
 
   @Override
+  public Shipment markDelivered(OrderId order, Instant at) {
+    book.markDelivered(order.value(), at.truncatedTo(ChronoUnit.MICROS));
+    List<Saved> parcels = book.of(List.of(order));
+    if (parcels.isEmpty()) {
+      throw new IllegalStateException("order " + order.value() + " was delivered without a parcel");
+    }
+    return shown(parcels.getLast());
+  }
+
+  @Override
   public List<Shipment> shipmentsOf(List<OrderId> orders) {
     return book.of(orders).stream().map(this::shown).toList();
   }
@@ -91,6 +102,7 @@ class Shipments implements ShippingApi {
         tracking.courier(),
         tracking.trackingNumber(),
         tracking.link(),
-        saved.recordedAt());
+        saved.recordedAt(),
+        saved.deliveredAt());
   }
 }

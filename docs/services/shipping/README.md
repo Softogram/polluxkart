@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: the couriers and their tracking links are BUILT (#148, 2026-12-21), and shipments of orders that leave the shop (#149, 2026-12-25). Delivered and back to the shop are PROPOSED (2026-09-13), for #150 and #152.**
+**Status: the couriers and their tracking links are BUILT (#148, 2026-12-21), shipments of orders that leave the shop (#149, 2026-12-25), and delivered parcels (#150, 2026-12-25). Back to the shop is PROPOSED (2026-09-13), for #152.**
 
 ## Owns
 
@@ -25,7 +25,11 @@ Schema: `shipping`.
 The shop's database login may not change or delete a shipment, and an order has at most one parcel on its way.
 Design: [../../design/low-level/issue-149-pack-and-ship.md](../../design/low-level/issue-149-pack-and-ship.md).
 
-Planned: mark delivered (#150) or returned to origin (#152).
+**Built (#150):** `ShippingApi.markDelivered(order, at)` marks the order's parcel on its way delivered at the moment of the order's move to delivered, which a listener of `OrderDelivered` passes, and a repeat changes nothing.
+A parcel changes once, from on its way to delivered, and nothing else of it ever changes (`shipments_only_move_on`): the shop's login may write only its status and its moment of delivery.
+Design: [../../design/low-level/issue-150-mark-delivered-and-cash-collected.md](../../design/low-level/issue-150-mark-delivered-and-cash-collected.md).
+
+Planned: returned to origin (#152).
 
 ## Endpoints
 
@@ -47,6 +51,7 @@ Nothing is published yet: order publishes `OrderShipped` when its parcel left.
 - A tracking page that does not begin with `https://`, that holds `{number}` other than once or inside the name of the website, or that is no web address (#148).
 - A second courier with the same name in any letters, and deleting a courier (#148).
 - A second active shipment for the same order.
+- A delivered parcel marked again, or any other change of a parcel (`shipments_only_move_on`, #150).
 
 ## See also (do not follow recursively)
 

@@ -16,6 +16,8 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +45,9 @@ class WebsiteNewsTest {
   private static final BlockingQueue<Call> CALLS = new LinkedBlockingQueue<>();
   private static final HttpServer WEBSITE = startWebsite();
   private static volatile int answer;
+
+  /** When the test before began, by the shop's clock, which writes when each news was published. */
+  private static volatile Instant testBefore;
 
   @LocalServerPort private int port;
   @Autowired private People people;
@@ -86,9 +91,28 @@ class WebsiteNewsTest {
 
   @BeforeEach
   void anEmptyShop() {
+    // A test may end while the website has yet to hear its news, which then came among the next test's calls: on
+    // GitHub, the publish and the archive of itHearsNothingOfASaveWithoutAChange did. So wait until the news of the
+    // test before is heard, and only its: what another test class left behind is not for this website.
+    if (testBefore != null) {
+      await()
+          .atMost(10, TimeUnit.SECONDS)
+          .until(
+              () ->
+                  database.queryForObject(
+                          """
+                          SELECT count(*) FROM platform.event_publication
+                           WHERE listener_id = 'catalog.tell_website' AND publication_date >= ?
+                             AND completion_date IS NULL AND status <> 'FAILED'
+                          """,
+                          Integer.class,
+                          Timestamp.from(testBefore))
+                      == 0);
+    }
     Shelf.empty(database);
     database.update("DELETE FROM platform.event_publication WHERE listener_id = 'catalog.tell_website'");
     CALLS.clear();
+    testBefore = Instant.now();
     answer = 204;
     browser = people.admin(port).browser();
     shelf = new Shelf(browser);

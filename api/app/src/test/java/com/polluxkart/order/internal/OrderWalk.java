@@ -23,7 +23,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Orders for the tests of moves. Each is placed as the order service saves one (#133), as {@code pk_app} in one
  * transaction: one phone at Rs 29,999 inside Uttar Pradesh, with the first row of its history. Placing it through
  * checkout is #133's own tests', and would need stock and a cart for every order. Then it walks along the table to the
- * status that a test needs, with {@link OrderStates#move} itself.
+ * status that a test needs, with {@link OrderStates#move} itself, but for an admin's cancel and a delivery, which it
+ * writes quietly.
  */
 final class OrderWalk {
 
@@ -288,6 +289,12 @@ final class OrderWalk {
         cancelQuietly(order, step.from(), admin);
         continue;
       }
+      // A delivery starts what follows it since #150, its parcel marked and an email, and these made-up orders have no
+      // parcel.
+      if (step.from() == OrderStatus.SHIPPED && step.to() == OrderStatus.DELIVERED) {
+        deliverQuietly(order, admin);
+        continue;
+      }
       Mover mover =
           switch (kind) {
             case SHOPPER -> Mover.shopper(order.shopper());
@@ -324,6 +331,25 @@ final class OrderWalk {
         NOTE,
         UUID.randomUUID(),
         // The clock of the shop, as for every other move. The database's own may be some milliseconds ahead of it.
+        Timestamp.from(Instant.now()));
+  }
+
+  /**
+   * An admin's delivery of a shipped order, with {@link #NOTE}, written as a row of its history alone, as {@link
+   * #cancelQuietly} writes a cancel: since #150 its parcel is marked delivered and its shopper gets an email, and these
+   * made-up orders have no parcel. A test of the delivery itself delivers through the shop's address ({@code
+   * DeliveredTest}).
+   */
+  void deliverQuietly(Placed order, UserId admin) {
+    database.update(
+        """
+        INSERT INTO orders.order_status_history (order_id, from_status, to_status, actor, actor_id, note, move_key, at)
+        VALUES (?, 'SHIPPED', 'DELIVERED', 'ADMIN', ?, ?, ?, ?)
+        """,
+        order.id().value(),
+        admin.value(),
+        NOTE,
+        UUID.randomUUID(),
         Timestamp.from(Instant.now()));
   }
 

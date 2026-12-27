@@ -1,6 +1,7 @@
 package com.polluxkart.order.internal.web;
 
 import com.polluxkart.order.internal.AdminCancellations;
+import com.polluxkart.order.internal.AdminDeliveries;
 import com.polluxkart.order.internal.AdminListedOrder;
 import com.polluxkart.order.internal.AdminOrder;
 import com.polluxkart.order.internal.AdminOrderSummary;
@@ -8,6 +9,8 @@ import com.polluxkart.order.internal.AdminOrders;
 import com.polluxkart.order.internal.AdminPacking;
 import com.polluxkart.order.internal.AdminShipping;
 import com.polluxkart.order.internal.CancelReason;
+import com.polluxkart.order.internal.CashCollection;
+import com.polluxkart.order.internal.CashCollections;
 import com.polluxkart.order.internal.Move;
 import com.polluxkart.order.internal.Moved;
 import com.polluxkart.order.internal.Mover;
@@ -54,9 +57,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Every order of the shop, for admins who pack and send them (#147), the cancel of one (#153), and packing and
- * shipping it (#149). Each answer names its fields one by one: the list names no person, and the page of one order
- * names whom the parcel goes to.
+ * Every order of the shop, for admins who pack and send them (#147), the cancel of one (#153), packing and shipping it
+ * (#149), and marking it delivered and recording its cash (#150). Each answer names its fields one by one: the list
+ * names no person, and the page of one order names whom the parcel goes to.
  */
 @RestController
 @RequestMapping("/api/v1/admin/orders")
@@ -66,13 +69,22 @@ class AdminOrderController {
   private final AdminCancellations cancellations;
   private final AdminPacking packing;
   private final AdminShipping shipping;
+  private final AdminDeliveries deliveries;
+  private final CashCollections cash;
 
   AdminOrderController(
-      AdminOrders orders, AdminCancellations cancellations, AdminPacking packing, AdminShipping shipping) {
+      AdminOrders orders,
+      AdminCancellations cancellations,
+      AdminPacking packing,
+      AdminShipping shipping,
+      AdminDeliveries deliveries,
+      CashCollections cash) {
     this.orders = orders;
     this.cancellations = cancellations;
     this.packing = packing;
     this.shipping = shipping;
+    this.deliveries = deliveries;
+    this.cash = cash;
   }
 
   /**
@@ -199,6 +211,77 @@ class AdminOrderController {
         shipping.ship(
             admin, number, asked.from(), new CourierId(asked.courierId()), asked.trackingNumber(), idempotencyKey);
     return ShippedView.of(shipped);
+  }
+
+  /**
+   * An admin marks a shipped order delivered, once the courier says that the parcel reached its shopper (#150). The
+   * body names the status that their page showed. Its parcel is marked delivered and its shopper gets one email, each
+   * once, after the move. The same key again answers with the same move, also after the order moved on.
+   *
+   * <p>A status that is not SHIPPED answers 409 {@code illegal_transition}, and an order that somebody moved since 409
+   * {@code order_status_changed}. A number that no order has answers 404 {@code order_not_found}, and a key of another
+   * move 400 {@code move_key_reused}. Nothing changes then.
+   */
+  @PostMapping("/{number}/delivery")
+  DeliveredView deliverOrderAsAdmin(
+      @AuthenticationPrincipal UserId admin,
+      @PathVariable String number,
+      @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+      @Valid @RequestBody DeliverAsked asked) {
+    Moved moved = deliveries.deliver(admin, number, asked.from(), idempotencyKey);
+    return new DeliveredView(number, moved.at());
+  }
+
+  /**
+   * An admin records that the courier paid the shop the cash of an order paid in cash on delivery (#150), once the
+   * order reached its shopper. Its payment status becomes COD_COLLECTED, once. The same key again answers with the same
+   * record. It has no body: the cash is the order's total.
+   *
+   * <p>A number that no order has answers 404 {@code order_not_found}. An order paid online answers 409 {@code
+   * not_paid_in_cash}, a cash order whose cash somebody recorded already 409 {@code cash_collected_already}, and one
+   * that is not delivered 409 {@code order_not_delivered}. A key that recorded another order's cash answers 400 {@code
+   * cash_key_reused}. Nothing changes then.
+   */
+  @PostMapping("/{number}/cash-collection")
+  CashCollectedView recordCashAsAdmin(
+      @AuthenticationPrincipal UserId admin,
+      @PathVariable String number,
+      @RequestHeader("Idempotency-Key") UUID idempotencyKey) {
+    CashCollection recorded = cash.record(admin, number, idempotencyKey);
+    return new CashCollectedView(number, recorded.at());
+  }
+
+  /**
+   * What the admin asks to mark delivered.
+   *
+   * @param from the status that the order's page showed: SHIPPED
+   */
+  record DeliverAsked(@NotNull OrderStatus from) {}
+
+  /**
+   * A delivery, as it was marked the first time.
+   *
+   * @param deliveredAt when the order was marked delivered
+   */
+  record DeliveredView(String number, Instant deliveredAt) {}
+
+  /**
+   * The cash of an order, as it was recorded the first time.
+   *
+   * @param collectedAt when it was recorded
+   */
+  record CashCollectedView(String number, Instant collectedAt) {}
+
+  /**
+   * Who recorded the cash of an order (#150).
+   *
+   * @param collectedBy the admin
+   */
+  record CashCollectionView(UUID collectedBy, Instant collectedAt) {
+
+    static CashCollectionView of(CashCollection collected) {
+      return new CashCollectionView(collected.by().value(), collected.at());
+    }
   }
 
   /**
@@ -404,6 +487,9 @@ class AdminOrderController {
    * @param shipRequest how an admin began shipping it (#149). Null until then. While it is packed with one, only the
    *     same courier and tracking number finish the shipping
    * @param shipment its parcel, once it left (#149). Null until then
+   * @param mayRecordCash whether an admin may record its cash now (#150): paid in cash, its cash not recorded, and
+   *     delivered, also with a return asked for or accepted
+   * @param cashCollection who recorded its cash and when (#150). Null until then, and for an order paid online
    */
   record View(
       String number,
@@ -434,13 +520,16 @@ class AdminOrderController {
       @Nullable Long refundIfCancelledPaise,
       @Nullable String invoiceNumber,
       @Nullable ShipRequestView shipRequest,
-      @Nullable ShipmentView shipment) {
+      @Nullable ShipmentView shipment,
+      boolean mayRecordCash,
+      @Nullable CashCollectionView cashCollection) {
 
     static View of(AdminOrder found) {
       Money back = found.refundIfCancelled();
       ShownOrder order = found.order();
       ShipRequest request = found.shipRequest();
       Shipment parcel = found.shipment();
+      CashCollection collected = found.cash();
       var to = order.deliverTo();
       return new View(
           order.number(),
@@ -480,7 +569,9 @@ class AdminOrderController {
           back == null ? null : back.paise(),
           found.invoice(),
           request == null ? null : ShipRequestView.of(request),
-          parcel == null ? null : ShipmentView.of(parcel));
+          parcel == null ? null : ShipmentView.of(parcel),
+          found.mayRecordCash(),
+          collected == null ? null : CashCollectionView.of(collected));
     }
   }
 
