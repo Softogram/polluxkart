@@ -124,6 +124,7 @@ What this means in practice:
 - **cart learns about sign-in from identity's events**, and order tells cart which lines to clear.
 - **review listens to order's `OrderDelivered`** to know who may review.
 - **app puts a shopper's copy of their data together (#166),** because every service that keeps personal data has a part of it, and identity may not call cart. Each service gives its part through its interface, and app adds no rule: it names the parts and writes the fixed sentences.
+- **app asks identity and order in turn when a shopper deletes their account (#167),** because identity may not ask order whether something is under way. What follows in cart and by email comes from identity's event `AccountDeleted`. Review may not listen to it, so #160 decides how reviews hear of it.
 
 Adding a dependency not in this table needs a dated entry in [../../platform/decisions.md](../../platform/decisions.md) and a check that it creates no loop.
 

@@ -179,7 +179,7 @@ On a server the API's role needs to put files there and to read them, and never 
   - Lead the shipped email to the order's page, where the invoice is. Attach nothing.
   - Its browser test presses "Download invoice" on a real order. Here no test in a browser could, because nothing issues an invoice yet.
 - **#388, the PDF of a credit note:** built (2026-12-25). It has a template and a table of its own, and shares `Paper`, `Typed`, `Fonts`, the store and `parts.html`, the parts of the template: [issue-388-credit-note-pdf.md](issue-388-credit-note-pdf.md).
-- **#167, deleting an account:** leave the PDFs, as the invoices.
+- **#167, deleting an account:** BUILT (2026-12-27). The PDFs stay as they are, as the invoices. Its shopper cannot download them any more, and the page says so before.
 - **#171, the footer:** when the shop has a contact, add it to the foot of the template. Old PDFs stay as they are.
 - **Whoever builds the servers:** a bucket of its own for invoices, private, with versions, in Mumbai, and `POLLUXKART_INVOICE_STORE`. Watch the log for `invoice_pdf_changed`.
 - **Before launch:** the chartered accountant looks at PDFs of real orders ([road-to-launch.md](../high-level/road-to-launch.md)).

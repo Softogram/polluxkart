@@ -206,7 +206,7 @@ Asked before: the parts of a fee over two rates (#130, question 4), and the pref
   Put each state's GST number beside its name.
 - **#157, credit notes:** BUILT (2026-12-25), see [its design](issue-157-credit-notes.md): a series of its own with the same way of numbering, each naming its invoice. Since then no invoice may begin with `CN`.
 - **#158, the export for the tax office:** the numbers from and to of a year are in `invoice_sequences`.
-- **#167, deleting an account:** leave the invoices as they are.
+- **#167, deleting an account:** BUILT (2026-12-27). The invoices stay as they are.
 - **#176, backups, and its runbook in #180:** an older copy of the database would give out numbers a second time.
   After a restore, compare the year's last number with the last invoice that was sent, before anything is shipped.
 

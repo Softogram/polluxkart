@@ -181,7 +181,7 @@ The copy of #166 gets the part `creditNotes`: number, order, invoice, moment, re
 - **#151, returns:** the same with `RETURNED`, once the return is accepted, and not when it is asked for. Accept no return of a part of an order.
 - **#158, the export for the accountant:** the credit notes of a period are those whose `issued_at` lies in it, whatever the period of their invoice. List the late ones apart. The first and last number of a year are in `credit_note_sequences`.
 - **#388, the PDF:** built (2026-12-25), from the credit note, its lines and its invoice, and never from the settings: [issue-388-credit-note-pdf.md](issue-388-credit-note-pdf.md).
-- **#167, deleting an account:** leave the credit notes, as the invoices.
+- **#167, deleting an account:** BUILT (2026-12-27). The credit notes stay as they are, as the invoices.
 - **A second parcel for an order that came back:** its one invoice was taken back, so it would need a new order or a design of its own.
 
 ## What is cut

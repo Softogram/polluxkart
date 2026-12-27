@@ -48,7 +48,7 @@ Other services ask `ConsentsApi` whether a shopper agrees now, and every change 
 | Column | What it holds |
 |---|---|
 | `id` | A `uuid`, made by the database |
-| `user_id` | Whose consent it is. Deleting the account deletes it too, as with addresses. #167 decides whether that stays so |
+| `user_id` | Whose consent it is. Deleting the account deletes it too, as with addresses. #167 kept it so |
 | `purpose` | `TERMS_AND_PRIVACY` or `MARKETING_EMAILS` |
 | `policy_version` | The version of the terms and privacy policy that stood when it was given, such as `draft` |
 | `granted_at` | When the person said yes |
@@ -172,7 +172,7 @@ For whoever is signed in, with their CSRF token for the change:
 - **A choice that is so already changes nothing:** no new row, no end written, and no entry in the audit log. Two presses at the same moment write one row, because of the unique index.
 - **Each address reads and writes only the signed-in shopper's own records.** It takes no id at all, so there is nothing of somebody else to ask for.
 - **At most 20 changes in an hour for one account** (`marketing_choices_per_account`), then 429 `rate_limited` with `Retry-After`. Each change writes a row that is kept for years, so a script that presses the button all day must not fill the database.
-- There is no address to withdraw the terms. Taking them back means deleting the account, which is #167.
+- There is no address to withdraw the terms. Taking them back means deleting the account, on `/account/delete` since #167.
 
 The records in Java have names that are unique in the whole API: `ConsentsView`, `TermsAccepted`, `MarketingEmailsChoice`, `MarketingEmailsForm`.
 
@@ -236,7 +236,7 @@ Either way the records, the account page, the interface and the audit log stay a
 ## What a later ticket uses
 
 - **#166 (the export):** every record of the shopper, from a new method on `ConsentsApi`, also those that ended.
-- **#167 (deleting an account):** the records go with the account today (`ON DELETE CASCADE`). Decide whether proof of past consent must stay longer, without the person.
+- **#167 (deleting an account):** BUILT (2026-12-27). The records go with the account. Whether the law wants them kept for a year is asked on #167: [issue-167-account-deletion.md](issue-167-account-deletion.md).
 - **#170 (legal pages):** build `/terms` and `/privacy`, and set `TermsAndPrivacy.VERSION` to the day the texts take effect.
 - **Whoever sends offers first:** call `ConsentsApi.holds(user, MARKETING_EMAILS)` for each shopper right before each message, add a link to stop them in every message, and add the service to Rule 7 of [service-boundaries.md](../high-level/service-boundaries.md) if it may not depend on `identity` yet.
 

@@ -20,6 +20,28 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## A shopper deletes their account (2026-12-27)
+
+**Status: Delegated choice, 2026-12-27, while building E16-08 (#167).**
+The owner decided on 2026-12-22 (#169) that accounts are kept until the shopper deletes them, and orders and invoices for 8 years, also after that.
+Two questions about the law are asked on #167 with what is built, for the owner and the chartered accountant, and nobody waits for them: whether the phone number on an order may go sooner than its invoice, and whether something of the account must be kept for a year.
+
+- **The account goes at once.** Also possible: a week in which the shopper can change their mind. That keeps the data of somebody who asked for the opposite, and the last email reaches whoever did not do it themselves.
+- **The order stays whole, with its name, address and phone number,** because it is the record behind the invoice.
+  Also possible: to wipe what stands on no invoice.
+- **Nothing is deleted while an order, a return or money is under way.** The page names each order and what ends it. A delivered order does not count, also while it could still be returned: the page asks to settle first whatever is wrong with one.
+  Also possible: to wait for the end of the days for a return. Somebody who wants to leave would then wait for a right that they do not want.
+- **The row of the account stays with its number and nothing personal,** because orders, invoices and the audit log name that number.
+- **The database itself deletes what hangs on the account and refuses anything new for it,** so no code can forget a table. The shop's own login still may not delete a record of consent.
+- **Records of consent go. The record that a deletion was asked and done stays,** and names nobody.
+- **It takes the password, and for somebody who only uses Google a sign-in of the last ten minutes.** Wrong passwords count with those of the page of the password.
+- **An admin's account cannot be deleted here,** as it cannot be changed here. The right is taken away on the server first.
+- **A payment that comes late for a cancelled order of a deleted account is refunded,** although the shop would bring such an order back otherwise (#144). Nobody would hear of the parcel.
+- **The same email address may begin again with an empty account.** A coupon that works once for each shopper then works once more. Also possible: to remember a fingerprint of each deleted address, which would be personal data kept for a few rupees.
+- **The address leaves the list of those that get no email,** because it is personal data.
+
+Design: [../design/low-level/issue-167-account-deletion.md](../design/low-level/issue-167-account-deletion.md).
+
 ## Reports of errors, sent to Sentry (2026-12-22 and 2026-12-26)
 
 **Status: Owner decision, 2026-12-22, in the owner's answers on E18-04 (#178).**

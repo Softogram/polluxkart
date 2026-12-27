@@ -195,7 +195,7 @@ A name, a product or an address that a shopper or an admin typed is never more t
 | The shopper opens the page again a week later | The same page, with the heading of where the order stands then |
 | A cash order with a fee | The fee is its own line on the page and in the email, and the total holds it |
 | An order with delivery to another state | "Inclusive of GST: IGST ₹X." on the page and in the email |
-| Deleting the account comes with #167 | The listener that cannot find the account fails and is tried again; #167 decides what happens to waiting emails |
+| The account is deleted before the email is written | No email since #167: the listener finds nobody, logs `shopper_is_gone`, and is done |
 
 ## Questions on the ticket, and how they were settled
 
@@ -233,7 +233,7 @@ Settled while building it, also delegated:
   The confirmation page of a `PENDING_PAYMENT` order then opens the payment window, or says that the payment is being checked.
 - **E14 and E13-08:** the emails of shipped, delivered, cancelled and refunded orders can take `EmailedOrder` as it is.
 - **#162, coupons:** the discount shows by itself, as a line on the page and in the email.
-- **#167, deleting an account:** decide what happens to an email of an order that waits for an account that is gone.
+- **#167, deleting an account:** BUILT (2026-12-27). An email that was still to be written for an account that is gone is not written.
 - **#171 and E17:** the support contacts, and a link to the contact page in every email.
 
 ## What is cut

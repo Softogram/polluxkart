@@ -94,5 +94,5 @@ Delegated choices (2026-12-20), in [decisions.md](../../platform/decisions.md), 
 - **E12-02 (checkout):** choose an address from the book. It can use `AddressForm` for a new one.
 - **Order and invoice:** copy the address from `ShoppersApi`.
 - **#103 (emails, done):** no email greets by name (delegated choice, 2026-12-20).
-- **E16-07 and E16-08 (data export and deletion):** the name and the addresses belong to both.
+- **E16-07 and E16-08 (data export and deletion):** BUILT (#166, #167). The name and the addresses belong to both.
 - **E20-01 (phone sign-in):** a confirmed phone number of the shopper.

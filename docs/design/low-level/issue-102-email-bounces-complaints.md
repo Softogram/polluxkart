@@ -88,7 +88,7 @@ The command leaves no entry in the audit log. An entry there never holds an addr
   The queue keeps them for 14 days and puts one aside after five tries. The server's role may receive and delete messages there, and nothing else.
 - **E06-07 (#89):** try both with Amazon's test addresses, `bounce@simulator.amazonses.com` and `complaint@simulator.amazonses.com`.
 - **E18-03 (#177):** alarms at 2.5% bounces and 0.05% complaints, on `email_report_unreadable`, and on a missing `job_succeeded` of `email_reports`.
-- **E16-08 (#167, deleting an account):** decide what happens to an address on this list when its account is erased.
+- **E16-08 (#167, deleting an account):** BUILT (2026-12-27). The address of a deleted account leaves this list, because it is personal data. A new account of the same address would begin with a new report.
 
 ## Questions on the ticket, and how they were settled
 

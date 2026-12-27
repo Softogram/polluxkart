@@ -229,4 +229,4 @@ From building it:
 - **#128 (drawer):** the drawer asks for the cart on every page from the browser, for its number, and then `JoinCarts` goes, so the browser asks once.
 - **#131 (checkout):** checkout is for signed-in shoppers, and reads the account's cart. A shopper sent to sign in comes back with the guest cart already merged.
 - **#133 (placing an order):** `CartApi` reads the account's cart by its account.
-- **E16-08 (deleting an account):** delete the account's cart with it.
+- **E16-08 (deleting an account):** BUILT (#167, 2026-12-27). The account's cart goes with it.

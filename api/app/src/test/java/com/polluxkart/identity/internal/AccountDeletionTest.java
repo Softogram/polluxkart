@@ -327,8 +327,7 @@ class AccountDeletionTest extends IdentityIntegrationTest {
 
     // Somebody at the server took the right away, and then it goes like any other.
     database.update("UPDATE identity.users SET role = 'CUSTOMER' WHERE id = ?", admin.id());
-    assertThat(delete(people.anotherDevice(admin, port), null).status()).isIn(204, 409);
-    deletion.delete(new UserId(admin.id()));
+    assertThat(delete(people.anotherDevice(admin, port), null).status()).isEqualTo(204);
     assertThat(statusOf(admin.id())).isEqualTo("DELETED");
   }
 

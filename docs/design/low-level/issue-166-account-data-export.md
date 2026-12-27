@@ -29,7 +29,7 @@ Test plan: [../test/issue-166-account-data-export.md](../test/issue-166-account-
 [compliance.md](../../product/compliance.md), section 6: shoppers can download their data, correct it, and delete their account.
 Section 11 of the DPDP Act gives a person the right to a summary of the personal data that a shop handles, what the shop does with it, and the names of the companies it shares the data with, with what it shares.
 Correcting is there already: the name on `/account`, the addresses on `/account/addresses`, the password on `/account/security`.
-Deleting is #167.
+Deleting is #167, built on 2026-12-27: [issue-167-account-deletion.md](issue-167-account-deletion.md).
 This ticket builds the download.
 
 ## What was already decided before this document
@@ -204,8 +204,8 @@ If the server stops in the middle, the record stays `STARTED`, and counts for th
 | Column | What it holds |
 |---|---|
 | `id` | A `uuid`, made by the database |
-| `user_id` | Whose request it is. Deleting the account deletes it too, as with consents. #167 decides whether that stays so |
-| `kind` | `EXPORT`. #167 adds `DELETE` |
+| `user_id` | Whose request it is. Since #167 the record stays when the account is deleted, with a number that leads to nobody |
+| `kind` | `EXPORT`, and `DELETE` since #167 |
 | `status` | `STARTED`, then `DONE` or `FAILED` |
 | `asked_at` | When the shopper asked |
 | `answered_at` | When it was made or failed, and empty while it is `STARTED` |
@@ -294,7 +294,7 @@ It saves exactly what the API answered, read and written again; nothing is added
 - **Shipping (E14):** the couriers that got an address, in `sharedWith`.
 - **Invoices (#155):** BUILT (2026-12-25), the part `invoices`: number, order, moment, total, name and address of each. The credit notes have a part of their own since #157, `creditNotes`: number, order, invoice, moment, reason and total of each.
 - **Reviews (#160):** the shopper's reviews.
-- **Deleting an account (#167):** the kind `DELETE` in `data_requests`, and whether a record outlives its account.
+- **Deleting an account (#167):** BUILT (2026-12-27), the kind `DELETE` in `data_requests`. A record outlives its account.
 - **The privacy policy (#170):** a link to it in `about`, and the same list of companies.
 - **Option 2 of the owner's question,** if it is the answer: see above.
 

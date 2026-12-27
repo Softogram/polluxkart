@@ -127,5 +127,5 @@ E6 makes the move through `OrderStates.move`, which E13 will call; nothing in th
 
 - **The email in Gmail, Outlook and on an iPhone:** #89, with the real mail service.
 - **A payment verified by Razorpay:** E13 builds it; E6 makes the same move of the order by hand.
-- **The account deleted before the email:** #167 decides what should happen.
+- **The account deleted before the email:** no email, tested since #167 ([issue-167-account-deletion.md](issue-167-account-deletion.md), A2).
 - **The support contacts:** not built yet (#171, E17).
