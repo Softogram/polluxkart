@@ -134,6 +134,8 @@ test('an order that is not finished stands in the way, and stays with the shop a
     await main.getByRole('button', { name: 'Cancel order' }).click()
     await page.getByRole('button', { name: 'Cancel the order' }).click()
     await expect(main.getByText('Your order is cancelled.')).toBeVisible()
+    // The page is built again after a cancel. Leaving before that breaks it off, and WebKit writes "Load failed" (#120).
+    await expect(main.getByRole('button', { name: 'Cancel order' })).toHaveCount(0)
 
     await page.goto('/account/delete')
     await main.getByLabel('Your password', { exact: true }).fill(PASSWORD)
