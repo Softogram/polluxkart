@@ -397,6 +397,9 @@ class AccountDeletionTest extends IdentityIntegrationTest {
   void theEventOfTheDeletionMayComeTwice() {
     UUID priya = addAccount(PRIYA);
     Browser browser = signedIn(PRIYA);
+    // Somebody else, whose last email is still to be written.
+    database.update(
+        "INSERT INTO identity.farewells (user_id, email, created_at) VALUES (?, ?, now())", addAccount(RAHUL), RAHUL);
     assertThat(delete(browser, PASSWORD).status()).isEqualTo(204);
     awaitEveryListener();
     assertThat(INBOX).hasSize(1);
@@ -415,6 +418,7 @@ class AccountDeletionTest extends IdentityIntegrationTest {
             Map.entry("identity.account_deleted_email", "COMPLETED"));
     deletion.delete(new UserId(priya));
     assertThat(requestsOf(priya)).as("a second deletion changes nothing").containsExactly("DELETE DONE");
+    assertThat(farewells()).as("only their own address is forgotten").containsExactly(RAHUL);
   }
 
   /** D9: the last email cannot be written now. The rest goes on, the address waits, and the shop tries again. */
@@ -670,17 +674,21 @@ class AccountDeletionTest extends IdentityIntegrationTest {
   void aRegistrationOfTheAddressThatWaitsGoesToo() {
     addAccount(PRIYA);
     Browser browser = signedIn(PRIYA);
-    database.update(
-        """
-        INSERT INTO identity.registrations 
-            (email, password_hash, token_hash, expires_at, asked_at, policy_version, marketing_emails)
-        VALUES (?, 'x', decode(md5('167') || md5('168'), 'hex'), now() + interval '1 day', now(), 'draft', false)
-        """,
-        PRIYA);
+    for (String email : List.of(PRIYA, RAHUL)) {
+      database.update(
+          """
+          INSERT INTO identity.registrations
+              (email, password_hash, token_hash, expires_at, asked_at, policy_version, marketing_emails)
+          VALUES (?, 'x', sha256(?::bytea), now() + interval '1 day', now(), 'draft', false)
+          """,
+          email,
+          email);
+    }
 
     assertThat(delete(browser, PASSWORD).status()).isEqualTo(204);
 
     assertThat(tablesWith(PRIYA)).doesNotContain("identity.registrations");
+    assertThat(tablesWith(RAHUL)).as("somebody else's waits on").contains("identity.registrations");
   }
 
   // Helpers.
