@@ -59,7 +59,7 @@ describe('who may not write one', () => {
 
   it('is a shopper who did not receive the product', async () => {
     await signedIn()
-    api.answers('get', MINE, { received: false, review: null })
+    api.answers('get', MINE, { reviewer: true, received: false, review: null })
 
     render(<MyReview product={product} />)
 
@@ -72,7 +72,7 @@ describe('who may not write one', () => {
 
   it('is an admin', async () => {
     await signedIn('Ramesh')
-    api.refuses('get', MINE, 'forbidden', 403)
+    api.answers('get', MINE, { reviewer: false, received: false, review: null })
 
     const { container } = render(<MyReview product={product} />)
 
@@ -96,7 +96,7 @@ describe('who may not write one', () => {
 describe('a shopper who received it', () => {
   beforeEach(async () => {
     await signedIn()
-    api.answers('get', MINE, { received: true, review: null })
+    api.answers('get', MINE, { reviewer: true, received: true, review: null })
   })
 
   it('writes a review, which waits to be checked', async () => {
@@ -199,7 +199,7 @@ describe('a shopper who received it', () => {
 describe('their own review', () => {
   beforeEach(async () => {
     await signedIn()
-    api.answers('get', MINE, { received: true, review: WAITING })
+    api.answers('get', MINE, { reviewer: true, received: true, review: WAITING })
   })
 
   it('shows with its status, and changes', async () => {
@@ -230,6 +230,7 @@ describe('their own review', () => {
     ],
   ] as const)('says what %s means', async (status, words) => {
     api.answers('get', MINE, {
+      reviewer: true,
       received: true,
       review: {
         ...WAITING,

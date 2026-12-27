@@ -104,6 +104,7 @@ class ReviewsTest {
         .containsEntry("version", choicesOf(order))
         .containsEntry("delivered_at", deliveredAtOf(order));
     JsonNode before = json(priya.browser().get(MINE + product), 200);
+    assertThat(before.required("reviewer").asBoolean()).isTrue();
     assertThat(before.required("received").asBoolean()).isTrue();
     assertThat(before.required("review").isNull()).isTrue();
 
@@ -236,7 +237,13 @@ class ReviewsTest {
     assertThat(stranger.code()).isEqualTo("unauthenticated");
     assertThat(byTheShop.status()).isEqualTo(403);
     assertThat(byTheShop.code()).isEqualTo("forbidden");
-    assertThat(admin.browser().get(MINE + product).code()).isEqualTo("forbidden");
+    assertThat(admin.browser().put(MINE + product, form(5, "Great", "Great.")).code()).isEqualTo("forbidden");
+    assertThat(admin.browser().delete(MINE + product).code()).isEqualTo("forbidden");
+    // Reading only says that the shop's accounts write none, also of what they received.
+    JsonNode read = json(admin.browser().get(MINE + product), 200);
+    assertThat(read.required("reviewer").asBoolean()).isFalse();
+    assertThat(read.required("received").asBoolean()).isFalse();
+    assertThat(read.required("review").isNull()).isTrue();
     assertThat(reviews()).isZero();
   }
 

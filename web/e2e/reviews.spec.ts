@@ -42,6 +42,12 @@ test('a shopper who received a product reviews it, changes and deletes the revie
     await expect(part.getByRole('button', { name: 'Write a review' })).toHaveCount(0)
 
     await delivered(admin, number, courier.id, `AWB ${own}`)
+    // The shop's own account reads that it writes none, and its browser hears no refusal.
+    await admin.goto(product)
+    await expect(admin.getByRole('region', { name: 'Reviews' })).toContainText(
+      "Only shoppers write reviews. The shop's own accounts write none.",
+    )
+    expect(await problemsOf(admin)).toEqual([])
     await written(page, part, product, look)
     await strangerSeesNothing(stranger, product)
     await changed(part, look)

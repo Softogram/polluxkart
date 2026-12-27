@@ -3179,6 +3179,7 @@ export interface components {
         MyReviewAnswer: {
             received: boolean;
             review?: components["schemas"]["MyReviewOwn"] | null;
+            reviewer: boolean;
         };
         MyReviewForm: {
             /** Format: int32 */

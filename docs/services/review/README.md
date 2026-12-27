@@ -29,7 +29,7 @@ Schema: `review`.
 ## Endpoints
 
 - `GET /api/v1/reviews?product={id}&cursor=` for everybody: the summary and published reviews, the newest first, 10 at a time.
-- `GET`, `POST`, `PUT` and `DELETE /api/v1/reviews/mine/{product}` for shoppers: their own review of a product.
+- `GET`, `POST`, `PUT` and `DELETE /api/v1/reviews/mine/{product}` for shoppers: their own review of a product. An admin may only read it, which says `reviewer: false`.
 - Admin, planned: moderation under `/api/v1/admin/reviews/**` (#161).
 
 ## Events

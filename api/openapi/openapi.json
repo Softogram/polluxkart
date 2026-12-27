@@ -3798,9 +3798,12 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "reviewer" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "received" ],
+        "required" : [ "received", "reviewer" ],
         "type" : "object"
       },
       "MyReviewForm" : {

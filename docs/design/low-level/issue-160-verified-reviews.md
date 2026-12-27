@@ -78,7 +78,9 @@ Orders delivered before this release are not brought over: the shop has not open
 
 **Admins write no reviews.**
 An admin works for the shop, and a review by the shop of its own goods is not independent.
-The addresses of one's own review are for the role `CUSTOMER` only, and an admin hears `forbidden`.
+Writing, changing and deleting one's own review are for the role `CUSTOMER` only, and an admin hears `forbidden`.
+Reading it answers an admin too, with `reviewer: false` and nothing else, so the page of a product that an admin opens asks nothing that is refused.
+A refusal there would stand in the browser's console of every admin who looks at a product, and the browser tests refuse any such line.
 
 ## What a review holds, and how it moves
 
@@ -138,7 +140,7 @@ Never the account, never the order.
 | Case | Answer |
 |---|---|
 | Not signed in | 401 `unauthenticated` |
-| An admin | 403 `forbidden` |
+| An admin who writes, changes or deletes | 403 `forbidden` |
 | No delivery of the product to this shopper is known, also for a product that does not exist | 409 `not_received` |
 | A second review of the product | 409 `already_reviewed` |
 | A change of a review that does not exist | 404 `review_not_found` |

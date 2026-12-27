@@ -98,12 +98,13 @@ class WhoMayCallWhatTest extends IdentityIntegrationTest {
           "POST /api/v1/orders/{number}/buy-again",
           "GET /api/v1/orders/{number}/invoice",
           "GET /api/v1/orders/{number}/credit-note",
-          "POST /api/v1/orders/{number}/cancellation");
+          "POST /api/v1/orders/{number}/cancellation",
+          // An admin reads only that they write none (#160).
+          "GET /api/v1/reviews/mine/{product}");
 
   /** For shoppers alone: a review by somebody who works for the shop is not independent (#160). */
   private static final Set<String> SHOPPERS_ONLY =
       Set.of(
-          "GET /api/v1/reviews/mine/{product}",
           "POST /api/v1/reviews/mine/{product}",
           "PUT /api/v1/reviews/mine/{product}",
           "DELETE /api/v1/reviews/mine/{product}");

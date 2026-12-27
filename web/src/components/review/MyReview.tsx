@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { TextLink } from '@/components/ui/TextLink'
 import { browserApi } from '@/lib/api/browser'
-import { ApiError, unwrap } from '@/lib/api/errors'
+import { unwrap } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import type { components } from '@/lib/api/schema'
 import { STATUS, starsInWords } from '@/lib/review-words'
@@ -46,12 +46,8 @@ export function MyReview({ product }: { product: string }) {
     unwrap(
       browserApi.GET('/api/v1/reviews/mine/{product}', { params: { path: { product } } }),
     ).then(
-      (mine) => !gone && setKnown({ is: 'mine', mine }),
-      (error: unknown) => {
-        if (gone) return
-        if (error instanceof ApiError && error.code === 'forbidden') setKnown({ is: 'admin' })
-        else setKnown({ is: 'failed', text: explain(error) })
-      },
+      (mine) => !gone && setKnown(mine.reviewer ? { is: 'mine', mine } : { is: 'admin' }),
+      (error: unknown) => !gone && setKnown({ is: 'failed', text: explain(error) }),
     )
     return () => {
       gone = true
@@ -85,7 +81,7 @@ export function MyReview({ product }: { product: string }) {
 
   const { received, review } = known.mine
   const saved = (own: Own) => {
-    setKnown({ is: 'mine', mine: { received: true, review: own } })
+    setKnown({ is: 'mine', mine: { reviewer: true, received: true, review: own } })
     setWriting(false)
     // The status below says what happens next, so the news does not say it again.
     setNews('Thank you. Your review is saved.')
@@ -104,7 +100,7 @@ export function MyReview({ product }: { product: string }) {
       await unwrap(
         browserApi.DELETE('/api/v1/reviews/mine/{product}', { params: { path: { product } } }),
       )
-      setKnown({ is: 'mine', mine: { received, review: null } })
+      setKnown({ is: 'mine', mine: { reviewer: true, received, review: null } })
       setNews('Your review is deleted.')
       setAsking(false)
       toHeading()

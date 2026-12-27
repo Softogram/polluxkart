@@ -50,6 +50,10 @@ class SecurityConfiguration {
                     .requestMatchers("/api/v1/me/authenticator", "/api/v1/auth/code")
                     .hasAnyRole(SessionFilter.NEEDS_CODE, "ADMIN")
                     // Shoppers write reviews. A review by somebody who works for the shop is not independent (#160).
+                    // Reading one's own answers an admin too, that they write none, so a product's page that an
+                    // admin opens asks nothing that is refused.
+                    .requestMatchers(HttpMethod.GET, "/api/v1/reviews/mine/**")
+                    .hasAnyRole("CUSTOMER", "ADMIN")
                     .requestMatchers("/api/v1/reviews/mine/**")
                     .hasRole("CUSTOMER")
                     .requestMatchers(

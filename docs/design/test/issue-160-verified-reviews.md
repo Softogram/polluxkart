@@ -36,7 +36,7 @@ Design: [../low-level/issue-160-verified-reviews.md](../low-level/issue-160-veri
 | R3 | A shopper who never ordered it, whose order is only shipped, or who asks for an id that is no product | 409 `not_received`, and nothing written |
 | R4 | A second `POST` for the same product, also from a second order of it | 409 `already_reviewed`, one review |
 | R5 | Two `POST`s at the same moment | One 201 and one 409 `already_reviewed` |
-| R6 | A stranger, and an admin who received the product | 401 `unauthenticated`, 403 `forbidden`, nothing written |
+| R6 | A stranger, and an admin who received the product | 401 `unauthenticated`, 403 `forbidden` for a write, a change and a delete, nothing written; reading says `reviewer: false` and nothing of what they received |
 | R7 | Stars 0 and 6, an empty title, a text of 2,001 letters, no name shown | 400 `validation_failed` naming each field |
 | R8 | An order returned after its delivery | The right and the review stay |
 | R9 | A row that points at no purchase, written into the table by hand | Refused by the database's foreign key |
@@ -75,7 +75,7 @@ Design: [../low-level/issue-160-verified-reviews.md](../low-level/issue-160-veri
 | Id | Case | Expected |
 |---|---|---|
 | A1 | `GET /api/v1/reviews` | Open to everybody |
-| A2 | The four addresses of `/api/v1/reviews/mine/{product}` | Shoppers only: a stranger hears `unauthenticated`, an admin `forbidden` |
+| A2 | The four addresses of `/api/v1/reviews/mine/{product}` | A stranger hears `unauthenticated`; an admin `forbidden` for `POST`, `PUT` and `DELETE`, and may read |
 
 ## The website (`make ci-web`)
 
@@ -96,7 +96,7 @@ Design: [../low-level/issue-160-verified-reviews.md](../low-level/issue-160-veri
 
 | Id | Case | Expected |
 |---|---|---|
-| B1 | An admin delivers a shopper's order; the shopper writes a review with `<script>` in its title and text, sees it waiting, changes it and deletes it; a stranger sees "No reviews yet" all along | Every step as said, the script never runs, axe finds nothing, phone and computer sizes |
+| B1 | An admin delivers a shopper's order and opens the product's page; the shopper writes a review with `<script>` in its title and text, sees it waiting, changes it and deletes it; a stranger sees "No reviews yet" all along | Every step as said, the admin reads that the shop's accounts write none and their browser logs no refusal, the script never runs, axe finds nothing, phone and computer sizes |
 
 ## Tried by hand in the running shop
 
