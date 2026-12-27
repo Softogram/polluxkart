@@ -38,6 +38,7 @@ it('says whose account it is, what goes, what stays and why, and what to do firs
   ).toEqual([
     'Your name, your email address, and the way you sign in',
     'Your saved addresses, your cart and your wishlist',
+    'Your reviews, also those that others can read',
     'Your choices about offers and news by email',
   ])
   expect(part('What stays').getByText(/8 years/).textContent).toBe(

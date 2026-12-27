@@ -119,6 +119,7 @@ class DataExportTest extends IdentityIntegrationTest {
           "invoices",
           "creditNotes",
           "shipments",
+          "reviews",
           "history",
           "emailsStopped",
           "sharedWith",
@@ -158,7 +159,8 @@ class DataExportTest extends IdentityIntegrationTest {
     store.receive(phone.get(0), 20);
     store.receive(phone.get(1), 20);
     String a56 = store.productOf(phone.get(0), database);
-    String a17 = store.productOf(store.phone("Galaxy A17").get(0), database);
+    String a17Phone = store.phone("Galaxy A17").get(0);
+    String a17 = store.productOf(a17Phone, database);
     UUID priyaId = addAccount(PRIYA);
     UUID rahulId = addAccount(RAHUL);
     // An admin closes Priya's account for a moment, which signs her out everywhere.
@@ -235,6 +237,10 @@ class DataExportTest extends IdentityIntegrationTest {
     String priyasMessage = message("payment.authorized", "pay_PriyasPayment0", "order_PriyasAttempt0", "priya.sharma@okaxis");
     String rahulsMessage = message("payment.captured", "pay_RahulsPayment0", "order_RahulsAttempt0", "rahul.verma@oksbi");
     message("payment.captured", "pay_StrangersPaymt", "order_NobodysAttempt", "stranger@okicici");
+    // E1 of #160: each wrote a review, and Priya's is published, as #161's admin will. Rahul's is of the product that
+    // he wished, because the product number of the other is one of Priya's values.
+    reviewed(priyaId, priyasOrder.value(), phone.get(0), a56, "Battery lasts two days", "Priya", priyaGotIt);
+    reviewed(rahulId, rahulsOrder, a17Phone, a17, "Rahul's own words about it", "Rahul V", null);
     // A guest's cart belongs to a browser, and to nobody's account.
     Browser guest = browser();
     assertThat(guest.post(ITEMS, Map.of("sku", phone.get(1), "quantity", 3)).status()).isEqualTo(200);
@@ -446,6 +452,23 @@ class DataExportTest extends IdentityIntegrationTest {
         .as("payment gives the messages of the orders asked about, and no others")
         .extracting(SavedPaymentMessage::body)
         .containsExactly(priyasMessage);
+    assertThat(priyas.path("reviews")).hasSize(1);
+    JsonNode review = priyas.path("reviews").get(0);
+    assertThat(review.path("productNumber").asString()).isEqualTo(a56);
+    assertThat(review.path("product").asString()).isEqualTo("Galaxy A56");
+    assertThat(review.path("brand").asString()).isEqualTo("Samsung");
+    assertThat(review.path("version").asString()).isEqualTo("Black");
+    assertThat(review.path("stars").asInt()).isEqualTo(4);
+    assertThat(review.path("title").asString()).isEqualTo("Battery lasts two days");
+    assertThat(review.path("text").asString()).isEqualTo("Written by hand.\nIn two lines.");
+    assertThat(review.path("shownAs").asString()).isEqualTo("Priya");
+    assertThat(review.path("status").asString()).isEqualTo("published");
+    assertThat(Instant.parse(review.path("publishedAt").asString())).isEqualTo(priyaGotIt);
+    assertThat(priyasFile).doesNotContain("Rahul's own words about it", "Rahul V");
+    assertThat(texts(rahuls.path("reviews"), "title")).containsExactly("Rahul's own words about it");
+    assertThat(rahuls.path("reviews").get(0).path("status").asString()).isEqualTo("waiting to be checked");
+    assertThat(rahuls.path("reviews").get(0).path("publishedAt").isNull()).isTrue();
+    assertThat(rahulsFile).doesNotContain("Battery lasts two days");
     assertThat(texts(priyas.path("sharedWith"), "company"))
         .containsExactly("Amazon Web Services (AWS), in Mumbai", "Razorpay");
     assertThat(texts(rahuls.path("sharedWith"), "company"))
@@ -562,6 +585,7 @@ class DataExportTest extends IdentityIntegrationTest {
     assertThat(file.path("invoices")).isEmpty();
     assertThat(file.path("creditNotes")).isEmpty();
     assertThat(file.path("shipments")).isEmpty();
+    assertThat(file.path("reviews")).isEmpty();
     assertThat(file.path("emailsStopped").isNull()).isTrue();
     assertThat(file.path("sharedWith")).hasSize(1);
   }
@@ -1009,6 +1033,37 @@ class DataExportTest extends IdentityIntegrationTest {
 
   private long totalOf(UUID order) {
     return database.queryForObject("SELECT total_paise FROM orders.orders WHERE id = ?", Long.class, order);
+  }
+
+  /** A review of what the account received, written into review's tables as review writes it. Null: it waits. */
+  private void reviewed(
+      UUID account, UUID order, String sku, String product, String title, String shownAs, Instant publishedAt) {
+    database.update(
+        """
+        INSERT INTO review.purchases (order_id, sku_id, user_id, product_id, version, delivered_at)
+        VALUES (?, ?::uuid, ?, ?::uuid, 'Black', ?)
+        """,
+        order,
+        sku,
+        account,
+        product,
+        Timestamp.from(CLOCK.instant()));
+    database.update(
+        """
+        INSERT INTO review.reviews (user_id, product_id, order_id, sku_id, rating, title, body, shown_as, status,
+                                    written_at, changed_at, published_at)
+        VALUES (?, ?::uuid, ?, ?::uuid, 4, ?, E'Written by hand.\\nIn two lines.', ?, ?, ?, ?, ?)
+        """,
+        account,
+        product,
+        order,
+        sku,
+        title,
+        shownAs,
+        publishedAt == null ? "PENDING" : "PUBLISHED",
+        Timestamp.from(CLOCK.instant()),
+        Timestamp.from(CLOCK.instant()),
+        publishedAt == null ? null : Timestamp.from(publishedAt));
   }
 
   private void request(UUID account, Instant asked, String status) {

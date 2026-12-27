@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ApiError, type ErrorCode, type FieldError } from '@/lib/api/errors'
-import { Field, FormAlert, Input } from './Field'
+import { Field, FormAlert, Input, Radio } from './Field'
 import { useForm } from './useForm'
 
 afterEach(cleanup)
@@ -55,6 +55,31 @@ it('leads to the first of several mistakes', async () => {
 
   expect(screen.getAllByText('Please fill this in.')).toHaveLength(2)
   expect(document.activeElement).toBe(input('Name'))
+})
+
+it('leads to the first of a group of radio buttons that nobody chose', async () => {
+  function RatingForm() {
+    const { form, mistakes } = useForm(['rating'], send)
+    return (
+      <form {...form}>
+        <fieldset>
+          <legend>Your rating</legend>
+          {['1', '2', '3'].map((stars) => (
+            <Radio key={stars} name="rating" value={stars} required label={`${stars} stars`} />
+          ))}
+        </fieldset>
+        {mistakes.fields.rating && <p>{mistakes.fields.rating}</p>}
+        <button>Save</button>
+      </form>
+    )
+  }
+  render(<RatingForm />)
+
+  await save()
+
+  expect(send).not.toHaveBeenCalled()
+  expect(screen.getAllByText('Please fill this in.')).toHaveLength(1)
+  expect(document.activeElement).toBe(screen.getByRole('radio', { name: '1 stars' }))
 })
 
 it('sends what was typed, and forgets the mistakes of before', async () => {

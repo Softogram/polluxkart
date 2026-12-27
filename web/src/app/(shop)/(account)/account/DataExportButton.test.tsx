@@ -40,6 +40,7 @@ const FILE: components['schemas']['DataExport'] = {
   invoices: [],
   creditNotes: [],
   shipments: [],
+  reviews: [],
   history: [],
   emailsStopped: null,
   sharedWith: [],

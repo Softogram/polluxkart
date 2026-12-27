@@ -10,6 +10,7 @@ import { standInApi } from '@/test/api'
 import { cartOf, BLACK } from '@/test/cart'
 import { watchSight, watchSizes } from '@/test/observers'
 import { BLACK_128, BLACK_256, GALAXY, GREEN_256 } from '@/test/product'
+import { NONE, THREE } from '@/test/reviews'
 import ProductPage, { generateMetadata } from './page'
 
 vi.mock('next/navigation', async (original) => ({
@@ -31,11 +32,13 @@ afterEach(() => {
 
 const PRODUCT = '/api/v1/products/{slug}'
 const AVAILABILITY = '/api/v1/availability'
+const REVIEWS = '/api/v1/reviews'
 
-/** Every version in stock, unless the test says otherwise. */
-function shopWith(changes: Partial<typeof GALAXY> = {}, outOfStock: string[] = []) {
+/** Every version in stock and no review, unless the test says otherwise. */
+function shopWith(changes: Partial<typeof GALAXY> = {}, outOfStock: string[] = [], reviews = NONE) {
   const api = standInApi()
   api.answers('get', PRODUCT, { ...GALAXY, ...changes })
+  api.answers('get', REVIEWS, reviews)
   api.answers('get', AVAILABILITY, (asked) => ({
     items: asked.getAll('sku').map((sku) => ({ sku, inStock: !outOfStock.includes(sku) })),
   }))
@@ -85,9 +88,11 @@ describe('the page of a product', () => {
     expect(heart.closest('div.justify-between')!.textContent).not.toContain('₹')
     expect(screen.getByText('₹34,999').tagName).toBe('S')
     expect(alts()).toEqual(['In black', 'The box'])
-    expect(api.calls).toEqual([
-      'GET /api/v1/products/samsung-galaxy-a56',
+    // The stock and the reviews at once.
+    expect([...api.calls].sort()).toEqual([
       `GET /api/v1/availability?sku=${BLACK_128}&sku=${GREEN_256}&sku=${BLACK_256}`,
+      'GET /api/v1/products/samsung-galaxy-a56',
+      `GET /api/v1/reviews?product=${GALAXY.id}`,
     ])
   })
 
@@ -339,6 +344,7 @@ describe('whether it is in stock', () => {
   ] as const)('never claims stock when the API cannot say (%s)', async (code, status) => {
     const api = standInApi()
     api.answers('get', PRODUCT, GALAXY)
+    api.answers('get', REVIEWS, NONE)
     api.refuses('get', AVAILABILITY, code, status)
 
     await open()
@@ -355,6 +361,7 @@ describe('whether it is in stock', () => {
   it('claims nothing for a version that the answer leaves out', async () => {
     const api = standInApi()
     api.answers('get', PRODUCT, GALAXY)
+    api.answers('get', REVIEWS, NONE)
     api.answers('get', AVAILABILITY, { items: [{ sku: GREEN_256, inStock: true }] })
 
     await open()
@@ -402,6 +409,7 @@ describe('putting it into the cart', () => {
   it('offers the button when nobody could check the stock', async () => {
     const api = standInApi()
     api.answers('get', PRODUCT, GALAXY)
+    api.answers('get', REVIEWS, NONE)
     api.refuses('get', AVAILABILITY, 'internal_error', 500)
 
     await open()
@@ -473,6 +481,7 @@ describe('the bar at the bottom of a phone', () => {
   it('has the button when nobody could check the stock', async () => {
     const api = standInApi()
     api.answers('get', PRODUCT, GALAXY)
+    api.answers('get', REVIEWS, NONE)
     api.refuses('get', AVAILABILITY, 'internal_error', 500)
 
     const bar = await openFar()
@@ -485,9 +494,11 @@ describe('the bar at the bottom of a phone', () => {
 
     await openFar()
 
-    expect(api.calls).toEqual([
-      'GET /api/v1/products/samsung-galaxy-a56',
+    // The stock and the reviews at once.
+    expect([...api.calls].sort()).toEqual([
       `GET /api/v1/availability?sku=${BLACK_128}&sku=${GREEN_256}&sku=${BLACK_256}`,
+      'GET /api/v1/products/samsung-galaxy-a56',
+      `GET /api/v1/reviews?product=${GALAXY.id}`,
     ])
   })
 })
@@ -515,6 +526,51 @@ describe('a product that nobody can buy', () => {
     standInApi().refuses('get', PRODUCT, 'internal_error', 500)
 
     await expect(ProductPage(at())).rejects.toThrow('internal_error')
+  })
+})
+
+describe('its reviews', () => {
+  const part = () => screen.getByRole('region', { name: 'Reviews' })
+
+  it('are none yet, with no star', async () => {
+    shopWith()
+
+    await open()
+
+    expect(within(part()).getByRole('heading', { level: 2 }).textContent).toBe('Reviews')
+    expect(part().textContent).toBe('ReviewsNo reviews yet.')
+    expect(dataIn(document.querySelector('script')!)).not.toHaveProperty('aggregateRating')
+  })
+
+  it('are summed and shown, and search engines read the same sums', async () => {
+    shopWith({}, [], THREE)
+
+    await open()
+
+    expect(within(part()).getByText('4.3 out of 5, from 3 reviews')).toBeDefined()
+    expect(within(part()).getAllByRole('article')).toHaveLength(2)
+    expect(dataIn(document.querySelector('script')!)).toMatchObject({
+      aggregateRating: {
+        '@type': 'AggregateRating',
+        ratingValue: '4.3',
+        reviewCount: 3,
+        bestRating: 5,
+        worstRating: 1,
+      },
+    })
+  })
+
+  it('may fail while the page opens, and then nothing claims a rating', async () => {
+    const api = standInApi()
+    api.answers('get', PRODUCT, GALAXY)
+    api.answers('get', AVAILABILITY, { items: [] })
+    api.refuses('get', REVIEWS, 'internal_error', 500)
+
+    await open()
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Galaxy A56')
+    expect(within(part()).getByText(/We could not load the reviews just now/)).toBeDefined()
+    expect(dataIn(document.querySelector('script')!)).not.toHaveProperty('aggregateRating')
   })
 })
 

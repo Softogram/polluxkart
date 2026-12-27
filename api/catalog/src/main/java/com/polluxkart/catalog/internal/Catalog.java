@@ -5,8 +5,10 @@ import com.polluxkart.catalog.api.CatalogPicture;
 import com.polluxkart.catalog.api.CatalogProduct;
 import com.polluxkart.catalog.api.CatalogVersion;
 import com.polluxkart.catalog.api.ProductId;
+import com.polluxkart.catalog.api.VersionOf;
 import com.polluxkart.catalog.internal.persistence.ShownProducts;
 import com.polluxkart.catalog.internal.persistence.ShownVersions;
+import com.polluxkart.catalog.internal.persistence.VersionOwners;
 import com.polluxkart.media.api.MediaApi;
 import com.polluxkart.media.api.Picture;
 import com.polluxkart.shared.Money;
@@ -31,16 +33,19 @@ class Catalog implements CatalogApi {
 
   private final ShownVersions shown;
   private final ShownProducts products;
+  private final VersionOwners owners;
   private final MediaApi media;
   private final TransactionTemplate sameMoment;
 
   Catalog(
       ShownVersions shown,
       ShownProducts products,
+      VersionOwners owners,
       MediaApi media,
       PlatformTransactionManager transactions) {
     this.shown = shown;
     this.products = products;
+    this.owners = owners;
     this.media = media;
     this.sameMoment = new TransactionTemplate(transactions);
     // Both queries see the shop at the same moment, so an admin who saves meanwhile leaves no version half old.
@@ -73,6 +78,20 @@ class Catalog implements CatalogApi {
   }
 
   private record Found(List<ShownVersion> versions, List<ShownVersion.Choice> choices) {}
+
+  @Override
+  public List<VersionOf> productsOf(List<SkuId> skus) {
+    if (skus.size() > MOST_VERSIONS) {
+      throw new IllegalArgumentException("at most " + MOST_VERSIONS + " versions at once");
+    }
+    List<UUID> ids = skus.stream().map(SkuId::value).distinct().toList();
+    if (ids.isEmpty()) {
+      return List.of();
+    }
+    return owners.of(ids).stream()
+        .map(owner -> new VersionOf(new SkuId(owner.sku()), new ProductId(owner.product())))
+        .toList();
+  }
 
   /** One query, and one question to media after it, so no transaction is needed. */
   @Override

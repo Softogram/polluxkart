@@ -17,6 +17,7 @@ import com.polluxkart.order.api.SavedOrder;
 import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.payment.api.SavedPaymentMessage;
 import com.polluxkart.payment.api.SavedRefund;
+import com.polluxkart.review.api.SavedReview;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.OurShop;
@@ -44,6 +45,7 @@ import org.jspecify.annotations.Nullable;
  * @param invoices the GST invoice of each order that was shipped, the oldest first
  * @param creditNotes the credit note of each of those invoices that was taken back, the oldest first
  * @param shipments the parcel of each order that left the shop, the oldest first (#149)
+ * @param reviews the newest first (#160)
  * @param history the newest first
  * @param emailsStopped null when the shop's emails go to the address
  * @param sharedWith the companies that handle this data for the shop
@@ -68,6 +70,7 @@ record DataExport(
     List<ExportedInvoice> invoices,
     List<ExportedCreditNote> creditNotes,
     List<ExportedShipment> shipments,
+    List<ExportedReview> reviews,
     List<ExportedEntry> history,
     @Nullable ExportedStop emailsStopped,
     List<ExportedCompany> sharedWith,
@@ -305,6 +308,29 @@ record DataExport(
 
   record ExportedChange(String what, @Nullable String before, @Nullable String after) {}
 
+  /**
+   * @param productNumber what the shop calls the product by
+   * @param product its name, or null when the shop no longer knows it
+   * @param version the version that you received, such as "Black, 8 GB", or empty
+   * @param stars from 1 to 5
+   * @param shownAs the name that others see beside it
+   * @param status "waiting to be checked", "published" or "not published"
+   * @param publishedAt null while it is not published
+   */
+  record ExportedReview(
+      String productNumber,
+      @Nullable String product,
+      @Nullable String brand,
+      String version,
+      int stars,
+      String title,
+      String text,
+      String shownAs,
+      String status,
+      Instant writtenAt,
+      Instant lastChangedAt,
+      @Nullable Instant publishedAt) {}
+
   record ExportedStop(String because, Instant since) {}
 
   record ExportedCompany(String company, String whatItDoes, String whatItGets) {}
@@ -409,6 +435,11 @@ record DataExport(
               "The courier and the tracking number of each of your orders that left the shop, so that you and the"
                   + " shop can follow the parcel, and when it reached you. The shop keeps them with the orders."),
           new ExportedPart(
+              "reviews",
+              "Each review that you wrote of a product that you received, with the name that you chose to be"
+                  + " shown beside it. Others see it only once an admin published it. It is kept until you delete it"
+                  + " or your account."),
+          new ExportedPart(
               "history",
               "What was done to your account and by your account, so that a change can always be traced."),
           new ExportedPart(
@@ -430,6 +461,7 @@ record DataExport(
       List<IssuedInvoice> invoices,
       List<IssuedCreditNote> creditNotes,
       List<Shipment> shipments,
+      List<SavedReview> reviews,
       List<PersonalEntry> history,
       @Nullable Suppression stop) {
     var companies = new ArrayList<ExportedCompany>(List.of(AWS));
@@ -549,11 +581,32 @@ record DataExport(
                         parcel.recordedAt(),
                         parcel.deliveredAt()))
             .toList(),
+        reviews.stream().map(DataExport::review).toList(),
         history.stream().map(DataExport::entry).toList(),
         stop == null ? null : new ExportedStop(because(stop.reason()), stop.since()),
         List.copyOf(companies),
         LEFT_OUT,
         EXPLAINED);
+  }
+
+  private static ExportedReview review(SavedReview review) {
+    return new ExportedReview(
+        review.product().toString(),
+        review.productName(),
+        review.brand(),
+        review.version(),
+        review.rating(),
+        review.title(),
+        review.text(),
+        review.shownAs(),
+        switch (review.status()) {
+          case PENDING -> "waiting to be checked";
+          case PUBLISHED -> "published";
+          case REJECTED -> "not published";
+        },
+        review.writtenAt(),
+        review.changedAt(),
+        review.publishedAt());
   }
 
   private static ExportedAddress address(AccountData.KeptAddress kept) {
