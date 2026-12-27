@@ -35,9 +35,12 @@ it('shows what happened, with the reference', () => {
   expect(screen.getByRole('main').querySelector('h1')?.textContent).toBe('That did not work')
 })
 
-it('sends a visitor who is not signed in to the sign-in page, and back', () => {
-  expect(() => show('unauthenticated', 401)).toThrow('goes to /login?next=%2Faccount')
-})
+it.each(['unauthenticated', 'account_deleted'] as const)(
+  'sends a visitor who is not signed in (%s) to the sign-in page, and back',
+  (code) => {
+    expect(() => show(code, 401)).toThrow('goes to /login?next=%2Faccount')
+  },
+)
 
 it('sends an admin who has not entered the code to the page for it, and back', () => {
   expect(() => show('totp_required', 403)).toThrow('goes to /login/code?next=%2Faccount')

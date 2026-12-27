@@ -3,7 +3,7 @@
 import { Heart } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/Button'
-import { ApiError } from '@/lib/api/errors'
+import { isSignedOut } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import {
   addToWishlist,
@@ -66,7 +66,7 @@ export function WishlistHeart({ product, name, isOnCard = false }: Props) {
       }
     } catch (error) {
       // The session ended while the page was open.
-      if (error instanceof ApiError && error.code === 'unauthenticated' && !wished) return signIn()
+      if (isSignedOut(error) && !wished) return signIn()
       setNews({ done: false, text: explain(error) })
     } finally {
       setPending(false)

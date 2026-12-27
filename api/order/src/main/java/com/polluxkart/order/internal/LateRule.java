@@ -18,7 +18,9 @@ final class LateRule {
     /** Every line is held and committed. */
     HELD,
     /** Too few units of a line, or the units went back before they were committed. */
-    NONE
+    NONE,
+    /** Nobody tried, because the shopper deleted their account since the shop cancelled the order (#167). */
+    NOBODY_WAITS
   }
 
   private LateRule() {}
@@ -36,6 +38,14 @@ final class LateRule {
   }
 
   /**
+   * Whether the order would come back to life, so that its shopper must still be there: a deleted account has no order
+   * under way, and nobody could tell them about a parcel (#167).
+   */
+  static boolean needsItsShopper(LateOrder order) {
+    return triesStock(order) && order.status() == OrderStatus.CANCELLED;
+  }
+
+  /**
    * @throws IllegalStateException when the order may take the payment and nobody tried its stock: "out of stock" is
    *     said only after a real try
    */
@@ -46,6 +56,7 @@ final class LateRule {
         case HELD ->
             order.status() == OrderStatus.PENDING_PAYMENT ? LateDecision.HELD_AGAIN : LateDecision.CAME_BACK;
         case NONE -> LateDecision.OUT_OF_STOCK;
+        case NOBODY_WAITS -> LateDecision.ACCOUNT_DELETED;
       };
     }
     if (order.status() == OrderStatus.CANCELLED) {

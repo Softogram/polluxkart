@@ -1,5 +1,6 @@
 package com.polluxkart.notification.internal;
 
+import com.polluxkart.notification.api.AccountDeletedEmail;
 import com.polluxkart.notification.api.AlreadyRegisteredEmail;
 import com.polluxkart.notification.api.AuthenticatorSetUpEmail;
 import com.polluxkart.notification.api.DataExportedEmail;
@@ -75,6 +76,11 @@ class Notifications implements NotificationApi {
   @Override
   public void send(String key, EmailAddress to, DataExportedEmail email) {
     write(key, to, "data-exported", email);
+  }
+
+  @Override
+  public void send(String key, EmailAddress to, AccountDeletedEmail email) {
+    write(key, to, "account-deleted", email);
   }
 
   @Override

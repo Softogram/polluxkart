@@ -70,6 +70,9 @@ The shopper's request and the expiry job also call `PaidOrders.confirm`, but lea
 | `CANCELLED_FIRST` | Any other cancelled order: by its shopper, an admin, or by the shop for want of stock | Gives back, `PAID_LATE` | Stays cancelled |
 | `PAID_ALREADY` | Confirmed or later: another attempt paid it | Gives back, `PAID_TWICE` | Stays as it is |
 
+Since #167 there is a seventh, `ACCOUNT_DELETED`: the order would come back, but its shopper deleted the account.
+The payment goes back with `PAID_LATE`, the order stays cancelled, and nobody gets an email ([issue-167-account-deletion.md](issue-167-account-deletion.md)).
+
 Three rules sit around the table:
 
 - **An order with a coupon is never brought back from a cancel.** The cancel gave the coupon's use back (#162), and it may be used up since, so a revived order could take one discount twice. A waiting order whose stock went back kept its coupon's use, so it may be held again.

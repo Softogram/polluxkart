@@ -105,7 +105,10 @@ public class GoogleSignIn {
       throw new ServiceException(
           IdentityErrorCode.GOOGLE_NOT_LINKED, "the address has an account, and is not Google's");
     }
-    Account account = users.linkToGoogle(profile.email(), profile.subject());
+    Account account =
+        users
+            .linkToGoogle(profile.email(), profile.subject())
+            .orElseThrow(() -> refused("the account of the address was deleted at this moment"));
     audit.ownerDid(AuditedAction.USER_LINKED_TO_GOOGLE, account.id());
     LOG.atInfo()
         .addKeyValue("event", "google_linked")

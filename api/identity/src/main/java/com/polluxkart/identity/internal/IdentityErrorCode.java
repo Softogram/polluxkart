@@ -27,7 +27,11 @@ public enum IdentityErrorCode implements ErrorCode {
   ACCOUNT_IS_ADMIN(
       ErrorCategory.FAILED_PRECONDITION, "An admin's account is changed only on the server"),
   /** Counted in the table, so a restart forgets nothing. The next day in India begins at midnight. */
-  TOO_MANY_EXPORTS(ErrorCategory.RESOURCE_EXHAUSTED, "As many copies of the data today as allowed");
+  TOO_MANY_EXPORTS(ErrorCategory.RESOURCE_EXHAUSTED, "As many copies of the data today as allowed"),
+  /** Whoever has no password shows that it is they by signing in with Google just before (#167). */
+  SIGN_IN_AGAIN(ErrorCategory.FAILED_PRECONDITION, "Sign in again first, and then do this at once"),
+  /** Their other request deleted it while this one was under way (#167). Every later one finds no session. */
+  ACCOUNT_DELETED(ErrorCategory.UNAUTHENTICATED, "This account was deleted");
 
   private final ErrorCategory category;
   private final String title;

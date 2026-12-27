@@ -101,6 +101,12 @@ public class Sessions implements IdentityApi {
     return found.user();
   }
 
+  /** Whether somebody signed in with this browser no longer ago than that. Every sign-in begins a new session. */
+  boolean beganWithin(SessionToken session, Duration ago) {
+    Instant earliest = clock.instant().minus(ago);
+    return kept.find(hash(session)).filter(found -> found.createdAt().isAfter(earliest)).isPresent();
+  }
+
   public void end(SessionToken session) {
     if (kept.delete(hash(session))) {
       LOG.atInfo().addKeyValue("event", "signed_out").log("signed out");

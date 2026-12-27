@@ -74,7 +74,7 @@ Five listeners of `OrderSentBack`, in `SentBackOrders`, each with no transaction
 | `order.credit_sent_back_order` | `InvoiceApi.issueCreditNote(order, SENT_BACK)` | The same credit note |
 | `order.restock_sent_back_order` | `InventoryApi.sendBack(reservation, units)`, the units of each version that passed the check | A reservation that came back changes nothing |
 | `order.refund_sent_back_order` | For each attempt of `toGiveBack`, `PaymentApi.refund` of its whole amount, with the reason `SENT_BACK` and the key `keyOf(order, attempt)` | The same key gets the same refund, and Razorpay is asked once |
-| `order.order_sent_back_email` | One email to the shopper, keyed `order.order_sent_back/<order id>` | The outbox keeps the key once |
+| `order.order_sent_back_email` | One email to the shopper, keyed `order.order_sent_back/<order id>`; none for a shopper who deleted the account since (#167), whose money goes back all the same | The outbox keeps the key once |
 
 **The move comes first, and everything else follows it,** because the move is what decides between "came back" and "delivered".
 A listener that fails is not lost: its event stays open and is handed to it again, and the alarm of #177 sees one that gave up.

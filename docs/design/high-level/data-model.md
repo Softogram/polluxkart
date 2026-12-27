@@ -22,14 +22,15 @@ Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 
 | Table | Key columns and constraints |
 |---|---|
-| `users` | **Built (#91, #92):** `email citext UNIQUE NOT NULL`, always a confirmed address, `password_hash` (empty for who only uses Google), `google_subject UNIQUE` (#96, Google's number for the person), `role CHECK IN ('CUSTOMER','ADMIN')`, `status CHECK IN ('ACTIVE','DISABLED')`, `created_at`. `name` (#99, optional). Planned: `phone`, `phone_verified_at` (for phone OTP later), the status `DELETED`, `version` |
+| `users` | **Built (#91, #92):** `email citext UNIQUE`, always a confirmed address, and empty exactly for a deleted account (#167), `password_hash` (empty for who only uses Google), `google_subject UNIQUE` (#96, Google's number for the person), `role CHECK IN ('CUSTOMER','ADMIN')`, `status CHECK IN ('ACTIVE','DISABLED','DELETED')`, `created_at`. `name` (#99, optional). `deleted_at` (#167): a deleted row holds nothing personal and never changes again, and a trigger deletes everything of identity that hangs on it. Planned: `phone`, `phone_verified_at` (for phone OTP later), `version` |
 | `registrations` | **Built (#91).** Who filled in the form and has not used the link yet: `email citext`, `password_hash`, `token_hash UNIQUE`, `expires_at`, and since #168 `asked_at`, `policy_version` and `marketing_emails`, the choices of the form until the account begins. Deleted once used or over |
 | `password_resets` | **Built (#94).** Links to a new password: `user_id`, `token_hash UNIQUE`, `expires_at`. Deleted once one is used, or over |
 | `user_sessions` | **Built (#92, #93).** Who is signed in, once for each browser: `user_id`, `token_hash UNIQUE`, `browser` (a name such as "Chrome on Android"), `created_at`, `last_used_at`, `code_entered` (#97, for admins). Both limits are computed from the two moments. Deleted at sign-out or once over |
 | `authenticators` | **Built (#97).** The app on an admin's phone: `user_id` (primary key), `app_key` (encrypted), `last_step` (the last code that was used, empty until the first one), `created_at` |
 | `addresses` | **Built (#99).** `user_id`, `name`, `phone`, `line1`, `line2`, `landmark`, `city`, `state` (an `IndianState` in the code, which knows the GST number), `pincode CHECK (pincode ~ '^[1-9][0-9]{5}$')`, `created_at`, `chosen_at` (the last choice is the default) |
 | `consents` | **Built (#168).** `user_id`, `purpose CHECK IN ('TERMS_AND_PRIVACY','MARKETING_EMAILS')`, `policy_version`, `granted_at`, `withdrawn_at` (only this may change, and only once), at most one without an end for each shopper and purpose |
-| `data_requests` | **Built (#166).** Each request for a copy of a shopper's data: `user_id`, `kind CHECK IN ('EXPORT')` (#167 adds `DELETE`), `status CHECK IN ('STARTED','DONE','FAILED')`, `asked_at`, `answered_at` (empty while `STARTED`, never before `asked_at`). Only the answer may change, and only once; a row is never deleted but with its account |
+| `data_requests` | **Built (#166, #167).** Each request for a copy of a shopper's data, or for the deletion of their account: `user_id`, `kind CHECK IN ('EXPORT','DELETE')` (`DELETE` since #167), `status CHECK IN ('STARTED','DONE','FAILED')`, `asked_at`, `answered_at` (empty while `STARTED`, never before `asked_at`). Only the answer may change, and only once; the shop never deletes a row, and it stays when its account is deleted |
+| `farewells` | **Built (#167).** `user_id` (primary key), `email citext`, `created_at`: where the last email of a deleted account goes. A row is there for some moments, and at most a week when the email cannot be written |
 
 ## catalog
 
@@ -116,6 +117,7 @@ The cart stores no price it will charge; the quote always uses current prices.
 | `status_moves` | **Built (#146).** The database's copy of the transition table: `from_status`, `to_status`, `actor`, `note_required`, `PRIMARY KEY (from_status, to_status, actor)`. Only a migration changes it; `pk_app` reads it |
 | `attempts` | **Built (#133),** in place of a general `idempotency_keys` table. `PRIMARY KEY (user_id, idempotency_key)`, `fingerprint` (SHA-256 of the body), `state CHECK IN ('PLACING','PLACED','STOPPED')`, `order_id UNIQUE` and `reservation_key UNIQUE` of the run, `started_at`. A trigger refuses any change of a `PLACED` row, and `pk_app` never deletes one |
 | `refunds_heard` | **Built (#145, 2026-12-24).** The refunds of an order that order heard of from payment's events: `refund_id` (the key), `order_id`, `amount_paise`, and `processed_at`, set once. Order works out `REFUND_PENDING` and `REFUNDED` from it under a hold of the order's row. `pk_app` may only add rows and set `processed_at`, never delete one |
+| `leaving_shoppers` | **Built (#167).** `user_id` (primary key), `closed_until`: until then no order of a shopper who deletes their account begins. A trigger on `orders` makes the row when it is missing, and holds it until the order is saved. `pk_app` never deletes one |
 | `delivery_fee_rule` | **Built (#132).** One row for the whole shop (`id boolean PRIMARY KEY CHECK (id)`): `fee_paise CHECK (fee_paise BETWEEN 0 AND 1000000)`, `free_from_paise` (empty for none) `CHECK (free_from_paise BETWEEN 1 AND 100000000)`, `version`. A new shop has 0 and none. `pk_app` may read and change it, never add or delete a row |
 
 An order adds up with its lines, checked when the transaction ends (`orders_add_up`): at least one line, and its units, goods, discount, taxable value and each tax are its lines' plus the delivery fee's.
@@ -205,7 +207,7 @@ The database refuses an invoice with any other number than the next one (#155), 
 | Table | Key columns and constraints |
 |---|---|
 | `email_outbox` | `dedupe_key UNIQUE`, `template`, `content bytea` (address and text, encrypted, and `NULL` once sent or suppressed), `status CHECK IN ('PENDING','SENT','FAILED','SUPPRESSED')`, `attempts`, `next_attempt_at`, `provider_message_id`, `created_at` |
-| `email_suppressions` | `email citext PRIMARY KEY`, `reason CHECK IN ('BOUNCE','COMPLAINT')`, `created_at` |
+| `email_suppressions` | `email citext PRIMARY KEY`, `reason CHECK IN ('BOUNCE','COMPLAINT')`, `created_at`. The address of a deleted account leaves it (#167) |
 
 ## audit
 

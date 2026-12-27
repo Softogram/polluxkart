@@ -68,6 +68,12 @@ export default async function AccountPage() {
           Your data
         </h2>
         <DataExportButton />
+        {/* An admin's account stays, because the history of changes names it. */}
+        {account.role !== 'ADMIN' && (
+          <p>
+            Do you want to leave? <TextLink href="/account/delete">Delete your account</TextLink>
+          </p>
+        )}
       </section>
       <SignOutButton />
     </main>

@@ -38,6 +38,11 @@ export class ApiError extends Error {
   }
 }
 
+/** Nobody is signed in here any more, also because the account itself is gone (#167). */
+export const isSignedOut = (error: unknown): boolean =>
+  error instanceof ApiError &&
+  (error.code === 'unauthenticated' || error.code === 'account_deleted')
+
 /** Gives the data of a call, or throws an ApiError. Every call to the API goes through here. */
 export async function unwrap<T>(
   call: Promise<{ data?: T; error?: unknown; response: Response }>,

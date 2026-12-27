@@ -129,7 +129,7 @@ REVOKE UPDATE ON cart.wishlist_items FROM pk_app;
 - No foreign key to `identity` or `catalog`: they are other services.
 - **`pk_app` may not change a wish, only add and delete one.** A wish has nothing that changes.
   The row of `wishlists` keeps the right to change, because PostgreSQL lets only who may change a row hold it with `FOR UPDATE`.
-- Nothing in it is ever older than the account: a wishlist goes with its account (E16-08 deletes it).
+- Nothing in it is ever older than the account: a wishlist goes with its account (#167).
 
 ### Catalog: the products of a wishlist
 
@@ -236,6 +236,6 @@ Every change of the CSRF rules holds for them: a `POST` or `DELETE` without the 
 
 ## What later tickets must do
 
-- **E16-08 (deleting an account):** delete `cart.wishlists` of the account; its wishes go with it.
+- **E16-08 (deleting an account):** BUILT (#167, 2026-12-27). It deletes `cart.wishlists` of the account, and the wishes go with it.
 - **E20-06 (alerts):** an alert may read the wishlist through `CartDataApi` or a new method of its own on cart's interface.
 - **#131 (checkout) and later:** nothing; the wishlist never takes part in an order.

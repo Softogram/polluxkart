@@ -1,5 +1,5 @@
 import { notFound, redirect } from 'next/navigation'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, isSignedOut } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import { codeAddress, signInAddress } from '@/lib/sign-in'
 import { Failed } from './Failed'
@@ -11,7 +11,7 @@ import { Failed } from './Failed'
  */
 export function PageFailed({ error, page }: { error: unknown; page: string }) {
   if (!(error instanceof ApiError)) throw error
-  if (error.code === 'unauthenticated') redirect(signInAddress(page))
+  if (isSignedOut(error)) redirect(signInAddress(page))
   if (error.code === 'totp_required') redirect(codeAddress(page))
   // What is not for this visitor does not exist for them. And a page sends nothing but what stands in
   // its address, so when that is not valid, the address is wrong.

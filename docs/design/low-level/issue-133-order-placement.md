@@ -293,7 +293,7 @@ Settled while building it, also delegated:
 - **#149, shipping:** `consume` the order's `reservation_id`.
 - **#155 and #156, invoices:** print the lines as the order stores them.
 - **#162, coupons:** the quote's discount flows into `discount_paise` with nothing else to change.
-- **#167, deleting an account:** orders are kept for the tax law; decide what of the address may go.
+- **#167, deleting an account:** BUILT (2026-12-27). Orders stay whole for the tax law, with their address. Whether some of it may go is asked on #167. While an account is being deleted, a new order gets 409 `account_being_deleted`.
 
 ## What is cut
 

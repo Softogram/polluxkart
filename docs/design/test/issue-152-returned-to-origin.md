@@ -75,6 +75,7 @@ Each listener is called on the test's own thread, with the move written by `Orde
 | F4 | The refund's listener meets a payment service that fails after it asked for the refund | One refund; the next try asks with the same key and makes no second one |
 | F5 | Every listener gets the event twice | One parcel mark with the first moment, one credit note, one movement, one refund, one email |
 | F6 | The parcel's listener gets an order whose parcel was delivered, or that has none | `IllegalStateException`; nothing written |
+| F7 | The email's listener gets the event after the shopper deleted the account (#167), in `LeavingShoppersTest` A2 with every other listener that writes to a shopper | No email, and no failure that would be tried again for ever |
 
 ## At the same moment (integration, `SentBackRacesTest`)
 
@@ -151,3 +152,5 @@ Among them: the move with a new key, the rows written again on a repeat, each li
 **One cannot be noticed,** because the page makes it impossible: recording always from `SHIPPED`, since the button stands only for a shipped order.
 
 **The first run of the whole backend on GitHub failed one older test, as it was built to:** `ReservationRulesTest` walks every move of a reservation from every status, generated from the two enums, so a new status fails there until somebody says what each move does from it. It had no answers for `SENT_BACK` and the move `SEND_BACK`. It was seen failing here too, and now has them, from the table of `issue-123-stock-reservations.md`, which has them too: commit and consume of a reservation that came back are repeats, a release is not allowed, and `sendBack` moves only from `CONSUMED`. No other test of the 3,098 failed.
+
+**Taking in #167 (a shopper deletes their account, #395) found one more case:** since then `ShoppersApi.contactOf` answers nothing for a deleted account, and the email's listener would have failed on it and been tried again for ever. F7 was seen failing so, and the listener now writes nothing then, as the others do. The three database changes of #152 took numbers above #167's, so that none counts as out of order.

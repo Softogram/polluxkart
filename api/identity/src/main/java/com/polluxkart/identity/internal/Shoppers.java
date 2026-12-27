@@ -5,13 +5,18 @@ import com.polluxkart.identity.api.DeliveryAddress;
 import com.polluxkart.identity.api.ShoppersApi;
 import com.polluxkart.identity.internal.persistence.Addresses;
 import com.polluxkart.identity.internal.persistence.Users;
+import com.polluxkart.identity.internal.persistence.Users.Account;
 import com.polluxkart.shared.UserId;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 @Service
 class Shoppers implements ShoppersApi {
+
+  private static final Logger LOG = LoggerFactory.getLogger(Shoppers.class);
 
   private final Users users;
   private final Addresses addresses;
@@ -22,8 +27,15 @@ class Shoppers implements ShoppersApi {
   }
 
   @Override
-  public Contact contactOf(UserId user) {
-    var account = users.account(user);
+  public @Nullable Contact contactOf(UserId user) {
+    Account account = users.findAccount(user).orElse(null);
+    if (account == null) {
+      LOG.atInfo()
+          .addKeyValue("event", "shopper_is_gone")
+          .addKeyValue("userId", user.value())
+          .log("nobody can be reached, because the account is deleted");
+      return null;
+    }
     return new Contact(account.email(), account.name());
   }
 

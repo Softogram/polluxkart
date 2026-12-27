@@ -296,7 +296,7 @@ class AuditAdminTest {
   @ParameterizedTest
   @ValueSource(
       strings = {
-        "action=USER_DELETED",
+        "action=NO_SUCH_ACTION",
         "actor=nobody",
         "cursor=1",
         "from=2026-13-01",

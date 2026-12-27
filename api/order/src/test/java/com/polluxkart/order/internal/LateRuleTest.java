@@ -107,6 +107,19 @@ class LateRuleTest {
     }
   }
 
+  /** U4 of #167: an order that would come back to life for a deleted account gives the payment back instead. */
+  @Test
+  void anOrderOfADeletedAccountDoesNotComeBack() {
+    assertThat(LateRule.needsItsShopper(TIME_RAN_OUT)).isTrue();
+    assertThat(LateRule.decide(TIME_RAN_OUT, LateRule.Stock.NOBODY_WAITS)).isEqualTo(LateDecision.ACCOUNT_DELETED);
+    // An account with an order that waits cannot be deleted, so nobody has to be asked about one.
+    assertThat(LateRule.needsItsShopper(WAITING)).isFalse();
+    assertThat(LateRule.needsItsShopper(order(OrderStatus.CANCELLED, PaymentStatus.FAILED, true, Mover.Kind.SYSTEM)))
+        .as("a coupon went back, so it never comes back anyway")
+        .isFalse();
+    assertThat(LateRule.needsItsShopper(order(OrderStatus.CONFIRMED, PaymentStatus.CAPTURED, false, null))).isFalse();
+  }
+
   /** U6: "out of stock" is said only after a real try. */
   @Test
   void anOrderThatTriesStockIsNeverDecidedWithoutATry() {
@@ -161,13 +174,20 @@ class LateRuleTest {
         .containsExactlyInAnyOrder(LateDecision.HELD_AGAIN, LateDecision.CAME_BACK);
     assertThat(LateDecision.PAID_ALREADY.refundReason()).isEqualTo(RefundReason.PAID_TWICE);
     for (LateDecision late :
-        List.of(LateDecision.OUT_OF_STOCK, LateDecision.COUPON_GIVEN_BACK, LateDecision.CANCELLED_FIRST)) {
+        List.of(
+            LateDecision.OUT_OF_STOCK,
+            LateDecision.COUPON_GIVEN_BACK,
+            LateDecision.CANCELLED_FIRST,
+            LateDecision.ACCOUNT_DELETED)) {
       assertThat(late.refundReason()).isEqualTo(RefundReason.PAID_LATE);
     }
     Set<LatePaymentEmail.Why> said = new HashSet<>();
     for (LateDecision decision : LateDecision.values()) {
       if (decision.keeps()) {
         assertThatThrownBy(decision::refundReason).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(decision::why).isInstanceOf(IllegalStateException.class);
+      } else if (decision == LateDecision.ACCOUNT_DELETED) {
+        // Nobody is left to be told (#167).
         assertThatThrownBy(decision::why).isInstanceOf(IllegalStateException.class);
       } else {
         assertThat(decision.why().name()).isEqualTo(decision.name());

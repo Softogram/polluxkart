@@ -73,7 +73,7 @@ The reasons are in [decisions.md](decisions.md), "How often is too often".
 | Asking for a password reset | email | 3 an hour | #94 |
 | Asking for a password reset | internet connection | 20 an hour | #94 |
 | Choosing a new password with a link | internet connection | 100 in 15 minutes | #94 |
-| Changing the password, or trying to | user | 10 in 15 minutes | #95 |
+| Changing the password or deleting the account, or trying to | user | 10 in 15 minutes for both together | #95, #167 |
 | Signing in with Google | internet connection | 100 in 15 minutes | #96 |
 | Registering, or asking for that email again | email | 3 an hour | #91 |
 | Registering, or asking for that email again | internet connection | 20 an hour | #91 |
@@ -129,8 +129,10 @@ Database errors are cut short for the same reason, because PostgreSQL explains a
 - An email that waits is encrypted in the database, and its address and text are erased once it is sent (delegated choice, 2026-12-20).
 - A report of an error to Sentry holds only what is on a fixed list, and nothing personal is on it (#178).
 A request id leads from the report to our own log. Browsers never talk to Sentry, so it learns no shopper's IP address.
-- Addresses on orders are snapshots, so deleting an account anonymizes the account without changing issued invoices.
-- A shopper can export and delete their data; invoices are kept for the period GST law requires.
+- Addresses on orders are snapshots, so deleting an account empties the account without changing an order or an issued invoice (#167).
+- A shopper can export their data (#166) and delete their account (#167); orders, invoices and credit notes stay for 8 years.
+To delete it they enter the password, or signed in with Google within the last ten minutes, so an open browser is not enough. Everything that names them goes in the same moment, and the database refuses to write anything new for a deleted account.
+- The address for the last email of a deleted account waits for some moments in a table, and at most a week when the email cannot be written.
 - Details of the legal duties: [../product/compliance.md](../product/compliance.md).
 
 ## Dependencies and scanning

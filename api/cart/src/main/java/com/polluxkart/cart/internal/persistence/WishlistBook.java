@@ -106,4 +106,9 @@ public class WishlistBook {
             .update()
         == 1;
   }
+
+  /** With every wish in it. Waits for a change of the wishlist that is under way. */
+  public void deleteOf(UUID user) {
+    database.sql("DELETE FROM cart.wishlists WHERE user_id = :user").param("user", user).update();
+  }
 }

@@ -1,5 +1,6 @@
 package com.polluxkart.order.internal;
 
+import com.polluxkart.identity.api.Contact;
 import com.polluxkart.identity.api.ShoppersApi;
 import com.polluxkart.inventory.api.InventoryApi;
 import com.polluxkart.inventory.api.MoveOutcome;
@@ -140,16 +141,20 @@ class SentBackOrders {
     }
   }
 
-  /** One email for each order that came back, which says what becomes of the money. The key names the order. */
+  /**
+   * One email for each order that came back, which says what becomes of the money. The key names the order. A shopper
+   * who deleted the account since is told nothing (#167); the money goes back all the same.
+   */
   @ApplicationModuleListener(id = "order.order_sent_back_email", propagation = Propagation.NOT_SUPPORTED)
   void tell(OrderSentBack back) {
     OrderId id = back.order();
     ShownOrder order =
         book.shown(id).orElseThrow(() -> new IllegalStateException("no order " + id.value() + " for its event"));
-    notification.send(
-        "order.order_sent_back/" + id.value(),
-        shoppers.contactOf(order.shopper()).email(),
-        emailOf(order, toGiveBack(id)));
+    Contact shopper = shoppers.contactOf(order.shopper());
+    if (shopper == null) {
+      return;
+    }
+    notification.send("order.order_sent_back/" + id.value(), shopper.email(), emailOf(order, toGiveBack(id)));
   }
 
   /** What Razorpay took that the order's coming back gives back: as a cancel, not a second payment (#144). */

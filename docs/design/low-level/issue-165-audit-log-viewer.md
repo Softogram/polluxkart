@@ -150,6 +150,6 @@ Where a question changes how much personal data an admin sees, the narrower opti
 
 - **Every ticket that adds an action or a value** adds its words to `words.ts` in the same pull request. The type check fails until it does.
 - **E14 (orders in admin):** orders join the list of things with a page, so their entries get a link.
-- **#166, #167 (export and deletion):** a deleted account leaves its entries, with its id only. The page says "A shopper" for them as before.
+- **#166, #167 (export and deletion), both BUILT:** a deleted account leaves its entries, with its id only. The page says "A shopper" for them as before.
 - **E20-11 (staff roles):** a role that may not read the log needs its own rule, both here and in `WhoMayCallWhatTest`.
 - **A filter for one value**, if the family asks for it, needs an index on the values inside `changes`.

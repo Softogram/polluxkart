@@ -198,7 +198,7 @@ When catalog, inventory or the database does not answer, the answer is the shop'
 ## What later tickets must do
 
 - **#137, #141, #149, #151, #156:** their buttons and links join the order's page beside "Buy again", in the same row.
-- **#167, deleting an account:** nothing here keeps data of its own; the cart's lines go with the cart.
+- **#167, deleting an account:** BUILT (2026-12-27). Nothing here keeps data of its own; the cart's lines go with the cart.
 - **A wish for later:** "Buy again" on the list of orders, and from the email of a delivered order (out of the ticket's scope).
 
 ## What is cut

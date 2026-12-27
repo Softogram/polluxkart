@@ -27,6 +27,8 @@ public interface NotificationApi {
 
   void send(String key, EmailAddress to, DataExportedEmail email);
 
+  void send(String key, EmailAddress to, AccountDeletedEmail email);
+
   void send(String key, EmailAddress to, OrderPlacedEmail email);
 
   void send(String key, EmailAddress to, PaymentConfirmedEmail email);

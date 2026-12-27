@@ -1,0 +1,13 @@
+Subject: Your [(${shop})] account is deleted
+
+On [(${format.moment(email.deletedAt)})], Indian time, your account at [(${shop})] was deleted on our website.
+
+Your name, email address, password, saved addresses, cart and wishlist are gone, and nobody can sign in any more. This is the last email about the account.
+
+We keep your orders with their invoices for 8 years, with the name and the address on them, because the law asks for that. They no longer lead to an account.
+
+If it was not you, somebody knew your password or used a device where you were signed in. We cannot bring the account back. Change the password wherever else you use the same one.
+
+You are welcome back at any time. A new account begins empty:
+
+[(${format.link('/register')})]

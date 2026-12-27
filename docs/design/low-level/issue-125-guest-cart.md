@@ -216,4 +216,4 @@ From building it:
 - **#128 (drawer):** the number in the header from `units`, and the place of the message after "Add to cart". The sticky bar with the price and "Add to cart" at the bottom of a product's page on a phone stands there too, because it must share the bottom of the screen with the bar of compare (#115).
 - **#131 (checkout):** a button "Go to checkout" below the subtotal, and the quote from the same prices.
 - **#133 (placing an order):** `CartApi`, to read the lines and to clear the ordered ones.
-- **E16-08 (deleting an account):** the carts of the account.
+- **E16-08 (deleting an account):** BUILT (#167, 2026-12-27). It deletes the account's cart. A guest cart belongs to nobody and stays.
