@@ -104,7 +104,7 @@ class AccountExport implements DataExportApi {
               Described account =
                   users
                       .describe(user.value())
-                      .orElseThrow(() -> new IllegalStateException("no account " + user.value()));
+                      .orElseThrow(() -> Users.isDeleted(user));
               return new AccountData(
                   user,
                   new EmailAddress(account.email()),

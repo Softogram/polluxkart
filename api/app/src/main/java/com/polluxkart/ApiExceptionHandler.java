@@ -4,6 +4,7 @@ import com.polluxkart.shared.ErrorCode;
 import com.polluxkart.shared.ServiceException;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -53,6 +54,18 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   })
   ResponseEntity<Object> databaseDown(Exception e) {
     return answer(CommonErrorCode.SERVICE_UNAVAILABLE, e, new HttpHeaders());
+  }
+
+  /**
+   * The database lets nothing be written for a deleted account (#167). Only a request that began before the deletion
+   * gets here, and it hears what every later one hears.
+   */
+  @ExceptionHandler
+  ResponseEntity<Object> refusedByTheDatabase(DataIntegrityViolationException e) {
+    boolean accountIsGone =
+        String.valueOf(e.getMostSpecificCause().getMessage()).contains("(users_deleted_is_final)");
+    return answer(
+        accountIsGone ? CommonErrorCode.UNAUTHENTICATED : CommonErrorCode.INTERNAL_ERROR, e, new HttpHeaders());
   }
 
   /** Who is calling decides between "sign in first" and "not allowed", and Spring Security knows who. */

@@ -1,5 +1,6 @@
 package com.polluxkart.order.internal;
 
+import com.polluxkart.identity.api.Contact;
 import com.polluxkart.identity.api.ShoppersApi;
 import com.polluxkart.inventory.api.InventoryApi;
 import com.polluxkart.inventory.api.MoveOutcome;
@@ -56,9 +57,13 @@ class ExpiredOrders {
     ShownOrder order =
         book.shown(ranOut.order())
             .orElseThrow(() -> new IllegalStateException("no order " + ranOut.order().value() + " for its event"));
+    Contact shopper = shoppers.contactOf(order.shopper());
+    if (shopper == null) {
+      return;
+    }
     notification.send(
         "order.payment_ran_out/" + order.id().value(),
-        shoppers.contactOf(order.shopper()).email(),
+        shopper.email(),
         new PaymentRanOutEmail(order.number(), order.page()));
   }
 }

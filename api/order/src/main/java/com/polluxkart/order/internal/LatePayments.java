@@ -1,5 +1,6 @@
 package com.polluxkart.order.internal;
 
+import com.polluxkart.identity.api.Contact;
 import com.polluxkart.identity.api.ShoppersApi;
 import com.polluxkart.inventory.api.InventoryApi;
 import com.polluxkart.inventory.api.MoveOutcome;
@@ -125,7 +126,10 @@ class LatePayments {
     if (row.decision() == null) {
       Optional<LatePayment> decided;
       try {
-        LateRule.Stock stock = holdStock(payment, id, order);
+        LateRule.Stock stock =
+            LateRule.needsItsShopper(order) && shopperIsGone(id)
+                ? LateRule.Stock.NOBODY_WAITS
+                : holdStock(payment, id, order);
         decided = decide(captured, stock);
       } catch (RuntimeException failed) {
         // A delivery that fails gives its claim back, so that the next one goes on at once. A crash leaves it to end.
@@ -139,6 +143,11 @@ class LatePayments {
       row = decided.get();
     }
     follow(captured, row);
+  }
+
+  private boolean shopperIsGone(OrderId id) {
+    ShownOrder order = book.shown(id).orElseThrow(() -> new IllegalStateException("no order " + id.value()));
+    return shoppers.contactOf(order.shopper()) == null;
   }
 
   /** The payment that confirmed the order is its own, never a late one. */
@@ -278,9 +287,13 @@ class LatePayments {
             .log("a late payment goes back");
         ShownOrder order =
             book.shown(id).orElseThrow(() -> new IllegalStateException("no order " + id.value()));
+        Contact shopper = shoppers.contactOf(order.shopper());
+        if (shopper == null) {
+          return;
+        }
         notification.send(
             "order.late_payment/" + payment,
-            shoppers.contactOf(order.shopper()).email(),
+            shopper.email(),
             new LatePaymentEmail(order.number(), order.page(), captured.amount(), decision.why()));
       }
       case TOO_MUCH ->

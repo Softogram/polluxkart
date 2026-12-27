@@ -6,6 +6,7 @@ import com.polluxkart.identity.api.PasswordChanged;
 import com.polluxkart.identity.api.PasswordResetAsked;
 import com.polluxkart.identity.internal.persistence.ResetLinks;
 import com.polluxkart.identity.internal.persistence.Users;
+import com.polluxkart.identity.internal.persistence.Users.Account;
 import com.polluxkart.notification.api.AuthenticatorSetUpEmail;
 import com.polluxkart.notification.api.DataExportedEmail;
 import com.polluxkart.notification.api.NotificationApi;
@@ -17,6 +18,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.modulith.events.ApplicationModuleListener;
@@ -61,12 +63,16 @@ class SecurityEmails {
           .log("somebody asked for a new password with an address that has no account");
       return;
     }
+    EmailAddress to = emailOf(user);
+    if (to == null) {
+      return;
+    }
     Token token = Token.create();
     Instant validUntil = clock.instant().plus(LINK_WORKS);
     UUID id = links.add(user, token.hash(), validUntil);
     notification.send(
         "identity.reset_password/" + id,
-        emailOf(user),
+        to,
         new ResetPasswordEmail("/reset-password#" + token.secret().reveal(), validUntil));
     LOG.atInfo()
         .addKeyValue("event", "password_reset_asked")
@@ -78,10 +84,14 @@ class SecurityEmails {
       id = "identity.password_changed_email",
       propagation = Propagation.NOT_SUPPORTED)
   void on(PasswordChanged event) {
+    EmailAddress to = emailOf(event.userId());
+    if (to == null) {
+      return;
+    }
     notification.send(
         "identity.password_changed/%s-%d"
             .formatted(event.userId().value(), event.changedAt().toEpochMilli()),
-        emailOf(event.userId()),
+        to,
         new PasswordChangedEmail(event.changedAt()));
   }
 
@@ -89,10 +99,14 @@ class SecurityEmails {
       id = "identity.authenticator_set_up_email",
       propagation = Propagation.NOT_SUPPORTED)
   void on(AuthenticatorSetUp event) {
+    EmailAddress to = emailOf(event.userId());
+    if (to == null) {
+      return;
+    }
     notification.send(
         "identity.authenticator_set_up/%s-%d"
             .formatted(event.userId().value(), event.setUpAt().toEpochMilli()),
-        emailOf(event.userId()),
+        to,
         new AuthenticatorSetUpEmail(event.setUpAt()));
   }
 
@@ -101,13 +115,18 @@ class SecurityEmails {
       id = "identity.data_exported_email",
       propagation = Propagation.NOT_SUPPORTED)
   void on(DataExported event) {
+    EmailAddress to = emailOf(event.userId());
+    if (to == null) {
+      return;
+    }
     notification.send(
         "identity.data_exported/" + event.request(),
-        emailOf(event.userId()),
+        to,
         new DataExportedEmail(event.at()));
   }
 
-  private EmailAddress emailOf(UserId user) {
-    return users.account(user).email();
+  /** Null when the account was deleted since (#167): its own last email said so, and nothing follows it. */
+  private @Nullable EmailAddress emailOf(UserId user) {
+    return users.findAccount(user).map(Account::email).orElse(null);
   }
 }

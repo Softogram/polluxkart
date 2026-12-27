@@ -215,6 +215,11 @@ public class CartBook {
     database.sql("DELETE FROM cart.carts WHERE id = :cart").param("cart", cart).update();
   }
 
+  /** With all its lines. Waits for a change of the cart that is under way. */
+  public void deleteOfAccount(UUID user) {
+    database.sql("DELETE FROM cart.carts WHERE user_id = :user").param("user", user).update();
+  }
+
   /** What the cart says about its last merge, until the next change. */
   public void noteLeftOut(UUID cart, int leftOut) {
     database

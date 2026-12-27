@@ -9,6 +9,7 @@ import com.polluxkart.order.internal.LateOrder;
 import com.polluxkart.order.internal.ListedOrder;
 import com.polluxkart.order.internal.Mover;
 import com.polluxkart.order.internal.NewOrder;
+import com.polluxkart.order.internal.OrderErrorCode;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.order.internal.PayableOrder;
 import com.polluxkart.order.internal.PaymentMethod;
@@ -19,6 +20,7 @@ import com.polluxkart.order.internal.Supply;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
+import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.SkuId;
 import com.polluxkart.shared.UserId;
 import java.sql.ResultSet;
@@ -64,6 +66,7 @@ public class OrderBook {
    * @param number such as PK2612-00042
    * @return false, and nothing written, when the order would take its shopper past the most of open cash orders. The
    *     transaction cannot go on then
+   * @throws ServiceException {@code account_being_deleted} when the shopper deletes the account at this moment (#167)
    */
   public boolean save(NewOrder order, String number) {
     try {
@@ -71,6 +74,10 @@ public class OrderBook {
     } catch (DataIntegrityViolationException refused) {
       if (String.valueOf(refused.getMostSpecificCause().getMessage()).contains("(" + CASH_LIMIT + ")")) {
         return false;
+      }
+      if (String.valueOf(refused.getMostSpecificCause().getMessage()).contains("(" + LEAVING_SHOPPER + ")")) {
+        throw new ServiceException(
+            OrderErrorCode.ACCOUNT_BEING_DELETED, "the shopper deletes the account at this moment", refused);
       }
       throw refused;
     }
@@ -80,6 +87,9 @@ public class OrderBook {
 
   /** The rule of the database that counts a shopper's open cash orders, as its refusal names it. */
   private static final String CASH_LIMIT = "orders_within_cash_limit";
+
+  /** The rule of the database that lets no order begin while its shopper deletes the account (#167). */
+  private static final String LEAVING_SHOPPER = "orders_not_of_a_leaving_shopper";
 
   private void saveOrder(NewOrder order, String number) {
     var address = order.address();

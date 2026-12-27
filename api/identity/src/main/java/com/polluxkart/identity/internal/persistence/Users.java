@@ -1,7 +1,9 @@
 package com.polluxkart.identity.internal.persistence;
 
 import com.polluxkart.identity.api.Role;
+import com.polluxkart.identity.internal.IdentityErrorCode;
 import com.polluxkart.shared.EmailAddress;
+import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -17,7 +19,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * Everybody with an account.
+ * Everybody with an account. A deleted one (#167) keeps its row, with nothing in it but its number and its dates: no
+ * query here finds it, and the database lets nothing change it.
  *
  * <p>An address in a query needs {@code cast(... AS citext)}. Without it, PostgreSQL quietly compares
  * capitals too, and Priya@example.com would be somebody else than priya@example.com.
@@ -35,7 +38,9 @@ public class Users {
       boolean active) {}
 
   private static final String ACCOUNT =
-      "SELECT id, email, name, password_hash, role, status FROM identity.users WHERE ";
+      """
+      SELECT id, email, name, password_hash, role, status FROM identity.users
+       WHERE status <> 'DELETED' AND\s""";
 
   private final JdbcClient database;
   private final Clock clock;
@@ -89,8 +94,11 @@ public class Users {
         .optional();
   }
 
-  /** Whoever was linked to it before can no longer open this account with Google. */
-  public Account linkToGoogle(EmailAddress email, String subject) {
+  /**
+   * Whoever was linked to it before can no longer open this account with Google. Returns nothing when the account
+   * was deleted in the meantime.
+   */
+  public Optional<Account> linkToGoogle(EmailAddress email, String subject) {
     return database
         .sql(
             """
@@ -100,7 +108,7 @@ public class Users {
         .param("subject", subject)
         .param("email", email.value())
         .query(Users::account)
-        .single();
+        .optional();
   }
 
   /**
@@ -113,7 +121,11 @@ public class Users {
   /** Only those that exist. */
   public List<Named> namesOf(Collection<UUID> ids) {
     return database
-        .sql("SELECT id, coalesce(name, email::text) AS name FROM identity.users WHERE id = ANY (:ids)")
+        .sql(
+            """
+            SELECT id, coalesce(name, email::text) AS name FROM identity.users
+             WHERE id = ANY (:ids) AND status <> 'DELETED'
+            """)
         .param("ids", ids.toArray(UUID[]::new))
         .query(Named.class)
         .list();
@@ -127,8 +139,49 @@ public class Users {
         .optional();
   }
 
+  /** Returns nothing when the account is deleted. For whatever may come after that, such as a listener. */
+  public Optional<Account> findAccount(UserId id) {
+    return database.sql(ACCOUNT + "id = :id").param("id", id.value()).query(Users::account).optional();
+  }
+
+  /**
+   * Of somebody who is signed in.
+   *
+   * @throws ServiceException {@code account_deleted} when they deleted it while this request was under way
+   */
   public Account account(UserId id) {
-    return database.sql(ACCOUNT + "id = :id").param("id", id.value()).query(Users::account).single();
+    return findAccount(id).orElseThrow(() -> isDeleted(id));
+  }
+
+  public static ServiceException isDeleted(UserId id) {
+    return new ServiceException(IdentityErrorCode.ACCOUNT_DELETED, "account " + id.value() + " is deleted");
+  }
+
+  /** Holds the account until the transaction ends, also against new rows that name it. Nothing when it is deleted. */
+  public Optional<Account> holdForDeletion(UserId id) {
+    return database
+        .sql(ACCOUNT + "id = :id FOR UPDATE")
+        .param("id", id.value())
+        .query(Users::account)
+        .optional();
+  }
+
+  /**
+   * Leaves the number and the dates. The database deletes what hangs on the account in the same moment: its sessions,
+   * links, addresses, consents and the key of an app for codes.
+   */
+  public void delete(UserId id) {
+    database
+        .sql(
+            """
+            UPDATE identity.users
+               SET status = 'DELETED', deleted_at = :now,
+                   email = NULL, name = NULL, password_hash = NULL, google_subject = NULL
+             WHERE id = :id
+            """)
+        .param("now", Timestamp.from(clock.instant()))
+        .param("id", id.value())
+        .update();
   }
 
   /** No name is fine too. */
@@ -203,7 +256,8 @@ public class Users {
    */
   private static final String MATCHES =
       """
-       WHERE (cast(:text AS text) IS NULL
+       WHERE u.status <> 'DELETED'
+         AND (cast(:text AS text) IS NULL
               OR strpos(lower(u.email::text || ' ' || coalesce(u.name, '')), lower(:text)) > 0)
          AND (cast(:role AS text) IS NULL OR u.role = :role)
          AND (cast(:status AS text) IS NULL OR u.status = :status)
@@ -231,7 +285,7 @@ public class Users {
 
   public Optional<Described> describe(UUID id) {
     return database
-        .sql(DESCRIBED + " WHERE u.id = :id")
+        .sql(DESCRIBED + " WHERE u.id = :id AND u.status <> 'DELETED'")
         .param("id", id)
         .query(Users::described)
         .optional();
@@ -239,14 +293,14 @@ public class Users {
 
   /**
    * Only of a shopper's account: an admin's is changed on the server. Returns false when nothing changed,
-   * also when there is no such shopper.
+   * also when there is no such shopper, or no longer.
    */
   public boolean changeStatusOfShopper(UUID id, String status) {
     return database
             .sql(
                 """
                 UPDATE identity.users SET status = :status
-                 WHERE id = :id AND role = 'CUSTOMER' AND status <> :status
+                 WHERE id = :id AND role = 'CUSTOMER' AND status NOT IN (:status, 'DELETED')
                 """)
             .param("status", status)
             .param("id", id)

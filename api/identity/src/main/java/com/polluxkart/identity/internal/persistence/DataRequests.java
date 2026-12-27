@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * Each time a shopper asked for a copy of their data, and how it was answered. The database lets the shop write
+ * Each time a shopper asked for a copy of their data or to be forgotten, and how it was answered. The database lets the shop write
  * only the answer. Each query asks for the user, so nobody reaches the requests of somebody else.
  */
 @Repository
@@ -65,6 +65,19 @@ public class DataRequests {
         .param("at", Timestamp.from(askedAt))
         .query(UUID.class)
         .single();
+  }
+
+  /** Asked and done in one moment (#167). It outlives the account, and names nobody. */
+  public void addDeletion(UserId user, Instant at) {
+    database
+        .sql(
+            """
+            INSERT INTO identity.data_requests (user_id, kind, status, asked_at, answered_at)
+            VALUES (:user, 'DELETE', 'DONE', :at, :at)
+            """)
+        .param("user", user.value())
+        .param("at", Timestamp.from(at))
+        .update();
   }
 
   /**

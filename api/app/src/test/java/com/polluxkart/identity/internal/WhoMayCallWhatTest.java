@@ -82,6 +82,8 @@ class WhoMayCallWhatTest extends IdentityIntegrationTest {
           "GET /api/v1/me/consents",
           "PUT /api/v1/me/consents/marketing-emails",
           "POST /api/v1/me/data-export",
+          "GET /api/v1/me/deletion",
+          "POST /api/v1/me/deletion",
           "GET /api/v1/wishlist",
           "POST /api/v1/wishlist/items",
           "DELETE /api/v1/wishlist/items/{product}",

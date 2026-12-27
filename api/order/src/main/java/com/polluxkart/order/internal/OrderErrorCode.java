@@ -35,6 +35,13 @@ public enum OrderErrorCode implements ErrorCode {
   ORDER_KEY_REUSED(ErrorCategory.INVALID_ARGUMENT, "This attempt came before with other choices"),
   /** Another request of the same attempt is still at work. The same request a moment later gets its order. */
   ORDER_BEING_PLACED(ErrorCategory.CONFLICT, "This order is still being placed"),
+  /**
+   * The shopper is deleting the account in another window (#167), so no order begins for it. Nothing is held. When the
+   * deletion did not happen after all, an order is possible again ten minutes later.
+   */
+  ACCOUNT_BEING_DELETED(ErrorCategory.FAILED_PRECONDITION, "This account is being deleted"),
+  /** Orders that are not finished stand in the way of deleting the account (#167). The page asks which. */
+  ORDERS_NOT_FINISHED(ErrorCategory.FAILED_PRECONDITION, "Some orders are not finished yet"),
   /** The transition table has no such move for this mover, such as a shopper who cancels a packed order. */
   ILLEGAL_TRANSITION(ErrorCategory.FAILED_PRECONDITION, "This order cannot make that move"),
   /** Somebody else moved the order first, since the mover looked at it. Look at it again. */

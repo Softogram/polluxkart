@@ -20,7 +20,9 @@ public enum LateDecision {
   /** Its shopper or an admin had cancelled it, or the shop after a payment: the money goes back. */
   CANCELLED_FIRST(RefundReason.PAID_LATE, LatePaymentEmail.Why.CANCELLED_FIRST),
   /** Another payment paid it: this one goes back, and the order stays as it is. */
-  PAID_ALREADY(RefundReason.PAID_TWICE, LatePaymentEmail.Why.PAID_ALREADY);
+  PAID_ALREADY(RefundReason.PAID_TWICE, LatePaymentEmail.Why.PAID_ALREADY),
+  /** The shop had cancelled it, and its shopper deleted the account since (#167): the money goes back, unsaid. */
+  ACCOUNT_DELETED(RefundReason.PAID_LATE, null);
 
   private final @Nullable RefundReason refund;
   private final LatePaymentEmail.@Nullable Why why;
@@ -43,10 +45,10 @@ public enum LateDecision {
     return refund;
   }
 
-  /** Why the payment goes back, as its email says. Only for one that is not kept. */
+  /** Why the payment goes back, as its email says. Only for one that is not kept, and whose shopper is there. */
   public LatePaymentEmail.Why why() {
     if (why == null) {
-      throw new IllegalStateException(this + " keeps the payment");
+      throw new IllegalStateException(this + " is told to nobody by such an email");
     }
     return why;
   }

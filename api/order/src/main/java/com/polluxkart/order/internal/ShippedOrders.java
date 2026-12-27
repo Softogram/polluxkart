@@ -1,5 +1,6 @@
 package com.polluxkart.order.internal;
 
+import com.polluxkart.identity.api.Contact;
 import com.polluxkart.identity.api.ShoppersApi;
 import com.polluxkart.invoice.api.InvoiceApi;
 import com.polluxkart.invoice.api.IssuedInvoice;
@@ -48,6 +49,10 @@ class ShippedOrders {
     OrderId id = shipped.order();
     ShownOrder order =
         book.shown(id).orElseThrow(() -> new IllegalStateException("no order " + id.value() + " for its event"));
+    Contact shopper = shoppers.contactOf(order.shopper());
+    if (shopper == null) {
+      return;
+    }
     List<Shipment> parcels = shipping.shipmentsOf(List.of(id));
     List<IssuedInvoice> issued = invoices.invoicesOf(List.of(id));
     if (parcels.isEmpty() || issued.isEmpty()) {
@@ -56,7 +61,7 @@ class ShippedOrders {
     Shipment parcel = parcels.getLast();
     notification.send(
         "order.order_shipped/" + id.value(),
-        shoppers.contactOf(order.shopper()).email(),
+        shopper.email(),
         new OrderShippedEmail(
             OrderEmails.emailed(order),
             parcel.courier(),

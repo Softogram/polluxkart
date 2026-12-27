@@ -35,6 +35,8 @@ public enum AuditedAction {
   USER_MARKETING_EMAILS_STOPPED,
   /** The shopper or admin downloaded a copy of their data on their account page (#166). */
   USER_DATA_EXPORTED,
+  /** The shopper deleted their account for good (#167). The entry names its number, which leads to nobody any more. */
+  USER_DELETED,
   CATEGORY_ADDED,
   CATEGORY_CHANGED,
   /** With all its specifications, which have no entries of their own. */

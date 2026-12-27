@@ -1,5 +1,6 @@
 package com.polluxkart.order.internal;
 
+import com.polluxkart.identity.api.Contact;
 import com.polluxkart.identity.api.ShoppersApi;
 import com.polluxkart.notification.api.EmailedOrder;
 import com.polluxkart.notification.api.NotificationApi;
@@ -10,7 +11,6 @@ import com.polluxkart.order.api.OrderConfirmed;
 import com.polluxkart.order.api.OrderPlaced;
 import com.polluxkart.order.internal.persistence.OrderBook;
 import com.polluxkart.payment.api.RefundProcessed;
-import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.OrderId;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
@@ -19,7 +19,8 @@ import org.springframework.transaction.annotation.Propagation;
 /**
  * Writes the emails of an order, after the order's own change is saved (#135). Each email is made from the order as it
  * was saved, read by its id, so it holds nothing of another order. Its key names the order, and the outbox keeps a key
- * once: an event that comes twice, or two listeners at once, write one email.
+ * once: an event that comes twice, or two listeners at once, write one email. A shopper who deleted their account
+ * since (#167) gets none, here and in every other listener that writes to them.
  *
  * <p>No listener has a transaction, because each calls identity and notification, which no open transaction may do.
  * Reading the order needs none.
@@ -41,10 +42,15 @@ class OrderEmails {
   @ApplicationModuleListener(id = "order.order_placed_email", propagation = Propagation.NOT_SUPPORTED)
   void on(OrderPlaced placed) {
     ShownOrder order = orderOf(placed.order());
-    if (order.paymentMethod() == PaymentMethod.CASH_ON_DELIVERY) {
-      notification.send(
-          "order.order_placed/" + order.id().value(), addressOf(order), new OrderPlacedEmail(emailed(order)));
+    if (order.paymentMethod() != PaymentMethod.CASH_ON_DELIVERY) {
+      return;
     }
+    Contact shopper = shoppers.contactOf(order.shopper());
+    if (shopper == null) {
+      return;
+    }
+    notification.send(
+        "order.order_placed/" + order.id().value(), shopper.email(), new OrderPlacedEmail(emailed(order)));
   }
 
   /**
@@ -55,9 +61,13 @@ class OrderEmails {
   @ApplicationModuleListener(id = "order.payment_confirmed_email", propagation = Propagation.NOT_SUPPORTED)
   void on(OrderConfirmed confirmed) {
     ShownOrder order = orderOf(confirmed.order());
+    Contact shopper = shoppers.contactOf(order.shopper());
+    if (shopper == null) {
+      return;
+    }
     notification.send(
         "order.payment_confirmed/" + order.id().value(),
-        addressOf(order),
+        shopper.email(),
         new PaymentConfirmedEmail(emailed(order), cameBack(order)));
   }
 
@@ -74,19 +84,19 @@ class OrderEmails {
   @ApplicationModuleListener(id = "order.refund_processed_email", propagation = Propagation.NOT_SUPPORTED)
   void on(RefundProcessed processed) {
     ShownOrder order = orderOf(processed.order());
+    Contact shopper = shoppers.contactOf(order.shopper());
+    if (shopper == null) {
+      return;
+    }
     notification.send(
         "order.refund_processed/" + processed.refund(),
-        addressOf(order),
+        shopper.email(),
         new RefundProcessedEmail(order.number(), order.page(), processed.amount()));
   }
 
   /** The event is saved in the transaction of its order, so the order is there. */
   private ShownOrder orderOf(OrderId id) {
     return book.shown(id).orElseThrow(() -> new IllegalStateException("no order " + id.value() + " for its event"));
-  }
-
-  private EmailAddress addressOf(ShownOrder order) {
-    return shoppers.contactOf(order.shopper()).email();
   }
 
   /** What the email tells of the order: every amount as the order saved it. */
