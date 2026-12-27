@@ -212,7 +212,7 @@ final class Paying {
                     """
                     SELECT count(*) = 0 FROM platform.event_publication
                      WHERE (listener_id LIKE 'order.%' OR listener_id LIKE 'payment.%')
-                       AND status NOT IN ('COMPLETED', 'FAILED')
+                       AND status NOT IN ('COMPLETED', 'FAILED', 'ABANDONED')
                     """,
                     Boolean.class));
   }
