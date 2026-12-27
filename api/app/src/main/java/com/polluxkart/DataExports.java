@@ -18,6 +18,8 @@ import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.payment.api.SavedPaymentMessage;
 import com.polluxkart.payment.api.SavedRefund;
+import com.polluxkart.review.api.ReviewDataApi;
+import com.polluxkart.review.api.SavedReview;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
 import com.polluxkart.shipping.api.Shipment;
@@ -46,6 +48,7 @@ class DataExports {
   private final PaymentDataApi payments;
   private final InvoiceApi invoices;
   private final ShippingApi shipping;
+  private final ReviewDataApi reviews;
   private final AuditHistoryApi audit;
   private final SuppressionsApi suppressions;
   private final Clock clock;
@@ -57,6 +60,7 @@ class DataExports {
       PaymentDataApi payments,
       InvoiceApi invoices,
       ShippingApi shipping,
+      ReviewDataApi reviews,
       AuditHistoryApi audit,
       SuppressionsApi suppressions,
       Clock clock) {
@@ -66,6 +70,7 @@ class DataExports {
     this.payments = payments;
     this.invoices = invoices;
     this.shipping = shipping;
+    this.reviews = reviews;
     this.audit = audit;
     this.suppressions = suppressions;
     this.clock = clock;
@@ -88,6 +93,7 @@ class DataExports {
       List<IssuedInvoice> issued = invoices.invoicesOf(ids);
       List<IssuedCreditNote> takenBack = invoices.creditNotesOf(ids);
       List<Shipment> parcels = shipping.shipmentsOf(ids);
+      List<SavedReview> written = reviews.reviewsOf(user);
       List<PersonalEntry> history = audit.historyOf(user);
       Suppression stop = suppressions.of(account.email());
       file =
@@ -103,6 +109,7 @@ class DataExports {
               issued,
               takenBack,
               parcels,
+              written,
               history,
               stop);
     } catch (RuntimeException failure) {

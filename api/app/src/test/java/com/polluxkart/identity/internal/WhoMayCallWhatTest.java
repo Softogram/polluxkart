@@ -46,6 +46,8 @@ class WhoMayCallWhatTest extends IdentityIntegrationTest {
           "GET /api/v1/search",
           "GET /api/v1/availability",
           "GET /api/v1/delivery-estimate",
+          // Only published reviews (#160).
+          "GET /api/v1/reviews",
           "GET /api/v1/auth/session",
           "GET /api/v1/auth/google/start",
           "GET /api/v1/auth/google/callback",
@@ -98,6 +100,14 @@ class WhoMayCallWhatTest extends IdentityIntegrationTest {
           "GET /api/v1/orders/{number}/credit-note",
           "POST /api/v1/orders/{number}/cancellation");
 
+  /** For shoppers alone: a review by somebody who works for the shop is not independent (#160). */
+  private static final Set<String> SHOPPERS_ONLY =
+      Set.of(
+          "GET /api/v1/reviews/mine/{product}",
+          "POST /api/v1/reviews/mine/{product}",
+          "PUT /api/v1/reviews/mine/{product}",
+          "DELETE /api/v1/reviews/mine/{product}");
+
   private static final Set<String> ADMIN_WHO_NEEDS_A_CODE =
       Set.of(
           "GET /api/v1/me/authenticator",
@@ -137,7 +147,7 @@ class WhoMayCallWhatTest extends IdentityIntegrationTest {
   @Test
   void everyAddressSaysWhoMayCallIt() {
     var said = new ArrayList<String>();
-    List.of(EVERYBODY, SIGNED_IN, ADMIN_WHO_NEEDS_A_CODE).forEach(said::addAll);
+    List.of(EVERYBODY, SIGNED_IN, SHOPPERS_ONLY, ADMIN_WHO_NEEDS_A_CODE).forEach(said::addAll);
 
     assertThat(addresses())
         .filteredOn(address -> !isForAdmins(address))
@@ -222,6 +232,9 @@ class WhoMayCallWhatTest extends IdentityIntegrationTest {
     }
     if (SIGNED_IN.contains(address)) {
       return EnumSet.of(SHOPPER, ADMIN);
+    }
+    if (SHOPPERS_ONLY.contains(address)) {
+      return EnumSet.of(SHOPPER);
     }
     if (ADMIN_WHO_NEEDS_A_CODE.contains(address)) {
       return EnumSet.of(ADMIN_WITHOUT_CODE, ADMIN);

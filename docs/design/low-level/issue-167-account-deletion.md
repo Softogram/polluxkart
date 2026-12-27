@@ -77,7 +77,7 @@ Nobody waits for the answers.
 | The uses of a coupon | `promotion.coupon_redemptions` | Stay: an order, an amount and the account's number |
 | The history of changes | `audit.audit_log` | Stays: ids only. It gets one entry more, `USER_DELETED` |
 | Messages from Razorpay | `payment.payment_events` | Go by themselves after 90 days (#140) |
-| Reviews | none yet | #160 decides, and has a note |
+| Reviews and which products the account received | `review` | Deleted by `app`'s listener `app.reviews_of_deleted_account`, some moments later. The page of a product that showed one hears of it (#160) |
 
 A guest's cart is a browser's and not an account's, so it is not touched.
 No copy of the data is ever stored (#166), so there is no file to delete.
@@ -241,7 +241,7 @@ No line, event or entry holds a name or an address.
 ## What this leaves to others
 
 - **Deleting orders and invoices after the 8 years** is #394. The first can be due in 2034.
-- **#160, reviews:** a review holds what somebody wrote and their name. It must listen to a deletion, and says what stays. Review may not depend on identity (Rule 7), so `app` or a change of that rule is needed. A note is on #160.
+- **#160, reviews:** built: `app` hears `AccountDeleted` and asks review to forget the account, because review may not depend on identity (Rule 7). See [issue-160-verified-reviews.md](issue-160-verified-reviews.md).
 - **#151, returns:** a cash order that was returned must end as `REFUNDED`, or its shopper can never delete the account.
 - **#169, the privacy policy** says what this document says in the table above.
 - **A new table with a shopper's data** in identity needs the trigger, and a test fails until it is there. In another service it needs a listener of `AccountDeleted`, or a step in `app`.

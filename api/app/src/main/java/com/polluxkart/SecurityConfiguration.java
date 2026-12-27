@@ -49,6 +49,9 @@ class SecurityConfiguration {
                     // How an admin who has only entered the password goes on.
                     .requestMatchers("/api/v1/me/authenticator", "/api/v1/auth/code")
                     .hasAnyRole(SessionFilter.NEEDS_CODE, "ADMIN")
+                    // Shoppers write reviews. A review by somebody who works for the shop is not independent (#160).
+                    .requestMatchers("/api/v1/reviews/mine/**")
+                    .hasRole("CUSTOMER")
                     .requestMatchers(
                         HttpMethod.GET,
                         "/api/v1/health",
@@ -65,6 +68,8 @@ class SecurityConfiguration {
                         "/api/v1/search",
                         "/api/v1/availability",
                         "/api/v1/delivery-estimate",
+                        // Only published reviews, the same for everybody (#160).
+                        "/api/v1/reviews",
                         "/api/v1/auth/session",
                         "/api/v1/auth/google/start",
                         "/api/v1/auth/google/callback")
