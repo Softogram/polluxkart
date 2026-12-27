@@ -68,7 +68,7 @@ The error handler from #61 sees only controllers.
 
 - **The website's own logs and its request id.** E04-02.
 - **Collecting the logs, alarms, and how long they are kept.** E06 and E18-03.
-- **Error monitoring with Sentry.** E18-04.
+- **Error monitoring with Sentry.** E18-04, built in [#178](issue-178-error-monitoring.md).
 - **The account id on log lines.** The session filter adds it in E03-10.
 - **A database message that has the value in its first sentence,** such as `invalid input syntax for type uuid: "..."`. The driver keeps that sentence. Our queries send typed values, so it should not occur.
 

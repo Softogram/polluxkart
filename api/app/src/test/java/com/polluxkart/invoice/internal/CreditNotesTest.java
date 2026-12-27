@@ -233,29 +233,18 @@ class CreditNotesTest {
 
     IssuedCreditNote note = notes.issue(order, CreditNoteReason.SENT_BACK);
     notes.issue(order, CreditNoteReason.SENT_BACK);
-    IssuedCreditNote next = notes.issue(invoicing.invoiced(), CreditNoteReason.SENT_BACK);
 
-    // Each event is heard on a thread of its own, so the next one's may come first: wait for each. What is published is
-    // written with the credit note, so the counts of a repeat and of a failure need no waiting.
-    await().until(() -> !heardOf(order).isEmpty() && !heardOf(next.order()).isEmpty());
-    assertThat(heardOf(order)).containsExactly(new CreditNoteIssued(order, note.number(), note.issuedAt()));
-    assertThat(publishedFor(order)).as("none for the repeat").isEqualTo(1);
-    assertThat(publishedFor(failing)).as("none for the one that was never saved").isZero();
-    assertThat(heardOf(failing)).isEmpty();
+    assertThat(invoicing.timesTold("test.seen_credit_note_issued", order)).isOne();
+    assertThat(invoicing.timesTold("test.seen_credit_note_issued", failing)).isZero();
+    await()
+        .untilAsserted(
+            () ->
+                assertThat(heardOf(order))
+                    .containsExactly(new CreditNoteIssued(order, note.number(), note.issuedAt())));
   }
 
   private static List<CreditNoteIssued> heardOf(OrderId order) {
     return SEEN_CREDIT_NOTES.stream().filter(event -> event.order().equals(order)).toList();
-  }
-
-  private int publishedFor(OrderId order) {
-    return database.queryForObject(
-        """
-        SELECT count(*) FROM platform.event_publication
-         WHERE listener_id = 'test.seen_credit_note_issued' AND serialized_event LIKE ?
-        """,
-        Integer.class,
-        "%" + order.value() + "%");
   }
 
   /** C8: only the orders asked about, the oldest first, and none for an invoice that stands. */

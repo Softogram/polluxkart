@@ -85,6 +85,9 @@ class SecurityConfiguration {
                         "/api/v1/auth/login",
                         "/api/v1/auth/logout")
                     .permitAll()
+                    // A page can break for a stranger too.
+                    .requestMatchers(HttpMethod.POST, "/api/v1/error-reports")
+                    .permitAll()
                     // Their signature proves who sent them.
                     .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/**")
                     .permitAll()
@@ -104,7 +107,9 @@ class SecurityConfiguration {
                     // Spring Security would take each request with a session for a new sign-in, and
                     // delete this cookie with every answer.
                     .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
-                    .ignoringRequestMatchers("/api/v1/webhooks/**"))
+                    // A report of an error changes nothing for the visitor, and a page that broke may have no
+                    // token. Another website cannot send one: it is JSON, and a browser asks us first.
+                    .ignoringRequestMatchers("/api/v1/webhooks/**", "/api/v1/error-reports"))
         .exceptionHandling(
             refusals ->
                 refusals

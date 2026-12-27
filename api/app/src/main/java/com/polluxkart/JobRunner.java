@@ -20,6 +20,9 @@ import org.springframework.stereotype.Component;
 @Component
 class JobRunner {
 
+  /** The name under which every line of a run has the name of its job. */
+  static final String JOB = "job";
+
   private static final Logger LOG = LoggerFactory.getLogger(JobRunner.class);
 
   private final LockingTaskExecutor lock;
@@ -43,7 +46,7 @@ class JobRunner {
 
   /** Never throws, because the next run should happen whatever this one did. */
   void run(Job job) {
-    try (var name = MDC.putCloseable("job", job.name())) {
+    try (var name = MDC.putCloseable(JOB, job.name())) {
       try {
         lock.executeWithLock(
             (Runnable) () -> work(job),

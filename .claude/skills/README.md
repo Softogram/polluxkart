@@ -34,7 +34,7 @@ Every vendored skill carries a "PolluxKart override" block at the top listing wh
 | [`polluxkart-error-handling`](polluxkart-error-handling/SKILL.md) | Throwing, catching, logging or mapping errors; new error codes; frontend error handling | ryup error handling skill |
 | [`polluxkart-security-checklist`](polluxkart-security-checklist/SKILL.md) | Sessions, login, admin routes, by-id reads, uploads, webhooks, prices, secrets, personal data | ryup security checklist |
 | [`polluxkart-third-party-integration`](polluxkart-third-party-integration/SKILL.md) | Calling Razorpay, SES, S3, Google sign-in or a future vendor; webhooks; stubs; where keys live | ryup third-party integration skill |
-| [`polluxkart-observability`](polluxkart-observability/SKILL.md) | Logging, request ids, health checks, scheduled jobs, alarms, Sentry | ryup observability skill |
+| [`polluxkart-observability`](polluxkart-observability/SKILL.md) | Logging, request ids, health checks, scheduled jobs, alarms, reports of errors to Sentry | ryup observability skill |
 | [`polluxkart-testing`](polluxkart-testing/SKILL.md) | Writing or reviewing any test, and before any bug fix | ryup testing skill |
 | [`polluxkart-code-review`](polluxkart-code-review/SKILL.md) | Reviewing any change, including your own before a pull request | ryup code review skill |
 | [`polluxkart-documentation`](polluxkart-documentation/SKILL.md) | Writing or revising anything under `docs/`, a design, a README or a skill | ryup documentation skill |

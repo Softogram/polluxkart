@@ -117,7 +117,8 @@ The admin rule comes first and everything not listed as public requires a signed
 - Keep `NullAuthenticatedSessionStrategy` there. Without it, Spring Security deletes this cookie with every answer to somebody who is signed in.
 - Do not switch to the ready-made `csrf.spa()`: it sets the cookie on every answer, and an answer kept by a cache would hand one visitor's token to others.
 - Login and registration are CSRF-protected too, so another site cannot sign a customer into an attacker's account.
-- Only `/api/v1/webhooks/**` is exempt: webhooks carry no cookie and prove who sent them with an HMAC signature (a keyed hash of the raw body), covered in `polluxkart-third-party-integration`.
+- `/api/v1/webhooks/**` is exempt: webhooks carry no cookie and prove who sent them with an HMAC signature (a keyed hash of the raw body), covered in `polluxkart-third-party-integration`.
+  `POST /api/v1/error-reports` is the other one (#178): it changes nothing for anybody, and a page that broke may have no token.
 
 ## Admin paths: one door, checked by a sweep
 
@@ -262,7 +263,7 @@ Built in #66. How to write the file again is in `api/README.md`, "The API's desc
 - [ ] The endpoint sits under `/api/v1/` in the owning service's `internal.web`, and its prefix is in the service README.
 - [ ] Admin operations are under `/api/v1/admin/**` only, and the admin sweep test still passes.
 - [ ] No CORS configuration or `@CrossOrigin` was added.
-- [ ] No `GET` changes state, and every state-changing endpoint is CSRF-protected (webhooks excepted).
+- [ ] No `GET` changes state, and every state-changing endpoint is CSRF-protected (webhooks and `error-reports` excepted).
 - [ ] The controller takes a validated request record, calls only its own application service, and returns a response record, never an entity.
 - [ ] The request record holds no field the client must not set (ids of the caller, roles, statuses, prices, totals).
 - [ ] Every read by id or number checks ownership in the query, returns 404 for not-yours, and has an IDOR test.
