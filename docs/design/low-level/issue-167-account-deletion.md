@@ -240,7 +240,7 @@ No line, event or entry holds a name or an address.
 
 ## What this leaves to others
 
-- **Deleting orders and invoices after the 8 years** has a ticket of its own. The first can be due in 2034.
+- **Deleting orders and invoices after the 8 years** is #394. The first can be due in 2034.
 - **#160, reviews:** a review holds what somebody wrote and their name. It must listen to a deletion, and says what stays. Review may not depend on identity (Rule 7), so `app` or a change of that rule is needed. A note is on #160.
 - **#151, returns:** a cash order that was returned must end as `REFUNDED`, or its shopper can never delete the account.
 - **#169, the privacy policy** says what this document says in the table above.
