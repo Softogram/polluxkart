@@ -33,7 +33,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class AccountDeletion implements AccountDeletionApi {
 
   /** Enough to read the page after coming back from Google, and too short for whoever finds the browser open later. */
-  static final Duration JUST_NOW = Duration.ofMinutes(10);
+  private static final Duration JUST_NOW = Duration.ofMinutes(10);
 
   private static final Logger LOG = LoggerFactory.getLogger(AccountDeletion.class);
 

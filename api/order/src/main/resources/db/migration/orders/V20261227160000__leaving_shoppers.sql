@@ -16,7 +16,6 @@ CREATE FUNCTION orders.is_under_way(status text) RETURNS boolean LANGUAGE sql IM
     SELECT status IN ('PENDING_PAYMENT', 'CONFIRMED', 'PACKED', 'SHIPPED', 'RETURN_REQUESTED')
 $$;
 
--- It reads the computer's time and not the transaction's start, which may lie before the promise.
 CREATE FUNCTION orders.not_of_a_leaving_shopper() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE
@@ -26,7 +25,7 @@ BEGIN
     -- A promise waits for every order that holds this row, and every order waits for a promise. Orders share the row,
     -- so only the first ones of a shopper, which make it, wait for each other.
     SELECT closed_until INTO closed FROM orders.leaving_shoppers WHERE user_id = NEW.user_id FOR SHARE;
-    IF closed > clock_timestamp() THEN
+    IF closed > now() THEN
         RAISE EXCEPTION 'shopper % is deleting the account (orders_not_of_a_leaving_shopper)', NEW.user_id
             USING ERRCODE = 'check_violation', CONSTRAINT = 'orders_not_of_a_leaving_shopper';
     END IF;

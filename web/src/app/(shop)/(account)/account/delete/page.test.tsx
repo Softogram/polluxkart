@@ -40,7 +40,12 @@ it('says whose account it is, what goes, what stays and why, and what to do firs
     'Your saved addresses, your cart and your wishlist',
     'Your choices about offers and news by email',
   ])
-  expect(part('What stays').getByText(/8 years/).textContent).toMatch(/because tax law wants them/)
+  expect(part('What stays').getByText(/8 years/).textContent).toBe(
+    'Your orders stay for 8 years, with their invoices and with the credit notes that took an invoice back, because tax law wants them. They hold the name, the address and the phone number that you gave for the delivery.',
+  )
+  expect(part('What stays').getByText(/We also note/).textContent).toBe(
+    'We also note that you asked for this and when, with a number instead of your name.',
+  )
   expect(
     part('What to do first')
       .getAllByRole('link')

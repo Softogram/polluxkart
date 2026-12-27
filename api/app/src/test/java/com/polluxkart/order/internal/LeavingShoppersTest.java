@@ -32,6 +32,7 @@ import com.polluxkart.order.internal.Late.Open;
 import com.polluxkart.order.internal.Late.Settled;
 import com.polluxkart.order.internal.OrderWalk.Placed;
 import com.polluxkart.order.internal.persistence.LatePaymentBook;
+import com.polluxkart.order.internal.persistence.LeavingShopperBook;
 import com.polluxkart.order.internal.persistence.OrderBook;
 import com.polluxkart.payment.RazorpayStandIn;
 import com.polluxkart.payment.api.PaymentApi;
@@ -39,6 +40,7 @@ import com.polluxkart.payment.api.RefundProcessed;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.UserId;
 import com.polluxkart.shipping.api.ShippingApi;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -51,11 +53,14 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -76,6 +81,7 @@ class LeavingShoppersTest {
   @Autowired private PlatformTransactionManager transactions;
   @Autowired private OrderStates states;
   @Autowired private LeavingShoppersApi leaving;
+  @Autowired private LeavingShopperBook promises;
   @Autowired private AccountDeletionApi accounts;
   @Autowired private LatePayments latePayments;
   @Autowired private InvoiceApi invoices;
@@ -171,10 +177,14 @@ class LeavingShoppersTest {
   // An order and the deletion at the same moment
 
   /** O4: the order was first. The deletion waits until it is saved, sees it, and is refused. */
-  @Test
-  void anOrderThatIsBeingSavedIsSeen() throws Exception {
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void anOrderThatIsBeingSavedIsSeen(boolean orderedBefore) throws Exception {
     Person priya = people.shopper(port);
     var shopper = new UserId(priya.id());
+    if (orderedBefore) {
+      addRowOf(shopper);
+    }
     try (var threads = Executors.newSingleThreadExecutor()) {
       var waiting = new ArrayList<Future<Answer>>();
 
@@ -190,6 +200,31 @@ class LeavingShoppersTest {
     }
     assertThat(accountOf(shopper)).isEqualTo("ACTIVE");
     assertThat(closedUntil(shopper)).isEqualTo("-infinity");
+  }
+
+  /** O4, the other way round: the promise is being given. The order waits until it is there, and is refused. */
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void anOrderWaitsForAPromiseThatIsBeingGiven(boolean orderedBefore) throws Exception {
+    var shopper = new UserId(people.shopper(port).id());
+    if (orderedBefore) {
+      addRowOf(shopper);
+    }
+    try (var threads = Executors.newSingleThreadExecutor()) {
+      var waiting = new ArrayList<Future<Placed>>();
+
+      new TransactionTemplate(transactions)
+          .executeWithoutResult(
+              status -> {
+                promises.close(shopper, Duration.ofMinutes(10));
+                waiting.add(threads.submit(() -> walk.placed(false, shopper)));
+                await().until(() -> waitingForALock() == 1);
+              });
+
+      assertThatThrownBy(() -> waiting.getFirst().get(20, TimeUnit.SECONDS))
+          .hasMessageContaining("orders_not_of_a_leaving_shopper");
+    }
+    assertThat(leaving.unfinishedOf(shopper)).isEmpty();
   }
 
   /** O5: the deletion was first. The order is refused, and its stock and its coupon go back. */
@@ -454,6 +489,11 @@ class LeavingShoppersTest {
     page.required("orders")
         .forEach(order -> orders.add(order.required("number").asString() + " " + order.required("reason").asString()));
     return orders;
+  }
+
+  /** The row that a shopper's first order leaves behind. The locks work differently before it is there. */
+  private void addRowOf(UserId shopper) {
+    database.update("INSERT INTO orders.leaving_shoppers (user_id) VALUES (?)", shopper.value());
   }
 
   private static void assertRefused(Answer answer, int status, String code) {

@@ -121,11 +121,7 @@ class AccountDeletionTest extends IdentityIntegrationTest {
     assertThat(phone.put("/api/v1/me/name", Map.of("name", NAME)).status()).isEqualTo(204);
     String home = homeOf(phone);
     assertThat(phone.put("/api/v1/me/consents/marketing-emails", Map.of("given", true)).status()).isEqualTo(204);
-    // The key of an app for codes, from a time as an admin.
-    database.update(
-        "INSERT INTO identity.authenticators (user_id, app_key, created_at) VALUES (?, ?, now())",
-        priya,
-        "made up".getBytes());
+    addKeyForCodes(priya);
     // An order that ended, with its invoice and its credit note.
     order(phone, sku, home);
     OrderId order = new OrderId(theOrderOf(priya));
@@ -152,17 +148,32 @@ class AccountDeletionTest extends IdentityIntegrationTest {
     assertThat(browser().post("/api/v1/auth/password-reset/request", Map.of("email", PRIYA)).status()).isEqualTo(204);
     awaitListeners();
     String link = INBOX.stream().map(Sent::secret).filter(secret -> secret != null).findFirst().orElseThrow();
-    // Somebody else, who stays, and a guest.
+    // Somebody else, who has all of it too and stays, and a guest.
     UUID rahul = addAccount(RAHUL);
     Browser rahuls = signedIn(RAHUL);
-    String rahulsHome = homeOf(rahuls);
+    Map<String, Object> elsewhere = home();
+    elsewhere.putAll(Map.of("name", "Rahul Verma", "phone", "9200000167", "line1", "House 2, near the Lake"));
+    assertThat(rahuls.post("/api/v1/me/addresses", elsewhere).status()).isEqualTo(201);
+    assertThat(rahuls.put("/api/v1/me/consents/marketing-emails", Map.of("given", true)).status()).isEqualTo(204);
+    addKeyForCodes(rahul);
+    assertThat(browser().post("/api/v1/auth/password-reset/request", Map.of("email", RAHUL)).status()).isEqualTo(204);
+    awaitListeners();
     assertThat(rahuls.post(ITEMS, Map.of("sku", sku, "quantity", 1)).status()).isEqualTo(200);
+    assertThat(rahuls.post("/api/v1/wishlist/items", Map.of("product", product)).status()).isEqualTo(200);
     Browser guest = browser();
     assertThat(guest.post(ITEMS, Map.of("sku", sku, "quantity", 3)).status()).isEqualTo(200);
 
     assertThat(tablesWith(PRIYA)).as("the search finds what is there").contains("identity.users");
     assertThat(tablesWith(NAME)).contains("identity.users", "identity.addresses", "orders.orders", "invoice.invoices");
-    database.update("DELETE FROM identity.addresses WHERE user_id = ?", rahul);
+    assertThat(rowsThatName(rahul))
+        .as("he has something in every table that a deletion empties")
+        .containsKeys(
+            "identity.user_sessions",
+            "identity.password_resets",
+            "identity.authenticators",
+            "identity.addresses",
+            "identity.consents");
+    List<String> rahulsBefore = everythingOf(rahul);
     String orderBefore = everythingOfTheOrder(order);
     String invoiceBefore = everythingOfTheInvoice(order);
     byte[] pdfBefore = pdfOf(order);
@@ -227,11 +238,12 @@ class AccountDeletionTest extends IdentityIntegrationTest {
         .satisfies(line -> assertThat(line.toString()).contains(priya.toString()));
     Logs.assertNeverMention(output, NAME, PHONE, HOME);
 
-    // Rahul and the guest have what they had.
+    // Rahul and the guest have what they had, to the last row.
+    assertThat(everythingOf(rahul)).isEqualTo(rahulsBefore);
     assertThat(isSignedIn(rahuls)).isTrue();
     assertThat(cartsOf(rahul)).isOne();
+    assertThat(wishlistsOf(rahul)).isOne();
     assertThat(guest.get("/api/v1/cart").body()).contains(sku);
-    assertThat(rahulsHome).isNotBlank();
   }
 
   /** D2: a new account of the same address begins empty, and reaches nothing of the old one. */
@@ -297,14 +309,14 @@ class AccountDeletionTest extends IdentityIntegrationTest {
     UUID rahul = idOfAccount(RAHUL);
     assertThat(JSON(browser.get(DELETION)).required("confirmWith").asString()).isEqualTo("NOTHING_MORE");
 
-    CLOCK.advance(AccountDeletion.JUST_NOW);
+    CLOCK.advance(Duration.ofMinutes(10));
     assertThat(JSON(browser.get(DELETION)).required("confirmWith").asString()).isEqualTo("SIGN_IN_AGAIN");
     assertRefused(delete(browser, null), 409, "sign_in_again");
     assertRefused(delete(browser, PASSWORD), 409, "sign_in_again");
     assertUntouched(rahul, browser);
 
     assertThat(withGoogle(browser, GOOGLE_NUMBER, RAHUL)).isNotBlank();
-    CLOCK.advance(AccountDeletion.JUST_NOW.minusSeconds(1));
+    CLOCK.advance(Duration.ofMinutes(10).minusSeconds(1));
     assertThat(delete(browser, null).status()).isEqualTo(204);
     awaitListeners();
     assertThat(INBOX).extracting(Sent::key).containsExactly("identity.account_deleted/" + rahul);
@@ -461,8 +473,8 @@ class AccountDeletionTest extends IdentityIntegrationTest {
     UUID rahul = addAccount(RAHUL);
     var now = CLOCK.instant();
     String farewell = "INSERT INTO identity.farewells (user_id, email, created_at) VALUES (?, ?, ?)";
-    database.update(farewell, priya, PRIYA, Timestamp.from(now.minus(LinkCleanup.FAREWELLS_WAIT)));
-    database.update(farewell, rahul, RAHUL, Timestamp.from(now.minus(LinkCleanup.FAREWELLS_WAIT).plusSeconds(1)));
+    database.update(farewell, priya, PRIYA, Timestamp.from(now.minus(Duration.ofDays(7))));
+    database.update(farewell, rahul, RAHUL, Timestamp.from(now.minus(Duration.ofDays(7)).plusSeconds(1)));
 
     job("link_cleanup").run();
 
@@ -525,6 +537,8 @@ class AccountDeletionTest extends IdentityIntegrationTest {
 
       assertThat(waiting.getFirst().get(20, TimeUnit.SECONDS).status()).isEqualTo(204);
     }
+    // The address for the last email stands there until the email is written.
+    awaitListeners();
     assertThat(rowsThatName(priya)).containsOnlyKeys("identity.data_requests");
   }
 
@@ -689,6 +703,13 @@ class AccountDeletionTest extends IdentityIntegrationTest {
     assertThat(requestsOf(account)).isEmpty();
     assertThat(farewells()).isEmpty();
     assertThat(eventsOf(account)).isEmpty();
+    assertThat(
+            database.queryForObject(
+                "SELECT count(*) FROM orders.leaving_shoppers WHERE user_id = ? AND closed_until > now()",
+                Integer.class,
+                account))
+        .as("a promise that keeps them from ordering")
+        .isZero();
   }
 
   private static JsonNode JSON(Answer answer) {
@@ -723,6 +744,14 @@ class AccountDeletionTest extends IdentityIntegrationTest {
 
   private UUID theOrderOf(UUID shopper) {
     return database.queryForObject("SELECT id FROM orders.orders WHERE user_id = ?", UUID.class, shopper);
+  }
+
+  /** The key of an app for codes, from a time as an admin. */
+  private void addKeyForCodes(UUID account) {
+    database.update(
+        "INSERT INTO identity.authenticators (user_id, app_key, created_at) VALUES (?, ?, now())",
+        account,
+        "made up".getBytes());
   }
 
   private void addCart(UUID account) {
@@ -827,16 +856,33 @@ class AccountDeletionTest extends IdentityIntegrationTest {
         .toList();
   }
 
+  /** Every table with rows that belong to an account, as the database itself knows them. */
+  private List<String> tablesOfAccounts() {
+    return database.queryForList(
+        """
+        SELECT conrelid::regclass::text FROM pg_constraint
+         WHERE contype = 'f' AND confrelid = 'identity.users'::regclass
+         ORDER BY 1
+        """,
+        String.class);
+  }
+
+  /** The account's row and every row of identity that belongs to it, as text. */
+  private List<String> everythingOf(UUID account) {
+    var rows = new ArrayList<>(
+        database.queryForList("SELECT u::text FROM identity.users u WHERE id = ?", String.class, account));
+    for (String table : tablesOfAccounts()) {
+      rows.addAll(
+          database.queryForList(
+              "SELECT held::text FROM " + table + " held WHERE user_id = ? ORDER BY 1", String.class, account));
+    }
+    return rows;
+  }
+
   /** How many rows of each table of identity name the account, without those that have none. */
   private Map<String, Integer> rowsThatName(UUID account) {
     var found = new HashMap<String, Integer>();
-    for (String table :
-        database.queryForList(
-            """
-            SELECT conrelid::regclass::text FROM pg_constraint
-             WHERE contype = 'f' AND confrelid = 'identity.users'::regclass
-            """,
-            String.class)) {
+    for (String table : tablesOfAccounts()) {
       int rows =
           database.queryForObject("SELECT count(*) FROM " + table + " WHERE user_id = ?", Integer.class, account);
       if (rows > 0) {

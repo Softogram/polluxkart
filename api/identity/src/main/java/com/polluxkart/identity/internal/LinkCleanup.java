@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 @Component
 class LinkCleanup implements Job {
 
-  static final Duration FAREWELLS_WAIT = Duration.ofDays(7);
+  private static final Duration FAREWELLS_WAIT = Duration.ofDays(7);
 
   private final Registrations registrations;
   private final ResetLinks resets;
