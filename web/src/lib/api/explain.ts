@@ -9,6 +9,9 @@ const NOT_AVAILABLE = `${SHOP_NAME} is not available for a moment. Please try ag
  * The general one is for mistakes in our own code, which a shopper can do nothing about.
  */
 const SENTENCES: Record<ErrorCode, string> = {
+  account_being_deleted:
+    'Somebody is deleting this account just now, so no new order can begin. If it is still open in ten minutes, please try again.',
+  account_deleted: 'This account was deleted, so nobody can use it any more.',
   account_is_admin:
     "An admin's account cannot be changed here. Admins are added and removed with a command on the shop's computer.",
   account_not_found: 'This account does not exist any more.',
@@ -126,6 +129,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   order_not_found: 'We could not find this order.',
   order_status_changed:
     'Somebody changed this order since you looked. Please load the page and look at it again.',
+  orders_not_finished:
+    'An order of yours is not finished yet, so your account stays as it is. Please finish it first.',
   out_of_stock: 'This is out of stock just now, so it cannot go into your cart.',
   password_too_common: 'This password is easy to guess. Please choose another one.',
   payload_too_large: 'This is too large to send. Please shorten it, or choose a smaller file.',
@@ -167,6 +172,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   reservation_not_found: GENERAL,
   service_unavailable: NOT_AVAILABLE,
   session_not_found: 'This device is signed out already.',
+  sign_in_again:
+    'You signed in a while ago. Please sign in with Google once more, so that we know it is you.',
   signature_not_found: 'There is no signature yet.',
   signature_unreadable:
     'This is no picture that we can read. Please save it again with another program, or choose another one.',

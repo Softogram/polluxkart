@@ -122,7 +122,7 @@ describe('the words of an action', () => {
 
   it('know which texts are actions', () => {
     expect(isAction('SKU_CHANGED')).toBe(true)
-    expect(isAction('USER_DELETED')).toBe(false)
+    expect(isAction('USER_FORGOTTEN')).toBe(false)
     expect(isAction('toString')).toBe(false)
   })
 })
