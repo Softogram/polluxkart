@@ -59,7 +59,7 @@ An order that an older test needs at `RTO` without what follows is walked there 
 | S10 | A shopper, a stranger, an admin without the code | `403`, `401`, `403`; nothing changed |
 | S11 | The same key again; the same key with other units; the same key with another note; the key that shipped the order | The first answer and everything once; `400 move_key_reused` three times, nothing changed |
 | S12 | The admin's answer of a shipped and of a come-back order, online and in cash | `refundIfSentBackPaise` the total, or 0 in cash, while `RTO` is allowed, then null; `allowedMoves` empty after; `sentBack` with each line; `creditNoteNumber` once issued |
-| S13 | The shopper's answer of the come-back order | `RTO`, the move in its history without its note, the parcel with `sentBackAt`, the credit note's number |
+| S13 | The shopper's answer of the come-back order | `RTO`, the move in its history without its note and at the move's moment, the parcel as it left, the credit note's number |
 | S14 | An order paid twice (#144) comes back | Only the payment that the order kept is refunded, and the email names that amount |
 
 ## When something fails (integration, `SentBackFailuresTest`)

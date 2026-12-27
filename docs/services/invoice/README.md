@@ -5,7 +5,7 @@ Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 **Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S8.**
 **Built so far: the shop's tax settings (#154), invoices with numbers that have no gap (#155), their PDFs with the download (#156), credit notes (#157), and the PDFs of those (#388), all 2026-12-25.**
 The shipping of an order asks for its invoice (#149, 2026-12-25).
-Nothing asks for a credit note yet: a parcel that comes back does with #152, and an accepted return with #151.
+A parcel that came back asks for a credit note (#152, 2026-12-27), and an accepted return will with #151.
 
 ## Owns
 

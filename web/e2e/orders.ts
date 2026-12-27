@@ -8,6 +8,7 @@ import { becomeShopper, post, postOnce, put } from './shopper'
 /** The number of an order, such as PK2612-00042. */
 export const NUMBER = /[A-Z]{2}\d{4}-\d{5,}/
 const PLACED = new RegExp(`/orders/${NUMBER.source}/confirmation$`)
+const PAY_PAGE = new RegExp(`/orders/${NUMBER.source}/pay$`)
 const SETTINGS = '/api/v1/admin/invoices/settings'
 const TRACKING_PAGE = 'https://courier.example/track/{number}'
 
@@ -110,4 +111,28 @@ export async function ordered(shopper: Page, sku: string) {
     .click()
   await expect(shopper).toHaveURL(PLACED)
   return { email, number: NUMBER.exec(shopper.url())![0] }
+}
+
+/** A new shopper orders the charger online, and pays it at the stand-in for Razorpay with a card (#152). */
+export async function orderedOnline(shopper: Page, sku: string) {
+  await shopper.context().clearCookies()
+  const email = await becomeShopper(shopper)
+  await post(shopper, '/api/v1/me/addresses', {
+    ...{ name: 'Priya Sharma', phone: '9876543210', line1: 'Flat 4B, Lotus', line2: '' },
+    ...{ landmark: '', city: 'Sample Town', state: 'UTTAR_PRADESH', pincode: '999001' },
+  })
+  await post(shopper, '/api/v1/cart/items', { sku, quantity: 1 })
+  await shopper.goto('/checkout')
+  await shopper
+    .getByRole('main')
+    .getByRole('region', { name: 'What it costs' })
+    .getByRole('button', { name: 'Place order' })
+    .click()
+  await expect(shopper).toHaveURL(PAY_PAGE)
+  const number = NUMBER.exec(shopper.url())![0]
+  const paying = shopper.frameLocator('iframe[title="Razorpay"]')
+  await paying.getByLabel('Card').check()
+  await paying.getByRole('button', { name: 'Pay', exact: true }).click()
+  await expect(shopper).toHaveURL(PLACED)
+  return { email, number }
 }

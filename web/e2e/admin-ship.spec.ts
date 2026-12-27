@@ -91,7 +91,11 @@ async function packAndShip(
   await expect(standing).toContainText('Shipped')
   // Nothing more to press but the invoice that shipping issued (#156), which downloads, and the delivery (#150).
   const press = main.getByRole('button', { name: /^Download invoice / })
-  await expect(main.getByRole('button')).toHaveText([/^Download invoice/, 'Mark as delivered'])
+  await expect(main.getByRole('button')).toHaveText([
+    /^Download invoice/,
+    'Mark as delivered',
+    'Record as come back',
+  ])
   const invoice = (await press.getAttribute('aria-label'))!.replace('Download invoice ', '')
   expect(invoice).toMatch(/^[A-Z0-9]{1,3}\/\d\d-\d\d\/\d{6,}$/)
   expect(await downloaded(admin, press)).toBe(`invoice-${invoice.replaceAll('/', '-')}.pdf`)
@@ -180,6 +184,10 @@ async function shippedInAnotherTab(
     'tracking number FIRST-1.',
   )
   await expect(main).not.toContainText('SECOND-2')
-  await expect(main.getByRole('button')).toHaveText(['Download invoice', 'Mark as delivered'])
+  await expect(main.getByRole('button')).toHaveText([
+    'Download invoice',
+    'Mark as delivered',
+    'Record as come back',
+  ])
   await look()
 }

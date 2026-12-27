@@ -107,7 +107,8 @@ const IN_CASH: Record<PaymentStatus, string> = {
 
 /**
  * One sentence of how the order is paid, which asks for cash only while the parcel is still to come. Once it came, the
- * shopper paid the courier, whether or not the courier has paid the shop yet (#150).
+ * shopper paid the courier, whether or not the courier has paid the shop yet (#150). A parcel that came back asks for
+ * nothing (#152).
  */
 export function paymentOf(
   order: Pick<ShownOrder, 'status' | 'paymentMethod' | 'paymentStatus' | 'totalPaise'>,
@@ -118,6 +119,10 @@ export function paymentOf(
   }
   if (order.paymentStatus === 'COD_PENDING' && AT_ITS_SHOPPER.includes(order.status)) {
     return IN_CASH.COD_COLLECTED
+  }
+  // The courier brought it back, so nobody paid the courier (#152).
+  if (order.paymentStatus === 'COD_PENDING' && order.status === 'RTO') {
+    return 'Cash on Delivery: nothing to pay, the parcel came back.'
   }
   return IN_CASH[order.paymentStatus]
 }
@@ -162,8 +167,8 @@ export function headingOf({ status }: Pick<ShownOrder, 'status'>): string {
 }
 
 /**
- * Where the parcel is, as the shopper's and the admin's pages of the order say it (#149): on its way, or delivered
- * once the order was (#150). The order's status decides, so that the page never says two things at once.
+ * Where the parcel is, as the shopper's and the admin's pages of the order say it (#149): on its way, delivered once
+ * the order was (#150), or back with the shop (#152). The order's status decides, so that the page never says two things at once.
  */
 export function parcelInWords(
   parcel: Pick<Parcel, 'courier' | 'trackingNumber'>,
@@ -171,6 +176,9 @@ export function parcelInWords(
 ): string {
   if (AT_ITS_SHOPPER.includes(status)) {
     return `Delivered by ${parcel.courier}, tracking number ${parcel.trackingNumber}.`
+  }
+  if (status === 'RTO') {
+    return `Came back with ${parcel.courier}, tracking number ${parcel.trackingNumber}.`
   }
   return `On its way with ${parcel.courier}, tracking number ${parcel.trackingNumber}.`
 }
