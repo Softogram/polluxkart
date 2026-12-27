@@ -116,7 +116,7 @@ One thing changed because of it: the thanks after sending said the same sentence
 Each mistake was planted alone in a throw-away copy of the code, and the tests above ran.
 The code without a mistake passed.
 
-**The API and its database: 31 mistakes, all noticed in the end.**
+**The API and its database: 31 mistakes, all noticed in the end.** Five more after GitHub's run, below.
 
 | Mistakes, for example | Noticed by |
 |---|---|
@@ -128,7 +128,7 @@ The code without a mistake passed.
 | Changes: a change stays published, the same words change it again, no news to the page after a change or a delete, catalog names another page | M2, M4, P4 |
 | A deleted account: not forgotten, its purchases stay, a deleted purchase leaves its review, its pages are not told, the copy of its data leaves the reviews out | D1, D2, E1 |
 
-**The website: 23 mistakes, all noticed.**
+**The website: 23 mistakes, all noticed.** Two more after GitHub's run, below.
 
 | Mistakes, for example | Noticed by |
 |---|---|
@@ -143,6 +143,12 @@ The code without a mistake passed.
 P4 looked for that tag among all news for the website, and making the product had sent it already.
 It counts that news before the delete now, and wants exactly one more.
 R2 was made sharper before the second round: a delivery told again must end well, because a failed one leaves the table as it was and looks the same from there.
+
+**GitHub's browser run found one more, and it was no planted one.**
+An admin who opened the page of a product made the page ask for the admin's own review, the API refused, and the refusal stood in the browser's console, which every browser test refuses.
+No test of this ticket had an admin open that page.
+Reading one's own review now answers an admin with `reviewer: false`, and B1 has the admin open the page.
+Five mistakes planted in that change, and two in the website, were each noticed: an admin called a reviewer, an admin who reads what they received, a shopper who is no reviewer, an admin who may write or may not read, the flag left unread, and everybody taken for the shop.
 
 ## Not covered, and why
 
