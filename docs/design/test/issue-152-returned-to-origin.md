@@ -149,3 +149,5 @@ Among them: the move with a new key, the rows written again on a repeat, each li
 **One showed code that never runs, which is taken out:** the news "The parcel is recorded as come back." was to go once the order moved on, but an order that came back never moves on (`RTO` is an end). The dialog now shows its news as long as the page.
 
 **One cannot be noticed,** because the page makes it impossible: recording always from `SHIPPED`, since the button stands only for a shipped order.
+
+**The first run of the whole backend on GitHub failed one older test, as it was built to:** `ReservationRulesTest` walks every move of a reservation from every status, generated from the two enums, so a new status fails there until somebody says what each move does from it. It had no answers for `SENT_BACK` and the move `SEND_BACK`. It was seen failing here too, and now has them, from the table of `issue-123-stock-reservations.md`, which has them too: commit and consume of a reservation that came back are repeats, a release is not allowed, and `sendBack` moves only from `CONSUMED`. No other test of the 3,098 failed.
