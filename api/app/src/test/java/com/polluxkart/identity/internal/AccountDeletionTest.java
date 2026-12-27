@@ -92,6 +92,10 @@ class AccountDeletionTest extends IdentityIntegrationTest {
   @BeforeEach
   void nobodyIsOnTheListOfStoppedAddresses() {
     database.update("DELETE FROM notification.email_suppressions");
+    // The test classes share the database, and many leave failed events behind. The job event_retry hands on
+    // 50 at once, the oldest first, so D9's would wait behind them; and those that it gives up are ABANDONED,
+    // which awaitEveryListener waits for in vain. Both failed when this class ran late (full check of #152).
+    database.update("DELETE FROM platform.event_publication");
   }
 
   @AfterEach
@@ -881,7 +885,10 @@ class AccountDeletionTest extends IdentityIntegrationTest {
         .until(
             () ->
                 database.queryForObject(
-                    "SELECT count(*) = 0 FROM platform.event_publication WHERE status NOT IN ('COMPLETED', 'FAILED')",
+                    """
+                    SELECT count(*) = 0 FROM platform.event_publication
+                     WHERE status NOT IN ('COMPLETED', 'FAILED', 'ABANDONED')
+                    """,
                     Boolean.class));
   }
 

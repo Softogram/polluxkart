@@ -150,6 +150,12 @@ No test of this ticket had an admin open that page.
 Reading one's own review now answers an admin with `reviewer: false`, and B1 has the admin open the page.
 Five mistakes planted in that change, and two in the website, were each noticed: an admin called a reviewer, an admin who reads what they received, a shopper who is no reviewer, an admin who may write or may not read, the flag left unread, and everybody taken for the shop.
 
+**The next run on GitHub failed two older tests of deleting an account, by chance.**
+The test classes share one database, and every news to the website fails in tests, so many failed events wait there.
+D9 runs the job that tries them again, which takes the 50 oldest, and D9's own email was not among them; the events that the job gave up became `ABANDONED`, which the next test waited for in vain.
+Lane A met the same on #152 and fixed it there: the class empties the table of events before each test, and three waits count `ABANDONED` as finished.
+This branch takes the very same lines, so the two merge without a conflict.
+
 ## Not covered, and why
 
 - Publishing, rejecting and taking down: #161's, which tests them with the admin's addresses.

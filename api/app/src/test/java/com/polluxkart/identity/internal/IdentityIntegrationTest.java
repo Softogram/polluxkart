@@ -140,7 +140,7 @@ abstract class IdentityIntegrationTest {
                     """
                     SELECT count(*) = 0 FROM platform.event_publication
                      WHERE (listener_id LIKE 'identity.%' OR listener_id = 'audit.write')
-                       AND status NOT IN ('COMPLETED', 'FAILED')
+                       AND status NOT IN ('COMPLETED', 'FAILED', 'ABANDONED')
                     """,
                     Boolean.class));
   }
