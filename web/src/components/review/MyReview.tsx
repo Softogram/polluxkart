@@ -87,7 +87,8 @@ export function MyReview({ product }: { product: string }) {
   const saved = (own: Own) => {
     setKnown({ is: 'mine', mine: { received: true, review: own } })
     setWriting(false)
-    setNews(`Thank you. ${STATUS[own.status].meaning}`)
+    // The status below says what happens next, so the news does not say it again.
+    setNews('Thank you. Your review is saved.')
     toHeading()
   }
 

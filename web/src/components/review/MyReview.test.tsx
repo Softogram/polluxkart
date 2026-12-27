@@ -117,9 +117,7 @@ describe('a shopper who received it', () => {
     await press('Send the review')
 
     expect(await screen.findByText(/^Waiting to be checked\./)).toBeDefined()
-    expect(screen.getByRole('status').textContent).toBe(
-      'Thank you. Others can read it once somebody at the shop has checked it.',
-    )
+    expect(screen.getByRole('status').textContent).toBe('Thank you. Your review is saved.')
     expect(api.sent.at(-1)).toEqual({
       rating: 4,
       title: 'Bright screen',

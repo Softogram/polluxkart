@@ -151,6 +151,18 @@ class ReviewsTest {
     assertThat(purchasesOf(shipped)).isZero();
     assertThat(database.queryForObject("SELECT count(*) FROM review.purchases WHERE user_id = ?", Integer.class,
         priya.id())).isOne();
+    assertThat(
+            database.queryForList(
+                """
+                SELECT status FROM platform.event_publication
+                 WHERE listener_id = 'review.note_delivery' AND (serialized_event LIKE ? OR serialized_event LIKE ?)
+                """,
+                String.class,
+                "%" + order.value() + "%",
+                "%" + shipped.value() + "%"))
+        .as("each delivery told again ends well, and none waits for a second try")
+        .hasSize(4)
+        .containsOnly("COMPLETED");
   }
 
   /** R3: a shopper who never ordered it, whose order is only shipped, or who names no product. */
