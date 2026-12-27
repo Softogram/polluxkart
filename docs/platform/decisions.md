@@ -20,6 +20,24 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## Admins publish or reject reviews (2026-12-27)
+
+**Status: Delegated choice, 2026-12-27, while building E16-02 (#161).**
+None of the ticket's questions is about money, the owner's accounts or something that cannot be undone, so each is settled with the recommended option, as the owner said on 2026-12-19 and 2026-12-20.
+The law is the reason for the first two: the consumer rules and the CCPA's guidelines forbid manipulated reviews (compliance.md, section 2), and BIS IS 19000:2022 asks that good and bad reviews are moderated alike, by rules written down in advance, and that the author learns why.
+
+- **An admin who does not publish a review chooses one of four fixed reasons, all about the words: abusive, hateful or obscene words; personal details; not about this product; advertising or a link.** Also possible: a reason typed by the admin, which could quote the review or say "negative". Few stars, a complaint, or a bad word about the shop, the delivery or the price are never a reason, and the dialog says so.
+- **The shopper's form says before they write which reviews are not published.** Also possible: a page of rules of its own, which #171 may still add.
+- **The shopper reads "Not published" and the reason beside their review, and in the copy of their data. No email.** Also possible: an email, which would be the shop's first about reviews and waits for the review of every email (#174).
+- **An admin never changes the words of a review.** Also possible: editing, which would put the shop's words under the shopper's name.
+- **A published review can be taken down, with a reason from the same list, and one that was not published can be published after all, or get another reason.** Also possible: decisions that cannot be undone, which would let an admin's mistake hide an honest review.
+- **A decision names the status and the revision that the admin read, and is refused when another admin decided first or the shopper changed the words meanwhile.** The same decision twice writes nothing the second time.
+- **Who decided and when are kept with the review, besides the history of changes.**
+- **The dashboard counts the reviews that wait, with the day of the oldest.**
+- **No event `ReviewPublished`.** Catalog hears `ProductPageOutdated`, and nothing else needs to know.
+
+Design: [../design/low-level/issue-161-review-moderation.md](../design/low-level/issue-161-review-moderation.md).
+
 ## Reviews from shoppers who received the product (2026-12-27)
 
 **Status: Delegated choice, 2026-12-27, while building E16-01 (#160).**

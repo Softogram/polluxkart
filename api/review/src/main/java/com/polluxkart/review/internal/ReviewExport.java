@@ -48,6 +48,7 @@ class ReviewExport implements ReviewDataApi {
                   review.content().text(),
                   review.content().shownAs(),
                   review.status(),
+                  review.rejectionReason(),
                   review.writtenAt(),
                   review.changedAt(),
                   review.publishedAt());

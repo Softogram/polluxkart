@@ -17,6 +17,7 @@ import com.polluxkart.order.api.SavedOrder;
 import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.payment.api.SavedPaymentMessage;
 import com.polluxkart.payment.api.SavedRefund;
+import com.polluxkart.review.api.RejectionReason;
 import com.polluxkart.review.api.SavedReview;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
@@ -602,11 +603,24 @@ record DataExport(
         switch (review.status()) {
           case PENDING -> "waiting to be checked";
           case PUBLISHED -> "published";
-          case REJECTED -> "not published";
+          case REJECTED -> "not published" + whyNotPublished(review.rejectionReason());
         },
         review.writtenAt(),
         review.changedAt(),
         review.publishedAt());
+  }
+
+  /** Why the shop did not publish a review (#161), in the words that the shopper reads beside it on the page. */
+  private static String whyNotPublished(@Nullable RejectionReason reason) {
+    if (reason == null) {
+      return "";
+    }
+    return switch (reason) {
+      case ABUSIVE -> ": it has abusive, hateful or obscene words";
+      case PERSONAL_DETAILS -> ": it has personal details, such as a phone number, an email or an address";
+      case NOT_ABOUT_THE_PRODUCT -> ": it is not about this product";
+      case ADVERTISING -> ": it advertises something, or has a link";
+    };
   }
 
   private static ExportedAddress address(AccountData.KeptAddress kept) {

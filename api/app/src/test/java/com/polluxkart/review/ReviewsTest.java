@@ -658,11 +658,19 @@ class ReviewsTest {
         Integer.class);
   }
 
-  /** Publishes the shopper's review, as #161's admin will. */
+  /**
+   * Publishes the shopper's review by hand, as an admin's publication writes it, so that these tests need no admin.
+   * ReviewModerationTest publishes through the admin's address.
+   */
   private void publish(Person shopper, Instant at) {
     database.update(
-        "UPDATE review.reviews SET status = 'PUBLISHED', published_at = ? WHERE user_id = ?",
+        """
+        UPDATE review.reviews SET status = 'PUBLISHED', published_at = ?, decided_at = ?, decided_by = ?
+         WHERE user_id = ?
+        """,
         Timestamp.from(at),
+        Timestamp.from(at),
+        UUID.randomUUID(),
         shopper.id());
   }
 
@@ -683,8 +691,11 @@ class ReviewsTest {
     return database.queryForObject(
         """
         INSERT INTO review.reviews (user_id, product_id, order_id, sku_id, rating, title, body, shown_as, status,
-                                    written_at, changed_at, published_at)
-        VALUES (?, ?::uuid, ?, ?, ?, 'A title', 'A text.', ?, ?, now(), now(), ?)
+                                    written_at, changed_at, published_at, rejection_reason, decided_at, decided_by)
+        VALUES (?, ?::uuid, ?, ?, ?, 'A title', 'A text.', ?, ?, now(), now(), ?,
+                CASE WHEN ? = 'REJECTED' THEN 'ADVERTISING' END,
+                CASE WHEN ? <> 'PENDING' THEN now() END,
+                CASE WHEN ? <> 'PENDING' THEN uuidv7() END)
         RETURNING id
         """,
         UUID.class,
@@ -695,6 +706,9 @@ class ReviewsTest {
         rating,
         shownAs,
         status,
-        publishedAt == null ? null : Timestamp.from(publishedAt));
+        publishedAt == null ? null : Timestamp.from(publishedAt),
+        status,
+        status,
+        status);
   }
 }

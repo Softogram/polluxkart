@@ -1,5 +1,6 @@
 package com.polluxkart.review.internal.persistence;
 
+import com.polluxkart.review.api.RejectionReason;
 import com.polluxkart.review.api.ReviewStatus;
 import com.polluxkart.review.internal.Review;
 import com.polluxkart.review.internal.ReviewContent;
@@ -7,7 +8,11 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -39,8 +44,8 @@ public class ReviewBook {
 
   private static final String REVIEW_WITH_VERSION =
       """
-      SELECT r.id, r.product_id, r.rating, r.title, r.body, r.shown_as, p.version, r.status, r.written_at,
-             r.changed_at, r.published_at
+      SELECT r.id, r.product_id, r.rating, r.title, r.body, r.shown_as, p.version, r.status, r.revision,
+             r.written_at, r.changed_at, r.published_at, r.decided_at, r.decided_by, r.rejection_reason
         FROM review.reviews r
         JOIN review.purchases p USING (order_id, sku_id)
       """;
@@ -129,14 +134,18 @@ public class ReviewBook {
         .optional();
   }
 
-  /** Takes the review back to waiting, whatever it was. Run it while the review is held. */
+  /**
+   * Takes the review back to waiting, whatever it was, as its next revision: an admin's decision about the words before
+   * is gone, and one that is on its way is refused. Run it while the review is held.
+   */
   public void change(UUID user, UUID product, ReviewContent content, Instant now) {
     database
         .sql(
             """
             UPDATE review.reviews
                SET rating = :rating, title = :title, body = :body, shown_as = :shownAs, status = 'PENDING',
-                   published_at = NULL, changed_at = :now
+                   published_at = NULL, changed_at = :now, revision = revision + 1, rejection_reason = NULL,
+                   decided_at = NULL, decided_by = NULL
              WHERE user_id = :user AND product_id = :product
             """)
         .param("rating", content.rating())
@@ -217,8 +226,124 @@ public class ReviewBook {
     return query.query((row, number) -> reviewOf(row)).list();
   }
 
+  /** Any review, for an admin. */
+  public Optional<Review> byId(UUID review) {
+    return database
+        .sql(REVIEW_WITH_VERSION + " WHERE r.id = :review")
+        .param("review", review)
+        .query((row, number) -> reviewOf(row))
+        .optional();
+  }
+
+  /** What an admin's decision is about, as the review is in the moment that it is held. */
+  public record Held(UUID product, ReviewStatus status, int revision, @Nullable RejectionReason reason) {}
+
+  /** Holds the review until the transaction ends, so that two decisions, or a decision and a change, take turns. */
+  public Optional<Held> holdById(UUID review) {
+    return database
+        .sql("SELECT product_id, status, revision, rejection_reason FROM review.reviews WHERE id = :review FOR UPDATE")
+        .param("review", review)
+        .query(
+            (row, number) ->
+                new Held(
+                    row.getObject("product_id", UUID.class),
+                    ReviewStatus.valueOf(row.getString("status")),
+                    row.getInt("revision"),
+                    reasonOf(row)))
+        .optional();
+  }
+
+  /**
+   * An admin's decision, only while the review is still as they read it, so that a mistake of the caller changes
+   * nothing. Run it while the review is held.
+   *
+   * @param to {@code PUBLISHED} or {@code REJECTED}
+   * @param reason exactly when {@code to} is {@code REJECTED}, which the table holds to
+   * @return whether the review changed
+   */
+  public boolean decide(
+      UUID review,
+      ReviewStatus from,
+      int revision,
+      ReviewStatus to,
+      @Nullable RejectionReason reason,
+      UUID admin,
+      Instant now) {
+    return database
+            .sql(
+                """
+                UPDATE review.reviews
+                   SET status = :to, rejection_reason = :reason, decided_at = :now, decided_by = :admin,
+                       published_at = :publishedAt
+                 WHERE id = :review AND status = :from AND revision = :revision
+                """)
+            .param("to", to.name())
+            .param("reason", reason == null ? null : reason.name())
+            .param("now", Timestamp.from(now))
+            .param("publishedAt", to == ReviewStatus.PUBLISHED ? Timestamp.from(now) : null)
+            .param("admin", admin)
+            .param("review", review)
+            .param("from", from.name())
+            .param("revision", revision)
+            .update()
+        == 1;
+  }
+
+  /**
+   * One page of the reviews that match, for admins, in the order of when their shoppers last wrote, and then of their
+   * ids, so that pages never shuffle. The one statement counts them and takes the page, so both always agree, and it
+   * gives one row also for a page without reviews, which carries only the count. Each value is bound, never written into
+   * the statement.
+   *
+   * @param status null for every review
+   * @param product null for every product
+   * @param skipped how many reviews come before the page
+   */
+  public Listed listed(
+      @Nullable ReviewStatus status, @Nullable UUID product, boolean newest, int size, long skipped) {
+    List<String> conditions = new ArrayList<>();
+    Map<String, Object> values = new HashMap<>();
+    if (status != null) {
+      conditions.add("r.status = :status");
+      values.put("status", status.name());
+    }
+    if (product != null) {
+      conditions.add("r.product_id = :product");
+      values.put("product", product);
+    }
+    String where = conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
+    String order = newest ? "changed_at DESC, id DESC" : "changed_at, id";
+    String shownOrder = newest ? "shown.changed_at DESC, shown.id DESC" : "shown.changed_at, shown.id";
+    List<Found> rows =
+        database
+            .sql(
+                """
+                WITH found AS (%s%s),
+                     shown AS (SELECT * FROM found ORDER BY %s LIMIT :size OFFSET :skipped)
+                SELECT (SELECT count(*) FROM found) AS total, shown.*
+                  FROM (VALUES (1)) AS one (n) LEFT JOIN shown ON true
+                 ORDER BY %s
+                """
+                    .formatted(REVIEW_WITH_VERSION, where, order, shownOrder))
+            .params(values)
+            .param("size", size)
+            .param("skipped", skipped)
+            .query(
+                (row, number) ->
+                    new Found(row.getLong("total"), row.getObject("id") == null ? null : reviewOf(row)))
+            .list();
+    return new Listed(rows.stream().map(Found::review).filter(Objects::nonNull).toList(), rows.getFirst().total());
+  }
+
+  /** @param total how many reviews match in all */
+  public record Listed(List<Review> items, long total) {}
+
+  /** One row of a page: the count of all that match, and a review, or none on a page without one. */
+  private record Found(long total, @Nullable Review review) {}
+
   private static Review reviewOf(ResultSet row) throws SQLException {
     Timestamp published = row.getTimestamp("published_at");
+    Timestamp decided = row.getTimestamp("decided_at");
     return new Review(
         row.getObject("id", UUID.class),
         row.getObject("product_id", UUID.class),
@@ -226,8 +351,17 @@ public class ReviewBook {
             row.getInt("rating"), row.getString("title"), row.getString("body"), row.getString("shown_as")),
         row.getString("version"),
         ReviewStatus.valueOf(row.getString("status")),
+        row.getInt("revision"),
         row.getTimestamp("written_at").toInstant(),
         row.getTimestamp("changed_at").toInstant(),
-        published == null ? null : published.toInstant());
+        published == null ? null : published.toInstant(),
+        decided == null
+            ? null
+            : new Review.Decision(decided.toInstant(), row.getObject("decided_by", UUID.class), reasonOf(row)));
+  }
+
+  private static @Nullable RejectionReason reasonOf(ResultSet row) throws SQLException {
+    String reason = row.getString("rejection_reason");
+    return reason == null ? null : RejectionReason.valueOf(reason);
   }
 }

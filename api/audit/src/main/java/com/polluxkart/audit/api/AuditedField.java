@@ -116,5 +116,9 @@ public enum AuditedField {
   /** What every invoice number begins with. */
   INVOICE_PREFIX,
   /** Names the picture of the signature, and never shows it. */
-  SIGNATURE_SHA256
+  SIGNATURE_SHA256,
+  /** PENDING, PUBLISHED or REJECTED: never the words of the review. */
+  REVIEW_STATUS,
+  /** Why a review is not published, one of four fixed words such as PERSONAL_DETAILS: never anything typed. */
+  REVIEW_REJECTION_REASON
 }
