@@ -25,6 +25,7 @@ import com.polluxkart.order.api.OrderCancelled;
 import com.polluxkart.order.api.OrderConfirmed;
 import com.polluxkart.order.api.OrderDelivered;
 import com.polluxkart.order.api.OrderPlaced;
+import com.polluxkart.order.api.OrderSentBack;
 import com.polluxkart.order.api.OrderShipped;
 import com.polluxkart.order.api.UnfinishedOrder;
 import com.polluxkart.order.api.UnfinishedOrder.Reason;
@@ -35,6 +36,7 @@ import com.polluxkart.order.internal.OrderWalk.Placed;
 import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.order.internal.persistence.LeavingShopperBook;
 import com.polluxkart.order.internal.persistence.OrderBook;
+import com.polluxkart.order.internal.persistence.SentBackLines;
 import com.polluxkart.payment.RazorpayStandIn;
 import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.RefundProcessed;
@@ -473,6 +475,17 @@ class LeavingShoppersTest {
             book, shop.getBean(LatePaymentBook.class), inventory, shop.getBean(PaymentApi.class), shoppers, notification)
         .tell(
             new OrderCancelled(cash.id(), cash.number(), shopper, now, "CONFIRMED", UUID.randomUUID(), "SHOPPER"));
+    new SentBackOrders(
+            book,
+            shop.getBean(LatePaymentBook.class),
+            shop.getBean(SentBackLines.class),
+            shop.getBean(ShippingApi.class),
+            invoices,
+            inventory,
+            shop.getBean(PaymentApi.class),
+            shoppers,
+            notification)
+        .tell(new OrderSentBack(online.id(), online.number(), shopper, now));
 
     assertThat(emails()).isEqualTo(before);
   }

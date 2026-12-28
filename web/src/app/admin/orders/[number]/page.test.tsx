@@ -284,15 +284,71 @@ it('offers to mark a shipped order delivered, and its parcel is on its way', asy
 
   await open()
 
+  // W1 of #152: a parcel that comes back is recorded beside it.
   expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
     'Download invoice',
     'Mark as delivered',
+    'Record as come back',
   ])
   expect(
     within(part('The parcel')).getByText(
       'On its way with Swift Couriers, tracking number AWB 123.',
     ),
   ).toBeTruthy()
+  expect(screen.queryByRole('region', { name: 'What came back' })).toBeNull()
+  expect(api.calls).toEqual([
+    'GET /api/v1/admin/orders/PK2612-00042',
+    `GET ${NAMES}?id=priya&id=ramesh`,
+  ])
+})
+
+/** The same order in cash, shipped, and brought back by the courier: one phone of two was written off (#152). */
+const CAME_BACK = {
+  ...SHIPPED,
+  status: 'RTO',
+  history: [
+    ...SHIPPED.history,
+    step(
+      'SHIPPED',
+      'RTO',
+      'ADMIN',
+      'ramesh',
+      'The box of one phone was crushed.',
+      '2026-12-24T10:00:00Z',
+    ),
+  ],
+  allowedMoves: [],
+  refundIfSentBackPaise: null,
+  sentBack: [
+    { unitsBack: 1, unitsWrittenOff: 1 },
+    { unitsBack: 1, unitsWrittenOff: 0 },
+  ],
+  creditNoteNumber: 'CN/26-27/000012',
+} satisfies AdminOrder
+
+// W7 of docs/design/test/issue-152-returned-to-origin.md
+it('shows what came back of a parcel that came back, the credit note beside the invoice, and nothing to collect', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, CAME_BACK)
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(
+    within(part('The parcel')).getByText('Came back with Swift Couriers, tracking number AWB 123.'),
+  ).toBeTruthy()
+  expect(
+    within(part('What came back'))
+      .getAllByRole('listitem')
+      .map((line) => line.textContent),
+  ).toEqual(['Galaxy A56, Black: 1 back on sale, 1 written off', 'Clear Case: 1 back on sale'])
+  expect(details()['GST invoice']).toContain('PK/26-27/000123, taken back by CN/26-27/000012')
+  expect(details()['Payment']).toBe('Cash on Delivery, nothing to collect: the parcel came back.')
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Download invoice',
+    'Download credit note',
+  ])
+  expect(within(part('What happened')).getByText('The box of one phone was crushed.')).toBeTruthy()
   expect(api.calls).toEqual([
     'GET /api/v1/admin/orders/PK2612-00042',
     `GET ${NAMES}?id=priya&id=ramesh`,

@@ -692,6 +692,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/orders/{number}/return-to-origin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordSentBackAsAdmin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/orders/{number}/shipment": {
         parameters: {
             query?: never;
@@ -2074,6 +2090,23 @@ export interface components {
             /** @enum {string} */
             status: "REQUESTED" | "PENDING" | "PROCESSED" | "FAILED" | "REFUSED";
         };
+        AdminOrderSendBackAsked: {
+            /** @enum {string} */
+            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "CANCELLED";
+            note?: string | null;
+            unitsBack: number[];
+        };
+        AdminOrderSentBackLineView: {
+            /** Format: int32 */
+            unitsBack: number;
+            /** Format: int32 */
+            unitsWrittenOff: number;
+        };
+        AdminOrderSentBackView: {
+            number: string;
+            /** Format: date-time */
+            sentBackAt: string;
+        };
         AdminOrderShipAsked: {
             /** Format: uuid */
             courierId: string;
@@ -2141,6 +2174,7 @@ export interface components {
             /** Format: int64 */
             cgstPaise: number;
             couponCode?: string | null;
+            creditNoteNumber?: string | null;
             deliverTo: components["schemas"]["OrderDeliverToView"];
             /** Format: int64 */
             deliveryFeePaise: number;
@@ -2168,7 +2202,10 @@ export interface components {
             placedAt: string;
             /** Format: int64 */
             refundIfCancelledPaise?: number | null;
+            /** Format: int64 */
+            refundIfSentBackPaise?: number | null;
             refunds: components["schemas"]["AdminOrderRefundView"][];
+            sentBack?: components["schemas"]["AdminOrderSentBackLineView"][] | null;
             /** Format: int64 */
             sgstPaise: number;
             shipRequest?: components["schemas"]["AdminOrderShipRequestView"] | null;
@@ -2910,6 +2947,8 @@ export interface components {
             deliveredAt?: string | null;
             order: string;
             /** Format: date-time */
+            sentBackAt?: string | null;
+            /** Format: date-time */
             shippedAt: string;
             trackingNumber: string;
         };
@@ -3423,7 +3462,7 @@ export interface components {
         };
         Problem: {
             /** @enum {string} */
-            code: "account_being_deleted" | "account_deleted" | "account_is_admin" | "account_not_found" | "address_not_found" | "already_reviewed" | "area_covers_nothing" | "area_name_taken" | "area_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "cancel_reason_needed" | "cart_full" | "cash_collected_already" | "cash_key_reused" | "cash_limits_too_high" | "cash_needs_delivery" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "cause_does_not_fit" | "cod_not_available" | "concurrent_update" | "coupon_code_invalid" | "coupon_dates_invalid" | "coupon_exists" | "coupon_limit_below_uses" | "coupon_not_found" | "coupon_refused" | "coupon_value_invalid" | "courier_exists" | "courier_hidden" | "courier_not_found" | "credit_note_not_found" | "credit_note_unavailable" | "csrf_invalid" | "days_do_not_fit" | "delivery_address_not_found" | "everywhere_else_stays" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "gstin_mistyped" | "gstin_of_another_state" | "idempotency_key_reused" | "illegal_transition" | "internal_error" | "invalid_credentials" | "invoice_not_found" | "invoice_numbers_used_up" | "invoice_prefix_in_use" | "invoice_prefix_reserved" | "invoice_settings_incomplete" | "invoice_state_changed" | "invoice_unavailable" | "link_expired" | "malformed_body" | "method_not_allowed" | "move_key_reused" | "move_note_needed" | "name_without_letters" | "not_acceptable" | "not_enough_stock" | "not_found" | "not_in_cart" | "not_on_sale" | "not_paid_in_cash" | "not_received" | "note_needed" | "order_being_placed" | "order_being_shipped" | "order_does_not_fit" | "order_holds_stock" | "order_key_reused" | "order_not_awaiting_payment" | "order_not_delivered" | "order_not_found" | "order_not_ready" | "order_status_changed" | "orders_not_finished" | "out_of_stock" | "password_too_common" | "payload_too_large" | "payment_attempts_used_up" | "payment_being_checked" | "payment_being_created" | "payment_check_unavailable" | "payment_not_verified" | "payment_too_late" | "payment_unavailable" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "price_changed" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_on_sale" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "products_not_comparable" | "quantity_limit" | "rate_limited" | "reservation_not_found" | "review_not_found" | "service_unavailable" | "session_not_found" | "sign_in_again" | "signature_not_found" | "signature_unreadable" | "signature_wrong_size" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "state_charges_utgst" | "stock_too_low" | "too_many_addresses" | "too_many_exports" | "totp_required" | "tracking_number_invalid" | "tracking_page_invalid" | "tracking_page_not_https" | "tracking_page_number_too_early" | "tracking_page_without_number" | "unauthenticated" | "unsupported_media_type" | "validation_failed" | "webhook_signature_invalid" | "wishlist_full" | "wrong_code" | "wrong_current_password" | "wrong_password";
+            code: "account_being_deleted" | "account_deleted" | "account_is_admin" | "account_not_found" | "address_not_found" | "already_reviewed" | "area_covers_nothing" | "area_name_taken" | "area_not_found" | "authenticator_exists" | "brand_exists" | "brand_in_use" | "brand_not_found" | "cancel_reason_needed" | "cart_full" | "cash_collected_already" | "cash_key_reused" | "cash_limits_too_high" | "cash_needs_delivery" | "category_exists" | "category_in_use" | "category_not_found" | "category_too_deep" | "cause_does_not_fit" | "cod_not_available" | "concurrent_update" | "coupon_code_invalid" | "coupon_dates_invalid" | "coupon_exists" | "coupon_limit_below_uses" | "coupon_not_found" | "coupon_refused" | "coupon_value_invalid" | "courier_exists" | "courier_hidden" | "courier_not_found" | "credit_note_not_found" | "credit_note_unavailable" | "csrf_invalid" | "days_do_not_fit" | "delivery_address_not_found" | "everywhere_else_stays" | "forbidden" | "google_email_unconfirmed" | "google_failed" | "google_not_linked" | "gstin_mistyped" | "gstin_of_another_state" | "idempotency_key_reused" | "illegal_transition" | "internal_error" | "invalid_credentials" | "invoice_not_found" | "invoice_numbers_used_up" | "invoice_prefix_in_use" | "invoice_prefix_reserved" | "invoice_settings_incomplete" | "invoice_state_changed" | "invoice_unavailable" | "link_expired" | "malformed_body" | "method_not_allowed" | "move_key_reused" | "move_note_needed" | "name_without_letters" | "not_acceptable" | "not_enough_stock" | "not_found" | "not_in_cart" | "not_on_sale" | "not_paid_in_cash" | "not_received" | "note_needed" | "order_being_placed" | "order_being_shipped" | "order_does_not_fit" | "order_holds_stock" | "order_key_reused" | "order_not_awaiting_payment" | "order_not_delivered" | "order_not_found" | "order_not_ready" | "order_status_changed" | "orders_not_finished" | "out_of_stock" | "password_too_common" | "payload_too_large" | "payment_attempts_used_up" | "payment_being_checked" | "payment_being_created" | "payment_check_unavailable" | "payment_not_verified" | "payment_too_late" | "payment_unavailable" | "picture_store_unavailable" | "picture_unreadable" | "picture_wrong_size" | "price_above_mrp" | "price_changed" | "product_category_fixed" | "product_exists" | "product_incomplete" | "product_not_found" | "product_not_on_sale" | "product_not_published" | "product_pictures_wrong" | "product_was_shown" | "products_not_comparable" | "quantity_limit" | "rate_limited" | "reservation_not_found" | "review_not_found" | "service_unavailable" | "session_not_found" | "sign_in_again" | "signature_not_found" | "signature_unreadable" | "signature_wrong_size" | "sku_code_exists" | "sku_exists" | "sku_not_found" | "sku_options_wrong" | "spec_field_contradiction" | "spec_field_exists" | "spec_field_in_use" | "spec_field_not_found" | "spec_value_wrong" | "state_charges_utgst" | "stock_too_low" | "too_many_addresses" | "too_many_exports" | "totp_required" | "tracking_number_invalid" | "tracking_page_invalid" | "tracking_page_not_https" | "tracking_page_number_too_early" | "tracking_page_without_number" | "unauthenticated" | "units_back_invalid" | "unsupported_media_type" | "validation_failed" | "webhook_signature_invalid" | "wishlist_full" | "write_off_note_needed" | "wrong_code" | "wrong_current_password" | "wrong_password";
             errors?: components["schemas"]["ProblemField"][] | null;
             requestId: string;
             /** Format: int32 */
@@ -5910,6 +5949,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminOrderPackedView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordSentBackAsAdmin: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminOrderSendBackAsked"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderSentBackView"];
                 };
             };
             /** @description Every error */

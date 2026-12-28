@@ -508,6 +508,10 @@ const ANSWERS: Record<string, object> = {
     // Not delivered yet, so no cash to record (#150).
     mayRecordCash: false,
     cashCollection: null,
+    // Not shipped yet, so it cannot come back, and has nothing that came back nor a credit note (#152).
+    refundIfSentBackPaise: null,
+    sentBack: null,
+    creditNoteNumber: null,
     history: [
       {
         from: null,

@@ -71,6 +71,13 @@ public enum OrderErrorCode implements ErrorCode {
   /** The idempotency key recorded the cash of another order before. A mistake of the page. */
   CASH_KEY_REUSED(ErrorCategory.INVALID_ARGUMENT, "This key came before for another order"),
   /**
+   * The units back of a parcel that came back (#152) do not fit the order: not one number for each of its lines, or a
+   * number below 0 or above its line's quantity. A mistake of the page.
+   */
+  UNITS_BACK_INVALID(ErrorCategory.INVALID_ARGUMENT, "Give the units back of each line, up to its quantity"),
+  /** An admin who writes off a unit of a parcel that came back says why, in the note for the shop (#152). */
+  WRITE_OFF_NOTE_NEEDED(ErrorCategory.INVALID_ARGUMENT, "Say in the note why a unit is written off"),
+  /**
    * The open cash orders of one shopper could together reach Rs 2 lakh, which the income tax law forbids taking in
    * cash. Lower the highest total or the most of open orders.
    */

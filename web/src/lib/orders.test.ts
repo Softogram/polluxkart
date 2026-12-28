@@ -155,6 +155,15 @@ describe('the words of the payment', () => {
     )
     expect(order('CASH_ON_DELIVERY', 'COD_PENDING', 'CANCELLED')).toBe('Cash on Delivery.')
   })
+
+  // W8 of docs/design/test/issue-152-returned-to-origin.md
+  it('says that there is nothing to pay for a parcel that came back', () => {
+    expect(order('CASH_ON_DELIVERY', 'COD_PENDING', 'RTO')).toBe(
+      'Cash on Delivery: nothing to pay, the parcel came back.',
+    )
+    expect(order('ONLINE', 'REFUND_PENDING', 'RTO')).toBe('Paid online. The refund has started.')
+    expect(order('ONLINE', 'REFUNDED', 'RTO')).toBe('Paid online, and refunded.')
+  })
 })
 
 // T3
@@ -213,10 +222,10 @@ it('writes no code and no word in capitals in any sentence', () => {
   for (const sentence of sentences) expect(sentence).not.toMatch(/[A-Z]{2,}|_/)
 })
 
-// W6 of docs/design/test/issue-149-pack-and-ship.md, and W10 of #150
+// W6 of docs/design/test/issue-149-pack-and-ship.md, W10 of #150 and W8 of #152
 it('says where a parcel is, with its courier and its number as typed, as the order stands', () => {
   const parcel = { courier: 'Swift Couriers', trackingNumber: 'AWB 123/4' }
-  for (const status of ['SHIPPED', 'RTO', 'CANCELLED'] as const) {
+  for (const status of ['SHIPPED', 'CANCELLED'] as const) {
     expect(parcelInWords(parcel, status), status).toBe(
       'On its way with Swift Couriers, tracking number AWB 123/4.',
     )
@@ -226,4 +235,7 @@ it('says where a parcel is, with its courier and its number as typed, as the ord
       'Delivered by Swift Couriers, tracking number AWB 123/4.',
     )
   }
+  expect(parcelInWords(parcel, 'RTO')).toBe(
+    'Came back with Swift Couriers, tracking number AWB 123/4.',
+  )
 })

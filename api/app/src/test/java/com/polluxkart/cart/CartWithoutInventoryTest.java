@@ -25,6 +25,7 @@ import com.polluxkart.inventory.api.Reservation;
 import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.inventory.api.ReservationMove;
 import com.polluxkart.inventory.api.ReserveStock;
+import com.polluxkart.inventory.api.UnitsBack;
 import com.polluxkart.shared.SkuId;
 import java.util.List;
 import java.util.Map;
@@ -260,6 +261,11 @@ class CartWithoutInventoryTest {
         @Override
         public ReservationMove consume(ReservationId reservation) {
           return real.consume(reservation);
+        }
+
+        @Override
+        public ReservationMove sendBack(ReservationId reservation, List<UnitsBack> units) {
+          return real.sendBack(reservation, units);
         }
       };
     }

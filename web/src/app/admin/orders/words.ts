@@ -90,7 +90,7 @@ const IN_CASH: Record<PaymentStatus, string> = {
 /**
  * How an order is paid, for whoever packs it: the cash to collect only while the parcel is still to come, so
  * that a cancelled order never asks for cash. Once the order reached its shopper, the cash is to come from the courier
- * until an admin records it (#150).
+ * until an admin records it (#150). A parcel that came back was never paid for (#152).
  */
 export function paymentInWords(order: {
   status: OrderStatus
@@ -105,7 +105,31 @@ export function paymentInWords(order: {
   if (order.paymentStatus === 'COD_PENDING' && AT_ITS_SHOPPER.includes(order.status)) {
     return `Cash on Delivery, ${formatPaise(order.totalPaise)} to come from the courier`
   }
+  if (order.paymentStatus === 'COD_PENDING' && order.status === 'RTO') {
+    return 'Cash on Delivery, nothing to collect: the parcel came back.'
+  }
   return IN_CASH[order.paymentStatus]
+}
+
+/**
+ * What came back of one line of an order whose parcel came back (#152): the units that passed the shop's check and
+ * went back on sale, and those written off.
+ */
+export function sentBackInWords({
+  unitsBack,
+  unitsWrittenOff,
+}: {
+  unitsBack: number
+  unitsWrittenOff: number
+}): string {
+  if (unitsWrittenOff === 0) return `${unitsBack} back on sale`
+  if (unitsBack === 0) return `None back on sale, ${unitsWrittenOff} written off`
+  return `${unitsBack} back on sale, ${unitsWrittenOff} written off`
+}
+
+/** The invoice's number, and the credit note that took it back, if one did (#152). */
+export function invoiceInWords(invoice: string, creditNote: string | null | undefined): string {
+  return creditNote ? `${invoice}, taken back by ${creditNote}` : invoice
 }
 
 /** Where an attempt to pay stands, for whoever compares it with Razorpay's dashboard. */

@@ -111,19 +111,30 @@ class ReservationRulesTest {
                 ReservationStatus.ACTIVE, "moves",
                 ReservationStatus.COMMITTED, "DONE COMMITTED",
                 ReservationStatus.RELEASED, "NOT_ALLOWED RELEASED",
-                ReservationStatus.CONSUMED, "DONE CONSUMED"),
+                ReservationStatus.CONSUMED, "DONE CONSUMED",
+                // A parcel came back only after it was committed and consumed (#152).
+                ReservationStatus.SENT_BACK, "DONE SENT_BACK"),
             Move.RELEASE,
             Map.of(
                 ReservationStatus.ACTIVE, "moves",
                 ReservationStatus.COMMITTED, "moves",
                 ReservationStatus.RELEASED, "DONE RELEASED",
-                ReservationStatus.CONSUMED, "NOT_ALLOWED CONSUMED"),
+                ReservationStatus.CONSUMED, "NOT_ALLOWED CONSUMED",
+                ReservationStatus.SENT_BACK, "NOT_ALLOWED SENT_BACK"),
             Move.CONSUME,
             Map.of(
                 ReservationStatus.ACTIVE, "NOT_ALLOWED ACTIVE",
                 ReservationStatus.COMMITTED, "moves",
                 ReservationStatus.RELEASED, "NOT_ALLOWED RELEASED",
-                ReservationStatus.CONSUMED, "DONE CONSUMED"));
+                ReservationStatus.CONSUMED, "DONE CONSUMED",
+                ReservationStatus.SENT_BACK, "DONE SENT_BACK"),
+            Move.SEND_BACK,
+            Map.of(
+                ReservationStatus.ACTIVE, "NOT_ALLOWED ACTIVE",
+                ReservationStatus.COMMITTED, "NOT_ALLOWED COMMITTED",
+                ReservationStatus.RELEASED, "NOT_ALLOWED RELEASED",
+                ReservationStatus.CONSUMED, "moves",
+                ReservationStatus.SENT_BACK, "DONE SENT_BACK"));
     var seen = new ArrayList<String>();
 
     for (Move move : Move.values()) {
@@ -145,8 +156,9 @@ class ReservationRulesTest {
     assertThat(Move.COMMIT.to()).isEqualTo(ReservationStatus.COMMITTED);
     assertThat(Move.RELEASE.to()).isEqualTo(ReservationStatus.RELEASED);
     assertThat(Move.CONSUME.to()).isEqualTo(ReservationStatus.CONSUMED);
+    assertThat(Move.SEND_BACK.to()).isEqualTo(ReservationStatus.SENT_BACK);
     // No move leads back to where a reservation begins.
-    assertThat(EnumSet.of(Move.COMMIT.to(), Move.RELEASE.to(), Move.CONSUME.to()))
+    assertThat(EnumSet.of(Move.COMMIT.to(), Move.RELEASE.to(), Move.CONSUME.to(), Move.SEND_BACK.to()))
         .doesNotContain(ReservationStatus.ACTIVE);
     assertThat(MoveOutcome.values()).hasSize(2);
   }

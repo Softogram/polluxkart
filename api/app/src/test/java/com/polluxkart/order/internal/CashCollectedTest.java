@@ -154,7 +154,11 @@ class CashCollectedTest {
     Placed packed = delivering.shipping.packedInCash(cancelling.shopper());
     Placed shipped = delivering.shippedInCash(cancelling.shopper());
     Placed sentBack = delivering.shippedInCash(cancelling.shopper());
-    states.move(new Move(sentBack.id(), OrderStatus.SHIPPED, OrderStatus.RTO, Mover.admin(admin()), null, key()));
+    // Since #152 a parcel comes back through the admin's address, with what came back of each line.
+    SendingBack.assertSentBack(
+        SendingBack.sendBack(
+            delivering.admin, sentBack.number(), "SHIPPED", List.of(1), null, UUID.randomUUID().toString()),
+        sentBack);
     Shopper changedTheirMind = cancelling.shopper();
     Placed cancelled = cancelling.inCash(changedTheirMind);
     assertThat(Cancelling.cancel(changedTheirMind, cancelled, "CONFIRMED", UUID.randomUUID()).status()).isEqualTo(200);

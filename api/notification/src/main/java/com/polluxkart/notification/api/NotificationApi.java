@@ -44,4 +44,6 @@ public interface NotificationApi {
   void send(String key, EmailAddress to, OrderShippedEmail email);
 
   void send(String key, EmailAddress to, OrderDeliveredEmail email);
+
+  void send(String key, EmailAddress to, OrderSentBackEmail email);
 }

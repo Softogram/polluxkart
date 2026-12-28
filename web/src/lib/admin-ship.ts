@@ -1,6 +1,7 @@
 import { browserApi } from './api/browser'
 import { unwrap } from './api/errors'
 import type { components } from './api/schema'
+import { formatPaise } from './format'
 
 /** What an admin sends to pack an order (#149), and the packing as the API made it the first time. */
 export type AdminPackAsked = components['schemas']['AdminOrderPackAsked']
@@ -13,6 +14,12 @@ export type ShipRequest = components['schemas']['AdminOrderShipRequestView']
 /** What an admin sends to mark an order delivered (#150), and the delivery as the API made it the first time. */
 export type AdminDeliverAsked = components['schemas']['AdminOrderDeliverAsked']
 export type AdminDelivered = components['schemas']['AdminOrderDeliveredView']
+/**
+ * What an admin sends to record that the courier brought a shipped order back (#152), with the units of each line that
+ * passed the check, and the recording as the API made it the first time.
+ */
+export type AdminSendBackAsked = components['schemas']['AdminOrderSendBackAsked']
+export type AdminSentBack = components['schemas']['AdminOrderSentBackView']
 /** The record of an order's cash, as the API made it the first time (#150). */
 export type AdminCashCollected = components['schemas']['AdminOrderCashCollectedView']
 /** A courier as the admin's list gives it. */
@@ -80,6 +87,41 @@ export function recordCashAsAdmin(number: string, key: string): Promise<AdminCas
       params: { path: { number }, header: { 'Idempotency-Key': key } },
     }),
   )
+}
+
+/**
+ * An admin records that the courier brought a shipped order back to the shop undelivered (#152), with how many units
+ * of each line passed the check, in the order of the lines, and a note for the shop when any is written off. It sends
+ * the status that the page showed, and one key for each dialog, so a second press after a lost answer is the same
+ * recording.
+ */
+export function sendBackAsAdmin(
+  number: string,
+  asked: AdminSendBackAsked,
+  key: string,
+): Promise<AdminSentBack> {
+  return unwrap(
+    browserApi.POST('/api/v1/admin/orders/{number}/return-to-origin', {
+      params: { path: { number }, header: { 'Idempotency-Key': key } },
+      body: asked,
+    }),
+  )
+}
+
+/**
+ * What becomes of the money, as the dialog before recording a parcel as come back says it. The amount is the API's
+ * own: every payment that Razorpay took, delivery included, less one that went back by itself as paid twice.
+ */
+export function moneyAfterSendBack(order: {
+  paymentMethod: 'ONLINE' | 'CASH_ON_DELIVERY'
+  refundIfSentBackPaise?: number | null
+}): string {
+  if (order.paymentMethod === 'CASH_ON_DELIVERY')
+    return 'It was to be paid in cash on delivery, so nothing goes back.'
+  const back = order.refundIfSentBackPaise ?? 0
+  if (back > 0)
+    return `${formatPaise(back)} goes back to the shopper, delivery included, to the account or card that paid it.`
+  return 'Razorpay took no money for it, so nothing goes back.'
 }
 
 /** The couriers that may carry a new parcel, in the order of the API's list. */

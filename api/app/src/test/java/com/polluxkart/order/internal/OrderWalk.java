@@ -295,6 +295,12 @@ final class OrderWalk {
         deliverQuietly(order, admin);
         continue;
       }
+      // An order that comes back starts what follows it since #152, its parcel, credit note, stock, refund and email,
+      // and these made-up orders have none of them.
+      if (step.from() == OrderStatus.SHIPPED && step.to() == OrderStatus.RTO) {
+        sendBackQuietly(order, admin);
+        continue;
+      }
       Mover mover =
           switch (kind) {
             case SHOPPER -> Mover.shopper(order.shopper());
@@ -351,6 +357,29 @@ final class OrderWalk {
         NOTE,
         UUID.randomUUID(),
         Timestamp.from(Instant.now()));
+  }
+
+  /**
+   * An admin's record that a shipped order came back, with {@link #NOTE} and every unit back on sale, written as a row
+   * of its history and the rows of what came back, in one transaction, as the database asks since #152. No event is
+   * published, as for {@link #deliverQuietly}. A test of the parcel that comes back itself uses the shop's address
+   * ({@code SentBackTest}).
+   */
+  void sendBackQuietly(Placed order, UserId admin) {
+    transaction.executeWithoutResult(
+        status -> {
+          database.update(
+              """
+              INSERT INTO orders.order_status_history (order_id, from_status, to_status, actor, actor_id, note, move_key, at)
+              VALUES (?, 'SHIPPED', 'RTO', 'ADMIN', ?, ?, ?, ?)
+              """,
+              order.id().value(),
+              admin.value(),
+              NOTE,
+              UUID.randomUUID(),
+              Timestamp.from(Instant.now()));
+          SentBackRows.write(database, order.id());
+        });
   }
 
   /**

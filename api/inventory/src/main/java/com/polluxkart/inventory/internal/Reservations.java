@@ -7,6 +7,7 @@ import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.inventory.api.ReservationMove;
 import com.polluxkart.inventory.api.ReservationStatus;
 import com.polluxkart.inventory.api.ReserveStock;
+import com.polluxkart.inventory.api.UnitsBack;
 import com.polluxkart.inventory.internal.persistence.ReservationBook;
 import com.polluxkart.inventory.internal.persistence.ReservationBook.Held;
 import com.polluxkart.inventory.internal.persistence.StockBook;
@@ -18,6 +19,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -100,6 +102,66 @@ public class Reservations {
 
   public ReservationMove consume(ReservationId reservation) {
     return move(reservation, Move.CONSUME);
+  }
+
+  /**
+   * Brings back the units of a consumed reservation that passed the check after its parcel came back (#152): one
+   * {@code RTO} movement for each version with at least one unit back, in the order of the locks, and none for a
+   * version whose units were all written off. It holds the reservation's row first, as every move does, so a repeat
+   * waits for the first and then finds it sent back.
+   */
+  public ReservationMove sendBack(ReservationId reservation, List<UnitsBack> units) {
+    Map<UUID, Integer> back = new HashMap<>();
+    for (UnitsBack each : units) {
+      if (back.put(each.sku().value(), each.units()) != null) {
+        throw new IllegalArgumentException("the units back name " + each.sku().value() + " twice");
+      }
+    }
+    UUID id = reservation.value();
+    return transaction.execute(
+        status -> {
+          Held held =
+              book.hold(id)
+                  .orElseThrow(
+                      () ->
+                          new ServiceException(
+                              InventoryErrorCode.RESERVATION_NOT_FOUND, "no reservation " + id));
+          List<ReservationBook.Line> lines = book.linesOf(id);
+          checkUnitsBack(id, lines, back);
+          if (!Move.SEND_BACK.from().contains(held.status())) {
+            return Move.SEND_BACK.answerAt(held.status());
+          }
+          book.move(id, Move.SEND_BACK.to());
+          for (ReservationBook.Line line : lines) {
+            int returned = back.get(line.skuId());
+            if (returned > 0
+                && movements
+                    .write(Movement.Change.forOrder(line.skuId(), Reason.RTO, returned, 0, held.orderId()))
+                    .isEmpty()) {
+              throw new IllegalStateException(
+                  "the numbers of %s did not take %d units back".formatted(line.skuId(), returned));
+            }
+          }
+          return new ReservationMove(MoveOutcome.DONE, Move.SEND_BACK.to());
+        });
+  }
+
+  /** The units back name each version of the reservation once, and nothing else, each within what it held. */
+  private static void checkUnitsBack(UUID id, List<ReservationBook.Line> lines, Map<UUID, Integer> back) {
+    if (lines.size() != back.size()) {
+      throw new IllegalArgumentException(
+          "reservation %s has %d versions, and the units back name %d".formatted(id, lines.size(), back.size()));
+    }
+    for (ReservationBook.Line line : lines) {
+      Integer units = back.get(line.skuId());
+      if (units == null) {
+        throw new IllegalArgumentException("the units back leave out " + line.skuId() + " of reservation " + id);
+      }
+      if (units > line.quantity()) {
+        throw new IllegalArgumentException(
+            "reservation %s held %d units of %s, not %d".formatted(id, line.quantity(), line.skuId(), units));
+      }
+    }
   }
 
   private Reservation holdNow(ReserveStock command) {
@@ -224,6 +286,7 @@ public class Reservations {
       case COMMIT -> null;
       case RELEASE -> Movement.Change.forOrder(line.skuId(), Reason.RELEASE, 0, -units, order);
       case CONSUME -> Movement.Change.forOrder(line.skuId(), Reason.SALE, -units, -units, order);
+      case SEND_BACK -> throw new IllegalArgumentException("a reservation comes back only through sendBack");
     };
   }
 

@@ -7,6 +7,7 @@ import com.polluxkart.order.internal.AdminOrder;
 import com.polluxkart.order.internal.AdminOrderSummary;
 import com.polluxkart.order.internal.AdminOrders;
 import com.polluxkart.order.internal.AdminPacking;
+import com.polluxkart.order.internal.AdminSentBack;
 import com.polluxkart.order.internal.AdminShipping;
 import com.polluxkart.order.internal.CancelReason;
 import com.polluxkart.order.internal.CashCollection;
@@ -17,6 +18,7 @@ import com.polluxkart.order.internal.Mover;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.order.internal.PaymentMethod;
 import com.polluxkart.order.internal.PaymentStatus;
+import com.polluxkart.order.internal.SentBackCheck;
 import com.polluxkart.order.internal.ShipRequest;
 import com.polluxkart.order.internal.ShownOrder;
 import com.polluxkart.order.internal.Supply;
@@ -58,8 +60,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Every order of the shop, for admins who pack and send them (#147), the cancel of one (#153), packing and shipping it
- * (#149), and marking it delivered and recording its cash (#150). Each answer names its fields one by one: the list
- * names no person, and the page of one order names whom the parcel goes to.
+ * (#149), marking it delivered and recording its cash (#150), and recording that its parcel came back (#152). Each
+ * answer names its fields one by one: the list names no person, and the page of one order names whom the parcel goes
+ * to.
  */
 @RestController
 @RequestMapping("/api/v1/admin/orders")
@@ -71,6 +74,7 @@ class AdminOrderController {
   private final AdminShipping shipping;
   private final AdminDeliveries deliveries;
   private final CashCollections cash;
+  private final AdminSentBack sentBack;
 
   AdminOrderController(
       AdminOrders orders,
@@ -78,13 +82,15 @@ class AdminOrderController {
       AdminPacking packing,
       AdminShipping shipping,
       AdminDeliveries deliveries,
-      CashCollections cash) {
+      CashCollections cash,
+      AdminSentBack sentBack) {
     this.orders = orders;
     this.cancellations = cancellations;
     this.packing = packing;
     this.shipping = shipping;
     this.deliveries = deliveries;
     this.cash = cash;
+    this.sentBack = sentBack;
   }
 
   /**
@@ -249,6 +255,63 @@ class AdminOrderController {
       @RequestHeader("Idempotency-Key") UUID idempotencyKey) {
     CashCollection recorded = cash.record(admin, number, idempotencyKey);
     return new CashCollectedView(number, recorded.at());
+  }
+
+  /**
+   * An admin records that the courier brought a shipped order back to the shop undelivered (#152, RTO: return to
+   * origin), with how many units of each line passed their check and go back on sale. The body names the status that
+   * their page showed. Its parcel is marked come back, its invoice is taken back by a credit note, the units back go
+   * on sale, every payment of it that Razorpay took is refunded in full, and its shopper gets one email, each once,
+   * after the move. The same key again answers with the same move, also after the order moved on.
+   *
+   * <p>A status that is not SHIPPED answers 409 {@code illegal_transition}, and an order that somebody moved since 409
+   * {@code order_status_changed}. A number that no order has answers 404 {@code order_not_found}. Units back that are
+   * not one number for each line, each from 0 to its quantity, answer 400 {@code units_back_invalid}, and a unit
+   * written off without a note 400 {@code write_off_note_needed}. A key of another move, or of this one with other
+   * units or another note, answers 400 {@code move_key_reused}. Nothing changes then.
+   */
+  @PostMapping("/{number}/return-to-origin")
+  SentBackView recordSentBackAsAdmin(
+      @AuthenticationPrincipal UserId admin,
+      @PathVariable String number,
+      @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+      @Valid @RequestBody SendBackAsked asked) {
+    Moved moved = sentBack.record(admin, number, asked.from(), asked.unitsBack(), asked.note(), idempotencyKey);
+    return new SentBackView(number, moved.at());
+  }
+
+  /**
+   * What the admin found in a parcel that came back.
+   *
+   * @param from the status that the order's page showed: SHIPPED
+   * @param unitsBack how many units of each line passed the check and go back on sale, one number for each line in the
+   *     order of the lines, each from 0 to the line's quantity
+   * @param note why units were written off, for the shop. The shopper never sees it. Needed when any unit is written
+   *     off, and at most 500 characters, counted as a browser's maxlength counts them
+   */
+  record SendBackAsked(
+      @NotNull OrderStatus from,
+      @NotNull @Size(min = 1, max = 50) List<@Nullable Integer> unitsBack,
+      @Nullable @Size(max = Move.LONGEST_NOTE) String note) {}
+
+  /**
+   * A parcel that came back, as it was recorded the first time.
+   *
+   * @param sentBackAt when the order was recorded as come back
+   */
+  record SentBackView(String number, Instant sentBackAt) {}
+
+  /**
+   * What came back of one line of an order whose parcel came back (#152).
+   *
+   * @param unitsBack the units that passed the check and went back on sale
+   * @param unitsWrittenOff the units that failed it, and never go back on sale
+   */
+  record SentBackLineView(int unitsBack, int unitsWrittenOff) {
+
+    static SentBackLineView of(SentBackCheck.Line line) {
+      return new SentBackLineView(line.unitsBack(), line.writtenOff());
+    }
   }
 
   /**
@@ -490,6 +553,11 @@ class AdminOrderController {
    * @param mayRecordCash whether an admin may record its cash now (#150): paid in cash, its cash not recorded, and
    *     delivered, also with a return asked for or accepted
    * @param cashCollection who recorded its cash and when (#150). Null until then, and for an order paid online
+   * @param refundIfSentBackPaise what recording its parcel as come back would give back now, the same sum as a cancel
+   *     (#152): 0 for an order in cash. Null while no admin may record that
+   * @param sentBack what came back of each line, in the order of the lines, once its parcel came back (#152). Null
+   *     before
+   * @param creditNoteNumber such as CN/26-27/000012, once a credit note took its invoice back (#157). Null before
    */
   record View(
       String number,
@@ -522,10 +590,14 @@ class AdminOrderController {
       @Nullable ShipRequestView shipRequest,
       @Nullable ShipmentView shipment,
       boolean mayRecordCash,
-      @Nullable CashCollectionView cashCollection) {
+      @Nullable CashCollectionView cashCollection,
+      @Nullable Long refundIfSentBackPaise,
+      @Nullable List<SentBackLineView> sentBack,
+      @Nullable String creditNoteNumber) {
 
     static View of(AdminOrder found) {
       Money back = found.refundIfCancelled();
+      Money backIfSentBack = found.refundIfSentBack();
       ShownOrder order = found.order();
       ShipRequest request = found.shipRequest();
       Shipment parcel = found.shipment();
@@ -571,7 +643,10 @@ class AdminOrderController {
           request == null ? null : ShipRequestView.of(request),
           parcel == null ? null : ShipmentView.of(parcel),
           found.mayRecordCash(),
-          collected == null ? null : CashCollectionView.of(collected));
+          collected == null ? null : CashCollectionView.of(collected),
+          backIfSentBack == null ? null : backIfSentBack.paise(),
+          found.sentBack().isEmpty() ? null : found.sentBack().stream().map(SentBackLineView::of).toList(),
+          found.creditNote());
     }
   }
 

@@ -25,6 +25,12 @@ import org.jspecify.annotations.Nullable;
  * @param shipRequest how an admin began shipping it (#149). Null until then
  * @param shipment its parcel, once it left (#149). Null until then
  * @param cash who recorded its cash in cash on delivery, and when (#150). Null until then, and for an order paid online
+ * @param refundIfSentBack what recording its parcel as come back would give back now, the same as its refunds (#152):
+ *     zero for an order in cash. Null when no admin may record that now
+ * @param sentBack what came back of each line, in the order of the lines, once its parcel came back (#152). Empty
+ *     before
+ * @param creditNote the number of the credit note that took its invoice back (#157), such as CN/26-27/000012. Null
+ *     before
  */
 public record AdminOrder(
     ShownOrder order,
@@ -36,13 +42,22 @@ public record AdminOrder(
     @Nullable String invoice,
     @Nullable ShipRequest shipRequest,
     @Nullable Shipment shipment,
-    @Nullable CashCollection cash) {
+    @Nullable CashCollection cash,
+    @Nullable Money refundIfSentBack,
+    List<SentBackCheck.Line> sentBack,
+    @Nullable String creditNote) {
 
   public AdminOrder {
     Objects.requireNonNull(order, "order");
     history = List.copyOf(history);
     payments = List.copyOf(payments);
     refunds = List.copyOf(refunds);
+    sentBack = List.copyOf(sentBack);
+  }
+
+  /** An order as its own row and history tell of it, before anything of other services is asked. */
+  public AdminOrder(ShownOrder order, @Nullable String coupon, List<Step> history) {
+    this(order, coupon, history, List.of(), List.of(), null, null, null, null, null, null, List.of(), null);
   }
 
   /**
@@ -54,19 +69,74 @@ public record AdminOrder(
       List<SavedRefund> given,
       @Nullable Money back,
       @Nullable String invoiceNumber) {
-    return new AdminOrder(order, coupon, history, attempts, given, back, invoiceNumber, shipRequest, shipment, cash);
+    return new AdminOrder(
+        order,
+        coupon,
+        history,
+        attempts,
+        given,
+        back,
+        invoiceNumber,
+        shipRequest,
+        shipment,
+        cash,
+        refundIfSentBack,
+        sentBack,
+        creditNote);
   }
 
   /** The same order, with how its shipping began and its parcel. */
   AdminOrder shipping(@Nullable ShipRequest request, @Nullable Shipment parcel) {
     return new AdminOrder(
-        order, coupon, history, payments, refunds, refundIfCancelled, invoice, request, parcel, cash);
+        order,
+        coupon,
+        history,
+        payments,
+        refunds,
+        refundIfCancelled,
+        invoice,
+        request,
+        parcel,
+        cash,
+        refundIfSentBack,
+        sentBack,
+        creditNote);
   }
 
   /** The same order, with the record of its cash. */
   AdminOrder collected(@Nullable CashCollection recorded) {
     return new AdminOrder(
-        order, coupon, history, payments, refunds, refundIfCancelled, invoice, shipRequest, shipment, recorded);
+        order,
+        coupon,
+        history,
+        payments,
+        refunds,
+        refundIfCancelled,
+        invoice,
+        shipRequest,
+        shipment,
+        recorded,
+        refundIfSentBack,
+        sentBack,
+        creditNote);
+  }
+
+  /** The same order, with what its coming back would give back, what came back of it, and its credit note (#152). */
+  AdminOrder cameBack(@Nullable Money back, List<SentBackCheck.Line> found, @Nullable String creditNoteNumber) {
+    return new AdminOrder(
+        order,
+        coupon,
+        history,
+        payments,
+        refunds,
+        refundIfCancelled,
+        invoice,
+        shipRequest,
+        shipment,
+        cash,
+        back,
+        found,
+        creditNoteNumber);
   }
 
   /**

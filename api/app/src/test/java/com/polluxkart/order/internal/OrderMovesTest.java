@@ -82,7 +82,12 @@ class OrderMovesTest {
           }
           Placed order = walk.at(from, ADMIN);
           Trail start = walk.trailOf(order);
-          Moved moved = states.move(move(order, from, to, kind, "Checked by M1."));
+          // Since #152 a move to RTO carries what came back of each line, in its transaction.
+          Move asked = move(order, from, to, kind, "Checked by M1.");
+          Moved moved =
+              to == OrderStatus.RTO
+                  ? SentBackRows.sendBack(states, database, new TransactionTemplate(transactions), asked)
+                  : states.move(asked);
 
           assertThat(moved.from()).isEqualTo(from);
           assertThat(moved.to()).isEqualTo(to);

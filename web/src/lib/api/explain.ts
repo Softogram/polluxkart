@@ -225,10 +225,13 @@ const SENTENCES: Record<ErrorCode, string> = {
   unreachable: `We could not reach ${SHOP_NAME}. Check your connection and try again.`,
   unreadable_answer: GENERAL,
   unsupported_media_type: GENERAL,
+  units_back_invalid:
+    'Give each line a number of units back on sale, from none up to the units that were sent.',
   validation_failed: 'Please check what you entered.',
   // Only Razorpay's servers call the address for its messages, never a page of the shop.
   webhook_signature_invalid: GENERAL,
   wishlist_full: 'Your wishlist is full. Remove something from it to save this.',
+  write_off_note_needed: 'Please say in the note for the shop why units are written off.',
   wrong_code:
     'This code is not right, or you have used it already. Wait until the app shows the next one, and enter that.',
   wrong_current_password: 'This is not your current password. Please try again.',

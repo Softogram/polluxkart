@@ -325,6 +325,7 @@ class DataExportsTest {
             "AWB123456",
             "https://courier.example/track/AWB123456",
             NOW,
+            null,
             null);
     var exports =
         new DataExports(
@@ -491,6 +492,11 @@ class DataExportsTest {
       @Override
       public Shipment markDelivered(OrderId order, Instant at) {
         throw new AssertionError("nothing is delivered");
+      }
+
+      @Override
+      public Shipment markSentBack(OrderId order, Instant at) {
+        throw new AssertionError("nothing comes back");
       }
 
       @Override
