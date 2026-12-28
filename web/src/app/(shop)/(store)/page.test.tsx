@@ -9,6 +9,7 @@ import type { components } from '@/lib/api/schema'
 import type { ShownCategory } from '@/lib/shown-categories'
 import { standInApi } from '@/test/api'
 import { watchSizes } from '@/test/observers'
+import { NO_SUMMARIES, twelveFor } from '@/test/reviews'
 import HomePage from './page'
 
 vi.mock('next/navigation', async (original) => ({
@@ -63,6 +64,7 @@ function shopWith(categories: ShownCategory[], products: Card[]) {
   api.answers('get', '/api/v1/auth/session', { signedIn: false, name: null })
   api.answers('get', '/api/v1/categories', { items: categories })
   api.answers('get', '/api/v1/cart', EMPTY_CART)
+  api.answers('get', '/api/v1/reviews/summaries', NO_SUMMARIES)
   api.answers('get', '/api/v1/products', {
     items: products,
     page: 1,
@@ -111,6 +113,35 @@ it('shows the newest products in the order of the API, and waits with all pictur
     'lazy',
     'lazy',
   ])
+})
+
+// P1 of issue 396
+it('shows the stars of the products that have published reviews, from one question', async () => {
+  const [nord, airdopes] = ['Nord 5', 'Airdopes 141'].map(card) as [Card, Card]
+  const api = shopWith(SHELF, [nord, airdopes])
+  api.answers('get', '/api/v1/reviews/summaries', twelveFor(airdopes))
+  render(await HomePage())
+
+  const [first, second] = screen.getAllByRole('article').map((each) => each.textContent)
+  expect(first).not.toMatch(/out of 5|review/)
+  expect(second).toContain('4.3 out of 5, from 12 reviews')
+  expect(api.calls.filter((call) => call.includes('reviews'))).toEqual([
+    `GET /api/v1/reviews/summaries?product=${nord.id}&product=${airdopes.id}`,
+  ])
+})
+
+// P2 of issue 396
+it('shows its products without stars when nobody can say what reviews they have', async () => {
+  shopWith(SHELF, [card('Nord 5')]).refuses(
+    'get',
+    '/api/v1/reviews/summaries',
+    'internal_error',
+    500,
+  )
+  render(await HomePage())
+
+  expect(screen.getByRole('article').textContent).toContain('₹1,299')
+  expect(screen.getByRole('article').textContent).not.toMatch(/out of 5|review/)
 })
 
 it('says so when nothing is on sale yet, and makes nothing up', async () => {

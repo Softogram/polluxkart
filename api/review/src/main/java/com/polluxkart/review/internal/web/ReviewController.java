@@ -4,8 +4,13 @@ import com.polluxkart.catalog.api.ProductId;
 import com.polluxkart.review.internal.Review;
 import com.polluxkart.review.internal.Reviews;
 import com.polluxkart.review.internal.Reviews.Cursor;
+import com.polluxkart.review.internal.Reviews.OnCard;
 import com.polluxkart.review.internal.Reviews.Shown;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -48,6 +53,19 @@ class ReviewController {
     return Page.of(reviews.published(new ProductId(product), cursorIn(cursor)));
   }
 
+  /**
+   * How many reviews each of these products has, and the average of their stars: what the cards of a list show, in one
+   * question for the whole list. A product without a published review is left out, and nothing may show stars, a number
+   * or a count for it.
+   */
+  @GetMapping("/api/v1/reviews/summaries")
+  Summaries readReviewSummaries(@Valid Asked asked) {
+    return new Summaries(
+        reviews.onCards(asked.product().stream().map(ProductId::new).toList()).stream()
+            .map(CardSummary::of)
+            .toList());
+  }
+
   private static @Nullable Cursor cursorIn(@Nullable String text) {
     if (text == null) {
       return null;
@@ -87,6 +105,29 @@ class ReviewController {
    * @param perStar how many gave 1, 2, 3, 4 and 5 stars, in this order
    */
   record Summary(long count, int averageTenths, List<Long> perStar) {}
+
+  /** @param product the id of each product, at most 100 */
+  record Asked(@NotEmpty @Size(max = 100) List<@NotNull UUID> product) {
+
+    Asked {
+      product = product == null ? List.of() : product;
+    }
+  }
+
+  /** @param items one for each product that has a published review, in the order of their ids */
+  record Summaries(List<CardSummary> items) {}
+
+  /**
+   * @param product the id of the product
+   * @param count how many reviews are published, at least 1
+   * @param averageTenths the average of their stars in tenths, rounded half up: 43 is 4.3
+   */
+  record CardSummary(UUID product, long count, int averageTenths) {
+
+    static CardSummary of(OnCard card) {
+      return new CardSummary(card.product().value(), card.count(), card.averageTenths());
+    }
+  }
 
   /**
    * One published review. Every review is by a shopper who received the product. It never names the account or the

@@ -4,6 +4,7 @@ import { Message } from '@/components/states/Message'
 import { CategoryLink } from '@/components/store/CategoryLink'
 import { catalogApi } from '@/lib/api/catalog'
 import { unwrap } from '@/lib/api/errors'
+import { ratingsOf } from '@/lib/reviews'
 import { SHOP_NAME } from '@/lib/shop'
 import { shownCategories, type ShownCategory } from '@/lib/shown-categories'
 
@@ -34,6 +35,7 @@ export default async function HomePage() {
     shownCategories(),
     unwrap(catalogApi('home').GET('/api/v1/products', { params: { query: { size: NEWEST } } })),
   ])
+  const ratings = await ratingsOf(newest.items, { isKept: true })
   return (
     <main className="mx-auto max-w-5xl space-y-12 px-4 py-6">
       <div className="space-y-2 rounded-xl gradient-hero px-4 py-8 sm:px-8 sm:py-12">
@@ -53,7 +55,7 @@ export default async function HomePage() {
             <h2 id="newest" className="text-2xl font-semibold">
               New in the shop
             </h2>
-            <ProductGrid products={newest.items} heading="h3" first />
+            <ProductGrid products={newest.items} ratings={ratings} heading="h3" first />
           </section>
         </>
       )}

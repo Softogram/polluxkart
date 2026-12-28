@@ -4,6 +4,7 @@ type Item = components['schemas']['ReviewItem']
 type Page = components['schemas']['ReviewPage']
 type Own = components['schemas']['MyReviewOwn']
 type AdminReview = components['schemas']['AdminReviewView']
+type Summaries = components['schemas']['ReviewSummaries']
 
 /** Made up, like everything here. Published reviews of the Galaxy A56, the newest first. */
 export const ASHA: Item = {
@@ -34,6 +35,14 @@ export const THREE: Page = {
 }
 
 export const NONE: Page = { summary: null, items: [], nextCursor: null }
+
+/** What the API says about the cards of a list whose products have no published review (#396). */
+export const NO_SUMMARIES: Summaries = { items: [] }
+
+/** The same, when one of them has twelve reviews with 4.3 stars. */
+export const twelveFor = ({ id }: { id: string }): Summaries => ({
+  items: [{ product: id, count: 12, averageTenths: 43 }],
+})
 
 /** The review of the shopper of a test, written a moment ago. */
 export const WAITING: Own = {

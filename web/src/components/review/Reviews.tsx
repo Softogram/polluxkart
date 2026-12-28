@@ -1,6 +1,6 @@
 import type { components } from '@/lib/api/schema'
 import { readableDay } from '@/lib/dates'
-import { averageInWords, filledBy, reviewsInWords, starsInWords } from '@/lib/review-words'
+import { filledBy, ratingInWords, starsInWords } from '@/lib/review-words'
 import type { ReviewPage } from '@/lib/reviews'
 import { MoreReviews } from './MoreReviews'
 import { MyReview } from './MyReview'
@@ -40,18 +40,15 @@ export function Reviews({ product, page }: { product: string; page: ReviewPage |
 }
 
 function Summary({ summary }: { summary: components['schemas']['ReviewSummary'] }) {
-  const { count, averageTenths, perStar } = summary
   return (
     <div className="space-y-3">
       <p className="text-lg font-semibold">
-        <Stars filled={filledBy(averageTenths)}>
-          {`${averageInWords(averageTenths)} out of 5, from ${reviewsInWords(count)}`}
-        </Stars>
+        <Stars filled={filledBy(summary.averageTenths)}>{ratingInWords(summary)}</Stars>
       </p>
       <ul aria-label="Reviews by their stars" className="space-y-1 text-sm">
         {[5, 4, 3, 2, 1].map((stars) => (
           <li key={stars}>
-            {starsInWords(stars)}: {(perStar[stars - 1] ?? 0).toLocaleString('en-IN')}
+            {starsInWords(stars)}: {(summary.perStar[stars - 1] ?? 0).toLocaleString('en-IN')}
           </li>
         ))}
       </ul>

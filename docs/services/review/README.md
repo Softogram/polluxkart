@@ -2,8 +2,8 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: writing reviews BUILT (2026-12-27, #160); moderation BUILT (2026-12-27, #161).**
-Designs: [../../design/low-level/issue-160-verified-reviews.md](../../design/low-level/issue-160-verified-reviews.md) and [../../design/low-level/issue-161-review-moderation.md](../../design/low-level/issue-161-review-moderation.md)
+**Status: writing reviews BUILT (2026-12-27, #160); moderation BUILT (2026-12-27, #161); stars for the cards of lists BUILT (2026-12-28, #396).**
+Designs: [../../design/low-level/issue-160-verified-reviews.md](../../design/low-level/issue-160-verified-reviews.md), [../../design/low-level/issue-161-review-moderation.md](../../design/low-level/issue-161-review-moderation.md) and [../../design/low-level/issue-396-stars-on-cards.md](../../design/low-level/issue-396-stars-on-cards.md)
 
 ## Owns
 
@@ -27,11 +27,11 @@ Schema: `review`.
 
 - `LeavingReviewersApi.forget(UserId)`: deletes what review knows of an account. `app` calls it when identity deletes one.
 - `ReviewDataApi.reviewsOf(UserId)`: the shopper's reviews for the copy of their data (#166).
-- Planned: rating summaries for many products at once, for stars on product cards (#396).
 
 ## Endpoints
 
 - `GET /api/v1/reviews?product={id}&cursor=` for everybody: the summary and published reviews, the newest first, 10 at a time.
+- `GET /api/v1/reviews/summaries?product={id}&product={id}` for everybody: the count and the average of up to 100 products in one question, for the cards of a list. A product without a published review is left out (#396).
 - `GET`, `POST`, `PUT` and `DELETE /api/v1/reviews/mine/{product}` for shoppers: their own review of a product. An admin may only read it, which says `reviewer: false`.
 - `GET /api/v1/admin/reviews` and `GET /api/v1/admin/reviews/{id}` for admins: the queue and every review, with filters, and one review.
 - `PUT /api/v1/admin/reviews/{id}/publication` and `PUT /api/v1/admin/reviews/{id}/rejection` for admins: publish, or do not publish with a reason, which takes a published review down.

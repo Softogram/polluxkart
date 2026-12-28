@@ -9,6 +9,7 @@ import { addressOf, type Found, type Offered, type Place } from '@/lib/api/produ
 import { countryName } from '@/lib/country'
 import { formatPaise, paiseOf } from '@/lib/format'
 import { choiceInWords } from '@/lib/product'
+import type { Ratings } from '@/lib/reviews'
 import { ListFilters } from './ListFilters'
 import { ProductGrid } from './ProductCard'
 
@@ -16,10 +17,12 @@ interface Props {
   place: Place
   filters: URLSearchParams
   list: Found['list']
+  /** The stars of its products, from `ratingsOf`. */
+  ratings: Ratings
 }
 
 /** The products of a category or a search, with their filters: beside them on a laptop, in a panel on a phone. */
-export function ProductList({ place, filters, list }: Props) {
+export function ProductList({ place, filters, list, ratings }: Props) {
   // The link is from a time when there were more products.
   if (list.items.length === 0 && list.totalItems > 0) redirect(addressOf(place, changed(filters)))
 
@@ -67,7 +70,13 @@ export function ProductList({ place, filters, list }: Props) {
           <NoMatches filters={chosen} withoutFilters={cleared} />
         ) : (
           <>
-            <ProductGrid products={list.items} choices={filters.getAll('spec')} isNarrow first />
+            <ProductGrid
+              products={list.items}
+              ratings={ratings}
+              choices={filters.getAll('spec')}
+              isNarrow
+              first
+            />
             <Pages
               page={list.page}
               last={list.totalPages}

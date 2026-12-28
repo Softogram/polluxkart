@@ -592,6 +592,10 @@ const ANSWERS: Record<string, object> = {
   },
   '/api/v1/admin/users/names?id=a1': { items: [{ id: 'a1', name: 'Ramesh Gupta' }] },
   // Nobody reviewed it yet (#160).
+  // The stars on the cards of the lists above (#396).
+  '/api/v1/reviews/summaries?product=0190a1b2-0000-7000-8000-00000000a560': {
+    items: [{ product: '0190a1b2-0000-7000-8000-00000000a560', count: 12, averageTenths: 43 }],
+  },
   '/api/v1/reviews?product=0190a1b2-0000-7000-8000-00000000a560': {
     summary: null,
     items: [],
@@ -1053,6 +1057,8 @@ describe('a page for everyone', () => {
         .map(({ call }) => call)
         .filter((call) => !call.startsWith('/api/v1/availability'))
         .sort()
+    // Everything that the page needs is kept, whichever test ran before.
+    await fetch(shop + path)
     // Everything that stands in the menu.
     await reportChange(SECRET, 'home')
     await reportChange(SECRET, tag)
@@ -1075,6 +1081,52 @@ describe('a page for everyone', () => {
     const products = once.find((call) => /\/products[?/]/.test(call))
     expect(calls().filter((call) => call === products)).toHaveLength(2)
   })
+
+  // Row K1 of docs/design/test/issue-396-stars-on-cards.md: review names the page of a product when a review of it is
+  // published or goes. Every list that shows the product asks for its stars again, and for nothing else.
+  it.each(['/', '/c/phones', '/brands/samsung'])(
+    '%s asks again only for the stars when a review of one of its products is published',
+    async (path) => {
+      await fetch(shop + path)
+      received = []
+
+      const seen = async (visitor: string) => {
+        const html = await (await fetch(shop + path, { headers: { Cookie: visitor } })).text()
+        return html.replace(/<script[^]*?<\/script>/g, '')
+      }
+      expect(await seen('a=1')).toContain('>4.3 out of 5, from 12 reviews<')
+      expect(received.map(({ call }) => call)).toEqual([])
+
+      expect((await reportChange(SECRET, 'product:another')).status).toBe(204)
+      await seen('a=1')
+      expect(received.map(({ call }) => call)).toEqual([])
+
+      expect((await reportChange(SECRET, 'product:samsung-galaxy-a56')).status).toBe(204)
+      for (const visitor of ['a=1', 'a=2']) await seen(visitor)
+      expect(received.map(({ call }) => call)).toEqual([
+        '/api/v1/reviews/summaries?product=0190a1b2-0000-7000-8000-00000000a560',
+      ])
+      expect(received[0]!.headers).not.toHaveProperty('cookie')
+    },
+  )
+
+  // Row K2: such a list is not kept, and neither are its stars. The API counts them for the visitor who asks.
+  it.each(['/c/phones?brand=samsung', '/search?q=galaxy'])(
+    'asks for the stars of %s anew for every visit, without a cookie',
+    async (path) => {
+      received = []
+
+      for (const visitor of ['203.0.113.1', '203.0.113.2'])
+        await fetch(shop + path, { headers: { Cookie: 'a=1', 'X-Forwarded-For': visitor } })
+
+      const asked = received.filter(({ call }) => call.startsWith('/api/v1/reviews/summaries'))
+      expect(asked.map(({ headers }) => headers['x-forwarded-for'])).toEqual([
+        '203.0.113.1',
+        '203.0.113.2',
+      ])
+      for (const { headers } of asked) expect(headers).not.toHaveProperty('cookie')
+    },
+  )
 
   // It changes with every sale. Kept, it could claim stock that was sold an hour ago.
   it('asks for the stock of all versions anew for every visit, without a cookie', async () => {

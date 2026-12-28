@@ -1,11 +1,14 @@
 import Link from 'next/link'
 import { AddToCart } from '@/components/cart/AddToCart'
+import { CardStars } from '@/components/review/Stars'
 import { Badge } from '@/components/ui/Badge'
 import { buttonStyle } from '@/components/ui/Button'
 import type { components } from '@/lib/api/schema'
 import { countryName } from '@/lib/country'
 import { formatPaise } from '@/lib/format'
 import { pageOfProduct } from '@/lib/product-page'
+import type { Rating } from '@/lib/review-words'
+import type { Ratings } from '@/lib/reviews'
 import { CompareBox } from './CompareBox'
 import { ProductPicture } from './ProductPicture'
 import { WishlistHeart } from './WishlistHeart'
@@ -14,6 +17,8 @@ type Card = components['schemas']['ProductListCard']
 
 interface GridProps {
   products: Card[]
+  /** From `ratingsOf`, one question for all products. Never left out, so that no list forgets its stars. */
+  ratings: Ratings
   /**
    * What somebody has chosen in the list, such as "colour:Blue". The price on a card is that of the blue one, so
    * the card leads to the blue one too.
@@ -30,6 +35,7 @@ interface GridProps {
 /** Products side by side: two on a phone, three or four on a laptop. */
 export function ProductGrid({
   products,
+  ratings,
   choices,
   heading,
   first = false,
@@ -41,6 +47,7 @@ export function ProductGrid({
         <li key={product.slug}>
           <ProductCard
             product={product}
+            rating={ratings.get(product.id)}
             choices={choices}
             heading={heading}
             first={first && place === 0}
@@ -53,10 +60,12 @@ export function ProductGrid({
 
 interface CardProps extends Pick<GridProps, 'choices' | 'heading' | 'first'> {
   product: Card
+  /** Undefined without a published review. The card then has no star, no 0 and no "no reviews". */
+  rating: Rating | undefined
 }
 
 /** One product in a list. Every number comes from the API. */
-export function ProductCard({ product, choices, heading: Name = 'h2', first }: CardProps) {
+export function ProductCard({ product, rating, choices, heading: Name = 'h2', first }: CardProps) {
   const { slug, name, brand, category, picture, countryOfOrigin, onlyVersion } = product
   return (
     <article className="relative flex h-full flex-col gap-3 rounded-lg border border-border bg-card p-3 hover-lift sm:p-4">
@@ -79,6 +88,7 @@ export function ProductCard({ product, choices, heading: Name = 'h2', first }: C
             {name}
           </Link>
         </Name>
+        {rating && <CardStars rating={rating} />}
         <Price product={product} />
         <p className="text-xs text-muted-foreground">Origin: {countryName(countryOfOrigin)}</p>
       </div>
