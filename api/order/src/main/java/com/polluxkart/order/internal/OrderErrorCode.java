@@ -78,6 +78,11 @@ public enum OrderErrorCode implements ErrorCode {
   /** An admin who writes off a unit of a parcel that came back says why, in the note for the shop (#152). */
   WRITE_OFF_NOTE_NEEDED(ErrorCategory.INVALID_ARGUMENT, "Say in the note why a unit is written off"),
   /**
+   * The days in which a return of this order may be asked for are over (#151): 7 days of India after its day of
+   * delivery, as the returns policy says.
+   */
+  RETURN_WINDOW_OVER(ErrorCategory.FAILED_PRECONDITION, "The time to ask for a return of this order has ended"),
+  /**
    * The open cash orders of one shopper could together reach Rs 2 lakh, which the income tax law forbids taking in
    * cash. Lower the highest total or the most of open orders.
    */

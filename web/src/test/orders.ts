@@ -60,6 +60,7 @@ export const SHOWN: ShownOrder = {
   invoiceNumber: null,
   creditNoteNumber: null,
   shipment: null,
+  returnLastDay: null,
 }
 
 /** The same order paid online, waiting for its payment, with a coupon and a delivery fee, to another state. */

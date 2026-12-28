@@ -7,6 +7,7 @@ import com.polluxkart.order.internal.AdminOrder;
 import com.polluxkart.order.internal.AdminOrderSummary;
 import com.polluxkart.order.internal.AdminOrders;
 import com.polluxkart.order.internal.AdminPacking;
+import com.polluxkart.order.internal.AdminReturns;
 import com.polluxkart.order.internal.AdminSentBack;
 import com.polluxkart.order.internal.AdminShipping;
 import com.polluxkart.order.internal.CancelReason;
@@ -18,6 +19,8 @@ import com.polluxkart.order.internal.Mover;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.order.internal.PaymentMethod;
 import com.polluxkart.order.internal.PaymentStatus;
+import com.polluxkart.order.internal.ReturnAsked;
+import com.polluxkart.order.internal.ReturnReason;
 import com.polluxkart.order.internal.SentBackCheck;
 import com.polluxkart.order.internal.ShipRequest;
 import com.polluxkart.order.internal.ShownOrder;
@@ -75,6 +78,7 @@ class AdminOrderController {
   private final AdminDeliveries deliveries;
   private final CashCollections cash;
   private final AdminSentBack sentBack;
+  private final AdminReturns returns;
 
   AdminOrderController(
       AdminOrders orders,
@@ -83,7 +87,8 @@ class AdminOrderController {
       AdminShipping shipping,
       AdminDeliveries deliveries,
       CashCollections cash,
-      AdminSentBack sentBack) {
+      AdminSentBack sentBack,
+      AdminReturns returns) {
     this.orders = orders;
     this.cancellations = cancellations;
     this.packing = packing;
@@ -91,6 +96,7 @@ class AdminOrderController {
     this.deliveries = deliveries;
     this.cash = cash;
     this.sentBack = sentBack;
+    this.returns = returns;
   }
 
   /**
@@ -279,6 +285,89 @@ class AdminOrderController {
     Moved moved = sentBack.record(admin, number, asked.from(), asked.unitsBack(), asked.note(), idempotencyKey);
     return new SentBackView(number, moved.at());
   }
+
+  /**
+   * An admin records that the shopper of a delivered order asked to return it (#151), within the return window and
+   * for one of three reasons. The body names the status that their page showed. The order waits for its return, and
+   * its shopper gets one email, after the move, that the shop arranges the way back at its own cost. The same key
+   * again answers with the same move, also after the order moved on and after the window ended.
+   *
+   * <p>A status that is not DELIVERED answers 409 {@code illegal_transition}, and an order that somebody moved since
+   * 409 {@code order_status_changed}. A number that no order has answers 404 {@code order_not_found}. After the window,
+   * a new key answers 409 {@code return_window_over}. A key of another move, or of this one with another reason or
+   * another note, answers 400 {@code move_key_reused}. Nothing changes then.
+   */
+  @PostMapping("/{number}/return-request")
+  ReturnRequestedView recordReturnRequestAsAdmin(
+      @AuthenticationPrincipal UserId admin,
+      @PathVariable String number,
+      @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+      @Valid @RequestBody ReturnRequestAsked asked) {
+    Moved moved = returns.ask(admin, number, asked.from(), asked.reason(), asked.note(), idempotencyKey);
+    return new ReturnRequestedView(number, moved.at());
+  }
+
+  /**
+   * A return asked for, as the shopper told the shop.
+   *
+   * @param from the status that the order's page showed: DELIVERED
+   * @param reason why the shopper asks: one of the owner's three reasons (#169)
+   * @param note what the shopper said, for the shop. The shopper never sees it. At most 500 characters, counted as a
+   *     browser's maxlength counts them
+   */
+  record ReturnRequestAsked(
+      @NotNull OrderStatus from,
+      @NotNull ReturnReason reason,
+      @Nullable @Size(max = Move.LONGEST_NOTE) String note) {}
+
+  /**
+   * A return asked for, as it was recorded the first time.
+   *
+   * @param askedAt when the order moved to RETURN_REQUESTED
+   */
+  record ReturnRequestedView(String number, Instant askedAt) {}
+
+  /**
+   * An admin declines the return that an order waits for (#151), with the reason, which its shopper reads in an
+   * email after the move. The order is delivered again, and nothing else changes. The same key again answers with the
+   * same move.
+   *
+   * <p>A status that is not RETURN_REQUESTED answers 409 {@code illegal_transition}, and an order that somebody moved
+   * since 409 {@code order_status_changed}. A number that no order has answers 404 {@code order_not_found}. No reason
+   * answers 400 {@code move_note_needed}, and a key of another move, or of this one with another reason, 400 {@code
+   * move_key_reused}. Nothing changes then.
+   */
+  @PostMapping("/{number}/return-decline")
+  ReturnDeclinedView declineReturnAsAdmin(
+      @AuthenticationPrincipal UserId admin,
+      @PathVariable String number,
+      @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+      @Valid @RequestBody DeclineAsked asked) {
+    Moved moved = returns.decline(admin, number, asked.from(), asked.note(), idempotencyKey);
+    return new ReturnDeclinedView(number, moved.at());
+  }
+
+  /**
+   * A return declined.
+   *
+   * @param from the status that the order's page showed: RETURN_REQUESTED
+   * @param note why, for the shopper, who reads it in an email. Needed, and at most 500 characters
+   */
+  record DeclineAsked(@NotNull OrderStatus from, @Nullable @Size(max = Move.LONGEST_NOTE) String note) {}
+
+  /**
+   * A declined return, as it was declined the first time.
+   *
+   * @param declinedAt when the order was delivered again
+   */
+  record ReturnDeclinedView(String number, Instant declinedAt) {}
+
+  /**
+   * Where a return asked for stands.
+   *
+   * @param askedAt when it was asked for
+   */
+  record ReturnAskedView(ReturnReason reason, Instant askedAt) {}
 
   /**
    * What the admin found in a parcel that came back.
@@ -558,6 +647,10 @@ class AdminOrderController {
    * @param sentBack what came back of each line, in the order of the lines, once its parcel came back (#152). Null
    *     before
    * @param creditNoteNumber such as CN/26-27/000012, once a credit note took its invoice back (#157). Null before
+   * @param returnLastDay the last day of India on which a return may be asked for, such as 2027-01-09, once it was
+   *     delivered (#151). Null before
+   * @param returnWindowOpen whether a return may be asked for now, by the shop's clock. False before delivery
+   * @param returnAsked the return that the order waits for, while it is RETURN_REQUESTED. Null otherwise
    */
   record View(
       String number,
@@ -593,7 +686,10 @@ class AdminOrderController {
       @Nullable CashCollectionView cashCollection,
       @Nullable Long refundIfSentBackPaise,
       @Nullable List<SentBackLineView> sentBack,
-      @Nullable String creditNoteNumber) {
+      @Nullable String creditNoteNumber,
+      @Nullable LocalDate returnLastDay,
+      boolean returnWindowOpen,
+      @Nullable ReturnAskedView returnAsked) {
 
     static View of(AdminOrder found) {
       Money back = found.refundIfCancelled();
@@ -602,6 +698,8 @@ class AdminOrderController {
       ShipRequest request = found.shipRequest();
       Shipment parcel = found.shipment();
       CashCollection collected = found.cash();
+      AdminOrder.Returns returns = found.returns();
+      ReturnAsked asked = returns == null ? null : returns.asked();
       var to = order.deliverTo();
       return new View(
           order.number(),
@@ -646,7 +744,10 @@ class AdminOrderController {
           collected == null ? null : CashCollectionView.of(collected),
           backIfSentBack == null ? null : backIfSentBack.paise(),
           found.sentBack().isEmpty() ? null : found.sentBack().stream().map(SentBackLineView::of).toList(),
-          found.creditNote());
+          found.creditNote(),
+          returns == null ? null : returns.window().lastDay(),
+          returns != null && returns.open(),
+          asked == null ? null : new ReturnAskedView(asked.reason(), asked.at()));
     }
   }
 

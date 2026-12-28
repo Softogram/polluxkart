@@ -98,6 +98,7 @@ public class AdminOrders {
   private final ShippingApi shipping;
   private final CollectedCash collected;
   private final SentBackLines sentBack;
+  private final ReturnWindows returns;
   private final Clock clock;
 
   AdminOrders(
@@ -110,6 +111,7 @@ public class AdminOrders {
       ShippingApi shipping,
       CollectedCash collected,
       SentBackLines sentBack,
+      ReturnWindows returns,
       Clock clock) {
     this.orders = orders;
     this.payments = payments;
@@ -120,6 +122,7 @@ public class AdminOrders {
     this.shipping = shipping;
     this.collected = collected;
     this.sentBack = sentBack;
+    this.returns = returns;
     this.clock = clock;
   }
 
@@ -155,6 +158,8 @@ public class AdminOrders {
    * what recording its parcel as come back would give back, as its listener works it out (#152): payment is asked what
    * it took, as for a cancel, which is never allowed with it. For an order that came back, what came back of each line,
    * with one more query, and for one that came back or was returned, its credit note, for which invoice is asked.
+   * For an order at its shopper, its return window, with one more query, and while it waits for a return, the
+   * request, with one more (#151).
    *
    * @throws ServiceException {@code order_not_found} when no order has this number
    */
@@ -174,7 +179,8 @@ public class AdminOrders {
             && CashCollection.AT_ITS_SHOPPER.contains(shown.status());
     AdminOrder found =
         read.shipping(request, parcels.isEmpty() ? null : parcels.getLast())
-            .collected(cashMayBeThere ? collected.of(id).orElse(null) : null);
+            .collected(cashMayBeThere ? collected.of(id).orElse(null) : null)
+            .returning(returns.stateOf(shown));
     List<OrderStatus> moves = found.allowedMoves();
     // An admin may cancel an order or record it as come back, never both, so payment is asked once at most.
     Money back =

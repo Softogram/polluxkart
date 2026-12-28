@@ -60,6 +60,15 @@ public final class Transitions {
   }
 
   /**
+   * An event that names the move too, because one order can take it more than once, and what follows each move is
+   * keyed by it: a return asked for, declined and asked for again gets an email each time (#151).
+   */
+  @FunctionalInterface
+  private interface OfTheMove {
+    Object of(OrderId order, String number, UserId shopper, Instant at, UUID move);
+  }
+
+  /**
    * One move.
    *
    * @param by who may make it
@@ -106,9 +115,10 @@ public final class Transitions {
           new Rule(PACKED, CANCELLED, by(ADMIN), by(ADMIN), cancelled(PACKED)),
           new Rule(SHIPPED, DELIVERED, by(ADMIN), NO_NOTE, ofTheOrder(OrderDelivered::new)),
           new Rule(SHIPPED, RTO, by(ADMIN), NO_NOTE, ofTheOrder(OrderSentBack::new)),
-          new Rule(DELIVERED, RETURN_REQUESTED, by(SHOPPER), NO_NOTE, ofTheOrder(OrderReturnRequested::new)),
+          // At launch the shopper asks the shop, and an admin records the request (#151); E20-05 adds the shopper.
+          new Rule(DELIVERED, RETURN_REQUESTED, by(ADMIN), NO_NOTE, ofTheMove(OrderReturnRequested::new)),
           new Rule(RETURN_REQUESTED, RETURNED, by(ADMIN), NO_NOTE, ofTheOrder(OrderReturned::new)),
-          new Rule(RETURN_REQUESTED, DELIVERED, by(ADMIN), by(ADMIN), ofTheOrder(OrderReturnDeclined::new)));
+          new Rule(RETURN_REQUESTED, DELIVERED, by(ADMIN), by(ADMIN), ofTheMove(OrderReturnDeclined::new)));
 
   private record Pair(OrderStatus from, OrderStatus to) {}
 
@@ -142,6 +152,10 @@ public final class Transitions {
 
   private static Announcement ofTheOrder(OfTheOrder event) {
     return (move, by, order, number, shopper, at) -> event.of(order, number, shopper, at);
+  }
+
+  private static Announcement ofTheMove(OfTheMove event) {
+    return (move, by, order, number, shopper, at) -> event.of(order, number, shopper, at, move);
   }
 
   /**

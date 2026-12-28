@@ -28,6 +28,11 @@ export function readableDay(moment: string): string {
   return DAY.format(new Date(moment))
 }
 
+/** A day as the API names it, such as "2027-01-09", as people in India read it: "9 January 2027". */
+export function readableDate(day: string): string {
+  return DAY.format(new Date(`${day}T12:00:00+05:30`))
+}
+
 const PARTS_OF_A_DAY = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Kolkata',
   year: 'numeric',

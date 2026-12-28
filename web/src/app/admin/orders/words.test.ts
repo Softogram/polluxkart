@@ -11,6 +11,8 @@ import {
   pageWith,
   PAYMENTS,
   paymentInWords,
+  RETURN_REASONS,
+  returnInWords,
   sentBackInWords,
   unfinishedShipping,
   type Mismatch,
@@ -261,5 +263,44 @@ describe('a shipping that began and did not finish', () => {
 
   it('still reads when its courier is not in the list', () => {
     expect(unfinishedShipping(request, [])).toContain('with its courier, tracking number OP-77')
+  })
+})
+
+// W5 of docs/design/test/issue-151-returns.md
+describe('where an order stands with its return', () => {
+  const delivered = {
+    status: 'DELIVERED',
+    returnLastDay: '2027-01-09',
+    returnWindowOpen: true,
+    returnAsked: null,
+  } as const
+
+  it('names the last day while a return may be asked for, and that the time ended after it', () => {
+    expect(returnInWords(delivered)).toBe('A return may be asked for until 9 January 2027.')
+    expect(returnInWords({ ...delivered, returnWindowOpen: false })).toBe(
+      'The time to ask for a return ended on 9 January 2027.',
+    )
+  })
+
+  it('names when and why a return was asked for, while the order waits for it', () => {
+    expect(
+      returnInWords({
+        ...delivered,
+        status: 'RETURN_REQUESTED',
+        returnAsked: { reason: 'FAULTY', askedAt: '2027-01-04T19:00:00Z' },
+      }),
+    ).toBe('Asked for on 5 January 2027: It does not work.')
+  })
+
+  it('says nothing before delivery, or at any other status', () => {
+    expect(returnInWords({ ...delivered, status: 'SHIPPED', returnLastDay: null })).toBeNull()
+    expect(returnInWords({ ...delivered, returnLastDay: null })).toBeNull()
+    expect(returnInWords({ ...delivered, status: 'RETURNED' })).toBeNull()
+    expect(returnInWords({ ...delivered, status: 'RETURN_REQUESTED' })).toBeNull()
+  })
+
+  it('has words for each of the three reasons', () => {
+    expect(Object.keys(RETURN_REASONS)).toEqual(['DAMAGED', 'FAULTY', 'WRONG_ITEM'])
+    for (const words of Object.values(RETURN_REASONS)) expect(words).not.toMatch(/[A-Z]{2,}|_/)
   })
 })

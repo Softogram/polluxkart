@@ -1,9 +1,10 @@
 import type { Route } from 'next'
 import type { ChosenFilter } from '@/components/states/ChosenFilters'
 import type { CancelReason } from '@/lib/admin-cancel'
+import type { ReturnReason } from '@/lib/admin-return'
 import type { Courier, ShipRequest } from '@/lib/admin-ship'
 import type { components } from '@/lib/api/schema'
-import { readableDay, readableMoment } from '@/lib/dates'
+import { readableDate, readableDay, readableMoment } from '@/lib/dates'
 import { formatPaise } from '@/lib/format'
 import {
   AT_ITS_SHOPPER,
@@ -170,6 +171,32 @@ export const CANCEL_REASONS: Record<CancelReason, string> = {
   ADDRESS_NOT_REACHABLE: 'No courier reaches the address',
   SUSPECTED_FRAUD: 'It looks like fraud',
   OTHER: 'Another reason',
+}
+
+/** Why the shopper asks to return an order (#151): the owner's three reasons, as the dialog lists them. */
+export const RETURN_REASONS: Record<ReturnReason, string> = {
+  DAMAGED: 'It arrived damaged',
+  FAULTY: 'It does not work',
+  WRONG_ITEM: 'It is not what was ordered',
+}
+
+/**
+ * Where a delivered order stands with its return (#151), from the API's own answer: until when a return may be asked
+ * for, or that the time ended, and once one is asked for, when and why. Nothing for an order at any other status.
+ */
+export function returnInWords(
+  order: Pick<AdminOrder, 'status' | 'returnLastDay' | 'returnWindowOpen' | 'returnAsked'>,
+): string | null {
+  // The API names the return asked for only while the order waits for it.
+  if (order.returnAsked) {
+    const { askedAt, reason } = order.returnAsked
+    return `Asked for on ${readableDay(askedAt)}: ${RETURN_REASONS[reason]}.`
+  }
+  if (order.status !== 'DELIVERED' || !order.returnLastDay) return null
+  const day = readableDate(order.returnLastDay)
+  return order.returnWindowOpen
+    ? `A return may be asked for until ${day}.`
+    : `The time to ask for a return ended on ${day}.`
 }
 
 /** What was wrong with a payment: what Razorpay took, beside what the order costs. */

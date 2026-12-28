@@ -29,7 +29,7 @@ stateDiagram-v2
   PACKED --> CANCELLED: admin cancels
   SHIPPED --> DELIVERED: admin or courier confirms
   SHIPPED --> RTO: courier returns it
-  DELIVERED --> RETURN_REQUESTED: shopper asks within the return window
+  DELIVERED --> RETURN_REQUESTED: admin records it within the return window
   RETURN_REQUESTED --> RETURNED: admin receives and accepts
   RETURN_REQUESTED --> DELIVERED: admin rejects the return
   CANCELLED --> [*]
@@ -53,9 +53,9 @@ stateDiagram-v2
 | `PACKED` | `SHIPPED` | Admin, with courier and tracking number | Sale: `on_hand` and `reserved` both decrease | none | **GST invoice issued** | Shipped, with tracking link and invoice |
 | `SHIPPED` | `DELIVERED` | Admin, or courier update later | none | none in the move; for cash on delivery an admin records `COD_COLLECTED` afterwards, once the courier paid the shop (#150) | none | Delivered |
 | `SHIPPED` | `RTO` | Admin, with the units of each line that passed the check, and a note when any was written off (#152) | The units that passed go back on sale; the others are written off | Refund in full if captured; nothing for cash | Credit note | Came back to us, refund started if paid |
-| `DELIVERED` | `RETURN_REQUESTED` | Shopper within the return window | none | none | none | Return request received |
+| `DELIVERED` | `RETURN_REQUESTED` | Admin, for the shopper who asked the shop, within 7 days of delivery, with a reason from a short list (#151; the shopper's own button is E20-05) | none | none | none | Return request received |
 | `RETURN_REQUESTED` | `RETURNED` | Admin on receiving the item | Stock added back after quality check | Refund | Credit note | Return accepted, refund started |
-| `RETURN_REQUESTED` | `DELIVERED` | Admin rejects | none | none | none | Return declined, with the reason |
+| `RETURN_REQUESTED` | `DELIVERED` | Admin declines, with a note that the shopper reads (#151) | none | none | none | Return declined, with the reason |
 
 ## Payment status
 
@@ -78,6 +78,7 @@ stateDiagram-v2
 - **A shopper who deletes their account.** Refused while an order of theirs waits for its payment, its parcel or its return, or while money of it is on its way back. Every other order stays as it is. While the deletion runs, no order of theirs begins or comes back to life. Built in #167: [../low-level/issue-167-account-deletion.md](../low-level/issue-167-account-deletion.md).
 - **An admin's cancel.** Until the order is shipped, an admin cancels it on its page in admin, from the status that the page showed, with a reason from a short list and a note for the shop. The same steps as a shopper's cancel follow: the stock goes back, every payment that Razorpay took is refunded in full, once, and the shopper's email says why in their own words, never the note. Built in #153: [../low-level/issue-153-admin-cancels-with-refund.md](../low-level/issue-153-admin-cancels-with-refund.md).
 - **A parcel that came back (RTO, return to origin).** When the courier brings a shipped order back undelivered, an admin records it on its page in admin, from the status that the page showed, with how many units of each line passed the shop's check and a note for the shop when any unit is written off. The move and that record are saved together, once. After it, the parcel is marked come back, the invoice gets one credit note, the units that passed go back on sale once, every payment that Razorpay took is refunded in full once, and the shopper gets one email, which never shows the note. A delivered order never comes back this way: that is a return. Built in #152: [../low-level/issue-152-returned-to-origin.md](../low-level/issue-152-returned-to-origin.md).
+- **A return asked for, and declined.** At launch the shopper asks the shop, and an admin records it on the order's page in admin, from the status that the page showed, with one of three reasons: it arrived damaged, it does not work, or it is not what was ordered. Only within 7 days of delivery, counted in days of India to the end of the seventh day after the day of delivery; the number of days is a setting. The move and its reason are saved together, once, and the shopper gets one email. An admin may decline it with a reason that the shopper reads in an email, and nothing else changes; the order may be asked to return again within its window. Accepting a return is #401. Built in #151: [../low-level/issue-151-returns.md](../low-level/issue-151-returns.md).
 - **Refunds.** Before creating a refund, payment checks existing refunds for that payment, so a retried request cannot refund twice.
 - **Cash on delivery limits.** A maximum order value, a serviceable pincode and a cap on open cash on delivery orders per shopper.
 - **Invoice timing.** GST requires the invoice when goods leave. order asks invoice for it just before saving `SHIPPED`; the call returns the same invoice if repeated, so a retry after a failure never creates a second number. invoice's side is built in #155 (`InvoiceApi.issue`), and order asks for it with #149: [../low-level/issue-155-issue-invoices-gapless-numbering.md](../low-level/issue-155-issue-invoices-gapless-numbering.md).

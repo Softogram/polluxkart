@@ -8,7 +8,7 @@ import {
 } from '@/components/orders/OrderParts'
 import { PayNow } from '@/components/orders/PayNow'
 import { TextLink } from '@/components/ui/TextLink'
-import { dayOf, paymentOf, stepOf, whereItStands, type ShownOrder } from '@/lib/orders'
+import { dayOf, paymentOf, returnUntil, stepOf, whereItStands, type ShownOrder } from '@/lib/orders'
 import { BuyAgain } from './BuyAgain'
 import { CancelOrder } from './CancelOrder'
 
@@ -17,9 +17,11 @@ import { CancelOrder } from './CancelOrder'
  * "Pay now" (#141) stands with how it is paid, while the API says that a payment would start. "Buy again" (#356)
  * follows, and then "Cancel order" (#137), while the API says that the shopper may cancel. Once the order left the
  * shop, its parcel follows, with the courier's page of it (#149). The GST invoice (#156) stands with what it is about,
- * the amounts, and so does the credit note that took it back (#388). Returns (#151) bring their own.
+ * the amounts, and so does the credit note that took it back (#388). A delivered order says until when the shopper
+ * may ask to return it (#151).
  */
 export function OrderDetail({ order }: { order: ShownOrder }) {
+  const mayReturn = returnUntil(order)
   return (
     <>
       <section aria-labelledby="standing" className="space-y-3">
@@ -30,6 +32,7 @@ export function OrderDetail({ order }: { order: ShownOrder }) {
           <StatusBadge status={order.status} />
         </div>
         <p>{whereItStands(order)}</p>
+        {mayReturn && <p>{mayReturn}</p>}
         <p className="text-muted-foreground">{`Placed on ${dayOf(order.placedAt)}`}</p>
         <p>{paymentOf(order)}</p>
         <PayNow order={order} />

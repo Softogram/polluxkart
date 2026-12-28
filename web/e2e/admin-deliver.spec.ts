@@ -100,7 +100,12 @@ async function deliverAndRecord(
     `Delivered by ${courier.name}, tracking number ${tracking}.`,
   )
   await expect(payment).toHaveText('Cash on Delivery, ₹9,999 to come from the courier')
-  await expect(main.getByRole('button')).toHaveText([/^Download invoice/, 'Record the cash'])
+  // Delivered now, so within its days for a return (#151).
+  await expect(main.getByRole('button')).toHaveText([
+    /^Download invoice/,
+    'Record a return asked for',
+    'Record the cash',
+  ])
   await expect(main.getByRole('region', { name: 'What happened' })).toContainText('Delivered by')
   await look()
 
@@ -116,7 +121,10 @@ async function deliverAndRecord(
   await expect(recording).toBeHidden()
   await expect(payment).toContainText('Cash on Delivery, collected')
   await expect(payment).toContainText('Recorded by ')
-  await expect(main.getByRole('button')).toHaveText([/^Download invoice/])
+  await expect(main.getByRole('button')).toHaveText([
+    /^Download invoice/,
+    'Record a return asked for',
+  ])
   await look()
 
   // The account's, the order's, the parcel's and the delivery's, the newest first.
@@ -167,6 +175,9 @@ async function recordedInAnotherTab(
   const payment = main.getByRole('definition').filter({ hasText: 'Cash on Delivery' })
   await expect(payment).toContainText('Cash on Delivery, collected')
   await expect(payment).toContainText('Recorded by ')
-  await expect(main.getByRole('button')).toHaveText([/^Download invoice/])
+  await expect(main.getByRole('button')).toHaveText([
+    /^Download invoice/,
+    'Record a return asked for',
+  ])
   await look()
 }

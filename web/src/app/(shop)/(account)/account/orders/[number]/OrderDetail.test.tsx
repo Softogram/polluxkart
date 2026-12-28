@@ -197,6 +197,23 @@ it('says that the parcel of a delivered order was delivered, and that it was pai
   expect(text()).not.toContain('you pay')
 })
 
+// W7 of docs/design/test/issue-151-returns.md
+it('says until when the shopper may ask to return a delivered order, under where it stands', () => {
+  show({ ...SHIPPED, status: 'DELIVERED', returnLastDay: '2027-01-09' })
+
+  const lines = [...standing().querySelectorAll('p')].map((line) => line.textContent)
+  expect(lines.slice(0, 2)).toEqual([
+    'It was delivered.',
+    'If it arrived damaged, does not work or is not what you ordered, you can ask us to return it until 9 January 2027.',
+  ])
+})
+
+it('says nothing of a return when the API names no last day', () => {
+  show({ ...SHIPPED, status: 'DELIVERED' })
+
+  expect(text()).not.toContain('return it')
+})
+
 it('shows no link for a courier without a tracking page, and no parcel before it left', () => {
   show({ ...SHIPPED, shipment: { ...SHIPPED.shipment!, trackingLink: null } })
 

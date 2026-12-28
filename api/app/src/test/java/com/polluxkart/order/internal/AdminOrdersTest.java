@@ -424,8 +424,14 @@ class AdminOrdersTest {
             "cashCollection",
             "refundIfSentBackPaise",
             "sentBack",
-            "creditNoteNumber");
+            "creditNoteNumber",
+            "returnLastDay",
+            "returnWindowOpen",
+            "returnAsked");
     assertThat(read.required("shipRequest").isNull()).as("not packed yet").isTrue();
+    assertThat(read.required("returnLastDay").isNull()).as("not delivered yet, of #151").isTrue();
+    assertThat(read.required("returnWindowOpen").asBoolean()).isFalse();
+    assertThat(read.required("returnAsked").isNull()).isTrue();
     assertThat(read.required("shipment").isNull()).isTrue();
     assertThat(read.required("mayRecordCash").asBoolean()).as("not delivered yet").isFalse();
     assertThat(read.required("cashCollection").isNull()).isTrue();

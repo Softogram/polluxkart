@@ -1,0 +1,12 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{parts/layout.html :: email('We could not accept the return of your order', ~{::content})}">
+  <th:block th:fragment="content">
+    <p>
+      We could not accept the return of your order <strong th:text="${email.order.number}">PK2612-00042</strong>.
+    </p>
+    <p>Why: <span th:text="${email.reason}">The box was opened and the screen is scratched.</span></p>
+    <p>If you have sent it to us already, we send it back to you. If you think we are wrong, please write to us.</p>
+    <th:block th:replace="~{parts/order.html :: order(${email.order})}"></th:block>
+    <p th:replace="~{parts/layout.html :: button('See your order', ${email.order.page})}"></p>
+  </th:block>
+</html>

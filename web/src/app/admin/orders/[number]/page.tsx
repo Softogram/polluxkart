@@ -13,7 +13,7 @@ import { TextLink } from '@/components/ui/TextLink'
 import type { Courier } from '@/lib/admin-ship'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
-import { readableMoment } from '@/lib/dates'
+import { readableDate, readableMoment } from '@/lib/dates'
 import { daysOf } from '@/lib/delivery'
 import { formatPaise } from '@/lib/format'
 import { stepOf } from '@/lib/orders'
@@ -30,14 +30,17 @@ import {
   moverOf,
   orderPage,
   paymentInWords,
+  returnInWords,
   sentBackInWords,
   unfinishedShipping,
   type AdminAttempt,
   type AdminOrder,
   type AdminRefund,
 } from '../words'
+import { AdminAskReturn } from './AdminAskReturn'
 import { AdminCancel } from './AdminCancel'
 import { AdminCash } from './AdminCash'
+import { AdminDeclineReturn } from './AdminDeclineReturn'
 import { AdminDeliver } from './AdminDeliver'
 import { AdminPack } from './AdminPack'
 import { AdminSendBack } from './AdminSendBack'
@@ -50,9 +53,10 @@ export const metadata: Metadata = {
 
 /**
  * One order of any shopper, with everything to pack and send it (#147): "Mark as packed" and "Ship this order" (#149),
- * "Mark as delivered" and "Record the cash" (#150), "Record as come back" (#152) beside its cancel (#153), each from
- * what the API allows now, the parcel once it left, and what came back of it. The couriers are read only while the order can be shipped. There is no loading page above
- * it, so an order that does not exist never answers with status 200 first.
+ * "Mark as delivered" and "Record the cash" (#150), "Record as come back" (#152) beside its cancel (#153), "Record a
+ * return asked for" and "Decline the return" (#151), each from what the API allows now, the parcel once it left, what
+ * came back of it, and where it stands with its return. The couriers are read only while the order can be shipped.
+ * There is no loading page above it, so an order that does not exist never answers with status 200 first.
  */
 export default async function OrderPage({ params }: PageProps<'/admin/orders/[number]'>) {
   const { number } = await params
@@ -82,6 +86,7 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
     return <PageFailed error={error} page={orderPage(number)} />
   }
   const shopper = names.get(order.shopperId)
+  const returned = returnInWords(order)
 
   return (
     <AdminFrame>
@@ -123,9 +128,25 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
       />
       <AdminDeliver order={order} />
       <AdminSendBack order={order} />
+      <AdminAskReturn
+        order={order}
+        until={order.returnLastDay ? readableDate(order.returnLastDay) : null}
+      />
+      <AdminDeclineReturn order={order} />
       <AdminCash order={order} />
       <AdminCancel order={order} />
       <ParcelOf parcel={order.shipment} status={order.status} follow="Follow the parcel" />
+      {returned && (
+        <section
+          aria-labelledby="the-return"
+          className="space-y-2 rounded-lg border border-border p-4"
+        >
+          <h2 id="the-return" className="text-lg font-bold">
+            The return
+          </h2>
+          <p className="text-sm">{returned}</p>
+        </section>
+      )}
       {order.sentBack && (
         <section
           aria-labelledby="came-back"
