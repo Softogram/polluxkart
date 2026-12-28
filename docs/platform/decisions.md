@@ -20,6 +20,32 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## The GSTR-1 export (2026-12-28)
+
+**Status: Delegated choice, 2026-12-28, while building E15-05 (#158).**
+GSTR-1 is the regular return in which the shop's accountant tells the tax office what the shop sold.
+Five questions touch the law, so they are asked on #158 with a recommendation, for the owner and the chartered accountant.
+Nobody waits for the answers: the recommended option is built, and the accountant looks at the first real export before anything is filed (#159).
+
+- **Asked: an admin chooses a month or a quarter,** because a small shop may file either way.
+- **Asked: one ZIP with CSV files,** named and laid out like those of the government's offline tool, with a list of all papers and a summary beside them.
+  Also possible: one spreadsheet file, or the JSON file that the portal reads.
+- **Asked: a sale is listed one by one above ₹1 lakh,** GST included, and only to another state, as the law says since 1 August 2024. It is a setting, `POLLUXKART_GSTR1_LARGE_SALE_ABOVE_RUPEES`.
+- **Asked: a credit note counts in the month in which it was issued.** It may bring a sum below zero. One after the law's deadline stands in no table and is marked.
+  Also possible: taking it off the month of its invoice, which was filed already.
+- **Asked: the fees for delivery and for cash have rows of their own without an HSN code,** which the accountant fills in.
+
+Settled while building it:
+
+- **An export that does not add up fails.** Also possible: a file with a warning, which somebody would file one day.
+- **It leaves out the buyers and the names of products.** The return wants neither.
+- **It is a `POST`, and each one is in the history of changes,** because it takes the shop's sales out of the shop.
+- **The file is made anew each time and kept nowhere.** The papers never change, so an export of a month that is over always holds the same numbers.
+- **The page offers this financial year and the one before.** The API takes every month since 2000.
+- **Two GSTINs in one period get a folder each.** Also possible: an error, which would leave the accountant without the numbers of the month in which the shop moved.
+
+Design: [../design/low-level/issue-158-gstr1-export.md](../design/low-level/issue-158-gstr1-export.md).
+
 ## Stars on product cards (2026-12-28)
 
 **Status: Delegated choice, 2026-12-28, while building #396.**

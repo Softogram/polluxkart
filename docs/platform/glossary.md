@@ -54,7 +54,7 @@ India's tax on sales. PolluxKart's prices include GST.
 A business's 15-character GST registration number.
 
 **GSTR-1**
-The monthly or quarterly GST return listing sales. The store exports the data for the accountant.
+The monthly or quarterly GST return listing sales. Admins download the numbers for the accountant at `/admin/invoices/gstr-1`.
 
 **HSN code**
 The tax category code of a product, 4 to 8 digits, printed on invoices.

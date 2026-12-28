@@ -331,8 +331,10 @@ An RTO on a COD order has nothing to refund, and stock returns after the check.
   An issued invoice is never edited or deleted: the trigger `issued_stays` refuses it to everybody.
   Its PDF is made and kept like the invoice's (built in #388), with the fields of Rule 53(1A) and the seller of the invoice. The two templates share `parts.html`, so after a change there print the invoices before and after it, and compare the bytes.
   Section 34 sets a deadline of 30 November after the FY ends, or the annual return date if earlier (CA confirms). A later credit note is issued and marked, never refused.
-- **GSTR-1 export:** CSV with B2C summaries by place of supply and rate, large inter-state B2C invoices one by one, the HSN summary, credit notes and the document number ranges.
-  Thresholds are settings, not code, and the CA reviews the first export.
+- **GSTR-1 export (built in #158):** `POST /api/v1/admin/invoices/gstr-1` gives a ZIP of CSV files for a month or a quarter of India's clock: B2C summaries by place of supply and rate, inter-state B2C invoices above ₹1 lakh one by one, their credit notes, the HSN summary and the document number ranges.
+  `Gstr1` is pure and only adds up stored amounts. It compares its tables with the papers and throws when one paisa differs, so never catch that.
+  A cell goes through `Csv`, which refuses whatever a spreadsheet could run as a formula. Never put a buyer or the name of a product into a file.
+  The limit is the setting `polluxkart.gstr1.large-sale-above-rupees`, and the CA reviews the first export (#159).
 - **Sign-off:** the CA approves HSN codes, rates, the template and a sample PDF before launch.
   Golden-file tests cover rounding and the 31 March IST boundary, and concurrent issuance leaves no gaps.
 

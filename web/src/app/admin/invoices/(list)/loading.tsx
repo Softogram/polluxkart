@@ -1,5 +1,5 @@
 import { Loading, Skeleton } from '@/components/states/States'
-import { AdminFrame } from '../AdminFrame'
+import { AdminFrame } from '../../AdminFrame'
 
 /** While the invoices are on their way, boxes as large as the list, so that nothing jumps. */
 export default function LoadingInvoices() {

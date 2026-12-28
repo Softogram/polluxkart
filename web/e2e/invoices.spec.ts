@@ -1,4 +1,5 @@
-import type { Browser } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+import type { Browser, Page } from '@playwright/test'
 import { becomeAdmin } from './authenticator'
 import { expect, test } from './shop'
 import { becomeShopper } from './shopper'
@@ -11,6 +12,8 @@ const NOBODY_HAS_IT = 'ZZZ/00-99/999999'
 const PDF = `${INVOICES}/${NOBODY_HAS_IT}/pdf`
 // The same for a credit note, whose numbers all begin with CN (#388).
 const CREDIT_NOTE_PDF = `${INVOICES}/CN/00-99/999999/pdf`
+// The page of the numbers for the accountant (#158).
+const EXPORT = '/admin/invoices/gstr-1'
 
 test('an admin looks for an invoice by its number and its day', async ({ page, look, browser }) => {
   // The command that makes somebody an admin starts a second copy of the API.
@@ -44,14 +47,59 @@ test('an admin looks for an invoice by its number and its day', async ({ page, l
   await nobodyElseGetsTheList(browser)
 })
 
+// U1 and U2 of docs/design/test/issue-158-gstr1-export.md. What the file says is in the tests of the API.
+test('an admin downloads the numbers of a month and of a quarter for the accountant', async ({
+  page,
+  look,
+}) => {
+  test.slow()
+  await becomeAdmin(page)
+  await page.goto('/admin/invoices')
+  await page.getByRole('link', { name: 'Numbers for your accountant (GSTR-1)' }).click()
+  await expect(page).toHaveURL(EXPORT)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Numbers for your accountant')
+  await look()
+
+  // The last month that is over is chosen already.
+  expect(await downloaded(page)).toMatch(/^gstr-1-20\d\d-(0[1-9]|1[0-2])\.zip$/)
+
+  const list = page.getByLabel('Month or quarter')
+  const quarter = await list.locator('optgroup').nth(1).locator('option').first().innerText()
+  expect(quarter).toContain('(not over yet)')
+  await list.selectOption({ label: quarter })
+  expect(await downloaded(page)).toMatch(
+    /^gstr-1-20\d\d-(01|04|07|10)-to-20\d\d-(03|06|09|12)\.zip$/,
+  )
+  await expect(page.getByText('The file is downloading.')).toBeVisible()
+
+  // Each download is one entry in the history.
+  await page.goto('/admin/audit?action=GSTR1_EXPORTED')
+  await expect(
+    page.getByRole('main').getByRole('link', { name: 'Numbers for your accountant' }).first(),
+  ).toBeVisible()
+  await look()
+})
+
+/** Presses the button, and gives the name of the file, once it holds a ZIP. */
+async function downloaded(page: Page): Promise<string> {
+  const coming = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download the numbers' }).click()
+  const file = await coming
+  const start = (await readFile(await file.path())).subarray(0, 2).toString('latin1')
+  expect(start, 'every ZIP begins with these letters').toBe('PK')
+  return file.suggestedFilename()
+}
+
 async function nobodyElseGetsTheList(browser: Browser) {
   const other = await browser.newPage()
   expect((await other.request.get(INVOICES)).status()).toBe(401)
   expect((await other.request.get(PDF)).status()).toBe(401)
   expect((await other.request.get(CREDIT_NOTE_PDF)).status()).toBe(401)
+  expect((await other.request.get(EXPORT)).url()).toContain('/login?next=')
   await becomeShopper(other)
   expect((await other.request.get(INVOICES)).status()).toBe(403)
   expect((await other.request.get(PDF)).status()).toBe(403)
   expect((await other.request.get(CREDIT_NOTE_PDF)).status()).toBe(403)
+  expect((await other.request.get(EXPORT)).status()).toBe(404)
   await other.close()
 }
