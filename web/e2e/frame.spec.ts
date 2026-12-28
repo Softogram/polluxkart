@@ -32,6 +32,11 @@ test('the menu leads to a category by thumb, by keyboard, and without JavaScript
   // The command that makes somebody an admin starts a second copy of the API.
   test.slow()
   const category = await newCategory(page)
+  // The website hears of the new category after the save, so a kept page may not name it for a moment. GitHub's
+  // run of #161 opened the menu before, and waited in vain on a page that had been built without it.
+  await expect(async () => {
+    expect(await (await page.request.get('/about')).text()).toContain(category)
+  }).toPass()
 
   await page.goto('/about')
   await look()
