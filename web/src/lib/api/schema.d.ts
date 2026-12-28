@@ -1844,6 +1844,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reviews/summaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readReviewSummaries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/search": {
         parameters: {
             query?: never;
@@ -3955,6 +3971,14 @@ export interface components {
             marketingEmails?: boolean | null;
             password: string;
         };
+        ReviewCardSummary: {
+            /** Format: int32 */
+            averageTenths: number;
+            /** Format: int64 */
+            count: number;
+            /** Format: uuid */
+            product: string;
+        };
         ReviewItem: {
             /** Format: uuid */
             id: string;
@@ -3971,6 +3995,9 @@ export interface components {
             items: components["schemas"]["ReviewItem"][];
             nextCursor?: string | null;
             summary?: components["schemas"]["ReviewSummary"] | null;
+        };
+        ReviewSummaries: {
+            items: components["schemas"]["ReviewCardSummary"][];
         };
         ReviewSummary: {
             /** Format: int32 */
@@ -8867,6 +8894,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readReviewSummaries: {
+        parameters: {
+            query: {
+                product: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewSummaries"];
+                };
             };
             /** @description Every error */
             default: {

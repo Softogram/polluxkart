@@ -182,7 +182,7 @@ The status of a review in the part `reviews` says the reason too, such as "not p
 
 ## What this leaves to others
 
-- #396: stars on the cards of lists and search.
+- #396: stars on the cards of lists and search. **Done (2026-12-28).**
 - An email to the shopper when their review is published or not, with the review of every email (#174).
 - A page of the shop's rules for reviews, if the legal pages of #171 want one beside the sentence of the form.
 

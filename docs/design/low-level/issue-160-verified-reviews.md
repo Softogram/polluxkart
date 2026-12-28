@@ -232,7 +232,7 @@ On a product's page, below the details, a part "Reviews".
 - **Structured data** gets `aggregateRating` only when the summary is not null, from the same answer as the page.
 - The form follows every rule of the shop's forms: each mistake under its field from the code of the API, 44 pixels for everything one presses, and nothing in the browser's storage.
 
-Stars on the cards of lists and search wait for #396: until #161 they would show nothing anywhere.
+Stars on the cards of lists and search came with #396 ([issue-396-stars-on-cards.md](issue-396-stars-on-cards.md)): until #161 they would have shown nothing anywhere.
 
 ## Logs, reports and the audit log
 
@@ -243,7 +243,7 @@ Stars on the cards of lists and search wait for #396: until #161 they would show
 ## What this leaves to others
 
 - #161: the queue of an admin, publishing, rejecting and taking down, and `ProductPageOutdated` with each.
-- A later ticket: stars on product cards, with a batch question for many products at once.
+- #396: stars on product cards, with one question for many products at once. **Done (2026-12-28).**
 - An email that asks for a review waits for #168's consent to marketing.
 
 ## See also (do not follow recursively)

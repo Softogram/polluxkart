@@ -5663,6 +5663,24 @@
         "required" : [ "acceptsTerms", "email", "password" ],
         "type" : "object"
       },
+      "ReviewCardSummary" : {
+        "properties" : {
+          "averageTenths" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "count" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "product" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "averageTenths", "count", "product" ],
+        "type" : "object"
+      },
       "ReviewItem" : {
         "properties" : {
           "id" : {
@@ -5710,6 +5728,18 @@
             }, {
               "type" : "null"
             } ]
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "ReviewSummaries" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewCardSummary"
+            },
+            "type" : "array"
           }
         },
         "required" : [ "items" ],
@@ -12361,6 +12391,48 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/MyReviewOwn"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "review" ]
+      }
+    },
+    "/api/v1/reviews/summaries" : {
+      "get" : {
+        "operationId" : "readReviewSummaries",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "product",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 100,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewSummaries"
                 }
               }
             },

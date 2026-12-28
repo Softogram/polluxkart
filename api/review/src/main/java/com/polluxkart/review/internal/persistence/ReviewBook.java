@@ -9,6 +9,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +33,9 @@ public class ReviewBook {
 
   /** The sums over the published reviews of a product. */
   public record Sums(long count, long total, List<Long> perStar) {}
+
+  /** The sums over the published reviews of one of several products. There is always at least one. */
+  public record SumsOf(UUID product, long count, long total) {}
 
   /** What happened to a new review. */
   public enum Written {
@@ -202,6 +206,27 @@ public class ReviewBook {
                         row.getLong("four"),
                         row.getLong("five"))))
         .single();
+  }
+
+  /**
+   * Over the published reviews only, with one query for all these products together. A product without a published
+   * review has no row, so nothing can take it for one with an average of nothing.
+   */
+  public List<SumsOf> sumsOfEach(Collection<UUID> products) {
+    return database
+        .sql(
+            """
+            SELECT product_id, count(*) AS count, sum(rating) AS total
+              FROM review.reviews
+             WHERE product_id IN (:products) AND status = 'PUBLISHED'
+             GROUP BY product_id
+             ORDER BY product_id
+            """)
+        .param("products", products)
+        .query(
+            (row, number) ->
+                new SumsOf(row.getObject("product_id", UUID.class), row.getLong("count"), row.getLong("total")))
+        .list();
   }
 
   /**

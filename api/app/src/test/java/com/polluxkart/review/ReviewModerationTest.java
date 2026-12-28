@@ -98,6 +98,7 @@ class ReviewModerationTest {
     assertThat(waiting.propertyNames())
         .as("nothing of the shopper's account or order")
         .doesNotContain("userId", "user", "email", "orderId", "order");
+    assertThat(onItsCard(product)).as("a review that waits is on no card (#396)").isEmpty();
     String review = waiting.required("id").asString();
 
     JsonNode published = json(publish(admin, review, "PENDING", 1), 200);
@@ -111,6 +112,7 @@ class ReviewModerationTest {
     assertThat(page.required("summary").required("count").asLong()).isEqualTo(1);
     assertThat(page.required("summary").required("averageTenths").asInt()).isEqualTo(10);
     assertThat(page.required("items").get(0).required("title").asString()).isEqualTo("Stopped charging");
+    assertThat(onItsCard(product)).as("one star counts on the card like any other (#396)").isEqualTo("1 of 10");
     awaitWebsiteNews(product, newsBefore + 1);
 
     // A second press, after an answer that never came, is the same publication.
@@ -146,6 +148,7 @@ class ReviewModerationTest {
     JsonNode page = json(new Browser(port).get("/api/v1/reviews?product=" + product), 200);
     assertThat(page.required("summary").isNull()).isTrue();
     assertThat(page.required("items")).isEmpty();
+    assertThat(onItsCard(product)).as("a review that was not published is on no card (#396)").isEmpty();
 
     // Another reason, as an admin who chose the wrong one first.
     JsonNode again = json(reject(admin, review, "REJECTED", 1, "ADVERTISING"), 200);
@@ -186,6 +189,7 @@ class ReviewModerationTest {
     assertThat(down.required("publishedAt").isNull()).isTrue();
     JsonNode page = json(new Browser(port).get("/api/v1/reviews?product=" + product), 200);
     assertThat(page.required("summary").isNull()).isTrue();
+    assertThat(onItsCard(product)).as("a review that was taken down leaves the card (#396)").isEmpty();
     awaitWebsiteNews(product, newsBefore + 2);
     assertThat(json(priya.browser().get(MINE + product), 200).required("review").required("rejectionReason").asString())
         .isEqualTo("ABUSIVE");
@@ -380,6 +384,14 @@ class ReviewModerationTest {
     form.put("text", text);
     form.put("shownAs", "Priya");
     return form;
+  }
+
+  /** What the product's card shows in a list, such as "1 of 10" for one review with 1.0 stars, or nothing (#396). */
+  private String onItsCard(String product) {
+    JsonNode items = json(new Browser(port).get("/api/v1/reviews/summaries?product=" + product), 200).required("items");
+    return items.isEmpty()
+        ? ""
+        : items.get(0).required("count").asLong() + " of " + items.get(0).required("averageTenths").asInt();
   }
 
   private Answer publish(Person who, String review, String from, int revision) {

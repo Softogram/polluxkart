@@ -74,6 +74,7 @@ class SecurityConfiguration {
                         "/api/v1/delivery-estimate",
                         // Only published reviews, the same for everybody (#160).
                         "/api/v1/reviews",
+                        "/api/v1/reviews/summaries",
                         "/api/v1/auth/session",
                         "/api/v1/auth/google/start",
                         "/api/v1/auth/google/callback")

@@ -3,6 +3,9 @@ import type { components } from './api/schema'
 type Status = components['schemas']['MyReviewOwn']['status']
 export type Reason = NonNullable<components['schemas']['MyReviewOwn']['rejectionReason']>
 
+/** The sums of published reviews. There is none without a published review, never one with a count of 0. */
+export type Rating = Pick<components['schemas']['ReviewCardSummary'], 'averageTenths' | 'count'>
+
 /** An average such as 43 tenths, in words: "4.3". Whole numbers, so no rounding of a fraction can show. */
 export function averageInWords(tenths: number): string {
   return `${Math.floor(tenths / 10)}.${tenths % 10}`
@@ -15,6 +18,14 @@ export const starsInWords = (stars: number): string => `${stars} ${stars === 1 ?
 
 export const reviewsInWords = (count: number): string =>
   `${count.toLocaleString('en-IN')} ${count === 1 ? 'review' : 'reviews'}`
+
+/** The whole sentence beside the stars, and for a screen reader where only the short form fits. */
+export const ratingInWords = ({ averageTenths, count }: Rating): string =>
+  `${averageInWords(averageTenths)} out of 5, from ${reviewsInWords(count)}`
+
+/** The same as short as the card of a product needs it on a phone: "4.3 (12)". */
+export const ratingInShort = ({ averageTenths, count }: Rating): string =>
+  `${averageInWords(averageTenths)} (${count.toLocaleString('en-IN')})`
 
 /** What the shopper reads about their own review. */
 export const STATUS: Record<Status, { word: string; meaning: string }> = {

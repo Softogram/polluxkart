@@ -109,6 +109,8 @@ test('an admin publishes a review of one star, takes it down with a reason, and 
     await part.getByRole('textbox', { name: 'Shown as' }).fill('Asha')
     await part.getByRole('button', { name: 'Send the review' }).click()
     await expect(part.getByText(/^Waiting to be checked\./)).toBeVisible()
+    // Its brand's page is kept for everybody, so this visit is what the next ones get until a review is published.
+    await noStarsInLists(stranger, own)
 
     const id = await published(admin, title, adminName)
     await expect(async () => {
@@ -119,6 +121,7 @@ test('an admin publishes a review of one star, takes it down with a reason, and 
       await expect(seen.getByText('1 star out of 5')).toBeVisible()
     }).toPass({ timeout: 30_000 })
     expect(await stranger.evaluate(() => (window as { ran?: string }).ran)).toBeUndefined()
+    await oneStarInLists(stranger, own)
 
     await takenDown(admin, adminName)
     await expect(async () => {
@@ -127,6 +130,7 @@ test('an admin publishes a review of one star, takes it down with a reason, and 
       await expect(seen).toContainText('No reviews yet.', { timeout: 2_000 })
       await expect(seen.getByText(title)).toHaveCount(0)
     }).toPass({ timeout: 30_000 })
+    await noStarsInLists(stranger, own)
     await page.goto(product)
     await expect(part).toContainText(
       'Not published. The shop did not publish it, because it has personal details, such as a phone number, an email or an address. If you change it, it is checked again.',
@@ -177,6 +181,39 @@ test('an admin publishes a review of one star, takes it down with a reason, and 
     await strangerContext.close()
   }
 })
+
+/**
+ * Row B1 of docs/design/test/issue-396-stars-on-cards.md. Of the lists that show the product: the page of its brand,
+ * which is kept for everybody, and a search, which is not.
+ */
+const listsWith = (own: string) => [`/brands/zorvex-${own}`, `/search?q=zorvex+${own}`]
+
+const cardOf = (stranger: Page, own: string) =>
+  stranger.getByRole('article').filter({ hasText: `Charger ${own}` })
+
+async function noStarsInLists(stranger: Page, own: string) {
+  for (const list of listsWith(own)) {
+    await expect(async () => {
+      await stranger.goto(list)
+      await expect(cardOf(stranger, own)).toHaveCount(1, { timeout: 2_000 })
+      await expect(cardOf(stranger, own)).not.toContainText(/out of 5|review/, { timeout: 2_000 })
+    }).toPass({ timeout: 30_000 })
+    await expect(cardOf(stranger, own).locator('svg.lucide-star')).toHaveCount(0)
+  }
+}
+
+async function oneStarInLists(stranger: Page, own: string) {
+  for (const list of listsWith(own)) {
+    await expect(async () => {
+      await stranger.goto(list)
+      await expect(cardOf(stranger, own)).toContainText('1.0 out of 5, from 1 review', {
+        timeout: 2_000,
+      })
+    }).toPass({ timeout: 30_000 })
+    await expect(cardOf(stranger, own).getByText('1.0 (1)', { exact: true })).toBeVisible()
+    expect(await problemsOf(stranger)).toEqual([])
+  }
+}
 
 /** The admin finds the review in the queue, opens it and publishes it. Its id, from the page's address. */
 async function published(admin: Page, title: string, adminName: string) {

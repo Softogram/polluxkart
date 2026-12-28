@@ -3,6 +3,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { chosenAt, type Place } from '@/lib/api/product-list'
+import type { Ratings } from '@/lib/reviews'
 import { standInApi } from '@/test/api'
 import '@/test/dialog'
 import { listOf, NO_FILTERS, PHONE, phones, type List } from '@/test/product-list'
@@ -55,9 +56,13 @@ const WITH_SPECS = { ...LIST, filters: { ...LIST.filters, specs: SPECS } }
 interface Given {
   place?: Place
   list?: List
+  ratings?: Ratings
 }
 
-const listAt = (address: string, { place = PHONES, list = LIST }: Given = {}) => {
+const listAt = (
+  address: string,
+  { place = PHONES, list = LIST, ratings = new Map() }: Given = {},
+) => {
   const asked = Object.groupBy(new URLSearchParams(address), ([name]) => name)
   const filters = chosenAt(
     place,
@@ -65,7 +70,7 @@ const listAt = (address: string, { place = PHONES, list = LIST }: Given = {}) =>
       Object.entries(asked).map(([name, all]) => [name, all!.map(([, value]) => value)]),
     ),
   )
-  return <ProductList place={place} filters={filters} list={list} />
+  return <ProductList place={place} filters={filters} list={list} ratings={ratings} />
 }
 const show = (...like: Parameters<typeof listAt>) => render(listAt(...like))
 
@@ -457,6 +462,65 @@ it('adds the one version with the price that the card shows, so the cart can say
   await waitFor(() =>
     expect(api.sent).toEqual([{ sku: 'v-one', quantity: 1, priceSeenPaise: 2899900 }]),
   )
+})
+
+/** The rows C1 to C3 of docs/design/test/issue-396-stars-on-cards.md. */
+describe('the stars of a card', () => {
+  const card = () => screen.getByRole('article')
+  const starsIn = (place: Element) => place.querySelectorAll('svg.lucide-star')
+  const filled = (place: Element) => place.querySelectorAll('svg.fill-warning')
+
+  // C1
+  it('stand with their number under the name, and a screen reader says a whole sentence', () => {
+    show('', { ratings: new Map([[PHONE.id, { count: 12, averageTenths: 43 }]]) })
+
+    expect(starsIn(card())).toHaveLength(5)
+    expect(filled(card())).toHaveLength(4)
+    const short = within(card()).getByText('4.3 (12)')
+    const sentence = within(card()).getByText('4.3 out of 5, from 12 reviews')
+    // Each says it once: the eye reads the short one, and a screen reader the sentence.
+    expect(short.getAttribute('aria-hidden')).toBe('true')
+    expect(sentence.className).toBe('sr-only')
+    expect(starsIn(card())[0]!.closest('[aria-hidden]')).not.toBeNull()
+    const name = within(card()).getByRole('heading', { name: PHONE.name })
+    const price = within(card()).getByText('₹29,999')
+    expect(name.compareDocumentPosition(short) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(short.compareDocumentPosition(price) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  // C2: nothing is made up.
+  it('are not there without a published review: no star, no number, no word', () => {
+    show('')
+    const without = card().innerHTML
+
+    expect(starsIn(card())).toHaveLength(0)
+    expect(card().textContent).not.toMatch(/review|out of 5|\(\d/)
+    cleanup()
+
+    // What belongs to another product never stands on this card.
+    show('', { ratings: new Map([['another', { count: 9, averageTenths: 50 }]]) })
+    expect(card().innerHTML).toBe(without)
+  })
+
+  // C3
+  it('belong to their own product, one star as well as five', () => {
+    const [first, second, third] = phones(3) as [typeof PHONE, typeof PHONE, typeof PHONE]
+    show('', {
+      list: listOf([first, second, third]),
+      ratings: new Map([
+        [third.id, { count: 1, averageTenths: 10 }],
+        [first.id, { count: 2, averageTenths: 45 }],
+      ]),
+    })
+
+    const cards = screen.getAllByRole('article')
+    expect(cards.map((each) => filled(each).length)).toEqual([5, 0, 1])
+    expect(cards.map((each) => /out of 5.*?reviews?/.exec(each.textContent)?.[0])).toEqual([
+      'out of 5, from 2 reviews',
+      undefined,
+      'out of 5, from 1 review',
+    ])
+  })
 })
 
 it('loads at once only the picture that a shopper sees first', () => {

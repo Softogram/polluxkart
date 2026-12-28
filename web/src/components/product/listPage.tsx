@@ -6,6 +6,7 @@ import { catalogApi, type Tag } from '@/lib/api/catalog'
 import { ApiError } from '@/lib/api/errors'
 import { addressOf, chosenAt, findProducts, type Place } from '@/lib/api/product-list'
 import { serverApi } from '@/lib/api/server'
+import { ratingsOf } from '@/lib/reviews'
 import { SHOP_NAME } from '@/lib/shop'
 import { ProductList } from './ProductList'
 
@@ -49,11 +50,13 @@ export async function listPage({
     return <PageFailed error={error} page={addressOf(place, filters)} />
   }
 
+  const ratings = await ratingsOf(list.items, { isKept })
+
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
       <h1 className="text-2xl font-bold break-words">{name}</h1>
       {above}
-      <ProductList place={place} filters={filters} list={list} />
+      <ProductList place={place} filters={filters} list={list} ratings={ratings} />
     </main>
   )
 }

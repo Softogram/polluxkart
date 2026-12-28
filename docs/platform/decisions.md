@@ -20,6 +20,19 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## Stars on product cards (2026-12-28)
+
+**Status: Delegated choice, 2026-12-28, while building #396.**
+Neither of the ticket's questions is about money, the owner's accounts or something that cannot be undone, so each is settled by an agent, as the owner said on 2026-12-19 and 2026-12-20.
+
+- **The website asks review once for the stars of all products of a page, at most 100.** Also possible: catalog's answer for a list carries them, which would need a copy of the sums in catalog, because catalog may not ask review.
+- **A list's stars are kept under the tag of every product in it,** so the news that a review of a product was published or went reaches exactly the lists that show it. Also possible, and what the ticket recommended first: that news also names the category, the brand and the front page, which would make the website ask again for whole lists of products that did not change.
+- **A card without a published review shows nothing about reviews:** no grey stars, no 0 and no "No reviews yet". Also possible: those words on every card, which in a new shop would stand everywhere and say nothing.
+- **When review does not answer, a list opens without stars.** Also possible: an error page, which would keep shoppers from the products.
+- **The wishlist and the comparison show no stars yet.** The ticket names lists, the search and the front page.
+
+Design: [../design/low-level/issue-396-stars-on-cards.md](../design/low-level/issue-396-stars-on-cards.md).
+
 ## A return asked for and declined (2026-12-28)
 
 **Status: Delegated choice, 2026-12-28, while building E14-06 (#151).**
