@@ -33,13 +33,13 @@ it('lists every month and quarter of this financial year and of the one before, 
     'April 2025',
   ])
   expect(texts(quarters)).toEqual([
-    'October to December 2026',
-    'July to September 2026',
-    'April to June 2026',
-    'January to March 2026',
-    'October to December 2025',
-    'July to September 2025',
-    'April to June 2025',
+    'Oct to Dec 2026',
+    'Jul to Sep 2026',
+    'Apr to Jun 2026',
+    'Jan to Mar 2026',
+    'Oct to Dec 2025',
+    'Jul to Sep 2025',
+    'Apr to Jun 2025',
   ])
   expect(months[0]).toEqual({
     month: '2026-12',
@@ -50,7 +50,7 @@ it('lists every month and quarter of this financial year and of the one before, 
   expect(quarters[3]).toEqual({
     month: '2026-01',
     span: 'QUARTER',
-    text: 'January to March 2026',
+    text: 'Jan to Mar 2026',
     isRunning: false,
   })
 })
@@ -58,12 +58,12 @@ it('lists every month and quarter of this financial year and of the one before, 
 // W2
 it.each([
   // The last day of a financial year, and the first one of the next.
-  ['2027-03-31', 'March 2027', 'January to March 2027', 'April 2025', 24],
-  ['2027-04-01', 'April 2027', 'April to June 2027', 'April 2026', 13],
+  ['2027-03-31', 'March 2027', 'Jan to Mar 2027', 'April 2025', 24],
+  ['2027-04-01', 'April 2027', 'Apr to Jun 2027', 'April 2026', 13],
   // The first and the last day of a month and of a year.
-  ['2027-01-01', 'January 2027', 'January to March 2027', 'April 2025', 22],
-  ['2026-12-31', 'December 2026', 'October to December 2026', 'April 2025', 21],
-])('on %s, only %s and %s are not over yet', (today, month, quarter, oldest, howMany) => {
+  ['2027-01-01', 'January 2027', 'Jan to Mar 2027', 'April 2025', 22],
+  ['2026-12-31', 'December 2026', 'Oct to Dec 2026', 'April 2025', 21],
+])('on %s, only %s and %s are not over', (today, month, quarter, oldest, howMany) => {
   const { months, quarters } = periodsUntil(today)
 
   expect(running(months)).toEqual([month])

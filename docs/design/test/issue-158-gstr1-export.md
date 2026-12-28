@@ -125,7 +125,7 @@ The invoices and credit notes come from the shop's own code. Each test that issu
 | Id | Case | Expected |
 |---|---|---|
 | W1 | 28 December 2026 | 21 months and 7 quarters, the newest first |
-| W2 | The last day of a financial year, the first one, the ends of a month and a year | One month and one quarter are "not over yet"; the list begins where the financial year before began |
+| W2 | The last day of a financial year, the first one, the ends of a month and a year | One month and one quarter are "not over"; the list begins where the financial year before began |
 | W3 | The names of the files | The same as those of the API |
 | W4 | The page just after midnight in India on 1 January | December is chosen; the running ones say so; a way back |
 | W5 | Download a month, then a quarter | One request each, saved under its own name, and a sentence |
@@ -140,6 +140,7 @@ The tests of the admin's list of invoices also check the link, with and without 
 |---|---|---|
 | U1 | An admin goes from the invoices to the page, and downloads a month and the running quarter | Two ZIPs with their names; nothing to complain about for axe, a program that checks whether everybody can use a page |
 | U2 | The history afterwards | An entry with the link. A stranger who opens the page signs in first, and a shopper finds nothing |
+| U3 | Every choice of the list on a screen of 320 pixels, the narrowest phone | None is cut off, also not with "(not over)" behind it |
 
 ## What the user gets when something fails
 
@@ -153,9 +154,63 @@ The tests of the admin's list of invoices also check the link, with and without 
 
 The only thing that this ticket writes is the entry in the history. E6 sends the request and reads the table back.
 
+## Tried by hand in the running shop
+
+On 2026-12-28, with `make up`, at a phone's size and a laptop's, with three made-up invoices and two credit notes that were written into the database by hand.
+
+- **A month without a sale** gave a ZIP whose tables have their headings and nothing else.
+- **The running quarter** listed the sale of ₹1,18,000 to another state in table 5, by itself.
+  The sale inside the state and its credit note cancelled each other out in table 7.
+  A credit note of December over an invoice of March, after the law's deadline, stood in no table and was marked `late`.
+  The tables and the late credit note together were the invoices minus the credit notes, tax by tax.
+- **The history** showed each download with its month or quarter.
+- **The log** held no error and no buyer's name.
+- **On the phone, the list cut off "October to December 2026 (not over yet)".** It needs 313 pixels, and a screen of 320 pixels has 238 for it.
+  The names are shorter now, at most 205 pixels, and U3 is new.
+- Nothing else stood over the edge at 320 pixels.
+
 ## Seen failing
 
-SEEN_FAILING
+Each mistake was planted alone in a throw-away copy of the code, and the tests above ran.
+The code without a mistake passed.
+The build stops at the first part whose tests fail, so a mistake that a unit test notices may have more rows that would notice it.
+
+**The API: 53 mistakes, all noticed, two of them only after a new test.**
+
+| Mistake | Noticed by |
+|---|---|
+| Midnight in UTC; a quarter from the month asked for, or of two months; the last month left out; over a moment late | P1, P2, P3, G4 |
+| A sum that turns into another number | T11, whose second test is new: the first one looked at two sums at once |
+| CGST and SGST changed places when added, or in table 12; a credit note that adds | G1, T3, T4 |
+| Exactly ₹1 lakh is large; a large sale inside the state too; a credit note over a large sale in table 7 | T1, T3 |
+| A late credit note counts, or only in table 12; late by its own year | T4, T12 |
+| Rates or states mixed; a fee counted in pieces; pieces that came back added | T2, T3, T5, T7 |
+| A row of nothing in table 7 or 12 | T6 |
+| One run over a gap or for both papers; a run that counts one too few | T8 |
+| Nobody compares the tables with the papers, or only the total | T10 |
+| A cell with a formula, or one that begins with a sign; amounts without their zeros; the day in UTC | V2, V4, V6 |
+| A minus in table 9B, or the invoice's number there; both GSTINs in one folder; no file without a paper; never "not over yet" | G1, G3, G4, G5 |
+| The first moment of the next month too; credit notes by the day of their invoice, or none; the wrong lines; no order of the numbers | E1, E2, E3 |
+| The price before the discount | E3, E7 |
+| The day of the credit note as the day of its invoice | E13, which is new |
+| No entry in the history, or one before the file is made | E6 |
+| ₹2.5 lakh, the limit before August 2024; rupees taken for paise | E3, E4 |
+| A name with spaces; shown in the browser and not saved | E5 |
+| Any month, no month, no span | E8 |
+| An address that shoppers may use | E1 to E9 |
+| No index by day | E12 |
+
+**The website: 30 mistakes, all noticed.**
+
+| Mistake | Noticed by |
+|---|---|
+| A financial year from January or May, only this one, or without its first month | W1, W2 |
+| Quarters from February, named by two months, or over in their last month; this month counts as over | W1, W2 |
+| Always the month; a wrong name of a file | W3, W5 |
+| The running month is chosen; the choice changes nothing; the two groups changed places; "not over" missing; today by the server's clock | W4, W5 |
+| Nobody asks who opens the page, or it leads back to another one; no link to it or from it | W4, W6, and the tests of the list |
+| Two presses at once; an old mistake stays; "is downloading" after a mistake; no words; a button that loses the focus; one name for all buttons | W5, W6, and the tests of `DownloadInvoice` |
+| Another group, no months or no link in the history | W7 |
 
 ## Not covered, and why
 

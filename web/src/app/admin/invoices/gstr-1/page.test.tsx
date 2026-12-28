@@ -57,11 +57,8 @@ it('has chosen the last month that is over in India, and says which ones are not
       .getAllByRole('option')
       .slice(0, 2)
       .map(({ textContent }) => textContent)
-  expect(first(months!)).toEqual(['January 2027 (not over yet)', 'December 2026'])
-  expect(first(quarters!)).toEqual([
-    'January to March 2027 (not over yet)',
-    'October to December 2026',
-  ])
+  expect(first(months!)).toEqual(['January 2027 (not over)', 'December 2026'])
+  expect(first(quarters!)).toEqual(['Jan to Mar 2027 (not over)', 'Oct to Dec 2026'])
   expect(screen.getByRole('link', { name: 'Back to the invoices' }).getAttribute('href')).toBe(
     '/admin/invoices',
   )
@@ -74,7 +71,7 @@ it('saves the numbers of the month, and then of a quarter, under their own names
 
   await userEvent.click(button())
   expect((await screen.findByText('The file is downloading.')).getAttribute('role')).toBe('status')
-  await userEvent.selectOptions(list(), 'October to December 2026')
+  await userEvent.selectOptions(list(), 'Oct to Dec 2026')
   await userEvent.click(button())
   await vi.waitFor(() => expect(saved).toHaveLength(2))
 

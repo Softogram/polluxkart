@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import type { Browser, Page } from '@playwright/test'
+import type { Browser, Locator, Page } from '@playwright/test'
 import { becomeAdmin } from './authenticator'
 import { expect, test } from './shop'
 import { becomeShopper } from './shopper'
@@ -47,7 +47,7 @@ test('an admin looks for an invoice by its number and its day', async ({ page, l
   await nobodyElseGetsTheList(browser)
 })
 
-// U1 and U2 of docs/design/test/issue-158-gstr1-export.md. What the file says is in the tests of the API.
+// U1, U2 and U3 of docs/design/test/issue-158-gstr1-export.md. What the file says is in the tests of the API.
 test('an admin downloads the numbers of a month and of a quarter for the accountant', async ({
   page,
   look,
@@ -65,12 +65,15 @@ test('an admin downloads the numbers of a month and of a quarter for the account
 
   const list = page.getByLabel('Month or quarter')
   const quarter = await list.locator('optgroup').nth(1).locator('option').first().innerText()
-  expect(quarter).toContain('(not over yet)')
+  expect(quarter).toContain('(not over)')
   await list.selectOption({ label: quarter })
   expect(await downloaded(page)).toMatch(
     /^gstr-1-20\d\d-(01|04|07|10)-to-20\d\d-(03|06|09|12)\.zip$/,
   )
   await expect(page.getByText('The file is downloading.')).toBeVisible()
+
+  await page.setViewportSize({ width: 320, height: 640 })
+  expect(await cutOff(list), 'choices that the narrowest phone cuts off').toEqual([])
 
   // Each download is one entry in the history.
   await page.goto('/admin/audit?action=GSTR1_EXPORTED')
@@ -89,6 +92,19 @@ async function downloaded(page: Page): Promise<string> {
   expect(start, 'every ZIP begins with these letters').toBe('PK')
   return file.suggestedFilename()
 }
+
+/** The choices whose words are wider than the box, whatever today's month is: each one is "not over" once. */
+const cutOff = (list: Locator) =>
+  list.evaluate((element) => {
+    const select = element as HTMLSelectElement
+    const style = getComputedStyle(select)
+    const room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    const pen = document.createElement('canvas').getContext('2d')!
+    pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+    return [...select.options]
+      .map(({ text }) => `${text.replace(' (not over)', '')} (not over)`)
+      .filter((text) => pen.measureText(text).width > room)
+  })
 
 async function nobodyElseGetsTheList(browser: Browser) {
   const other = await browser.newPage()

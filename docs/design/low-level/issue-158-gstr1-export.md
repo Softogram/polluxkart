@@ -146,7 +146,8 @@ It is written after the file is made, so an export that failed leaves none.
 - **`/admin/invoices`** has a link, "Numbers for your accountant (GSTR-1)".
 - **`/admin/invoices/gstr-1`** has one list to choose from and one button.
   The list has the months and the quarters of this financial year and of the one before. The last month that is over is chosen already.
-  A period that still runs says "not over yet".
+  A period that still runs says "not over".
+  The names are short, such as "Oct to Dec 2026 (not over)", because a list cuts off what does not fit on a phone.
 - **When it fails,** the page says why in words, and the button works again.
 
 An older period is not in the list. The address takes every month since 2000, and the page can offer more when somebody needs it.

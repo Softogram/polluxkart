@@ -6,7 +6,7 @@ import type { components } from './api/schema'
 type Asked = components['schemas']['Gstr1Asked']
 
 export interface Period extends Asked {
-  /** Such as "December 2026" or "October to December 2026". */
+  /** Such as "December 2026" or "Oct to Dec 2026", which is short enough for the narrowest phone. */
   text: string
   /** Not over yet in India, so more invoices and credit notes can follow. */
   isRunning: boolean
@@ -51,7 +51,7 @@ export function periodsUntil(today: string): { months: Period[]; quarters: Perio
       quarters.push({
         month: named(one),
         span: 'QUARTER',
-        text: `${nameOf(one)} to ${nameOf(one + 2)} ${yearOf(one)}`,
+        text: `${shortNameOf(one)} to ${shortNameOf(one + 2)} ${yearOf(one)}`,
         isRunning: one + 2 >= now,
       })
     }
@@ -62,7 +62,8 @@ export function periodsUntil(today: string): { months: Period[]; quarters: Perio
 /** Months since the year 0, so that one can count over the end of a year. January is a multiple of 12. */
 const inMonths = (year: number, month: number) => year * 12 + month - 1
 const yearOf = (months: number) => Math.floor(months / 12)
-const nameOf = (months: number) => MONTHS[months % 12]
+const nameOf = (months: number) => MONTHS[months % 12]!
+const shortNameOf = (months: number) => nameOf(months).slice(0, 3)
 const named = (months: number) => `${yearOf(months)}-${String((months % 12) + 1).padStart(2, '0')}`
 
 /** The ZIP with the numbers of this period. It is a POST, because the shop writes down who took one. */

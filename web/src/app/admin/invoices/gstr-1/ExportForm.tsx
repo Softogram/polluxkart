@@ -38,6 +38,6 @@ const keyOf = ({ month, span }: Period) => `${span} ${month}`
 
 const choice = (period: Period) => (
   <option key={keyOf(period)} value={keyOf(period)}>
-    {period.isRunning ? `${period.text} (not over yet)` : period.text}
+    {period.isRunning ? `${period.text} (not over)` : period.text}
   </option>
 )
