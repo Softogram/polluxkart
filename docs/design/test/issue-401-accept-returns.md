@@ -18,9 +18,10 @@ Design: [../low-level/issue-401-accept-returns.md](../low-level/issue-401-accept
 
 Every order of the integration tests is placed as a shopper places one, with real stock, paid through the stand-in for Razorpay when it is paid online, shipped and delivered over HTTP as the admin's page does it, with a real invoice and a consumed reservation (`Delivering`, #150), and asked to return over HTTP (`Returning`, #151).
 An admin accepts the return over HTTP, as the page does, with an admin who has the code (`Accepting`).
-A test of many requests at once sends them with `Browser.atOnce`, in several rounds.
+A test of many requests at once sends them from a pool of threads behind one gate, in several rounds, as #152's do.
 The listeners run after the move is saved, so every check of what follows waits for them.
-An order that an older test needs at `RETURNED` without what follows is walked there by `OrderWalk.acceptQuietly`, which writes the move, the record of its check and, for cash, what is owed, in one transaction, and publishes no event.
+An order that an older test needs at `RETURNED` without what follows is walked there by `OrderWalk.acceptQuietly`, which records the cash of an order in cash first, then writes the move, the record of its check and the cash owed, in one transaction, and publishes no event.
+A test of moves that writes the move to `RETURNED` itself writes the same rows with the helper `ReturnedRows`.
 
 ## Where the tests are
 
@@ -29,7 +30,7 @@ An order that an older test needs at `RETURNED` without what follows is walked t
 | Unit | `UnitsCheckTest` (renamed from `SentBackCheckTest`) and `MayAcceptTest` in `api/order/src/test/java/com/polluxkart/order/internal/` | `make ci-heavy` |
 | Integration | `ReturnAcceptTest`, `ReturnAcceptFailuresTest` and `ReturnAcceptRacesTest` in `api/app/src/test/java/com/polluxkart/order/internal/`, with the helper `Accepting` there | the same |
 | Tables | `ReturnAcceptTablesTest` in `api/app/src/test/java/com/polluxkart/order/internal/`, and `StockReturnedTest` in `api/app/src/test/java/com/polluxkart/inventory/` | the same |
-| Shared rules | `AdminOrdersTest` (the fields of the answer), `WhoMayCallWhatTest` and `RequestRulesTest` (the admin sweep), `EmailTemplatesTest` in `api/notification/`, `LeavingShoppersTest`, `ReservationRulesTest`, and the older tests that walk an order to `RETURNED` | the same |
+| Shared rules | `AdminOrdersTest` (the fields of the answer), `WhoMayCallWhatTest` and `RequestRulesTest` (the admin sweep), `EmailTemplatesTest` in `api/notification/`, `ServiceContractsTest` (the email crosses a service's edge), `OneWayToMoveAnOrderTest` (the statements that write an order), `LeavingShoppersTest`, `ReservationRulesTest` and `ReservationsTest`, and the older tests that walk an order to `RETURNED` | the same |
 | Website | `AdminAcceptReturn.test.tsx` and `page.test.tsx` in `web/src/app/admin/orders/[number]/`, `web/src/app/admin/orders/words.test.ts`, `web/src/lib/orders.test.ts`, `web/src/lib/api/explain.test.ts`, and `web/tests/addresses.test.ts` | `pnpm test` in `web/` |
 | Browser | `web/e2e/admin-accept-return.spec.ts`, with the steps that it shares in `web/e2e/orders.ts` | `make ci-heavy` |
 
@@ -98,12 +99,12 @@ Each listener is called on the test's own thread with the order's own event, so 
 | T2 | `ReturnAcceptTablesTest` | Units below 0 or above the line's quantity, and a line that the order does not have | Refused, `returned_lines_within_the_line`, and by the foreign key |
 | T3 | `ReturnAcceptTablesTest` | A move to `RETURNED` without a row for each line, and one that writes a unit off without a note | Refused when the transaction ends, `order_status_history_return_checked` |
 | T4 | `ReturnAcceptTablesTest` | The running shop changes or deletes a row | Refused |
-| T5 | `ReturnAcceptTablesTest` | A cash order moved to `RETURNED` with its payment `COD_COLLECTED`; a cash order `REFUND_PENDING` that is not `RETURNED`; `COD_PENDING` written to `REFUND_PENDING` | Refused, `orders_cash_owed_when_returned`, and `orders_cash_collected_as_recorded` for the last |
+| T5 | `ReturnAcceptTablesTest` | A cash order moved to `RETURNED` with its payment `COD_COLLECTED`; a cash order `REFUND_PENDING` that is not `RETURNED`; `COD_PENDING` written to `REFUND_PENDING` | Refused, `orders_cash_owed_when_returned` for the first two, and `orders_cash_owed_as_collected` for the last and for `REFUNDED` before `REFUND_PENDING`; owed cash written back to `COD_COLLECTED` is refused by `orders_cash_collected_as_recorded` |
 | T6 | `StockReturnedTest` | `takeBack` of a consumed reservation, twice | `DONE` both times; one movement `RETURN` for each version with units back |
-| T7 | `StockReturnedTest` | `takeBack` of an active, a committed, a released and a sent-back reservation; `sendBack` of a returned one | `NOT_ALLOWED` with its status; nothing written |
+| T7 | `ReservationsTest` | `takeBack` of an active, a committed, a released and a sent-back reservation; `sendBack` of a returned one | `NOT_ALLOWED` with its status; nothing written |
 | T8 | `StockReturnedTest` | A list that leaves out a version, names another, or names more units than it holds | `IllegalArgumentException`; nothing written |
 | T9 | `StockReturnedTest` | A movement `RETURN` written by hand for an order whose reservation is not `RETURNED`, or above its units; a movement `RTO` for a returned one | Refused, `stock_movements_back_as_sent` |
-| T10 | `StockReturnedTest` | A reservation `RETURNED` moved anywhere, and one that is not consumed moved to `RETURNED` | Refused, `stock_reservations_one_way` |
+| T10 | `ReservationsTest` | A reservation `RETURNED` moved anywhere, and one that is not consumed moved to `RETURNED` | Refused, `stock_reservations_one_way` |
 
 ## Shared rules
 
@@ -113,8 +114,8 @@ Each listener is called on the test's own thread with the order's own event, so 
 | X2 | `AdminOrdersTest` | The exact list of fields of the answer, with the two new ones |
 | X3 | `EmailTemplatesTest` | The email in both forms, online and in cash |
 | X4 | `ReservationRulesTest` | Every move of a reservation from `RETURNED`, and the new move from every status |
-| X5 | `ReturnsTest` and every older test that reads the moves of a return asked for | `RETURNED` is offered beside `DELIVERED` |
-| X6 | `OrderMovesTest`, `OrderMoveRulesTest`, `CashCollectedTest`, `CashCollectionTablesTest` and every older test that walks an order to `RETURNED` | Still pass, with the quiet walk |
+| X5 | `ReturnsTest` and every older test that reads the moves of a return asked for | `RETURNED` is offered beside `DELIVERED`, except for an order in cash whose cash is not recorded |
+| X6 | `OrderMovesTest`, `OrderMoveRulesTest`, `CashCollectedTest`, `CashCollectionTablesTest` and every older test that walks an order to `RETURNED` | Still pass, with the quiet walk; a returned order in cash has its cash recorded, so no second record of it is allowed |
 
 ## The website (component, `pnpm test`)
 

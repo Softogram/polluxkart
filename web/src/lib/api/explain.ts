@@ -37,6 +37,8 @@ const SENTENCES: Record<ErrorCode, string> = {
   cash_key_reused: GENERAL,
   cash_needs_delivery:
     'Cash on Delivery can only be offered where the shop delivers in a number of days.',
+  cash_not_recorded:
+    'Record the cash of this order first: a return of an order paid in cash is accepted once its cash is recorded.',
   cash_limits_too_high:
     'With these limits, one shopper could owe two lakh rupees or more in cash at once, which the law does not allow. Please lower the highest total or the number of orders.',
   cart_full:

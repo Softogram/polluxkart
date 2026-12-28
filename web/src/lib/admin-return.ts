@@ -1,6 +1,7 @@
 import { browserApi } from './api/browser'
 import { unwrap } from './api/errors'
 import type { components } from './api/schema'
+import { formatPaise } from './format'
 
 /** What an admin sends to record a return asked for (#151), and the request as the API made it the first time. */
 export type AdminReturnAsked = components['schemas']['AdminOrderReturnRequestAsked']
@@ -10,6 +11,9 @@ export type ReturnReason = AdminReturnAsked['reason']
 /** What an admin sends to decline a return, and the decline as the API made it the first time. */
 export type AdminDeclineAsked = components['schemas']['AdminOrderDeclineAsked']
 export type AdminReturnDeclined = components['schemas']['AdminOrderReturnDeclinedView']
+/** What an admin sends to accept a return, and the acceptance as the API made it the first time (#401). */
+export type AdminAcceptAsked = components['schemas']['AdminOrderAcceptAsked']
+export type AdminReturnAccepted = components['schemas']['AdminOrderReturnAcceptedView']
 
 /**
  * An admin records that the shopper of a delivered order asked to return it, with the reason and a note for the shop.
@@ -41,4 +45,38 @@ export function declineReturnAsAdmin(
       body: asked,
     }),
   )
+}
+
+/**
+ * An admin accepts the return that an order waits for, with the units of each line that passed the shop's check and a
+ * note for the shop when any is written off (#401), as above.
+ */
+export function acceptReturnAsAdmin(
+  number: string,
+  asked: AdminAcceptAsked,
+  key: string,
+): Promise<AdminReturnAccepted> {
+  return unwrap(
+    browserApi.POST('/api/v1/admin/orders/{number}/return-accept', {
+      params: { path: { number }, header: { 'Idempotency-Key': key } },
+      body: asked,
+    }),
+  )
+}
+
+/**
+ * What becomes of the money, as the dialog before accepting a return says it. The amount is the API's own: for an
+ * order paid online every payment that Razorpay took, delivery included, less one that went back by itself as paid
+ * twice; for one in cash its total, the cash that the courier collected and the shop now owes.
+ */
+export function moneyAfterAccept(order: {
+  paymentMethod: 'ONLINE' | 'CASH_ON_DELIVERY'
+  refundIfReturnedPaise?: number | null
+}): string {
+  const back = order.refundIfReturnedPaise ?? 0
+  if (order.paymentMethod === 'CASH_ON_DELIVERY')
+    return `${formatPaise(back)} was paid in cash. The shop owes it back, and pays it to the shopper's UPI ID or bank account.`
+  if (back > 0)
+    return `${formatPaise(back)} goes back to the shopper, delivery included, to the account or card that paid it.`
+  return 'Razorpay took no money for it, so nothing goes back.'
 }

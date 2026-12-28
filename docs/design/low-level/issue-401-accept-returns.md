@@ -153,8 +153,10 @@ The database holds the rule as a second door:
 | Rule | Says |
 |---|---|
 | `orders_cash_owed_when_returned` | Deferred, when the transaction ends: an order paid in cash is `RETURNED` exactly when its payment is `REFUND_PENDING` or `REFUNDED`. So a returned cash order always owes or paid its cash back, and no other cash order owes any |
+| `orders_cash_owed_as_collected` | At once, on each change of the payment of an order in cash: `REFUND_PENDING` comes only from `COD_COLLECTED`, and `REFUNDED` only from `REFUND_PENDING`. So cash that was never recorded can never be owed, and cash is paid back only once owed |
 
-With the rule of #150 (`orders_cash_collected_as_recorded`), cash that was never recorded can never be owed: `REFUND_PENDING` comes only from `COD_COLLECTED`.
+The rule of #150 (`orders_cash_collected_as_recorded`) already kept owed cash from being collected again.
+It did not keep `COD_PENDING` from becoming `REFUND_PENDING`, so this ticket adds the second rule.
 
 ## The email
 
