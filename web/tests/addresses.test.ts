@@ -459,6 +459,14 @@ const ANSWERS: Record<string, object> = {
     totalItems: 1,
     totalPages: 1,
   },
+  // The page of the export only asks whether an admin asks (#158).
+  '/api/v1/admin/invoices?size=1': {
+    items: [],
+    page: 1,
+    size: 1,
+    totalItems: 0,
+    totalPages: 0,
+  },
   '/api/v1/admin/invoices?page=1': {
     items: [
       {
@@ -904,6 +912,7 @@ describe('the addresses of the website', () => {
     ['/admin/coupons/new', 'Add a coupon'],
     ['/admin/coupons/1', 'DIWALI10'],
     ['/admin/invoices', 'Invoices'],
+    ['/admin/invoices/gstr-1', 'Numbers for your accountant'],
     ['/admin/tax-settings', 'Tax settings'],
     ['/admin/reviews', 'Reviews'],
     ['/admin/reviews/1', 'Review of Samsung Galaxy A56'],
@@ -1275,6 +1284,7 @@ describe('what search engines and link previews see', () => {
         '/admin/delivery-fee',
         '/admin/cash-on-delivery',
         '/admin/invoices',
+        '/admin/invoices/gstr-1',
         '/admin/tax-settings',
       ].map(seenAt),
     )
@@ -1338,6 +1348,7 @@ describe('what search engines and link previews see', () => {
       `Delivery fee | ${SHOP_NAME}`,
       `Cash on Delivery | ${SHOP_NAME}`,
       `Invoices | ${SHOP_NAME}`,
+      `Numbers for your accountant | ${SHOP_NAME}`,
       `Tax settings | ${SHOP_NAME}`,
     ])
     expect(new Set(pages.map(({ description }) => description)).size).toBe(pages.length)

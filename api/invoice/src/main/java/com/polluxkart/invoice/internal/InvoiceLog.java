@@ -10,7 +10,7 @@ import java.util.List;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
-/** Writes down what an admin did to the tax settings. Call it in the transaction that does it. */
+/** Writes down what an admin did to the tax settings, or took out for the accountant. Call it in a transaction. */
 @Component
 class InvoiceLog {
 

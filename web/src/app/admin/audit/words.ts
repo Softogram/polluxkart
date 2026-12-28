@@ -91,6 +91,7 @@ export const ACTIONS: Record<Action, { text: string; group: Group }> = {
   COUPON_RESUMED: { text: 'Coupon running again', group: 'Coupons' },
   TAX_SETTINGS_CHANGED: { text: 'Tax settings changed', group: 'Invoices' },
   TAX_SIGNATURE_CHANGED: { text: 'Signature on invoices changed', group: 'Invoices' },
+  GSTR1_EXPORTED: { text: 'Numbers for the accountant downloaded', group: 'Invoices' },
   REVIEW_PUBLISHED: { text: 'Review published', group: 'Reviews' },
   REVIEW_REJECTED: { text: 'Review not published', group: 'Reviews' },
   REVIEW_TAKEN_DOWN: { text: 'Review taken down', group: 'Reviews' },
@@ -354,6 +355,7 @@ export const FIELDS: Record<Field, FieldWords> = {
     text: (sha256) => `the picture ${sha256.slice(0, 8)}`,
     none: 'none',
   },
+  EXPORTED_PERIOD: { label: 'Month or quarter', alone: true },
   REVIEW_STATUS: {
     label: 'State',
     text: (status) =>
@@ -440,6 +442,8 @@ export function subjectOf({ action, subject }: Entry): { text: string; href?: Ro
       return { text: 'Cash on Delivery', href: '/admin/cash-on-delivery' }
     if (action === 'TAX_SETTINGS_CHANGED' || action === 'TAX_SIGNATURE_CHANGED')
       return { text: 'Tax settings', href: '/admin/tax-settings' }
+    if (action === 'GSTR1_EXPORTED')
+      return { text: 'Numbers for your accountant', href: '/admin/invoices/gstr-1' }
     return action === 'USER_SIGN_IN_BLOCKED'
       ? { text: 'An email address without an account' }
       : null

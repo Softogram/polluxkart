@@ -53,6 +53,9 @@ async function show(searchParams: Record<string, string> = {}) {
   )
 }
 
+const linkToTheExport = () =>
+  screen.getByRole('link', { name: 'Numbers for your accountant (GSTR-1)' }).getAttribute('href')
+
 // W1
 it('lists each invoice with its day in India, its order, its state and its GST', async () => {
   const api = standInApi()
@@ -61,6 +64,7 @@ it('lists each invoice with its day in India, its order, its state and its GST',
   await show()
 
   expect(screen.getByText('2 invoices, the newest first')).toBeTruthy()
+  expect(linkToTheExport()).toBe('/admin/invoices/gstr-1')
   const table = screen.getByRole('table', { name: 'Invoices, the newest first' })
   expect(
     within(table)
@@ -208,6 +212,8 @@ it('says when there is no invoice at all, and what makes one', async () => {
   expect(screen.getByRole('link', { name: 'To the orders' }).getAttribute('href')).toBe(
     '/admin/orders',
   )
+  // A return is filed for a month without sales too (#158).
+  expect(linkToTheExport()).toBe('/admin/invoices/gstr-1')
   expect(screen.queryByRole('search')).toBeNull()
 })
 

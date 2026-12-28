@@ -120,8 +120,22 @@ public final class Browser {
 
   /** A file as it is, which would not survive as a text. */
   public byte[] download(String path) {
+    return download(path, request(path).GET());
+  }
+
+  /** A file that the API makes when it is asked with this body. */
+  public byte[] downloadWith(String path, Map<String, ?> body) {
+    return download(
+        path,
+        request(path)
+            .header("X-XSRF-TOKEN", "same-in-both")
+            .header("Content-Type", "application/json")
+            .POST(BodyPublishers.ofString(JSON.writeValueAsString(body))));
+  }
+
+  private byte[] download(String path, HttpRequest.Builder request) {
     try {
-      var answer = CLIENT.send(request(path).GET().build(), BodyHandlers.ofByteArray());
+      var answer = CLIENT.send(request.build(), BodyHandlers.ofByteArray());
       if (answer.statusCode() != 200) {
         throw new AssertionError(path + " answers " + answer.statusCode());
       }

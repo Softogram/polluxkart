@@ -81,7 +81,8 @@ The store never uses:
 - Parcels that come back and accepted returns after invoicing produce credit notes, not edited invoices. A credit note has a number of its own series, without a gap (built in #157, [the design](../design/low-level/issue-157-credit-notes.md)).
 - The credit note is a PDF for the buyer and for admins, with the fields that Rule 53(1A) of the CGST Rules requires: supplier name, address and GSTIN; the words "Credit note"; its number and date; buyer name and address with the state and its code; number and date of the invoice; taxable value, rate and tax; signature (built in #388, [the design](../design/low-level/issue-388-credit-note-pdf.md)).
 - A credit note lowers the tax only until 30 November after the financial year of the sale (Section 34 of the CGST Act). A later one is issued and marked, and the accountant decides.
-- Monthly data for the GSTR-1 return is exported for the accountant.
+- The data for the GSTR-1 return is exported for the accountant, for a month or a quarter: sales to another state above ₹1 lakh one by one (Rule 59(4), since 1 August 2024), all others by state and rate, credit notes, the summary by HSN code, and the numbers that were used (built in #158, [the design](../design/low-level/issue-158-gstr1-export.md)).
+  The shop files nothing itself.
 - Invoices are kept for the retention period GST law requires, even when a shopper deletes their account (built in #167).
 - E-invoicing (IRN generation) applies only above a turnover threshold and is out of launch scope.
 

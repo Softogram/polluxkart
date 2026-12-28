@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@EnableConfigurationProperties(InvoiceSettings.class)
+@EnableConfigurationProperties({InvoiceSettings.class, Gstr1Settings.class})
 class InvoiceConfiguration {
 
   @Bean

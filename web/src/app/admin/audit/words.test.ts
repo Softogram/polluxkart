@@ -123,13 +123,25 @@ describe('the words of an action', () => {
     const invoices = Object.entries(ACTIONS)
       .filter(([, { group }]) => group === 'Invoices')
       .map(([action]) => action)
-    expect(invoices).toEqual(['TAX_SETTINGS_CHANGED', 'TAX_SIGNATURE_CHANGED'])
-    for (const action of invoices as Action[]) {
+    expect(invoices).toEqual(['TAX_SETTINGS_CHANGED', 'TAX_SIGNATURE_CHANGED', 'GSTR1_EXPORTED'])
+    for (const action of ['TAX_SETTINGS_CHANGED', 'TAX_SIGNATURE_CHANGED'] as const) {
       expect(subjectOf({ action, subject: null } as Entry)).toEqual({
         text: 'Tax settings',
         href: '/admin/tax-settings',
       })
     }
+  })
+
+  // W7 of docs/design/test/issue-158-gstr1-export.md
+  it('say which month or quarter an admin downloaded for the accountant, and lead to that page', () => {
+    expect(ACTIONS.GSTR1_EXPORTED.text).toBe('Numbers for the accountant downloaded')
+    expect(subjectOf({ action: 'GSTR1_EXPORTED', subject: null } as Entry)).toEqual({
+      text: 'Numbers for your accountant',
+      href: '/admin/invoices/gstr-1',
+    })
+    expect(
+      changeInWords('GSTR1_EXPORTED', change('EXPORTED_PERIOD', null, '2026-10 to 2026-12')),
+    ).toEqual(['2026-10 to 2026-12'])
   })
 
   it('name the state of the shop, and tell two signatures apart without showing one', () => {
