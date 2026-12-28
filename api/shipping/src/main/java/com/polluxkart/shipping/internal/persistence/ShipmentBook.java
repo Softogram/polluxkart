@@ -31,11 +31,12 @@ public class ShipmentBook {
       Courier courier,
       String trackingNumber,
       Instant recordedAt,
-      @Nullable Instant deliveredAt) {}
+      @Nullable Instant deliveredAt,
+      @Nullable Instant sentBackAt) {}
 
   private static final String SAVED =
       """
-      SELECT s.id, s.order_id, s.shipping_key, s.tracking_number, s.recorded_at, s.delivered_at,
+      SELECT s.id, s.order_id, s.shipping_key, s.tracking_number, s.recorded_at, s.delivered_at, s.sent_back_at,
              c.id AS courier_id, c.version, c.name, c.tracking_page, c.status
         FROM shipping.shipments s JOIN shipping.couriers c ON c.id = s.courier_id
       """;
@@ -54,7 +55,8 @@ public class ShipmentBook {
                   CourierStatus.valueOf(row.getString("status"))),
               row.getString("tracking_number"),
               row.getTimestamp("recorded_at").toInstant(),
-              Optional.ofNullable(row.getTimestamp("delivered_at")).map(Timestamp::toInstant).orElse(null));
+              Optional.ofNullable(row.getTimestamp("delivered_at")).map(Timestamp::toInstant).orElse(null),
+              Optional.ofNullable(row.getTimestamp("sent_back_at")).map(Timestamp::toInstant).orElse(null));
 
   /**
    * Adds the parcel, or nothing when its key, or a parcel of its order that is on its way, is there already. A repeat
@@ -77,14 +79,30 @@ public class ShipmentBook {
   }
 
   /**
-   * Marks the order's parcel on its way delivered at this moment. Nothing changes for an order whose parcels are all
-   * delivered already, or that has none. The database allows this one change of a parcel, once.
+   * Marks the order's parcel on its way delivered at this moment. Nothing changes for an order that has no parcel on
+   * its way. The database allows one change of a parcel, once: delivered, or come back.
    */
   public void markDelivered(UUID order, Instant at) {
     database
         .sql(
             """
             UPDATE shipping.shipments SET status = 'DELIVERED', delivered_at = :at
+             WHERE order_id = :order AND status = 'IN_TRANSIT'
+            """)
+        .param("order", order)
+        .param("at", Timestamp.from(at))
+        .update();
+  }
+
+  /**
+   * Marks the order's parcel on its way as come back undelivered at this moment (#152). Nothing changes for an order
+   * that has no parcel on its way.
+   */
+  public void markSentBack(UUID order, Instant at) {
+    database
+        .sql(
+            """
+            UPDATE shipping.shipments SET status = 'SENT_BACK', sent_back_at = :at
              WHERE order_id = :order AND status = 'IN_TRANSIT'
             """)
         .param("order", order)

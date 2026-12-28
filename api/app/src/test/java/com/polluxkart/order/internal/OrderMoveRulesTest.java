@@ -388,23 +388,28 @@ class OrderMoveRulesTest {
           case ADMIN -> UUID.randomUUID();
           case SYSTEM -> null;
         };
+    // Since #152 a move to RTO carries what came back of each line, which the database checks when it ends.
     return refusal(
-        () ->
-            database.update(
-                """
-                INSERT INTO orders.order_status_history
-                    (order_id, from_status, to_status, actor, actor_id, note, reason, move_key, at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                order.id().value(),
-                from.name(),
-                to.name(),
-                actor.name(),
-                actorId,
-                note,
-                reason,
-                key,
-                Timestamp.from(Instant.now())));
+        () -> {
+          database.update(
+              """
+              INSERT INTO orders.order_status_history
+                  (order_id, from_status, to_status, actor, actor_id, note, reason, move_key, at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+              """,
+              order.id().value(),
+              from.name(),
+              to.name(),
+              actor.name(),
+              actorId,
+              note,
+              reason,
+              key,
+              Timestamp.from(Instant.now()));
+          if (to == OrderStatus.RTO) {
+            SentBackRows.write(database, order.id());
+          }
+        });
   }
 
   /** Adds a first row to the order's history by hand: one with no status before it. */

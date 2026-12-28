@@ -38,6 +38,30 @@ The law is the reason for the first two: the consumer rules and the CCPA's guide
 
 Design: [../design/low-level/issue-161-review-moderation.md](../design/low-level/issue-161-review-moderation.md).
 
+## A parcel that comes back (2026-12-27)
+
+**Status: Delegated choice, 2026-12-27, while building E14-07 (#152).**
+RTO (return to origin) is a parcel that the courier could not deliver and brought back to the shop.
+The ticket asked five questions.
+Three touch money, consumer law or what the shop is, so they were asked on #152 the same day with the recommended option, which is built; nobody waits for the answer.
+The other two do not move money, and are settled with the recommended option.
+
+- **A prepaid order is refunded in full as soon as an admin records the parcel back** (asked on #152), with the same refund as a cancel (#145). Also possible: a second step after an admin spoke to the courier and the shopper, which can be forgotten while the shop holds money for goods that the shopper never got.
+- **The delivery fee goes back too, and the shop charges nothing for the courier's way back** (asked on #152): the refund is the order's whole total. Also possible: a fee for a failed delivery, which would have to be shown before the order is placed.
+- **No reshipping at launch** (asked on #152): the order ends at "Back with us", and a shopper who still wants the item places a new order. Also possible: sending the same order again, which needs a second invoice for one order.
+- **An admin says, for each line, how many units passed the check and go back on sale.** The others are written off with a note that says why, and never go back on sale. Also possible: every unit back without a check, which puts damaged goods on sale.
+- **The email says that the parcel came back undelivered,** for a prepaid order that the whole amount is being refunded and when banks usually show it, for a cash order that there is nothing to pay, and that the shopper may place a new order. The review of #174 reads it before launch.
+
+Settled while building it:
+
+- **The parcel and its check are one step, in one dialog.** Also possible: "came back" first and "checked" later, which leaves units off sale until somebody remembers the second step.
+- **Units are counted per line of the order, with one note for the parcel.** Also possible: a reason for each unit, which a parcel of a few units does not need.
+- **A unit that is written off writes no stock movement.** It left the shop's count when the parcel was shipped, and the order's record of the check keeps it. Also possible: putting every unit back and writing the failed ones off at once, two movements that cancel out and can raise a false "low stock" alarm.
+- **The move comes first, and five listeners follow it:** the parcel, the credit note, the units, the refund and the email, each once and each tried again after a failure. So the move decides between "came back" and "delivered".
+- **The note of the check is the note of the move,** so the order's history in admin shows it, and the shopper never sees it.
+
+Design: [../design/low-level/issue-152-returned-to-origin.md](../design/low-level/issue-152-returned-to-origin.md).
+
 ## Reviews from shoppers who received the product (2026-12-27)
 
 **Status: Delegated choice, 2026-12-27, while building E16-01 (#160).**

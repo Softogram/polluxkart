@@ -8,6 +8,7 @@ import com.polluxkart.inventory.api.Reservation;
 import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.inventory.api.ReservationMove;
 import com.polluxkart.inventory.api.ReserveStock;
+import com.polluxkart.inventory.api.UnitsBack;
 import com.polluxkart.shared.SkuId;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -57,5 +58,10 @@ class Inventory implements InventoryApi {
   @Override
   public ReservationMove consume(ReservationId reservation) {
     return reservations.consume(reservation);
+  }
+
+  @Override
+  public ReservationMove sendBack(ReservationId reservation, List<UnitsBack> units) {
+    return reservations.sendBack(reservation, units);
   }
 }

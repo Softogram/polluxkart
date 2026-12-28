@@ -3,6 +3,7 @@ package com.polluxkart.order.internal;
 import com.polluxkart.order.internal.persistence.CollectedCash;
 import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.order.internal.persistence.OrdersForAdmins;
+import com.polluxkart.order.internal.persistence.SentBackLines;
 import com.polluxkart.order.internal.persistence.ShipRequests;
 import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.PaymentDataApi;
@@ -96,6 +97,7 @@ public class AdminOrders {
   private final ShipRequests requests;
   private final ShippingApi shipping;
   private final CollectedCash collected;
+  private final SentBackLines sentBack;
   private final Clock clock;
 
   AdminOrders(
@@ -107,6 +109,7 @@ public class AdminOrders {
       ShipRequests requests,
       ShippingApi shipping,
       CollectedCash collected,
+      SentBackLines sentBack,
       Clock clock) {
     this.orders = orders;
     this.payments = payments;
@@ -116,6 +119,7 @@ public class AdminOrders {
     this.requests = requests;
     this.shipping = shipping;
     this.collected = collected;
+    this.sentBack = sentBack;
     this.clock = clock;
   }
 
@@ -147,7 +151,10 @@ public class AdminOrders {
    * asked. invoice is asked for the number of its invoice. For an order that an admin may cancel, also what the cancel
    * would give back, as its listener works it out (#153): one more query, and payment is asked what it took. Then
    * whether its shipping began, with one more query, and once it began its parcel, for which shipping is asked (#149).
-   * For an order in cash at its shopper, also the record of its cash, with one more query (#150).
+   * For an order in cash at its shopper, also the record of its cash, with one more query (#150). For a shipped order,
+   * what recording its parcel as come back would give back, as its listener works it out (#152): payment is asked what
+   * it took, as for a cancel, which is never allowed with it. For an order that came back, what came back of each line,
+   * with one more query, and for one that came back or was returned, its credit note, for which invoice is asked.
    *
    * @throws ServiceException {@code order_not_found} when no order has this number
    */
@@ -168,10 +175,25 @@ public class AdminOrders {
     AdminOrder found =
         read.shipping(request, parcels.isEmpty() ? null : parcels.getLast())
             .collected(cashMayBeThere ? collected.of(id).orElse(null) : null);
+    List<OrderStatus> moves = found.allowedMoves();
+    // An admin may cancel an order or record it as come back, never both, so payment is asked once at most.
     Money back =
-        found.allowedMoves().contains(OrderStatus.CANCELLED)
+        moves.contains(OrderStatus.CANCELLED) || moves.contains(OrderStatus.RTO)
             ? CancelledOrders.sumOf(CancelledOrders.toGiveBack(money.taken(id), late.paidTwice(id)))
             : null;
-    return found.with(payments.paymentsOf(order), payments.refundsOf(order), back, invoices.numberFor(id));
+    // Only an order that came back or was returned has a credit note (#157), so only then is invoice asked for it.
+    boolean cameBack = shown.status() == OrderStatus.RTO;
+    String creditNote =
+        cameBack || shown.status() == OrderStatus.RETURNED ? invoices.creditNoteFor(id) : null;
+    return found
+        .with(
+            payments.paymentsOf(order),
+            payments.refundsOf(order),
+            moves.contains(OrderStatus.CANCELLED) ? back : null,
+            invoices.numberFor(id))
+        .cameBack(
+            moves.contains(OrderStatus.RTO) ? back : null,
+            cameBack ? sentBack.of(id) : List.of(),
+            creditNote);
   }
 }

@@ -15,7 +15,9 @@ import org.jspecify.annotations.Nullable;
  *     courier without one: then the name and the number are all there is
  * @param recordedAt when the shop recorded that it left
  * @param deliveredAt when it reached its shopper: the moment of the order's move to delivered (#150). Null while it is
- *     on its way
+ *     on its way, and for a parcel that came back
+ * @param sentBackAt when it came back to the shop undelivered: the moment of the order's move to RTO (#152). Null
+ *     while it is on its way, and for a parcel that was delivered
  */
 public record Shipment(
     UUID id,
@@ -25,7 +27,8 @@ public record Shipment(
     String trackingNumber,
     @Nullable String trackingLink,
     Instant recordedAt,
-    @Nullable Instant deliveredAt) {
+    @Nullable Instant deliveredAt,
+    @Nullable Instant sentBackAt) {
 
   public Shipment {
     Objects.requireNonNull(id, "id");
@@ -34,5 +37,8 @@ public record Shipment(
     Objects.requireNonNull(courier, "courier");
     Objects.requireNonNull(trackingNumber, "trackingNumber");
     Objects.requireNonNull(recordedAt, "recordedAt");
+    if (deliveredAt != null && sentBackAt != null) {
+      throw new IllegalArgumentException("a parcel is delivered or comes back, never both");
+    }
   }
 }

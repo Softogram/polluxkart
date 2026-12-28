@@ -92,11 +92,15 @@ Errors are mistakes of the caller, and come as a `ServiceException` with a code:
 
 ### Which moves are allowed
 
-| Call | From `ACTIVE` | From `COMMITTED` | From `RELEASED` | From `CONSUMED` |
-|---|---|---|---|---|
-| `commit` | moves to `COMMITTED` | `DONE`, nothing changes | `NOT_ALLOWED` | `DONE`, nothing changes |
-| `release` | moves to `RELEASED` | moves to `RELEASED` | `DONE`, nothing changes | `NOT_ALLOWED` |
-| `consume` | `NOT_ALLOWED` | moves to `CONSUMED` | `NOT_ALLOWED` | `DONE`, nothing changes |
+| Call | From `ACTIVE` | From `COMMITTED` | From `RELEASED` | From `CONSUMED` | From `SENT_BACK` (#152) |
+|---|---|---|---|---|---|
+| `commit` | moves to `COMMITTED` | `DONE`, nothing changes | `NOT_ALLOWED` | `DONE`, nothing changes | `DONE`, nothing changes |
+| `release` | moves to `RELEASED` | moves to `RELEASED` | `DONE`, nothing changes | `NOT_ALLOWED` | `NOT_ALLOWED` |
+| `consume` | `NOT_ALLOWED` | moves to `CONSUMED` | `NOT_ALLOWED` | `DONE`, nothing changes | `DONE`, nothing changes |
+| `sendBack` (#152) | `NOT_ALLOWED` | `NOT_ALLOWED` | `NOT_ALLOWED` | moves to `SENT_BACK` | `DONE`, nothing changes |
+
+Since #152 a consumed reservation whose parcel came back moves on to `SENT_BACK`, with the units that passed the shop's check: [issue-152-returned-to-origin.md](issue-152-returned-to-origin.md).
+`ReservationRulesTest` checks every cell of this table.
 
 - **Commit of a consumed reservation is `DONE`,** because a reservation is only consumed after it was committed. Such a call can only be an old one that arrives late.
 - **Consume of an active reservation is not allowed.** An order ships only after it was confirmed, and that commits its reservation first.

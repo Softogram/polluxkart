@@ -60,6 +60,11 @@ final class Cancelling {
    */
   private final String sku;
 
+  /** The phone in blue, Rs 31,999, for an order of two lines (#152). It has stock once such an order asked for it. */
+  private final String blue;
+
+  private boolean blueInStock;
+
   private final Store store;
 
   /** A shopper and their address in the area where these tests deliver. */
@@ -100,7 +105,9 @@ final class Cancelling {
     this.states = shop.getBean(OrderStates.class);
     this.paying = new Paying(shop, people, port);
     this.store = new Store(people.admin(port).browser(), database);
-    this.sku = store.phone("Galaxy A56").get(0);
+    List<String> versions = store.phone("Galaxy A56");
+    this.sku = versions.get(0);
+    this.blue = versions.get(1);
     store.receive(sku, 5_000);
     this.pincode = String.valueOf(NEXT.getAndIncrement());
     shop.getBean(PincodeDirectoryApi.class)
@@ -142,6 +149,34 @@ final class Cancelling {
     Paying.assertPaid(Paying.check(shopper.person(), order, report));
     paying.awaitListeners();
     return new Paid(order, attemptOf(order, 1), report.payment());
+  }
+
+  /**
+   * An order of two lines, two black phones and one blue one, placed through the checkout to be paid online, which the
+   * shopper paid in Razorpay's window and the shop confirmed (#152). The checkout lists the newest line first, so the
+   * blue one is the first line.
+   */
+  Paid paidWithTwoLines(Shopper shopper) {
+    if (!blueInStock) {
+      store.receive(blue, 1_000);
+      blueInStock = true;
+    }
+    var browser = shopper.person().browser();
+    add(browser, sku, 2);
+    add(browser, blue, 1);
+    long total = totalOf(browser, shopper.home(), "ONLINE");
+    JsonNode placed = placed(place(browser, UUID.randomUUID().toString(), shopper.home(), "ONLINE", total));
+    String number = placed.required("number").asString();
+    Placed order = new Placed(new OrderId(idOf(database, number)), number, shopper.id());
+    Report report = Paying.paid(paying.begin(shopper.person(), order));
+    Paying.assertPaid(Paying.check(shopper.person(), order, report));
+    paying.awaitListeners();
+    return new Paid(order, attemptOf(order, 1), report.payment());
+  }
+
+  /** The blue version of the phone, which only an order of two lines holds. */
+  String blue() {
+    return blue;
   }
 
   /** The id of the order's attempt at payment, counted from 1. */

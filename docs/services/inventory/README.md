@@ -50,7 +50,10 @@ Design: [../../design/low-level/issue-123-stock-reservations.md](../../design/lo
 
 Built (#125): `available(skus)`, how many units of up to 100 versions can be bought now, each once and in the order asked, with one query. The cart asks it before a version goes in. The number stays between the services: shoppers only learn whether there is one.
 
-Planned: `restock(orderId, lines, reason)` for returns.
+Built (#152): `sendBack(reservation, unitsBack)` of a consumed reservation, when its parcel came back: the units of each version that passed the shop's check go back on sale with one `RTO` movement, the others are written off with none, and the reservation becomes `SENT_BACK`, once. The trigger `stock_movements_back_as_sent` refuses any other `RTO` movement.
+Design: [../../design/low-level/issue-152-returned-to-origin.md](../../design/low-level/issue-152-returned-to-origin.md).
+
+Planned: `restock(orderId, lines, reason)` for returns (#151).
 
 ## Endpoints
 

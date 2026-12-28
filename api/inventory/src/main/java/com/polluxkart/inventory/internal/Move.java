@@ -6,19 +6,27 @@ import com.polluxkart.inventory.api.ReservationStatus;
 import java.util.Set;
 
 /**
- * The three moves of a reservation after it was made, and from where each is allowed. The trigger {@code
+ * The four moves of a reservation after it was made, and from where each is allowed. The trigger {@code
  * stock_reservations_one_way} of the database holds the same rules.
  */
 public enum Move {
   /** Keeps the units held for a confirmed order. */
-  COMMIT(ReservationStatus.COMMITTED, Set.of(ReservationStatus.ACTIVE), Set.of(ReservationStatus.CONSUMED)),
+  COMMIT(
+      ReservationStatus.COMMITTED,
+      Set.of(ReservationStatus.ACTIVE),
+      Set.of(ReservationStatus.CONSUMED, ReservationStatus.SENT_BACK)),
   /** Gives the units back. */
   RELEASE(
       ReservationStatus.RELEASED,
       Set.of(ReservationStatus.ACTIVE, ReservationStatus.COMMITTED),
       Set.of()),
   /** The units leave the shop with their order. */
-  CONSUME(ReservationStatus.CONSUMED, Set.of(ReservationStatus.COMMITTED), Set.of());
+  CONSUME(ReservationStatus.CONSUMED, Set.of(ReservationStatus.COMMITTED), Set.of(ReservationStatus.SENT_BACK)),
+  /**
+   * The order's parcel came back undelivered (#152). Only {@link Reservations#sendBack} makes it, because it carries
+   * the units that passed the check.
+   */
+  SEND_BACK(ReservationStatus.SENT_BACK, Set.of(ReservationStatus.CONSUMED), Set.of());
 
   private final ReservationStatus to;
   private final Set<ReservationStatus> from;

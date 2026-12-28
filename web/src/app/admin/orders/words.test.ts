@@ -3,6 +3,7 @@ import type { OrderStatus, PaymentStatus } from '@/lib/orders'
 import {
   CANCEL_REASONS,
   inWords,
+  invoiceInWords,
   mismatchInWords,
   moverOf,
   ordersOf,
@@ -10,6 +11,7 @@ import {
   pageWith,
   PAYMENTS,
   paymentInWords,
+  sentBackInWords,
   unfinishedShipping,
   type Mismatch,
   type PaymentMethod,
@@ -42,14 +44,21 @@ describe('the payment in words, for whoever packs the order', () => {
     },
   )
 
-  it.each(['CANCELLED', 'RTO'] as const)(
-    'asks for no cash once the parcel is not coming (%s)',
-    (status) => {
-      expect(paymentInWords(order('CASH_ON_DELIVERY', 'COD_PENDING', status))).toBe(
-        'Cash on Delivery, nothing collected',
-      )
-    },
-  )
+  it('asks for no cash once the parcel is not coming', () => {
+    expect(paymentInWords(order('CASH_ON_DELIVERY', 'COD_PENDING', 'CANCELLED'))).toBe(
+      'Cash on Delivery, nothing collected',
+    )
+  })
+
+  // W8 of docs/design/test/issue-152-returned-to-origin.md
+  it('says why there is nothing to collect of a parcel that came back', () => {
+    expect(paymentInWords(order('CASH_ON_DELIVERY', 'COD_PENDING', 'RTO'))).toBe(
+      'Cash on Delivery, nothing to collect: the parcel came back.',
+    )
+    expect(paymentInWords(order('ONLINE', 'REFUND_PENDING', 'RTO'))).toBe(
+      'Paid online, the refund has started',
+    )
+  })
 
   // W9 of docs/design/test/issue-150-mark-delivered-and-cash-collected.md
   it.each(['DELIVERED', 'RETURN_REQUESTED', 'RETURNED'] as const)(
@@ -72,6 +81,25 @@ describe('the payment in words, for whoever packs the order', () => {
   it('says only the way for a pair that the database never allows', () => {
     expect(paymentInWords(order('ONLINE', 'COD_PENDING'))).toBe('Online')
     expect(paymentInWords(order('CASH_ON_DELIVERY', 'CAPTURED'))).toBe('Cash on Delivery')
+  })
+})
+
+// W8 of docs/design/test/issue-152-returned-to-origin.md
+describe('what came back of a parcel', () => {
+  it.each([
+    [2, 0, '2 back on sale'],
+    [1, 1, '1 back on sale, 1 written off'],
+    [0, 2, 'None back on sale, 2 written off'],
+  ])('%i back and %i written off: %s', (unitsBack, unitsWrittenOff, words) => {
+    expect(sentBackInWords({ unitsBack, unitsWrittenOff })).toBe(words)
+  })
+
+  it('names the credit note beside the invoice that it took back', () => {
+    expect(invoiceInWords('PK/26-27/000123', 'CN/26-27/000012')).toBe(
+      'PK/26-27/000123, taken back by CN/26-27/000012',
+    )
+    expect(invoiceInWords('PK/26-27/000123', null)).toBe('PK/26-27/000123')
+    expect(invoiceInWords('PK/26-27/000123', undefined)).toBe('PK/26-27/000123')
   })
 })
 

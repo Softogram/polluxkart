@@ -1,0 +1,13 @@
+Subject: Your order [(${email.order.number})] came back to us
+
+The courier could not deliver your order [(${email.order.number})], and brought it back to us.
+[# th:if="${email.inCash}"]
+It was to be paid in cash on delivery, so there is nothing to pay.
+[/][# th:if="${email.refund != null}"]
+We have started the refund of [(${format.money(email.refund)})], the whole amount, back to the account or card that you paid with. We email you again when it is on its way, and your bank shows it within 7 working days after that.
+[/][# th:if="${not email.inCash and email.refund == null}"]
+If money left your account for this order, it goes back to you, and you need to do nothing.
+[/]
+If you still want it, please place a new order.
+
+[# th:insert="~{parts/order.txt}" /]

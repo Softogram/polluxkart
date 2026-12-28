@@ -1,6 +1,6 @@
 import type { Metadata, Route } from 'next'
 import type { ReactNode } from 'react'
-import { DownloadInvoice } from '@/components/orders/DownloadInvoice'
+import { DownloadCreditNote, DownloadInvoice } from '@/components/orders/DownloadInvoice'
 import {
   DeliverTo,
   OrderLines,
@@ -25,10 +25,12 @@ import {
   REFUND_REASONS,
   REFUNDS,
   cashInWords,
+  invoiceInWords,
   mismatchInWords,
   moverOf,
   orderPage,
   paymentInWords,
+  sentBackInWords,
   unfinishedShipping,
   type AdminAttempt,
   type AdminOrder,
@@ -38,6 +40,7 @@ import { AdminCancel } from './AdminCancel'
 import { AdminCash } from './AdminCash'
 import { AdminDeliver } from './AdminDeliver'
 import { AdminPack } from './AdminPack'
+import { AdminSendBack } from './AdminSendBack'
 import { AdminShip } from './AdminShip'
 
 export const metadata: Metadata = {
@@ -47,8 +50,8 @@ export const metadata: Metadata = {
 
 /**
  * One order of any shopper, with everything to pack and send it (#147): "Mark as packed" and "Ship this order" (#149),
- * "Mark as delivered" and "Record the cash" (#150) beside its cancel (#153), each from what the API allows now, and
- * the parcel once it left. The couriers are read only while the order can be shipped. There is no loading page above
+ * "Mark as delivered" and "Record the cash" (#150), "Record as come back" (#152) beside its cancel (#153), each from
+ * what the API allows now, the parcel once it left, and what came back of it. The couriers are read only while the order can be shipped. There is no loading page above
  * it, so an order that does not exist never answers with status 200 first.
  */
 export default async function OrderPage({ params }: PageProps<'/admin/orders/[number]'>) {
@@ -106,8 +109,9 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
         </Detail>
         {order.invoiceNumber && (
           <Detail term="GST invoice">
-            <p>{order.invoiceNumber}</p>
+            <p>{invoiceInWords(order.invoiceNumber, order.creditNoteNumber)}</p>
             <DownloadInvoice invoice={order.invoiceNumber} />
+            {order.creditNoteNumber && <DownloadCreditNote creditNote={order.creditNoteNumber} />}
           </Detail>
         )}
       </dl>
@@ -118,9 +122,29 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
         began={order.shipRequest ? unfinishedShipping(order.shipRequest, couriers) : null}
       />
       <AdminDeliver order={order} />
+      <AdminSendBack order={order} />
       <AdminCash order={order} />
       <AdminCancel order={order} />
       <ParcelOf parcel={order.shipment} status={order.status} follow="Follow the parcel" />
+      {order.sentBack && (
+        <section
+          aria-labelledby="came-back"
+          className="space-y-2 rounded-lg border border-border p-4"
+        >
+          <h2 id="came-back" className="text-lg font-bold">
+            What came back
+          </h2>
+          <ul className="space-y-1 text-sm">
+            {order.sentBack.map((line, index) => (
+              // In the order of the lines, which never change.
+              <li key={index}>
+                <span className="font-medium">{nameOf(order.lines[index])}</span>
+                {`: ${sentBackInWords(line)}`}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <OrderLines order={order} heading="What was ordered" />
       <OrderSums order={order} coupon={order.couponCode} />
@@ -241,6 +265,12 @@ function Refund({ refund }: { refund: AdminRefund }) {
       )}
     </li>
   )
+}
+
+/** A line as the admin knows it, such as "Galaxy A56, Black". */
+function nameOf(line: AdminOrder['lines'][number] | undefined): string {
+  if (!line) return 'A line'
+  return line.choices ? `${line.name}, ${line.choices}` : line.name
 }
 
 function Detail({ term, children }: { term: string; children: ReactNode }) {

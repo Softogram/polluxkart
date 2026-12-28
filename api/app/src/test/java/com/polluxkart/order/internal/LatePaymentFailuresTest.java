@@ -18,6 +18,7 @@ import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.inventory.api.ReservationMove;
 import com.polluxkart.inventory.api.ReservationOutcome;
 import com.polluxkart.inventory.api.ReserveStock;
+import com.polluxkart.inventory.api.UnitsBack;
 import com.polluxkart.notification.api.NotificationApi;
 import com.polluxkart.order.api.OrderCancelled;
 import com.polluxkart.order.internal.Cancelling.Shopper;
@@ -583,6 +584,11 @@ class LatePaymentFailuresTest {
         @Override
         public ReservationMove consume(ReservationId reservation) {
           return real.consume(reservation);
+        }
+
+        @Override
+        public ReservationMove sendBack(ReservationId reservation, List<UnitsBack> units) {
+          return real.sendBack(reservation, units);
         }
       };
     }

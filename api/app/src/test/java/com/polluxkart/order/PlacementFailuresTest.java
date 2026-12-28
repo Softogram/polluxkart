@@ -32,6 +32,7 @@ import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.inventory.api.ReservationMove;
 import com.polluxkart.inventory.api.ReservationOutcome;
 import com.polluxkart.inventory.api.ReserveStock;
+import com.polluxkart.inventory.api.UnitsBack;
 import com.polluxkart.inventory.internal.AreaPlace;
 import com.polluxkart.inventory.internal.DeliveryAreas;
 import com.polluxkart.inventory.internal.Reservations;
@@ -583,6 +584,11 @@ class PlacementFailuresTest {
         @Override
         public ReservationMove consume(ReservationId reservation) {
           return real.consume(reservation);
+        }
+
+        @Override
+        public ReservationMove sendBack(ReservationId reservation, List<UnitsBack> units) {
+          return real.sendBack(reservation, units);
         }
       };
     }

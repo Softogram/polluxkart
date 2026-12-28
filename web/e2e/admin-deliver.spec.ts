@@ -78,7 +78,11 @@ async function deliverAndRecord(
   const standing = admin.getByRole('heading', { level: 1 }).locator('..')
   const payment = main.getByRole('definition').filter({ hasText: 'Cash on Delivery' })
   await expect(payment).toHaveText('Cash on Delivery, ₹9,999 to collect')
-  await expect(main.getByRole('button')).toHaveText([/^Download invoice/, 'Mark as delivered'])
+  await expect(main.getByRole('button')).toHaveText([
+    /^Download invoice/,
+    'Mark as delivered',
+    'Record as come back',
+  ])
 
   await main.getByRole('button', { name: 'Mark as delivered' }).click()
   const delivering = admin.getByRole('alertdialog', { name: `Mark order ${number} as delivered?` })

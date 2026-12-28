@@ -2,7 +2,7 @@
 
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
-**Status: the couriers and their tracking links are BUILT (#148, 2026-12-21), shipments of orders that leave the shop (#149, 2026-12-25), and delivered parcels (#150, 2026-12-25). Back to the shop is PROPOSED (2026-09-13), for #152.**
+**Status: the couriers and their tracking links are BUILT (#148, 2026-12-21), shipments of orders that leave the shop (#149, 2026-12-25), delivered parcels (#150, 2026-12-25), and parcels that came back to the shop (#152, 2026-12-27).**
 
 ## Owns
 
@@ -29,7 +29,9 @@ Design: [../../design/low-level/issue-149-pack-and-ship.md](../../design/low-lev
 A parcel changes once, from on its way to delivered, and nothing else of it ever changes (`shipments_only_move_on`): the shop's login may write only its status and its moment of delivery.
 Design: [../../design/low-level/issue-150-mark-delivered-and-cash-collected.md](../../design/low-level/issue-150-mark-delivered-and-cash-collected.md).
 
-Planned: returned to origin (#152).
+**Built (#152):** `ShippingApi.markSentBack(order, at)` marks the order's parcel on its way come back at the moment of the order's move to RTO (return to origin: the courier brought it back undelivered), which a listener of `OrderSentBack` passes, and a repeat changes nothing.
+A parcel changes once, from on its way to delivered or to come back, never both (`shipments_only_move_on`, `shipments_sent_back_when`): the shop's login may write only its status and those two moments.
+Design: [../../design/low-level/issue-152-returned-to-origin.md](../../design/low-level/issue-152-returned-to-origin.md).
 
 ## Endpoints
 
