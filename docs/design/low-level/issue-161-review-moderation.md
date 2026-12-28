@@ -118,8 +118,8 @@ Catalog names the products of one page in one question, outside any transaction.
 | The same decision again, such as a second press of "Publish" | 200 with the review, and nothing written: no audit entry, no news for the page |
 | The shopper changed the words after the admin read them (the revision differs) | 409 `review_changed` |
 | Another admin decided first (the status differs) | 409 `review_decided` |
-| `from` that the decision cannot start from, such as publishing from `PUBLISHED` | 400 `validation_failed` |
-| No reason for a rejection, or one that is not on the list | 400 `validation_failed` |
+| `from` that the decision cannot start from, such as publishing from `PUBLISHED`, or a reason that is not on the list | 400 `malformed_body`, because each body's list of words holds only the ones it takes |
+| No reason for a rejection, or a revision below 1 | 400 `validation_failed` |
 
 ## Two at once
 
