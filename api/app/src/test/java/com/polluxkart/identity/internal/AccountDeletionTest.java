@@ -833,7 +833,7 @@ class AccountDeletionTest extends IdentityIntegrationTest {
     return found;
   }
 
-  /** A published review, pointing at a delivery of the product to the account (#160). */
+  /** A published review, pointing at a delivery of the product to the account (#160), published by an admin (#161). */
   private void reviewed(UUID account, UUID order, String sku, String product, String shownAs) {
     database.update(
         """
@@ -847,8 +847,8 @@ class AccountDeletionTest extends IdentityIntegrationTest {
     database.update(
         """
         INSERT INTO review.reviews (user_id, product_id, order_id, sku_id, rating, title, body, shown_as, status,
-                                    written_at, changed_at, published_at)
-        VALUES (?, ?::uuid, ?, ?::uuid, 5, 'Good', 'It works.', ?, 'PUBLISHED', now(), now(), now())
+                                    written_at, changed_at, published_at, decided_at, decided_by)
+        VALUES (?, ?::uuid, ?, ?::uuid, 5, 'Good', 'It works.', ?, 'PUBLISHED', now(), now(), now(), now(), uuidv7())
         """,
         account,
         product,

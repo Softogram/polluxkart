@@ -114,5 +114,14 @@ public enum AuditedAction {
   /** What every invoice prints about the shop, or the state that decides which GST it charges (#154). No subject. */
   TAX_SETTINGS_CHANGED,
   /** The picture of the signature on every invoice (#154). It has no subject. */
-  TAX_SIGNATURE_CHANGED
+  TAX_SIGNATURE_CHANGED,
+  /**
+   * An admin let everybody read a shopper's review on its product's page (#161), also one that was not published
+   * before. The subject is the review's id.
+   */
+  REVIEW_PUBLISHED,
+  /** An admin did not publish a review that waited, or gave another reason for it. The subject is its id. */
+  REVIEW_REJECTED,
+  /** An admin took a published review down, with a reason. The subject is its id. */
+  REVIEW_TAKEN_DOWN
 }

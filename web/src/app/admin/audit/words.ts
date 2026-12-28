@@ -5,7 +5,9 @@ import { countryName } from '@/lib/country'
 import { dayInWords } from '@/lib/coupons'
 import { daysOf, type State } from '@/lib/delivery'
 import { formatPaise } from '@/lib/format'
+import { REASONS, type Reason } from '@/lib/review-words'
 import { CAUSES, inUnits, type Cause } from '@/lib/stock'
+import { STATUSES as REVIEW_STATUSES, type ReviewStatus } from '../reviews/words'
 import { ROLES, STATUSES, type Account } from '../users/words'
 
 export type Entry = components['schemas']['AuditAdminEntry']
@@ -23,6 +25,7 @@ export const GROUPS = [
   'Orders',
   'Coupons',
   'Invoices',
+  'Reviews',
 ] as const
 type Group = (typeof GROUPS)[number]
 
@@ -88,6 +91,9 @@ export const ACTIONS: Record<Action, { text: string; group: Group }> = {
   COUPON_RESUMED: { text: 'Coupon running again', group: 'Coupons' },
   TAX_SETTINGS_CHANGED: { text: 'Tax settings changed', group: 'Invoices' },
   TAX_SIGNATURE_CHANGED: { text: 'Signature on invoices changed', group: 'Invoices' },
+  REVIEW_PUBLISHED: { text: 'Review published', group: 'Reviews' },
+  REVIEW_REJECTED: { text: 'Review not published', group: 'Reviews' },
+  REVIEW_TAKEN_DOWN: { text: 'Review taken down', group: 'Reviews' },
 }
 
 export const isAction = (text: string): text is Action => Object.hasOwn(ACTIONS, text)
@@ -348,6 +354,18 @@ export const FIELDS: Record<Field, FieldWords> = {
     text: (sha256) => `the picture ${sha256.slice(0, 8)}`,
     none: 'none',
   },
+  REVIEW_STATUS: {
+    label: 'State',
+    text: (status) =>
+      Object.hasOwn(REVIEW_STATUSES, status)
+        ? REVIEW_STATUSES[status as ReviewStatus].word
+        : status,
+  },
+  REVIEW_REJECTION_REASON: {
+    label: 'Why not published',
+    text: (reason) => (Object.hasOwn(REASONS, reason) ? REASONS[reason as Reason].label : reason),
+    none: 'none',
+  },
 }
 
 /** A part of a sentence: text, or a link to the page of what a value names. */
@@ -443,6 +461,10 @@ export function subjectOf({ action, subject }: Entry): { text: string; href?: Ro
   }
   if (action.startsWith('COUPON_')) {
     return { text: 'The coupon', href: `/admin/coupons/${subject}` as Route }
+  }
+  // A review that its shopper deleted since has no page any more, and the link finds none.
+  if (action.startsWith('REVIEW_')) {
+    return { text: 'The review', href: `/admin/reviews/${subject}` as Route }
   }
   if (action === 'ORDER_STATUS_CHANGED' || action === 'ORDER_CASH_COLLECTED') {
     return {

@@ -7,7 +7,14 @@ import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame, AREAS } from './AdminFrame'
-import { OrderNumbers, OrderNumbersLoading, StockNumbers, StockNumbersLoading } from './Dashboard'
+import {
+  OrderNumbers,
+  OrderNumbersLoading,
+  ReviewNumbers,
+  ReviewNumbersLoading,
+  StockNumbers,
+  StockNumbersLoading,
+} from './Dashboard'
 
 export const metadata: Metadata = {
   title: 'Admin',
@@ -15,7 +22,7 @@ export const metadata: Metadata = {
 }
 
 /**
- * The home of the admin area: the numbers of a normal day (#163), and every area. The API guards everything that
+ * The home of the admin area: the numbers of a normal day (#163) and the reviews that wait (#161), and every area. The API guards everything that
  * admins may do; this page asks who is signed in before anything else, so that a shopper gets "not found" with its
  * status, and only then lets the numbers come, each part on its own.
  */
@@ -40,6 +47,9 @@ export default async function AdminPage() {
         </Suspense>
         <Suspense fallback={<StockNumbersLoading />}>
           <StockNumbers />
+        </Suspense>
+        <Suspense fallback={<ReviewNumbersLoading />}>
+          <ReviewNumbers />
         </Suspense>
       </div>
       <section aria-labelledby="areas" className="space-y-4">

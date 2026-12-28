@@ -165,6 +165,26 @@ const DIWALI = {
   createdAt: '2026-11-30T10:00:00Z',
 }
 
+/** A review of Galaxy A56 that waits for an admin (#161). */
+const WAITING_REVIEW = {
+  id: '1',
+  productId: '1',
+  product: { id: '1', name: 'Galaxy A56', brand: 'Samsung', slug: 'samsung-galaxy-a56' },
+  version: 'Black, 128 GB',
+  rating: 1,
+  title: 'Stopped charging',
+  text: 'It stopped charging after a week.',
+  shownAs: 'Asha',
+  status: 'PENDING',
+  rejectionReason: null,
+  revision: 1,
+  writtenAt: '2026-12-26T10:00:00Z',
+  changedAt: '2026-12-26T10:00:00Z',
+  publishedAt: null,
+  decidedAt: null,
+  decidedBy: null,
+}
+
 const ANSWERS: Record<string, object> = {
   '/api/v1/categories': { items: [{ slug: 'phones', name: 'Phones', inside: [] }] },
   '/api/v1/products?size=12': LIST,
@@ -549,6 +569,28 @@ const ANSWERS: Record<string, object> = {
       { id: 'a2', name: 'Sunita Rao' },
     ],
   },
+  // The queue of reviews (#161): one that waits, and the admin home's count of them.
+  '/api/v1/admin/reviews?status=PENDING&page=1': {
+    items: [WAITING_REVIEW],
+    page: 1,
+    size: 20,
+    totalItems: 1,
+    totalPages: 1,
+  },
+  '/api/v1/admin/reviews?status=PENDING&size=1': {
+    items: [WAITING_REVIEW],
+    page: 1,
+    size: 1,
+    totalItems: 1,
+    totalPages: 1,
+  },
+  '/api/v1/admin/reviews/1': {
+    ...WAITING_REVIEW,
+    status: 'PUBLISHED',
+    decidedAt: '2026-12-27T10:00:00Z',
+    decidedBy: 'a1',
+  },
+  '/api/v1/admin/users/names?id=a1': { items: [{ id: 'a1', name: 'Ramesh Gupta' }] },
   // Nobody reviewed it yet (#160).
   '/api/v1/reviews?product=0190a1b2-0000-7000-8000-00000000a560': {
     summary: null,
@@ -743,6 +785,8 @@ beforeAll(async () => {
       return refuse(404, 'order_not_found')
     if (!answer && request.url!.startsWith('/api/v1/admin/shipping/couriers/'))
       return refuse(404, 'courier_not_found')
+    if (!answer && request.url!.startsWith('/api/v1/admin/reviews/'))
+      return refuse(404, 'review_not_found')
     response
       .setHeader('Content-Type', 'application/json')
       .end(JSON.stringify(answer ?? { status: 'UP' }))
@@ -854,6 +898,8 @@ describe('the addresses of the website', () => {
     ['/admin/coupons/1', 'DIWALI10'],
     ['/admin/invoices', 'Invoices'],
     ['/admin/tax-settings', 'Tax settings'],
+    ['/admin/reviews', 'Reviews'],
+    ['/admin/reviews/1', 'Review of Samsung Galaxy A56'],
   ])('%s answers with a page built on the server', async (path, heading) => {
     const answer = await fetch(shop + path)
 
@@ -902,6 +948,7 @@ describe('the addresses of the website', () => {
     '/admin/couriers/2',
     '/admin/couriers/not-an-id',
     '/admin/coupons/2',
+    '/admin/reviews/2',
     '/admin/orders/PK2612-00099',
     '/admin/users/2',
     '/admin/users/not-an-id',
@@ -1743,12 +1790,16 @@ describe('a page that asks the API', () => {
     )
     expect(html).toContain('17 to 23 December 2026')
     expect(html).toContain('href="/admin/low-stock">1 version</a>')
-    // One call for the orders; the stock asks as /admin/low-stock does.
+    // The reviews that wait (#161), in the words of the server.
+    expect(html).toContain('href="/admin/reviews">1 review</a>')
+    expect(html).toContain('The oldest waits since 26 December 2026.')
+    // One call for the orders; the stock asks as /admin/low-stock does; one for the reviews.
     expect(received.map(({ call }) => call).toSorted()).toEqual([
       '/api/v1/admin/catalog/skus/on-sale?size=100',
       '/api/v1/admin/inventory/low-stock-limit',
       '/api/v1/admin/inventory/stock?sku=1&sku=2',
       '/api/v1/admin/orders/summary',
+      '/api/v1/admin/reviews?status=PENDING&size=1',
       '/api/v1/me',
     ])
   })

@@ -1,6 +1,7 @@
 package com.polluxkart.review.internal.web;
 
 import com.polluxkart.catalog.api.ProductId;
+import com.polluxkart.review.api.RejectionReason;
 import com.polluxkart.review.api.ReviewStatus;
 import com.polluxkart.review.internal.Review;
 import com.polluxkart.review.internal.ReviewContent;
@@ -121,6 +122,7 @@ class MyReviewController {
    * The shopper's own review, as only they see it.
    *
    * @param version the version that they received, such as "Black, 8 GB", or empty
+   * @param rejectionReason why the shop did not publish it, exactly while it is {@code REJECTED} (#161)
    * @param publishedAt null while it is not published
    */
   record Own(
@@ -130,6 +132,7 @@ class MyReviewController {
       String shownAs,
       String version,
       ReviewStatus status,
+      @Nullable RejectionReason rejectionReason,
       Instant writtenAt,
       Instant changedAt,
       @Nullable Instant publishedAt) {
@@ -142,6 +145,7 @@ class MyReviewController {
           review.content().shownAs(),
           review.version(),
           review.status(),
+          review.rejectionReason(),
           review.writtenAt(),
           review.changedAt(),
           review.publishedAt());

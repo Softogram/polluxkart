@@ -183,6 +183,10 @@ const SENTENCES: Record<ErrorCode, string> = {
   reservation_not_found: GENERAL,
   service_unavailable: NOT_AVAILABLE,
   review_not_found: 'This review does not exist any more. Please load this page again.',
+  review_changed:
+    'The shopper changed this review while you read it. Please read it again before you decide.',
+  review_decided:
+    'Another admin decided about this review a moment ago. The page shows what they decided.',
   return_window_over: 'The time to ask for a return of this order has ended.',
   session_not_found: 'This device is signed out already.',
   sign_in_again:
