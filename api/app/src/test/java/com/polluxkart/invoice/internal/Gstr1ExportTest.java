@@ -39,6 +39,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -64,14 +65,13 @@ class Gstr1ExportTest {
   @Autowired private Statements statements;
 
   private Invoicing invoicing;
-  private FinancialYear year;
+  private @Nullable FinancialYear own;
   private Person admin;
 
   @BeforeEach
   void anAdminOfAShopThatMayIssue() {
     invoicing = new Invoicing(shop, database);
     invoicing.complete(inLucknow("PK"));
-    year = ownYearOfBoth();
     admin = people.admin(port);
   }
 
@@ -117,7 +117,7 @@ class Gstr1ExportTest {
       assertThat(numbersIn(export(month, "QUARTER"))).as("month " + month).containsExactly(first, middle, last);
     }
     assertThat(numbersIn(export(7, "QUARTER"))).containsExactly(next);
-    assertThat(numbersIn(Gstr1Zip.of(admin, YearMonth.of(year.begins(), 3).toString(), "QUARTER")))
+    assertThat(numbersIn(Gstr1Zip.of(admin, YearMonth.of(year().begins(), 3).toString(), "QUARTER")))
         .as("the quarter before, of another financial year")
         .isEmpty();
   }
@@ -314,13 +314,41 @@ class Gstr1ExportTest {
         .containsExactly("29-Karnataka");
   }
 
+  /** E13: until 30 November after the financial year of the sale, a credit note counts. After it, it is in no table. */
+  @Test
+  void aCreditNoteAfterTheDeadlineOfTheLawIsMarkedAndCountsNowhere() {
+    IssuedInvoice inTime = invoicing.at(day(4, 2)).issue(phone());
+    IssuedInvoice tooLate = invoicing.at(day(12, 2)).issue(phone());
+    // The deadline is in the next financial year, so this test needs that one for itself too.
+    var next = ownYearOfBoth();
+    assertThat(next.begins()).isEqualTo(year().begins() + 1);
+    Instant december = LocalDate.of(next.begins(), 12, 1).atStartOfDay(FinancialYear.INDIA).toInstant();
+    IssuedCreditNote counted = takeBack(inTime, december.minusMillis(1));
+    IssuedCreditNote late = takeBack(tooLate, december);
+
+    Gstr1Zip zip = Gstr1Zip.of(admin, YearMonth.of(next.begins(), 12).toString(), "QUARTER");
+
+    assertThat(zip.rowsOf("documents.csv"))
+        .extracting(
+            row -> row.get("Number"),
+            row -> row.get("Invoice Taken Back"),
+            row -> row.get("Date Of That Invoice"),
+            row -> row.get("Table"))
+        .containsExactly(
+            tuple(counted.number(), inTime.number(), "02-Apr-" + year().begins(), "b2cs"),
+            tuple(late.number(), tooLate.number(), "02-Dec-" + year().begins(), "late"));
+    assertThat(summaryOf(zip, "Late credit notes - in no table")).containsEntry("Value", "-118000.00");
+    assertThat(zip.column("b2cs.csv", "Taxable Value")).containsExactly("-100000.00");
+    assertThat(zip.column("hsn(b2c).csv", "Taxable Value")).containsExactly("-100000.00");
+  }
+
   /** E11: an invoice that does not add up, as only a mistake below the shop's rules could leave one: no file, no entry. */
   @Test
   void anInvoiceThatDoesNotAddUpStopsTheExport() {
     IssuedInvoice issued = invoicing.at(day(4, 2)).issue(phone());
     Gstr1Exports exports = shop.getBean(Gstr1Exports.class);
     var who = new UserId(admin.id());
-    Period april = Period.of(YearMonth.of(year.begins(), 4), Period.Span.MONTH);
+    Period april = Period.of(YearMonth.of(year().begins(), 4), Period.Span.MONTH);
     assertThat(exports.export(who, april).zip()).isNotEmpty();
     int entries = entriesToWrite();
 
@@ -348,6 +376,14 @@ class Gstr1ExportTest {
         .containsExactlyInAnyOrder("invoices_by_day", "credit_notes_by_day");
   }
 
+  /** Taken when a test first needs it, because there are not many of them. */
+  private FinancialYear year() {
+    if (own == null) {
+      own = ownYearOfBoth();
+    }
+    return own;
+  }
+
   private int entriesToWrite() {
     return database.queryForObject(
         "SELECT count(*) FROM platform.event_publication WHERE serialized_event LIKE ?",
@@ -360,7 +396,7 @@ class Gstr1ExportTest {
     changes.put("id", "uuidv7()");
     changes.put("order_id", "gen_random_uuid()");
     changes.put("sequence_number", "2");
-    changes.put("number", "'PK/%s/000002'".formatted(year.inShort()));
+    changes.put("number", "'PK/%s/000002'".formatted(year().inShort()));
     changes.put("total_paise", "total_paise + 1");
     changes.put("taxable_paise", "taxable_paise + 1");
     var invoiceId = invoicing.invoiceOf(issued.order());
@@ -430,16 +466,16 @@ class Gstr1ExportTest {
 
   /** Such as 2012-04, for a month from April to December. */
   private String month(int month) {
-    return YearMonth.of(year.begins(), month).toString();
+    return YearMonth.of(year().begins(), month).toString();
   }
 
   /** In India, at the start of a month from April to December. */
   private Instant midnight(int month) {
-    return LocalDate.of(year.begins(), month, 1).atStartOfDay(FinancialYear.INDIA).toInstant();
+    return LocalDate.of(year().begins(), month, 1).atStartOfDay(FinancialYear.INDIA).toInstant();
   }
 
   /** Noon in India. */
   private Instant day(int month, int day) {
-    return LocalDate.of(year.begins(), month, day).atTime(12, 0).atZone(FinancialYear.INDIA).toInstant();
+    return LocalDate.of(year().begins(), month, day).atTime(12, 0).atZone(FinancialYear.INDIA).toInstant();
   }
 }

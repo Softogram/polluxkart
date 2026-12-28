@@ -93,7 +93,7 @@ Whoever wants to look at an export finds one in `api/invoice/target/gstr-1/` aft
 
 ## Over HTTP, with a real database (`Gstr1ExportTest`)
 
-The invoices and credit notes come from the shop's own code. Each test has a financial year of its own, because an export holds everything of its months.
+The invoices and credit notes come from the shop's own code. Each test that issues some has a financial year of its own, because an export holds everything of its months.
 
 | Id | Case | Expected |
 |---|---|---|
@@ -109,6 +109,7 @@ The invoices and credit notes come from the shop's own code. Each test has a fin
 | E10 | The shop moves to another state in the middle of a month | Two folders; a credit note stays with the GSTIN of its invoice |
 | E11 | An invoice that does not add up, which the database would refuse a moment later | No file, and no entry in the history |
 | E12 | The indexes of the two tables | Each has one by its day |
+| E13 | Two credit notes over sales of the year before, a thousandth of a second before 1 December in India and at that moment | The first one counts; the second one is `late`, with the number and the day of its invoice, and in no table |
 
 ## Orders shipped and sent back for real (`Gstr1OfRealOrdersTest`)
 

@@ -77,7 +77,11 @@ final class Invoicing {
 
   /** A year without an invoice and without a credit note. */
   static FinancialYear ownYearOfBoth() {
-    return new FinancialYear(NEXT_YEAR_OF_BOTH.getAndIncrement());
+    int year = NEXT_YEAR_OF_BOTH.getAndIncrement();
+    if (year > 2024) {
+      throw new IllegalStateException("no year is left, and " + year + " can belong to the invoices of other tests");
+    }
+    return new FinancialYear(year);
   }
 
   /** Noon in India on a day of the financial year, counted from 0 for 1 April. */
