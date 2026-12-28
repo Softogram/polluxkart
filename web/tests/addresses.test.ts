@@ -512,6 +512,10 @@ const ANSWERS: Record<string, object> = {
     refundIfSentBackPaise: null,
     sentBack: null,
     creditNoteNumber: null,
+    // Not delivered yet, so no return may be asked for (#151).
+    returnLastDay: null,
+    returnWindowOpen: false,
+    returnAsked: null,
     history: [
       {
         from: null,

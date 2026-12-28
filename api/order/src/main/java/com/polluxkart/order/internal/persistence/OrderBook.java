@@ -735,8 +735,10 @@ public class OrderBook {
         database
             .sql(
                 """
-                SELECT step.order_id, step.to_status, step.at, step.actor, step.note, step.reason
+                SELECT step.order_id, step.to_status, step.at, step.actor, step.note,
+                       coalesce(step.reason, asked.reason) AS reason
                   FROM orders.order_status_history step JOIN orders.orders o ON o.id = step.order_id
+                  LEFT JOIN orders.return_requests asked ON asked.move_id = step.id
                  WHERE o.user_id = :user ORDER BY step.order_id, step.at, step.id
                 """)
             .param("user", user)

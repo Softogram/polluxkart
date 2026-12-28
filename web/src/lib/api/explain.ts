@@ -183,6 +183,7 @@ const SENTENCES: Record<ErrorCode, string> = {
   reservation_not_found: GENERAL,
   service_unavailable: NOT_AVAILABLE,
   review_not_found: 'This review does not exist any more. Please load this page again.',
+  return_window_over: 'The time to ask for a return of this order has ended.',
   session_not_found: 'This device is signed out already.',
   sign_in_again:
     'You signed in a while ago. Please sign in with Google once more, so that we know it is you.',

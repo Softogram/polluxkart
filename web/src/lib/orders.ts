@@ -1,5 +1,6 @@
 import type { Route } from 'next'
 import type { components } from './api/schema'
+import { readableDate } from './dates'
 import { daysOf } from './delivery'
 import { formatPaise } from './format'
 
@@ -125,6 +126,15 @@ export function paymentOf(
     return 'Cash on Delivery: nothing to pay, the parcel came back.'
   }
   return IN_CASH[order.paymentStatus]
+}
+
+/**
+ * That the shopper may still ask to return their delivered order, for what, and until when (#151): from the API's own
+ * last day, which it names only while they may. Nothing before delivery, while a return waits, or after the window.
+ */
+export function returnUntil(order: Pick<ShownOrder, 'returnLastDay'>): string | null {
+  if (!order.returnLastDay) return null
+  return `If it arrived damaged, does not work or is not what you ordered, you can ask us to return it until ${readableDate(order.returnLastDay)}.`
 }
 
 /** One step of an order's history in words, by where it went, and by where it came from where that matters. */

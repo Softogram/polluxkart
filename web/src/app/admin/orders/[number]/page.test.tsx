@@ -104,6 +104,10 @@ const DELIVERED = {
   },
   mayRecordCash: false,
   cashCollection: null,
+  // Delivered on 23 December, in India, and its seven days are over (#151).
+  returnLastDay: '2026-12-30',
+  returnWindowOpen: false,
+  returnAsked: null,
 } satisfies AdminOrder
 
 /** Who recorded the cash of the delivered order, as the API says it (#150). */
@@ -775,4 +779,84 @@ it("shows why an admin cancelled, in the reason's words, with the note under it"
     'Why: Out of stock, or damaged',
     'The box came crushed.',
   ])
+})
+
+// W6 of docs/design/test/issue-151-returns.md
+it('says until when a return may be asked for, and offers to record one exactly while the API allows it', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...DELIVERED,
+    returnLastDay: '2027-01-09',
+    returnWindowOpen: true,
+    allowedMoves: ['RETURN_REQUESTED'],
+  })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  const section = screen.getByRole('region', { name: 'The return' })
+  expect(section.textContent).toContain('A return may be asked for until 9 January 2027.')
+  expect(
+    screen.getByRole('button', { name: 'Record a return asked for' }).closest('section'),
+  ).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Decline the return' })).toBeNull()
+})
+
+it('says that the time to ask for a return ended, and offers nothing for it', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, DELIVERED)
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(screen.getByRole('region', { name: 'The return' }).textContent).toContain(
+    'The time to ask for a return ended on 30 December 2026.',
+  )
+  expect(screen.queryByRole('button', { name: 'Record a return asked for' })).toBeNull()
+})
+
+it('says when and why a return was asked for, with what the shopper said, and offers to decline it', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...DELIVERED,
+    status: 'RETURN_REQUESTED',
+    history: [
+      ...DELIVERED.history,
+      step(
+        'DELIVERED',
+        'RETURN_REQUESTED',
+        'ADMIN',
+        'ramesh',
+        'She called: the screen was cracked',
+        '2026-12-24T05:00:00Z',
+      ),
+    ],
+    returnLastDay: '2026-12-30',
+    returnWindowOpen: true,
+    returnAsked: { reason: 'DAMAGED', askedAt: '2026-12-24T05:00:00Z' },
+    allowedMoves: ['RETURNED', 'DELIVERED'],
+  })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(screen.getByRole('region', { name: 'The return' }).textContent).toContain(
+    'Asked for on 24 December 2026: It arrived damaged.',
+  )
+  expect(screen.getByRole('button', { name: 'Decline the return' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Record a return asked for' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Mark as delivered' })).toBeNull()
+  const happened = within(screen.getByRole('region', { name: 'What happened' }))
+  expect(happened.getByText('She called: the screen was cracked')).toBeTruthy()
+})
+
+it('says nothing of a return before the order is delivered', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, { ...PACKED, returnLastDay: null, returnWindowOpen: false })
+  api.answers('get', NAMES, NAMED)
+  api.answers('get', COURIERS, { items: [SWIFT] })
+
+  await open()
+
+  expect(screen.queryByRole('region', { name: 'The return' })).toBeNull()
 })

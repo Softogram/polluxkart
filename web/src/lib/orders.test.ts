@@ -9,6 +9,7 @@ import {
   parcelInWords,
   paymentOf,
   payPageOf,
+  returnUntil,
   STATUSES,
   stepOf,
   whereItStands,
@@ -238,4 +239,13 @@ it('says where a parcel is, with its courier and its number as typed, as the ord
   expect(parcelInWords(parcel, 'RTO')).toBe(
     'Came back with Swift Couriers, tracking number AWB 123/4.',
   )
+})
+
+// W4 of docs/design/test/issue-151-returns.md
+it('says until when a delivered order may be asked to return, only while the API names the day', () => {
+  expect(returnUntil({ returnLastDay: '2027-01-09' })).toBe(
+    'If it arrived damaged, does not work or is not what you ordered, you can ask us to return it until 9 January 2027.',
+  )
+  expect(returnUntil({ returnLastDay: null })).toBeNull()
+  expect(returnUntil({})).toBeNull()
 })

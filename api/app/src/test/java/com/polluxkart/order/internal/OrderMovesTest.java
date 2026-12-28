@@ -82,12 +82,16 @@ class OrderMovesTest {
           }
           Placed order = walk.at(from, ADMIN);
           Trail start = walk.trailOf(order);
-          // Since #152 a move to RTO carries what came back of each line, in its transaction.
+          // Since #152 a move to RTO carries what came back of each line, and since #151 a return asked for its
+          // reason, in its transaction.
           Move asked = move(order, from, to, kind, "Checked by M1.");
+          TransactionTemplate transaction = new TransactionTemplate(transactions);
           Moved moved =
               to == OrderStatus.RTO
-                  ? SentBackRows.sendBack(states, database, new TransactionTemplate(transactions), asked)
-                  : states.move(asked);
+                  ? SentBackRows.sendBack(states, database, transaction, asked)
+                  : to == RETURN_REQUESTED
+                      ? ReturnRequestRows.ask(states, database, transaction, asked)
+                      : states.move(asked);
 
           assertThat(moved.from()).isEqualTo(from);
           assertThat(moved.to()).isEqualTo(to);
@@ -390,7 +394,11 @@ class OrderMovesTest {
   void aDeclinedReturnIsNoSecondDelivery() {
     Placed order = walk.at(SHIPPED, ADMIN);
     states.move(new Move(order.id(), SHIPPED, DELIVERED, Mover.admin(ADMIN), null, key()));
-    states.move(new Move(order.id(), DELIVERED, RETURN_REQUESTED, Mover.shopper(order.shopper()), null, key()));
+    ReturnRequestRows.ask(
+        states,
+        database,
+        new TransactionTemplate(transactions),
+        new Move(order.id(), DELIVERED, RETURN_REQUESTED, Mover.admin(ADMIN), null, key()));
     states.move(new Move(order.id(), RETURN_REQUESTED, DELIVERED, Mover.admin(ADMIN), "It was not broken.", key()));
 
     assertThat(walk.trailOf(order).events())

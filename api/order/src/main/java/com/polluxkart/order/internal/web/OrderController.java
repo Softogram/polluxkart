@@ -18,6 +18,7 @@ import com.polluxkart.order.internal.PaymentStatus;
 import com.polluxkart.order.internal.PlaceOrder;
 import com.polluxkart.order.internal.PlacedOrder;
 import com.polluxkart.order.internal.Placements;
+import com.polluxkart.order.internal.ReturnWindows;
 import com.polluxkart.order.internal.ShopperOrders;
 import com.polluxkart.order.internal.ShownOrder;
 import com.polluxkart.order.internal.Supply;
@@ -33,6 +34,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
@@ -66,6 +68,7 @@ class OrderController {
   private final Cancellations cancellations;
   private final OrderShipments shipments;
   private final OrderInvoices invoices;
+  private final ReturnWindows returns;
 
   OrderController(
       Placements placements,
@@ -74,7 +77,8 @@ class OrderController {
       BuyingAgain buyingAgain,
       Cancellations cancellations,
       OrderShipments shipments,
-      OrderInvoices invoices) {
+      OrderInvoices invoices,
+      ReturnWindows returns) {
     this.placements = placements;
     this.orders = orders;
     this.payments = payments;
@@ -82,6 +86,7 @@ class OrderController {
     this.cancellations = cancellations;
     this.shipments = shipments;
     this.invoices = invoices;
+    this.returns = returns;
   }
 
   /**
@@ -119,7 +124,8 @@ class OrderController {
         invoice,
         // Only an invoice can be taken back.
         invoice == null ? null : invoices.creditNoteFor(order.id()),
-        shipments.of(order.id()).orElse(null));
+        shipments.of(order.id()).orElse(null),
+        returns.lastDayOpenNow(order));
   }
 
   /**
@@ -378,6 +384,8 @@ class OrderController {
    * @param creditNoteNumber such as CN/26-27/000012, once a credit note took that invoice back, which {@code
    *     /api/v1/orders/{number}/credit-note} downloads (#388). Null while the invoice stands
    * @param shipment its parcel, once it left the shop (#149). Null before
+   * @param returnLastDay the last day on which the shopper may ask to return their delivered order, such as 2027-01-09
+   *     (#151), while they still may. Null at any other status and after it
    */
   record ShownView(
       String number,
@@ -405,14 +413,16 @@ class OrderController {
       boolean cancellable,
       @Nullable String invoiceNumber,
       @Nullable String creditNoteNumber,
-      @Nullable ShipmentView shipment) {
+      @Nullable ShipmentView shipment,
+      @Nullable LocalDate returnLastDay) {
 
     static ShownView of(
         ShownOrder order,
         OrderPayments.CanPay canPay,
         @Nullable String invoiceNumber,
         @Nullable String creditNoteNumber,
-        @Nullable Shipment shipment) {
+        @Nullable Shipment shipment,
+        @Nullable LocalDate returnLastDay) {
       var to = order.deliverTo();
       return new ShownView(
           order.number(),
@@ -449,7 +459,8 @@ class OrderController {
           Cancellations.mayCancel(order.status(), canPay.payNow()),
           invoiceNumber,
           creditNoteNumber,
-          shipment == null ? null : ShipmentView.of(shipment));
+          shipment == null ? null : ShipmentView.of(shipment),
+          returnLastDay);
     }
   }
 

@@ -44,7 +44,7 @@ class TransitionsTest {
       CONFIRMED        -               -         A      -       -         -   -                -        S+A!
       PACKED           -               -         -      A       -         -   -                -        A!
       SHIPPED          -               -         -      -       A         A   -                -        -
-      DELIVERED        -               -         -      -       -         -   S                -        -
+      DELIVERED        -               -         -      -       -         -   A                -        -
       RTO              -               -         -      -       -         -   -                -        -
       RETURN_REQUESTED -               -         -      -       A!        -   -                A        -
       RETURNED         -               -         -      -       -         -   -                -        -
@@ -110,7 +110,7 @@ class TransitionsTest {
 
   /**
    * U2: each row announces its own event, with the order, its number, its shopper and the time, and a cancel also with
-   * the move and who made it (#137).
+   * the move and who made it (#137). A return asked for and declined also name the move (#151).
    */
   @Test
   void eachMoveAnnouncesItsOwnEvent() {
@@ -124,9 +124,9 @@ class TransitionsTest {
     expected.put("PACKED CANCELLED", new OrderCancelled(ORDER, "PK2612-00042", SHOPPER, AT, "PACKED", MOVE, "ADMIN"));
     expected.put("SHIPPED DELIVERED", new OrderDelivered(ORDER, "PK2612-00042", SHOPPER, AT));
     expected.put("SHIPPED RTO", new OrderSentBack(ORDER, "PK2612-00042", SHOPPER, AT));
-    expected.put("DELIVERED RETURN_REQUESTED", new OrderReturnRequested(ORDER, "PK2612-00042", SHOPPER, AT));
+    expected.put("DELIVERED RETURN_REQUESTED", new OrderReturnRequested(ORDER, "PK2612-00042", SHOPPER, AT, MOVE));
     expected.put("RETURN_REQUESTED RETURNED", new OrderReturned(ORDER, "PK2612-00042", SHOPPER, AT));
-    expected.put("RETURN_REQUESTED DELIVERED", new OrderReturnDeclined(ORDER, "PK2612-00042", SHOPPER, AT));
+    expected.put("RETURN_REQUESTED DELIVERED", new OrderReturnDeclined(ORDER, "PK2612-00042", SHOPPER, AT, MOVE));
 
     Map<String, Object> announced =
         Transitions.TABLE.stream()

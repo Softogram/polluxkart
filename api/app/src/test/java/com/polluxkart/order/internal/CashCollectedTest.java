@@ -176,19 +176,12 @@ class CashCollectedTest {
   /** C6: a delivered order whose return was asked for, or accepted, had its cash taken at the door. */
   @Test
   void theCashOfAReturnIsRecorded() {
+    // Since #151 an admin records a return asked for, with its reason.
+    AdminReturns returns = shop.getBean(AdminReturns.class);
     Placed asked = delivering.deliveredInCash(shopper);
-    states.move(
-        new Move(
-            asked.id(), OrderStatus.DELIVERED, OrderStatus.RETURN_REQUESTED, Mover.shopper(shopper.id()), null, key()));
+    returns.ask(admin(), asked.number(), OrderStatus.DELIVERED, ReturnReason.FAULTY, null, key());
     Placed returned = delivering.deliveredInCash(shopper);
-    states.move(
-        new Move(
-            returned.id(),
-            OrderStatus.DELIVERED,
-            OrderStatus.RETURN_REQUESTED,
-            Mover.shopper(shopper.id()),
-            null,
-            key()));
+    returns.ask(admin(), returned.number(), OrderStatus.DELIVERED, ReturnReason.FAULTY, null, key());
     states.move(
         new Move(
             returned.id(), OrderStatus.RETURN_REQUESTED, OrderStatus.RETURNED, Mover.admin(admin()), null, key()));

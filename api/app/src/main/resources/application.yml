@@ -59,6 +59,10 @@ polluxkart:
     # Rule 3 of polluxkart-third-party-integration: short waits, so a slow Razorpay never holds a request for long.
     connect-within: 2s
     answer-within: 10s
+  returns:
+    # The days after delivery in which a shopper may ask to return an order (#151), as the returns policy promises:
+    # 7, the owner's answer on #169. It changes together with that text.
+    days: 7
 
 logging:
   structured:

@@ -65,7 +65,8 @@ public record SavedOrder(
    * @param status such as PACKED
    * @param by SHOPPER, ADMIN or SYSTEM, the shop itself. Never which admin
    * @param note the few words of why that the mover wrote, or null
-   * @param reason why an admin cancelled it, such as OUT_OF_STOCK (#153). Null for every other step
+   * @param reason why an admin cancelled it, such as OUT_OF_STOCK (#153), or why its shopper asked to return it, such
+   *     as DAMAGED (#151). Null for every other step
    */
   public record Step(String status, Instant at, String by, @Nullable String note, @Nullable String reason) {}
 }
