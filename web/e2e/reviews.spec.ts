@@ -142,20 +142,35 @@ test('an admin publishes a review of one star, takes it down with a reason, and 
       'Personal details, such as a phone number, an email or an address',
     )
 
-    // R2: a shopper and a stranger learn nothing at either address of admins. The queue streams its loading boxes
-    // with status 200 before the API's refusal turns it into "not found"; the page of one review has none, so it is 404.
-    for (const visitor of [page, stranger]) {
-      for (const [address, status] of [
-        ['/admin/reviews', 200],
-        [`/admin/reviews/${id}`, 404],
-      ] as const) {
-        const answer = await visitor.goto(address)
-        expect(answer!.status()).toBe(status)
-        await expect(visitor.getByRole('main')).toContainText('We could not find this page')
-        await expect(visitor.locator('body')).not.toContainText('Stopped charging')
-      }
-    }
     expect(errors.flat()).toEqual([])
+
+    // R2: a shopper learns nothing at either address of admins. The queue streams its loading boxes with status 200
+    // before the API's refusal turns it into "not found"; the page of one review has none, so it is 404. The tab is
+    // its own, and its only line in the console may be the browser's own for that 404: nothing that the page asked
+    // from the browser was refused.
+    const shopperTab = await page.context().newPage()
+    const shopperSaid = errorsOf(shopperTab)
+    for (const [address, status] of [
+      ['/admin/reviews', 200],
+      [`/admin/reviews/${id}`, 404],
+    ] as const) {
+      const answer = await shopperTab.goto(address)
+      expect(answer!.status()).toBe(status)
+      await expect(shopperTab.getByRole('main')).toContainText('We could not find this page')
+      await expect(shopperTab.locator('body')).not.toContainText('Stopped charging')
+    }
+    expect(shopperSaid.filter((line) => !/status of 404/.test(line))).toEqual([])
+    await shopperTab.close()
+    // A stranger is asked to sign in first, as at every address of admins, and would come back there.
+    const strangerTab = await strangerContext.newPage()
+    const strangerSaid = errorsOf(strangerTab)
+    for (const address of ['/admin/reviews', `/admin/reviews/${id}`]) {
+      await strangerTab.goto(address)
+      await expect(strangerTab).toHaveURL(`/login?next=${encodeURIComponent(address)}`)
+      await expect(strangerTab.locator('body')).not.toContainText('Stopped charging')
+    }
+    expect(strangerSaid).toEqual([])
+    await strangerTab.close()
   } finally {
     await startAfresh(admin)
     await adminContext.close()
@@ -176,7 +191,8 @@ async function published(admin: Page, title: string, adminName: string) {
   // Earlier runs may have left reviews that wait, so the newest comes first.
   await main.getByLabel('Order', { exact: true }).selectOption('NEWEST')
   await main.getByRole('button', { name: 'Search' }).click()
-  await expect(admin).toHaveURL(/\/admin\/reviews\?sort=NEWEST$/)
+  // The form sends each field, as the other lists of admins do; the page reads the status as the queue's own.
+  await expect(admin).toHaveURL(/\/admin\/reviews\?status=PENDING&sort=NEWEST$/)
   const row = main.getByRole('listitem').filter({ hasText: title })
   await expect(row).toContainText('Waiting to be checked')
   await expect(row).toContainText('1 star out of 5')
@@ -187,7 +203,8 @@ async function published(admin: Page, title: string, adminName: string) {
   await expect(admin.getByRole('article')).toContainText('Call me on 98765 43210.')
   expect(await admin.evaluate(() => (window as { ran?: string }).ran)).toBeUndefined()
   expect(await problemsOf(admin)).toEqual([])
-  await admin.getByRole('button', { name: 'Publish' }).click()
+  // Exactly, because a name is matched in part, and "Do not publish" holds it too.
+  await admin.getByRole('button', { name: 'Publish', exact: true }).click()
   await expect(admin.getByRole('status').filter({ hasText: 'Published.' })).toHaveText(
     "Published. It stands on the product's page now.",
   )

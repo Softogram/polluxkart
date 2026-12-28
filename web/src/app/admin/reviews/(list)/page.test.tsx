@@ -140,7 +140,7 @@ it('says when no review waits, and leads to every review', async () => {
 it('names the filters that leave nothing, and takes away one at a time', async () => {
   standInApi().answers('get', REVIEWS, listOf([]))
 
-  await show({ status: 'REJECTED', sort: 'NEWEST' })
+  await show({ status: 'REJECTED', sort: 'NEWEST', page: '2' })
 
   expect(screen.getByRole('heading', { name: 'Nothing matches your filters' })).toBeTruthy()
   const links = Object.fromEntries(
@@ -148,9 +148,11 @@ it('names the filters that leave nothing, and takes away one at a time', async (
       .getAllByRole('link', { name: /^Take away/ })
       .map((link) => [link.getAttribute('aria-label')!, link.getAttribute('href')]),
   )
+  // Another filter begins at the first page.
   expect(links).toEqual({
     'Take away Status: Not published': '/admin/reviews?sort=NEWEST',
     'Take away The newest first': '/admin/reviews?status=REJECTED',
+    'Take away Page 2': '/admin/reviews?sort=NEWEST&status=REJECTED',
   })
   expect(screen.queryByRole('list', { name: 'Reviews' })).toBeNull()
 })

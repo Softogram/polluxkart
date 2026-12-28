@@ -18,7 +18,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -298,16 +297,22 @@ class ReviewModerationTest {
         .isTrue();
   }
 
-  /** Q2, Q5: pages of 20 that neither repeat nor skip, and filters that do not exist. */
+  /** Q2, Q5: pages of 20 in one order that holds across pages, also for reviews of one moment; unknown filters. */
   @Test
   void theQueueComesInPages() {
     String phone = aProduct();
     Instant start = Instant.now().minusSeconds(3_600);
     List<String> planted = new ArrayList<>();
     for (int review = 0; review < 25; review++) {
-      // Two at each moment, so that the ids decide.
-      planted.add(planted(phone, "PENDING", start.plusSeconds(review / 2)));
+      // All at one moment, so that only the ids decide, also which come on the first page.
+      planted.add(planted(phone, "PENDING", start));
     }
+    // The first ten are written once more, so the table holds them behind the others.
+    for (String review : planted.subList(0, 10)) {
+      database.update("UPDATE review.reviews SET shown_as = 'Reader again' WHERE id = ?::uuid", review);
+    }
+    // By the id, as PostgreSQL compares two ids, byte by byte.
+    List<String> oldestFirst = planted.stream().sorted().toList();
 
     JsonNode first = list("?status=PENDING");
     JsonNode second = list("?status=PENDING&page=2");
@@ -315,11 +320,12 @@ class ReviewModerationTest {
     assertThat(first.required("totalItems").asLong()).isEqualTo(25);
     assertThat(first.required("totalPages").asInt()).isEqualTo(2);
     assertThat(first.required("size").asInt()).isEqualTo(20);
-    assertThat(idsOf(first)).hasSize(20);
-    assertThat(idsOf(second)).hasSize(5);
-    List<String> all = new ArrayList<>(idsOf(first));
-    all.addAll(idsOf(second));
-    assertThat(new HashSet<>(all)).hasSize(25).containsExactlyInAnyOrderElementsOf(planted);
+    assertThat(idsOf(first)).containsExactlyElementsOf(oldestFirst.subList(0, 20));
+    assertThat(idsOf(second)).containsExactlyElementsOf(oldestFirst.subList(20, 25));
+    List<String> newestFirst = oldestFirst.reversed();
+    assertThat(idsOf(list("?status=PENDING&sort=NEWEST"))).containsExactlyElementsOf(newestFirst.subList(0, 20));
+    assertThat(idsOf(list("?status=PENDING&sort=NEWEST&page=2")))
+        .containsExactlyElementsOf(newestFirst.subList(20, 25));
     assertThat(idsOf(list("?status=PENDING&page=3"))).isEmpty();
     assertThat(admin.browser().get(ADMIN + "?size=101").code()).isEqualTo("validation_failed");
     assertThat(admin.browser().get(ADMIN + "?sort=STARS").code()).isEqualTo("validation_failed");

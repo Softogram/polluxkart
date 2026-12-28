@@ -176,7 +176,7 @@ The status of a review in the part `reviews` says the reason too, such as "not p
 ## Logs, reports and the audit log
 
 - The text, the title and the name shown never go into a log, an event or the audit log, as in #160.
-- One line `review_published`, `review_rejected` or `review_taken_down` with the review's id, the product's and the admin's.
+- One line `review_published`, `review_rejected` or `review_taken_down` with the review's id and the admin's, once the decision is saved, and none for a decision that changed nothing.
 - The audit entry's subject is the review's id, with the status before and after, and the reason before and after when it changed.
   Both fields hold fixed words of the code only, never anything typed.
 

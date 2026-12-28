@@ -199,6 +199,8 @@ it('opens for an admin', async () => {
   expect(page.getByRole('link', { name: 'History of changes' }).getAttribute('href')).toBe(
     '/admin/audit',
   )
+  // W13 of docs/design/test/issue-161-review-moderation.md
+  expect(page.getByRole('link', { name: 'Reviews' }).getAttribute('href')).toBe('/admin/reviews')
   // The daily work comes first.
   const [orders] = within(
     page.getByRole('region', { name: 'Everything in the admin area' }),
@@ -224,7 +226,7 @@ it('counts the reviews that wait, with the day of the oldest, linked to the queu
   expect(reviews.getByText('The oldest waits since 25 December 2026.')).toBeTruthy()
 })
 
-it('says when no review waits', async () => {
+it('says on the dashboard when no review waits', async () => {
   const api = adminWith({ reviews: false })
   api.answers('get', REVIEWS, { items: [], page: 1, size: 1, totalItems: 0, totalPages: 0 })
 
