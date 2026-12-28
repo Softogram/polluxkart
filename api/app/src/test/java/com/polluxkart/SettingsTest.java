@@ -162,6 +162,8 @@ class SettingsTest {
     "POLLUXKART_DATABASE_URL,          postgres://pk_app:hunter2@db.example/polluxkart",
     "POLLUXKART_DATABASE_URL,          jdbc:postgresql://db.example/polluxkart?password=hunter2",
     "POLLUXKART_LIMITS_REQUESTS_PER_MINUTE, -987654321",
+    "POLLUXKART_RETURNS_DAYS,              -987654321",
+    "POLLUXKART_RETURNS_DAYS,              987654321",
     "POLLUXKART_GOOGLE_TOKEN_ADDRESS,      http://accounts.google.example/token",
     "POLLUXKART_GOOGLE_ISSUER,             accounts.google.example",
     "POLLUXKART_NOTIFICATION_TRANSPORT,    ses:ap-somewhere-9",

@@ -1,0 +1,15 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{parts/layout.html :: email('We have your request to return your order', ~{::content})}">
+  <th:block th:fragment="content">
+    <p>
+      You asked us to return your order <strong th:text="${email.order.number}">PK2612-00042</strong>, because
+      <th:block th:if="${email.why.name() == 'DAMAGED'}">it arrived damaged.</th:block>
+      <th:block th:if="${email.why.name() == 'FAULTY'}">it does not work as it should.</th:block>
+      <th:block th:if="${email.why.name() == 'WRONG_ITEM'}">it is not what you ordered.</th:block>
+    </p>
+    <p>We will get in touch to arrange how it comes back to us. You pay nothing for that.</p>
+    <p>Once it is back with us and checked, we write to you again.</p>
+    <th:block th:replace="~{parts/order.html :: order(${email.order})}"></th:block>
+    <p th:replace="~{parts/layout.html :: button('See your order', ${email.order.page})}"></p>
+  </th:block>
+</html>

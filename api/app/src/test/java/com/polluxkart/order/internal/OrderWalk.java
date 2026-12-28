@@ -301,6 +301,11 @@ final class OrderWalk {
         sendBackQuietly(order, admin);
         continue;
       }
+      // A return asked for starts what follows it since #151, an email, and carries its reason.
+      if (step.to() == OrderStatus.RETURN_REQUESTED) {
+        askReturnQuietly(order, admin);
+        continue;
+      }
       Mover mover =
           switch (kind) {
             case SHOPPER -> Mover.shopper(order.shopper());
@@ -379,6 +384,29 @@ final class OrderWalk {
               UUID.randomUUID(),
               Timestamp.from(Instant.now()));
           SentBackRows.write(database, order.id());
+        });
+  }
+
+  /**
+   * An admin's record that the shopper of a delivered order asked to return it, with {@link #NOTE} and the reason
+   * DAMAGED, written as a row of its history and its reason, in one transaction, as the database asks since #151. No
+   * event is published, as for {@link #deliverQuietly}. A test of returns itself uses the shop's address ({@code
+   * ReturnsTest}).
+   */
+  void askReturnQuietly(Placed order, UserId admin) {
+    transaction.executeWithoutResult(
+        status -> {
+          database.update(
+              """
+              INSERT INTO orders.order_status_history (order_id, from_status, to_status, actor, actor_id, note, move_key, at)
+              VALUES (?, 'DELIVERED', 'RETURN_REQUESTED', 'ADMIN', ?, ?, ?, ?)
+              """,
+              order.id().value(),
+              admin.value(),
+              NOTE,
+              UUID.randomUUID(),
+              Timestamp.from(Instant.now()));
+          ReturnRequestRows.write(database, order.id());
         });
   }
 

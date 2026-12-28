@@ -1,0 +1,9 @@
+Subject: We have your request to return order [(${email.order.number})]
+
+You asked us to return your order [(${email.order.number})], because [# th:if="${email.why.name() == 'DAMAGED'}"]it arrived damaged.[/][# th:if="${email.why.name() == 'FAULTY'}"]it does not work as it should.[/][# th:if="${email.why.name() == 'WRONG_ITEM'}"]it is not what you ordered.[/]
+
+We will get in touch to arrange how it comes back to us. You pay nothing for that.
+
+Once it is back with us and checked, we write to you again.
+
+[# th:insert="~{parts/order.txt}" /]

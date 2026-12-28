@@ -35,6 +35,8 @@ Schema: `notification`.
 | `AccountDeletedEmail` | The last email of an account: it was deleted, and what the shop keeps (#167) |
 | `OrderPlacedEmail` | Thanks a shopper for an order paid in cash, with what they ordered, the sums and the address (#135) |
 | `PaymentConfirmedEmail` | Tells a shopper that the payment of an order paid online is through, with the same parts (#135) |
+| `OrderReturnRequestedEmail` | Tells a shopper that the shop has their request to return an order, why, and that the way back costs them nothing (#151) |
+| `OrderReturnDeclinedEmail` | Tells a shopper that the shop could not accept the return of an order, with the admin's reason as they wrote it (#151) |
 
 Both hold an `EmailedOrder`: every amount as the order saved it, and the state already written in words.
 `Formats` writes the amounts as the website does, such as ₹1,23,456.50, and `parts/order.txt` and `parts/order.html` lay the order out once for both emails.

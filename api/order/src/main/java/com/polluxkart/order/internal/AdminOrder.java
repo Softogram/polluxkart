@@ -31,6 +31,8 @@ import org.jspecify.annotations.Nullable;
  *     before
  * @param creditNote the number of the credit note that took its invoice back (#157), such as CN/26-27/000012. Null
  *     before
+ * @param returns its return window and the return that it waits for (#151). Null for an order that was never
+ *     delivered
  */
 public record AdminOrder(
     ShownOrder order,
@@ -45,7 +47,8 @@ public record AdminOrder(
     @Nullable CashCollection cash,
     @Nullable Money refundIfSentBack,
     List<SentBackCheck.Line> sentBack,
-    @Nullable String creditNote) {
+    @Nullable String creditNote,
+    @Nullable Returns returns) {
 
   public AdminOrder {
     Objects.requireNonNull(order, "order");
@@ -57,7 +60,7 @@ public record AdminOrder(
 
   /** An order as its own row and history tell of it, before anything of other services is asked. */
   public AdminOrder(ShownOrder order, @Nullable String coupon, List<Step> history) {
-    this(order, coupon, history, List.of(), List.of(), null, null, null, null, null, null, List.of(), null);
+    this(order, coupon, history, List.of(), List.of(), null, null, null, null, null, null, List.of(), null, null);
   }
 
   /**
@@ -82,7 +85,8 @@ public record AdminOrder(
         cash,
         refundIfSentBack,
         sentBack,
-        creditNote);
+        creditNote,
+        returns);
   }
 
   /** The same order, with how its shipping began and its parcel. */
@@ -100,7 +104,8 @@ public record AdminOrder(
         cash,
         refundIfSentBack,
         sentBack,
-        creditNote);
+        creditNote,
+        returns);
   }
 
   /** The same order, with the record of its cash. */
@@ -118,7 +123,8 @@ public record AdminOrder(
         recorded,
         refundIfSentBack,
         sentBack,
-        creditNote);
+        creditNote,
+        returns);
   }
 
   /** The same order, with what its coming back would give back, what came back of it, and its credit note (#152). */
@@ -136,7 +142,41 @@ public record AdminOrder(
         cash,
         back,
         found,
-        creditNoteNumber);
+        creditNoteNumber,
+        returns);
+  }
+
+  /**
+   * Where a delivered order stands with its return (#151).
+   *
+   * @param window the days in which a return may be asked for, from its delivery
+   * @param open whether a return may be asked for now, by the shop's clock
+   * @param asked the return that the order waits for. Null while it waits for none
+   */
+  public record Returns(ReturnWindow window, boolean open, @Nullable ReturnAsked asked) {
+
+    public Returns {
+      Objects.requireNonNull(window, "window");
+    }
+  }
+
+  /** The same order, with where it stands with its return. */
+  AdminOrder returning(@Nullable Returns state) {
+    return new AdminOrder(
+        order,
+        coupon,
+        history,
+        payments,
+        refunds,
+        refundIfCancelled,
+        invoice,
+        shipRequest,
+        shipment,
+        cash,
+        refundIfSentBack,
+        sentBack,
+        creditNote,
+        state);
   }
 
   /**
@@ -150,7 +190,7 @@ public record AdminOrder(
   /**
    * The statuses that an admin may move the order to now, in the order of the table (#153). The page shows a button
    * for each action that it has, and decides nothing from rules of its own. Once an admin began shipping a packed
-   * order, it moves only to SHIPPED (#149).
+   * order, it moves only to SHIPPED (#149). A return is asked for only while its window is open (#151).
    */
   public List<OrderStatus> allowedMoves() {
     if (order.status() == OrderStatus.PACKED && shipRequest != null) {
@@ -159,6 +199,7 @@ public record AdminOrder(
     return Transitions.TABLE.stream()
         .filter(rule -> rule.from() == order.status() && rule.allows(Mover.Kind.ADMIN))
         .map(Transitions.Rule::to)
+        .filter(to -> to != OrderStatus.RETURN_REQUESTED || (returns != null && returns.open()))
         .toList();
   }
 

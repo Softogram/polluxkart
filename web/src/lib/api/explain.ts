@@ -187,6 +187,7 @@ const SENTENCES: Record<ErrorCode, string> = {
     'The shopper changed this review while you read it. Please read it again before you decide.',
   review_decided:
     'Another admin decided about this review a moment ago. The page shows what they decided.',
+  return_window_over: 'The time to ask for a return of this order has ended.',
   session_not_found: 'This device is signed out already.',
   sign_in_again:
     'You signed in a while ago. Please sign in with Google once more, so that we know it is you.',

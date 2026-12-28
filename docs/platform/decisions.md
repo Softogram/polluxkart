@@ -20,6 +20,43 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## A return asked for and declined (2026-12-28)
+
+**Status: Delegated choice, 2026-12-28, while building E14-06 (#151).**
+A return is a delivered order that the shopper sends back because something is wrong with it.
+The ticket asked ten questions. The owner answered five on #169 ("Returns (2026-12-22)" below).
+Three of the others touch money or the consumer law, so they were asked on #151 the same day with the recommended option, which is built or planned; nobody waits for the answer.
+The rest are settled with the recommended option.
+
+- **The shop arranges the item's way back and pays for it** (asked on #151). Also possible: the shopper sends it at their own cost, a charge that would have to stand in the returns policy before the order is placed.
+- **The 7 days are counted in days of India, to the end of the seventh day after the day of delivery** (asked on #151): delivered on 2 January, a return may be asked for until 23:59:59 on 9 January, IST. Also possible: exactly 168 hours from the moment of delivery, which no shopper can work out from a date.
+- **An item that the shopper damaged is declined with the reason, and goes back to them; a unit of an accepted return that fails the check is written off** (asked on #151, built with #401). Also possible: accepting every return and writing off what fails.
+- **At launch an admin records the return** after the shopper contacts the shop, because self-service returns are cut from the launch. The table of moves says that an admin makes the move from `DELIVERED` to `RETURN_REQUESTED`, until E20-05 brings the shopper's own button. Also possible: a button in the shopper's account now, as the order service's document said.
+- **The reasons are the owner's three:** it arrived damaged, it does not work, it is not what was ordered. No photos, which need uploads. Also possible: a longer list with a change of mind, which the owner ruled out.
+- **Whole-order returns only.** Also possible: some lines of an order, which the launch table of the commerce skill leaves out.
+- **A decline's reason is typed by the admin, and the shopper reads it in the email.** Also possible: a short list of reasons, which cannot say what the admin found.
+- **A declined return may be asked for again while the window is open,** counted from the delivery still.
+
+Settled while building it:
+
+- **The number of days is a setting of the server** (`polluxkart.returns.days`, 7), not an admin page, because the returns policy promises it and it changes with that text. Also possible: a page like the delivery fee's, which could make the site and the policy disagree.
+- **The window starts at the order's own move to `DELIVERED`,** which is the parcel's moment of delivery (#150), so order asks no other service.
+- **The reason has a table of its own,** `orders.return_requests`, one row for each request, because the history's reason is an admin's cancel reason.
+- **#151 was split in four:** the request and the decline (#151), accepting (#401), paying back cash (#402) and replacements (#403), because the whole return is more than one session.
+
+Design: [../design/low-level/issue-151-returns.md](../design/low-level/issue-151-returns.md).
+
+## Returns (2026-12-22)
+
+**Status: Owner decision, 2026-12-22, in a Claude Code session, recorded on #169 ("Owner's answers, 2026-12-22").**
+Quoted from there:
+
+- "**Return window:** 7 days from delivery, only for an item that arrived damaged or faulty, or the wrong item. No returns for a change of mind."
+- "**A faulty, damaged or wrong item:** the shopper chooses a replacement of the same item or a full refund."
+- "**Exchanges:** only as that replacement. There is no exchange for a different item."
+
+The refunds of returns are in "Refunds (2026-12-22)". Built from #151 on; the replacement is #403.
+
 ## Admins publish or reject reviews (2026-12-27)
 
 **Status: Delegated choice, 2026-12-27, while building E16-02 (#161).**

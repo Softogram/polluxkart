@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { fileDayInIndia, readableDay, readableMoment } from './dates'
+import { fileDayInIndia, readableDate, readableDay, readableMoment } from './dates'
 
 it('writes a moment as people in India read it, on a server that is elsewhere', () => {
   // Already the next day in India.
@@ -15,4 +15,11 @@ it('names a file by the day in India, in an order that sorts as days do', () => 
   expect(fileDayInIndia('2026-12-22T18:30:00Z')).toBe('2026-12-23')
   expect(fileDayInIndia('2026-12-22T18:29:59Z')).toBe('2026-12-22')
   expect(fileDayInIndia('2027-01-04T00:00:00Z')).toBe('2027-01-04')
+})
+
+// W3 of docs/design/test/issue-151-returns.md
+it('writes a day as the API names it, the same day wherever the server is', () => {
+  expect(readableDate('2027-01-09')).toBe('9 January 2027')
+  expect(readableDate('2026-12-31')).toBe('31 December 2026')
+  expect(readableDate('2028-02-29')).toBe('29 February 2028')
 })

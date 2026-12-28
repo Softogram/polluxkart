@@ -13,6 +13,8 @@ import com.polluxkart.notification.api.LatePaymentEmail;
 import com.polluxkart.notification.api.OrderCancelledEmail;
 import com.polluxkart.notification.api.OrderPlacedEmail;
 import com.polluxkart.notification.api.OrderDeliveredEmail;
+import com.polluxkart.notification.api.OrderReturnDeclinedEmail;
+import com.polluxkart.notification.api.OrderReturnRequestedEmail;
 import com.polluxkart.notification.api.OrderSentBackEmail;
 import com.polluxkart.notification.api.OrderShippedEmail;
 import com.polluxkart.notification.api.PasswordChangedEmail;
@@ -66,7 +68,12 @@ class EmailTemplatesTest {
               "order-shipped",
               new OrderShippedEmail(toKerala(), "Swift Couriers", "AWB 123", TRACKING_LINK, "PK/26-27/000123", false)),
           Map.entry("order-delivered", new OrderDeliveredEmail(cashOrder(), Instant.parse("2026-12-27T10:00:00Z"))),
-          Map.entry("order-sent-back", new OrderSentBackEmail(toKerala(), false, new Money(3_004_850))));
+          Map.entry("order-sent-back", new OrderSentBackEmail(toKerala(), false, new Money(3_004_850))),
+          Map.entry(
+              "order-return-requested", new OrderReturnRequestedEmail(cashOrder(), OrderReturnRequestedEmail.Why.DAMAGED)),
+          Map.entry(
+              "order-return-declined",
+              new OrderReturnDeclinedEmail(toKerala(), "The seal is broken and the screen has a deep scratch.")));
 
   private final EmailTemplates templates =
       new EmailTemplates(new SiteSettings("https://shop.test"));
@@ -455,6 +462,71 @@ class EmailTemplatesTest {
         .contains(">Your order came back to us</h1>", ">PK2612-00043</strong>", ">₹30,048.50</strong>, the whole")
         .contains("If you still want it, please place a new order.", ">See your order</a>")
         .doesNotContain("nothing to pay");
+  }
+
+  /** W1 of #151: a return asked for, with the reason in the shopper's words and the way back at the shop's cost. */
+  @Test
+  void theEmailOfAReturnAskedFor() {
+    var email = templates.fill("order-return-requested", PRIYA, EXAMPLES.get("order-return-requested"));
+
+    assertThat(email.subject()).isEqualTo("We have your request to return order PK2612-00042");
+    assertThat(email.text())
+        .startsWith(
+            "You asked us to return your order PK2612-00042, because it arrived damaged.\n\n"
+                + "We will get in touch to arrange how it comes back to us. You pay nothing for that.\n\n"
+                + "Once it is back with us and checked, we write to you again.\n\n"
+                + "What you ordered:")
+        .contains("Galaxy A56", "\nhttps://shop.test/account/orders/PK2612-00042\n")
+        .doesNotContain("refund", "does not work", "not what you ordered");
+    assertThat(email.html().replaceAll("\\s+", " "))
+        .contains(">We have your request to return your order</h1>", ">PK2612-00042</strong>, because it arrived damaged.")
+        .contains("You pay nothing for that.", ">See your order</a>")
+        .doesNotContain("does not work", "not what you ordered");
+    Map<OrderReturnRequestedEmail.Why, String> said =
+        Map.of(
+            OrderReturnRequestedEmail.Why.DAMAGED, "because it arrived damaged.",
+            OrderReturnRequestedEmail.Why.FAULTY, "because it does not work as it should.",
+            OrderReturnRequestedEmail.Why.WRONG_ITEM, "because it is not what you ordered.");
+    assertThat(said).as("every reason").containsOnlyKeys(OrderReturnRequestedEmail.Why.values());
+    said.forEach(
+        (why, words) -> {
+          var each = templates.fill("order-return-requested", PRIYA, new OrderReturnRequestedEmail(cashOrder(), why));
+          assertThat(each.text()).as(why.name()).contains("PK2612-00042, " + words + "\n");
+          assertThat(each.html().replaceAll("\\s+", " ")).as(why.name()).contains("</strong>, " + words + " </p>");
+          said.values().stream()
+              .filter(other -> !other.equals(words))
+              .forEach(other -> assertThat(each.text()).as(why.name()).doesNotContain(other));
+        });
+    assertThatThrownBy(() -> new OrderReturnRequestedEmail(cashOrder(), null))
+        .isInstanceOf(NullPointerException.class);
+  }
+
+  /** W2 of #151: a return declined, with the admin's reason as they wrote it, as text and never as markup. */
+  @Test
+  void theEmailOfAReturnDeclined() {
+    var email = templates.fill("order-return-declined", PRIYA, EXAMPLES.get("order-return-declined"));
+
+    assertThat(email.subject()).isEqualTo("We could not accept the return of order PK2612-00043");
+    assertThat(email.text())
+        .startsWith(
+            "We could not accept the return of your order PK2612-00043.\n\n"
+                + "Why: The seal is broken and the screen has a deep scratch.\n\n"
+                + "If you have sent it to us already, we send it back to you. If you think we are wrong, please write"
+                + " to us.\n\n"
+                + "What you ordered:")
+        .contains("Galaxy A56", "Clear Case", "\nhttps://shop.test/account/orders/PK2612-00043\n")
+        .doesNotContain("refund");
+    assertThat(email.html().replaceAll("\\s+", " "))
+        .contains(">We could not accept the return of your order</h1>", ">PK2612-00043</strong>.")
+        .contains("Why: <span>The seal is broken and the screen has a deep scratch.</span>", ">See your order</a>");
+    var marked =
+        templates.fill(
+            "order-return-declined", PRIYA, new OrderReturnDeclinedEmail(cashOrder(), "<b>Opened</b> & used"));
+    assertThat(marked.html()).contains("&lt;b&gt;Opened&lt;/b&gt; &amp; used").doesNotContain("<b>Opened");
+    assertThatThrownBy(() -> new OrderReturnDeclinedEmail(cashOrder(), " "))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new OrderReturnDeclinedEmail(cashOrder(), null))
+        .isInstanceOf(NullPointerException.class);
   }
 
   /** X4 of #152: the parcel of an order in cash came back, so there is nothing to pay and nothing to refund. */

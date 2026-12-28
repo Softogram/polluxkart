@@ -1,0 +1,9 @@
+Subject: We could not accept the return of order [(${email.order.number})]
+
+We could not accept the return of your order [(${email.order.number})].
+
+Why: [(${email.reason})]
+
+If you have sent it to us already, we send it back to you. If you think we are wrong, please write to us.
+
+[# th:insert="~{parts/order.txt}" /]
