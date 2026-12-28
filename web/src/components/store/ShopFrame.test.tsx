@@ -8,6 +8,7 @@ import { SHOP_NAME, SHOP_NAME_IN_COLOURS } from '@/lib/shop'
 import type { ShownCategory } from '@/lib/shown-categories'
 import { standInApi } from '@/test/api'
 import { watchSizes } from '@/test/observers'
+import { SELLER } from '@/test/tax-settings'
 import { PAGE_BAR } from './BottomBars'
 import { WhatWeSell } from './CategoryButtons'
 import { ShopFrame } from './ShopFrame'
@@ -35,6 +36,7 @@ function shopWith(items: ShownCategory[]) {
   const api = standInApi()
   api.answers('get', '/api/v1/auth/session', { signedIn: false, name: null })
   api.answers('get', '/api/v1/categories', { items })
+  api.answers('get', '/api/v1/seller', { seller: null })
   api.answers('get', '/api/v1/cart', EMPTY_CART)
   return api
 }
@@ -86,6 +88,85 @@ it('leads from the footer only to pages that exist', async () => {
     ['Your addresses', '/account/addresses'],
     ['Your wishlist', '/account/wishlist'],
   ])
+})
+
+// The Consumer Protection (E-Commerce) Rules, 2020, rules 4(2) and 4(4) (#171).
+it('says below every page who sells, and how to reach customer care and the grievance officer', async () => {
+  shopWith(SHELF).answers('get', '/api/v1/seller', { seller: SELLER })
+  await open()
+
+  const seller = within(screen.getByRole('contentinfo')).getByRole('region', { name: 'Who sells' })
+  const said = [...seller.querySelectorAll('h2, dt, dd')].map((part) => [
+    part.tagName,
+    part.textContent,
+  ])
+  expect(said).toEqual([
+    ['H2', 'Who sells'],
+    ['DT', 'Legal name'],
+    ['DD', 'Sample Traders'],
+    ['DT', 'Registered address'],
+    ['DD', '1 Example RoadSample MarketSample Town 226001Uttar Pradesh'],
+    ['DT', 'GSTIN'],
+    ['DD', '09AAAAA0000A1Z0'],
+    ['H2', 'Customer care'],
+    ['DT', 'Email'],
+    ['DD', 'care@example.com'],
+    ['DT', 'Phone'],
+    ['DD', '98765 43210'],
+    ['H2', 'Grievance officer'],
+    ['DT', 'Name'],
+    ['DD', 'Asha Example'],
+    ['DT', 'Designation'],
+    ['DD', 'Proprietor'],
+    ['DT', 'Email'],
+    ['DD', 'care@example.com'],
+    ['DT', 'Phone'],
+    ['DD', '98765 43210'],
+  ])
+  expect(
+    within(seller)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href')),
+  ).toEqual([
+    'mailto:care@example.com',
+    'tel:+919876543210',
+    'mailto:care@example.com',
+    'tel:+919876543210',
+  ])
+  const lines = [...seller.querySelectorAll('address > span')].map((line) => line.textContent)
+  expect(lines).toEqual(['1 Example Road', 'Sample Market', 'Sample Town 226001', 'Uttar Pradesh'])
+})
+
+it('writes no empty line for an address without a second one', async () => {
+  const seller = { ...SELLER, address: { ...SELLER.address, line2: null } }
+  shopWith(SHELF).answers('get', '/api/v1/seller', { seller })
+  await open()
+
+  const lines = [...document.querySelectorAll('address > span')].map((line) => line.textContent)
+  expect(lines).toEqual(['1 Example Road', 'Sample Town 226001', 'Uttar Pradesh'])
+})
+
+// Half a seller would look like the whole of one. The page of the tax settings says what is missing.
+it('says nothing about the seller until all of it is typed in', async () => {
+  shopWith(SHELF)
+  await open()
+
+  expect(screen.queryByRole('region', { name: 'Who sells' })).toBeNull()
+  expect(screen.getByRole('contentinfo').textContent).not.toMatch(/GSTIN|Grievance|Customer care/)
+  expect(linksIn(screen.getByRole('contentinfo')).map(([, href]) => href)).not.toContainEqual(
+    expect.stringMatching(/^(mailto|tel):/),
+  )
+})
+
+it('shows the page without the seller when the API has a problem, and writes it down', async () => {
+  const written = vi.spyOn(console, 'error').mockImplementation(() => {})
+  shopWith(SHELF).refuses('get', '/api/v1/seller', 'internal_error', 500)
+  await open()
+
+  expect(screen.getByRole('main').textContent).toBe('A page')
+  expect(screen.queryByRole('region', { name: 'Who sells' })).toBeNull()
+  expect(linksIn(screen.getByRole('navigation', { name: 'Footer' }))).toHaveLength(5)
+  expect(written).toHaveBeenCalledWith(expect.objectContaining({ code: 'internal_error' }))
 })
 
 // The first version's logo named its gradients, and a hidden copy could take another's colours away (#51). The
@@ -155,6 +236,7 @@ it('asks the API as often for 20 categories as for 2', async () => {
         'GET /api/v1/auth/session',
         'GET /api/v1/cart',
         'GET /api/v1/categories',
+        'GET /api/v1/seller',
       ]),
     )
     cleanup()

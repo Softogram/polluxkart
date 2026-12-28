@@ -49,6 +49,8 @@ class WhoMayCallWhatTest extends IdentityIntegrationTest {
           // Only published reviews (#160).
           "GET /api/v1/reviews",
           "GET /api/v1/reviews/summaries",
+          // Who sells, which every page shows by law (#171).
+          "GET /api/v1/seller",
           "GET /api/v1/auth/session",
           "GET /api/v1/auth/google/start",
           "GET /api/v1/auth/google/callback",

@@ -1,5 +1,6 @@
 package com.polluxkart.invoice.internal.persistence;
 
+import com.polluxkart.invoice.internal.Contact;
 import com.polluxkart.invoice.internal.SavedSettings;
 import com.polluxkart.invoice.internal.Signature;
 import com.polluxkart.invoice.internal.TaxSettings;
@@ -11,7 +12,10 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** The shop's tax settings, in a table of one row, and the picture of its signature, in another one. */
+/**
+ * The shop's tax settings, in a table of one row, the picture of its signature, in another one, and how shoppers reach
+ * the shop, in a third (#171).
+ */
 @Repository
 public class StoreSettings {
 
@@ -19,6 +23,12 @@ public class StoreSettings {
       """
       settings.state, settings.legal_name, settings.gstin, settings.address_line1, settings.address_line2,
       settings.city, settings.pincode, settings.invoice_prefix, settings.version
+      """;
+
+  private static final String CONTACT =
+      """
+      contact.support_email, contact.support_phone, contact.grievance_officer_name,
+      contact.grievance_officer_designation, contact.version AS contact_version
       """;
 
   private final JdbcClient database;
@@ -33,15 +43,20 @@ public class StoreSettings {
         .sql(
             "SELECT "
                 + SETTINGS
+                + ", "
+                + CONTACT
                 + """
                 , signature.sha256, signature.version AS signature_version
-                FROM invoice.store_settings settings CROSS JOIN invoice.store_signature signature
+                FROM invoice.store_settings settings
+                     CROSS JOIN invoice.store_signature signature
+                     CROSS JOIN invoice.store_contact contact
                 """)
         .query(
             (row, number) ->
                 new SavedSettings(
                     saved(row, number),
-                    new Signature(row.getString("sha256"), row.getLong("signature_version"))))
+                    new Signature(row.getString("sha256"), row.getLong("signature_version")),
+                    contact(row)))
         .single();
   }
 
@@ -102,8 +117,46 @@ public class StoreSettings {
         .update();
   }
 
+  /** And holds it until the transaction ends, so that a second admin waits. */
+  public Contact.Saved holdContact() {
+    return database
+        .sql("SELECT " + CONTACT + " FROM invoice.store_contact contact FOR UPDATE")
+        .query((row, number) -> contact(row))
+        .single();
+  }
+
+  /** What was typed in once is replaced and never taken away. */
+  public void changeContact(Contact contact) {
+    database
+        .sql(
+            """
+            UPDATE invoice.store_contact
+               SET support_email = :email, support_phone = :phone, grievance_officer_name = :name,
+                   grievance_officer_designation = :designation, version = version + 1
+            """)
+        .param("email", contact.supportEmail())
+        .param("phone", contact.supportPhone())
+        .param("name", contact.grievanceOfficerName())
+        .param("designation", contact.grievanceOfficerDesignation())
+        .update();
+  }
+
   /** A query cannot answer with null itself. */
   private record Picture(byte @Nullable [] jpeg) {}
+
+  private static Contact.Saved contact(ResultSet row) throws SQLException {
+    // The database keeps all four or none.
+    String email = row.getString("support_email");
+    Contact contact =
+        email == null
+            ? null
+            : new Contact(
+                email,
+                row.getString("support_phone"),
+                row.getString("grievance_officer_name"),
+                row.getString("grievance_officer_designation"));
+    return new Contact.Saved(contact, row.getLong("contact_version"));
+  }
 
   private static TaxSettings.Saved saved(ResultSet row, int number) throws SQLException {
     // The database keeps all of them or none.

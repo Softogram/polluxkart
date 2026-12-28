@@ -129,6 +129,7 @@ final class Invoicing {
         shop.getBean(StoreSettings.class),
         shop.getBean(InvoiceBook.class),
         shop.getBean(InvoiceLog.class),
+        shop,
         Clock.fixed(moment, ZoneOffset.UTC),
         shop.getBean(PlatformTransactionManager.class));
   }

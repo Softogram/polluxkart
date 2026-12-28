@@ -96,7 +96,7 @@ class Invoices implements InvoiceApi {
     }
     SavedSettings saved = store.read();
     TaxSettings settings = saved.typed().settings();
-    requireComplete(saved);
+    requireComplete(settings, saved.signature());
     requireState(settings, shop, order.value().toString());
     var year = FinancialYear.of(clock.instant());
     InvoiceNumber.of(settings.details().prefix(), year, book.lastNumberOf(year) + 1);
@@ -144,9 +144,9 @@ class Invoices implements InvoiceApi {
     if (!before.isEmpty()) {
       return before.getFirst();
     }
-    var saved = new SavedSettings(typed, store.holdSignature());
-    TaxSettings settings = saved.typed().settings();
-    requireComplete(saved);
+    Signature signature = store.holdSignature();
+    TaxSettings settings = typed.settings();
+    requireComplete(settings, signature);
     requireState(settings, asked.shop(), asked.orderNumber());
     // Taken while holding the lock, so that the dates follow the numbers. The database keeps microseconds and rounds
     // the rest, which could carry the last moment of a year into the next one.
@@ -154,13 +154,13 @@ class Invoices implements InvoiceApi {
     var year = FinancialYear.of(now);
     long running = book.lastNumberOf(year) + 1;
     String number = InvoiceNumber.of(settings.details().prefix(), year, running);
-    book.save(new NewInvoice(number, year, running, now, settings.details(), saved.signature().sha256(), asked));
+    book.save(new NewInvoice(number, year, running, now, settings.details(), signature.sha256(), asked));
     events.publishEvent(new InvoiceIssued(asked.order(), number, now));
     return new IssuedInvoice(asked.order(), number, now, asked.buyer(), asked.total());
   }
 
-  private static void requireComplete(SavedSettings saved) {
-    if (!saved.complete()) {
+  private static void requireComplete(TaxSettings settings, Signature signature) {
+    if (!SavedSettings.complete(settings, signature)) {
       throw new ServiceException(
           InvoiceErrorCode.INVOICE_SETTINGS_INCOMPLETE, "the tax details or the signature are missing");
     }

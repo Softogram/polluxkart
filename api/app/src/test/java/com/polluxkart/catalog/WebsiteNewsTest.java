@@ -12,6 +12,8 @@ import static org.awaitility.Awaitility.await;
 import com.polluxkart.Browser;
 import com.polluxkart.IntegrationTest;
 import com.polluxkart.People;
+import com.polluxkart.Photo;
+import com.polluxkart.invoice.TaxSettingsPage;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -226,6 +228,34 @@ class WebsiteNewsTest {
     assertThat(nextTags()).contains("products", "category:phones");
   }
 
+  /**
+   * Every page shows who sells in its footer (#171), and the website keeps it under one tag. The news of a change is
+   * stored with the change, so a save that is answered has its news already, or never gets one.
+   */
+  @Test
+  void itHearsOfOtherSellerDetailsAndOfNothingElseInTheTaxSettings() throws Exception {
+    try {
+      done(TaxSettingsPage.save(browser, TaxSettingsPage.form()));
+      assertThat(nextTags()).containsExactly("seller");
+      done(TaxSettingsPage.saveContact(browser, TaxSettingsPage.contact()));
+      assertThat(nextTags()).containsExactly("seller");
+      done(TaxSettingsPage.save(browser, TaxSettingsPage.formWith("city", "Kanpur")));
+      assertThat(nextTags()).containsExactly("seller");
+      assertThat(sellerNews()).isEqualTo(3);
+
+      // A new prefix tells nobody either: invoice.internal.SellerNewsTest, in a year without invoices.
+      done(TaxSettingsPage.save(browser, TaxSettingsPage.formWith("city", "Kanpur")));
+      done(TaxSettingsPage.saveContact(browser, TaxSettingsPage.contact()));
+      long signature = TaxSettingsPage.read(browser).required("signature").required("version").asLong();
+      done(browser.replace(TaxSettingsPage.SIGNATURE + "?version=" + signature, "image/jpeg", Photo.jpeg(300, 120)));
+
+      assertThat(sellerNews()).as("a signature and saves without a change").isEqualTo(3);
+      assertThat(CALLS.poll(1, TimeUnit.SECONDS)).isNull();
+    } finally {
+      TaxSettingsPage.asANewShopHasThem(database);
+    }
+  }
+
   @Test
   void itHearsNothingOfASaveWithoutAChange() {
     String id = shelf.publishedProduct("Galaxy A56", phones, samsung);
@@ -249,6 +279,15 @@ class WebsiteNewsTest {
     await()
         .atMost(10, TimeUnit.SECONDS)
         .untilAsserted(() -> assertThat(states()).containsExactly("FAILED"));
+  }
+
+  /** How often invoice told of other seller details since this test began. */
+  private int sellerNews() {
+    return database.queryForObject(
+        "SELECT count(*) FROM platform.event_publication WHERE listener_id = 'app.seller_changed'"
+            + " AND publication_date >= ?",
+        Integer.class,
+        Timestamp.from(testBefore));
   }
 
   /** One for each report. It is stored together with the change, so it is there when the change is. */
