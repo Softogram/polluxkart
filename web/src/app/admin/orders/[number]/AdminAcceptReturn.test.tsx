@@ -128,6 +128,8 @@ it('asks first, with why the shopper asked, an empty field for each line, and th
   expect((phones() as HTMLInputElement).value).toBe('')
   expect((covers() as HTMLInputElement).value).toBe('')
   expect((note() as HTMLTextAreaElement).value).toBe('')
+  // As many characters as the API keeps of a note.
+  expect(note().getAttribute('maxlength')).toBe('500')
   expect(within(asked).getByText('Of 2 ordered. The others are written off.')).toBeTruthy()
   expect(presses(api.calls)).toEqual([])
 })
@@ -180,6 +182,10 @@ it('sends nothing while a field is empty, a number does not fit its line, or a u
   expect(dialog().queryByText('Give a number from 0 to 2.')).toBeNull()
   expect(dialog().getByText('Please write why units are written off.')).toBeTruthy()
   expect(note().getAttribute('aria-invalid')).toBe('true')
+  // A note of spaces alone says nothing.
+  await type(note(), '   ')
+  await userEvent.click(yes())
+  expect(dialog().getByText('Please write why units are written off.')).toBeTruthy()
   await type(note(), NOTE)
   expect(dialog().queryByText('Please write why units are written off.')).toBeNull()
   expect(presses(api.calls)).toEqual([])

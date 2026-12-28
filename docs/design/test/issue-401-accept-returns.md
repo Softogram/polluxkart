@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2026-12-28).**
+**Status: RUN (2026-12-29).**
 Ticket: #401 (E14-09).
 Design: [../low-level/issue-401-accept-returns.md](../low-level/issue-401-accept-returns.md)
 
@@ -144,4 +144,15 @@ Each page passes `look()`: no problem of axe, no line in the console, no text be
 
 ## Seen failing
 
-To be filled in after the run.
+Every new test class ran alone first and passed, and then every older class that the change touches.
+Then 92 planted mistakes, one at a time in a throw-away copy of the branch: 62 in the API and 30 in the website.
+A planted mistake is a small wrong change made on purpose, to see that a test notices it.
+
+- **83 made a test fail at once.** Among them: any status accepted, a new key for each press, the note not kept, a repeat with other units answered, the record of the check written twice, no cash owed, cash not recorded accepted, the cash read before the lock (R5), no credit note or one that says the courier brought it back, every unit back on sale, no refund, the payment paid twice refunded too, a new key for each refund or email, every rule of the two tables (T1 to T10), and each sentence of the email.
+- **4 more failed once the test that guards them ran too,** which the first run of their group left out: the two conditions of the statement that owes the cash (`OneWayToMoveAnOrderTest` pins its text, and the database refuses the same), the credit note's reason (the first try named a reason that does not exist, so it did not compile), and an email to a shopper who deleted the account (F6, in `LeavingShoppersTest`).
+- **2 failed after two new tests of the dialog:** a write-off with a note of spaces alone is sent, and the note has no limit (W2, W3).
+- **1 showed a guard that repeats another's answer, and it is taken out:** the restock listener refused an empty record of the check, which the database never holds, and which the inventory refuses anyway.
+- **3 cannot be noticed,** because they change nothing that can happen: the dialog sends `RETURN_REQUESTED` itself instead of the order's status, which the dialog shows only then; one refund key for every payment of an order, which gives back one payment at most, because a second one goes back by itself as paid twice (#144); and the email names the order's total instead of the sum given back, which is the same sum.
+
+The browser tests ran on GitHub with the heavy checks.
+They could not run on this laptop's own shop first, on 2026-12-29, because Docker's disk was full: the database of the shop did not start.

@@ -82,7 +82,8 @@ class ReturnedOrders {
 
   /**
    * The units of each line that passed the check go back on sale, as the admin recorded them with the move. The
-   * reservation was consumed when the parcel left, and comes back once.
+   * reservation was consumed when the parcel left, and comes back once. The database keeps a row for every line of a
+   * returned order, and the inventory refuses units that leave out one, so an empty list is never taken back.
    */
   @ApplicationModuleListener(id = "order.restock_returned_order", propagation = Propagation.NOT_SUPPORTED)
   void restock(OrderReturned returned) {
@@ -91,9 +92,6 @@ class ReturnedOrders {
         book.payable(id).orElseThrow(() -> new IllegalStateException("no order " + id.value() + " for its event"));
     List<UnitsBack> units =
         lines.of(id).stream().map(line -> new UnitsBack(line.sku(), line.unitsBack())).toList();
-    if (units.isEmpty()) {
-      throw new IllegalStateException("order " + id.value() + " was returned without what was found of its lines");
-    }
     ReservationMove move = inventory.takeBack(order.reservation(), units);
     if (move.outcome() == MoveOutcome.NOT_ALLOWED) {
       LOG.atError()
