@@ -245,6 +245,20 @@ class Gstr1Test {
         .isInstanceOf(ArithmeticException.class);
   }
 
+  /** T11: each of the sums by itself, up and down. */
+  @ParameterizedTest
+  @CsvSource({"1, 0, 0, 0, 0", "0, 1, 0, 0, 0", "0, 0, 1, 0, 0", "0, 0, 0, 1, 0", "0, 0, 0, 0, 1"})
+  void noSumTurnsIntoAnotherNumber(long value, long taxable, long igst, long cgst, long sgst) {
+    long most = Long.MAX_VALUE;
+    var one = new Amounts(value, taxable, igst, cgst, sgst);
+    var largest = new Amounts(most * value, most * taxable, most * igst, most * cgst, most * sgst);
+
+    assertThat(largest.plus(one.negated()).plus(one)).isEqualTo(largest);
+    assertThatThrownBy(() -> largest.plus(one)).isInstanceOf(ArithmeticException.class);
+    Amounts smallest = largest.negated().plus(one.negated());
+    assertThatThrownBy(smallest::negated).isInstanceOf(ArithmeticException.class);
+  }
+
   /** T12: many made-up months. The tables are always the invoices minus the credit notes, tax by tax. */
   @Test
   void everyMonthAddsUpToThePaisa() {

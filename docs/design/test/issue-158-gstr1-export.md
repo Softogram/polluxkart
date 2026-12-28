@@ -78,7 +78,7 @@ Whoever wants to look at an export finds one in `api/invoice/target/gstr-1/` aft
 | T8 | Numbers in any order, two series, a gap | Runs without a gap, each with its count |
 | T9 | Nothing | Empty tables |
 | T10 | One paisa between a paper and its lines, in each sum, and two mistakes that cancel out in the total | No tables, an error |
-| T11 | Sums too large for a number | An error, never another number |
+| T11 | Sums too large for a number, each of the five by itself, up and down | An error, never another number |
 | T12 | Many made-up months | Tables 5, 7 and 9B, table 12 and the papers have the same sums, tax by tax |
 
 ## The files (`Gstr1FilesTest`)
