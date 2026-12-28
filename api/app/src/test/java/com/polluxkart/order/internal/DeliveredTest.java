@@ -263,7 +263,10 @@ class DeliveredTest {
     assertRefused(delivering.deliver(order, packing), 400, "move_key_reused");
   }
 
-  /** D9: the admin's answer offers the delivery while the order is shipped, and nothing once it was delivered. */
+  /**
+   * D9: the admin's answer offers the delivery while the order is shipped, and once it was delivered only to record a
+   * return asked for, within its window (#151).
+   */
   @Test
   void theAdminsAnswerFollowsTheDelivery() {
     Placed order = delivering.shippedInCash(shopper);
@@ -272,7 +275,7 @@ class DeliveredTest {
 
     assertDelivered(delivering.deliver(order, UUID.randomUUID()), order);
 
-    assertThat(delivering.movesOf(order)).as("only the shopper asks a return").isEmpty();
+    assertThat(delivering.movesOf(order)).as("an admin records a return asked for (#151)").containsExactly("RETURN_REQUESTED");
   }
 
   /** D10: the shopper's own order is delivered, with the move in its history. */

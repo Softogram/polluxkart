@@ -31,7 +31,7 @@ An order that an older test needs at `RETURN_REQUESTED` without its email is wal
 | Integration | `ReturnsTest`, `ReturnsRacesTest` and `ReturnsFailuresTest` in `api/app/src/test/java/com/polluxkart/order/internal/`, with the helper `Returning` there | the same |
 | Tables and settings | `ReturnTablesTest` and `ReturnSettingsTest` there, and `SettingsTest` in `api/app/src/test/java/com/polluxkart/` | the same |
 | Emails | `EmailTemplatesTest` in `api/notification/` | the same |
-| Shared rules | `AdminOrdersTest` and `OrderConfirmationTest` (the fields of the answers), `WhoMayCallWhatTest` and `RequestRulesTest` (the admin sweep), `ServiceContractsTest`, and the older tests that walk an order to `RETURN_REQUESTED` | the same |
+| Shared rules | `AdminOrdersTest` and `OrderConfirmationTest` (the fields of the answers), `DeliveredTest` D9 (a delivered order offers an admin the request), `WhoMayCallWhatTest` and `RequestRulesTest` (the admin sweep), `ServiceContractsTest`, and the older tests that walk an order to `RETURN_REQUESTED` | the same |
 | Website | `AdminAskReturn.test.tsx`, `AdminDeclineReturn.test.tsx` and `page.test.tsx` in `web/src/app/admin/orders/[number]/`, `web/src/app/admin/orders/words.test.ts`, `OrderDetail.test.tsx` of the shopper's order, `web/src/lib/orders.test.ts`, `web/src/lib/dates.test.ts`, and `web/tests/addresses.test.ts` | `pnpm test` in `web/` |
 | Browser | `web/e2e/admin-return.spec.ts`, and `web/e2e/admin-deliver.spec.ts` for the buttons of a delivered order | `make ci-heavy` |
 
@@ -151,6 +151,8 @@ Among them: a request or a decline with a new key, the reason written again on a
 
 - "Record a return asked for" asked for the status `DELIVERED` beside `allowedMoves`, but only a delivered order may move to `RETURN_REQUESTED`, so the API's list alone decides.
 - "The return" asked for the status `RETURN_REQUESTED` beside `returnAsked`, which the API names only while the order waits for its return.
+
+**The first run of the whole backend on GitHub found one older test out of date:** `DeliveredTest` D9 (#150) said that a delivered order offers an admin no move, because "only the shopper asks a return". It now expects the request, and passes here.
 
 **Two cannot be noticed:**
 
