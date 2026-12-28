@@ -42,7 +42,7 @@ class SellerNewsTest {
     invoicing.asANewShopHasThem();
   }
 
-  /** S18: the prefix and the signature stand on invoices only. */
+  /** N2: the prefix and the signature stand on invoices only. */
   @Test
   void aNewPrefixOrSignatureTellsNoPage() {
     TaxSettingsAdmin settings = invoicing.settingsAt(dayOf(ownYear(), 0));

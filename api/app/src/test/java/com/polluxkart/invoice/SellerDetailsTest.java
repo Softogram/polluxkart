@@ -86,7 +86,7 @@ class SellerDetailsTest {
     TaxSettingsPage.asANewShopHasThem(database);
   }
 
-  /** S1. */
+  /** I1. */
   @Test
   void aNewShopShowsNoSeller() {
     assertThat(seller(stranger)).isEqualTo(JSON.readTree("{\"seller\": null}"));
@@ -98,7 +98,7 @@ class SellerDetailsTest {
     assertThat(page.required("shownOnPages").asBoolean()).isFalse();
   }
 
-  /** S2: half a seller is no seller, also when the other half is there. */
+  /** I2: half a seller is no seller, also when the other half is there. */
   @Test
   void aPageShowsAllOfItOrNothing() {
     assertThat(save(browser, form()).status()).isEqualTo(204);
@@ -117,7 +117,7 @@ class SellerDetailsTest {
     assertThat(page.required("complete").asBoolean()).as("an invoice still needs the signature").isFalse();
   }
 
-  /** S3: exactly these fields, and never the prefix, the signature, a version or what is missing. */
+  /** I3: exactly these fields, and never the prefix, the signature, a version or what is missing. */
   @Test
   void everybodyReadsOnlyWhatAPageShows() {
     TaxSettingsPage.complete(browser);
@@ -129,7 +129,7 @@ class SellerDetailsTest {
     assertThat(body).doesNotContain("PK", "version", "sha256", "signature", "complete", "prefix");
   }
 
-  /** S4: what an admin typed, read back from the table, from the page and in the history. */
+  /** I4: what an admin typed, read back from the table, from the page and in the history. */
   @Test
   void anAdminSavesTheContact() {
     long version = read(browser).required("contact").required("version").asLong();
@@ -153,7 +153,7 @@ class SellerDetailsTest {
                 + ", SUPPORT_PHONE null->9876543210");
   }
 
-  /** S5: one entry for one save, with only what was different. */
+  /** I5: one entry for one save, with only what was different. */
   @Test
   void theHistoryHoldsOnlyWhatChanged() {
     assertThat(saveContact(browser, contact()).status()).isEqualTo(204);
@@ -163,7 +163,7 @@ class SellerDetailsTest {
     assertThat(historyOf(admin, 2).get(1)).isEqualTo("SELLER_CONTACT_CHANGED SUPPORT_PHONE 9876543210->9123456780");
   }
 
-  /** S6: how people write a mobile number, and spaces at the ends. */
+  /** I6: how people write a mobile number, and spaces at the ends. */
   @ParameterizedTest
   @ValueSource(strings = {"+91 98765 43210", "+919876543210", "09876543210", "98765-43210", " 9876543210 "})
   void whatWasTypedIsPutRight(String phone) {
@@ -178,7 +178,7 @@ class SellerDetailsTest {
     contact().forEach((field, value) -> assertThat(page.required(field).asString()).as(field).isEqualTo(value));
   }
 
-  /** S7: also when it is typed in another way. */
+  /** I7: also when it is typed in another way. */
   @Test
   void aSaveThatChangesNothingLeavesNoTrace() {
     assertThat(saveContact(browser, contact()).status()).isEqualTo(204);
@@ -191,7 +191,7 @@ class SellerDetailsTest {
     assertThat(historyOf(admin, 1)).hasSize(1);
   }
 
-  /** S8: the second admin saw the same page, and must not undo what the first one saved. */
+  /** I8: the second admin saw the same page, and must not undo what the first one saved. */
   @Test
   void twoAdminsWhoSawTheSameContactSaveOnce() throws Exception {
     long version = read(browser).required("contact").required("version").asLong();
@@ -211,7 +211,7 @@ class SellerDetailsTest {
     assertThat(historyOf(first ? other : admin, 0)).as("the refused save left nothing in the history").isEmpty();
   }
 
-  /** S9. */
+  /** I9. */
   @Test
   void aSaveWithAnOldVersionChangesNothing() {
     long version = read(browser).required("contact").required("version").asLong();
@@ -227,7 +227,7 @@ class SellerDetailsTest {
   }
 
   /**
-   * S10: each form has a version of its own. So the form of the details, which does not know the contact, never empties
+   * I10: each form has a version of its own. So the form of the details, which does not know the contact, never empties
    * it, and a save of one form never makes the other one look old.
    */
   @Test
@@ -249,7 +249,7 @@ class SellerDetailsTest {
     assertThat(after.required("contact").required("supportPhone").asString()).isEqualTo("9123456780");
   }
 
-  /** S11: nothing may be left out, and the refusal names the field. */
+  /** I11: nothing may be left out, and the refusal names the field. */
   @ParameterizedTest
   @ValueSource(strings = {"supportEmail", "supportPhone", "grievanceOfficerName", "grievanceOfficerDesignation"})
   void whatIsMissingIsNamed(String field) {
@@ -261,7 +261,7 @@ class SellerDetailsTest {
     assertThat(read(browser)).isEqualTo(before);
   }
 
-  /** S12: each field alone. */
+  /** I12: each field alone. */
   @ParameterizedTest(name = "{0}: {1}")
   @CsvSource(
       delimiter = '|',
@@ -285,7 +285,7 @@ class SellerDetailsTest {
     assertThat(read(browser)).isEqualTo(before);
   }
 
-  /** S13: as long as a page has room for, and not one character more. */
+  /** I13: as long as a page has room for, and not one character more. */
   @Test
   void aTextHasAnEnd() {
     String longest = "a".repeat(64) + "@" + "b".repeat(63) + "." + "c".repeat(63) + "." + "d".repeat(61);
@@ -299,7 +299,7 @@ class SellerDetailsTest {
     assertRefusedAt("supportEmail", "invalid_length", saveContact(browser, contactWith("supportEmail", longest + "d")));
   }
 
-  /** S14: everybody reads the seller and gets the same answer. Only an admin with a code changes the contact. */
+  /** I14: everybody reads the seller and gets the same answer. Only an admin with a code changes the contact. */
   @Test
   void everybodyReadsTheSellerAndOnlyAnAdminChangesIt() {
     TaxSettingsPage.shownOnPages(browser);
@@ -326,7 +326,7 @@ class SellerDetailsTest {
     assertThat(read(browser)).isEqualTo(before);
   }
 
-  /** S15: one question to the invoice schema, however much is typed in. */
+  /** I15: one question to the invoice schema, however much is typed in. */
   @Test
   void theSellerTakesOneQuery() {
     long empty = statements.causedBy(() -> seller(stranger), "invoice");
@@ -337,7 +337,7 @@ class SellerDetailsTest {
     assertThat(List.of(empty, full)).containsExactly(1L, 1L);
   }
 
-  /** S16: one row, which the shop never adds to or takes away, and what the rules above say once more. */
+  /** I16: one row, which the shop never adds to or takes away, and what the rules above say once more. */
   @Test
   void theDatabaseKeepsTheRulesToo() {
     assertThat(rightsOn("invoice.store_contact")).isEqualTo("SELECT UPDATE");
@@ -358,7 +358,7 @@ class SellerDetailsTest {
         "support_email = NULL, support_phone = NULL, grievance_officer_name = NULL", "store_contact_all_or_none");
   }
 
-  /** S17: the contact is no part of an invoice, and a save of it leaves what an invoice needs as it was. */
+  /** I17: the contact is no part of an invoice, and a save of it leaves what an invoice needs as it was. */
   @Test
   void theContactIsNoPartOfTheInvoices() {
     TaxSettingsPage.complete(browser);

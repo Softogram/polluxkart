@@ -137,6 +137,36 @@ it('says below every page who sells, and how to reach customer care and the grie
   expect(lines).toEqual(['1 Example Road', 'Sample Market', 'Sample Town 226001', 'Uttar Pradesh'])
 })
 
+// The owner is the officer today, at the same email and phone. Another one would have their own.
+it('names the grievance officer with their own email and phone', async () => {
+  const seller = {
+    ...SELLER,
+    grievanceOfficer: {
+      name: 'Ravi Example',
+      designation: 'Partner',
+      email: 'grievance@example.com',
+      phone: '9123456780',
+    },
+  }
+  shopWith(SHELF).answers('get', '/api/v1/seller', { seller })
+  await open()
+
+  const region = screen.getByRole('region', { name: 'Who sells' })
+  expect(
+    within(region)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href')),
+  ).toEqual([
+    'mailto:care@example.com',
+    'tel:+919876543210',
+    'mailto:grievance@example.com',
+    'tel:+919123456780',
+  ])
+  expect(region.textContent).toContain(
+    'Grievance officerNameRavi ExampleDesignationPartnerEmailgrievance@example.comPhone91234 56780',
+  )
+})
+
 it('writes no empty line for an address without a second one', async () => {
   const seller = { ...SELLER, address: { ...SELLER.address, line2: null } }
   shopWith(SHELF).answers('get', '/api/v1/seller', { seller })

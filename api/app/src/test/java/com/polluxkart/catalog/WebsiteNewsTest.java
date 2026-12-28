@@ -229,8 +229,9 @@ class WebsiteNewsTest {
   }
 
   /**
-   * Every page shows who sells in its footer (#171), and the website keeps it under one tag. The news of a change is
-   * stored with the change, so a save that is answered has its news already, or never gets one.
+   * N1 of docs/design/test/issue-171-seller-details-footer.md. Every page shows who sells in its footer (#171), and
+   * the website keeps it under one tag. The news of a change is stored with the change, so a save that is answered has
+   * its news already, or never gets one.
    */
   @Test
   void itHearsOfOtherSellerDetailsAndOfNothingElseInTheTaxSettings() throws Exception {

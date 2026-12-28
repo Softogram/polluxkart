@@ -21,15 +21,18 @@ export function SellerDetails({ seller }: { seller: ShownSeller }) {
         <Row term="Legal name">{seller.legalName}</Row>
         <Row term="Registered address">
           <address className="not-italic">
-            {[
-              address.line1,
-              address.line2,
-              `${address.city} ${address.pincode}`,
-              STATES[address.state],
-            ]
-              .filter((line): line is string => Boolean(line))
-              .map((line) => (
-                <span key={line} className="block">
+            {/* Keyed by their place, because an admin may type the same words twice. */}
+            {(
+              [
+                ['line1', address.line1],
+                ['line2', address.line2],
+                ['town', `${address.city} ${address.pincode}`],
+                ['state', STATES[address.state]],
+              ] as const
+            )
+              .filter(([, line]) => Boolean(line))
+              .map(([place, line]) => (
+                <span key={place} className="block">
                   {line}
                 </span>
               ))}

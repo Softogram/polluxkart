@@ -50,7 +50,8 @@ it('is empty in a new shop', () => {
 it('saves everything that was typed, with the version of the contact that it showed', async () => {
   const api = standInApi()
   api.answers('put', CONTACT_ADDRESS, undefined)
-  render(<ContactForm contact={NOTHING_YET.contact} />)
+  // The details have a version of their own, which the form never sends.
+  render(<ContactForm contact={{ ...NOTHING_YET.contact, version: 7 }} />)
 
   await fill('supportEmail', 'care@example.com')
   await fill('supportPhone', '+91 98765 43210')
@@ -59,7 +60,7 @@ it('saves everything that was typed, with the version of the contact that it sho
   await save()
 
   expect((await screen.findByText('Saved.')).getAttribute('role')).toBe('status')
-  expect(puts(api.calls)).toEqual([`PUT ${CONTACT_ADDRESS}?version=0`])
+  expect(puts(api.calls)).toEqual([`PUT ${CONTACT_ADDRESS}?version=7`])
   expect(api.sent).toEqual([
     {
       supportEmail: 'care@example.com',
