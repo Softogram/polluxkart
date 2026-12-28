@@ -420,6 +420,32 @@ class ReturnsTest {
   }
 
   /**
+   * R15: a decline moves the order to DELIVERED again, and that move starts no new window. An order delivered seven
+   * days ago, asked to return and declined today, may still be asked to return today, and no longer tomorrow, although
+   * it was delivered again only today.
+   */
+  @Test
+  void aDeclineStartsNoNewWindow() {
+    LocalDate today = dayOf(clock.instant());
+    Placed order = returning.deliveredAt(shopper, india(today.minusDays(7), LocalTime.of(10, 0)));
+    assertAsked(returning.ask(order, "DAMAGED", null, UUID.randomUUID()), order);
+    assertDeclined(returning.decline(order, WHY_NOT, UUID.randomUUID()), order);
+
+    JsonNode read = returning.adminRead(order);
+    assertThat(read.required("returnLastDay").asString()).isEqualTo(today.toString());
+    assertThat(read.required("returnWindowOpen").asBoolean()).isTrue();
+    UserId who = new UserId(admin.id());
+    assertThat(
+            refusal(
+                () ->
+                    returnsAt(Clock.offset(clock, Duration.ofDays(1)), 7)
+                        .ask(who, order.number(), OrderStatus.DELIVERED, ReturnReason.FAULTY, null, UUID.randomUUID())))
+        .isEqualTo(OrderErrorCode.RETURN_WINDOW_OVER);
+    assertAsked(returning.ask(order, "FAULTY", null, UUID.randomUUID()), order);
+    assertThat(returning.factsOf(order).asked()).containsExactly("DAMAGED", "FAULTY");
+  }
+
+  /**
    * R12: the shopper's page names the last day of the window while a return may be asked for, and nothing before
    * delivery, while the return waits, or after the window. The shopper's history has each move.
    */

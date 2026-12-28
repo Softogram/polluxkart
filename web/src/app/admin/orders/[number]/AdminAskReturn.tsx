@@ -51,7 +51,8 @@ export function AdminAskReturn({ order, until }: { order: Returnable; until: str
     () => true,
     () => false,
   )
-  const allowed = order.status === 'DELIVERED' && order.allowedMoves.includes('RETURN_REQUESTED')
+  // Only a delivered order within its window may move there, as the API says.
+  const allowed = order.allowedMoves.includes('RETURN_REQUESTED')
 
   function ask() {
     if (!canPress) return

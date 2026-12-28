@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: BEING RUN (2026-12-28).**
+**Status: RUN (2026-12-28).**
 Ticket: #151 (E14-06).
 Design: [../low-level/issue-151-returns.md](../low-level/issue-151-returns.md)
 
@@ -64,6 +64,7 @@ An order that an older test needs at `RETURN_REQUESTED` without its email is wal
 | R12 | The shopper's answer before delivery, delivered, while the return waits, after the window | `returnLastDay` only while delivered and open; the history has each move |
 | R13 | The shopper's copy of their data (#166) | The return's reason in the field `reason` of its history, beside an admin's cancel reason |
 | R14 | An order paid online is asked to return and declined | The same as in cash; its payment stays `CAPTURED` |
+| R15 | Delivered seven days ago, asked to return and declined today; asked again today, and tomorrow | The admin's answer still names today as the last day; recorded today; `409 return_window_over` tomorrow, although the decline made it delivered again today |
 
 ## At the same moment (integration, `ReturnsRacesTest`)
 
@@ -111,7 +112,7 @@ Each listener is called on the test's own thread, with moves written by `Returni
 | W5 | `words.test.ts` | "The return" of a delivered order, open and closed; of a return asked for; of other statuses | The sentences of the design; nothing |
 | W6 | `page.test.tsx` | The admin's page of a delivered order, open and closed; of a return asked for; of a packed order | "The return" with its sentence; the button that the API allows, and no other; no "Mark as delivered" for a return that waits; nothing of a return before delivery |
 | W7 | `OrderDetail.test.tsx` | The shopper's page with and without `returnLastDay` | The line under where it stands; nothing |
-| A1 | `AdminAskReturn.test.tsx` | A delivered order whose `allowedMoves` holds `RETURN_REQUESTED`; after its window; shipped; waiting for its return | The button, then nothing three times |
+| A1 | `AdminAskReturn.test.tsx` | An order whose `allowedMoves` holds `RETURN_REQUESTED`; delivered after its window; shipped; waiting for its return | The button, then nothing three times |
 | A2 | `AdminAskReturn.test.tsx` | Open the dialog | The order's number, the last day, the email and the cost, the three reasons, a note of at most 500 characters |
 | A3 | `AdminAskReturn.test.tsx` | Confirm without a reason | Nothing sent; the field says so; the message goes once a reason is chosen |
 | A4 | `AdminAskReturn.test.tsx` | Confirm each reason, with and without a note | One request with the dialog's key, `from`, the reason and the note; the page reloads; "The return is recorded as asked for." until the order takes another step |
@@ -137,3 +138,21 @@ Each page passes `look()`: no problem of axe, no line in the console, no text be
 ## Seen failing
 
 Every test above ran and passed on this laptop, one test class or file at a time.
+The browser tests of this ticket and of every page that it changed ran against the branch's own shop, one browser at a time: 33 passed, and the photos on a phone and a laptop showed each step right.
+Then 104 planted mistakes were tried one at a time in a throw-away copy of the branch: 58 in the API, in groups that ran only the test classes of their files, and 46 in the website.
+99 made a test fail at once, one of them only the type check.
+Among them: a request or a decline with a new key, the reason written again on a repeat, the window counted in UTC, a day longer or a second shorter, the shop's setting not read, each email left out or keyed by the order, the reason of another move in the email, the reason as markup, a dialog that keeps the last one's fields, a message that stands for ever, and each rule of the table taken away.
+
+**One was not noticed at first, and now has a test:**
+
+- **The window counted from the newest move to `DELIVERED`,** which after a decline is the decline: R9 delivers and declines on the same fixed moment, so both windows were one. R15 delivers seven days before the decline, and the request of the next day is now refused.
+
+**Two showed code that never changes what happens, which is taken out:**
+
+- "Record a return asked for" asked for the status `DELIVERED` beside `allowedMoves`, but only a delivered order may move to `RETURN_REQUESTED`, so the API's list alone decides.
+- "The return" asked for the status `RETURN_REQUESTED` beside `returnAsked`, which the API names only while the order waits for its return.
+
+**Two cannot be noticed:**
+
+- The request sent with the status `DELIVERED` written out, in place of the status that the page showed: the button stands only for a delivered order, so both are the same.
+- "Decline the return" without its check of `allowedMoves`: the API allows a decline of every return asked for, so only its status decides today. The check stays, so that the page follows the API if #401 ever refuses a decline.

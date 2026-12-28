@@ -187,7 +187,8 @@ export const RETURN_REASONS: Record<ReturnReason, string> = {
 export function returnInWords(
   order: Pick<AdminOrder, 'status' | 'returnLastDay' | 'returnWindowOpen' | 'returnAsked'>,
 ): string | null {
-  if (order.status === 'RETURN_REQUESTED' && order.returnAsked) {
+  // The API names the return asked for only while the order waits for it.
+  if (order.returnAsked) {
     const { askedAt, reason } = order.returnAsked
     return `Asked for on ${readableDay(askedAt)}: ${RETURN_REASONS[reason]}.`
   }
