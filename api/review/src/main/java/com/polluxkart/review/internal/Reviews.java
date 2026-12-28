@@ -11,6 +11,7 @@ import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -80,6 +81,14 @@ public class Reviews {
    * @param perStar how many gave 1, 2, 3, 4 and 5 stars
    */
   public record Summary(long count, int averageTenths, List<Long> perStar) {}
+
+  /**
+   * What the card of a product in a list shows.
+   *
+   * @param count at least 1
+   * @param averageTenths 43 is 4.3 stars
+   */
+  public record OnCard(ProductId product, long count, int averageTenths) {}
 
   /** It writes nothing. */
   public Mine mine(UserId user, ProductId product) {
@@ -196,6 +205,21 @@ public class Reviews {
                       sums.count(), ReviewText.averageInTenths(sums.total(), sums.count()), sums.perStar());
               return new Shown(summary, List.copyOf(page), next);
             }));
+  }
+
+  /**
+   * The published reviews of each of these products, summed, for the cards of a list (#396). One query for all of them.
+   * A product without a published review is left out, and so is one that does not exist.
+   */
+  public List<OnCard> onCards(Collection<ProductId> products) {
+    return reviews.sumsOfEach(products.stream().map(ProductId::value).toList()).stream()
+        .map(
+            sums ->
+                new OnCard(
+                    new ProductId(sums.product()),
+                    sums.count(),
+                    ReviewText.averageInTenths(sums.total(), sums.count())))
+        .toList();
   }
 
   private static ServiceException notReceived(ProductId product) {

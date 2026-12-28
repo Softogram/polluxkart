@@ -6,6 +6,7 @@ import { WhatWeSell } from '@/components/store/CategoryButtons'
 import { addressOf, chosenAt, findProducts } from '@/lib/api/product-list'
 import { serverApi } from '@/lib/api/server'
 import { filtersIn } from '@/lib/filters'
+import { ratingsOf } from '@/lib/reviews'
 import { searchedText } from '@/lib/search'
 import { SHOP_NAME } from '@/lib/shop'
 import { shownCategories, type ShownCategory } from '@/lib/shown-categories'
@@ -59,6 +60,7 @@ export default async function SearchPage(props: Props) {
     )
   }
   const { correctedTo, list } = found
+  const ratings = await ratingsOf(list.items, { isKept: false })
   return (
     <Frame title={`Results for “${correctedTo ?? search}”`}>
       {correctedTo != null && (
@@ -66,7 +68,7 @@ export default async function SearchPage(props: Props) {
           Nothing fits “{search}”, so these are the results for “{correctedTo}”.
         </p>
       )}
-      <ProductList place={place} filters={filters} list={list} />
+      <ProductList place={place} filters={filters} list={list} ratings={ratings} />
     </Frame>
   )
 }

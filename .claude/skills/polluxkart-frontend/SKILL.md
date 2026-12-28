@@ -130,7 +130,7 @@ The number of API calls a page makes must stay the same whether the shop has 3 c
 
 - The home page reads its sections in a fixed number of calls, never one call per category row.
 - A listing returns its facets (filter options with counts) in the same response as the products.
-- A product card never fetches its own price, stock or rating.
+- A product card never fetches its own price, stock or rating. A list asks for the stars of all its products in one call, `ratingsOf` in `web/src/lib/reviews.ts`, and hands them to `ProductGrid` (#396).
 - Compare reads up to 4 products in one batch call, and the cart reads all its lines in one call.
 - The page of a product asks for the stock of all its versions in one call, up to 100 versions (`stockOf` in `web/src/lib/availability.ts`, #121).
 - `sitemap.ts` asks for one part of the products after another, never for all at once (#117).

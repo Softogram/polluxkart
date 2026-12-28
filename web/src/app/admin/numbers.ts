@@ -21,6 +21,16 @@ export function readOrderSummary(): Promise<OrderSummary> {
   return unwrap(serverApi.GET('/api/v1/admin/orders/summary'))
 }
 
+/** The reviews that wait to be checked (#161): their count, and the one that waited longest. */
+export type WaitingReviews = components['schemas']['AdminReviewListView']
+
+/** One call: the first page of the queue, of one review, carries the count of all. */
+export function readWaitingReviews(): Promise<WaitingReviews> {
+  return unwrap(
+    serverApi.GET('/api/v1/admin/reviews', { params: { query: { status: 'PENDING', size: 1 } } }),
+  )
+}
+
 /**
  * The list of orders that a number of a period counts: the orders placed from its first to its last day, of one
  * status when it names one. The filters are those of the list (#147), sorted by name as `pageWith` writes them, so

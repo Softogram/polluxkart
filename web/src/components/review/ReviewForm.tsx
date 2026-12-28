@@ -7,7 +7,7 @@ import { useForm } from '@/components/ui/useForm'
 import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
 import type { components } from '@/lib/api/schema'
-import { starsInWords } from '@/lib/review-words'
+import { starsInWords, WHAT_IS_PUBLISHED } from '@/lib/review-words'
 import { Stars } from './Stars'
 
 type Own = components['schemas']['MyReviewOwn']
@@ -49,6 +49,8 @@ export function ReviewForm({ product, review, shownAs, onSaved, onCancel }: Prop
 
   return (
     <form {...form} className="max-w-xl space-y-4">
+      {/* The rules of the shop, before anything is written (#161). */}
+      <p className="text-sm text-muted-foreground">{WHAT_IS_PUBLISHED}</p>
       {mistakes.form && <FormAlert>{mistakes.form}</FormAlert>}
       <fieldset aria-describedby={wrong.rating ? errorId : undefined} className="space-y-1">
         <legend className="text-sm font-medium">Your rating</legend>
@@ -109,9 +111,6 @@ export function ReviewForm({ product, review, shownAs, onSaved, onCancel }: Prop
           />
         )}
       </Field>
-      <p className="text-sm text-muted-foreground">
-        Somebody at the shop checks every review before others can read it.
-      </p>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" pending={pending}>
           {review ? 'Save the change' : 'Send the review'}

@@ -165,6 +165,26 @@ const DIWALI = {
   createdAt: '2026-11-30T10:00:00Z',
 }
 
+/** A review of Galaxy A56 that waits for an admin (#161). */
+const WAITING_REVIEW = {
+  id: '1',
+  productId: '1',
+  product: { id: '1', name: 'Galaxy A56', brand: 'Samsung', slug: 'samsung-galaxy-a56' },
+  version: 'Black, 128 GB',
+  rating: 1,
+  title: 'Stopped charging',
+  text: 'It stopped charging after a week.',
+  shownAs: 'Asha',
+  status: 'PENDING',
+  rejectionReason: null,
+  revision: 1,
+  writtenAt: '2026-12-26T10:00:00Z',
+  changedAt: '2026-12-26T10:00:00Z',
+  publishedAt: null,
+  decidedAt: null,
+  decidedBy: null,
+}
+
 const ANSWERS: Record<string, object> = {
   '/api/v1/categories': { items: [{ slug: 'phones', name: 'Phones', inside: [] }] },
   '/api/v1/products?size=12': LIST,
@@ -552,7 +572,33 @@ const ANSWERS: Record<string, object> = {
       { id: 'a2', name: 'Sunita Rao' },
     ],
   },
+  // The queue of reviews (#161): one that waits, and the admin home's count of them.
+  '/api/v1/admin/reviews?status=PENDING&page=1': {
+    items: [WAITING_REVIEW],
+    page: 1,
+    size: 20,
+    totalItems: 1,
+    totalPages: 1,
+  },
+  '/api/v1/admin/reviews?status=PENDING&size=1': {
+    items: [WAITING_REVIEW],
+    page: 1,
+    size: 1,
+    totalItems: 1,
+    totalPages: 1,
+  },
+  '/api/v1/admin/reviews/1': {
+    ...WAITING_REVIEW,
+    status: 'PUBLISHED',
+    decidedAt: '2026-12-27T10:00:00Z',
+    decidedBy: 'a1',
+  },
+  '/api/v1/admin/users/names?id=a1': { items: [{ id: 'a1', name: 'Ramesh Gupta' }] },
   // Nobody reviewed it yet (#160).
+  // The stars on the cards of the lists above (#396).
+  '/api/v1/reviews/summaries?product=0190a1b2-0000-7000-8000-00000000a560': {
+    items: [{ product: '0190a1b2-0000-7000-8000-00000000a560', count: 12, averageTenths: 43 }],
+  },
   '/api/v1/reviews?product=0190a1b2-0000-7000-8000-00000000a560': {
     summary: null,
     items: [],
@@ -746,6 +792,8 @@ beforeAll(async () => {
       return refuse(404, 'order_not_found')
     if (!answer && request.url!.startsWith('/api/v1/admin/shipping/couriers/'))
       return refuse(404, 'courier_not_found')
+    if (!answer && request.url!.startsWith('/api/v1/admin/reviews/'))
+      return refuse(404, 'review_not_found')
     response
       .setHeader('Content-Type', 'application/json')
       .end(JSON.stringify(answer ?? { status: 'UP' }))
@@ -857,6 +905,8 @@ describe('the addresses of the website', () => {
     ['/admin/coupons/1', 'DIWALI10'],
     ['/admin/invoices', 'Invoices'],
     ['/admin/tax-settings', 'Tax settings'],
+    ['/admin/reviews', 'Reviews'],
+    ['/admin/reviews/1', 'Review of Samsung Galaxy A56'],
   ])('%s answers with a page built on the server', async (path, heading) => {
     const answer = await fetch(shop + path)
 
@@ -905,6 +955,7 @@ describe('the addresses of the website', () => {
     '/admin/couriers/2',
     '/admin/couriers/not-an-id',
     '/admin/coupons/2',
+    '/admin/reviews/2',
     '/admin/orders/PK2612-00099',
     '/admin/users/2',
     '/admin/users/not-an-id',
@@ -1009,6 +1060,8 @@ describe('a page for everyone', () => {
         .map(({ call }) => call)
         .filter((call) => !call.startsWith('/api/v1/availability'))
         .sort()
+    // Everything that the page needs is kept, whichever test ran before.
+    await fetch(shop + path)
     // Everything that stands in the menu.
     await reportChange(SECRET, 'home')
     await reportChange(SECRET, tag)
@@ -1031,6 +1084,52 @@ describe('a page for everyone', () => {
     const products = once.find((call) => /\/products[?/]/.test(call))
     expect(calls().filter((call) => call === products)).toHaveLength(2)
   })
+
+  // Row K1 of docs/design/test/issue-396-stars-on-cards.md: review names the page of a product when a review of it is
+  // published or goes. Every list that shows the product asks for its stars again, and for nothing else.
+  it.each(['/', '/c/phones', '/brands/samsung'])(
+    '%s asks again only for the stars when a review of one of its products is published',
+    async (path) => {
+      await fetch(shop + path)
+      received = []
+
+      const seen = async (visitor: string) => {
+        const html = await (await fetch(shop + path, { headers: { Cookie: visitor } })).text()
+        return html.replace(/<script[^]*?<\/script>/g, '')
+      }
+      expect(await seen('a=1')).toContain('>4.3 out of 5, from 12 reviews<')
+      expect(received.map(({ call }) => call)).toEqual([])
+
+      expect((await reportChange(SECRET, 'product:another')).status).toBe(204)
+      await seen('a=1')
+      expect(received.map(({ call }) => call)).toEqual([])
+
+      expect((await reportChange(SECRET, 'product:samsung-galaxy-a56')).status).toBe(204)
+      for (const visitor of ['a=1', 'a=2']) await seen(visitor)
+      expect(received.map(({ call }) => call)).toEqual([
+        '/api/v1/reviews/summaries?product=0190a1b2-0000-7000-8000-00000000a560',
+      ])
+      expect(received[0]!.headers).not.toHaveProperty('cookie')
+    },
+  )
+
+  // Row K2: such a list is not kept, and neither are its stars. The API counts them for the visitor who asks.
+  it.each(['/c/phones?brand=samsung', '/search?q=galaxy'])(
+    'asks for the stars of %s anew for every visit, without a cookie',
+    async (path) => {
+      received = []
+
+      for (const visitor of ['203.0.113.1', '203.0.113.2'])
+        await fetch(shop + path, { headers: { Cookie: 'a=1', 'X-Forwarded-For': visitor } })
+
+      const asked = received.filter(({ call }) => call.startsWith('/api/v1/reviews/summaries'))
+      expect(asked.map(({ headers }) => headers['x-forwarded-for'])).toEqual([
+        '203.0.113.1',
+        '203.0.113.2',
+      ])
+      for (const { headers } of asked) expect(headers).not.toHaveProperty('cookie')
+    },
+  )
 
   // It changes with every sale. Kept, it could claim stock that was sold an hour ago.
   it('asks for the stock of all versions anew for every visit, without a cookie', async () => {
@@ -1746,12 +1845,16 @@ describe('a page that asks the API', () => {
     )
     expect(html).toContain('17 to 23 December 2026')
     expect(html).toContain('href="/admin/low-stock">1 version</a>')
-    // One call for the orders; the stock asks as /admin/low-stock does.
+    // The reviews that wait (#161), in the words of the server.
+    expect(html).toContain('href="/admin/reviews">1 review</a>')
+    expect(html).toContain('The oldest waits since 26 December 2026.')
+    // One call for the orders; the stock asks as /admin/low-stock does; one for the reviews.
     expect(received.map(({ call }) => call).toSorted()).toEqual([
       '/api/v1/admin/catalog/skus/on-sale?size=100',
       '/api/v1/admin/inventory/low-stock-limit',
       '/api/v1/admin/inventory/stock?sku=1&sku=2',
       '/api/v1/admin/orders/summary',
+      '/api/v1/admin/reviews?status=PENDING&size=1',
       '/api/v1/me',
     ])
   })

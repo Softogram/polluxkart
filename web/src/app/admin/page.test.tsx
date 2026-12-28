@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { standInApi } from '@/test/api'
 import { asTheServerSendsIt, inParts } from '@/test/server'
 import type { OrderSummary } from './numbers'
+import { ASHA_WAITS } from '@/test/reviews'
 import AdminPage from './page'
 
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }))
@@ -41,10 +42,23 @@ const SUMMARY: OrderSummary = {
   },
 }
 
-/** An admin, with the numbers of the orders and of the stock, or a refusal of either. */
-function adminWith({ orders = true, stock = true } = {}) {
+const REVIEWS = '/api/v1/admin/reviews'
+
+/** The oldest review that waits, written on Christmas, as the queue of one gives it. */
+const WAITING = {
+  items: [{ ...ASHA_WAITS, changedAt: '2026-12-25T06:00:00Z' }],
+  page: 1,
+  size: 1,
+  totalItems: 3,
+  totalPages: 3,
+}
+
+/** An admin, with the numbers of the orders, of the stock and of the reviews, or a refusal of one. */
+function adminWith({ orders = true, stock = true, reviews = true } = {}) {
   const api = standInApi()
   api.answers('get', '/api/v1/me', ADMIN)
+  if (reviews) api.answers('get', REVIEWS, WAITING)
+  else api.refuses('get', REVIEWS, 'service_unavailable', 503)
   if (orders) api.answers('get', '/api/v1/admin/orders/summary', SUMMARY)
   else api.refuses('get', '/api/v1/admin/orders/summary', 'service_unavailable', 503)
   if (stock) {
@@ -86,14 +100,16 @@ it('shows the numbers of the day first, each a link to its list', async () => {
     'Placed today',
     'Placed in the last 7 days',
     'Low stock',
+    'Reviews waiting',
     'Everything in the admin area',
   ])
-  // One call for the orders, however many there are; the stock asks as /admin/low-stock does.
+  // One call for the orders, however many there are; the stock asks as /admin/low-stock does; one for the reviews.
   expect(api.calls.toSorted()).toEqual([
     'GET /api/v1/admin/catalog/skus/on-sale?size=100',
     'GET /api/v1/admin/inventory/low-stock-limit',
     'GET /api/v1/admin/inventory/stock?sku=1',
     'GET /api/v1/admin/orders/summary',
+    `GET ${REVIEWS}?status=PENDING&size=1`,
     'GET /api/v1/me',
   ])
 })
@@ -148,12 +164,13 @@ it('sends the frame first, and the orders while the stock is still being counted
   expect(page.getAllByRole('status').map((status) => status.textContent)).toEqual([
     'Counting the orders',
     'Counting the stock',
+    'Counting the reviews',
   ])
   expect(page.getByRole('region', { name: 'Everything in the admin area' })).toBeTruthy()
   expect(page.queryByRole('region', { name: 'Waiting to be packed' })).toBeNull()
   cleanup()
   // Then the orders, each part on its own: the stock that never comes does not hold them up.
-  expect(parts).toHaveLength(2)
+  expect(parts).toHaveLength(3)
   render(await parts[0])
   expect(screen.getByRole('region', { name: 'Waiting to be packed' })).toBeTruthy()
   expect(screen.queryByRole('region', { name: 'Low stock' })).toBeNull()
@@ -182,6 +199,8 @@ it('opens for an admin', async () => {
   expect(page.getByRole('link', { name: 'History of changes' }).getAttribute('href')).toBe(
     '/admin/audit',
   )
+  // W13 of docs/design/test/issue-161-review-moderation.md
+  expect(page.getByRole('link', { name: 'Reviews' }).getAttribute('href')).toBe('/admin/reviews')
   // The daily work comes first.
   const [orders] = within(
     page.getByRole('region', { name: 'Everything in the admin area' }),
@@ -189,6 +208,49 @@ it('opens for an admin', async () => {
   expect(within(orders!).getByRole('link').getAttribute('href')).toBe('/admin/orders')
   expect(orders!.textContent).toBe(
     'OrdersEvery order, to find the ones to pack and send, and to answer a shopper about theirs.',
+  )
+})
+
+// W9 of docs/design/test/issue-161-review-moderation.md
+it('counts the reviews that wait, with the day of the oldest, linked to the queue', async () => {
+  adminWith()
+
+  await open()
+
+  const reviews = within(
+    await within(screen.getByRole('main')).findByRole('region', { name: 'Reviews waiting' }),
+  )
+  expect(reviews.getByRole('link', { name: '3 reviews' }).getAttribute('href')).toBe(
+    '/admin/reviews',
+  )
+  expect(reviews.getByText('The oldest waits since 25 December 2026.')).toBeTruthy()
+})
+
+it('says on the dashboard when no review waits', async () => {
+  const api = adminWith({ reviews: false })
+  api.answers('get', REVIEWS, { items: [], page: 1, size: 1, totalItems: 0, totalPages: 0 })
+
+  await open()
+
+  const reviews = within(
+    await within(screen.getByRole('main')).findByRole('region', { name: 'Reviews waiting' }),
+  )
+  expect(reviews.getByText('No review waits to be checked.')).toBeTruthy()
+  expect(reviews.queryByRole('link')).toBeNull()
+})
+
+it('still shows the orders and the stock when the reviews could not be counted', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  adminWith({ reviews: false })
+
+  await open()
+
+  const page = within(screen.getByRole('main'))
+  await page.findByRole('region', { name: 'Low stock' })
+  expect(page.getByRole('region', { name: 'Waiting to be packed' })).toBeTruthy()
+  const reviews = within(page.getByRole('region', { name: 'Reviews waiting' }))
+  expect(reviews.getByRole('alert').textContent).toContain(
+    'We could not count the reviews just now.',
   )
 })
 

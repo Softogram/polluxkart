@@ -6,6 +6,7 @@ import { TextLink } from '@/components/ui/TextLink'
 import { ApiError } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import { GENERAL } from '@/lib/api/general'
+import { readableDay } from '@/lib/dates'
 import { formatPaise } from '@/lib/format'
 import { fewerThan, summaryOf } from '@/lib/low-stock'
 import { STATUSES } from '@/lib/orders'
@@ -15,6 +16,7 @@ import {
   daysOf,
   listOf,
   readOrderSummary,
+  readWaitingReviews,
   TO_PACK_IN_CASH,
   WHAT_THE_VALUE_COUNTS,
   type Placed,
@@ -169,6 +171,39 @@ export async function StockNumbers() {
   )
 }
 
+/** The reviews that wait to be checked (#161), with the day of the one that waited longest, or why they could not come. */
+export async function ReviewNumbers() {
+  let found
+  try {
+    found = await readWaitingReviews()
+  } catch (error) {
+    return (
+      <Tile id="reviews" title="Reviews waiting">
+        <TileFailed error={error}>We could not count the reviews just now.</TileFailed>
+      </Tile>
+    )
+  }
+  const oldest = found.items[0]
+  return (
+    <Tile id="reviews" title="Reviews waiting">
+      {found.totalItems === 0 || oldest === undefined ? (
+        <p>No review waits to be checked.</p>
+      ) : (
+        <>
+          <Figure
+            link={{ href: '/admin/reviews', text: countOf(found.totalItems, 'review', 'reviews') }}
+          />
+          <p className="text-sm">{`The oldest waits since ${readableDay(oldest.changedAt)}.`}</p>
+        </>
+      )}
+      <About>
+        Nobody else reads a review until an admin publishes it. Few stars or a complaint are never a
+        reason not to.
+      </About>
+    </Tile>
+  )
+}
+
 /** While the orders are counted: boxes as large as their three tiles. */
 export function OrderNumbersLoading() {
   return <TilesLoading what="Counting the orders" tiles={3} />
@@ -177,6 +212,11 @@ export function OrderNumbersLoading() {
 /** While the stock is counted. */
 export function StockNumbersLoading() {
   return <TilesLoading what="Counting the stock" tiles={1} />
+}
+
+/** While the reviews are counted. */
+export function ReviewNumbersLoading() {
+  return <TilesLoading what="Counting the reviews" tiles={1} />
 }
 
 /**

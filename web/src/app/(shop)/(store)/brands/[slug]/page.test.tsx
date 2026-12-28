@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { standInApi } from '@/test/api'
 import { listOf, PHONE, phones, type List } from '@/test/product-list'
+import { NO_SUMMARIES } from '@/test/reviews'
 import BrandPage, { generateMetadata } from './page'
 
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }))
@@ -24,6 +25,7 @@ function shopWith(list: List, brands = [BOAT, SAMSUNG]) {
   const api = standInApi()
   api.answers('get', '/api/v1/brands', { items: brands })
   api.answers('get', PRODUCTS, list)
+  api.answers('get', '/api/v1/reviews/summaries', NO_SUMMARIES)
   return api
 }
 
@@ -57,7 +59,11 @@ it('shows the products of the brand, with a filter by category and by country, a
     ['Country of origin', false],
   ])
   expect(document.querySelector('form')!.getAttribute('action')).toBe('/brands/samsung')
-  expect(api.calls).toEqual(['GET /api/v1/brands', 'GET /api/v1/brands/samsung/products?page=1'])
+  expect(api.calls).toEqual([
+    'GET /api/v1/brands',
+    'GET /api/v1/brands/samsung/products?page=1',
+    `GET /api/v1/reviews/summaries?product=${PHONE.id}`,
+  ])
 })
 
 it('hands the filters of its address to the API, and nothing else that stands there', async () => {
@@ -74,7 +80,7 @@ it('hands the filters of its address to the API, and nothing else that stands th
     utm_source: 'whatsapp',
   })
 
-  const [, query] = api.calls.at(-1)!.split('?')
+  const [, query] = api.calls.find((call) => call.includes('/products?'))!.split('?')
   const sent = [...new URLSearchParams(query)].map(([name, value]) => `${name}=${value}`)
   expect(sent.sort()).toEqual([
     'category=audio',
@@ -100,7 +106,7 @@ it('asks the API as often for a large shop as for a small one', async () => {
     await open('samsung')
 
     expect(screen.getAllByRole('article')).toHaveLength(many)
-    expect(api.calls).toHaveLength(2)
+    expect(api.calls).toHaveLength(3)
     cleanup()
   }
 })

@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { standInApi } from '@/test/api'
 import { listOf, PHONE, phones, type List } from '@/test/product-list'
+import { NO_SUMMARIES, twelveFor } from '@/test/reviews'
 import CategoryPage, { generateMetadata } from './page'
 
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }))
@@ -32,6 +33,7 @@ function shopWith(list: List, categories = [AUDIO, PHONES]) {
   const api = standInApi()
   api.answers('get', '/api/v1/categories', { items: categories })
   api.answers('get', PRODUCTS, list)
+  api.answers('get', '/api/v1/reviews/summaries', NO_SUMMARIES)
   return api
 }
 
@@ -61,7 +63,38 @@ it('shows the products of the category, with every number from the API', async (
   expect(api.calls).toEqual([
     'GET /api/v1/categories',
     'GET /api/v1/categories/phones/products?page=1',
+    `GET /api/v1/reviews/summaries?product=${PHONE.id}`,
   ])
+})
+
+// P1 of issue 396
+it.each<[string, Address]>([
+  ['itself', {}],
+  ['with a filter', { brand: 'samsung' }],
+])('shows the stars of its products, from one question (the category %s)', async (_, address) => {
+  const [plain, rated] = phones(2) as [typeof PHONE, typeof PHONE]
+  const api = shopWith(listOf([plain, rated]))
+  api.answers('get', '/api/v1/reviews/summaries', twelveFor(rated))
+
+  await open('phones', address)
+
+  const [first, second] = screen.getAllByRole('article').map((each) => each.textContent)
+  expect(first).not.toMatch(/out of 5|review/)
+  expect(second).toContain('4.3 out of 5, from 12 reviews')
+  expect(api.calls.filter((call) => call.includes('reviews'))).toEqual([
+    `GET /api/v1/reviews/summaries?product=${plain.id}&product=${rated.id}`,
+  ])
+})
+
+// P2 of issue 396
+it('opens without stars when nobody can say what reviews its products have', async () => {
+  const api = shopWith(listOf([PHONE]))
+  api.refuses('get', '/api/v1/reviews/summaries', 'internal_error', 500)
+
+  await open('phones')
+
+  expect(screen.getByRole('article').textContent).toContain('₹29,999')
+  expect(screen.getByRole('article').textContent).not.toMatch(/out of 5|review/)
 })
 
 it('leads to the categories inside it', async () => {
@@ -98,7 +131,7 @@ it('hands the filters of its address to the API, and nothing else that stands th
     utm_source: 'whatsapp',
   })
 
-  const [, query] = api.calls.at(-1)!.split('?')
+  const [, query] = api.calls.find((call) => call.includes('/products?'))!.split('?')
   expect([...new URLSearchParams(query)].map(([name, value]) => `${name}=${value}`).sort()).toEqual(
     [
       'brand=nothing',
@@ -137,7 +170,7 @@ it('asks the API as often for a large shop as for a small one', async () => {
     await open('phones')
 
     expect(screen.getAllByRole('article')).toHaveLength(many)
-    expect(api.calls).toHaveLength(2)
+    expect(api.calls).toHaveLength(3)
     cleanup()
   }
 })

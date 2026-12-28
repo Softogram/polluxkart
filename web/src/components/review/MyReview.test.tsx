@@ -113,6 +113,12 @@ describe('a shopper who received it', () => {
       '5 stars',
     ])
     expect((field('Shown as') as HTMLInputElement).value).toBe('Priya')
+    // W11 of docs/design/test/issue-161-review-moderation.md: the rules, before anything is written.
+    expect(
+      screen.getByText(/^Every review is read before it is published, good or bad\./).textContent,
+    ).toBe(
+      'Every review is read before it is published, good or bad. A review is not published only when it has abusive words, personal details, advertising or a link, or when it is not about this product.',
+    )
     await fill('4 stars', 'Bright screen', 'Bright screen.{Enter}Good battery.')
     await press('Send the review')
 
@@ -222,19 +228,27 @@ describe('their own review', () => {
     expect(api.sent.at(-1)).toMatchObject({ rating: 4, title: 'Bright screen, good battery' })
   })
 
+  // W10 of docs/design/test/issue-161-review-moderation.md: the reason, in the shopper's words.
   it.each([
-    ['PUBLISHED', 'Published. Everybody can read it on this page.'],
+    ['PUBLISHED', null, 'Published. Everybody can read it on this page.'],
     [
       'REJECTED',
-      'Not published. The shop did not publish it. If you change it, it is checked again.',
+      'PERSONAL_DETAILS',
+      'Not published. The shop did not publish it, because it has personal details, such as a phone number, an email or an address. If you change it, it is checked again.',
     ],
-  ] as const)('says what %s means', async (status, words) => {
+    [
+      'REJECTED',
+      'NOT_ABOUT_THE_PRODUCT',
+      'Not published. The shop did not publish it, because it is not about this product. If you change it, it is checked again.',
+    ],
+  ] as const)('says what %s means, and why (%s)', async (status, rejectionReason, words) => {
     api.answers('get', MINE, {
       reviewer: true,
       received: true,
       review: {
         ...WAITING,
         status,
+        rejectionReason,
         publishedAt: status === 'PUBLISHED' ? WAITING.writtenAt : null,
       },
     })

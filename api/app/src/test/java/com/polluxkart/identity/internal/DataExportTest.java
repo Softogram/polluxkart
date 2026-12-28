@@ -1057,8 +1057,8 @@ class DataExportTest extends IdentityIntegrationTest {
     database.update(
         """
         INSERT INTO review.reviews (user_id, product_id, order_id, sku_id, rating, title, body, shown_as, status,
-                                    written_at, changed_at, published_at)
-        VALUES (?, ?::uuid, ?, ?::uuid, 4, ?, E'Written by hand.\\nIn two lines.', ?, ?, ?, ?, ?)
+                                    written_at, changed_at, published_at, decided_at, decided_by)
+        VALUES (?, ?::uuid, ?, ?::uuid, 4, ?, E'Written by hand.\\nIn two lines.', ?, ?, ?, ?, ?, ?, ?)
         """,
         account,
         product,
@@ -1069,7 +1069,9 @@ class DataExportTest extends IdentityIntegrationTest {
         publishedAt == null ? "PENDING" : "PUBLISHED",
         Timestamp.from(CLOCK.instant()),
         Timestamp.from(CLOCK.instant()),
-        publishedAt == null ? null : Timestamp.from(publishedAt));
+        publishedAt == null ? null : Timestamp.from(publishedAt),
+        publishedAt == null ? null : Timestamp.from(publishedAt),
+        publishedAt == null ? null : UUID.randomUUID());
   }
 
   private void request(UUID account, Instant asked, String status) {

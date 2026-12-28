@@ -27,6 +27,9 @@ import com.polluxkart.payment.api.RefundReason;
 import com.polluxkart.payment.api.RefundStatus;
 import com.polluxkart.payment.api.SavedPaymentMessage;
 import com.polluxkart.payment.api.SavedRefund;
+import com.polluxkart.review.api.RejectionReason;
+import com.polluxkart.review.api.ReviewStatus;
+import com.polluxkart.review.api.SavedReview;
 import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
@@ -226,6 +229,48 @@ class DataExportsTest {
 
     assertThat(file.payments()).isEmpty();
     assertThat(file.sharedWith()).extracting(DataExport.ExportedCompany::company).doesNotContain("Razorpay");
+  }
+
+  /** E1 of #161: a review that the shop did not publish says why, in the words that the shopper reads on the page. */
+  @Test
+  void aReviewThatIsNotPublishedSaysWhy() {
+    var rejected =
+        new SavedReview(
+            UUID.randomUUID(),
+            "Galaxy A56",
+            "Samsung",
+            "Black, 128 GB",
+            1,
+            "Stopped charging",
+            "Call me on 98765 43210.",
+            "Priya",
+            ReviewStatus.REJECTED,
+            RejectionReason.ADVERTISING,
+            NOW,
+            NOW,
+            null);
+    var waiting =
+        new SavedReview(
+            UUID.randomUUID(), null, null, "", 4, "Bright", "Bright screen.", "Priya", ReviewStatus.PENDING, null,
+            NOW, NOW, null);
+    var exports =
+        new DataExports(
+            new Identity(),
+            cart(user -> null),
+            user -> List.of(),
+            payments(placed -> List.of()),
+            invoices(placed -> List.of()),
+            shipments(parcels -> List.of()),
+            user -> List.of(rejected, waiting),
+            user -> List.of(),
+            suppressions(),
+            Clock.fixed(NOW, ZoneOffset.UTC));
+
+    DataExport file = exports.makeFor(PRIYA);
+
+    assertThat(file.reviews())
+        .extracting(DataExport.ExportedReview::status)
+        .containsExactly("not published: it advertises something, or has a link", "waiting to be checked");
   }
 
   /** D1 of #140: a message of Razorpay's about another order stays out of the copy. */

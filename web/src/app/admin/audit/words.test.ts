@@ -88,6 +88,37 @@ describe('the words of an action', () => {
     })
   })
 
+  // W12 of docs/design/test/issue-161-review-moderation.md.
+  it('put the decisions about reviews into a group of their own, Reviews, and lead to the review', () => {
+    const reviews = Object.entries(ACTIONS)
+      .filter(([, { group }]) => group === 'Reviews')
+      .map(([action]) => action)
+    expect(reviews).toEqual(['REVIEW_PUBLISHED', 'REVIEW_REJECTED', 'REVIEW_TAKEN_DOWN'])
+    for (const action of reviews as Action[]) {
+      expect(subjectOf({ action, subject: 'r1' } as Entry)).toEqual({
+        text: 'The review',
+        href: '/admin/reviews/r1',
+      })
+    }
+    expect(
+      changeInWords('REVIEW_TAKEN_DOWN', change('REVIEW_STATUS', 'PUBLISHED', 'REJECTED')),
+    ).toEqual(['from ', 'Published', ' to ', 'Not published'])
+    expect(
+      changeInWords(
+        'REVIEW_TAKEN_DOWN',
+        change('REVIEW_REJECTION_REASON', null, 'PERSONAL_DETAILS'),
+      ),
+    ).toEqual([
+      'from ',
+      'none',
+      ' to ',
+      'Personal details, such as a phone number, an email or an address',
+    ])
+    expect(
+      changeInWords('REVIEW_REJECTED', change('REVIEW_REJECTION_REASON', 'ABUSIVE', 'LOUD')),
+    ).toEqual(['from ', 'Abusive, hateful or obscene words', ' to ', 'LOUD'])
+  })
+
   it('put the tax details into a group of their own, Invoices, and lead to their page', () => {
     const invoices = Object.entries(ACTIONS)
       .filter(([, { group }]) => group === 'Invoices')

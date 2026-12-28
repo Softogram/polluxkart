@@ -48,6 +48,7 @@ class WhoMayCallWhatTest extends IdentityIntegrationTest {
           "GET /api/v1/delivery-estimate",
           // Only published reviews (#160).
           "GET /api/v1/reviews",
+          "GET /api/v1/reviews/summaries",
           "GET /api/v1/auth/session",
           "GET /api/v1/auth/google/start",
           "GET /api/v1/auth/google/callback",
