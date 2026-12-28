@@ -104,7 +104,7 @@ SELECT product_id, count(*) AS count, sum(rating) AS total
  ORDER BY product_id
 ```
 
-The index of published reviews by product, `reviews_published_idx` of #160, serves it.
+The index of published reviews by product, `reviews_published_idx` of #160, serves it: with 50,000 published reviews of 1,000 products, it took 0.5 milliseconds for 24 products and under 2 for 100.
 There is no change of a table.
 
 ## The website

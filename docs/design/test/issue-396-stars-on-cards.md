@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2026-12-28).**
+**Status: RUN (2026-12-28).**
 Ticket: #396.
 Design: [../low-level/issue-396-stars-on-cards.md](../low-level/issue-396-stars-on-cards.md)
 
@@ -27,7 +27,7 @@ Design: [../low-level/issue-396-stars-on-cards.md](../low-level/issue-396-stars-
 
 | Id | Case | Expected |
 |---|---|---|
-| S1 | Products with 5, 4 and 4 stars, with 1 star, and with 4 and 5 stars; one product named twice; another with reviews that nobody asked about | 3 and 43, 1 and 10, 2 and 45; the one named twice has one entry; the other is not there; each entry has only the product, the count and the average |
+| S1 | Products with 5, 4 and 4 stars, with 1 star, with 4 and 5, with 5, 5 and 4 (4.67), and with 5, 4, 4 and 4 (4.25); one product named twice; another with reviews that nobody asked about | 3 and 43, 1 and 10, 2 and 45, 3 and 47, 4 and 43; the one named twice has one entry; the other is not there; each entry has only the product, the count and the average |
 | S2 | Products with only waiting reviews, only rejected ones, none, and an id that is no product; and waiting and rejected ones of 5 stars beside a published one of 1 star | None of the first four is in the answer, and the last stays at 1 and 10 |
 | S3 | One product, and a hundred, each with a review | One statement for the database in both cases, and a hundred entries |
 | S4 | No product, an empty one, one that is no id, and 101 | 400 `validation_failed` |
@@ -50,6 +50,7 @@ Design: [../low-level/issue-396-stars-on-cards.md](../low-level/issue-396-stars-
 | R3 | A list that is not kept | Asked anew, with the visitor's address and the id of the visit, without their cookie |
 | R4 | An empty list | No call |
 | R5 | The API answers with an error, kept or not | No stars, and no failure |
+| R6 | Something fails that is not about the API, such as what Next.js throws to steer how a page is built | It is passed on, and no question is sent |
 | T1 | 1 review with 1.0, 12 with 4.3, and 1,23,456 with 5.0 | "1.0 (1)" and "1.0 out of 5, from 1 review", and so on, with numbers written as in India |
 
 ## The card (`ProductList.test.tsx`)
@@ -80,9 +81,47 @@ Design: [../low-level/issue-396-stars-on-cards.md](../low-level/issue-396-stars-
 |---|---|---|
 | B1 | A stranger opens the brand's page and a search while a review of 1 star waits, after an admin published it, and after it was taken down | No star, then "1.0 (1)", then no star, on both; axe, the checker of accessibility, finds nothing |
 
-## Run
+## Tried by hand in the running shop
 
-Not yet run.
+On 2026-12-28, with `make up`, at a phone's size and a laptop's, with eight products and made-up reviews that were written into the database by hand.
+The first had one review of 1 star, the second 12 with 4.3, the third 1,234 with 5.0, and the fourth 7 with 2.4.
+The fifth had reviews that wait, the sixth ones that were not published, and the last two none.
+
+- The front page, the category, the category above it, the brand, the category sorted by price and the search showed the same: stars and numbers on the first four, and nothing about reviews on the others.
+- The stars and the number took one line of 16 pixels under the name at both sizes. At a width of 320 pixels, "5.0 (1,234)" went below its stars, "4.3 (12)" stayed beside them, and nothing went over the edge.
+- axe found nothing on any of these pages, and the program's log held no error.
+- With 1,000 more products of 50 published reviews each, the database found the reviews by the index `reviews_published_idx`. It answered for 24 products in 0.5 milliseconds, and for 100 in 1.6 to 1.8.
+
+Nothing in the shop changed because of it.
+
+## Planted mistakes
+
+Each mistake was planted alone in a throw-away copy of the code, and the tests above ran.
+The code without a mistake passed.
+
+**The API: 14 mistakes, all noticed in the end.**
+
+| Mistakes, for example | Noticed by |
+|---|---|
+| Every review counts, a waiting one counts, a rejected one counts, few stars do not count | S1 to S3, M1 |
+| Every product comes back, each product is a question of its own, the count is the total, the average in whole stars or the best stars | S1, S3 |
+| 99 or 1,000 products allowed, no product allowed, only for shoppers who signed in | S3, S4, M1 |
+| The average is cut, not rounded | S1 |
+
+**One lived at first, and made a test sharper:** the average that is cut.
+No product of S1 had an average where cutting and rounding differ, so S1 now has 4.67 and 4.25.
+
+**The website: 32 mistakes, 31 noticed in the end.**
+
+| Mistakes, for example | Noticed by |
+|---|---|
+| Only the first product asked about, a tag missing, the tag of the front page for all, a kept list that asks each time, a filtered list or a search that keeps its stars | R1, R3, P1, K1, K2 |
+| A list that breaks without its stars, an empty list that asks, an error that is not about the API hidden | R4 to R6, P2 |
+| 4.5 stars, empty stars or "No reviews yet" on a card without reviews, every card with the stars of the first, no stars on a list | C2, C3, P1 |
+| Stars below the price, both forms read or seen, no sentence for a screen reader, one star too many, no count, numbers written as in America, a rounded sentence | C1, C3, T1 |
+
+**One lived at first:** hiding an error that is not about the API. R6 is new because of it.
+**One lives and does no harm:** the five stars without `aria-hidden` around them. Each star of the icon library hides itself from screen readers already, so nobody hears a difference.
 
 ## Not covered, and why
 

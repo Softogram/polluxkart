@@ -3,12 +3,9 @@ import { GALAXY } from '@/test/product'
 import { PHONE, phones } from '@/test/product-list'
 import { NO_SUMMARIES, THREE, twelveFor } from '@/test/reviews'
 
-vi.mock('next/headers', () => ({
-  headers: () =>
-    Promise.resolve(
-      new Headers({ Cookie: 'a=1', 'X-Forwarded-For': '203.0.113.7', 'X-Request-Id': 'visit-1' }),
-    ),
-}))
+const VISITOR = { Cookie: 'a=1', 'X-Forwarded-For': '203.0.113.7', 'X-Request-Id': 'visit-1' }
+let readsVisitor: () => Promise<Headers>
+vi.mock('next/headers', () => ({ headers: () => readsVisitor() }))
 
 let sent: { request: Request; next: unknown }[]
 let answer: () => Response
@@ -17,6 +14,7 @@ beforeEach(() => {
   vi.resetModules()
   vi.stubEnv('API_INTERNAL_URL', 'http://api:8080')
   sent = []
+  readsVisitor = () => Promise.resolve(new Headers(VISITOR))
   answer = () => Response.json(THREE)
   vi.stubGlobal('fetch', (request: Request, init: { next: unknown }) => {
     sent.push({ request, next: init.next })
@@ -45,7 +43,7 @@ describe('the reviews of a product', () => {
   })
 })
 
-/** The rows R1 to R5 of docs/design/test/issue-396-stars-on-cards.md. */
+/** The rows R1 to R6 of docs/design/test/issue-396-stars-on-cards.md. */
 describe('the stars of a list', () => {
   const SUMMARIES = 'http://api:8080/api/v1/reviews/summaries'
 
@@ -110,4 +108,14 @@ describe('the stars of a list', () => {
       expect(await ratingsOf([PHONE], { isKept })).toEqual(new Map())
     },
   )
+
+  // Next.js throws to steer how a page is built, for example while it builds the website without visitors.
+  it('pass on what is not about the API', async () => {
+    const steering = new Error('Dynamic server usage')
+    readsVisitor = () => Promise.reject(steering)
+    const { ratingsOf } = await import('./reviews')
+
+    await expect(ratingsOf([PHONE], { isKept: false })).rejects.toBe(steering)
+    expect(sent).toEqual([])
+  })
 })

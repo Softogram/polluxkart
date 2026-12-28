@@ -53,6 +53,9 @@ class ReviewSummariesTest {
     UUID good = aProductWith("PUBLISHED", 5, 4, 4);
     UUID bad = aProductWith("PUBLISHED", 1);
     UUID half = aProductWith("PUBLISHED", 4, 5);
+    // 4.67 and 4.25: rounded to a tenth, half up, and never cut.
+    UUID nearly = aProductWith("PUBLISHED", 5, 5, 4);
+    UUID quarter = aProductWith("PUBLISHED", 5, 4, 4, 4);
     UUID waits = aProductWith("PENDING", 5, 5);
     UUID refused = aProductWith("REJECTED", 5);
     UUID none = aProductWith("PENDING");
@@ -60,9 +63,15 @@ class ReviewSummariesTest {
     plant(bad, "PENDING", 5);
     plant(bad, "REJECTED", 5);
 
-    Map<UUID, String> sums = summariesOf(good, bad, half, waits, refused, none, UUID.randomUUID());
+    Map<UUID, String> sums = summariesOf(good, bad, half, nearly, quarter, waits, refused, none, UUID.randomUUID());
 
-    assertThat(sums).containsOnly(Map.entry(good, "3 of 43"), Map.entry(bad, "1 of 10"), Map.entry(half, "2 of 45"));
+    assertThat(sums)
+        .containsOnly(
+            Map.entry(good, "3 of 43"),
+            Map.entry(bad, "1 of 10"),
+            Map.entry(half, "2 of 45"),
+            Map.entry(nearly, "3 of 47"),
+            Map.entry(quarter, "4 of 43"));
   }
 
   /** S1: only the product that was asked about, once, however often it was named, and nothing about who wrote. */
