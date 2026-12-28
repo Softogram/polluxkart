@@ -17,6 +17,11 @@ export const AREAS = [
   },
   { href: '/admin/brands', name: 'Brands', about: 'Who makes what the shop sells.' },
   {
+    href: '/admin/reviews',
+    name: 'Reviews',
+    about: 'Reviews from shoppers, to publish each one or say why not.',
+  },
+  {
     href: '/admin/low-stock',
     name: 'Low stock',
     about: 'Versions that run out soon, so that you can order more in time.',

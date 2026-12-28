@@ -154,18 +154,19 @@ CREATE INDEX reviews_queue_idx ON review.reviews (status, changed_at, id);
 
 - **The area "Reviews"** in admin's list of areas: "Reviews from shoppers, to publish each one or say why not."
 - **`/admin/reviews`** shows the reviews that wait unless the filters say otherwise: status (waiting, published, not published, every review) and order (the oldest first, the newest first), in the address, with the list's four states.
-  A row shows the stars with their number in words, the title as a link to the review's page, a badge with the status in words, the product, the name shown, when it was written, and the beginning of the text.
+  A row shows the stars with their number in words, the title as a link to the review's page, a badge with the status in words, the product, the name shown, when it was sent, and the beginning of the text.
   "Only this product" filters the list by the product of a row, and the list then names the product with "Show every product".
-- **`/admin/reviews/[id]`** shows the whole review as letters, never as HTML, with its line breaks, the product with links to its page in the shop and in admin, the version bought, and its status with who decided and when.
+- **`/admin/reviews/[id]`** shows the whole review as letters, never as HTML, with its line breaks, the product with links to its page in the shop and in admin, the version bought, and its status with who decided, when and why.
   A waiting review has "Publish" and "Do not publish".
   A published one has "Take down".
   One that is not published has "Publish" and "Change the reason".
   "Do not publish", "Take down" and "Change the reason" open a dialog that asks for the reason, with the sentence about what is never a reason.
   After a decision the page loads the review again and says what happened, also for a screen reader.
-  A refusal `review_changed` or `review_decided` says why and loads the review again.
+  A refusal `review_changed`, `review_decided` or `review_not_found` says why and loads the review again.
 - **The dashboard** gets a tile "Reviews waiting": the count, linked to the queue, and the day of the oldest, or "No review waits to be checked."
   It stands in a part of the page of its own, so a slow review service never holds up the orders.
 - **The product's page:** the shopper's own review that is not published says "Not published." and the reason in the shopper's words, and that a change is checked again.
+  The form says the rules before anything is written: every review is read, good or bad, and only the four reasons keep one from being published.
 - **The history of changes** gets the group "Reviews", words for the three actions and two fields, and "The review" as a link to its page.
 
 ## A shopper's copy of their data

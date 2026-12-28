@@ -8,7 +8,7 @@ import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import type { components } from '@/lib/api/schema'
-import { STATUS, starsInWords } from '@/lib/review-words'
+import { notPublishedBecause, STATUS, starsInWords } from '@/lib/review-words'
 import { signInAddress } from '@/lib/sign-in'
 import { useVisitor } from '@/lib/visitor'
 import { ReviewForm } from './ReviewForm'
@@ -164,13 +164,17 @@ export function MyReview({ product }: { product: string }) {
   )
 }
 
-/** The review as it was saved, with what its status means. */
+/** The review as it was saved, with what its status means, and why the shop did not publish it (#161). */
 function Kept({ review }: { review: Own }) {
-  const { rating, title, text, shownAs, status } = review
+  const { rating, title, text, shownAs, status, rejectionReason } = review
+  const meaning =
+    status === 'REJECTED'
+      ? `${notPublishedBecause(rejectionReason)} ${STATUS[status].meaning}`
+      : STATUS[status].meaning
   return (
     <div className="space-y-2">
       <p className="font-medium">
-        {STATUS[status].word}. <span className="font-normal">{STATUS[status].meaning}</span>
+        {STATUS[status].word}. <span className="font-normal">{meaning}</span>
       </p>
       <Stars filled={rating}>{`${starsInWords(rating)} out of 5`}</Stars>
       <p className="font-semibold break-words">{title}</p>
