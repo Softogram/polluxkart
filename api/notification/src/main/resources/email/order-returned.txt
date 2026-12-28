@@ -1,0 +1,11 @@
+Subject: We have accepted the return of order [(${email.order.number})]
+
+Your order [(${email.order.number})] is back with us, and we have accepted its return.
+[# th:if="${email.inCash}"]
+You paid [(${format.money(email.refund)})] in cash on delivery. We pay it back to a UPI ID or bank account of yours within 7 working days, and we will get in touch to ask which one.
+[/][# th:if="${not email.inCash and email.refund != null}"]
+We have started the refund of [(${format.money(email.refund)})], the whole amount, back to the account or card that you paid with. We email you again when it is on its way, and your bank shows it within 7 working days after that.
+[/][# th:if="${not email.inCash and email.refund == null}"]
+If money left your account for this order, it goes back to you, and you need to do nothing.
+[/]
+[# th:insert="~{parts/order.txt}" /]

@@ -3,6 +3,7 @@ package com.polluxkart.order.internal;
 import com.polluxkart.order.internal.persistence.CollectedCash;
 import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.order.internal.persistence.OrdersForAdmins;
+import com.polluxkart.order.internal.persistence.ReturnedLines;
 import com.polluxkart.order.internal.persistence.SentBackLines;
 import com.polluxkart.order.internal.persistence.ShipRequests;
 import com.polluxkart.payment.api.PaymentApi;
@@ -98,6 +99,7 @@ public class AdminOrders {
   private final ShippingApi shipping;
   private final CollectedCash collected;
   private final SentBackLines sentBack;
+  private final ReturnedLines returned;
   private final ReturnWindows returns;
   private final Clock clock;
 
@@ -111,6 +113,7 @@ public class AdminOrders {
       ShippingApi shipping,
       CollectedCash collected,
       SentBackLines sentBack,
+      ReturnedLines returned,
       ReturnWindows returns,
       Clock clock) {
     this.orders = orders;
@@ -122,6 +125,7 @@ public class AdminOrders {
     this.shipping = shipping;
     this.collected = collected;
     this.sentBack = sentBack;
+    this.returned = returned;
     this.returns = returns;
     this.clock = clock;
   }
@@ -159,7 +163,9 @@ public class AdminOrders {
    * it took, as for a cancel, which is never allowed with it. For an order that came back, what came back of each line,
    * with one more query, and for one that came back or was returned, its credit note, for which invoice is asked.
    * For an order at its shopper, its return window, with one more query, and while it waits for a return, the
-   * request, with one more (#151).
+   * request, with one more (#151). While an admin may accept its return, what that would give back, for which payment
+   * is asked for an order paid online, and once it was returned, what came back of each line, with one more query
+   * (#401).
    *
    * @throws ServiceException {@code order_not_found} when no order has this number
    */
@@ -182,9 +188,12 @@ public class AdminOrders {
             .collected(cashMayBeThere ? collected.of(id).orElse(null) : null)
             .returning(returns.stateOf(shown));
     List<OrderStatus> moves = found.allowedMoves();
-    // An admin may cancel an order or record it as come back, never both, so payment is asked once at most.
+    boolean inCash = shown.paymentMethod() == PaymentMethod.CASH_ON_DELIVERY;
+    boolean returnable = moves.contains(OrderStatus.RETURNED);
+    // An admin may cancel an order, record it as come back or accept its return, never two of them, so payment is
+    // asked once at most. The cash of a return is the order's own total, and payment holds none of it.
     Money back =
-        moves.contains(OrderStatus.CANCELLED) || moves.contains(OrderStatus.RTO)
+        moves.contains(OrderStatus.CANCELLED) || moves.contains(OrderStatus.RTO) || (returnable && !inCash)
             ? CancelledOrders.sumOf(CancelledOrders.toGiveBack(money.taken(id), late.paidTwice(id)))
             : null;
     // Only an order that came back or was returned has a credit note (#157), so only then is invoice asked for it.
@@ -200,6 +209,9 @@ public class AdminOrders {
         .cameBack(
             moves.contains(OrderStatus.RTO) ? back : null,
             cameBack ? sentBack.of(id) : List.of(),
-            creditNote);
+            creditNote)
+        .accepting(
+            returnable ? (inCash ? shown.total() : back) : null,
+            shown.status() == OrderStatus.RETURNED ? returned.of(id) : List.of());
   }
 }

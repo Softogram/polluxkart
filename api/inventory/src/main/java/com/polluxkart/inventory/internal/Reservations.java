@@ -111,6 +111,19 @@ public class Reservations {
    * waits for the first and then finds it sent back.
    */
   public ReservationMove sendBack(ReservationId reservation, List<UnitsBack> units) {
+    return comeBack(reservation, units, Move.SEND_BACK, Reason.RTO);
+  }
+
+  /**
+   * Brings back the units of a consumed reservation that passed the check after the shop accepted the return of its
+   * order (#401): the same as {@link #sendBack}, to {@code RETURNED}, with one {@code RETURN} movement for each version
+   * with at least one unit back.
+   */
+  public ReservationMove takeBack(ReservationId reservation, List<UnitsBack> units) {
+    return comeBack(reservation, units, Move.TAKE_BACK, Reason.RETURN);
+  }
+
+  private ReservationMove comeBack(ReservationId reservation, List<UnitsBack> units, Move move, Reason reason) {
     Map<UUID, Integer> back = new HashMap<>();
     for (UnitsBack each : units) {
       if (back.put(each.sku().value(), each.units()) != null) {
@@ -128,21 +141,21 @@ public class Reservations {
                               InventoryErrorCode.RESERVATION_NOT_FOUND, "no reservation " + id));
           List<ReservationBook.Line> lines = book.linesOf(id);
           checkUnitsBack(id, lines, back);
-          if (!Move.SEND_BACK.from().contains(held.status())) {
-            return Move.SEND_BACK.answerAt(held.status());
+          if (!move.from().contains(held.status())) {
+            return move.answerAt(held.status());
           }
-          book.move(id, Move.SEND_BACK.to());
+          book.move(id, move.to());
           for (ReservationBook.Line line : lines) {
             int returned = back.get(line.skuId());
             if (returned > 0
                 && movements
-                    .write(Movement.Change.forOrder(line.skuId(), Reason.RTO, returned, 0, held.orderId()))
+                    .write(Movement.Change.forOrder(line.skuId(), reason, returned, 0, held.orderId()))
                     .isEmpty()) {
               throw new IllegalStateException(
                   "the numbers of %s did not take %d units back".formatted(line.skuId(), returned));
             }
           }
-          return new ReservationMove(MoveOutcome.DONE, Move.SEND_BACK.to());
+          return new ReservationMove(MoveOutcome.DONE, move.to());
         });
   }
 
@@ -286,7 +299,8 @@ public class Reservations {
       case COMMIT -> null;
       case RELEASE -> Movement.Change.forOrder(line.skuId(), Reason.RELEASE, 0, -units, order);
       case CONSUME -> Movement.Change.forOrder(line.skuId(), Reason.SALE, -units, -units, order);
-      case SEND_BACK -> throw new IllegalArgumentException("a reservation comes back only through sendBack");
+      case SEND_BACK, TAKE_BACK ->
+          throw new IllegalArgumentException("a reservation comes back only through sendBack or takeBack");
     };
   }
 

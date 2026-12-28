@@ -82,8 +82,8 @@ class OrderMovesTest {
           }
           Placed order = walk.at(from, ADMIN);
           Trail start = walk.trailOf(order);
-          // Since #152 a move to RTO carries what came back of each line, and since #151 a return asked for its
-          // reason, in its transaction.
+          // Since #152 a move to RTO carries what came back of each line, since #151 a return asked for its reason,
+          // and since #401 an accepted return what came back and, in cash, the cash owed, in its transaction.
           Move asked = move(order, from, to, kind, "Checked by M1.");
           TransactionTemplate transaction = new TransactionTemplate(transactions);
           Moved moved =
@@ -91,7 +91,9 @@ class OrderMovesTest {
                   ? SentBackRows.sendBack(states, database, transaction, asked)
                   : to == RETURN_REQUESTED
                       ? ReturnRequestRows.ask(states, database, transaction, asked)
-                      : states.move(asked);
+                      : to == OrderStatus.RETURNED
+                          ? ReturnedRows.accept(states, database, transaction, asked)
+                          : states.move(asked);
 
           assertThat(moved.from()).isEqualTo(from);
           assertThat(moved.to()).isEqualTo(to);

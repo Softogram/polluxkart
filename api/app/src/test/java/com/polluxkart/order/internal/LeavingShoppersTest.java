@@ -25,6 +25,7 @@ import com.polluxkart.order.api.OrderCancelled;
 import com.polluxkart.order.api.OrderConfirmed;
 import com.polluxkart.order.api.OrderDelivered;
 import com.polluxkart.order.api.OrderPlaced;
+import com.polluxkart.order.api.OrderReturned;
 import com.polluxkart.order.api.OrderSentBack;
 import com.polluxkart.order.api.OrderShipped;
 import com.polluxkart.order.api.UnfinishedOrder;
@@ -36,6 +37,7 @@ import com.polluxkart.order.internal.OrderWalk.Placed;
 import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.order.internal.persistence.LeavingShopperBook;
 import com.polluxkart.order.internal.persistence.OrderBook;
+import com.polluxkart.order.internal.persistence.ReturnedLines;
 import com.polluxkart.order.internal.persistence.SentBackLines;
 import com.polluxkart.payment.RazorpayStandIn;
 import com.polluxkart.payment.api.PaymentApi;
@@ -486,6 +488,19 @@ class LeavingShoppersTest {
             shoppers,
             notification)
         .tell(new OrderSentBack(online.id(), online.number(), shopper, now));
+    // F6 of #401, paid online and in cash.
+    var returned =
+        new ReturnedOrders(
+            book,
+            shop.getBean(LatePaymentBook.class),
+            shop.getBean(ReturnedLines.class),
+            invoices,
+            inventory,
+            shop.getBean(PaymentApi.class),
+            shoppers,
+            notification);
+    returned.tell(new OrderReturned(online.id(), online.number(), shopper, now));
+    returned.tell(new OrderReturned(cash.id(), cash.number(), shopper, now));
 
     assertThat(emails()).isEqualTo(before);
   }

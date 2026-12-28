@@ -64,4 +64,9 @@ class Inventory implements InventoryApi {
   public ReservationMove sendBack(ReservationId reservation, List<UnitsBack> units) {
     return reservations.sendBack(reservation, units);
   }
+
+  @Override
+  public ReservationMove takeBack(ReservationId reservation, List<UnitsBack> units) {
+    return reservations.takeBack(reservation, units);
+  }
 }

@@ -21,6 +21,7 @@ import com.polluxkart.order.internal.OrderWalk.Placed;
 import com.polluxkart.order.internal.Returning.Facts;
 import com.polluxkart.order.internal.persistence.OrderBook;
 import com.polluxkart.order.internal.persistence.ReturnRequests;
+import com.polluxkart.order.internal.persistence.ReturnedLines;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
 import java.sql.Timestamp;
@@ -325,7 +326,9 @@ class ReturnsTest {
     Placed order = returning.deliveredInCash(shopper);
     String lastDay = returning.adminRead(order).required("returnLastDay").asString();
     assertAsked(returning.ask(order, "DAMAGED", SAID, UUID.randomUUID()), order);
-    assertThat(returning.movesOf(order)).containsExactly("RETURNED", "DELIVERED");
+    assertThat(returning.movesOf(order))
+        .as("a return of an order in cash is accepted once its cash is recorded (#401)")
+        .containsExactly("DELIVERED");
 
     JsonNode declined = assertDeclined(returning.decline(order, "  " + WHY_NOT + "\n", UUID.randomUUID()), order);
 
@@ -517,6 +520,7 @@ class ReturnsTest {
     return new AdminReturns(
         shop.getBean(OrderBook.class),
         requests,
+        shop.getBean(ReturnedLines.class),
         new ReturnWindows(requests, new ReturnSettings(days), at),
         shop.getBean(OrderStates.class),
         shop.getBean(PlatformTransactionManager.class));

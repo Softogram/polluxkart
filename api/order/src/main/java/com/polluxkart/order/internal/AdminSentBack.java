@@ -18,7 +18,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * An admin records that the courier brought a shipped order back to the shop undelivered (#152, RTO: return to
  * origin), with what they found in the parcel: one move to {@code RTO} from the status that their page showed, through
- * {@link OrderStates#move}, and in the same transaction the units back of each line ({@link SentBackCheck}). What
+ * {@link OrderStates#move}, and in the same transaction the units back of each line ({@link UnitsCheck}). What
  * follows it, the parcel marked, the credit note, the units back on sale, the refund of an order paid online and the
  * shopper's email, are listeners of {@code OrderSentBack} ({@link SentBackOrders}), so the move decides. The design:
  * docs/design/low-level/issue-152-returned-to-origin.md.
@@ -62,14 +62,14 @@ public class AdminSentBack {
     OrderId order =
         book.idOf(number)
             .orElseThrow(() -> new ServiceException(OrderErrorCode.ORDER_NOT_FOUND, "no order has this number"));
-    SentBackCheck check = SentBackCheck.of(lines.soldOf(order), unitsBack, note);
+    UnitsCheck check = UnitsCheck.of(book.soldOf(order), unitsBack, note);
     Moved moved =
         Objects.requireNonNull(
             transaction.execute(
                 status -> {
               Moved made =
                   states.move(new Move(order, from, OrderStatus.RTO, Mover.admin(admin), check.note(), key));
-              List<SentBackCheck.Line> found = lines.of(order);
+              List<UnitsCheck.Line> found = lines.of(order);
               if (found.isEmpty()) {
                 lines.write(order, check);
               } else if (!check.sameUnitsAs(found)) {

@@ -74,4 +74,17 @@ public interface InventoryApi {
    * @throws com.polluxkart.shared.ServiceException {@code reservation_not_found}
    */
   ReservationMove sendBack(ReservationId reservation, List<UnitsBack> units);
+
+  /**
+   * The shop accepted the return of the delivered order, and the units that passed the shop's check go back on sale
+   * (#401): on hand grows by them, and held stays, as for {@link #sendBack}. The others were written off. Allowed for a
+   * consumed reservation, and repeatable: a reservation that came back changes nothing, and one that came back
+   * undelivered answers not allowed.
+   *
+   * @param units one for each version of the reservation, each no more than it held
+   * @throws IllegalArgumentException when {@code units} does not name each version of the reservation once, or
+   *     names more units than it held, which only a mistake of the caller sends
+   * @throws com.polluxkart.shared.ServiceException {@code reservation_not_found}
+   */
+  ReservationMove takeBack(ReservationId reservation, List<UnitsBack> units);
 }

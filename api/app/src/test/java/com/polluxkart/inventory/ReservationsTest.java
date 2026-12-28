@@ -382,7 +382,18 @@ class ReservationsTest {
     "SENT_BACK, COMMIT, DONE, SENT_BACK",
     "SENT_BACK, RELEASE, NOT_ALLOWED, SENT_BACK",
     "SENT_BACK, CONSUME, DONE, SENT_BACK",
-    "SENT_BACK, SEND_BACK, DONE, SENT_BACK"
+    "SENT_BACK, SEND_BACK, DONE, SENT_BACK",
+    // T7 and T10 of #401: the same for a return, and units come back one way only.
+    "ACTIVE, TAKE_BACK, NOT_ALLOWED, ACTIVE",
+    "COMMITTED, TAKE_BACK, NOT_ALLOWED, COMMITTED",
+    "RELEASED, TAKE_BACK, NOT_ALLOWED, RELEASED",
+    "CONSUMED, TAKE_BACK, DONE, RETURNED",
+    "SENT_BACK, TAKE_BACK, NOT_ALLOWED, SENT_BACK",
+    "RETURNED, COMMIT, DONE, RETURNED",
+    "RETURNED, RELEASE, NOT_ALLOWED, RETURNED",
+    "RETURNED, CONSUME, DONE, RETURNED",
+    "RETURNED, SEND_BACK, NOT_ALLOWED, RETURNED",
+    "RETURNED, TAKE_BACK, DONE, RETURNED"
   })
   void everyMoveFromEveryStatus(
       ReservationStatus from, String move, MoveOutcome outcome, ReservationStatus after) {
@@ -401,6 +412,11 @@ class ReservationsTest {
         inventory.consume(id);
         inventory.sendBack(id, List.of(new UnitsBack(sku, 1)));
       }
+      case RETURNED -> {
+        inventory.commit(id);
+        inventory.consume(id);
+        inventory.takeBack(id, List.of(new UnitsBack(sku, 1)));
+      }
     }
     List<String> before = room.history(sku);
 
@@ -416,6 +432,7 @@ class ReservationsTest {
               case CONSUMED -> "3 on hand, 0 held";
               // One unit of two came back from a status before, and both when it came back here.
               case SENT_BACK -> from == ReservationStatus.SENT_BACK ? "4 on hand, 0 held" : "5 on hand, 0 held";
+              case RETURNED -> from == ReservationStatus.RETURNED ? "4 on hand, 0 held" : "5 on hand, 0 held";
             });
     if (after == from) {
       assertThat(room.history(sku)).as("a move that changes nothing writes nothing").isEqualTo(before);
@@ -424,7 +441,7 @@ class ReservationsTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"COMMIT", "RELEASE", "CONSUME", "SEND_BACK"})
+  @ValueSource(strings = {"COMMIT", "RELEASE", "CONSUME", "SEND_BACK", "TAKE_BACK"})
   void aMoveOfAReservationThatDoesNotExistIsRefused(String move) {
     var nobody = new ReservationId(UUID.randomUUID());
 
@@ -432,7 +449,7 @@ class ReservationsTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"COMMIT", "RELEASE", "CONSUME", "SEND_BACK", "RESERVE"})
+  @ValueSource(strings = {"COMMIT", "RELEASE", "CONSUME", "SEND_BACK", "TAKE_BACK", "RESERVE"})
   void noCallRunsInsideAnOpenTransactionOfTheCaller(String call) {
     SkuId sku = room.with(5);
     Reservation held = room.reserve(line(sku, 2));
@@ -515,6 +532,10 @@ class ReservationsTest {
     inventory.commit(sentBack);
     inventory.consume(sentBack);
     inventory.sendBack(sentBack, List.of(new UnitsBack(sku, 1)));
+    ReservationId returned = room.reserve(line(sku, 1)).id();
+    inventory.commit(returned);
+    inventory.consume(returned);
+    inventory.takeBack(returned, List.of(new UnitsBack(sku, 0)));
 
     record Change(ReservationId id, String to) {}
     var refused =
@@ -533,6 +554,15 @@ class ReservationsTest {
             new Change(sentBack, "CONSUMED"),
             new Change(sentBack, "RELEASED"),
             new Change(sentBack, "SENT_BACK"),
+            // T10 of #401.
+            new Change(active, "RETURNED"),
+            new Change(committed, "RETURNED"),
+            new Change(released, "RETURNED"),
+            new Change(sentBack, "RETURNED"),
+            new Change(returned, "CONSUMED"),
+            new Change(returned, "SENT_BACK"),
+            new Change(returned, "RELEASED"),
+            new Change(returned, "RETURNED"),
             new Change(active, "LOST"));
     for (Change change : refused) {
       assertThatThrownBy(
@@ -563,6 +593,7 @@ class ReservationsTest {
     assertThat(room.statusOf(committed.value())).isEqualTo("COMMITTED");
     assertThat(room.statusOf(consumed.value())).isEqualTo("CONSUMED");
     assertThat(room.statusOf(sentBack.value())).isEqualTo("SENT_BACK");
+    assertThat(room.statusOf(returned.value())).isEqualTo("RETURNED");
     room.assertAddsUp(sku);
   }
 
@@ -642,6 +673,8 @@ class ReservationsTest {
   /** Each move by its name. A reservation of this one version comes back with every unit of a line of 2. */
   private Map<String, Function<ReservationId, ReservationMove>> moves(SkuId sku) {
     return Map.of(
+        "TAKE_BACK",
+        id -> inventory.takeBack(id, List.of(new UnitsBack(sku, 2))),
         "COMMIT",
         inventory::commit,
         "RELEASE",

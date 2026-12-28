@@ -15,6 +15,7 @@ import com.polluxkart.notification.api.OrderPlacedEmail;
 import com.polluxkart.notification.api.OrderDeliveredEmail;
 import com.polluxkart.notification.api.OrderReturnDeclinedEmail;
 import com.polluxkart.notification.api.OrderReturnRequestedEmail;
+import com.polluxkart.notification.api.OrderReturnedEmail;
 import com.polluxkart.notification.api.OrderSentBackEmail;
 import com.polluxkart.notification.api.OrderShippedEmail;
 import com.polluxkart.notification.api.PasswordChangedEmail;
@@ -73,7 +74,8 @@ class EmailTemplatesTest {
               "order-return-requested", new OrderReturnRequestedEmail(cashOrder(), OrderReturnRequestedEmail.Why.DAMAGED)),
           Map.entry(
               "order-return-declined",
-              new OrderReturnDeclinedEmail(toKerala(), "The seal is broken and the screen has a deep scratch.")));
+              new OrderReturnDeclinedEmail(toKerala(), "The seal is broken and the screen has a deep scratch.")),
+          Map.entry("order-returned", new OrderReturnedEmail(toKerala(), false, new Money(3_004_850))));
 
   private final EmailTemplates templates =
       new EmailTemplates(new SiteSettings("https://shop.test"));
@@ -554,6 +556,58 @@ class EmailTemplatesTest {
     assertThatThrownBy(() -> new OrderSentBackEmail(cashOrder(), true, new Money(100)))
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> new OrderSentBackEmail(toKerala(), false, Money.ZERO))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  /** X3 of #401: a return of an order paid online accepted, and its whole amount on its way back. */
+  @Test
+  void theEmailOfAReturnAcceptedOfAnOrderPaidOnline() {
+    var email = templates.fill("order-returned", PRIYA, EXAMPLES.get("order-returned"));
+
+    assertThat(email.subject()).isEqualTo("We have accepted the return of order PK2612-00043");
+    assertThat(email.text())
+        .startsWith(
+            "Your order PK2612-00043 is back with us, and we have accepted its return.\n\n"
+                + "We have started the refund of ₹30,048.50, the whole amount, back to the account or card that you"
+                + " paid with. We email you again when it is on its way, and your bank shows it within 7 working days"
+                + " after that.\n\n"
+                + "What you ordered:")
+        .contains("Galaxy A56", "Clear Case", "\nhttps://shop.test/account/orders/PK2612-00043\n")
+        .doesNotContain("cash", "UPI", "If money left");
+    assertThat(email.html().replaceAll("\\s+", " "))
+        .contains(">We have accepted the return of your order</h1>", ">PK2612-00043</strong>")
+        .contains(">₹30,048.50</strong>, the whole amount", ">See your order</a>")
+        .doesNotContain("UPI");
+    assertThat(
+            templates
+                .fill("order-returned", PRIYA, new OrderReturnedEmail(toKerala(), false, null))
+                .text())
+        .as("paid online, and nothing was kept")
+        .contains("If money left your account for this order, it goes back to you, and you need to do nothing.")
+        .doesNotContain("refund of", "UPI");
+  }
+
+  /** X3 of #401: a return of an order in cash accepted, and its cash to be paid back to a UPI ID or bank account. */
+  @Test
+  void theEmailOfAReturnAcceptedOfAnOrderInCash() {
+    var email = templates.fill("order-returned", PRIYA, new OrderReturnedEmail(cashOrder(), true, new Money(3_004_850)));
+
+    assertThat(email.subject()).isEqualTo("We have accepted the return of order PK2612-00042");
+    assertThat(email.text())
+        .startsWith(
+            "Your order PK2612-00042 is back with us, and we have accepted its return.\n\n"
+                + "You paid ₹30,048.50 in cash on delivery. We pay it back to a UPI ID or bank account of yours within 7"
+                + " working days, and we will get in touch to ask which one.\n\n"
+                + "What you ordered:")
+        .doesNotContain("refund of", "account or card", "If money left");
+    assertThat(email.html().replaceAll("\\s+", " "))
+        .contains("You paid <strong>₹30,048.50</strong> in cash on delivery. We pay it back to a UPI ID or bank")
+        .doesNotContain("account or card");
+    assertThatThrownBy(() -> new OrderReturnedEmail(cashOrder(), true, null))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new OrderReturnedEmail(toKerala(), false, Money.ZERO))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new OrderReturnedEmail(cashOrder(), true, Money.ZERO))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
