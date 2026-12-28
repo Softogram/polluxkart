@@ -115,6 +115,8 @@ public enum AuditedAction {
   TAX_SETTINGS_CHANGED,
   /** The picture of the signature on every invoice (#154). It has no subject. */
   TAX_SIGNATURE_CHANGED,
+  /** An admin downloaded the numbers of a month or a quarter for the accountant (#158). It has no subject. */
+  GSTR1_EXPORTED,
   /**
    * An admin let everybody read a shopper's review on its product's page (#161), also one that was not published
    * before. The subject is the review's id.

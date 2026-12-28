@@ -3,7 +3,7 @@
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
 **Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S8.**
-**Built so far: the shop's tax settings (#154), invoices with numbers that have no gap (#155), their PDFs with the download (#156), credit notes (#157), and the PDFs of those (#388), all 2026-12-25.**
+**Built so far: the shop's tax settings (#154), invoices with numbers that have no gap (#155), their PDFs with the download (#156), credit notes (#157), the PDFs of those (#388), all 2026-12-25, and the GSTR-1 export (#158, 2026-12-28).**
 The shipping of an order asks for its invoice (#149, 2026-12-25).
 A parcel that came back asks for a credit note (#152, 2026-12-27), and an accepted return will with #151.
 
@@ -30,6 +30,8 @@ Schema: `invoice`.
   **Built (#156, 2026-12-25)** as `InvoicePdfs`, `MakeInvoicePdf`, `InvoicePrinter` and `InvoiceStore` in `invoice.internal`: [../../design/low-level/issue-156-invoice-pdf-download.md](../../design/low-level/issue-156-invoice-pdf-download.md).
 - A credit note has a PDF too, made, kept and handed out in the same way, with the shop, the buyer and the signature of the invoice that it takes back. Issuing one never waits for it.
   **Built (#388, 2026-12-25)** in the same `InvoicePdfs` and `InvoicePrinter`, with `MakeCreditNotePdf` and `PaperKind`: [../../design/low-level/issue-388-credit-note-pdf.md](../../design/low-level/issue-388-credit-note-pdf.md).
+- The numbers of a month or a quarter for the accountant's return GSTR-1 come as one ZIP that adds up to the paisa to the invoices and credit notes issued in it, or not at all. It names no buyer and no product.
+  **Built (#158, 2026-12-28)** as `Gstr1Exports`, `Gstr1Book` and the package `gstr1` in `invoice.internal`: [../../design/low-level/issue-158-gstr1-export.md](../../design/low-level/issue-158-gstr1-export.md).
 - Shipping never waits for a PDF. It is made after the invoice, and at the latest when somebody asks for it. **Built (#156).**
 - Invoices are kept for the GST retention period even when the shopper deletes their account.
 - A chartered accountant signs off sample invoices before launch.
@@ -60,7 +62,8 @@ The checkout takes the state from it.
 **Built (#156):** `GET /api/v1/admin/invoices/{prefix}/{year}/{running}/pdf`, the PDF of any invoice, and since #388 of any credit note, whose number begins with `CN`.
 The shopper's addresses, `GET /api/v1/orders/{number}/invoice` and `GET /api/v1/orders/{number}/credit-note`, belong to [order](../order/README.md), because only order knows whose order it is.
 
-Planned for admins: the GSTR-1 export under `/api/v1/admin/invoices/**` (#158).
+**Built (#158):** `POST /api/v1/admin/invoices/gstr-1`, the ZIP for GSTR-1 of a month or of the quarter around it. Each one is written into the history of changes.
+From which value a sale to another state is listed by itself is the setting `POLLUXKART_GSTR1_LARGE_SALE_ABOVE_RUPEES`.
 
 ## Events
 

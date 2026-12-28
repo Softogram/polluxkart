@@ -24,7 +24,7 @@ const button = () => screen.getByRole('button', { name: 'Download invoice PK/26-
 // B1 of docs/design/test/issue-156-invoice-pdf-download.md
 it("saves the PDF of the shopper's own order under the number of the invoice", async () => {
   const api = standInApi()
-  api.handsOut(OF_ORDER, ...PDF)
+  api.handsOut('get', OF_ORDER, ...PDF)
   render(<DownloadInvoice invoice="PK/26-27/000123" order="PK2612-00042" />)
 
   await userEvent.click(button())
@@ -42,7 +42,7 @@ it("saves the PDF of the shopper's own order under the number of the invoice", a
 // B2
 it('asks by the number of the invoice for an admin', async () => {
   const api = standInApi()
-  api.handsOut(FOR_ADMIN, ...PDF)
+  api.handsOut('get', FOR_ADMIN, ...PDF)
   render(<DownloadInvoice invoice="PK/26-27/000123" />)
 
   await userEvent.click(button())
@@ -75,7 +75,7 @@ it.each([
     expect(screen.getByRole('status').textContent).toBe('')
     expect(document.activeElement).toBe(button())
 
-    api.handsOut(OF_ORDER, ...PDF)
+    api.handsOut('get', OF_ORDER, ...PDF)
     await userEvent.click(button())
     await screen.findByText('The invoice is downloading.')
     expect(screen.queryByRole('alert')).toBeNull()
@@ -86,7 +86,7 @@ it.each([
 // B4
 it('takes one press at a time, and keeps the focus', async () => {
   const api = standInApi()
-  api.handsOut(OF_ORDER, ...PDF)
+  api.handsOut('get', OF_ORDER, ...PDF)
   render(<DownloadInvoice invoice="PK/26-27/000123" order="PK2612-00042" />)
 
   button().focus()
@@ -109,7 +109,7 @@ it('says that it cannot be pressed while the page has no script yet', () => {
 // B1 of docs/design/test/issue-388-credit-note-pdf.md
 it("saves the credit note of the shopper's own order under its own number", async () => {
   const api = standInApi()
-  api.handsOut(CREDIT_NOTE_OF_ORDER, ...PDF)
+  api.handsOut('get', CREDIT_NOTE_OF_ORDER, ...PDF)
   render(<DownloadCreditNote creditNote="CN/26-27/000012" order="PK2612-00042" />)
 
   await userEvent.click(
@@ -127,7 +127,7 @@ it("saves the credit note of the shopper's own order under its own number", asyn
 // B2 of docs/design/test/issue-388-credit-note-pdf.md
 it('asks by the number of the credit note for an admin', async () => {
   const api = standInApi()
-  api.handsOut(FOR_ADMIN, ...PDF)
+  api.handsOut('get', FOR_ADMIN, ...PDF)
   render(<DownloadCreditNote creditNote="CN/26-27/000012" />)
 
   await userEvent.click(

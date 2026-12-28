@@ -117,6 +117,8 @@ public enum AuditedField {
   INVOICE_PREFIX,
   /** Names the picture of the signature, and never shows it. */
   SIGNATURE_SHA256,
+  /** The month or the months of an export for the accountant, such as 2026-12 or "2026-10 to 2026-12". */
+  EXPORTED_PERIOD,
   /** PENDING, PUBLISHED or REJECTED: never the words of the review. */
   REVIEW_STATUS,
   /** Why a review is not published, one of four fixed words such as PERSONAL_DETAILS: never anything typed. */

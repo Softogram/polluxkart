@@ -49,6 +49,9 @@ final class Invoicing {
   /** The numbers of credit notes are a series of their own, so their years are counted apart. */
   private static final AtomicInteger NEXT_YEAR_OF_CREDIT_NOTES = new AtomicInteger(2030);
 
+  /** Years in which neither series has a number, for tests that read everything of a month (#158). Until 2024. */
+  private static final AtomicInteger NEXT_YEAR_OF_BOTH = new AtomicInteger(2010);
+
   /** The invoices that a test takes back were issued in this year, which all such tests share. */
   static final FinancialYear LONG_AGO = new FinancialYear(2005);
 
@@ -70,6 +73,15 @@ final class Invoicing {
   /** A year without a credit note. Tests of invoices issue in it too, so look only at its credit notes. */
   static FinancialYear ownYearOfCreditNotes() {
     return new FinancialYear(NEXT_YEAR_OF_CREDIT_NOTES.getAndIncrement());
+  }
+
+  /** A year without an invoice and without a credit note. */
+  static FinancialYear ownYearOfBoth() {
+    int year = NEXT_YEAR_OF_BOTH.getAndIncrement();
+    if (year > 2024) {
+      throw new IllegalStateException("no year is left, and " + year + " can belong to the invoices of other tests");
+    }
+    return new FinancialYear(year);
   }
 
   /** Noon in India on a day of the financial year, counted from 0 for 1 April. */

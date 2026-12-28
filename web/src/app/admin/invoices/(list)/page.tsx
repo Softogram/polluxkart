@@ -18,7 +18,7 @@ import { readableDay, readableMoment } from '@/lib/dates'
 import { filtersIn } from '@/lib/filters'
 import { formatPaise } from '@/lib/format'
 import { SHOP_NAME } from '@/lib/shop'
-import { AdminFrame } from '../AdminFrame'
+import { AdminFrame } from '../../AdminFrame'
 
 export const metadata: Metadata = {
   title: 'Invoices',
@@ -61,6 +61,10 @@ export default async function InvoicesPage({ searchParams }: PageProps<'/admin/i
   return (
     <AdminFrame>
       <h1 className="text-2xl font-bold">Invoices</h1>
+      {/* Also without an invoice: a return is filed for a month without sales too. */}
+      <p className="text-sm">
+        <TextLink href="/admin/invoices/gstr-1">Numbers for your accountant (GSTR-1)</TextLink>
+      </p>
       {totalItems === 0 && filters.size === 0 ? (
         <Empty
           icon={ReceiptIndianRupee}

@@ -63,6 +63,10 @@ polluxkart:
     # The days after delivery in which a shopper may ask to return an order (#151), as the returns policy promises:
     # 7, the owner's answer on #169. It changes together with that text.
     days: 7
+  gstr1:
+    # For the accountant's return GSTR-1 (#158): a sale to another state above this, GST included, is listed by itself.
+    # Rs 1 lakh since 1 August 2024 (rule 59(4) of the CGST Rules, Notification 12/2024-Central Tax).
+    large-sale-above-rupees: 100000
 
 logging:
   structured:

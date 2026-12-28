@@ -227,6 +227,7 @@ The address to return to after signing in comes from the link, so anybody can wr
 - Every input sits in a `Field`, which gives it a visible label and connects the hint and the error: `<Field label="Pincode" error={...}>{(field) => <Input {...field} />}</Field>`. Placeholders are not labels.
 - The submit button is `<Button type="submit" pending={...}>`. It takes no second press and shows progress.
 - `ConfirmDialog` asks before something that cannot be undone or that moves money. Name the order and the amount.
+- A file of the API to download is a `DownloadButton` from `web/src/components/ui/`, never a link (#158). It keeps the focus, takes one press at a time, and says in words why there is no file.
 - Order placement sends an `Idempotency-Key` created once per attempt and reused on retry, plus `expectedTotalPaise` from the quote on screen.
   After a `price_changed` response, ask for a fresh quote, show it, and make a new key for the next press (the checkout page does, #133).
   Details are in polluxkart-commerce.

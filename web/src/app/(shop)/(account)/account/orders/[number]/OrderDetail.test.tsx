@@ -227,7 +227,7 @@ it('shows no link for a courier without a tracking page, and no parcel before it
 // B5 of docs/design/test/issue-156-invoice-pdf-download.md
 it('offers the invoice under the amounts, once the order has one', async () => {
   const api = standInApi()
-  api.handsOut('/api/v1/orders/{number}/invoice', 'application/pdf', '%PDF-1.7 made up')
+  api.handsOut('get', '/api/v1/orders/{number}/invoice', 'application/pdf', '%PDF-1.7 made up')
   show(SHIPPED)
 
   const invoice = screen.getByRole('region', { name: 'GST invoice' })
@@ -247,7 +247,7 @@ it('offers the invoice under the amounts, once the order has one', async () => {
 // B4 of docs/design/test/issue-388-credit-note-pdf.md
 it('offers the credit note beside the invoice, once one took it back', async () => {
   const api = standInApi()
-  api.handsOut('/api/v1/orders/{number}/credit-note', 'application/pdf', '%PDF-1.7 made up')
+  api.handsOut('get', '/api/v1/orders/{number}/credit-note', 'application/pdf', '%PDF-1.7 made up')
   show(TAKEN_BACK)
 
   const papers = within(screen.getByRole('region', { name: 'GST invoice' }))
