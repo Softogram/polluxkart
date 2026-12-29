@@ -261,10 +261,10 @@ class TaxSettingsAdminTest {
     assertThat(read(browser).required(field).asString()).hasSize(most);
   }
 
-  /** D11 of #157: the numbers of credit notes begin with CN, however an admin types it. */
+  /** D11 of #157 and of #434: the numbers of credit notes begin with CN and of challans with DC, however typed. */
   @ParameterizedTest
-  @ValueSource(strings = {"CN", " cn "})
-  void thePrefixOfCreditNotesIsRefused(String prefix) {
+  @ValueSource(strings = {"CN", " cn ", "DC", " dc "})
+  void thePrefixesOfTheOtherPapersAreRefused(String prefix) {
     JsonNode before = read(browser);
 
     Answer answer = save(browser, formWith("invoicePrefix", prefix));

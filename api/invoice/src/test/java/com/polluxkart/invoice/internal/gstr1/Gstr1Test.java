@@ -1,9 +1,11 @@
 package com.polluxkart.invoice.internal.gstr1;
 
+import static com.polluxkart.invoice.internal.gstr1.Sales.GSTIN;
 import static com.polluxkart.invoice.internal.gstr1.Sales.GSTIN_OF_KARNATAKA;
 import static com.polluxkart.invoice.internal.gstr1.Sales.KARNATAKA;
 import static com.polluxkart.invoice.internal.gstr1.Sales.PHONES;
 import static com.polluxkart.invoice.internal.gstr1.Sales.UP;
+import static com.polluxkart.invoice.internal.gstr1.Sales.challan;
 import static com.polluxkart.invoice.internal.gstr1.Sales.creditNote;
 import static com.polluxkart.invoice.internal.gstr1.Sales.inTheState;
 import static com.polluxkart.invoice.internal.gstr1.Sales.invoice;
@@ -51,7 +53,7 @@ class Gstr1Test {
     Document.Line line =
         place == UP ? inTheState(PHONES, 1800, 1, value, value) : toAnotherState(Kind.GOODS, PHONES, 1800, 1, value, value);
 
-    Gstr1 gstr1 = Gstr1.of(List.of(invoice(1, DECEMBER, place, line)), ONE_LAKH);
+    Gstr1 gstr1 = Gstr1.of(List.of(invoice(1, DECEMBER, place, line)), List.of(), ONE_LAKH);
 
     assertThat(gstr1.parts()).extracting(Gstr1.Part::section).containsExactly(section);
     assertThat(gstr1.others()).hasSize(section == Section.B2CS ? 1 : 0);
@@ -82,6 +84,7 @@ class Gstr1Test {
     Gstr1 gstr1 =
         Gstr1.of(
             List.of(creditNote(1, DECEMBER, large), creditNote(2, DECEMBER, small), creditNote(3, DECEMBER, atHome)),
+            List.of(),
             ONE_LAKH);
 
     assertThat(gstr1.parts()).extracting(Gstr1.Part::section).containsExactly(Section.CDNUR, Section.B2CS, Section.B2CS);
@@ -107,7 +110,7 @@ class Gstr1Test {
     Document large = creditNote(1, issuedAt, invoice(1, noon("2027-03-31"), KARNATAKA, largePhone()));
     Document small = creditNote(2, issuedAt, invoice(2, noon("2027-03-31"), UP, smallPhoneAtHome()));
 
-    Gstr1 gstr1 = Gstr1.of(List.of(large, small), ONE_LAKH);
+    Gstr1 gstr1 = Gstr1.of(List.of(large, small), List.of(), ONE_LAKH);
 
     assertThat(gstr1.parts())
         .extracting(Gstr1.Part::section)
@@ -128,6 +131,7 @@ class Gstr1Test {
                 invoice(2, DECEMBER, KARNATAKA, smallPhone(), toAnotherState(Kind.GOODS, "8504", 500, 1, 105_00, 100_00)),
                 invoice(3, DECEMBER, UP, smallPhoneAtHome()),
                 invoice(4, DECEMBER, IndianState.DELHI, smallPhone())),
+            List.of(),
             ONE_LAKH);
 
     assertThat(gstr1.others())
@@ -144,7 +148,7 @@ class Gstr1Test {
   void aSumOfNothingHasNoRow() {
     Document sold = invoice(1, DECEMBER, KARNATAKA, smallPhone());
 
-    Gstr1 gstr1 = Gstr1.of(List.of(sold, creditNote(1, DECEMBER, sold)), ONE_LAKH);
+    Gstr1 gstr1 = Gstr1.of(List.of(sold, creditNote(1, DECEMBER, sold)), List.of(), ONE_LAKH);
 
     assertThat(gstr1.others()).isEmpty();
     assertThat(gstr1.goods()).isEmpty();
@@ -152,7 +156,7 @@ class Gstr1Test {
 
     // ₹999.01 has the same value without GST as ₹999.00, and one paisa more GST.
     Document other = invoice(2, noon("2026-11-10"), KARNATAKA, toAnotherState(Kind.GOODS, PHONES, 1800, 1, 999_01, 846_61));
-    Gstr1 onePaisa = Gstr1.of(List.of(sold, creditNote(1, DECEMBER, other)), ONE_LAKH);
+    Gstr1 onePaisa = Gstr1.of(List.of(sold, creditNote(1, DECEMBER, other)), List.of(), ONE_LAKH);
     assertThat(onePaisa.others())
         .containsOnly(entry(new PlaceAndRate(KARNATAKA, 1800), new Amounts(-1, 0, -1, 0, 0)));
     assertThat(onePaisa.goods().values()).containsExactly(new Counted(0, new Amounts(-1, 0, -1, 0, 0)));
@@ -171,6 +175,7 @@ class Gstr1Test {
                     toAnotherState(Kind.GOODS, PHONES, 1800, 3, 2997_00, 2539_83),
                     toAnotherState(Kind.DELIVERY_FEE, null, 1800, 1, 49_00, 41_53),
                     toAnotherState(Kind.CASH_FEE, null, 1800, 1, 50_00, 42_37))),
+            List.of(),
             ONE_LAKH);
 
     assertThat(gstr1.goods())
@@ -193,16 +198,46 @@ class Gstr1Test {
     // Its number follows the last invoice's, and it belongs to another series all the same.
     Document note = creditNote(11, DECEMBER, first);
 
-    assertThat(Gstr1.of(List.of(first, second, afterAGap, note), ONE_LAKH).runs())
+    assertThat(Gstr1.of(List.of(first, second, afterAGap, note), List.of(), ONE_LAKH).runs())
         .containsExactly(new Gstr1.Run(first, second), new Gstr1.Run(afterAGap, afterAGap), new Gstr1.Run(note, note))
         .extracting(Gstr1.Run::count)
         .containsExactly(2L, 1L, 1L);
   }
 
+  /**
+   * #434 G2: the challans stand after the documents in runs of their own, a new one after a gap, and change no table of
+   * sales. A challan whose number follows that of a credit note still belongs to another series.
+   */
+  @Test
+  void theChallansHaveRunsOfTheirOwnAndNoSale() {
+    Document first = invoice(7, DECEMBER, UP, smallPhoneAtHome());
+    Document note = creditNote(3, DECEMBER, first);
+    Challan one = challan(GSTIN, 4, DECEMBER, 846_61);
+    Challan two = challan(GSTIN, 5, DECEMBER, 846_61);
+    // Six and seven were issued in another period.
+    Challan afterAGap = challan(GSTIN, 8, DECEMBER, 1_00_000_00);
+
+    Gstr1 with = Gstr1.of(List.of(first, note), List.of(one, two, afterAGap), ONE_LAKH);
+    Gstr1 without = Gstr1.of(List.of(first, note), List.of(), ONE_LAKH);
+
+    assertThat(with.runs())
+        .containsExactly(
+            new Gstr1.Run(first, first),
+            new Gstr1.Run(note, note),
+            new Gstr1.Run(one, two),
+            new Gstr1.Run(afterAGap, afterAGap))
+        .extracting(Gstr1.Run::count)
+        .containsExactly(1L, 1L, 2L, 1L);
+    assertThat(with.parts()).isEqualTo(without.parts());
+    assertThat(with.others()).isEqualTo(without.others());
+    assertThat(with.goods()).isEqualTo(without.goods());
+    assertThat(with.reported()).isEqualTo(without.reported());
+  }
+
   /** T9: nothing issued. */
   @Test
   void aPeriodWithoutADocumentHasEmptyTables() {
-    Gstr1 nothing = Gstr1.of(List.of(), ONE_LAKH);
+    Gstr1 nothing = Gstr1.of(List.of(), List.of(), ONE_LAKH);
 
     assertThat(nothing.parts()).isEmpty();
     assertThat(nothing.others()).isEmpty();
@@ -229,8 +264,8 @@ class Gstr1Test {
             right.sums().plus(new Amounts(value, taxable, igst, cgst, sgst)),
             right.lines());
 
-    assertThat(Gstr1.of(List.of(right), ONE_LAKH).parts()).hasSize(1);
-    assertThatThrownBy(() -> Gstr1.of(List.of(wrong), ONE_LAKH))
+    assertThat(Gstr1.of(List.of(right), List.of(), ONE_LAKH).parts()).hasSize(1);
+    assertThatThrownBy(() -> Gstr1.of(List.of(wrong), List.of(), ONE_LAKH))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageNotContaining(GSTIN_OF_KARNATAKA)
         .hasMessageContaining("do not add up");
@@ -241,7 +276,8 @@ class Gstr1Test {
   void aSumThatIsTooLargeIsRefused() {
     Document huge = invoice(1, DECEMBER, UP, inTheState(PHONES, 1800, 1, Long.MAX_VALUE, Long.MAX_VALUE));
 
-    assertThatThrownBy(() -> Gstr1.of(List.of(huge, invoice(2, DECEMBER, UP, smallPhoneAtHome())), ONE_LAKH))
+    assertThatThrownBy(
+            () -> Gstr1.of(List.of(huge, invoice(2, DECEMBER, UP, smallPhoneAtHome())), List.of(), ONE_LAKH))
         .isInstanceOf(ArithmeticException.class);
   }
 
@@ -277,7 +313,7 @@ class Gstr1Test {
         documents.add(creditNote(running, noon("2027-12-20"), randomInvoice(random, 500 + running, sold)));
       }
 
-      Gstr1 gstr1 = Gstr1.of(documents, ONE_LAKH);
+      Gstr1 gstr1 = Gstr1.of(documents, List.of(), ONE_LAKH);
 
       long[] net = new long[5];
       for (Document document : documents) {
@@ -314,6 +350,6 @@ class Gstr1Test {
   }
 
   private static List<Section> sectionsOf(Money limit, Document document) {
-    return Gstr1.of(List.of(document), limit).parts().stream().map(Gstr1.Part::section).toList();
+    return Gstr1.of(List.of(document), List.of(), limit).parts().stream().map(Gstr1.Part::section).toList();
   }
 }

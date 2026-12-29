@@ -5,6 +5,7 @@ import com.polluxkart.invoice.api.InvoiceApi;
 import com.polluxkart.invoice.api.InvoiceIssued;
 import com.polluxkart.invoice.api.InvoicePdf;
 import com.polluxkart.invoice.api.IssueInvoice;
+import com.polluxkart.invoice.api.IssuedChallan;
 import com.polluxkart.invoice.api.IssuedCreditNote;
 import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.invoice.api.StoreTaxDetails;
@@ -26,8 +27,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Issues the invoices of the shop, and tells other services about them and about the seller (#155). It never gives out
- * the signature.
+ * Issues the invoices of the shop, and tells other services about them and about the seller (#155), and about the
+ * credit notes (#157) and the delivery challans (#434). It never gives out the signature.
  */
 @Service
 class Invoices implements InvoiceApi {
@@ -36,6 +37,7 @@ class Invoices implements InvoiceApi {
   private final InvoiceBook book;
   private final InvoicePdfs pdfs;
   private final CreditNotes creditNotes;
+  private final Challans challans;
   private final ApplicationEventPublisher events;
   private final Clock clock;
   private final TransactionTemplate transaction;
@@ -45,6 +47,7 @@ class Invoices implements InvoiceApi {
       InvoiceBook book,
       InvoicePdfs pdfs,
       CreditNotes creditNotes,
+      Challans challans,
       ApplicationEventPublisher events,
       Clock clock,
       PlatformTransactionManager transactions) {
@@ -52,6 +55,7 @@ class Invoices implements InvoiceApi {
     this.book = book;
     this.pdfs = pdfs;
     this.creditNotes = creditNotes;
+    this.challans = challans;
     this.events = events;
     this.clock = clock;
     this.transaction = new TransactionTemplate(transactions);
@@ -112,6 +116,11 @@ class Invoices implements InvoiceApi {
     return pdfOf(PaperKind.CREDIT_NOTE, order);
   }
 
+  @Override
+  public InvoicePdf challanPdfOf(OrderId order) {
+    return pdfOf(PaperKind.CHALLAN, order);
+  }
+
   private InvoicePdf pdfOf(PaperKind kind, OrderId order) {
     InvoicePdfs.File file = pdfs.of(kind, order);
     return new InvoicePdf(file.name(), Base64.getEncoder().encodeToString(file.pdf()));
@@ -125,6 +134,16 @@ class Invoices implements InvoiceApi {
   @Override
   public List<IssuedCreditNote> creditNotesOf(List<OrderId> orders) {
     return creditNotes.of(orders);
+  }
+
+  @Override
+  public IssuedChallan issueChallan(OrderId order) {
+    return challans.issue(order);
+  }
+
+  @Override
+  public List<IssuedChallan> challansOf(List<OrderId> orders) {
+    return challans.of(orders);
   }
 
   @Override

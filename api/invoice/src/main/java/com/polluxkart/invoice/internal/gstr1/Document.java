@@ -26,7 +26,8 @@ public record Document(
     IndianState shop,
     IndianState placeOfSupply,
     Amounts sums,
-    List<Line> lines) {
+    List<Line> lines)
+    implements Numbered {
 
   /** In the order in which every list names them. */
   public enum Kind {
@@ -42,6 +43,11 @@ public record Document(
    * @param amounts never below zero
    */
   public record Line(IssueInvoice.Kind kind, @Nullable String hsn, int rateBps, int quantity, Amounts amounts) {}
+
+  @Override
+  public Nature nature() {
+    return kind == Kind.INVOICE ? Nature.INVOICES : Nature.CREDIT_NOTES;
+  }
 
   /** What it adds to the sales of its period, so the opposite of these amounts for a credit note. */
   Amounts signed(Amounts amounts) {

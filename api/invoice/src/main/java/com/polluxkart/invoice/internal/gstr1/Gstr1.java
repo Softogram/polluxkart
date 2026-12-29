@@ -23,7 +23,7 @@ import org.jspecify.annotations.Nullable;
  * @param parts every document, once for each GST rate in it
  * @param others table 7: the sales that are not listed one by one, minus what came back of them
  * @param goods table 12: the same sales as in tables 5, 7 and 9B, by the kind of goods
- * @param runs table 13: the numbers that were used
+ * @param runs table 13: the numbers that were used, also those of the delivery challans
  */
 record Gstr1(
     List<Part> parts,
@@ -92,8 +92,8 @@ record Gstr1(
     }
   }
 
-  /** Documents of one kind whose numbers follow one another without a gap. */
-  record Run(Document first, Document last) {
+  /** Papers of one kind whose numbers follow one another without a gap. */
+  record Run(Numbered first, Numbered last) {
 
     long count() {
       return last.running() - first.running() + 1;
@@ -102,9 +102,10 @@ record Gstr1(
 
   /**
    * @param documents of one GSTIN and one period, the invoices first, each kind in the order of its numbers
+   * @param challans of the same GSTIN and period, in the order of their numbers. They count only in table 13
    * @throws IllegalStateException when the tables do not add up to the documents. A wrong return is worse than none
    */
-  static Gstr1 of(List<Document> documents, Money largeAbove) {
+  static Gstr1 of(List<Document> documents, List<Challan> challans, Money largeAbove) {
     var parts = new ArrayList<Part>();
     var others = new TreeMap<PlaceAndRate, Amounts>();
     var goods = new TreeMap<HsnAndRate, Counted>();
@@ -133,6 +134,9 @@ record Gstr1(
           });
       add(runs, document);
     }
+    for (Challan challan : challans) {
+      add(runs, challan);
+    }
     // Everything that was sold there came back in the same period, so there is nothing to report.
     others.values().removeIf(Amounts.NOTHING::equals);
     goods.values().removeIf(new Counted(0, Amounts.NOTHING)::equals);
@@ -141,14 +145,14 @@ record Gstr1(
     return made;
   }
 
-  private static void add(List<Run> runs, Document document) {
+  private static void add(List<Run> runs, Numbered paper) {
     Run latest = runs.isEmpty() ? null : runs.getLast();
     if (latest != null
-        && latest.last().kind() == document.kind()
-        && latest.last().running() + 1 == document.running()) {
-      runs.set(runs.size() - 1, new Run(latest.first(), document));
+        && latest.last().nature() == paper.nature()
+        && latest.last().running() + 1 == paper.running()) {
+      runs.set(runs.size() - 1, new Run(latest.first(), paper));
     } else {
-      runs.add(new Run(document, document));
+      runs.add(new Run(paper, paper));
     }
   }
 

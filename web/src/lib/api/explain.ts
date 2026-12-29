@@ -73,6 +73,9 @@ const SENTENCES: Record<ErrorCode, string> = {
     'This address is not in your address book any more. Please choose another one, or add it again.',
   days_do_not_fit:
     'Days are whole numbers from one to thirty, and the first is not more than the second.',
+  challan_not_found: 'There is no such delivery challan.',
+  challan_unavailable:
+    'The delivery challan cannot be fetched just now. Please try again in a moment.',
   credit_note_not_found:
     'There is no credit note. An order gets one when it comes back and its invoice is taken back.',
   credit_note_unavailable:
@@ -104,11 +107,13 @@ const SENTENCES: Record<ErrorCode, string> = {
   invoice_prefix_in_use:
     'This financial year has invoices already, and all of them begin with the same prefix. It can change once the next year has begun in April.',
   invoice_prefix_reserved:
-    'The numbers of credit notes begin with CN, so no invoice can. Please choose other letters.',
+    'The numbers of credit notes begin with CN and those of delivery challans with DC, so no invoice can. Please choose other letters.',
   invoice_settings_incomplete:
     'The tax settings lack something that every invoice says. Please fill them in first.',
   invoice_state_changed:
     'The shop has moved to another state since this order was placed, so its GST does not fit an invoice any more. Please ask your accountant before you ship it.',
+  invoice_taken_back:
+    'A credit note took this invoice back, so its goods cannot be sent again with a delivery challan.',
   invoice_unavailable: 'The invoice cannot be fetched just now. Please try again in a moment.',
   link_expired: 'This link no longer works. It is too old, or you have used it already.',
   malformed_body: GENERAL,

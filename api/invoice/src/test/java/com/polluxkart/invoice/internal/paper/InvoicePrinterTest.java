@@ -339,12 +339,19 @@ class InvoicePrinterTest {
     String style = Files.readString(TEMPLATES.resolve("parts.html"));
     assertThat(found("(#[0-9a-f]{6})", style)).isNotEmpty().isSubsetOf("#1f292e", "#265954", "#dae7e5");
 
-    for (String file : List.of("invoice.html", "credit-note.html", "parts.html", "typed.html")) {
+    List<String> files;
+    try (var all = Files.list(TEMPLATES)) {
+      files = all.map(file -> file.getFileName().toString()).filter(name -> name.endsWith(".html")).sorted().toList();
+    }
+    assertThat(files)
+        .as("every template, also one that a later paper adds")
+        .containsExactly("credit-note.html", "delivery-challan.html", "invoice.html", "parts.html", "typed.html");
+    for (String file : files) {
       assertThat(Files.readString(TEMPLATES.resolve(file)))
           .as(file)
           .doesNotContain("th:utext", "[(", "[[", "http://www.example", "\u2014");
     }
-    for (String file : List.of("invoice.html", "credit-note.html", "typed.html")) {
+    for (String file : files.stream().filter(name -> !name.equals("parts.html")).toList()) {
       // The remarks name tickets, such as #156.
       String page = Files.readString(TEMPLATES.resolve(file)).replaceAll("(?s)<!--.*?-->", "");
       assertThat(found("(#[0-9a-f]{3,8}\\b|rgb|hsl)", page))
