@@ -37,10 +37,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
@@ -428,6 +430,44 @@ class Gstr1ExportTest {
             });
     assertThat(export(5, "MONTH").column("docs.csv", "Sr. No. From")).contains(ofMay.number());
     assertThat(ofMay.number()).isEqualTo(numbers("DC", year(), 3).getLast());
+  }
+
+  /**
+   * X2 of #434: the challans are read at the moment of the invoices. A challan that another admin's replacement issues
+   * between the two queries of an export is not in it, because both see the database as the first one saw it.
+   */
+  @Test
+  void aChallanIssuedDuringAnExportIsNotInIt() {
+    IssuedInvoice phone = invoicing.at(day(4, 2)).issue(phone());
+    IssuedInvoice mixed = invoicing.at(day(4, 3)).issue(twoRatesWithACouponAndFees());
+    IssuedChallan before = invoicing.challansAt(day(4, 10)).issue(phone.order());
+    List<IssuedChallan> during = new ArrayList<>();
+
+    Gstr1Zip[] april = new Gstr1Zip[1];
+    boolean between =
+        statements.between(
+            "SELECT seller_gstin, number, sequence_number, issued_at, taxable_paise",
+            () ->
+                during.add(
+                    CompletableFuture.supplyAsync(
+                            () -> invoicing.challansAt(day(4, 11)).issue(mixed.order()))
+                        .join()),
+            () -> april[0] = export(4, "MONTH"));
+
+    assertThat(between).as("the challan was issued between the two queries").isTrue();
+    assertThat(during).singleElement().extracting(IssuedChallan::number).isNotEqualTo(before.number());
+    assertThat(april[0].rowsOf("docs.csv"))
+        .extracting(Map::values)
+        .extracting(List::copyOf)
+        .last()
+        .isEqualTo(
+            List.of(
+                "Delivery Challan in cases other than by way of supply (excluding at S no. 9 to 11)",
+                before.number(),
+                before.number(),
+                "1",
+                "0"));
+    assertThat(export(4, "MONTH").column("docs.csv", "Sr. No. To")).contains(during.getFirst().number());
   }
 
   /** Taken when a test first needs it, because there are not many of them. */

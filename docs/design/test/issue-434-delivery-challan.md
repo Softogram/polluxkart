@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2026-12-29).**
+**Status: RUN (2026-12-29).**
 Ticket: #434 (E14-13).
 Design: [../low-level/issue-434-delivery-challan.md](../low-level/issue-434-delivery-challan.md)
 
@@ -30,7 +30,7 @@ Each test that issues challans takes financial years that no other test issues c
 |---|---|---|
 | Unit | `ChallanPrinterTest`, `InvoicePrinterTest`, `CreditNotePrinterTest`, `Gstr1Test`, `Gstr1FilesTest`, `TaxSettingsTest` in `api/invoice/` | `./mvnw -B test -pl invoice -am` in `api/` |
 | Integration | `ChallansTest`, `ChallanNumbersTest`, `ChallanRulesTest`, `ChallanPdfsTest`, `AdminInvoicesTest`, `Gstr1ExportTest`, `InvoicesTest`, `TaxSettingsAdminTest`, and the sweep of `WhoMayCallWhatTest`, all in `api/app/` | `make ci-heavy`, or one class with `./mvnw -B test -pl app -am -Dtest=...` |
-| Component | the test of the admin's list of invoices, in `web/src/app/admin/invoices/`, and of the download buttons, in `web/src/components/orders/` | `pnpm test` in `web/` |
+| Component | the test of the admin's list of invoices, in `web/src/app/admin/invoices/`, of the download buttons, in `web/src/components/orders/`, and of the sentences of refusals, `web/src/lib/api/explain.test.ts` | `pnpm test` in `web/` |
 
 ## The acceptance criteria of the ticket
 
@@ -41,8 +41,8 @@ Each test that issues challans takes financial years that no other test issues c
 | Everything that Rule 55 lists, from the first invoice, with no tax | C1, C4, P1, P2 |
 | Refused when nothing stands that a replacement could replace | C3, D9, D10 |
 | Its PDF, made once, beside the invoices' | M1 to M9, P1 to P5, S1, S2 |
-| Its row in table 13 of GSTR-1, and in no other table | G1 to G4, X1 |
-| The list of papers for admins | L1 to L4, B1, B2 |
+| Its row in table 13 of GSTR-1, and in no other table | G1 to G4, X1, X2 |
+| The list of papers for admins | L1 to L4, B1 to B4 |
 | The invoice, the credit note and their PDFs stay as they are | C6, "The bytes of the other papers" |
 
 ## Issuing (`ChallansTest`)
@@ -140,6 +140,7 @@ The invoices that `InvoicePrinterTest` leaves in `target/invoices/` and the cred
 | G3 | The same documents with and without challans | Every other file is the same, but `docs.csv` and `summary.csv`; `documents.csv` has no challan |
 | G4 | A GSTIN with only challans in the period | Its own folder, with the row in `docs.csv` and empty tables of sales |
 | X1 | A real export with challans issued by the shop's own code, one of them in the next month | The row and the count in the ZIP, the value in `summary.csv`; the sums of the sales are the database's; no file but `docs.csv` names a challan |
+| X2 | A challan issued by another admin between the export's query of the invoices and its query of the challans | The export does not show it, because both queries see the database of one moment; the next export does |
 | E7, E12 | The export of #158 | Two queries, whatever the size: one for the invoices and credit notes, one for the challans, in one transaction that sees one moment; an index of the challans by day |
 
 ## The pages (component tests)
@@ -149,6 +150,7 @@ The invoices that `InvoicePrinterTest` leaves in `target/invoices/` and the cred
 | B1 | The admin's list with an invoice that has a challan | The sentence with the number and the day, and a button |
 | B2 | An admin presses it | Asked by the number of the challan, and saved as `delivery-challan-DC-26-27-000001.pdf` |
 | B3 | The download is refused | The two sentences of the table below, and nothing saved |
+| B4 | `invoice_taken_back` | The sentence of the table below, whole |
 
 ## What the user gets when something fails
 
@@ -156,7 +158,8 @@ The invoices that `InvoicePrinterTest` leaves in `target/invoices/` and the cred
 |---|---|
 | The store does not answer | The admin reads "The delivery challan cannot be fetched just now. Please try again in a moment." |
 | No challan has the number | "There is no such delivery challan." |
-| The invoice was taken back, or the settings are incomplete, when a replacement ships | #435 shows it on the admin's page |
+| The invoice was taken back when a replacement ships | "A credit note took this invoice back, so its goods cannot be sent again with a delivery challan.", on the admin's page of #435 |
+| The settings are incomplete when a replacement ships | The sentence of `invoice_settings_incomplete`, on the admin's page of #435 |
 
 ## The reachability check
 
@@ -164,6 +167,24 @@ The invoices that `InvoicePrinterTest` leaves in `target/invoices/` and the cred
 `challan_pdfs` is written by the listener, and M1 reads it back.
 L1 and L3 read the list and the PDF over HTTP.
 No address issues a challan yet, because #435 builds the step that ships a replacement.
+
+## Seen failing
+
+Every new test class ran alone first and passed, and then every older class that the change touches.
+The 14 PDFs of the older printer tests were compared byte for byte with those made before the change, and all were the same.
+Each group of planted mistakes began with a run without a mistake, and nothing failed in it.
+Then 70 planted mistakes, one at a time in a throw-away copy of the branch: 56 in the API and 14 in the website.
+A planted mistake is a small wrong change made on purpose, to see that a test notices it.
+
+- **68 made a test fail at once.** Among them: each word of the paper that only a challan has, the heading "Consigner" on an invoice, a quantity without its unit, `DC` allowed as a prefix of invoices in the code and in the table, the challans left out of table 13 or joined to the run of another paper, other words for its row, the summary without their count or value, a GSTIN with only challans without its files and another GSTIN's challans mixed in, the read-me, a second challan for a repeat, each refusal skipped, the moment not cut to microseconds, a number skipped, no event or the invoice's moment in it, the settings not held, the fees carried or counted in the value, the invoice's seller as the consigner, every rule of the tables, the PDF made or named or logged as an invoice's, the invoice's signature, the buyer's city, the lines read the wrong way round (M9), the search and the list of admins without the challan, the period of the export read to its end or newest first, and in the website the line of the list, its words and day, its button, its label, the name and the address of each download, and the sentences of the new refusals.
+- **1 failed after a closer test of the API:** the export's two queries in a transaction of the default mode, READ COMMITTED, in which each query sees what was saved before it.
+  No test had changed the database between the two queries, so nothing noticed it.
+  X2 now issues a challan on another thread just before the export asks for the challans, through `Statements.between`, and checks that the export does not show it.
+- **1 failed after a closer test of the website:** the sentence of `invoice_taken_back`, which no page shows before #435.
+  `explain.test.ts` now reads it whole.
+
+The PDF was looked at in a picture, page by page.
+Nothing in the running shop can issue a challan before #435, so this ticket was not tried there; its browser test belongs to #435.
 
 ## Not covered, and why
 

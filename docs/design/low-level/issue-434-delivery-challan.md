@@ -174,7 +174,6 @@ It is one more line beside the credit note's, so it adds no new look.
 - **`summary.csv` counts them** in a row of their own, with their value, and `read-me.txt` says why they are in table 13 only.
 - **They are read by a query of their own,** in the same read-only transaction as the invoices and credit notes, at REPEATABLE READ. That is the mode of PostgreSQL in which each query of a transaction sees the database as the first one saw it, so the export still shows one moment, as #158 promised.
 - **A GSTIN that issued only challans in a period gets its files too.** That is a shop that moved to another state, and still sends replacements of its old sales.
-- **They are read in a query of their own.** The challans count nothing that the other tables count, so the two queries need not be of the same moment.
 
 ## Edge cases
 
