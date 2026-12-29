@@ -1,6 +1,6 @@
 import { globSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { channels, KEPT_FOR_NOW, REFUSED, theme, type Pair } from './colours'
+import { channels, REFUSED, theme, type Pair } from './colours'
 
 /**
  * Every text colour that stands on a background. Text needs a contrast of 4.5 to be easy to read,
@@ -21,6 +21,16 @@ const PAIRS: Pair[] = [
   ['primary-foreground', 'primary-dark', 'large'],
   // The teal buttons, the teal badge and the count of the cart (owner decision, 2026-12-23, #48).
   ['foreground', 'primary'],
+  // The four answers of the owner's pick (owner decision, 2026-12-29, #407): links, a second line on a quiet panel,
+  // the word beside a green sign, and the focus ring with its gap on every ground of the shop.
+  ['secondary-foreground', 'background'],
+  ['foreground', 'muted'],
+  ['primary-dark', 'background', 'outline'],
+  ['primary-dark', 'card', 'outline'],
+  ['primary-dark', 'muted', 'outline'],
+  ['primary-dark', 'secondary', 'outline'],
+  // The quiet words of who sells, on its white card in the sage footer.
+  ['muted-foreground', 'card'],
 ]
 
 const needed = (kind?: string) => (kind ? 3 : 4.5)
@@ -30,21 +40,14 @@ describe('the contrast', () => {
     expect(contrast(text, background)).toBeGreaterThanOrEqual(needed(kind))
   })
 
-  it.each(KEPT_FOR_NOW)('of %s on %s is still too low', (text, background, kind) => {
-    const ratio = contrast(text, background)
-    expect(ratio, 'it is enough now, so move it to PAIRS').toBeLessThan(needed(kind))
-  })
-
-  it.each(REFUSED)('of %s on %s is refused, and not kept for now', (text, background) => {
+  it.each(REFUSED)('of %s on %s is too low, and refused', (text, background, kind) => {
     const pair = [text, background]
-    expect(contrast(text, background)).toBeLessThan(4.5)
-    expect([...PAIRS, ...KEPT_FOR_NOW].map((listed) => listed.slice(0, 2))).not.toContainEqual(pair)
+    expect(contrast(text, background)).toBeLessThan(needed(kind))
+    expect(PAIRS.map((listed) => listed.slice(0, 2))).not.toContainEqual(pair)
   })
 
   it('of every pair in the code is listed here', () => {
-    const listed = [...PAIRS, ...KEPT_FOR_NOW].map(
-      ([text, background]) => `${text} on ${background}`,
-    )
+    const listed = PAIRS.map(([text, background]) => `${text} on ${background}`)
     const used = globSync('src/**/*.tsx', { exclude: (file) => file.includes('.test.') }).flatMap(
       (file) => pairsIn(readFileSync(file, 'utf8')).map((pair) => `${pair}, in ${file}`),
     )
@@ -52,9 +55,28 @@ describe('the contrast', () => {
     const refused = REFUSED.map(([text, background]) => `${text} on ${background}`)
     expect(
       used.filter((pair) => refused.includes(pair.split(',')[0]!)),
-      'the owner chose another pair for these (#48)',
+      'the owner chose another pair for these (#48, #407)',
     ).toEqual([])
     expect(used.filter((pair) => !listed.includes(pair.split(',')[0]!))).toEqual([])
+  })
+
+  // Text alone has no background in its class list, so the pairs above do not find teal or green text.
+  it("of teal or green text, or a teal ring, is in no code but the shop's name in the logo", () => {
+    const files = globSync(['src/**/*.ts', 'src/**/*.tsx', 'src/**/*.css'], {
+      exclude: (file) => file.includes('.test.'),
+    })
+    const faint = facesIn(files.map((file) => [file, readFileSync(file, 'utf8')]))
+
+    expect(faint, 'the owner chose deep teal with a line, and a word beside a sign (#407)').toEqual(
+      ['text-primary, in src/components/brand/Logo.tsx'],
+    )
+  })
+
+  it('of the focus ring is deep teal, two pixels away from what it marks', () => {
+    const styles = readFileSync('src/styles/globals.css', 'utf8')
+    const rule = /:focus-visible \{([^}]*)\}/.exec(styles)?.[1]
+    expect(rule).toContain('outline: 2px solid hsl(var(--primary-dark));')
+    expect(rule).toContain('outline-offset: 2px;')
   })
 })
 
@@ -69,6 +91,11 @@ describe('the calculation', () => {
     ['secondary-foreground', 'secondary', 7.18],
     ['success-foreground', 'success', 2.6],
     ['warning-foreground', 'warning', 8.18],
+    // Measured for the owner's pick on 2026-12-29 (#407).
+    ['secondary-foreground', 'background', 7.93],
+    ['foreground', 'muted', 13.72],
+    ['primary-dark', 'muted', 3.22],
+    ['primary-dark', 'secondary', 3.16],
   ])('gives the known value for %s on %s', (text, background, known) => {
     expect(contrast(text, background)).toBeCloseTo(known, 2)
   })
@@ -86,7 +113,30 @@ describe('the calculation', () => {
     expect(pairsIn('<b className="text-primary" /><i className="bg-muted" />')).toEqual([])
     expect(pairsIn('<b className="text-foreground before:bg-success" />')).toEqual([])
   })
+
+  it('finds teal and green text and teal rings, whatever their state, and nothing else', () => {
+    const code = `<b className="text-primary hover:text-success focus-visible:ring-ring outline-ring" />
+      <i className="text-primary-foreground bg-primary text-primary-dark text-success-foreground" />
+      /* text-primary and so on, said in a comment */`
+    expect(facesIn([['a.tsx', code]])).toEqual([
+      'text-primary, in a.tsx',
+      'hover:text-success, in a.tsx',
+      'focus-visible:ring-ring, in a.tsx',
+      'outline-ring, in a.tsx',
+    ])
+  })
 })
+
+/** Classes that colour text teal or green, or a ring teal, in each file. */
+function facesIn(files: [name: string, code: string][]): string[] {
+  const faint =
+    /(?<![\w-])(?:[\w-]+:)*(?:text-(?:primary|success|ring)|(?:ring|outline)-ring)(?![\w-])/g
+  return files.flatMap(([name, code]) =>
+    [...code.replaceAll(/\/\*[\s\S]*?\*\//g, '').matchAll(faint)].map(
+      ([found]) => `${found}, in ${name}`,
+    ),
+  )
+}
 
 /** The text and background colours that stand in one class list, for each state such as hover. */
 function pairsIn(code: string): string[] {

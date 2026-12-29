@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { PageFailed } from '@/components/states/PageFailed'
+import { PAGE_WIDTH } from '@/components/ui/page-width'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { chosenIn } from '@/lib/checkout'
@@ -25,7 +26,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<'/checkou
   const chosen = chosenIn(await searchParams, addresses)
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+    <main className={`${PAGE_WIDTH} space-y-6 py-8`}>
       <h1 className="text-2xl font-bold">Checkout</h1>
       <Checkout addresses={addresses} chosen={chosen} />
     </main>

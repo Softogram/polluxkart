@@ -4,6 +4,7 @@ import { ComparisonTable } from '@/components/product/ComparisonTable'
 import { KeepChoice } from '@/components/product/KeepChoice'
 import { PageFailed } from '@/components/states/PageFailed'
 import { Empty } from '@/components/states/States'
+import { PAGE_WIDTH } from '@/components/ui/page-width'
 import { TextLink } from '@/components/ui/TextLink'
 import { isTag } from '@/lib/api/catalog'
 import { ApiError, unwrap } from '@/lib/api/errors'
@@ -95,7 +96,7 @@ export default async function ComparePage({ searchParams }: PageProps<'/compare'
   }
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+    <main className={`${PAGE_WIDTH} space-y-6 py-8`}>
       {keep}
       <div className="space-y-2">
         <h1 className="text-2xl font-bold">Compare products</h1>

@@ -3,22 +3,19 @@ import { readFileSync } from 'node:fs'
 export type Pair = [text: string, background: string, kind?: 'large' | 'outline']
 
 /**
- * These are too faint. They are the first version's, and the owner decided on 2026-09-13 that its
- * look stays. Ticket #48 asked the owner about each of them. Never add one here without a decision.
+ * Too faint, and the owner chose another pair for each, so neither the build nor a browser test lets
+ * them through. Dark text on our teal, not white (owner decision, 2026-12-23, #48). Links in deep teal
+ * with a line, a second line on a quiet panel in the colour of text, a word beside a green sign, and
+ * the focus ring in deep teal (owner decision, 2026-12-29, #407).
  */
-export const KEPT_FOR_NOW: Pair[] = [
+export const REFUSED: Pair[] = [
+  ['primary-foreground', 'primary'],
   ['primary', 'background'],
   ['muted-foreground', 'muted'],
   ['success-foreground', 'success'],
   ['success', 'background'],
   ['ring', 'background', 'outline'],
 ]
-
-/**
- * The owner said no to these, so neither the build nor a browser test lets them through: white on
- * our teal, where the owner chose dark text (owner decision, 2026-12-23, answering #48).
- */
-export const REFUSED: Pair[] = [['primary-foreground', 'primary']]
 
 export const theme = readFileSync(
   new URL('../src/styles/globals.css', import.meta.url),

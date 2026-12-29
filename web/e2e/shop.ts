@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
-import { channels, KEPT_FOR_NOW } from '../tests/colours'
+import { SHOP_NAME_IN_COLOURS } from '@/lib/shop'
+import { channels } from '../tests/colours'
 import { test as tried } from './second-try'
 
 export { expect }
@@ -56,34 +57,48 @@ async function untilNothingMoves(): Promise<void> {
   await Promise.allSettled(ending.map((animation) => animation.finished))
 }
 
-/** axe, a program that looks for what shuts out people with a disability. */
+/**
+ * axe, a program that looks for what shuts out people with a disability. Every faint pair counts (#407), but for the
+ * teal half of the shop's name in the logo: WCAG does not ask contrast of a logo.
+ */
 async function barriersOn(page: Page): Promise<string[]> {
   const { violations } = await new AxeBuilder({ page }).analyze()
-  return violations.flatMap(({ id, help, nodes }) =>
-    nodes
-      .filter(({ any }) => !any.some(({ data }) => isKeptForNow(data as Colours | null)))
-      .map(({ target }) => `${id}: ${help} (${target.join(' ')})`),
+  const barriers: string[] = []
+  for (const { id, help, nodes } of violations) {
+    for (const { html, target } of nodes) {
+      const where = String(target.at(-1))
+      const isTheName = id === 'color-contrast' && TEAL_OF_THE_NAME.includes(html)
+      if (isTheName && (await page.evaluate(standsBesideTheLogo, where))) continue
+      barriers.push(`${id}: ${help} (${target.join(' ')})`)
+    }
+  }
+  return barriers
+}
+
+/**
+ * Whether the words stand right beside the logo's picture: its drawing on a page, or its picture in the cell before
+ * theirs in an email. Runs inside the page, so it cannot use anything from outside.
+ */
+function standsBesideTheLogo(where: string): boolean {
+  const words = document.querySelector(where)?.parentElement
+  const drawing = words?.previousElementSibling?.matches('svg')
+  const picture = words?.parentElement?.previousElementSibling?.querySelector(':scope > img')
+  return Boolean(drawing || picture)
+}
+
+const teal = `#${channels('primary')
+  .map((channel) =>
+    Math.round(channel * 255)
+      .toString(16)
+      .padStart(2, '0'),
   )
-}
+  .join('')}`
 
-interface Colours {
-  fgColor?: string
-  bgColor?: string
-}
-
-const hex = (name: string) =>
-  `#${channels(name)
-    .map((channel) =>
-      Math.round(channel * 255)
-        .toString(16)
-        .padStart(2, '0'),
-    )
-    .join('')}`
-
-const keptForNow = KEPT_FOR_NOW.map(([text, background]) => `${hex(text)} on ${hex(background)}`)
-
-const isKeptForNow = (found: Colours | null) =>
-  keptForNow.includes(`${found?.fgColor} on ${found?.bgColor}`)
+/** Beside the logo on a page (`Logo`), and beside the logo of an email (the API's `email/parts/layout.html`). */
+const TEAL_OF_THE_NAME = [
+  `<span class="text-primary">${SHOP_NAME_IN_COLOURS[1]}</span>`,
+  `<span style="color: ${teal};">${SHOP_NAME_IN_COLOURS[1]}</span>`,
+]
 
 /** Runs inside the page, so it cannot use anything from outside. */
 function awkwardForAThumb(): string[] {

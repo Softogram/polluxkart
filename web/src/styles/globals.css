@@ -262,7 +262,8 @@
   }
   /* Where the keyboard is. One style for everything, so that no component can forget it. */
   :focus-visible {
-    outline: 2px solid hsl(var(--ring));
+    /* Deep teal, which stands out on every ground of the shop; the theme's teal is too faint (owner, 2026-12-29). */
+    outline: 2px solid hsl(var(--primary-dark));
     outline-offset: 2px;
   }
   /* As in the first version. Newer versions of Tailwind show an arrow instead of a hand. */

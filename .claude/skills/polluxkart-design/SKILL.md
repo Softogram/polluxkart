@@ -1,6 +1,6 @@
 ---
 name: polluxkart-design
-description: Use before writing or changing any visual markup, Tailwind class, colour, font, spacing, icon, logo use, animation, copy string, or loading, empty or error state in `web/`, on the storefront or in admin. Covers the fixed PolluxKart theme and its exact tokens, how they map into Tailwind v4, dark text on teal and the four faint pairs still open, the four states, honest numbers, motion and focus rules, electronics storefront patterns, admin table rules and the writing voice. Pair it with polluxkart-frontend for the React and data side.
+description: Use before writing or changing any visual markup, Tailwind class, colour, font, spacing, icon, logo use, animation, copy string, or loading, empty or error state in `web/`, on the storefront or in admin. Covers the fixed PolluxKart theme and its exact tokens, how they map into Tailwind v4, dark text on teal and the owner's answers to the four other faint pairs, the shared look of the shop window, the four states, honest numbers, motion and focus rules, electronics storefront patterns, admin table rules and the writing voice. Pair it with polluxkart-frontend for the React and data side.
 ---
 
 # PolluxKart: design system and UI writing
@@ -154,14 +154,17 @@ Measured 2026-09-13 with the WCAG 2 formula on the exact tokens:
 | `foreground` on `primary` | 6.91 | pass | pass, and what every teal button shows (#48) |
 | white on `primary-dark` | 3.49 | fail | pass |
 | `primary` text on `background` | 2.15 | **fail** | **fail** |
+| `secondary-foreground` on `background` | 7.93 | pass | pass, and what every link shows (#407) |
 | `muted-foreground` on `background` | 4.67 | pass | pass |
 | `muted-foreground` on `muted` | 4.30 | **fail** | pass |
+| `foreground` on `muted` | 13.72 | pass | pass |
 | `secondary-foreground` on `secondary` | 7.18 | pass | pass |
 | `accent-foreground` on `accent` | 8.83 | pass | pass |
 | white on `destructive` | 4.80 | pass | pass |
 | white on `success`, or `success` text on `background` | 2.60 | **fail** | **fail** |
 | `warning-foreground` on `warning` | 8.18 | pass | pass |
 | `ring` (teal) against `background` | 2.15 | not text | **fail** |
+| `primary-dark` against `background`, `muted`, `secondary` | 3.49, 3.22, 3.16 | not text | pass, and what the focus ring is (#407) |
 
 ### Dark text on teal (owner decision, 2026-12-23)
 
@@ -170,24 +173,35 @@ The owner chose dark `foreground` text on teal, about 6.9:1, answering #48 (`doc
 The teal `Button`, the teal `Badge` and the count of the cart take `text-foreground`, in the shop and in admin.
 `--primary-foreground` keeps its value, white, and is never put on teal: the contrast test and the browser tests refuse it.
 
-### Four pairs stay too faint until they are looked at again before launch
+### The four other faint pairs (owner decision, 2026-12-29, #407)
 
-Teal text links, `muted-foreground` on `muted`, the success colour and the teal focus ring are below their thresholds.
-Each has an in-palette pairing to offer, and the owner answered only the teal buttons.
+The owner answered them with the look of the shop, the shop window (`docs/platform/decisions.md`, "The look of the shop: the shop window"):
 
-**Build them as they were in the first version** (delegated choice, 2026-12-20, `docs/platform/decisions.md`, "Text that is hard to read").
-The owner's rule is that the look does not change, so nobody swaps a pair on their own.
-Every pair comes from a shared component, so an answer changes one line.
-Never use one of the four in a new place where the theme has a readable pair: take `foreground` for secondary text on a `muted` panel, and a word in `foreground` beside a success-coloured icon.
+- **A link in a text:** `secondary-foreground` with a line under it, `foreground` under the mouse. Take `LINK` or `TextLink` from `web/src/components/ui/TextLink.tsx`, never `text-primary`.
+- **A second line on a `muted` panel:** `foreground`, never `muted-foreground`.
+- **Success:** a word in `foreground` beside a `success` sign, as `Badge` `success` and `Availability` draw it. Never white on green, and never green text.
+- **The focus ring:** `primary-dark`, 2 pixels away from what it marks, from `globals.css`. `--ring` keeps its value and is not used.
+
+The teal half of the shop's name in the logo stays teal, because a logo is exempt.
 
 ### The contrast test
 
 `web/tests/contrast.test.ts` (#50) lists every text and background pair, and computes its ratio from `globals.css`.
 It fails below 4.5, or below 3.0 for large text and outlines.
 It also reads the class lists in `web/src`, and fails when a pair is not listed. Add the pair to `PAIRS`.
-The four faint ones are in `KEPT_FOR_NOW`. Never add one there without a decision.
-White on teal is in `REFUSED`, because the owner chose dark text on teal (#48), and it never goes back into `KEPT_FOR_NOW`.
-The browser tests also run axe's `color-contrast` rule on real pages, which catches pairs made with opacity.
+All five faint pairs of the first version are in `REFUSED`, and the test also refuses teal or green text and a teal ring alone, anywhere in `web/src` but the logo.
+There is no list of pairs kept for now any more, and none comes back without an owner decision.
+The browser tests also run axe's `color-contrast` rule on real pages, which catches pairs made with opacity, and let only the teal half of the shop's name through.
+
+### The shared look (owner decision, 2026-12-29, #407)
+
+Every page for shoppers is built from these, and `docs/design/low-level/issue-408-category-look.md` says how:
+
+- `PAGE_WIDTH` from `web/src/components/ui/page-width.ts` for the width: 1,280 pixels with 32 at each side, 16 on a phone. Never `max-w-5xl` on a page for shoppers.
+- The header of two rows on a laptop, with "All categories" (a `PanelButton` for the menu's `SidePanel`) and the categories by name.
+- The sage footer, with who sells first on a white card.
+- Cards of products with the picture to the edges, the discount as `Badge` `accent` (lime) on its top left corner after the price in the page (`Price` `isOnCard`), and the heart on its top right corner. Their buttons are `size: 'wide'`.
+- Tiles of categories in three columns, two on a phone, `rounded-xl`, rising by 4 pixels under the mouse, the name underlined in `primary-dark`.
 
 ## There are four states, and shipping only one is the bug
 
@@ -217,7 +231,7 @@ If only one tab or filter is empty, say which.
   This is built: every animation and transition ends at once, and `hover-lift` does not move.
   This is a behaviour rule, not a token change.
 - Never remove the focus outline.
-  `globals.css` gives every interactive element the same ring, whose colour is one of the four faint pairs still open. Components add nothing.
+  `globals.css` gives every interactive element the same ring, in `primary-dark` with a gap of 2 pixels (#407). Components add nothing, but `-outline-offset-2` inside a list that scrolls, so the list does not cut it off.
 - Anything interactive is a real `<button>` or `<a>`, a clickable `<div>` is a bug, and a button is never nested inside a link.
 - Do not disable a control that answers a question.
   An out-of-stock variant chip stays selectable and shows "Out of stock", rather than being greyed out with no reason (built in #121, `VersionChoices`).
@@ -279,7 +293,7 @@ If only one tab or filter is empty, say which.
 - [ ] Any new named token (such as a scrim) is recorded in `design-system.md` with its legacy source.
 - [ ] Light only, with no `dark:` variants and no theme toggle.
 - [ ] Every new text and background pair is in the contrast pairs file, and the contrast test passes.
-- [ ] Button, link, badge and focus colours come from the shared components, and no faint pair is used in a new place.
+- [ ] Button, link, badge and focus colours come from the shared components, and no refused pair is used.
 - [ ] The logo's drawing is unchanged, names nothing inside itself, and its copies pass `make logo`'s check.
 - [ ] Loading, empty, no matches and error states exist for every list.
 - [ ] No fake stats, fake urgency, invented ratings or unearned trust claims.

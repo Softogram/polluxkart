@@ -11,7 +11,13 @@ export async function goByKeyboard(wanted: Locator, browserName: string) {
   const page = wanted.page()
   // Safari goes to a link or a box with this key only, unless somebody changes its settings.
   const next = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
-  for (let press = 0; press < 40; press++) {
+  // The header names every category on a laptop (#408), and the shop of the tests keeps them all between runs, so the
+  // way can be long. It is never longer than all the places where the key can stop, and the browser's own bar when
+  // it begins anew.
+  const places = await page
+    .locator('a[href], button, input, select, textarea, summary, [tabindex]')
+    .count()
+  for (let press = 0; press < Math.max(40, places + 2); press++) {
     if (await wanted.evaluate((one) => one === document.activeElement)) return
     await page.keyboard.press(next)
     await expect.poll(() => page.evaluate(whatCoversTheFocus), { timeout: 1000 }).toBeNull()

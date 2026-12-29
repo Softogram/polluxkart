@@ -234,6 +234,19 @@ it('has a heart on each card that stands above the link of the card, never insid
   expect(heart.closest('.absolute')).not.toBeNull()
 })
 
+// C1 of issue 408: the picture reaches the card's edges, and the discount stands on its corner.
+it('says the discount after the price, and shows it in lime above the picture, letting a press through', () => {
+  show('')
+  const card = screen.getByRole('article')
+  const discount = within(card).getByText(/^\d+% off$/)
+
+  // A screen reader says the price first, as before.
+  expect(card.textContent).toMatch(/₹[\d,]+.*MRP.*\d+% off/)
+  expect(discount.className).toContain('bg-accent text-accent-foreground')
+  expect(discount.closest('.pointer-events-none.absolute')).not.toBeNull()
+  expect(card.querySelector('img')!.parentElement).toBe(card)
+})
+
 describe('counting', () => {
   /** Longer than the form ever waits before it asks. */
   const aWhile = () => act(() => vi.advanceTimersByTimeAsync(5_000))

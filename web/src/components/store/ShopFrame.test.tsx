@@ -62,6 +62,43 @@ it('leads from the menu to every category, and to those inside it', async () => 
   expect(within(audio).getByText('Earbuds')).toBeTruthy()
 })
 
+// H1 of issue 408
+it('names the top categories in the second row of the header, and opens the menu from there too', async () => {
+  shopWith(SHELF)
+  await open()
+
+  const header = within(screen.getByRole('banner'))
+  expect(linksIn(header.getByRole('navigation', { name: 'Categories' }))).toEqual([
+    ['Audio', '/c/audio'],
+    ['Cables & chargers', '/c/cables-chargers'],
+  ])
+  const menu = document.querySelector('dialog')!
+  const openers = header
+    .getAllByRole('button', { name: /categories/i })
+    .map((button) => [button.textContent, button.getAttribute('commandfor')])
+  expect(openers).toEqual([
+    ['', menu.id],
+    ['All categories', menu.id],
+  ])
+  // A dialog inside something hidden does not show, whichever button opens it.
+  const hiddenAt = (place: Element | null): string[] =>
+    place
+      ? [...place.classList]
+          .filter((name) => /(^|:)hidden$/.test(name))
+          .concat(hiddenAt(place.parentElement))
+      : []
+  expect(hiddenAt(menu)).toEqual([])
+})
+
+// H2 of issue 408
+it('leads from the header to the wishlist, with its word', async () => {
+  shopWith(SHELF)
+  await open()
+
+  const wishlist = within(screen.getByRole('banner')).getByRole('link', { name: 'Wishlist' })
+  expect(wishlist.getAttribute('href')).toBe('/account/wishlist')
+})
+
 // One band, so that no bar can cover another one: a page's own bar above, and what is chosen to compare below.
 it('shows between the page and the footer what is chosen to compare', async () => {
   shopWith(SHELF)
@@ -135,6 +172,17 @@ it('says below every page who sells, and how to reach customer care and the grie
   ])
   const lines = [...seller.querySelectorAll('address > span')].map((line) => line.textContent)
   expect(lines).toEqual(['1 Example Road', 'Sample Market', 'Sample Town 226001', 'Uttar Pradesh'])
+})
+
+// W1 of issue 408: on a laptop who sells stands first, and the Tab key begins there too.
+it('lets the keyboard begin the footer in who sells, before its other links', async () => {
+  shopWith(SHELF).answers('get', '/api/v1/seller', { seller: SELLER })
+  await open()
+
+  const footer = screen.getByRole('contentinfo')
+  const [first] = footer.querySelectorAll('a, button, input, select, textarea')
+  expect(first!.closest('[aria-label="Who sells"]')).not.toBeNull()
+  expect(footer.textContent).toMatch(/^.*family business.*Who sells.*What we sell.*Your account/)
 })
 
 // The owner is the officer today, at the same email and phone. Another one would have their own.
@@ -231,7 +279,8 @@ it('has no button for a menu that would be empty', async () => {
   shopWith([])
   await open()
 
-  expect(screen.queryByRole('button', { name: 'Categories' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /categories/i })).toBeNull()
+  expect(screen.queryByRole('navigation', { name: 'Categories' })).toBeNull()
   expect(screen.queryByText('What we sell')).toBeNull()
   expect(screen.getByRole('searchbox')).toBeTruthy()
 })
@@ -243,7 +292,7 @@ it('shows the page without the menu when the API has a problem, and writes it do
 
   expect(screen.getByRole('main').textContent).toBe('A page')
   expect(screen.getByRole('searchbox')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Categories' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /categories/i })).toBeNull()
   expect(written).toHaveBeenCalledWith(expect.objectContaining({ code: 'internal_error' }))
 })
 
@@ -260,6 +309,7 @@ it('asks the API as often for 20 categories as for 2', async () => {
 
     const menu = screen.getByRole('navigation', { name: 'All categories', hidden: true })
     expect(linksIn(menu)).toHaveLength(2 * many)
+    expect(linksIn(screen.getByRole('navigation', { name: 'Categories' }))).toHaveLength(many)
     // The header asks the last two from the browser, both at once.
     await vi.waitFor(() =>
       expect([...api.calls].sort()).toEqual([

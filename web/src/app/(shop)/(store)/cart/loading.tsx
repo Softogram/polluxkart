@@ -1,9 +1,10 @@
 import { Loading, Skeleton } from '@/components/states/States'
+import { PAGE_WIDTH } from '@/components/ui/page-width'
 
 /** While the cart is on its way, boxes as large as its lines and its sum, so nothing jumps. */
 export default function LoadingCart() {
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
+    <main className={`${PAGE_WIDTH} py-8`}>
       <Loading what="Loading your cart">
         <div className="grid items-start gap-6 lg:grid-cols-3">
           <Skeleton size="h-8 w-40 lg:col-span-3" />

@@ -55,7 +55,12 @@ export function AddToCart({ sku, priceSeenPaise, name, isSmall = false, isInBar 
 
   return (
     <div className={isInBar ? 'contents text-sm' : `space-y-1 ${isSmall ? 'text-xs' : 'text-sm'}`}>
-      <Button pending={pending} disabled={!canAdd} onClick={() => void add()}>
+      <Button
+        size={isSmall ? 'wide' : 'default'}
+        pending={pending}
+        disabled={!canAdd}
+        onClick={() => void add()}
+      >
         Add to cart
         {name && (
           <>

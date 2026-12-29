@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { CartLines } from '@/components/cart/CartLines'
 import { PageFailed } from '@/components/states/PageFailed'
+import { PAGE_WIDTH } from '@/components/ui/page-width'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { SHOP_NAME } from '@/lib/shop'
@@ -20,7 +21,7 @@ export default async function CartPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
+    <main className={`${PAGE_WIDTH} py-8`}>
       <CartLines cart={cart} />
     </main>
   )

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
 import { Button, buttonStyle } from '@/components/ui/Button'
+import { PAGE_WIDTH } from '@/components/ui/page-width'
 import { choose, forgetRefusal, readAgain, useChoice, type Choice } from '@/lib/chosen-to-compare'
 import { comparisonOf, MOST } from '@/lib/compare'
 
@@ -35,9 +36,7 @@ export function CompareBar() {
     >
       <div
         className={
-          isShown
-            ? 'mx-auto flex max-w-5xl flex-wrap items-center justify-end gap-x-4 px-4 py-2'
-            : undefined
+          isShown ? `${PAGE_WIDTH} flex flex-wrap items-center justify-end gap-x-4 py-2` : undefined
         }
       >
         {/* It is there before it says something. Otherwise a screen reader would miss the first time. */}
