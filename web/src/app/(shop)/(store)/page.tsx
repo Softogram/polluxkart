@@ -1,7 +1,16 @@
-import { IndianRupee, MapPin, PackageOpen, ReceiptText, type LucideIcon } from 'lucide-react'
+import {
+  ChevronRight,
+  IndianRupee,
+  MapPin,
+  PackageOpen,
+  ReceiptText,
+  type LucideIcon,
+} from 'lucide-react'
 import { ProductGrid } from '@/components/product/ProductCard'
 import { Message } from '@/components/states/Message'
 import { CategoryLink } from '@/components/store/CategoryLink'
+import { PAGE_WIDTH } from '@/components/ui/page-width'
+import { LINK } from '@/components/ui/TextLink'
 import { catalogApi } from '@/lib/api/catalog'
 import { unwrap } from '@/lib/api/errors'
 import { ratingsOf } from '@/lib/reviews'
@@ -30,61 +39,95 @@ const PROMISES: { icon: LucideIcon; title: string; text: string }[] = [
   },
 ]
 
+/** The shop window that the owner picked (#407): a soft gradient with the categories, then what is new. */
 export default async function HomePage() {
   const [categories, newest] = await Promise.all([
     shownCategories(),
     unwrap(catalogApi('home').GET('/api/v1/products', { params: { query: { size: NEWEST } } })),
   ])
   const ratings = await ratingsOf(newest.items, { isKept: true })
+  const isEmpty = newest.items.length === 0
   return (
-    <main className="mx-auto max-w-5xl space-y-12 px-4 py-6">
-      <div className="space-y-2 rounded-xl gradient-hero px-4 py-8 sm:px-8 sm:py-12">
-        <h1 className="text-3xl font-bold sm:text-4xl">Electronics online in India</h1>
-        <p>{SHOP_NAME} is a shop run by a family business.</p>
+    <main>
+      <div className="gradient-hero">
+        <div className={`${PAGE_WIDTH} space-y-5 pt-6 pb-8 sm:pt-10 sm:pb-14`}>
+          <div className="flex items-end justify-between gap-8">
+            <div className="space-y-3">
+              <h1 className="text-3xl font-bold sm:text-4xl">Electronics online in India</h1>
+              <p className="sm:text-lg">{SHOP_NAME} is a shop run by a family business.</p>
+            </div>
+            {!isEmpty && (
+              <a
+                href="#newest"
+                className={`hidden min-h-11 shrink-0 items-center gap-1 text-sm font-medium lg:inline-flex ${LINK}`}
+              >
+                See what is new
+                <ChevronRight aria-hidden className="size-4" />
+              </a>
+            )}
+          </div>
+          {!isEmpty && <Categories categories={categories} />}
+        </div>
       </div>
-      {newest.items.length === 0 ? (
-        <Message icon={PackageOpen} title="Our first products are coming">
-          <p className="text-muted-foreground">
-            The shop is new, and its shelves are still empty. Please come back soon.
-          </p>
-        </Message>
-      ) : (
-        <>
-          <Categories categories={categories} />
-          <section aria-labelledby="newest" className="space-y-4">
+      <div className={`${PAGE_WIDTH} space-y-10 py-8 sm:space-y-14 sm:py-12`}>
+        {isEmpty ? (
+          <Message icon={PackageOpen} title="Our first products are coming">
+            <p className="text-muted-foreground">
+              The shop is new, and its shelves are still empty. Please come back soon.
+            </p>
+          </Message>
+        ) : (
+          <section aria-labelledby="newest" className="space-y-5">
             <h2 id="newest" className="text-2xl font-semibold">
               New in the shop
             </h2>
             <ProductGrid products={newest.items} ratings={ratings} heading="h3" first />
           </section>
-        </>
-      )}
-      <Promises />
+        )}
+        <Promises />
+      </div>
     </main>
   )
 }
 
+/**
+ * The tiles of the pick: three in a row, two on a phone. The picture or icon of each, and its number of products, come
+ * with #437. A long name takes the lines that it needs.
+ */
 function Categories({ categories }: { categories: ShownCategory[] }) {
   return (
-    <section aria-labelledby="by-category" className="space-y-4">
+    <section aria-labelledby="by-category" className="space-y-5">
       <h2 id="by-category" className="text-2xl font-semibold">
         Shop by category
       </h2>
-      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
         {categories.map((category) => (
           <li
             key={category.slug}
-            className="relative rounded-lg border border-border bg-card px-4 py-2 hover-lift"
+            className="group relative flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-card px-3 py-3 hover-lift sm:px-5 sm:py-4"
           >
-            {/* The whole tile can be pressed, and a screen reader says only the name. */}
-            <CategoryLink
-              category={category}
-              className="flex min-h-11 items-center font-medium break-words after:absolute after:inset-0"
-            />
+            <h3 className="text-base font-semibold break-words sm:text-xl">
+              {/* The whole tile can be pressed, and a screen reader says only the name. */}
+              <CategoryLink
+                category={category}
+                className="flex min-h-11 items-center decoration-primary-dark decoration-2 underline-offset-4 group-hover:underline after:absolute after:inset-0 after:rounded-xl"
+              />
+            </h3>
             {category.inside.length > 0 && (
-              <p className="line-clamp-2 pb-2 text-sm text-muted-foreground">
-                {category.inside.map(({ name }) => name).join(', ')}
-              </p>
+              // Above the tile's link, and only where there is room for them.
+              <ul
+                aria-label={`Inside ${category.name}`}
+                className="relative hidden flex-wrap gap-x-4 lg:flex"
+              >
+                {category.inside.map((inner) => (
+                  <li key={inner.slug} className="min-w-0">
+                    <CategoryLink
+                      category={inner}
+                      className={`inline-flex min-h-11 items-center text-sm break-words ${LINK}`}
+                    />
+                  </li>
+                ))}
+              </ul>
             )}
           </li>
         ))}

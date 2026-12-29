@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Field, FormAlert, Input } from '@/components/ui/Field'
+import { LINK } from '@/components/ui/TextLink'
 import { useForm } from '@/components/ui/useForm'
 import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
@@ -72,7 +73,7 @@ function WhatShoppersRead({ tracking: { courier, trackingNumber, link } }: { tra
             href={link}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-11 items-center text-primary underline underline-offset-4 wrap-anywhere"
+            className={`inline-flex min-h-11 items-center wrap-anywhere ${LINK}`}
           >
             {link}
           </a>

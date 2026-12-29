@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { ProductList } from '@/components/product/ProductList'
 import { PageFailed } from '@/components/states/PageFailed'
 import { WhatWeSell } from '@/components/store/CategoryButtons'
+import { PAGE_WIDTH } from '@/components/ui/page-width'
 import { addressOf, chosenAt, findProducts } from '@/lib/api/product-list'
 import { serverApi } from '@/lib/api/server'
 import { filtersIn } from '@/lib/filters'
@@ -75,7 +76,7 @@ export default async function SearchPage(props: Props) {
 
 function Frame({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+    <main className={`${PAGE_WIDTH} space-y-6 py-8`}>
       <h1 className="text-2xl font-bold break-words">{title}</h1>
       {children}
     </main>

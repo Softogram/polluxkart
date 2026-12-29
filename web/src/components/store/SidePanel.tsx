@@ -35,6 +35,10 @@ interface Props {
   isWide?: boolean
   /** On a laptop it is a part of the page, and needs no button. */
   staysOnLaptop?: boolean
+  /** On a laptop another button opens it, a `PanelButton` with the same `id`. */
+  buttonOnPhoneOnly?: boolean
+  /** Of the panel, for a `PanelButton` somewhere else on the page. */
+  id?: string
   /** When the button opens it. */
   onOpen?: () => void
   /** For the content, to give the focus to the title with `focusOn` when the part that had it is gone. */
@@ -59,12 +63,15 @@ export function SidePanel({
   side = 'left',
   isWide = false,
   staysOnLaptop = false,
+  buttonOnPhoneOnly = false,
+  id: given,
   onOpen,
   titleRef,
   children,
 }: Props) {
   const panel = useRef<HTMLDialogElement>(null)
-  const id = useId()
+  const made = useId()
+  const id = given ?? made
   const titleId = `${id}title`
 
   useEffect(() => {
@@ -80,7 +87,7 @@ export function SidePanel({
   return (
     <>
       {/* Browsers from before 2026 do not know the command, so the script does the same. */}
-      <div className={staysOnLaptop ? 'relative lg:hidden' : 'relative'}>
+      <div className={staysOnLaptop || buttonOnPhoneOnly ? 'relative lg:hidden' : 'relative'}>
         <Button
           kind={kind}
           aria-label={label}
@@ -124,5 +131,28 @@ export function SidePanel({
         </div>
       </dialog>
     </>
+  )
+}
+
+interface ButtonProps {
+  /** The `id` of the `SidePanel` that it opens. */
+  panel: string
+  kind?: ComponentProps<typeof Button>['kind']
+  children: ReactNode
+}
+
+/**
+ * A second button for a panel, somewhere else on the page, such as the menu's on a laptop. It too works without
+ * JavaScript, and the focus comes back to it when the panel closes.
+ */
+export function PanelButton({ panel, kind = 'ghost', children }: ButtonProps) {
+  return (
+    <Button
+      kind={kind}
+      onClick={() => (document.getElementById(panel) as HTMLDialogElement | null)?.showModal()}
+      {...opens(panel)}
+    >
+      {children}
+    </Button>
   )
 }

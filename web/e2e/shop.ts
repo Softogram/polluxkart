@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
-import { channels, KEPT_FOR_NOW } from '../tests/colours'
+import { SHOP_NAME_IN_COLOURS } from '@/lib/shop'
 import { test as tried } from './second-try'
 
 export { expect }
@@ -56,34 +56,20 @@ async function untilNothingMoves(): Promise<void> {
   await Promise.allSettled(ending.map((animation) => animation.finished))
 }
 
-/** axe, a program that looks for what shuts out people with a disability. */
+/**
+ * axe, a program that looks for what shuts out people with a disability. Every faint pair counts (#407), but for the
+ * teal half of the shop's name in the logo: WCAG does not ask contrast of a logo.
+ */
 async function barriersOn(page: Page): Promise<string[]> {
   const { violations } = await new AxeBuilder({ page }).analyze()
   return violations.flatMap(({ id, help, nodes }) =>
     nodes
-      .filter(({ any }) => !any.some(({ data }) => isKeptForNow(data as Colours | null)))
+      .filter(({ html }) => !(id === 'color-contrast' && html === TEAL_OF_THE_NAME))
       .map(({ target }) => `${id}: ${help} (${target.join(' ')})`),
   )
 }
 
-interface Colours {
-  fgColor?: string
-  bgColor?: string
-}
-
-const hex = (name: string) =>
-  `#${channels(name)
-    .map((channel) =>
-      Math.round(channel * 255)
-        .toString(16)
-        .padStart(2, '0'),
-    )
-    .join('')}`
-
-const keptForNow = KEPT_FOR_NOW.map(([text, background]) => `${hex(text)} on ${hex(background)}`)
-
-const isKeptForNow = (found: Colours | null) =>
-  keptForNow.includes(`${found?.fgColor} on ${found?.bgColor}`)
+const TEAL_OF_THE_NAME = `<span class="text-primary">${SHOP_NAME_IN_COLOURS[1]}</span>`
 
 /** Runs inside the page, so it cannot use anything from outside. */
 function awkwardForAThumb(): string[] {

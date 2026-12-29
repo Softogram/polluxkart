@@ -23,7 +23,7 @@ export function Confirmation({ order }: { order: ShownOrder }) {
     <>
       <section aria-labelledby="standing" className="space-y-3">
         <div className="flex size-20 items-center justify-center rounded-full bg-muted">
-          <Icon aria-hidden className="size-10 text-muted-foreground" />
+          <Icon aria-hidden className="size-10 text-foreground" />
         </div>
         <h1 id="standing" className="text-2xl font-bold">
           {headingOf(order)}

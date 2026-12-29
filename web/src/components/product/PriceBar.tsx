@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { createPortal } from 'react-dom'
 import { AddToCart } from '@/components/cart/AddToCart'
 import { PAGE_BAR } from '@/components/store/BottomBars'
+import { PAGE_WIDTH } from '@/components/ui/page-width'
 import { formatPaise } from '@/lib/format'
 import { OUT_OF_STOCK } from './Availability'
 
@@ -74,7 +75,9 @@ export function PriceBar({ sku, pricePaise, mrpPaise, inStock, name, children }:
             aria-label="Price and cart"
             className={`pointer-events-auto border-t border-border bg-background lg:hidden ${isShown ? '' : 'invisible'}`}
           >
-            <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 px-4 py-2">
+            <div
+              className={`${PAGE_WIDTH} flex flex-wrap items-center justify-between gap-x-4 py-2`}
+            >
               <div className="min-w-0">
                 <p className="font-heading text-lg font-bold">{formatPaise(pricePaise)}</p>
                 <p className="text-xs text-muted-foreground">

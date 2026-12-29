@@ -77,7 +77,7 @@ export function WishlistHeart({ product, name, isOnCard = false }: Props) {
     <div
       className={
         isOnCard
-          ? 'absolute top-4 right-4 flex flex-col items-end gap-1 sm:top-5 sm:right-5'
+          ? 'absolute top-2 right-2 flex flex-col items-end gap-1'
           : 'flex shrink-0 flex-col items-end gap-1'
       }
     >

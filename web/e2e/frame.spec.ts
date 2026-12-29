@@ -6,7 +6,8 @@ import { becomeShopper, PASSWORD, put } from './shopper'
 
 const header = (page: Page) => page.getByRole('banner')
 const footer = (page: Page) => page.getByRole('contentinfo')
-const openMenu = (page: Page) => page.getByRole('button', { name: 'Categories' })
+// On a laptop "All categories" in the second row, and on a phone the icon (#408).
+const openMenu = (page: Page) => page.getByRole('button', { name: /^(All categories|Categories)$/ })
 const menu = (page: Page) => page.getByRole('dialog', { name: 'Categories' })
 
 /** The menu shows only what has something on sale. Returns the name of a new category. */
@@ -83,6 +84,64 @@ test('the menu leads to a category by thumb, by keyboard, and without JavaScript
   await header(plain).getByRole('link', { name: 'Account' }).click()
   await expect(plain).toHaveURL('/login?next=%2Faccount')
   await plain.close()
+})
+
+// B2 of issue 408
+test('a laptop shows the categories in the header, and a phone keeps them in the menu', async ({
+  page,
+  look,
+}) => {
+  test.slow()
+  const category = await newCategory(page)
+  await expect(async () => {
+    expect(await (await page.request.get('/about')).text()).toContain(category)
+  }).toPass()
+  await page.goto('/about')
+  const row = header(page).getByRole('navigation', { name: 'Categories' })
+  const wishlist = header(page).getByRole('link', { name: 'Wishlist' })
+
+  if (page.viewportSize()!.width < 1024) {
+    await expect(row).toBeHidden()
+    await expect(wishlist).toBeHidden()
+    await expect(
+      header(page).getByRole('button', { name: 'Categories', exact: true }),
+    ).toBeVisible()
+    return
+  }
+  // The shop keeps its categories between runs, so the row may be longer than the screen: it scrolls inside
+  // itself, and the keyboard brings each link into sight.
+  await expect(header(page).getByRole('button', { name: 'All categories' })).toBeVisible()
+  const link = row.getByRole('link', { name: category })
+  await link.focus()
+  await expect(link).toBeInViewport()
+  await look()
+  await link.press('Enter')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(category)
+
+  await header(page).getByRole('link', { name: 'Wishlist' }).click()
+  await expect(page).toHaveURL('/login?next=%2Faccount%2Fwishlist')
+})
+
+// B1 of issue 408
+test('every part of a page lines up at the width that the owner picked', async ({ page }) => {
+  await page.goto('/cart')
+  const parts = page.locator('header > div:first-child, main, footer > div')
+  await expect(parts).toHaveCount(3)
+
+  const { screen, boxes } = await parts.evaluateAll((all) => ({
+    screen: document.documentElement.clientWidth,
+    boxes: all.map((part) => {
+      const { left, width } = part.getBoundingClientRect()
+      const { paddingLeft, paddingRight } = getComputedStyle(part)
+      return [Math.round(left), Math.round(width), paddingLeft, paddingRight]
+    }),
+  }))
+  // 1,280 pixels with 32 at each side on a laptop, and 16 at each side on a phone.
+  const wanted =
+    screen >= 1280 + 64
+      ? [Math.round((screen - 1280) / 2), 1280, '32px', '32px']
+      : [0, screen, '16px', '16px']
+  expect(boxes).toEqual([wanted, wanted, wanted])
 })
 
 /** The Tab key goes from one to the next, and after the last it begins anew or goes to the browser's own bar. */

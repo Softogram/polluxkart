@@ -1,21 +1,21 @@
 import type { ReactNode } from 'react'
+import { LINK as TEXT_LINK } from '@/components/ui/TextLink'
 import { STATES, readablePhone } from '@/lib/address'
 import type { ShownSeller } from '@/lib/seller'
 
-const LINK =
-  'inline-flex min-h-11 max-w-full items-center text-primary underline underline-offset-4 wrap-anywhere'
+const LINK = `inline-flex min-h-11 max-w-full items-center wrap-anywhere ${TEXT_LINK}`
 
 /**
  * Who sells, and where a shopper writes or calls with a question or a complaint. The Consumer Protection
  * (E-Commerce) Rules, 2020 ask every shop online to show it on its platform (rules 4(2) and 4(4)), so it stands
- * in the footer of every page for shoppers (#171). Admins type it in at /admin/tax-settings.
+ * in the footer of every page for shoppers (#171), on a white card (#407). Admins type it in at /admin/tax-settings.
  */
 export function SellerDetails({ seller }: { seller: ShownSeller }) {
   const { address, customerCare, grievanceOfficer } = seller
   return (
     <section
       aria-label="Who sells"
-      className="mx-auto grid max-w-5xl gap-8 border-t border-border px-4 py-8 sm:grid-cols-3"
+      className="grid gap-8 rounded-xl bg-card p-5 text-card-foreground shadow-sm sm:grid-cols-3 sm:p-8"
     >
       <Group heading="Who sells">
         <Row term="Legal name">{seller.legalName}</Row>

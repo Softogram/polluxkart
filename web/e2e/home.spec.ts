@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test'
 import { becomeAdmin } from './authenticator'
 import { ownLetters, sell } from './shelf'
 import { expect, test } from './shop'
@@ -32,6 +33,25 @@ test('what an admin puts on sale stands on the front page, and so does its new p
   await opensWith(name)
   await expect(newest).toContainText('₹9,999')
   await look()
+
+  // B3 of issue 408: the picture reaches the card's edges, with the discount on its top left corner and the heart on
+  // its top right one.
+  const box = async (part: Locator) => (await part.boundingBox())!
+  const card = await box(newest)
+  const picture = await box(newest.locator('img'))
+  const discount = await box(newest.getByText(/^\d+% off$/))
+  const heart = await box(newest.getByRole('button', { name: /wishlist/ }))
+  const inside = (part: typeof card, x: [number, number], y: [number, number]) =>
+    part.x >= x[0] && part.x + part.width <= x[1] && part.y >= y[0] && part.y + part.height <= y[1]
+  const middle = { x: picture.x + picture.width / 2, y: picture.y + picture.height / 2 }
+  // The border of the card is one pixel wide.
+  expect(Math.abs(picture.x - card.x)).toBeLessThanOrEqual(1)
+  expect(Math.abs(picture.width - card.width)).toBeLessThanOrEqual(2)
+  expect(inside(discount, [picture.x, middle.x], [picture.y, middle.y])).toBe(true)
+  expect(inside(heart, [middle.x, picture.x + picture.width], [picture.y, middle.y])).toBe(true)
+  // A press on the discount opens the product, as one anywhere else on the card.
+  await newest.getByText(/^\d+% off$/).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
 
   await changePrice(899_900)
   await admin.close()

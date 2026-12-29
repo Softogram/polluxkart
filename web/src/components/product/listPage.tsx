@@ -2,6 +2,7 @@ import 'server-only'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { PageFailed } from '@/components/states/PageFailed'
+import { PAGE_WIDTH } from '@/components/ui/page-width'
 import { catalogApi, type Tag } from '@/lib/api/catalog'
 import { ApiError } from '@/lib/api/errors'
 import { addressOf, chosenAt, findProducts, type Place } from '@/lib/api/product-list'
@@ -53,7 +54,7 @@ export async function listPage({
   const ratings = await ratingsOf(list.items, { isKept })
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+    <main className={`${PAGE_WIDTH} space-y-6 py-8`}>
       <h1 className="text-2xl font-bold break-words">{name}</h1>
       {above}
       <ProductList place={place} filters={filters} list={list} ratings={ratings} />

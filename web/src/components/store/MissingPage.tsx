@@ -1,5 +1,6 @@
 import { SearchX } from 'lucide-react'
 import { Empty } from '@/components/states/States'
+import { PAGE_WIDTH } from '@/components/ui/page-width'
 import { categoriesIfAny } from '@/lib/shown-categories'
 import { WhatWeSell } from './CategoryButtons'
 
@@ -15,7 +16,7 @@ export async function MissingPage() {
       >
         The address may be wrong, or the page is gone. You can search for a product at the top.
       </Empty>
-      <div className="mx-auto max-w-5xl px-4">
+      <div className={PAGE_WIDTH}>
         <WhatWeSell categories={await categoriesIfAny()} />
       </div>
     </main>
