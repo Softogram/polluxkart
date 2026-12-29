@@ -113,6 +113,9 @@ class CashOrderRulesTest {
             "online RETURN_REQUESTED 0",
             "cash RETURNED 0",
             "online RETURNED 0",
+            // #403: its cash was collected, and the replacement's parcel brings no cash to collect.
+            "cash REPLACEMENT_DUE 0",
+            "online REPLACEMENT_DUE 0",
             "cash CANCELLED 0",
             "online CANCELLED 0");
   }

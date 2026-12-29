@@ -31,7 +31,7 @@ The listeners run after the move is saved, so every check of what follows waits 
 | Integration | `ReplacementTest`, `ReplacementFailuresTest` and `ReplacementRacesTest` in `api/app/src/test/java/com/polluxkart/order/internal/`, with the helpers `Replacing` and `ReplacedRows` there | the same |
 | Tables | `ReplacementTablesTest` in `api/app/src/test/java/com/polluxkart/order/internal/` | the same |
 | Stock | `ReservationsTest` in `api/app/src/test/java/com/polluxkart/inventory/` | the same |
-| Shared rules | `OrderMovesTest`, `OrderMoveRulesTest` and `OrderWalk` (every move of the table), `ReturnAcceptTest` (the moves offered), `LeavingShoppersTest`, `SeenOrderEvents`, and `EmailTemplatesTest` in `api/notification/` | the same |
+| Shared rules | `OrderMovesTest`, `OrderMoveRulesTest` and `OrderWalk` (every move of the table), `ReturnAcceptTest` (the moves offered), `CashOrderRulesTest` (open cash orders), `LeavingShoppersTest`, `SeenOrderEvents`, and `EmailTemplatesTest` in `api/notification/` | the same |
 | Website | `AdminAcceptReturn.replacement.test.tsx` and `page.test.tsx` in `web/src/app/admin/orders/[number]/`, `web/src/app/admin/orders/words.test.ts`, `web/src/lib/orders.test.ts` and `web/src/components/orders/OrderParts.test.tsx` | `pnpm test` in `web/` |
 | Browser | `web/e2e/admin-replacement.spec.ts`, and `web/e2e/admin-accept-return.spec.ts` for the buttons beside it | `make ci-heavy` |
 
@@ -97,6 +97,7 @@ Each statement is sent as `pk_app`, the login of the running shop, straight to t
 | U1 | `TransitionsTest` | The drawn table of moves | `RETURN_REQUESTED` to `REPLACEMENT_DUE` by an admin, with no note, and its event `OrderReplacementDue`; nothing leaves `REPLACEMENT_DUE` before #435 |
 | U4 | `UnfinishedTest` | An order whose replacement is due | Not delivered, so its shopper keeps the account (#167) |
 | M1 | `OrderMovesTest`, `OrderMoveRulesTest` | Every move of every mover, through the shop and straight in the database | 15 moves, the new one among them |
+| H4 | `CashOrderRulesTest` | The open cash orders of a shopper, at every status | An order whose replacement is due is not open: its cash was collected, and the replacement brings none to collect |
 | X1 | `EmailTemplatesTest` | The email of a replacement | Its subject, that the same item comes at no charge, that nothing is refunded, and the order |
 
 ## The website (component, `pnpm test`)
