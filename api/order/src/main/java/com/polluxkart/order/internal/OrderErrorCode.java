@@ -88,6 +88,23 @@ public enum OrderErrorCode implements ErrorCode {
    */
   CASH_NOT_RECORDED(ErrorCategory.FAILED_PRECONDITION, "Record the cash of this order first"),
   /**
+   * The shop owes no cash of this order (#402): it is not a returned order whose cash is owed, such as one that is
+   * delivered or waits for its return. Look at the order again.
+   */
+  CASH_NOT_OWED(ErrorCategory.FAILED_PRECONDITION, "The shop owes no cash of this order"),
+  /** Somebody recorded the cash paid back of this order already, with another press (#402). Look at the order again. */
+  CASH_PAID_BACK_ALREADY(ErrorCategory.CONFLICT, "The cash paid back of this order is recorded already"),
+  /**
+   * The amount is not the whole total that the shopper paid in cash (#402), which the shop pays back in full. Look at
+   * the bank's receipt again.
+   */
+  PAYBACK_AMOUNT_WRONG(ErrorCategory.INVALID_ARGUMENT, "The cash paid back is the whole total of the order"),
+  /**
+   * The idempotency key recorded the payback of another order, or of this one with other details (#402). A mistake of
+   * the page.
+   */
+  PAYBACK_KEY_REUSED(ErrorCategory.INVALID_ARGUMENT, "This key came before with other details"),
+  /**
    * The open cash orders of one shopper could together reach Rs 2 lakh, which the income tax law forbids taking in
    * cash. Lower the highest total or the most of open orders.
    */

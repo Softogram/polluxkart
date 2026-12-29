@@ -20,6 +20,25 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## Paying back the cash of a returned order (2026-12-29)
+
+**Status: Owner decision, 2026-12-29, for how the shopper gives the details (answer A on #402); Delegated choice, 2026-12-29, for the rest, while building E14-10 (#402).**
+A returned order paid in cash owes its whole total (#401).
+An admin sends it from the shop's bank and records it once.
+
+- **The shopper gives the UPI ID or bank account by phone or by email, and the admin types it into the record of the payback** (owner decision, 2026-12-29, answer A on #402). Also possible: a form on the shopper's order page (B), or both (C).
+- **One step, after the money left:** the admin records what was sent, how, where and the bank's reference, once. Also possible: two steps, the details first and the payment later, which keeps the details in the shop for longer and adds a state that can be left half done.
+- **The admin types the amount, and it must be the whole total,** so that a mistake on the bank's receipt is caught before the books hold it. Also possible: the amount filled in by the page, which no admin would check.
+- **Two ways, UPI and bank transfer, and only what each needs:** a UPI ID, or an account number and an IFSC. No name of the account's holder is kept. Also possible: the holder's name too, which is personal data that the bank's reference makes unneeded.
+- **The form of each field is checked by the page, the API and the database,** and a field of the other way is refused rather than ignored.
+- **The details stand only in the record of the payback,** shown to admins and in the shopper's copy of their data, never in the email, an event, the audit log or a log line.
+- **They are forgotten when the shopper deletes the account,** and the amount, the way, the bank's reference, the admin and the moment stay with the order for its 8 years. The question for the lawyer, whether the details may go sooner than the books, is asked on #402, and nobody waits for it. Also possible: keeping them with the order for 8 years.
+- **The account's row and the forgetting take one moment, that of the event `AccountDeleted`,** so the two never differ by the milliseconds between two readings of the clock.
+- **The email names the amount, the way and the bank's reference,** keyed by the order, because an order is paid back once at most.
+- **The record has a table of its own,** `orders.cash_paybacks`, beside `orders.cash_collections` of #150.
+
+Design: [../design/low-level/issue-402-cash-paid-back.md](../design/low-level/issue-402-cash-paid-back.md).
+
 ## Accepting a return (2026-12-28)
 
 **Status: Delegated choice, 2026-12-28, while building E14-09 (#401).**

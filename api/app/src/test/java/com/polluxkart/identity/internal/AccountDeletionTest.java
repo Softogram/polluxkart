@@ -38,6 +38,7 @@ import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
 import java.sql.Timestamp;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -512,7 +513,7 @@ class AccountDeletionTest extends IdentityIntegrationTest {
           .executeWithoutResult(
               status -> {
                 users.holdForDeletion(new UserId(priya)).orElseThrow();
-                users.delete(new UserId(priya));
+                users.delete(new UserId(priya), Instant.now());
                 waiting.add(threads.submit(() -> saving.post("/api/v1/me/addresses", home())));
                 waiting.add(threads.submit(() -> naming.put("/api/v1/me/name", Map.of("name", NAME))));
                 await().until(() -> waitingForALock() == 2);

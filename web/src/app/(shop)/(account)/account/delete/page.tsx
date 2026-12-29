@@ -45,6 +45,9 @@ export default async function DeleteAccountPage() {
             <li>Your saved addresses, your cart and your wishlist</li>
             <li>Your reviews, also those that others can read</li>
             <li>Your choices about offers and news by email</li>
+            <li>
+              The UPI ID or bank account that you gave us to pay back the cash of a returned order
+            </li>
           </ul>
           <p>Every device that is signed in to your account is signed out at once.</p>
         </section>

@@ -8,4 +8,10 @@ public interface OrderDataApi {
 
   /** Every order of the account, the newest first, as it was placed. None for an account without orders. */
   List<SavedOrder> ordersOf(UserId account);
+
+  /**
+   * The cash that the shop paid back of each returned order of the account paid in cash (#402), the newest first,
+   * with where it went. None for an account without one.
+   */
+  List<SavedPayback> paybacksOf(UserId account);
 }

@@ -15,6 +15,7 @@ import com.polluxkart.notification.api.OrderPlacedEmail;
 import com.polluxkart.notification.api.OrderDeliveredEmail;
 import com.polluxkart.notification.api.OrderReturnDeclinedEmail;
 import com.polluxkart.notification.api.OrderReturnRequestedEmail;
+import com.polluxkart.notification.api.CashPaidBackEmail;
 import com.polluxkart.notification.api.OrderReturnedEmail;
 import com.polluxkart.notification.api.OrderSentBackEmail;
 import com.polluxkart.notification.api.OrderShippedEmail;
@@ -75,7 +76,15 @@ class EmailTemplatesTest {
           Map.entry(
               "order-return-declined",
               new OrderReturnDeclinedEmail(toKerala(), "The seal is broken and the screen has a deep scratch.")),
-          Map.entry("order-returned", new OrderReturnedEmail(toKerala(), false, new Money(3_004_850))));
+          Map.entry("order-returned", new OrderReturnedEmail(toKerala(), false, new Money(3_004_850))),
+          Map.entry(
+              "cash-paid-back",
+              new CashPaidBackEmail(
+                  "PK2612-00048",
+                  "/account/orders/PK2612-00048",
+                  new Money(3_004_850),
+                  CashPaidBackEmail.Way.UPI,
+                  "412345678901")));
 
   private final EmailTemplates templates =
       new EmailTemplates(new SiteSettings("https://shop.test"));
@@ -213,8 +222,9 @@ class EmailTemplatesTest {
             """
             On 22 December 2026, 12:15 AM, Indian time, your account at {shop} was deleted on our website.
 
-            Your name, email address, password, saved addresses, cart, wishlist and reviews are gone, and nobody can\
-             sign in any more. This is the last email about the account.
+            Your name, email address, password, saved addresses, cart, wishlist and reviews are gone, and so is any UPI\
+             ID or bank account that you gave us to pay back cash. Nobody can sign in any more. This is the last email\
+             about the account.
 
             We keep your orders with their invoices for 8 years, with the name and the address on them, because the\
              law asks for that. They no longer lead to an account.
@@ -608,6 +618,57 @@ class EmailTemplatesTest {
     assertThatThrownBy(() -> new OrderReturnedEmail(toKerala(), false, Money.ZERO))
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> new OrderReturnedEmail(cashOrder(), true, Money.ZERO))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  /**
+   * X1 of #402: the cash of a returned order paid back by UPI. It names the amount, the way and the bank's reference,
+   * and never where the money went.
+   */
+  @Test
+  void theEmailOfCashPaidBackByUpi() {
+    var email = templates.fill("cash-paid-back", PRIYA, EXAMPLES.get("cash-paid-back"));
+
+    assertThat(email.subject()).isEqualTo("We have paid back the cash of order PK2612-00048");
+    assertThat(email.text())
+        .startsWith(
+            "We have paid back ₹30,048.50, the cash that you paid on delivery for order PK2612-00048, by UPI.\n\n"
+                + "The bank's reference of the payment is 412345678901. Your bank's statement shows the same number."
+                + "\n\nSee your order:\n\nhttps://shop.test/account/orders/PK2612-00048\n\n-- \n")
+        .doesNotContain("bank transfer", "@");
+    assertThat(email.html().replaceAll("\\s+", " "))
+        .contains(">We have paid back your cash</h1>", "We have paid back <strong>₹30,048.50</strong>, the cash")
+        .contains("order <strong>PK2612-00048</strong>, by UPI.", "reference of the payment is <strong>412345678901")
+        .contains(">See your order</a>")
+        .doesNotContain("bank transfer", "EXAMPLE", "60,047", "@");
+  }
+
+  /** X2 of #402: the same by bank transfer, and an email of nothing is refused. */
+  @Test
+  void theEmailOfCashPaidBackByBankTransfer() {
+    var email =
+        templates.fill(
+            "cash-paid-back",
+            PRIYA,
+            new CashPaidBackEmail(
+                "PK2612-00049",
+                "/account/orders/PK2612-00049",
+                new Money(2_999_900),
+                CashPaidBackEmail.Way.BANK_TRANSFER,
+                "SBIN526363123456"));
+
+    assertThat(email.text())
+        .startsWith(
+            "We have paid back ₹29,999, the cash that you paid on delivery for order PK2612-00049, by bank transfer.\n\n"
+                + "The bank's reference of the payment is SBIN526363123456.")
+        .doesNotContain("UPI");
+    assertThat(email.html().replaceAll("\\s+", " "))
+        .contains(", by bank transfer.", "<strong>SBIN526363123456</strong>")
+        .doesNotContain("by UPI");
+    assertThatThrownBy(
+            () ->
+                new CashPaidBackEmail(
+                    "PK2612-00049", "/account/orders/PK2612-00049", Money.ZERO, CashPaidBackEmail.Way.UPI, "412345678901"))
         .isInstanceOf(IllegalArgumentException.class);
   }
 

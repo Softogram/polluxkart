@@ -14,6 +14,11 @@ export type AdminReturnDeclined = components['schemas']['AdminOrderReturnDecline
 /** What an admin sends to accept a return, and the acceptance as the API made it the first time (#401). */
 export type AdminAcceptAsked = components['schemas']['AdminOrderAcceptAsked']
 export type AdminReturnAccepted = components['schemas']['AdminOrderReturnAcceptedView']
+/** What an admin sends once the cash of a returned order left the shop's bank, and the record of it (#402). */
+export type AdminPaybackSent = components['schemas']['AdminOrderPaybackSent']
+export type AdminCashPaidBack = components['schemas']['AdminOrderCashPaidBackView']
+/** UPI, or a bank transfer by NEFT, RTGS or IMPS. */
+export type PaybackWay = AdminPaybackSent['way']
 
 /**
  * An admin records that the shopper of a delivered order asked to return it, with the reason and a note for the shop.
@@ -60,6 +65,23 @@ export function acceptReturnAsAdmin(
     browserApi.POST('/api/v1/admin/orders/{number}/return-accept', {
       params: { path: { number }, header: { 'Idempotency-Key': key } },
       body: asked,
+    }),
+  )
+}
+
+/**
+ * An admin records the cash of a returned order that went back to its shopper from the shop's bank (#402): how much,
+ * how, where and the bank's reference, as above.
+ */
+export function recordPaybackAsAdmin(
+  number: string,
+  sent: AdminPaybackSent,
+  key: string,
+): Promise<AdminCashPaidBack> {
+  return unwrap(
+    browserApi.POST('/api/v1/admin/orders/{number}/cash-payback', {
+      params: { path: { number }, header: { 'Idempotency-Key': key } },
+      body: sent,
     }),
   )
 }

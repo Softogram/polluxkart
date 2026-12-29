@@ -9,12 +9,15 @@ import {
   moverOf,
   ordersOf,
   orderPage,
+  paidBackBy,
   pageWith,
+  paybackInWords,
   PAYMENTS,
   paymentInWords,
   RETURN_REASONS,
   returnInWords,
   unfinishedShipping,
+  type CashPayback,
   type Mismatch,
   type PaymentMethod,
 } from './words'
@@ -58,7 +61,7 @@ describe('the payment in words, for whoever packs the order', () => {
       'Paid in cash, owed back to the shopper',
     )
     expect(paymentInWords(order('CASH_ON_DELIVERY', 'REFUNDED', 'RETURNED'))).toBe(
-      'Paid in cash, and refunded',
+      'Paid in cash, and paid back to the shopper',
     )
     expect(paymentInWords(order('ONLINE', 'REFUND_PENDING', 'RETURNED'))).toBe(
       'Paid online, the refund has started',
@@ -88,7 +91,7 @@ describe('the payment in words, for whoever packs the order', () => {
   it.each([
     ['COD_COLLECTED', 'Cash on Delivery, collected'],
     ['REFUND_PENDING', 'Paid in cash, owed back to the shopper'],
-    ['REFUNDED', 'Paid in cash, and refunded'],
+    ['REFUNDED', 'Paid in cash, and paid back to the shopper'],
   ] as const)('in cash and %s: %s', (payment, words) => {
     expect(paymentInWords(order('CASH_ON_DELIVERY', payment, 'DELIVERED'))).toBe(words)
   })
@@ -315,5 +318,62 @@ describe('where an order stands with its return', () => {
   it('has words for each of the three reasons', () => {
     expect(Object.keys(RETURN_REASONS)).toEqual(['DAMAGED', 'FAULTY', 'WRONG_ITEM'])
     for (const words of Object.values(RETURN_REASONS)) expect(words).not.toMatch(/[A-Z]{2,}|_/)
+  })
+})
+
+// W8 of docs/design/test/issue-402-cash-paid-back.md
+describe('the cash paid back of a returned order', () => {
+  const upi: CashPayback = {
+    amountPaise: 2_999_900,
+    way: 'UPI',
+    upiId: 'shopper.402@okaxis',
+    accountNumber: null,
+    ifsc: null,
+    reference: '412345678901',
+    paidBackBy: 'a1',
+    paidBackAt: '2026-12-29T10:00:00Z',
+    forgottenAt: null,
+  }
+  const bank: CashPayback = {
+    ...upi,
+    amountPaise: 1_29_999_50,
+    way: 'BANK_TRANSFER',
+    upiId: null,
+    accountNumber: '123456789012',
+    ifsc: 'SBIN0001234',
+    reference: 'SBIN526363123456',
+  }
+
+  it("names the amount, the way, where it went and the bank's reference", () => {
+    expect(paybackInWords(upi)).toBe(
+      'Paid back ₹29,999 by UPI to shopper.402@okaxis, reference 412345678901.',
+    )
+    expect(paybackInWords(bank)).toBe(
+      'Paid back ₹1,29,999.50 by bank transfer to account 123456789012, IFSC SBIN0001234, reference SBIN526363123456.',
+    )
+  })
+
+  it('says why where it went is gone, once the shopper deleted the account', () => {
+    const forgotten = {
+      ...bank,
+      accountNumber: null,
+      ifsc: null,
+      forgottenAt: '2027-01-02T09:00:00Z',
+    }
+    expect(paybackInWords(forgotten)).toBe(
+      'Paid back ₹1,29,999.50 by bank transfer, reference SBIN526363123456. Where it went was forgotten when the shopper deleted the account.',
+    )
+    expect(
+      paybackInWords({ ...upi, upiId: null, forgottenAt: '2027-01-02T09:00:00Z' }),
+    ).not.toContain('@')
+  })
+
+  it('names the admin who recorded it and when, or that their account was deleted', () => {
+    expect(paidBackBy(upi, new Map([['a1', 'Asha Verma']]))).toBe(
+      'Recorded by Asha Verma, 29 December 2026 at 3:30 pm.',
+    )
+    expect(paidBackBy(upi, new Map())).toBe(
+      'Recorded by an admin whose account was deleted, 29 December 2026 at 3:30 pm.',
+    )
   })
 })

@@ -34,6 +34,7 @@ import com.polluxkart.order.internal.Cancelling.Shopper;
 import com.polluxkart.order.internal.Late.Open;
 import com.polluxkart.order.internal.Late.Settled;
 import com.polluxkart.order.internal.OrderWalk.Placed;
+import com.polluxkart.order.internal.persistence.CashPaybackBook;
 import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.order.internal.persistence.LeavingShopperBook;
 import com.polluxkart.order.internal.persistence.OrderBook;
@@ -501,6 +502,14 @@ class LeavingShoppersTest {
             notification);
     returned.tell(new OrderReturned(online.id(), online.number(), shopper, now));
     returned.tell(new OrderReturned(cash.id(), cash.number(), shopper, now));
+    // F3 of #402: the cash of a returned order paid back.
+    new PaidBackCash(
+            book,
+            shop.getBean(CashPaybackBook.class),
+            shop.getBean(CashPaybacks.class),
+            shoppers,
+            notification)
+        .tell(new CashPaidBack(cash.id()));
 
     assertThat(emails()).isEqualTo(before);
   }

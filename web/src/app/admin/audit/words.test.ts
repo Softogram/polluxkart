@@ -175,7 +175,21 @@ describe('the words of an action', () => {
         change('ORDER_PAYMENT_STATUS', 'COD_PENDING', 'COD_COLLECTED'),
       ),
     ).toEqual(['from ', 'To come from the courier', ' to ', 'Paid to the shop by the courier'])
-    expect(pieceOf('ORDER_PAYMENT_STATUS', 'REFUNDED')).toBe('REFUNDED')
+    expect(pieceOf('ORDER_PAYMENT_STATUS', 'CAPTURED')).toBe('CAPTURED')
+  })
+
+  // W8 of docs/design/test/issue-402-cash-paid-back.md: the cash of a returned order paid back.
+  it('put the cash paid back in Orders, and say where its money went', () => {
+    expect(ACTIONS.ORDER_CASH_PAID_BACK).toEqual({
+      text: 'Cash of a returned order paid back',
+      group: 'Orders',
+    })
+    expect(
+      changeInWords(
+        'ORDER_CASH_PAID_BACK',
+        change('ORDER_PAYMENT_STATUS', 'REFUND_PENDING', 'REFUNDED'),
+      ),
+    ).toEqual(['from ', 'Owed back to the shopper', ' to ', 'Paid back to the shopper'])
   })
 
   it('know which texts are actions', () => {
@@ -483,7 +497,11 @@ describe('what it was done to', () => {
   })
 
   it('names an order by its number, with a link to its page', () => {
-    for (const action of ['ORDER_STATUS_CHANGED', 'ORDER_CASH_COLLECTED'] as const) {
+    for (const action of [
+      'ORDER_STATUS_CHANGED',
+      'ORDER_CASH_COLLECTED',
+      'ORDER_CASH_PAID_BACK',
+    ] as const) {
       expect(about(action, 'PK2612-00042')).toEqual({
         text: 'Order PK2612-00042',
         href: '/admin/orders/PK2612-00042',

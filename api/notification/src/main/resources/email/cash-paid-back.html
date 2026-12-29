@@ -1,0 +1,16 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{parts/layout.html :: email('We have paid back your cash', ~{::content})}">
+  <th:block th:fragment="content">
+    <p>
+      We have paid back <strong th:text="${format.money(email.amount)}">₹60,047</strong>, the cash that you paid on
+      delivery for order <strong th:text="${email.number}">PK2612-00042</strong>,
+      <th:block th:if="${email.way.name() == 'UPI'}">by UPI.</th:block><th:block
+        th:if="${email.way.name() == 'BANK_TRANSFER'}">by bank transfer.</th:block>
+    </p>
+    <p>
+      The bank's reference of the payment is <strong th:text="${email.reference}">EXAMPLE000000</strong>. Your bank's
+      statement shows the same number.
+    </p>
+    <p th:replace="~{parts/layout.html :: button('See your order', ${email.page})}"></p>
+  </th:block>
+</html>

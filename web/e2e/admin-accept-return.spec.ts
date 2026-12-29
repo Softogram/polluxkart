@@ -23,7 +23,10 @@ test.beforeAll(() => {
   importSample()
 })
 
-/** The rows B1, B2 and B3 of docs/design/test/issue-401-accept-returns.md. */
+/**
+ * The rows B1, B2 and B3 of docs/design/test/issue-401-accept-returns.md, and B1 of
+ * docs/design/test/issue-402-cash-paid-back.md, which pays back the cash that B2 owes.
+ */
 test('an admin accepts a return, the money goes back once, the shopper is told, and a decline from another tab is told apart', async ({
   page,
   look,
@@ -225,6 +228,60 @@ async function inCashAfterItsCash(
   await expect(shopper.getByRole('main')).toContainText(
     'Paid in cash. We pay it back to you, and get in touch to ask where to send it.',
   )
+  expect(await problemsOf(shopper)).toEqual([])
+
+  await paidBackByUpi(shopper, admin, number, email, look)
+}
+
+// B1 of #402: the cash that the shop owes is sent by UPI, recorded once, and the shopper is told.
+async function paidBackByUpi(
+  shopper: Page,
+  admin: Page,
+  number: string,
+  email: string,
+  look: () => Promise<void>,
+) {
+  await admin.goto(`/admin/orders/${number}`)
+  const main = admin.getByRole('main')
+  await main.getByRole('button', { name: 'Record the cash paid back' }).click()
+  const paying = admin.getByRole('alertdialog', {
+    name: `Record the cash paid back for order ${number}?`,
+  })
+  await expect(paying).toContainText("Send ₹9,999 from the shop's bank first")
+  // Empty, so that the admin types what the bank's receipt says.
+  await expect(paying.getByLabel('Amount sent, in rupees')).toHaveValue('')
+  await paying.getByLabel('Amount sent, in rupees').fill('9999')
+  await paying.getByLabel('How it was sent').selectOption('UPI')
+  await paying.getByLabel('UPI ID').fill('shopper.402@okaxis')
+  await paying.getByLabel("The bank's reference").fill('412345678901')
+  await look()
+  await paying.getByRole('button', { name: 'Record the cash paid back' }).click()
+
+  await expect(main.getByRole('status').filter({ hasText: 'paid back' })).toHaveText(
+    'The cash paid back is recorded.',
+  )
+  await expect(paying).toBeHidden()
+  await expect(main.getByRole('definition').filter({ hasText: 'Paid in cash' })).toContainText(
+    'Paid in cash, and paid back to the shopper',
+  )
+  await expect(main).toContainText(
+    'Paid back ₹9,999 by UPI to shopper.402@okaxis, reference 412345678901.',
+  )
+  await expect(main.getByRole('button', { name: 'Record the cash paid back' })).toHaveCount(0)
+  await look()
+
+  // The six of B2, and the payback's, the newest first.
+  const [paid] = await emailsTo(email, 7)
+  expect(paid!.Subject).toBe(`We have paid back the cash of order ${number}`)
+  expect(paid!.Text).toContain(
+    `We have paid back ₹9,999, the cash that you paid on delivery for order ${number}, by UPI.`,
+  )
+  expect(paid!.Text).toContain("The bank's reference of the payment is 412345678901.")
+  expect(paid!.Text).not.toContain('okaxis')
+
+  await shopper.goto(`/account/orders/${number}`)
+  await expect(shopper.getByRole('main')).toContainText('Paid in cash, and refunded.')
+  await expect(shopper.getByRole('main')).not.toContainText('okaxis')
   expect(await problemsOf(shopper)).toEqual([])
 }
 

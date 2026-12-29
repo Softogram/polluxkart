@@ -11,6 +11,7 @@ import com.polluxkart.notification.api.OrderCancelledEmail;
 import com.polluxkart.notification.api.OrderDeliveredEmail;
 import com.polluxkart.notification.api.OrderReturnDeclinedEmail;
 import com.polluxkart.notification.api.OrderReturnRequestedEmail;
+import com.polluxkart.notification.api.CashPaidBackEmail;
 import com.polluxkart.notification.api.OrderReturnedEmail;
 import com.polluxkart.notification.api.OrderSentBackEmail;
 import com.polluxkart.notification.api.OrderPlacedEmail;
@@ -144,6 +145,11 @@ class Notifications implements NotificationApi {
   @Override
   public void send(String key, EmailAddress to, OrderReturnedEmail email) {
     write(key, to, "order-returned", email);
+  }
+
+  @Override
+  public void send(String key, EmailAddress to, CashPaidBackEmail email) {
+    write(key, to, "cash-paid-back", email);
   }
 
   private void write(String key, EmailAddress to, String template, Record email) {

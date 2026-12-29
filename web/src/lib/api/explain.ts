@@ -37,8 +37,11 @@ const SENTENCES: Record<ErrorCode, string> = {
   cash_key_reused: GENERAL,
   cash_needs_delivery:
     'Cash on Delivery can only be offered where the shop delivers in a number of days.',
+  cash_not_owed: 'The shop owes no cash of this order now. Please look at the order again.',
   cash_not_recorded:
     'Record the cash of this order first: a return of an order paid in cash is accepted once its cash is recorded.',
+  cash_paid_back_already:
+    'Somebody recorded the cash paid back of this order already. Please look at the order again.',
   cash_limits_too_high:
     'With these limits, one shopper could owe two lakh rupees or more in cash at once, which the law does not allow. Please lower the highest total or the number of orders.',
   cart_full:
@@ -147,6 +150,10 @@ const SENTENCES: Record<ErrorCode, string> = {
   out_of_stock: 'This is out of stock just now, so it cannot go into your cart.',
   password_too_common: 'This password is easy to guess. Please choose another one.',
   payload_too_large: 'This is too large to send. Please shorten it, or choose a smaller file.',
+  payback_amount_wrong:
+    "The cash paid back is the whole total of the order. Please check the amount on the bank's receipt.",
+  // Only a mistake of our own page causes this: it makes a new key for each dialog.
+  payback_key_reused: GENERAL,
   payment_attempts_used_up:
     'This order cannot be paid here any more, and nothing was charged. Please place a new order.',
   payment_being_checked:

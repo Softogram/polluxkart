@@ -108,6 +108,8 @@ const DELIVERED = {
   returnLastDay: '2026-12-30',
   returnWindowOpen: false,
   returnAsked: null,
+  // Not returned, so no cash is owed (#402).
+  mayRecordPayback: false,
 } satisfies AdminOrder
 
 /** Who recorded the cash of the delivered order, as the API says it (#150). */
@@ -929,6 +931,8 @@ it('shows what came back of a return accepted, the credit note beside the invoic
       { unitsBack: 0, unitsWrittenOff: 1 },
     ],
     creditNoteNumber: 'CN/26-27/000012',
+    // The cash is owed, so it may be paid back (#402).
+    mayRecordPayback: true,
   })
   api.answers('get', NAMES, NAMED)
 
@@ -947,11 +951,74 @@ it('shows what came back of a return accepted, the credit note beside the invoic
   expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
     'Download invoice',
     'Download credit note',
+    'Record the cash paid back',
   ])
   expect(
     within(part('What happened')).getByText('The screen of one phone is cracked.'),
   ).toBeTruthy()
   expect(screen.queryByRole('region', { name: 'The return' })).toBeNull()
+})
+
+/** The same order returned with every unit back, and its cash paid back by UPI (#402). */
+const PAID_BACK = {
+  ...ASKED,
+  status: 'RETURNED',
+  paymentStatus: 'REFUNDED',
+  returnAsked: null,
+  returnWindowOpen: false,
+  allowedMoves: [],
+  refundIfReturnedPaise: null,
+  returned: [
+    { unitsBack: 2, unitsWrittenOff: 0 },
+    { unitsBack: 1, unitsWrittenOff: 0 },
+  ],
+  creditNoteNumber: 'CN/26-27/000012',
+  mayRecordPayback: false,
+  cashPayback: {
+    amountPaise: 6_004_600,
+    way: 'UPI',
+    upiId: 'priya.s@okaxis',
+    accountNumber: null,
+    ifsc: null,
+    reference: '412345678901',
+    paidBackBy: 'ramesh',
+    paidBackAt: '2026-12-29T10:00:00Z',
+    forgottenAt: null,
+  },
+} satisfies AdminOrder
+
+// W7 of docs/design/test/issue-402-cash-paid-back.md
+it('shows the cash paid back, where it went, who recorded it and when', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, PAID_BACK)
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(details()['Payment']).toBe(
+    'Paid in cash, and paid back to the shopper' +
+      'Recorded by Ramesh Kumar, 24 December 2026 at 12:00 pm.' +
+      'Paid back ₹60,046 by UPI to priya.s@okaxis, reference 412345678901.' +
+      'Recorded by Ramesh Kumar, 29 December 2026 at 3:30 pm.',
+  )
+  expect(screen.queryByRole('button', { name: 'Record the cash paid back' })).toBeNull()
+})
+
+it('says why where the cash went is gone, once the shopper deleted the account', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...PAID_BACK,
+    cashPayback: { ...PAID_BACK.cashPayback, upiId: null, forgottenAt: '2027-01-02T09:00:00Z' },
+  })
+  api.answers('get', NAMES, { items: [{ id: 'ramesh', name: 'Ramesh Kumar' }] })
+
+  await open()
+
+  expect(details()['Payment']).toContain(
+    'Paid back ₹60,046 by UPI, reference 412345678901. Where it went was forgotten when the shopper deleted the account.',
+  )
+  expect(details()['Payment']).not.toContain('@')
+  expect(details()['Account']).toBe('An account that was deleted')
 })
 
 it('says nothing of a return before the order is delivered', async () => {

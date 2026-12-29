@@ -1,5 +1,6 @@
 package com.polluxkart.order.internal;
 
+import com.polluxkart.order.internal.persistence.CashPaybackBook;
 import com.polluxkart.order.internal.persistence.CollectedCash;
 import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.order.internal.persistence.OrdersForAdmins;
@@ -98,6 +99,7 @@ public class AdminOrders {
   private final ShipRequests requests;
   private final ShippingApi shipping;
   private final CollectedCash collected;
+  private final CashPaybackBook paybacks;
   private final SentBackLines sentBack;
   private final ReturnedLines returned;
   private final ReturnWindows returns;
@@ -112,6 +114,7 @@ public class AdminOrders {
       ShipRequests requests,
       ShippingApi shipping,
       CollectedCash collected,
+      CashPaybackBook paybacks,
       SentBackLines sentBack,
       ReturnedLines returned,
       ReturnWindows returns,
@@ -124,6 +127,7 @@ public class AdminOrders {
     this.requests = requests;
     this.shipping = shipping;
     this.collected = collected;
+    this.paybacks = paybacks;
     this.sentBack = sentBack;
     this.returned = returned;
     this.returns = returns;
@@ -165,7 +169,7 @@ public class AdminOrders {
    * For an order at its shopper, its return window, with one more query, and while it waits for a return, the
    * request, with one more (#151). While an admin may accept its return, what that would give back, for which payment
    * is asked for an order paid online, and once it was returned, what came back of each line, with one more query
-   * (#401).
+   * (#401). For an order in cash whose cash was paid back, its payback, with one more query (#402).
    *
    * @throws ServiceException {@code order_not_found} when no order has this number
    */
@@ -183,9 +187,13 @@ public class AdminOrders {
     boolean cashMayBeThere =
         shown.paymentMethod() == PaymentMethod.CASH_ON_DELIVERY
             && CashCollection.AT_ITS_SHOPPER.contains(shown.status());
+    // A returned order in cash is paid back exactly when its payment is REFUNDED (#402), so only then is it asked for.
+    boolean paidBack =
+        shown.paymentMethod() == PaymentMethod.CASH_ON_DELIVERY && shown.paymentStatus() == PaymentStatus.REFUNDED;
     AdminOrder found =
         read.shipping(request, parcels.isEmpty() ? null : parcels.getLast())
             .collected(cashMayBeThere ? collected.of(id).orElse(null) : null)
+            .paidBack(paidBack ? paybacks.of(id).orElse(null) : null)
             .returning(returns.stateOf(shown));
     List<OrderStatus> moves = found.allowedMoves();
     boolean inCash = shown.paymentMethod() == PaymentMethod.CASH_ON_DELIVERY;

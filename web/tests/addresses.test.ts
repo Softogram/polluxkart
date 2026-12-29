@@ -547,6 +547,9 @@ const ANSWERS: Record<string, object> = {
     // No return asked for, so none to accept, and nothing came back of one (#401).
     refundIfReturnedPaise: null,
     returned: null,
+    // Not returned, so no cash owed, and none paid back (#402).
+    mayRecordPayback: false,
+    cashPayback: null,
     history: [
       {
         from: null,

@@ -82,7 +82,8 @@ const IN_CASH: Record<PaymentStatus, string> = {
   COD_COLLECTED: 'Cash on Delivery, collected',
   // Only a returned order owes its cash (orders_cash_owed_when_returned), and #402 pays it back by hand (#401).
   REFUND_PENDING: 'Paid in cash, owed back to the shopper',
-  REFUNDED: 'Paid in cash, and refunded',
+  // Only with its payback recorded (orders_cash_paid_back_as_recorded, #402).
+  REFUNDED: 'Paid in cash, and paid back to the shopper',
   // The database allows these three online only (orders_status_fits_payment), and says nothing in cash.
   AWAITING: 'Cash on Delivery',
   CAPTURED: 'Cash on Delivery',
@@ -240,6 +241,37 @@ export function cashInWords(cash: CashCollection, names: ReadonlyMap<string, str
   const name = names.get(cash.collectedBy)
   const by = name ? `by ${name}` : 'by an admin whose account was deleted'
   return `Recorded ${by}, ${readableMoment(cash.collectedAt)}.`
+}
+
+/** What the shop paid back of an order's cash, how, where and the bank's reference (#402). */
+export type CashPayback = NonNullable<AdminOrder['cashPayback']>
+
+const PAID_BACK: Record<CashPayback['way'], string> = {
+  UPI: 'by UPI',
+  BANK_TRANSFER: 'by bank transfer',
+}
+
+/**
+ * "Paid back ₹29,999 by UPI to name@bank, reference 412345678901.", and once the shopper deleted the account, without
+ * where it went and with why.
+ */
+export function paybackInWords(payback: CashPayback): string {
+  const sent = `Paid back ${formatPaise(payback.amountPaise)} ${PAID_BACK[payback.way]}`
+  if (payback.forgottenAt) {
+    return `${sent}, reference ${payback.reference}. Where it went was forgotten when the shopper deleted the account.`
+  }
+  const to =
+    payback.way === 'UPI'
+      ? (payback.upiId ?? '')
+      : `account ${payback.accountNumber ?? ''}, IFSC ${payback.ifsc ?? ''}`
+  return `${sent} to ${to}, reference ${payback.reference}.`
+}
+
+/** "Recorded by Asha, 29 December 2026, 3:30 PM.", for the cash paid back. */
+export function paidBackBy(payback: CashPayback, names: ReadonlyMap<string, string>): string {
+  const name = names.get(payback.paidBackBy)
+  const by = name ? `by ${name}` : 'by an admin whose account was deleted'
+  return `Recorded ${by}, ${readableMoment(payback.paidBackAt)}.`
 }
 
 /** The page of one order. */

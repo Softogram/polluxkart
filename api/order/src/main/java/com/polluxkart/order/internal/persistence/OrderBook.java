@@ -735,6 +735,23 @@ public class OrderBook {
             .update();
   }
 
+  /**
+   * Writes that the shop paid back the cash that a returned order in cash owed (#402). Only under the order's lock,
+   * with its payback written first ({@code orders_cash_paid_back_as_recorded}). Answers whether it was written.
+   */
+  public boolean markCashPaidBack(OrderId order) {
+    return database
+            .sql(
+                """
+                UPDATE orders.orders SET payment_status = 'REFUNDED'
+                 WHERE id = :order AND payment_method = 'CASH_ON_DELIVERY' AND payment_status = 'REFUND_PENDING'
+                   AND status = 'RETURNED'
+                """)
+            .param("order", order.value())
+            .update()
+        == 1;
+  }
+
   /** The versions of an order, each once. */
   public List<SkuId> versionsOf(OrderId order) {
     return database
