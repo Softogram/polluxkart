@@ -48,7 +48,7 @@ The listeners run after the payback is saved, so every check of what follows wai
 
 | Id | Case | Expected |
 |---|---|---|
-| P1 | The whole cash of a returned order paid back by UPI | `200` with the number and the moment; one payback with where it went; the payment `REFUNDED`; one audit entry `ORDER_CASH_PAID_BACK` by the admin, from `REFUND_PENDING` to `REFUNDED`; one email that names the amount, "by UPI" and the bank's reference; the UPI ID in no event, audit entry, email or log line |
+| P1 | The whole cash of a returned order paid back by UPI | `200` with the number and the moment; one payback with where it went; the payment `REFUNDED`; one audit entry `ORDER_CASH_PAID_BACK` by the admin, with one change of the payment from `REFUND_PENDING` to `REFUNDED`; one email that names the amount, "by UPI" and the bank's reference; the UPI ID in no event, audit entry, email or log line |
 | P2 | A bank transfer, typed with spaces at the ends and in small letters | Kept trimmed, the IFSC and the reference in capitals; the email says "by bank transfer" and names neither the account nor the IFSC |
 | P3 | An order in cash that is placed, delivered with its cash recorded, asked to return, came back undelivered or was cancelled; an order paid online and returned | `409 cash_not_owed` five times, then `409 not_paid_in_cash`; nothing changed |
 | P4 | A paisa less, a rupee more, a tenth of the total, and one paisa | `400 payback_amount_wrong` each time; nothing changed; the same key then records the whole total |
@@ -83,6 +83,7 @@ Each listener is called on the test's own thread with the order's own event, so 
 ## The tables (integration, `CashPaybackTablesTest`)
 
 Each statement is sent as `pk_app`, the login of the running shop, straight to the database, and breaks one rule only.
+T4b is sent as the tables' owner (`TableOwner`), to reach the rule that stands behind the shop's rights.
 
 | Id | Case | Expected |
 |---|---|---|
@@ -90,6 +91,7 @@ Each statement is sent as `pk_app`, the login of the running shop, straight to t
 | T2 | A payback by UPI without its UPI ID or with an account; a bank transfer without its IFSC or with a UPI ID; another way; each field out of its form | Refused, `cash_paybacks_go_somewhere`, `cash_paybacks_way_known` and `cash_paybacks_in_form` |
 | T3 | A second payback of an order; a key used twice; the running shop changes what was sent or deletes a row | Refused, by the primary key, `cash_paybacks_key_once`, and for want of the right |
 | T4 | One detail forgotten alone; the moment alone; another place; a second forgetting; a detail brought back | Refused, `cash_paybacks_only_forget`; forgetting all together once is allowed, and the rest stays |
+| T4b | As the tables' owner, which may change every column: a change of what was sent, in the same statement as the forgetting | Refused, `cash_paybacks_only_forget`; the forgetting alone is allowed |
 | T5 | A cash order written to `REFUNDED` without its payback, and with it | Refused, `orders_cash_paid_back_as_recorded`; then allowed |
 
 ## Shared rules

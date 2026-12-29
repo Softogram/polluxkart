@@ -114,9 +114,8 @@ class CashPaybackTest {
         .isEqualTo(at);
     Map<String, Object> entry = paying.auditOf(order);
     assertThat(entry).containsEntry("actor", "ADMIN").containsEntry("actor_id", admin.id());
-    assertThat((String) entry.get("changes"))
-        .contains("ORDER_PAYMENT_STATUS", "REFUND_PENDING", "REFUNDED")
-        .doesNotContain(UPI_ID);
+    assertThat(entry).containsEntry("change", "1 ORDER_PAYMENT_STATUS REFUND_PENDING REFUNDED");
+    assertThat((String) entry.get("changes")).doesNotContain(UPI_ID);
     assertThat(((Timestamp) entry.get("happened_at")).toInstant()).isEqualTo(at);
     OutgoingEmail email = paying.emailOf(order);
     assertThat(email.to().value()).isEqualTo(emailOf(shopper));

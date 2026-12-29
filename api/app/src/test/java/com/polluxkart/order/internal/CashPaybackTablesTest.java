@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.polluxkart.IntegrationTest;
+import com.polluxkart.TableOwner;
 import com.polluxkart.order.internal.OrderWalk.Placed;
 import com.polluxkart.shared.UserId;
 import java.util.Arrays;
@@ -161,6 +162,32 @@ class CashPaybackTablesTest {
                 String.class,
                 order.id().value()))
         .isEqualTo("UPI " + REFERENCE + " true true");
+  }
+
+  /**
+   * T4b: behind the rights of the running shop, a login that may change any column still meets the rule: nothing that
+   * was sent changes, also while the details are forgotten in the same statement.
+   */
+  @Test
+  void whatWasSentStaysAlsoForTheTablesOwner() {
+    Placed order = walk().at(OrderStatus.RETURNED, true, shopper(), ADMIN);
+    assertThat(byUpi(order, totalOf(order), UUID.randomUUID())).isOne();
+    String forget = "UPDATE orders.cash_paybacks SET upi_id = NULL, forgotten_at = now(), ";
+    String which = " WHERE order_id = '" + order.id().value() + "'";
+
+    for (String change :
+        List.of(
+            "amount_paise = amount_paise + 1",
+            "way = 'BANK_TRANSFER'",
+            "reference = 'ABCDEF123456'",
+            "paid_back_by = gen_random_uuid()",
+            "paid_back_at = now() - interval '1 day'",
+            "payback_key = gen_random_uuid()")) {
+      assertThat(TableOwner.tries(forget + change + which)).as(change).contains("cash_paybacks_only_forget");
+    }
+    assertThat(TableOwner.tries("UPDATE orders.cash_paybacks SET upi_id = NULL, forgotten_at = now()" + which))
+        .as("forgetting alone")
+        .isEmpty();
   }
 
   /** T5: the cash of an order becomes REFUNDED only with its payback, written first in the same transaction. */

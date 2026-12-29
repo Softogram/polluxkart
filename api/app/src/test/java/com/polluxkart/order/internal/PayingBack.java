@@ -206,7 +206,10 @@ final class PayingBack {
                     order.number()));
     return database.queryForMap(
         """
-        SELECT actor, actor_id, changes::text AS changes, happened_at FROM audit.audit_log
+        SELECT actor, actor_id, changes::text AS changes, happened_at,
+               jsonb_array_length(changes) || ' ' || (changes->0->>'field') || ' ' || (changes->0->>'before')
+                   || ' ' || (changes->0->>'after') AS change
+          FROM audit.audit_log
          WHERE action = 'ORDER_CASH_PAID_BACK' AND subject = ?
         """,
         order.number());
