@@ -5,6 +5,7 @@ import static com.polluxkart.invoice.internal.Invoicing.atOnce;
 import static com.polluxkart.invoice.internal.Invoicing.dayOf;
 import static com.polluxkart.invoice.internal.Invoicing.inLucknow;
 import static com.polluxkart.invoice.internal.Invoicing.numbers;
+import static com.polluxkart.invoice.internal.Invoicing.ownYear;
 import static com.polluxkart.invoice.internal.Invoicing.ownYearOfBoth;
 import static com.polluxkart.invoice.internal.Invoicing.ownYearOfChallans;
 import static com.polluxkart.invoice.internal.Invoicing.ownYearOfCreditNotes;
@@ -151,7 +152,7 @@ class ChallanNumbersTest {
   /** N5: parcels leave, come back and leave again at the same time, and no series loses a number to another. */
   @Test
   void allThreeSeriesAtOnceStayWhole() throws Exception {
-    FinancialYear ofInvoices = ownYearOfBoth();
+    FinancialYear ofInvoices = ownYear();
     FinancialYear ofCreditNotes = ownYearOfCreditNotes();
     FinancialYear ofChallans = ownYearOfChallans();
     for (int round = 1; round <= ROUNDS; round++) {

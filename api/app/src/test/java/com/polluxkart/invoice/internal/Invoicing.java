@@ -31,6 +31,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.springframework.context.ApplicationContext;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -45,20 +46,35 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 final class Invoicing {
 
-  /** Far from the year in which the tests run, and before 2100, where the two digits of a year begin again. */
-  private static final AtomicInteger NEXT_YEAR = new AtomicInteger(2030);
+  /**
+   * Far from the year in which the tests run, and before 2100, where the two digits of a year begin again. Each series
+   * has these years to itself, so a test takes one only when it needs one, never in a {@code @BeforeEach} of tests that
+   * do not.
+   */
+  private static final int FIRST_OWN_YEAR = 2030;
+
+  private static final int LAST_YEAR = 2099;
+
+  private static final AtomicInteger NEXT_YEAR = new AtomicInteger(FIRST_OWN_YEAR);
 
   /** The numbers of credit notes are a series of their own, so their years are counted apart. */
-  private static final AtomicInteger NEXT_YEAR_OF_CREDIT_NOTES = new AtomicInteger(2030);
+  private static final AtomicInteger NEXT_YEAR_OF_CREDIT_NOTES = new AtomicInteger(FIRST_OWN_YEAR);
 
   /** The numbers of delivery challans are a series of their own too (#434). */
-  private static final AtomicInteger NEXT_YEAR_OF_CHALLANS = new AtomicInteger(2030);
-
-  /** Years in which no series has a number, for tests that read everything of a month (#158). Until 2024. */
-  private static final AtomicInteger NEXT_YEAR_OF_BOTH = new AtomicInteger(2010);
+  private static final AtomicInteger NEXT_YEAR_OF_CHALLANS = new AtomicInteger(FIRST_OWN_YEAR);
 
   /** The invoices that a test takes back were issued in this year, which all such tests share. */
   static final FinancialYear LONG_AGO = new FinancialYear(2005);
+
+  /**
+   * Years in which no series has a number, for tests that read everything of a month (#158), from 2000 to 2024. Not
+   * {@link #LONG_AGO}, and not 2001, in which {@link #complete} changes the settings: a change of the prefix is refused
+   * in a year that has invoices.
+   */
+  private static final List<Integer> YEARS_OF_BOTH =
+      IntStream.rangeClosed(2000, 2024).filter(year -> year != LONG_AGO.begins() && year != 2001).boxed().toList();
+
+  private static int nextOfBoth = 0;
 
   static final IndianState UP = IndianState.UTTAR_PRADESH;
   static final IndianState KARNATAKA = IndianState.KARNATAKA;
@@ -72,30 +88,49 @@ final class Invoicing {
   }
 
   static FinancialYear ownYear() {
-    return new FinancialYear(NEXT_YEAR.getAndIncrement());
+    return taken(NEXT_YEAR.getAndIncrement(), "invoices");
   }
 
   /** A year without a credit note. Tests of invoices issue in it too, so look only at its credit notes. */
   static FinancialYear ownYearOfCreditNotes() {
-    return new FinancialYear(NEXT_YEAR_OF_CREDIT_NOTES.getAndIncrement());
+    return taken(NEXT_YEAR_OF_CREDIT_NOTES.getAndIncrement(), "credit notes");
   }
 
   /** A year without a delivery challan. Tests of invoices issue in it too, so look only at its challans. */
   static FinancialYear ownYearOfChallans() {
-    return new FinancialYear(NEXT_YEAR_OF_CHALLANS.getAndIncrement());
+    return taken(NEXT_YEAR_OF_CHALLANS.getAndIncrement(), "delivery challans");
   }
 
   /** Two years without a delivery challan, one after the other. */
   static FinancialYear[] twoYearsOfChallans() {
     int first = NEXT_YEAR_OF_CHALLANS.getAndAdd(2);
-    return new FinancialYear[] {new FinancialYear(first), new FinancialYear(first + 1)};
+    return new FinancialYear[] {taken(first, "delivery challans"), taken(first + 1, "delivery challans")};
   }
 
   /** A year without an invoice, without a credit note and without a challan. */
-  static FinancialYear ownYearOfBoth() {
-    int year = NEXT_YEAR_OF_BOTH.getAndIncrement();
-    if (year > 2024) {
-      throw new IllegalStateException("no year is left, and " + year + " can belong to the invoices of other tests");
+  static synchronized FinancialYear ownYearOfBoth() {
+    if (nextOfBoth >= YEARS_OF_BOTH.size()) {
+      throw new IllegalStateException(
+          "no empty year is left: take one only in a test that reads everything of a month, or free more years");
+    }
+    return new FinancialYear(YEARS_OF_BOTH.get(nextOfBoth++));
+  }
+
+  /** Two years one after the other without an invoice, a credit note or a challan. */
+  static synchronized FinancialYear[] twoYearsOfBoth() {
+    FinancialYear first = ownYearOfBoth();
+    FinancialYear second = ownYearOfBoth();
+    while (second.begins() != first.begins() + 1) {
+      first = second;
+      second = ownYearOfBoth();
+    }
+    return new FinancialYear[] {first, second};
+  }
+
+  private static FinancialYear taken(int year, String series) {
+    if (year > LAST_YEAR) {
+      throw new IllegalStateException(
+          "no year of " + series + " is left: take one only in a test that needs it, or free more years");
     }
     return new FinancialYear(year);
   }

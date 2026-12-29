@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -65,14 +66,13 @@ class AdminInvoicesTest {
   @Autowired private Statements statements;
 
   private Invoicing invoicing;
-  private FinancialYear year;
+  private @Nullable FinancialYear year;
   private Browser admin;
 
   @BeforeEach
   void anAdminOfAShopThatMayIssue() {
     invoicing = new Invoicing(shop, database);
     invoicing.complete(inLucknow("PK"));
-    year = ownYear();
     admin = people.admin(port).browser();
   }
 
@@ -84,8 +84,8 @@ class AdminInvoicesTest {
   /** L1: the newest first, each with the fields of the design, and no person. */
   @Test
   void theListNamesEachInvoiceAndNoPerson() {
-    IssuedInvoice first = invoicing.at(dayOf(year, 3)).issue(phone());
-    IssuedInvoice second = invoicing.at(dayOf(year, 4)).issue(asked(UP, KARNATAKA, phoneLine(UP, KARNATAKA)));
+    IssuedInvoice first = invoicing.at(dayOf(year(), 3)).issue(phone());
+    IssuedInvoice second = invoicing.at(dayOf(year(), 4)).issue(asked(UP, KARNATAKA, phoneLine(UP, KARNATAKA)));
 
     JsonNode list = list(wholeYear());
 
@@ -108,13 +108,13 @@ class AdminInvoicesTest {
   /** L2: a part of the number, in any letters, in which % and _ mean themselves. */
   @Test
   void anInvoiceIsFoundByAPartOfItsNumber() {
-    Invoices invoices = invoicing.at(dayOf(year, 3));
+    Invoices invoices = invoicing.at(dayOf(year(), 3));
     String first = invoices.issue(phone()).number();
     String second = invoices.issue(phone()).number();
 
     assertThat(found(wholeYear() + "&number=" + encoded(second))).containsExactly(second);
     assertThat(found(wholeYear() + "&number=000001")).containsExactly(first);
-    assertThat(found(wholeYear() + "&number=" + encoded(" pk/" + year.inShort() + " "))).containsExactly(second, first);
+    assertThat(found(wholeYear() + "&number=" + encoded(" pk/" + year().inShort() + " "))).containsExactly(second, first);
     assertThat(found("?number=" + encoded(first))).as("without a day").containsExactly(first);
     assertThat(found(wholeYear() + "&number=" + encoded("%"))).isEmpty();
     assertThat(found(wholeYear() + "&number=" + encoded("PK_"))).isEmpty();
@@ -124,7 +124,7 @@ class AdminInvoicesTest {
   /** L3: days in India, both counted in full. */
   @Test
   void theDaysAreThoseInIndia() {
-    LocalDate day = LocalDate.of(year.begins(), 6, 15);
+    LocalDate day = LocalDate.of(year().begins(), 6, 15);
     Instant midnight = day.atStartOfDay(FinancialYear.INDIA).toInstant();
     String before = invoicing.at(midnight.minusMillis(1)).issue(phone()).number();
     String first = invoicing.at(midnight).issue(phone()).number();
@@ -140,11 +140,11 @@ class AdminInvoicesTest {
   /** L4: each invoice stands on exactly one page, and one behind the last still counts them. */
   @Test
   void everyInvoiceStandsOnExactlyOnePage() {
-    Invoices invoices = invoicing.at(dayOf(year, 3));
+    Invoices invoices = invoicing.at(dayOf(year(), 3));
     for (int i = 0; i < 5; i++) {
       invoices.issue(phone());
     }
-    var newestFirst = new ArrayList<>(Invoicing.numbers("PK", year, 5)).reversed();
+    var newestFirst = new ArrayList<>(Invoicing.numbers("PK", year(), 5)).reversed();
 
     var pages = new ArrayList<String>();
     for (int page = 1; page <= 3; page++) {
@@ -163,7 +163,7 @@ class AdminInvoicesTest {
   /** L5 */
   @Test
   void aPageTakesOneQuery() {
-    Invoices invoices = invoicing.at(dayOf(year, 3));
+    Invoices invoices = invoicing.at(dayOf(year(), 3));
     invoices.issue(phone());
     invoices.issue(phone());
 
@@ -192,7 +192,7 @@ class AdminInvoicesTest {
   /** L8: no address changes or deletes an invoice. */
   @Test
   void theListTakesNoOrders() {
-    IssuedInvoice issued = invoicing.at(dayOf(year, 3)).issue(phone());
+    IssuedInvoice issued = invoicing.at(dayOf(year(), 3)).issue(phone());
 
     for (String method : List.of("POST", "PUT", "PATCH", "DELETE")) {
       assertThat(admin.call(method, INVOICES, "{}").status()).as(method).isEqualTo(405);
@@ -326,7 +326,15 @@ class AdminInvoicesTest {
   }
 
   private String wholeYear() {
-    return yearOf(year);
+    return yearOf(year());
+  }
+
+  /** Taken when a test first needs it: not every test does, and the years of invoices are few. */
+  private FinancialYear year() {
+    if (year == null) {
+      year = ownYear();
+    }
+    return year;
   }
 
   private static String yearOf(FinancialYear year) {

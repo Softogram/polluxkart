@@ -5,6 +5,7 @@ import static com.polluxkart.invoice.internal.Invoicing.atOnce;
 import static com.polluxkart.invoice.internal.Invoicing.dayOf;
 import static com.polluxkart.invoice.internal.Invoicing.inLucknow;
 import static com.polluxkart.invoice.internal.Invoicing.numbers;
+import static com.polluxkart.invoice.internal.Invoicing.ownYearOfBoth;
 import static com.polluxkart.invoice.internal.Invoicing.ownYearOfCreditNotes;
 import static com.polluxkart.invoice.internal.Invoicing.phone;
 import static com.polluxkart.invoice.internal.SeenInvoices.FAILING;
@@ -64,15 +65,14 @@ class CreditNoteNumbersTest {
   /** N1: in a year of which the database knows nothing, and beside the invoices of the same year. */
   @Test
   void theCreditNotesOfAYearAreCountedApartFromItsInvoices() {
-    // Only this test issues in 2008-09.
-    var year = new FinancialYear(2008);
+    var year = ownYearOfBoth();
     Instant day = dayOf(year, 0);
     List<OrderId> orders = IntStream.range(0, 3).mapToObj(i -> invoicing.at(day).issue(phone()).order()).toList();
     assertThat(invoicing.lastCreditNoteCounted(year)).isNull();
 
-    assertThat(sentBack(day, orders.get(2)).number()).isEqualTo("CN/08-09/000001");
-    assertThat(invoicing.at(day).issue(phone()).number()).isEqualTo("PK/08-09/000004");
-    assertThat(sentBack(day, orders.get(0)).number()).isEqualTo("CN/08-09/000002");
+    assertThat(sentBack(day, orders.get(2)).number()).isEqualTo("CN/" + year.inShort() + "/000001");
+    assertThat(invoicing.at(day).issue(phone()).number()).isEqualTo("PK/" + year.inShort() + "/000004");
+    assertThat(sentBack(day, orders.get(0)).number()).isEqualTo("CN/" + year.inShort() + "/000002");
 
     assertThat(invoicing.lastCreditNoteCounted(year)).isEqualTo(2);
     assertThat(invoicing.lastCounted(year)).isEqualTo(4);
@@ -160,8 +160,7 @@ class CreditNoteNumbersTest {
   /** N5: parcels leave and come back at the same time, and neither series loses a number to the other. */
   @Test
   void invoicesAndCreditNotesAtOnceKeepBothSeriesWhole() throws Exception {
-    // Only this test issues invoices in 2009-10.
-    var ofInvoices = new FinancialYear(2009);
+    var ofInvoices = ownYearOfBoth();
     FinancialYear year = ownYearOfCreditNotes();
     for (int round = 1; round <= ROUNDS; round++) {
       List<OrderId> back = IntStream.range(0, 6).mapToObj(i -> invoicing.invoiced()).toList();

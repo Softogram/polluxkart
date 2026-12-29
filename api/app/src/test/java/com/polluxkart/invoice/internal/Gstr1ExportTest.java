@@ -9,6 +9,7 @@ import static com.polluxkart.invoice.internal.Invoicing.inBengaluru;
 import static com.polluxkart.invoice.internal.Invoicing.inLucknow;
 import static com.polluxkart.invoice.internal.Invoicing.numbers;
 import static com.polluxkart.invoice.internal.Invoicing.ownYearOfBoth;
+import static com.polluxkart.invoice.internal.Invoicing.twoYearsOfBoth;
 import static com.polluxkart.invoice.internal.Invoicing.phone;
 import static com.polluxkart.invoice.internal.Invoicing.phoneLine;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -326,10 +327,12 @@ class Gstr1ExportTest {
   /** E13: until 30 November after the financial year of the sale, a credit note counts. After it, it is in no table. */
   @Test
   void aCreditNoteAfterTheDeadlineOfTheLawIsMarkedAndCountsNowhere() {
+    // The deadline is in the next financial year, so this test needs that one for itself too.
+    FinancialYear[] years = twoYearsOfBoth();
+    own = years[0];
+    var next = years[1];
     IssuedInvoice inTime = invoicing.at(day(4, 2)).issue(phone());
     IssuedInvoice tooLate = invoicing.at(day(12, 2)).issue(phone());
-    // The deadline is in the next financial year, so this test needs that one for itself too.
-    var next = ownYearOfBoth();
     assertThat(next.begins()).isEqualTo(year().begins() + 1);
     Instant december = LocalDate.of(next.begins(), 12, 1).atStartOfDay(FinancialYear.INDIA).toInstant();
     IssuedCreditNote counted = takeBack(inTime, december.minusMillis(1));
