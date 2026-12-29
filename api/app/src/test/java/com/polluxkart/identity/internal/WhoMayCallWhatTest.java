@@ -101,6 +101,7 @@ class WhoMayCallWhatTest extends IdentityIntegrationTest {
           "POST /api/v1/orders/{number}/buy-again",
           "GET /api/v1/orders/{number}/invoice",
           "GET /api/v1/orders/{number}/credit-note",
+          "GET /api/v1/orders/{number}/delivery-challan",
           "POST /api/v1/orders/{number}/cancellation",
           // An admin reads only that they write none (#160).
           "GET /api/v1/reviews/mine/{product}");
