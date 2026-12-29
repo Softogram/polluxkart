@@ -11,6 +11,10 @@ public enum CatalogErrorCode implements ErrorCode {
   CATEGORY_TOO_DEEP(
       ErrorCategory.FAILED_PRECONDITION, "A category inside another one cannot hold categories"),
   CATEGORY_IN_USE(ErrorCategory.FAILED_PRECONDITION, "Something still belongs to this category"),
+  CATEGORY_LOOK_ONLY_AT_THE_TOP(
+      ErrorCategory.FAILED_PRECONDITION,
+      "Only a category at the top has a picture and an icon"),
+  CATEGORY_PICTURE_UNKNOWN(ErrorCategory.INVALID_ARGUMENT, "There is no such picture"),
   BRAND_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no such brand, or no longer"),
   BRAND_IN_USE(ErrorCategory.FAILED_PRECONDITION, "A product has this brand"),
   BRAND_EXISTS(ErrorCategory.ALREADY_EXISTS, "There is a brand with this name or web address"),

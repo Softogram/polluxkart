@@ -176,6 +176,24 @@ class WebsiteNewsTest {
     assertThat(nextTags()).containsExactlyInAnyOrder("home", "search", "products", "category:phones");
   }
 
+  /**
+   * N1 of docs/design/test/issue-436-category-picture.md. The icon and the picture stand in the list of categories that
+   * the header, the footer and the tiles of the front page share, kept under "home".
+   */
+  @Test
+  void itHearsOfAnotherLookOfACategoryAndNothingOfTheSameAgain() throws Exception {
+    var look = new HashMap<String, Object>();
+    look.put("icon", "PHONE");
+    look.put("picture", shelf.picture());
+
+    done(browser.put(CATEGORIES + "/" + phones + "/look?version=0", look));
+    assertThat(nextTags()).containsExactlyInAnyOrder("home", "search", "category:phones");
+
+    done(browser.put(CATEGORIES + "/" + phones + "/look?version=1", look));
+    assertThat(CALLS.poll(1, TimeUnit.SECONDS)).as("the same look again").isNull();
+    assertThat(states()).hasSize(1);
+  }
+
   /** The name of a brand stands on every card, beside the filter, and on the page of each product. */
   @Test
   void itHearsWhichCategoriesNameABrandThatGetsAnotherName() throws Exception {

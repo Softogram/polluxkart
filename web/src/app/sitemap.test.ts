@@ -21,8 +21,15 @@ function shopWith(products: number) {
   const api = standInApi()
   api.answers('get', '/api/v1/categories', {
     items: [
-      { slug: 'audio', name: 'Audio', inside: [{ slug: 'earbuds', name: 'Earbuds' }] },
-      { slug: 'cables', name: 'Cables', inside: [] },
+      {
+        slug: 'audio',
+        name: 'Audio',
+        icon: null,
+        picture: null,
+        products: 1,
+        inside: [{ slug: 'earbuds', name: 'Earbuds', products: 1 }],
+      },
+      { slug: 'cables', name: 'Cables', icon: null, picture: null, products: 1, inside: [] },
     ],
   })
   api.answers('get', '/api/v1/brands', { items: [{ slug: 'boat', name: 'boAt' }] })

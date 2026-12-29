@@ -56,6 +56,13 @@ class WebsiteNews {
     publish(tags);
   }
 
+  /** Its icon and picture stand in the list of categories that every page shares, under the tag "home". */
+  void aboutLook(UUID category) {
+    Set<String> tags = new TreeSet<>();
+    addCategory(tags, category);
+    publish(tags);
+  }
+
   /** Its name stands in the lists of categories too. */
   void aboutBrand(Brand brand) {
     Set<String> tags = new TreeSet<>(List.of(ALL_PRODUCTS, "brand:" + brand.slug()));

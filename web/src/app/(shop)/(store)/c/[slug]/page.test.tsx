@@ -22,12 +22,22 @@ const PRODUCTS = '/api/v1/categories/{slug}/products'
 const AUDIO = {
   slug: 'audio',
   name: 'Audio',
+  icon: null,
+  picture: null,
+  products: 5,
   inside: [
-    { slug: 'earbuds', name: 'Earbuds' },
-    { slug: 'headphones', name: 'Headphones' },
+    { slug: 'earbuds', name: 'Earbuds', products: 3 },
+    { slug: 'headphones', name: 'Headphones', products: 2 },
   ],
 }
-const PHONES = { slug: 'phones', name: 'Phones', inside: [] }
+const PHONES = {
+  slug: 'phones',
+  name: 'Phones',
+  icon: null,
+  picture: null,
+  products: 1,
+  inside: [],
+}
 
 function shopWith(list: List, categories = [AUDIO, PHONES]) {
   const api = standInApi()

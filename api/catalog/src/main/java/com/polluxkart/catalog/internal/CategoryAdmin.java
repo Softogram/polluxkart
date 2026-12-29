@@ -8,6 +8,7 @@ import com.polluxkart.catalog.internal.persistence.SpecFields;
 import com.polluxkart.catalog.internal.persistence.Specs;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +28,11 @@ public class CategoryAdmin {
               AuditedField.CATEGORY_PARENT, Category.Content::parent,
               AuditedField.HSN_CODE, Category.Content::hsnCode,
               AuditedField.GST_RATE, Category.Content::gstRateBps));
+  private static final Differences<Category.Look> LOOK =
+      new Differences<>(
+          Map.of(
+              AuditedField.CATEGORY_ICON, Category.Look::icon,
+              AuditedField.CATEGORY_PICTURE, Category.Look::picture));
   private static final Differences<SpecField.Content> FIELD =
       new Differences<>(
           Map.of(
@@ -64,8 +70,8 @@ public class CategoryAdmin {
     return categories.all();
   }
 
-  /** What shoppers see: only categories with something on sale. */
-  public List<Category> shown() {
+  /** What shoppers see: only categories with something on sale, with that number. */
+  public List<Category.Shown> shown() {
     return categories.shown();
   }
 
@@ -99,12 +105,34 @@ public class CategoryAdmin {
             CatalogErrorCode.CATEGORY_TOO_DEEP, "category " + id + " holds others");
       }
       mustBeAtTheTop(content.parent());
+      if (!before.look().isEmpty()) {
+        throw lookOnlyAtTheTop(id);
+      }
     }
     var changes = CATEGORY.between(before.content(), content);
     if (!changes.isEmpty()) {
       categories.change(id, content);
       log.write(admin, AuditedAction.CATEGORY_CHANGED, id, changes);
       news.aboutCategory(id, before.content().parent());
+    }
+  }
+
+  /**
+   * Its icon and its picture, both at once. The media service must know the picture, which {@link Illustrate}
+   * asks before, because no transaction may be open then.
+   */
+  @Transactional
+  public void changeLook(UserId admin, UUID id, long version, Category.Look look) {
+    Category before = hold(id);
+    Versions.mustBeTheNewest(version, before.version());
+    if (before.content().parent() != null && !look.isEmpty()) {
+      throw lookOnlyAtTheTop(id);
+    }
+    var changes = LOOK.between(before.look(), look);
+    if (!changes.isEmpty()) {
+      categories.changeLook(id, look);
+      log.write(admin, AuditedAction.CATEGORY_CHANGED, id, changes);
+      news.aboutLook(id);
     }
   }
 
@@ -120,7 +148,9 @@ public class CategoryAdmin {
           CatalogErrorCode.CATEGORY_IN_USE, "category " + id + " has products");
     }
     categories.delete(id);
-    log.write(admin, AuditedAction.CATEGORY_DELETED, id, CATEGORY.between(before.content(), null));
+    var gone = new ArrayList<>(CATEGORY.between(before.content(), null));
+    gone.addAll(LOOK.between(before.look(), null));
+    log.write(admin, AuditedAction.CATEGORY_DELETED, id, gone);
   }
 
   @Transactional
@@ -232,6 +262,11 @@ public class CategoryAdmin {
       throw new ServiceException(
           CatalogErrorCode.SPEC_FIELD_CONTRADICTION, "not possible for the kind " + kind);
     }
+  }
+
+  private static ServiceException lookOnlyAtTheTop(UUID id) {
+    return new ServiceException(
+        CatalogErrorCode.CATEGORY_LOOK_ONLY_AT_THE_TOP, "category " + id + " is or would be inside another");
   }
 
   private static ServiceException noCategory(UUID id) {

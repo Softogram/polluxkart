@@ -28,8 +28,22 @@ afterEach(() => {
 })
 
 const SHELF: ShownCategory[] = [
-  { slug: 'audio', name: 'Audio', inside: [{ slug: 'earbuds', name: 'Earbuds' }] },
-  { slug: 'cables-chargers', name: 'Cables & chargers', inside: [] },
+  {
+    slug: 'audio',
+    name: 'Audio',
+    icon: null,
+    picture: null,
+    products: 1,
+    inside: [{ slug: 'earbuds', name: 'Earbuds', products: 1 }],
+  },
+  {
+    slug: 'cables-chargers',
+    name: 'Cables & chargers',
+    icon: null,
+    picture: null,
+    products: 1,
+    inside: [],
+  },
 ]
 
 function shopWith(items: ShownCategory[]) {
@@ -302,7 +316,10 @@ it('asks the API as often for 20 categories as for 2', async () => {
       Array.from({ length: many }, (_, place) => ({
         slug: `kind-${place}`,
         name: `Kind ${place}`,
-        inside: [{ slug: `inside-${place}`, name: `Inside ${place}` }],
+        icon: null,
+        picture: null,
+        products: 1,
+        inside: [{ slug: `inside-${place}`, name: `Inside ${place}`, products: 1 }],
       })),
     )
     await open()
