@@ -112,13 +112,20 @@ test('a tile shows the picture or the icon and the real number, and leads to its
   await expect(chip).toBeVisible({ visible: isLaptop(page) })
   await look()
 
-  // Under the mouse the name is underlined, and a press on the picture opens the category, as one on the name.
-  await tileOf(audio).hover()
-  await expect(tileOf(audio).getByRole('link', { name: audio, exact: true })).toHaveCSS(
-    'text-decoration-line',
-    'underline',
-  )
-  await picture.click()
+  // Under the mouse the name gets its line. A phone has no mouse, and Tailwind draws it only where the screen
+  // says that something can hover.
+  if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
+    await tileOf(audio).hover()
+    await expect(tileOf(audio).getByRole('link', { name: audio, exact: true })).toHaveCSS(
+      'text-decoration-line',
+      'underline',
+    )
+  }
+  // A press on the picture opens the category, as one on the name: the name's link lies over the whole tile, so
+  // Playwright refuses to press the picture itself, and the press comes as a person's does.
+  await picture.evaluate((drawn) => drawn.scrollIntoView({ block: 'center' }))
+  const middle = (await picture.boundingBox())!
+  await page.mouse.click(middle.x + middle.width / 2, middle.y + middle.height / 2)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(audio)
 })
 
