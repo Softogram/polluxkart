@@ -161,8 +161,9 @@ Never make a page static or keep a finished one.
 - **Catalog pages never read cookies.**
   They are the same for everyone, and wait for nothing that belongs to one visitor.
   The signed-in user's name and the cart count are client islands that call the browser client after load.
-- **Tags:** `product:<slug>`, `category:<slug>`, `brand:<slug>`, `products`, `home` and `search`. Name every one that the answer shows.
+- **Tags:** `product:<slug>`, `category:<slug>`, `brand:<slug>`, `products`, `home`, `search` and `seller`. Name every one that the answer shows.
   `products` stands for all pages of products at once. The API reports it when a brand, a category or a specification gets another name (#113).
+  `seller` stands for who sells, in the footer of every page, read with `sellerIfAny()` from `@/lib/seller` (#171).
   After a change, the API calls `POST /internal/revalidate` with `REVALIDATE_SECRET` and the tags.
   The next visitor waits for a fresh answer, so no page shows an old price once the change is saved.
   Without any news an answer is renewed after five minutes, in case the news got lost.

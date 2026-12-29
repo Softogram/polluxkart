@@ -9,6 +9,8 @@ export type Tag =
   | 'search'
   // Every product, for what their pages share, such as the name of a brand.
   | 'products'
+  // Who sells, in the footer of every page (#171).
+  | 'seller'
   | `${'product' | 'category' | 'brand'}:${string}`
 
 /**
@@ -35,6 +37,6 @@ export function isTag(text: unknown): text is Tag {
   return (
     typeof text === 'string' &&
     text.length <= 256 && // Next.js ignores longer ones.
-    /^(home|search|products|(product|category|brand):[a-z0-9]+(-[a-z0-9]+)*)$/.test(text)
+    /^(home|search|products|seller|(product|category|brand):[a-z0-9]+(-[a-z0-9]+)*)$/.test(text)
   )
 }

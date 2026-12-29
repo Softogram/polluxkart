@@ -124,6 +124,7 @@ What this means in practice:
 - **cart learns about sign-in from identity's events**, and order tells cart which lines to clear.
 - **review listens to order's `OrderDelivered`** to know who may review, and asks order for the order's lines and catalog for their products (#160).
 - **review publishes catalog's event `ProductPageOutdated`** when a published review changes, and catalog tells the website, as audit's `AuditEntry` belongs to audit (#160).
+- **app passes invoice's `SellerChanged` on as catalog's `SellerOutdated` (#171),** because invoice may not depend on catalog and only catalog tells the website. Catalog then tells the website the tag `seller`, which the footer of every page is kept under. app adds no rule.
 - **app puts a shopper's copy of their data together (#166),** because every service that keeps personal data has a part of it, and identity may not call cart. Each service gives its part through its interface, and app adds no rule: it names the parts and writes the fixed sentences.
 - **app asks identity and order in turn when a shopper deletes their account (#167),** because identity may not ask order whether something is under way. What follows in cart and by email comes from identity's event `AccountDeleted`. Review may not listen to it, so app's listener asks review to forget the account (#160).
 

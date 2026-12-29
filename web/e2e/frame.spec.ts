@@ -119,10 +119,13 @@ test('a press beside the menu closes it, and the page behind it stays where it i
 test('every link above and below a page leads somewhere', async ({ page }) => {
   await page.goto('/about')
   const links = page.locator('header a, footer a, dialog a')
-  const addresses = await links.evaluateAll((all) =>
-    all.map((link) => (link as HTMLAnchorElement).href),
-  )
+  const all = await links.evaluateAll((all) => all.map((link) => (link as HTMLAnchorElement).href))
+  // Who sells may stand below the page (#171): its email opens the email app, and its phone calls.
+  const apps = all.filter((address) => /^(mailto|tel):/.test(address))
+  const addresses = all.filter((address) => !apps.includes(address))
 
+  for (const address of apps)
+    expect(address).toMatch(/^(mailto:[^@\s]+@[^@\s]+|tel:\+91[6-9]\d{9})$/)
   expect(addresses.length).toBeGreaterThan(3)
   for (const address of new Set(addresses)) {
     expect(new URL(address).origin).toBe(new URL(page.url()).origin)

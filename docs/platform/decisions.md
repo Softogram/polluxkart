@@ -39,6 +39,32 @@ An admin sends it from the shop's bank and records it once.
 
 Design: [../design/low-level/issue-402-cash-paid-back.md](../design/low-level/issue-402-cash-paid-back.md).
 
+## Seller details in the footer (2026-12-29)
+
+**Status: Delegated choice, 2026-12-29, while building E17-03 (#171).**
+The owner decided on 2026-09-17 what shoppers see: the legal name beside the brand, a support email and phone without opening hours, and the owner as the grievance officer with the printed name and designation of the GST certificate.
+How it is built was settled here.
+Two questions about the law are asked on #171 for the owner's lawyer (#173), and nobody waits for them: whether a footer on every page is "clear and accessible" enough under rule 4(2) of the Consumer Protection (E-Commerce) Rules, 2020, and whether one email and one mobile number are enough contact details for customer care and the grievance officer.
+
+- **The footer reads the legal name, the GSTIN, the registered address and its state from the tax settings of #154,** so the footer and the invoices never disagree.
+- **Customer care and the grievance officer are typed in beside them, in a table of one row with a version of its own.**
+  So a form of the details that does not know these fields never empties them, also on an old website during a release, and neither form makes the other look old.
+  Also possible: more columns in the table of the tax settings, which an old form of the details would have emptied.
+- **All four fields or none, and a page shows all of the seller or nothing,** never half of it. The database refuses half a contact.
+- **One email and one mobile number serve customer care and the grievance officer,** because the owner is both. The public answer still names the officer's own email and phone, so another officer later changes the settings and not the website.
+- **The phone is a mobile number of India, as in the address book.** `+91`, a `0`, spaces and hyphens are put right, and the page writes it as "98765 43210". A landline or a toll-free number is refused until the shop needs one.
+- **The grievance officer stands in the footer directly,** with the name, the designation, the email and the phone, because rule 4(4) says "display". Also possible: a link to `/grievance`, which comes with #170.
+- **A tap on the email opens the email app, and a tap on the phone calls it** (`mailto:` and `tel:+91...`).
+- **No page of admin shows the footer details.** Admin has a frame of its own, and nobody buys there.
+- **`GET /api/v1/seller` answers everybody, with 200 and `{"seller": null}` until all of it is there.** It never names the invoice prefix, the signature or what is missing.
+- **The website keeps the answer for all visitors under the tag `seller`, and hears of a change at once,** as #72 settled for every page.
+  invoice publishes `SellerChanged`, the program passes it on as catalog's `SellerOutdated`, and catalog tells the website, because invoice may not depend on catalog (Rule 7 of the service boundaries) and changing that is the owner's.
+  A new invoice prefix or signature changes no page, and tells nobody.
+- **The changes of the contact are in the history of changes, with their values,** as the legal name and the GSTIN are, because every page shows them.
+- **The ticket's "a missing value stops the build or the start" became "a page shows nothing half, and `/admin/tax-settings` says what is missing".** The values are typed in on a running shop, after it started. The launch checklist (#186) gets a line that the real shop's footer shows the seller before it opens.
+
+Design: [../design/low-level/issue-171-seller-details-footer.md](../design/low-level/issue-171-seller-details-footer.md).
+
 ## Accepting a return (2026-12-28)
 
 **Status: Delegated choice, 2026-12-28, while building E14-09 (#401).**

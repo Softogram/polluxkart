@@ -21,6 +21,7 @@ Schema: `catalog`.
 - A product for its page takes the same number of queries, however many versions, pictures and specifications it has. The cheapest version comes first, because its price stands in lists. A draft and a product not sold any more are not found.
 - The search compares the words that somebody typed with those of a product: its name, brand, model number, category, and the codes and choices of its versions. It forgives spelling only when nothing fits. The words stand in columns that the database fills in by itself (`words`, `model_words`).
 - Changing a published product publishes an event so cached storefront pages refresh. A new name of a brand, a category or a specification makes all pages of products old, under the one tag `products`.
+- Catalog is the one that tells the website. Another service's news comes as an event of `catalog.api`: `ProductPageOutdated` from review (#160), and `SellerOutdated`, which the program passes on from invoice when the seller details of every page change (#171, tag `seller`).
 
 ## Interface
 

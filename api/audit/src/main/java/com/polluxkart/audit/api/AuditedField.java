@@ -117,6 +117,14 @@ public enum AuditedField {
   INVOICE_PREFIX,
   /** Names the picture of the signature, and never shows it. */
   SIGNATURE_SHA256,
+  /** Where shoppers write to customer care and to the grievance officer, as every page shows it. */
+  SUPPORT_EMAIL,
+  /** The mobile number of customer care and of the grievance officer, its 10 digits, as every page shows it. */
+  SUPPORT_PHONE,
+  /** Who handles complaints, as every page names them. */
+  GRIEVANCE_OFFICER_NAME,
+  /** The job title of the grievance officer, such as Proprietor. */
+  GRIEVANCE_OFFICER_DESIGNATION,
   /** The month or the months of an export for the accountant, such as 2026-12 or "2026-10 to 2026-12". */
   EXPORTED_PERIOD,
   /** PENDING, PUBLISHED or REJECTED: never the words of the review. */

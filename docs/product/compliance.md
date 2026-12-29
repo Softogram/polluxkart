@@ -33,10 +33,18 @@ Razorpay reviews the website before activating a merchant account, and consumer 
 | Warranty | `/warranty` | How brand warranty claims work |
 
 The footer of every page shows the seller's legal name, address, GSTIN and contact details.
+**Built (#171, 2026-12-29):** the footer of every page for shoppers shows the legal name, the registered address with its state, the GSTIN, the email and mobile number of customer care, and the name, designation, email and mobile number of the grievance officer.
+Admins type them in at `/admin/tax-settings`, and no value stands in the code.
+Until all of it is there, the footer shows no seller at all, and that page says what is missing.
+Design: [../design/low-level/issue-171-seller-details-footer.md](../design/low-level/issue-171-seller-details-footer.md).
 
 ## 2. Consumer Protection (E-Commerce) Rules, 2020
 
 - Seller details (legal name, address, GSTIN, contact) visible on the site.
+  Rule 4(2) asks every e-commerce entity for its legal name, the address of its headquarters and branches, the name and details of its website, and the contact of customer care and of the grievance officer, "in a clear and accessible manner on its platform".
+  Rule 4(4) asks it to display the grievance officer's name, contact details and designation.
+  The shop sells its own goods, so it is an "inventory e-commerce entity" (rule 3(1)(f)), and rule 5, about marketplaces, does not apply.
+  These rules do not ask for the GSTIN; it is shown anyway (#171).
 - A grievance officer with the timelines above.
 - Return, refund, exchange, warranty, delivery and payment terms shown before purchase.
 - Country of origin shown on each product page.

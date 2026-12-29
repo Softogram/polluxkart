@@ -123,8 +123,17 @@ describe('the words of an action', () => {
     const invoices = Object.entries(ACTIONS)
       .filter(([, { group }]) => group === 'Invoices')
       .map(([action]) => action)
-    expect(invoices).toEqual(['TAX_SETTINGS_CHANGED', 'TAX_SIGNATURE_CHANGED', 'GSTR1_EXPORTED'])
-    for (const action of ['TAX_SETTINGS_CHANGED', 'TAX_SIGNATURE_CHANGED'] as const) {
+    expect(invoices).toEqual([
+      'TAX_SETTINGS_CHANGED',
+      'TAX_SIGNATURE_CHANGED',
+      'SELLER_CONTACT_CHANGED',
+      'GSTR1_EXPORTED',
+    ])
+    for (const action of [
+      'TAX_SETTINGS_CHANGED',
+      'TAX_SIGNATURE_CHANGED',
+      'SELLER_CONTACT_CHANGED',
+    ] as const) {
       expect(subjectOf({ action, subject: null } as Entry)).toEqual({
         text: 'Tax settings',
         href: '/admin/tax-settings',
@@ -154,6 +163,19 @@ describe('the words of an action', () => {
         change('SIGNATURE_SHA256', null, 'ab12cd34'.repeat(8)),
       ),
     ).toEqual(['from ', 'none', ' to ', 'the picture ab12cd34'])
+  })
+
+  // #171: what every page shows, so the history may show it too.
+  it('name how shoppers reach the shop, with the mobile number as the footer writes it', () => {
+    expect(ACTIONS.SELLER_CONTACT_CHANGED.text).toBe('Customer care changed')
+    expect(
+      changeInWords('SELLER_CONTACT_CHANGED', change('SUPPORT_PHONE', '9876543210', '9123456780')),
+    ).toEqual(['from ', '98765 43210', ' to ', '91234 56780'])
+    expect(
+      changeInWords('SELLER_CONTACT_CHANGED', change('SUPPORT_EMAIL', null, 'care@example.com')),
+    ).toEqual(['from ', 'nothing', ' to ', 'care@example.com'])
+    expect(FIELDS.GRIEVANCE_OFFICER_NAME.label).toBe('Grievance officer')
+    expect(FIELDS.GRIEVANCE_OFFICER_DESIGNATION.label).toBe('Their designation')
   })
 
   it('put the moves of orders into a group of their own, Orders', () => {

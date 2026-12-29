@@ -3,6 +3,7 @@ package com.polluxkart.invoice.internal;
 import com.polluxkart.audit.api.AuditEntry.Change;
 import com.polluxkart.audit.api.AuditedAction;
 import com.polluxkart.audit.api.AuditedField;
+import com.polluxkart.invoice.api.SellerChanged;
 import com.polluxkart.invoice.internal.TaxSettings.Details;
 import com.polluxkart.invoice.internal.persistence.InvoiceBook;
 import com.polluxkart.invoice.internal.persistence.StoreSettings;
@@ -19,14 +20,16 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Where admins keep the shop's tax settings. The typed details and the picture of the signature each have a version of
- * their own, so that a new picture never lets a form overwrite what another admin typed in meanwhile.
+ * Where admins keep the shop's tax settings, and how shoppers reach the shop (#171). The typed details, the picture of
+ * the signature and the contact each have a version of their own, so that one form never lets another overwrite what a
+ * second admin typed in meanwhile.
  */
 @Service
 public class TaxSettingsAdmin {
@@ -34,6 +37,7 @@ public class TaxSettingsAdmin {
   private final StoreSettings store;
   private final InvoiceBook invoices;
   private final InvoiceLog log;
+  private final ApplicationEventPublisher events;
   private final Clock clock;
   private final TransactionTemplate transaction;
 
@@ -41,11 +45,13 @@ public class TaxSettingsAdmin {
       StoreSettings store,
       InvoiceBook invoices,
       InvoiceLog log,
+      ApplicationEventPublisher events,
       Clock clock,
       PlatformTransactionManager transactions) {
     this.store = store;
     this.invoices = invoices;
     this.log = log;
+    this.events = events;
     this.clock = clock;
     this.transaction = new TransactionTemplate(transactions);
   }
@@ -72,6 +78,32 @@ public class TaxSettingsAdmin {
           refuseAPrefixBesideTheYears(settings);
           store.change(settings);
           log.write(admin, AuditedAction.TAX_SETTINGS_CHANGED, changes);
+          // The invoice prefix is the only one of them that no page shows.
+          if (changes.stream().anyMatch(change -> change.field() != AuditedField.INVOICE_PREFIX)) {
+            events.publishEvent(new SellerChanged(clock.instant()));
+          }
+        });
+  }
+
+  /**
+   * How shoppers reach the shop, which every page shows beside the seller.
+   *
+   * @param version of the contact that the admin saw. Somebody else may have changed it since
+   * @throws OptimisticLockingFailureException when it is not at that version any more. Nothing changes then
+   */
+  public void changeContact(UserId admin, long version, Contact contact) {
+    transaction.executeWithoutResult(
+        status -> {
+          Contact.Saved before = store.holdContact();
+          refuseAnOld(version, before.version());
+          List<Change> changes = differences(before.contact(), contact);
+          // A save that changes nothing leaves no trace.
+          if (changes.isEmpty()) {
+            return;
+          }
+          store.changeContact(contact);
+          log.write(admin, AuditedAction.SELLER_CONTACT_CHANGED, changes);
+          events.publishEvent(new SellerChanged(clock.instant()));
         });
   }
 
@@ -140,6 +172,24 @@ public class TaxSettingsAdmin {
     add(changes, AuditedField.REGISTERED_ADDRESS, of(before, TaxSettingsAdmin::address), of(after, TaxSettingsAdmin::address));
     add(changes, AuditedField.SHOP_STATE, before.state().name(), after.state().name());
     add(changes, AuditedField.INVOICE_PREFIX, of(before, Details::prefix), of(after, Details::prefix));
+    return changes;
+  }
+
+  /** Every page shows these values, so the log may show them too. */
+  private static List<Change> differences(@Nullable Contact before, Contact after) {
+    var changes = new ArrayList<Change>();
+    add(changes, AuditedField.SUPPORT_EMAIL, before == null ? null : before.supportEmail(), after.supportEmail());
+    add(changes, AuditedField.SUPPORT_PHONE, before == null ? null : before.supportPhone(), after.supportPhone());
+    add(
+        changes,
+        AuditedField.GRIEVANCE_OFFICER_NAME,
+        before == null ? null : before.grievanceOfficerName(),
+        after.grievanceOfficerName());
+    add(
+        changes,
+        AuditedField.GRIEVANCE_OFFICER_DESIGNATION,
+        before == null ? null : before.grievanceOfficerDesignation(),
+        after.grievanceOfficerDesignation());
     return changes;
   }
 

@@ -120,6 +120,8 @@ public enum AuditedAction {
   TAX_SETTINGS_CHANGED,
   /** The picture of the signature on every invoice (#154). It has no subject. */
   TAX_SIGNATURE_CHANGED,
+  /** How shoppers reach customer care and the grievance officer, which every page shows (#171). No subject. */
+  SELLER_CONTACT_CHANGED,
   /** An admin downloaded the numbers of a month or a quarter for the accountant (#158). It has no subject. */
   GSTR1_EXPORTED,
   /**

@@ -3,13 +3,13 @@
 Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
 **Status: PROPOSED (2026-09-13), confirmed ticket by ticket. Built in slice S8.**
-**Built so far: the shop's tax settings (#154), invoices with numbers that have no gap (#155), their PDFs with the download (#156), credit notes (#157), the PDFs of those (#388), all 2026-12-25, and the GSTR-1 export (#158, 2026-12-28).**
+**Built so far: the shop's tax settings (#154), invoices with numbers that have no gap (#155), their PDFs with the download (#156), credit notes (#157), the PDFs of those (#388), all 2026-12-25, the GSTR-1 export (#158, 2026-12-28), and who sells, in the footer of every page (#171, 2026-12-29).**
 The shipping of an order asks for its invoice (#149, 2026-12-25).
 A parcel that came back asks for a credit note (#152, 2026-12-27), and an accepted return will with #151.
 
 ## Owns
 
-The store's tax settings (legal name, GSTIN, address, state, invoice prefix, signature), GST invoices, credit notes, financial-year number sequences, the PDFs of both, and the GSTR-1 export.
+The store's tax settings (legal name, GSTIN, address, state, invoice prefix, signature), how shoppers reach the shop (the email and mobile number of customer care, and the name and designation of the grievance officer), GST invoices, credit notes, financial-year number sequences, the PDFs of both, and the GSTR-1 export.
 Schema: `invoice`.
 
 ## Promises
@@ -17,6 +17,10 @@ Schema: `invoice`.
 - **One place for what an invoice says about the shop.** Admins type it in at `/admin/tax-settings`. Every change is in the history, and a GSTIN that is mistyped or belongs to another state is refused.
   **Built (#154, 2026-12-25)** as `TaxSettings`, `TaxSettingsAdmin` and `SignatureFile` in `invoice.internal`: [../../design/low-level/issue-154-store-tax-settings.md](../../design/low-level/issue-154-store-tax-settings.md).
 - **The picture of the signature never has a public address.** Only an admin who entered their code, and later the invoice itself, gets it.
+- **Every page for shoppers says who sells, from the same settings** (#171): the legal name, the registered address, the GSTIN, customer care and the grievance officer, as the Consumer Protection (E-Commerce) Rules, 2020 ask.
+  All of it or nothing: until both the details and the contact are typed in, no page shows a seller, and `/admin/tax-settings` says what is missing.
+  The contact has a table and a version of its own, so the form of the details never empties it.
+  **Built (#171, 2026-12-29)** as `Contact`, `SellerDetails` and `ShownSeller` in `invoice.internal`: [../../design/low-level/issue-171-seller-details-footer.md](../../design/low-level/issue-171-seller-details-footer.md).
 - An invoice is issued when an order is shipped, because GST requires it when goods leave. order asks for it just before saving the `SHIPPED` state (#149); the call is safe to repeat and always returns the one invoice for that order.
   **Built (#155, 2026-12-25)** as `Invoices`, `InvoiceNumber` and `FinancialYear` in `invoice.internal`: [../../design/low-level/issue-155-issue-invoices-gapless-numbering.md](../../design/low-level/issue-155-issue-invoices-gapless-numbering.md).
 - Numbers run without gaps within each financial year (1 April to 31 March, decided in `Asia/Kolkata` time). Invoices are issued one after another, each while it holds the row of the tax settings, and the number is counted in the same transaction that writes the invoice. The database refuses any number but the next one. **Built (#155).**
@@ -62,12 +66,17 @@ The checkout takes the state from it.
 **Built (#156):** `GET /api/v1/admin/invoices/{prefix}/{year}/{running}/pdf`, the PDF of any invoice, and since #388 of any credit note, whose number begins with `CN`.
 The shopper's addresses, `GET /api/v1/orders/{number}/invoice` and `GET /api/v1/orders/{number}/credit-note`, belong to [order](../order/README.md), because only order knows whose order it is.
 
+**Built (#171):** `PUT /api/v1/admin/invoices/settings/contact?version=N` changes how shoppers reach the shop, and the answer of `GET /api/v1/admin/invoices/settings` carries it as `contact`, with `shownOnPages`.
+`GET /api/v1/seller` answers everybody with what every page shows, or `{"seller": null}` while a part is missing. It never names the invoice prefix or the signature.
+
 **Built (#158):** `POST /api/v1/admin/invoices/gstr-1`, the ZIP for GSTR-1 of a month or of the quarter around it. Each one is written into the history of changes.
 From which value a sale to another state is listed by itself is the setting `POLLUXKART_GSTR1_LARGE_SALE_ABOVE_RUPEES`.
 
 ## Events
 
 Publishes `InvoiceIssued` (**built, #155**, with the order, the number and the moment), and `CreditNoteIssued` (**built, #157**, with the same three).
+Publishes `SellerChanged` (**built, #171**, with the moment) when a page shows other seller details: a change of the contact, or of the legal name, the GSTIN, the address or the state. A new prefix or signature publishes nothing.
+The program passes it on to catalog, which tells the website the tag `seller`.
 
 ## Where the files are
 

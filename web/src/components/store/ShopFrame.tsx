@@ -1,13 +1,17 @@
 import type { ReactNode } from 'react'
 import { CompareBar } from '@/components/product/CompareBar'
+import { sellerIfAny } from '@/lib/seller'
 import { categoriesIfAny } from '@/lib/shown-categories'
 import { BottomBars } from './BottomBars'
 import { ShopFooter } from './ShopFooter'
 import { ShopHeader } from './ShopHeader'
 
-/** Around every page for shoppers. It is the same for everyone, so it never reads a cookie. */
+/**
+ * Around every page for shoppers. It is the same for everyone, so it never reads a cookie. Its two answers are
+ * asked for at once, and each is kept for all visitors.
+ */
 export async function ShopFrame({ children }: { children: ReactNode }) {
-  const categories = await categoriesIfAny()
+  const [categories, seller] = await Promise.all([categoriesIfAny(), sellerIfAny()])
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -23,7 +27,7 @@ export async function ShopFrame({ children }: { children: ReactNode }) {
       <BottomBars>
         <CompareBar />
       </BottomBars>
-      <ShopFooter categories={categories} />
+      <ShopFooter categories={categories} seller={seller} />
     </div>
   )
 }
