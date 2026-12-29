@@ -172,6 +172,7 @@ In its place:
 | Two admins save the contact at once | Exactly one wins. The other gets 409, and their typing stays in the form |
 | A long legal name, email or address | It goes on in the next line, also on a phone of 320 pixels |
 | An admin types `+91 98765-43210` | It is kept as `9876543210` |
+| An admin saves what the shop keeps already, typed in another way | Nothing changes, and nothing is written down. The page says "Saved.", and the form shows what was typed until the page is opened again, as the form of the details does |
 | A landline or a toll-free number | Refused: the form asks for a mobile number. See "What is cut" |
 | An issued invoice | Keeps the seller that it was issued with. Nothing here touches the papers |
 

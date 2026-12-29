@@ -109,13 +109,34 @@ Each mistake was planted alone in a throw-away copy, and the tests above ran aga
 
 | Where | Mistakes | Noticed |
 |---|---|---|
-| The API (`m171.py`) | 28 | PLANTED_API |
-| The website (`w171.py`) | 26 | 26 |
-| What the website keeps (`w171b.py`) | 2 | PLANTED_BUILD |
+| The API (`m171.py`) | 28 | 28 |
+| The website (`w171.py`, and `w171c.py` after the lines of the address got a key each) | 27 | 27 |
+| What the website keeps (`w171b.py`) | 2 | 2 |
 
-The website's mistakes: no seller in the frame or the footer, a problem of the API that breaks the page or is not written down, the state as a code, a second line left out or empty, a phone without `+91` or as ten digits in a row, no designation, the officer at customer care's email or phone, a region without a name, an email that opens nothing, the pages said to need no contact or to show the seller with the details alone, no form or no sentence on the admin page, the version of nothing sent, any email sent, no new page after a save, no longest name, the history with ten digits in a row or without its link or in another group, and the news `seller` refused.
+Each one was noticed by at least one test, and the copy without a mistake passed every test.
+
+The website's mistakes: no seller in the frame or the footer, a problem of the API that breaks the page or is not written down, the state as a code, a second line left out or empty, a phone without `+91` or as ten digits in a row, no designation, the officer at customer care's email or phone, a region without a name, an email that opens nothing, the pages said to need no contact or to show the seller with the details alone, no form or no sentence on the admin page, the version of nothing sent, any email sent, no new page after a save, no longest name, the history with ten digits in a row or without its link or in another group, the news `seller` refused, and the town without its pincode.
+What the website keeps: the answer kept under another tag, and asked anew for each visit.
 
 The API's mistakes: half a seller shown, a page that needs the signature, an invoice that needs the contact, another state, the officer at another phone, the admin page saying that it is shown, the contact not read, the phone read as the email, a save that keeps its version, no lock, an old version taken, a save without a change that leaves a trace, no history or no phone in it, the website never told of the contact or of the details, told of a new prefix, told nothing by the program, told another tag, `+91` not put right, any phone or email taken, a longer name, a name of spaces, the seller for signed-in people only, a second row allowed, half a contact or `+91` in the table.
+
+## Seen failing on GitHub, and what changed
+
+The first run of the heavy checks failed in two tests of this ticket, and in nothing else.
+
+- **N1 counted one news too many.** It counted the news since the test began, by their date. The library that stores the news dates them by the shop's clock, and the tests of identity move theirs an hour and more ahead. On GitHub, their data export saved the settings before N1 began, and its news bore a later moment. N1 now counts what the test itself added.
+- **E1 failed on the iPhone and the laptop, and on the phone at its end.** The phone's run had left the same contact behind, so the save changed nothing, and the form kept what was typed (`+91 98765-43210`) instead of what the shop keeps. E1 now stores another contact first, through the API. On the phone, the page that does not exist answered 404, which a test has to declare.
+- **Run again in the shop on the laptop, E1 found two more waits it lacked.** axe looked at the cart while it still said that it loads, which has no level-one heading, so each page now waits for its heading. And Safari broke off the page that the test ended on while it still refreshed after the last save ("TypeError: Load failed"), so each save now waits for the new form that the refresh draws.
+
+## Tried by hand in the running shop
+
+The whole shop ran in its containers on the laptop, with the made-up seller of the tests, and photos were taken on a phone and a laptop:
+
+- The admin page before and after the contact was typed in, with "Every page of the shop shows who sells." and the new form between the details and the signature.
+- The footer of the front page, of signing in and of a page that does not exist: three groups under the links, side by side on the laptop and one under the other on the phone.
+- The longest email that the shop takes, on a phone 320 pixels wide: it breaks over several lines, and the page stays 320 pixels wide.
+
+The API's log held no error, and none of the made-up values of the contact.
 
 ## What is not tested here, and why
 

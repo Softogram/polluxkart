@@ -235,6 +235,7 @@ class WebsiteNewsTest {
    */
   @Test
   void itHearsOfOtherSellerDetailsAndOfNothingElseInTheTaxSettings() throws Exception {
+    int before = sellerNews();
     try {
       done(TaxSettingsPage.save(browser, TaxSettingsPage.form()));
       assertThat(nextTags()).containsExactly("seller");
@@ -242,7 +243,7 @@ class WebsiteNewsTest {
       assertThat(nextTags()).containsExactly("seller");
       done(TaxSettingsPage.save(browser, TaxSettingsPage.formWith("city", "Kanpur")));
       assertThat(nextTags()).containsExactly("seller");
-      assertThat(sellerNews()).isEqualTo(3);
+      assertThat(sellerNews() - before).isEqualTo(3);
 
       // A new prefix tells nobody either: invoice.internal.SellerNewsTest, in a year without invoices.
       done(TaxSettingsPage.save(browser, TaxSettingsPage.formWith("city", "Kanpur")));
@@ -250,7 +251,7 @@ class WebsiteNewsTest {
       long signature = TaxSettingsPage.read(browser).required("signature").required("version").asLong();
       done(browser.replace(TaxSettingsPage.SIGNATURE + "?version=" + signature, "image/jpeg", Photo.jpeg(300, 120)));
 
-      assertThat(sellerNews()).as("a signature and saves without a change").isEqualTo(3);
+      assertThat(sellerNews() - before).as("a signature and saves without a change").isEqualTo(3);
       assertThat(CALLS.poll(1, TimeUnit.SECONDS)).isNull();
     } finally {
       TaxSettingsPage.asANewShopHasThem(database);
@@ -282,13 +283,15 @@ class WebsiteNewsTest {
         .untilAsserted(() -> assertThat(states()).containsExactly("FAILED"));
   }
 
-  /** How often invoice told of other seller details since this test began. */
+  /**
+   * How often invoice told of other seller details, ever. A test counts what it adds, and never what came since a
+   * moment: the library that stores the news dates it by the shop's clock. The tests of identity move theirs an hour
+   * and more ahead, and on GitHub their data export saved the settings before this test began, so its news bore a
+   * later moment.
+   */
   private int sellerNews() {
     return database.queryForObject(
-        "SELECT count(*) FROM platform.event_publication WHERE listener_id = 'app.seller_changed'"
-            + " AND publication_date >= ?",
-        Integer.class,
-        Timestamp.from(testBefore));
+        "SELECT count(*) FROM platform.event_publication WHERE listener_id = 'app.seller_changed'", Integer.class);
   }
 
   /** One for each report. It is stored together with the change, so it is there when the change is. */
