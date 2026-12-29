@@ -32,12 +32,22 @@ const SHELF: ShownCategory[] = [
   {
     slug: 'audio',
     name: 'Audio',
+    icon: 'HEADPHONES',
+    picture: null,
+    products: 5,
     inside: [
-      { slug: 'earbuds', name: 'Earbuds' },
-      { slug: 'headphones', name: 'Headphones' },
+      { slug: 'earbuds', name: 'Earbuds', products: 3 },
+      { slug: 'headphones', name: 'Headphones', products: 2 },
     ],
   },
-  { slug: 'cables-chargers', name: 'Cables & chargers', inside: [] },
+  {
+    slug: 'cables-chargers',
+    name: 'Cables & chargers',
+    icon: null,
+    picture: null,
+    products: 1,
+    inside: [],
+  },
 ]
 
 let cards = 0
@@ -192,6 +202,9 @@ it('asks the API as often for 20 categories and 12 products as for 2 and 1', asy
       Array.from({ length: categories }, (_, number) => ({
         slug: `category-${number}`,
         name: `Category ${number}`,
+        icon: null,
+        picture: null,
+        products: 1,
         inside: [],
       })),
       Array.from({ length: products }, (_, number) => card(`Product ${number}`)),

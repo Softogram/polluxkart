@@ -6,6 +6,7 @@ import { dayInWords } from '@/lib/coupons'
 import { daysOf, type State } from '@/lib/delivery'
 import { formatPaise } from '@/lib/format'
 import type { OrderStatus } from '@/lib/orders'
+import { ICONS, type CategoryIcon } from '@/lib/category-icons'
 import { REASONS, type Reason } from '@/lib/review-words'
 import { CAUSES, inUnits, type Cause } from '@/lib/stock'
 import { STATUSES as REVIEW_STATUSES, type ReviewStatus } from '../reviews/words'
@@ -208,6 +209,13 @@ export const FIELDS: Record<Field, FieldWords> = {
   },
   CATEGORY_NAME: { label: 'Name' },
   CATEGORY_PARENT: { label: 'Stands in', link: CATEGORY, none: 'the top of the list' },
+  CATEGORY_ICON: {
+    label: 'Icon',
+    text: (name) => ICONS[name as CategoryIcon]?.words ?? name,
+    none: 'none',
+  },
+  // Its id begins with the moment of the upload, so its end tells two apart.
+  CATEGORY_PICTURE: { label: 'Picture', text: (id) => `the picture ${id.slice(-8)}`, none: 'none' },
   HSN_CODE: { label: 'HSN code', none: 'that of the category' },
   GST_RATE: {
     label: 'GST rate',

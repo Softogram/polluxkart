@@ -186,7 +186,9 @@ const WAITING_REVIEW = {
 }
 
 const ANSWERS: Record<string, object> = {
-  '/api/v1/categories': { items: [{ slug: 'phones', name: 'Phones', inside: [] }] },
+  '/api/v1/categories': {
+    items: [{ slug: 'phones', name: 'Phones', icon: null, picture: null, products: 1, inside: [] }],
+  },
   // Who sells, in the footer of every page (#171). The shop and its number are made up.
   '/api/v1/seller': {
     seller: {
@@ -656,7 +658,16 @@ const ANSWERS: Record<string, object> = {
   '/api/v1/admin/promotions/coupons': { items: [DIWALI] },
   '/api/v1/admin/promotions/coupons/1': DIWALI,
   '/api/v1/admin/catalog/categories': { items: [PHONES] },
-  '/api/v1/admin/catalog/categories/1': { category: PHONES, fields: [COLOUR] },
+  '/api/v1/admin/catalog/categories/1': {
+    category: PHONES,
+    fields: [COLOUR],
+    look: { icon: 'PHONE', picture: null },
+  },
+  '/api/v1/admin/catalog/categories/2': {
+    category: { ...PHONES, id: '2', slug: 'covers', name: 'Covers', parent: '1' },
+    fields: [],
+    look: { icon: null, picture: null },
+  },
   '/api/v1/admin/inventory/delivery-areas': {
     version: 0,
     pincodes: 0,
@@ -1859,6 +1870,23 @@ describe('a page that asks the API', () => {
     expect(stock).toContain('+2 held')
     // The names of a whole page in one question.
     expect(received.filter(({ call }) => call.startsWith('/api/v1/admin/users'))).toHaveLength(1)
+  })
+
+  /** W9 and W10 of docs/design/test/issue-436-category-picture.md. */
+  it('offers a picture and an icon to a category at the top, and to no other', async () => {
+    received = []
+
+    const top = await (await fetch(`${shop}/admin/categories/1`)).text()
+    const inside = await (await fetch(`${shop}/admin/categories/2`)).text()
+
+    expect(top).toContain('On the front page')
+    expect(top).toMatch(/<input[^>]*name="icon" checked="" value="PHONE"/)
+    expect(top).toContain('None, a parcel')
+    expect(top).not.toContain('Only a category at the top has a picture and an icon.')
+    expect(inside).toContain('Only a category at the top has a picture and an icon.')
+    expect(inside).not.toContain('None, a parcel')
+    const reads = received.filter(({ call }) => call === '/api/v1/admin/catalog/categories/1')
+    expect(reads).toHaveLength(1)
   })
 
   it('leads through the history of a version page by page', async () => {

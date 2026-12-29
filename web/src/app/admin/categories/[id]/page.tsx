@@ -7,6 +7,7 @@ import { asTree } from '@/lib/category'
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
 import { CategoryForm } from '../CategoryForm'
+import { CategoryLookForm } from '../CategoryLookForm'
 import { DeleteCategory } from '../DeleteCategory'
 import { SpecFieldList } from '../SpecFieldList'
 
@@ -26,7 +27,7 @@ export default async function CategoryPage({ params }: PageProps<'/admin/categor
   } catch (error) {
     return <PageFailed error={error} page={`/admin/categories/${id}`} />
   }
-  const { category, fields } = found
+  const { category, fields, look } = found
 
   return (
     <AdminFrame>
@@ -37,6 +38,21 @@ export default async function CategoryPage({ params }: PageProps<'/admin/categor
           .map(({ top }) => top)
           .filter((top) => top.id !== id)}
       />
+      <section aria-labelledby="look" className="space-y-4">
+        <h2 id="look" className="text-xl font-semibold">
+          On the front page
+        </h2>
+        {category.parent === null ? (
+          <>
+            <p className="text-sm">
+              The tile of the category shows its picture, or its icon until it has one.
+            </p>
+            <CategoryLookForm category={category} look={look} />
+          </>
+        ) : (
+          <p className="text-sm">Only a category at the top has a picture and an icon.</p>
+        )}
+      </section>
       <SpecFieldList category={id} fields={fields} />
       <DeleteCategory category={category} />
       <p className="text-sm">

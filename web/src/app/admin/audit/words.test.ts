@@ -403,6 +403,22 @@ describe('the words of a value', () => {
     expect(pieceOf('CATEGORY_NAME', 'Phones')).toBe('Phones')
   })
 
+  /** W7 of docs/design/test/issue-436-category-picture.md. */
+  it("name a category's icon in words, and tell two pictures apart", () => {
+    expect(changeInWords('CATEGORY_CHANGED', change('CATEGORY_ICON', null, 'PHONE'))).toEqual([
+      'from ',
+      'none',
+      ' to ',
+      'Phones',
+    ])
+    expect(pieceOf('CATEGORY_ICON', 'AIR_CONDITIONER')).toBe('Air conditioners and coolers')
+    expect(pieceOf('CATEGORY_ICON', 'ROBOT')).toBe('ROBOT')
+    expect(pieceOf('CATEGORY_PICTURE', '019b5a2c-7d1e-7c3a-9f00-1a2b3c4d5e6f')).toBe(
+      'the picture 3c4d5e6f',
+    )
+    expect(pieceOf('CATEGORY_PICTURE', null)).toBe('none')
+  })
+
   it('say what an empty value means', () => {
     expect(pieceOf('SPEC_UNIT', null)).toBe('none')
     expect(pieceOf('CATEGORY_PARENT', null)).toBe('the top of the list')

@@ -15,6 +15,7 @@ Schema: `catalog`.
 - Every product has an HSN code, a GST rate in basis points, country of origin, manufacturer or importer, a picture, and a version with a price before it can be published. All of it stays while the product is on sale.
 - What was published once is never deleted, because an order may name it.
 - A category can stand inside another one, and not deeper. Its web address never changes.
+- A category at the top can have an icon from a fixed list of 24 and a picture from media, for its tile on the front page (#436). `/categories` names both, and how many products are on sale in each category, with one query in the catalog and one in media, however many categories there are.
 - A brand stands in the shop once, whatever letters somebody types. Its web address never changes. The same is true for a product within its brand.
 - Specification fields are defined per category, with a kind, unit and group, and flags for filterable, comparable and variant.
 - A list with filters (brand, category, country, price, filterable specifications) takes the same number of queries, however many products or categories exist. The number beside a choice is what a shopper sees after choosing it.

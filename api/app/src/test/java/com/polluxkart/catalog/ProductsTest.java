@@ -755,7 +755,8 @@ class ProductsTest {
     assertThat(shopper.get("/api/v1/categories").body())
         .isEqualTo(
             """
-            {"items":[{"slug":"audio","name":"Audio","inside":[{"slug":"earbuds","name":"Earbuds"}]}]}""");
+            {"items":[{"slug":"audio","name":"Audio","icon":null,"picture":null,"products":1,"inside":[\
+            {"slug":"earbuds","name":"Earbuds","products":1}]}]}""");
     assertThat(shopper.get("/api/v1/brands").body())
         .isEqualTo("{\"items\":[{\"slug\":\"boat\",\"name\":\"boAt\"}]}");
     assertThat(shopper.get("/api/v1/brands/samsung").status()).isEqualTo(404);

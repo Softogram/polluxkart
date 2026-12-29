@@ -170,8 +170,15 @@ it.each([
   const api = shopThatFinds(found([]))
   api.answers('get', '/api/v1/categories', {
     items: [
-      { slug: 'phones', name: 'Phones', inside: [] },
-      { slug: 'cables', name: 'Cables & chargers', inside: [] },
+      { slug: 'phones', name: 'Phones', icon: null, picture: null, products: 2, inside: [] },
+      {
+        slug: 'cables',
+        name: 'Cables & chargers',
+        icon: null,
+        picture: null,
+        products: 1,
+        inside: [],
+      },
     ],
   })
 

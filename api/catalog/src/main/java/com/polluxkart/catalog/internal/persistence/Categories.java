@@ -1,6 +1,7 @@
 package com.polluxkart.catalog.internal.persistence;
 
 import com.polluxkart.catalog.internal.Category;
+import com.polluxkart.catalog.internal.CategoryIcon;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -79,15 +80,43 @@ public class Categories {
     with(content, statement).update();
   }
 
-  /** Those with something on sale, in them or inside them. */
-  public List<Category> shown() {
+  /**
+   * Those with something on sale, in them or inside them, each with that number, in one query. A product stands
+   * in exactly one category, so the sum of the numbers of a category and those inside it counts it once.
+   */
+  public List<Category.Shown> shown() {
     return database
         .sql(
-            "SELECT * FROM catalog.categories category WHERE "
-                + SHOWN
-                + " ORDER BY lower(name), id")
-        .query(Categories::category)
+            """
+            WITH on_sale AS (
+              SELECT category_id, count(*) AS products
+                FROM catalog.products WHERE status = 'PUBLISHED' GROUP BY category_id
+            ), counted AS (
+              SELECT category.*,
+                     (SELECT cast(coalesce(sum(on_sale.products), 0) AS bigint)
+                        FROM on_sale JOIN catalog.categories own ON own.id = on_sale.category_id
+                       WHERE category.id IN (own.id, own.parent_id)) AS products
+                FROM catalog.categories category
+            )
+            SELECT * FROM counted WHERE products > 0 ORDER BY lower(name), id
+            """)
+        .query((row, number) -> new Category.Shown(category(row, number), row.getLong("products")))
         .list();
+  }
+
+  /** Counts its version up, as {@link #change} does, because both stand on one page. */
+  public void changeLook(UUID id, Category.Look look) {
+    database
+        .sql(
+            """
+            UPDATE catalog.categories
+               SET icon = :icon, picture_id = :picture, version = version + 1
+             WHERE id = :id
+            """)
+        .param("id", id)
+        .param("icon", look.icon() == null ? null : look.icon().name())
+        .param("picture", look.picture())
+        .update();
   }
 
   /** Only if something is on sale in it or inside it. */
@@ -145,6 +174,9 @@ public class Categories {
             row.getString("name"),
             row.getObject("parent_id", UUID.class),
             row.getString("hsn_code"),
-            row.getObject("gst_rate_bps", Integer.class)));
+            row.getObject("gst_rate_bps", Integer.class)),
+        new Category.Look(
+            row.getString("icon") == null ? null : CategoryIcon.valueOf(row.getString("icon")),
+            row.getObject("picture_id", UUID.class)));
   }
 }
