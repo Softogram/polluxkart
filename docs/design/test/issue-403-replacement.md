@@ -32,7 +32,7 @@ The listeners run after the move is saved, so every check of what follows waits 
 | Tables | `ReplacementTablesTest` in `api/app/src/test/java/com/polluxkart/order/internal/` | the same |
 | Stock | `ReservationsTest` in `api/app/src/test/java/com/polluxkart/inventory/` | the same |
 | Shared rules | `OrderMovesTest`, `OrderMoveRulesTest` and `OrderWalk` (every move of the table), `ReturnAcceptTest` (the moves offered), `LeavingShoppersTest`, `SeenOrderEvents`, and `EmailTemplatesTest` in `api/notification/` | the same |
-| Website | `AdminAcceptReturn.replacement.test.tsx` in `web/src/app/admin/orders/[number]/`, `web/src/app/admin/orders/words.test.ts`, `web/src/lib/orders.test.ts` and `web/src/components/orders/OrderParts.test.tsx` | `pnpm test` in `web/` |
+| Website | `AdminAcceptReturn.replacement.test.tsx` and `page.test.tsx` in `web/src/app/admin/orders/[number]/`, `web/src/app/admin/orders/words.test.ts`, `web/src/lib/orders.test.ts` and `web/src/components/orders/OrderParts.test.tsx` | `pnpm test` in `web/` |
 | Browser | `web/e2e/admin-replacement.spec.ts`, and `web/e2e/admin-accept-return.spec.ts` for the buttons beside it | `make ci-heavy` |
 
 ## Sending a replacement (integration, `ReplacementTest`)
@@ -111,6 +111,7 @@ Each statement is sent as `pk_app`, the login of the running shop, straight to t
 | W6 | the same | Each refusal | Its sentence; `replacement_in_progress`, `order_status_changed`, `illegal_transition` and `cash_not_recorded` reload the page |
 | W7 | `words.test.ts` | "The return" of an order whose replacement is due | "Accepted with a replacement of the same item at no charge. It is held in stock, and waits to be shipped." |
 | W8 | `orders.test.ts`, `OrderParts.test.tsx` | The status for the shopper and its badge | "Replacement coming", the sentence under it, a readable colour; the payment as it was |
+| W9 | `page.test.tsx` | The admin's order page while the return waits, and once it is replaced | "Send a replacement" after "Accept the return"; then the badge, "The return", what came back, the invoice alone, nothing owed, and no button but the invoice |
 
 ## In a real browser (`admin-replacement.spec.ts`)
 
