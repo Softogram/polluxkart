@@ -1,12 +1,14 @@
-import { Heart, Menu as MenuIcon } from 'lucide-react'
+import { ChevronRight, Heart, Menu as MenuIcon } from 'lucide-react'
 import Link from 'next/link'
 import { Logo } from '@/components/brand/Logo'
 import { CartDrawer } from '@/components/cart/CartDrawer'
 import { buttonStyle } from '@/components/ui/Button'
 import { PAGE_WIDTH } from '@/components/ui/page-width'
+import { countOf } from '@/lib/counts'
 import { SHOP_NAME } from '@/lib/shop'
 import type { ShownCategory } from '@/lib/shown-categories'
 import { AccountLink } from './AccountLink'
+import { CategoryFace } from './CategoryFace'
 import { CategoryLink } from './CategoryLink'
 import { SearchBox } from './SearchBox'
 import { PanelButton, SidePanel } from './SidePanel'
@@ -35,6 +37,7 @@ export function ShopHeader({ categories }: { categories: ShownCategory[] }) {
               title="Categories"
               button={<MenuIcon aria-hidden />}
               label="Categories"
+              width="menu"
               buttonOnPhoneOnly
             >
               <Menu categories={categories} />
@@ -96,24 +99,62 @@ export function ShopHeader({ categories }: { categories: ShownCategory[] }) {
   )
 }
 
-const ROW =
-  'flex min-h-11 items-center rounded-md px-3 py-2 text-sm break-words hover:bg-accent hover:text-accent-foreground'
+/** A row of the menu, which turns lime under the mouse, as the first version's did. */
+const ROW = 'group/row flex rounded-lg px-2 hover:bg-accent hover:text-accent-foreground'
+const COUNT = 'text-sm text-muted-foreground group-hover/row:text-accent-foreground'
 
+/**
+ * Every category with its picture or icon and its number of products on sale, as the owner picked (#407). A button
+ * beside a category opens the categories inside it. It is the browser's own, so it works without our script, as
+ * the rest of the menu does.
+ */
 function Menu({ categories }: { categories: ShownCategory[] }) {
   return (
     <nav aria-label="All categories">
       <ul>
         {categories.map((category) => (
-          <li key={category.slug}>
-            <CategoryLink category={category} className={`font-medium ${ROW}`} />
+          <li key={category.slug} className="relative border-b border-border py-2">
+            <CategoryLink
+              category={category}
+              className={`items-center gap-3 ${ROW} ${category.inside.length > 0 ? 'mr-12' : ''}`}
+            >
+              <CategoryFace category={category} place="menu" />
+              <span className="min-w-0 py-1">
+                <span className="block font-medium break-words">{category.name}</span>{' '}
+                <span className={`block ${COUNT}`}>{countOf(category.products, 'product')}</span>
+              </span>
+            </CategoryLink>
             {category.inside.length > 0 && (
-              <ul className="ml-3 border-l border-border pl-1">
-                {category.inside.map((inner) => (
-                  <li key={inner.slug}>
-                    <CategoryLink category={inner} className={ROW} />
-                  </li>
-                ))}
-              </ul>
+              <details className="group/inside">
+                <summary
+                  aria-label={`Inside ${category.name}`}
+                  className={`absolute top-3.5 right-0 cursor-pointer list-none [&::-webkit-details-marker]:hidden ${buttonStyle({ kind: 'ghost', size: 'icon' })}`}
+                >
+                  <ChevronRight
+                    aria-hidden
+                    className="transition-transform group-open/inside:rotate-90"
+                  />
+                </summary>
+                <ul className="mt-1 ml-19">
+                  {category.inside.map((inner) => (
+                    <li key={inner.slug}>
+                      <CategoryLink
+                        category={inner}
+                        className={`min-h-11 items-center justify-between gap-3 text-sm ${ROW}`}
+                      >
+                        <span className="min-w-0 break-words">{inner.name}</span>{' '}
+                        <span className={COUNT}>
+                          {inner.products.toLocaleString('en-IN')}
+                          <span className="sr-only">
+                            {' '}
+                            {inner.products === 1 ? 'product' : 'products'}
+                          </span>
+                        </span>
+                      </CategoryLink>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             )}
           </li>
         ))}

@@ -8,17 +8,22 @@ import {
 } from 'lucide-react'
 import { ProductGrid } from '@/components/product/ProductCard'
 import { Message } from '@/components/states/Message'
+import { CategoryFace } from '@/components/store/CategoryFace'
 import { CategoryLink } from '@/components/store/CategoryLink'
 import { PAGE_WIDTH } from '@/components/ui/page-width'
 import { LINK } from '@/components/ui/TextLink'
 import { catalogApi } from '@/lib/api/catalog'
 import { unwrap } from '@/lib/api/errors'
+import { countOf } from '@/lib/counts'
 import { ratingsOf } from '@/lib/reviews'
 import { SHOP_NAME } from '@/lib/shop'
 import { shownCategories, type ShownCategory } from '@/lib/shown-categories'
 
 /** Fills rows of two, three and four. */
 const NEWEST = 12
+
+/** The first row of tiles on a laptop, which is on the first screen everywhere. */
+const SEEN_FIRST = 3
 
 /** Only what is true for every product. */
 const PROMISES: { icon: LucideIcon; title: string; text: string }[] = [
@@ -81,7 +86,8 @@ export default async function HomePage() {
             <h2 id="newest" className="text-2xl font-semibold">
               New in the shop
             </h2>
-            <ProductGrid products={newest.items} ratings={ratings} heading="h3" first />
+            {/* Below the tiles, so none of its pictures is the first to load. */}
+            <ProductGrid products={newest.items} ratings={ratings} heading="h3" />
           </section>
         )}
         <Promises />
@@ -91,8 +97,9 @@ export default async function HomePage() {
 }
 
 /**
- * The tiles of the pick: three in a row, two on a phone. The picture or icon of each, and its number of products, come
- * with #437. A long name takes the lines that it needs.
+ * The tiles of the pick (#407): three in a row, two on a phone. Each shows its picture or icon, its name and its
+ * number of products on sale, and on a laptop the categories inside it. A long name takes the lines that it needs,
+ * and one or two tiles keep their size.
  */
 function Categories({ categories }: { categories: ShownCategory[] }) {
   return (
@@ -101,34 +108,46 @@ function Categories({ categories }: { categories: ShownCategory[] }) {
         Shop by category
       </h2>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
-        {categories.map((category) => (
+        {categories.map((category, place) => (
           <li
             key={category.slug}
-            className="group relative flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-card px-3 py-3 hover-lift sm:px-5 sm:py-4"
+            className="group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card hover-lift"
           >
-            <h3 className="text-base font-semibold break-words sm:text-xl">
-              {/* The whole tile can be pressed, and a screen reader says only the name. */}
-              <CategoryLink
-                category={category}
-                className="flex min-h-11 items-center decoration-primary-dark decoration-2 underline-offset-4 group-hover:underline after:absolute after:inset-0 after:rounded-xl"
-              />
-            </h3>
-            {category.inside.length > 0 && (
-              // Above the tile's link, and only where there is room for them.
-              <ul
-                aria-label={`Inside ${category.name}`}
-                className="relative hidden flex-wrap gap-x-4 lg:flex"
-              >
-                {category.inside.map((inner) => (
-                  <li key={inner.slug} className="min-w-0">
-                    <CategoryLink
-                      category={inner}
-                      className={`inline-flex min-h-11 items-center text-sm break-words ${LINK}`}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
+            <CategoryFace
+              category={category}
+              place="tile"
+              isSeenFirst={place < SEEN_FIRST}
+              first={place === 0}
+            />
+            <div className="px-3 py-3 sm:px-5 sm:py-4">
+              <h3 className="text-base font-semibold break-words sm:text-xl">
+                {/* The whole tile can be pressed, so the name needs no room of its own for a thumb, and a screen
+                    reader says only the name. */}
+                <CategoryLink
+                  category={category}
+                  className="decoration-primary-dark decoration-2 underline-offset-4 group-hover:underline after:absolute after:inset-0 after:rounded-xl"
+                />
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {countOf(category.products, 'product')}
+              </p>
+              {category.inside.length > 0 && (
+                // Above the tile's link, and only where there is room for them.
+                <ul
+                  aria-label={`Inside ${category.name}`}
+                  className="relative mt-1 hidden flex-wrap gap-x-4 lg:flex"
+                >
+                  {category.inside.map((inner) => (
+                    <li key={inner.slug} className="min-w-0">
+                      <CategoryLink
+                        category={inner}
+                        className={`inline-flex min-h-11 items-center text-sm break-words ${LINK}`}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </li>
         ))}
       </ul>

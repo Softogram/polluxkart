@@ -75,7 +75,7 @@ describe('for a panel with more in it, such as the cart', () => {
         button="Cart"
         label="Cart, 3 items"
         side="right"
-        isWide
+        width="wide"
         onOpen={opened}
         titleRef={title}
       >

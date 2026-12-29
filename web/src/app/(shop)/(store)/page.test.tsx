@@ -116,8 +116,103 @@ it('leads to every category from a tile named by it, and to the categories insid
     ['Headphones', '/c/headphones'],
   ])
   expect(tiles.queryByRole('list', { name: 'Inside Cables & chargers' })).toBeNull()
-  // The number of products comes with #437, and nothing stands in its place until then.
-  expect(tiles.queryByText(/product/)).toBeNull()
+})
+
+/** A picture in its three sizes, the smallest first, as the API names them. */
+const pictureOf = (name: string) => ({
+  files: [320, 640, 1280].map((width) => ({
+    address: `https://media.example/${name}-${width}.jpg`,
+    width,
+    height: (width * 3) / 4,
+  })),
+})
+
+const category = (name: string, look: Partial<ShownCategory> = {}): ShownCategory => ({
+  slug: name.toLowerCase().replaceAll(' ', '-'),
+  name,
+  icon: null,
+  picture: null,
+  products: 1,
+  inside: [],
+  ...look,
+})
+
+const tileOf = (name: string) =>
+  within(screen.getByRole('region', { name: 'Shop by category' }))
+    .getByRole('heading', { name })
+    .closest('li')!
+
+// T1 of issue 437
+it("shows each tile's picture whole, its icon until it has one, or the parcel, and its real number in words", async () => {
+  shopWith(
+    [
+      category('Phones', { icon: 'PHONE', picture: pictureOf('phones'), products: 120_000 }),
+      category('Audio', { icon: 'HEADPHONES', products: 14 }),
+      category('Cables & chargers'),
+    ],
+    [card('Airdopes 141')],
+  )
+  render(await HomePage())
+
+  const phones = tileOf('Phones')
+  // The picture wins over the icon, and the name beside it says what it shows.
+  const picture = phones.querySelector('img')!
+  expect(picture.getAttribute('alt')).toBe('')
+  expect(picture.getAttribute('srcset')).toBe(
+    'https://media.example/phones-320.jpg 320w, https://media.example/phones-640.jpg 640w, https://media.example/phones-1280.jpg 1280w',
+  )
+  expect(picture.getAttribute('sizes')).toBe(
+    '(min-width: 1280px) 376px, (min-width: 640px) 33vw, 50vw',
+  )
+  expect(phones.querySelector('svg')).toBeNull()
+  expect(drawingIn(tileOf('Audio'))).toBe('lucide-headphones')
+  expect(tileOf('Audio').querySelector('img')).toBeNull()
+  expect(drawingIn(tileOf('Cables & chargers'))).toBe('lucide-package')
+
+  expect(['Phones', 'Audio', 'Cables & chargers'].map((name) => countIn(tileOf(name)))).toEqual([
+    '1,20,000 products',
+    '14 products',
+    '1 product',
+  ])
+})
+
+/** Which of Lucide's drawings stands in a tile: its class names it. */
+const drawingIn = (tile: Element) =>
+  [...tile.querySelector('svg')!.classList].find(
+    (name) => name !== 'lucide' && name.startsWith('lucide-'),
+  )
+
+const countIn = (tile: Element) =>
+  [...tile.querySelectorAll('p')]
+    .map((line) => line.textContent)
+    .find((text) => /product/.test(text))
+
+// T2 of issue 437
+it('loads the pictures of the first row at once, the first before anything else, and the others when they come into sight', async () => {
+  shopWith(
+    ['One', 'Two', 'Three', 'Four', 'Five'].map((name) =>
+      category(name, { picture: pictureOf(name.toLowerCase()) }),
+    ),
+    [card('Airdopes 141'), card('Nord 5')],
+  )
+  render(await HomePage())
+
+  const tiles = screen.getByRole('region', { name: 'Shop by category' }).querySelectorAll('img')
+  expect(
+    [...tiles].map((one) => [one.getAttribute('loading'), one.getAttribute('fetchpriority')]),
+  ).toEqual([
+    ['eager', 'high'],
+    ['eager', 'auto'],
+    ['eager', 'auto'],
+    ['lazy', 'auto'],
+    ['lazy', 'auto'],
+  ])
+  // The new products stand below the tiles, so none of them is the first thing to see any more.
+  const products = within(screen.getByRole('region', { name: 'New in the shop' }))
+  expect(products.getAllByRole('img').map((one) => one.getAttribute('loading'))).toEqual([
+    'lazy',
+    'lazy',
+  ])
 })
 
 // F2 of issue 408
@@ -129,7 +224,7 @@ it('leads down to what is new, from the top of the page', async () => {
   expect(document.getElementById('newest')?.textContent).toBe('New in the shop')
 })
 
-it('shows the newest products in the order of the API, and waits with all pictures but the first', async () => {
+it('shows the newest products in the order of the API', async () => {
   const api = shopWith(SHELF, ['Nord 5', 'Airdopes 141', 'Galaxy A56'].map(card))
   render(await HomePage())
 
@@ -141,11 +236,6 @@ it('shows the newest products in the order of the API, and waits with all pictur
     'Galaxy A56',
   ])
   expect(products.getAllByRole('article')[0]!.textContent).toContain('₹1,299')
-  expect(products.getAllByRole('img').map((picture) => picture.getAttribute('loading'))).toEqual([
-    'eager',
-    'lazy',
-    'lazy',
-  ])
 })
 
 // P1 of issue 396
@@ -196,17 +286,18 @@ it('says so when nothing is on sale yet, and makes nothing up', async () => {
   expect(screen.queryByRole('region', { name: 'Shop by category' })).toBeNull()
 })
 
+// T3 of issue 437: the pictures, icons and numbers come in the one answer that the page reads anyway.
 it('asks the API as often for 20 categories and 12 products as for 2 and 1', async () => {
   const callsFor = async (categories: number, products: number) => {
     const api = shopWith(
-      Array.from({ length: categories }, (_, number) => ({
-        slug: `category-${number}`,
-        name: `Category ${number}`,
-        icon: null,
-        picture: null,
-        products: 1,
-        inside: [],
-      })),
+      Array.from({ length: categories }, (_, number) =>
+        category(`Category ${number}`, {
+          icon: number % 2 ? 'LAPTOP' : null,
+          picture: number % 3 ? pictureOf(`category-${number}`) : null,
+          products: number + 1,
+          inside: [{ slug: `inside-${number}`, name: `Inside ${number}`, products: 1 }],
+        }),
+      ),
       Array.from({ length: products }, (_, number) => card(`Product ${number}`)),
     )
     render(await ShopFrame({ children: await HomePage() }))

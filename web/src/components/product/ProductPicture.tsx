@@ -15,23 +15,32 @@ interface Props {
 }
 
 /**
+ * The files of a picture as the browser chooses among them: the largest as `src`, and each by its longer side.
+ * Wherever the picture stands whole, its longer side fills at most the width of its place, also when that is the
+ * height, so `sizes` names that width.
+ */
+export function filesOf(files: PictureFile[]) {
+  const largest = files.at(-1)!
+  return {
+    src: largest.address,
+    srcSet: files
+      .map(({ address, width, height }) => `${address} ${Math.max(width, height)}w`)
+      .join(', '),
+    width: largest.width,
+    height: largest.height,
+  }
+}
+
+/**
  * A picture of a product, whole and on white, whatever its shape. The browser takes the smallest file that
  * looks sharp. They are ready in our storage, so next/image has nothing to do here.
  */
 export function ProductPicture({ files, alt, sizes, first = false, className = '' }: Props) {
-  const largest = files.at(-1)!
-  // It stands in a square, so its longer side fills the place, also when that is the height.
-  const offered = files.map(
-    ({ address, width, height }) => `${address} ${Math.max(width, height)}w`,
-  )
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={largest.address}
-      srcSet={offered.join(', ')}
+      {...filesOf(files)}
       sizes={sizes}
-      width={largest.width}
-      height={largest.height}
       alt={alt}
       loading={first ? 'eager' : 'lazy'}
       fetchPriority={first ? 'high' : 'auto'}

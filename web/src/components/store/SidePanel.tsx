@@ -15,6 +15,16 @@ import { Button } from '@/components/ui/Button'
 const opens = (panel: string) => ({ command: 'show-modal', commandfor: panel })
 const closes = (panel: string) => ({ command: 'close', commandfor: panel })
 
+/**
+ * How wide a panel is: a list of links; the menu, whose rows have a picture (340 pixels on a phone and 400 on a
+ * laptop, #407); or room for more, such as the lines of the cart.
+ */
+const WIDTHS = {
+  narrow: 'w-4/5 max-w-xs',
+  menu: 'w-85 max-w-11/12 lg:w-100',
+  wide: 'w-11/12 max-w-sm',
+}
+
 /** Each panel comes in from the edge where its button stands. */
 const SIDES = {
   left: 'm-0 starting:open:-translate-x-full',
@@ -31,8 +41,7 @@ interface Props {
   beside?: ReactNode
   kind?: ComponentProps<typeof Button>['kind']
   side?: keyof typeof SIDES
-  /** Room for more than a list of links, such as the lines of the cart. */
-  isWide?: boolean
+  width?: keyof typeof WIDTHS
   /** On a laptop it is a part of the page, and needs no button. */
   staysOnLaptop?: boolean
   /** On a laptop another button opens it, a `PanelButton` with the same `id`. */
@@ -61,7 +70,7 @@ export function SidePanel({
   beside,
   kind = 'ghost',
   side = 'left',
-  isWide = false,
+  width = 'narrow',
   staysOnLaptop = false,
   buttonOnPhoneOnly = false,
   id: given,
@@ -106,7 +115,7 @@ export function SidePanel({
         id={id}
         aria-labelledby={titleId}
         closedby="any"
-        className={`group/panel h-dvh max-h-none overflow-y-auto overscroll-contain bg-background text-foreground shadow-xl transition-transform backdrop:bg-scrim ${SIDES[side]} ${isWide ? 'w-11/12 max-w-sm' : 'w-4/5 max-w-xs'} ${staysOnLaptop ? IN_THE_PAGE : ''}`}
+        className={`group/panel h-dvh max-h-none overflow-y-auto overscroll-contain bg-background text-foreground shadow-xl transition-transform backdrop:bg-scrim ${SIDES[side]} ${WIDTHS[width]} ${staysOnLaptop ? IN_THE_PAGE : ''}`}
       >
         <div className="space-y-2 p-4 lg:group-not-open/panel:p-0">
           <div

@@ -80,7 +80,7 @@ The new admin address is reached by the sweep of `WhoMayCallWhatTest` by itself:
 | W5 | The API answers `409 concurrent_update` | The sentence of `explain` in the form's alert, and the choices stay as chosen |
 | W6 | A file that is no picture | Its name and the reason, and nothing is sent |
 | W7 | The history's words for `CATEGORY_ICON` and `CATEGORY_PICTURE` | "from none to Phones" for the icon, and "the picture" with the end of its id, which tells two pictures apart because the id begins with the moment of the upload; an unknown name stands as it is |
-| W8 | `category-icons.ts` | 24 names, each with a drawing and words of its own, `iconOf(null)` is the parcel, and the order is the design's |
+| W8 | `category-icons.ts` | 24 names, each with a drawing and words of its own, `iconOf(null)` is the parcel, and the order is the design's (since #437 the parcel is tested in `CategoryFace.test.tsx`) |
 | W9 | The page of a category inside another (build test) | The sentence "Only a category at the top has a picture and an icon.", and no form of the look |
 | W10 | The page of a top category (build test) | The part "On the front page" with the form, from one `GET` of the category |
 | W11 | The API answers `400 category_picture_unknown` | The sentence of `explain` beside the picture's field, which is marked as wrong |

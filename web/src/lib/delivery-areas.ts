@@ -3,6 +3,7 @@ import { ApiError, type FieldError } from './api/errors'
 import { explain, explainCode, mistakesIn, sortMistakes, type Mistakes } from './api/explain'
 import type { components } from './api/schema'
 import { daysOf, isPincode, MOST_DAYS, type Rule, type State } from './delivery'
+import { countOf as count } from './counts'
 
 type Schemas = components['schemas']
 
@@ -32,9 +33,6 @@ export const LARGEST_KM = 500
 
 /** India lies between these, north and east, and so does every point that the API takes. */
 const INDIA = { south: 6, north: 38, west: 68, east: 98 }
-
-const count = (number: number, one: string, many = `${one}s`) =>
-  `${number.toLocaleString('en-IN')} ${number === 1 ? one : many}`
 
 /** "a, b and c". */
 function inWords(parts: readonly string[]): string {
