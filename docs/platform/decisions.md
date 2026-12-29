@@ -20,6 +20,46 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## The GST papers of a replacement (2026-12-29)
+
+**Status: Delegated choice, 2026-12-29, for E14-11 (#403).**
+The owner has no chartered accountant, and said on 2026-12-29: "you do what is correct and market accepts it".
+So the answer comes from the law's own texts, read in full, and from what sellers already do.
+It stands with its sources on the ticket: https://github.com/Softogram/polluxkart/issues/403#issuecomment-8175134410
+
+- **The first invoice stays: no credit note, no new invoice, no GST and no reversal of input tax credit** (the GST that the shop paid on its stock).
+  CBIC Circular 195/07/2023-GST, S. No. 1 and 2: the value of the first sale "includes the likely cost of replacement", so a replacement "without separately charging any consideration" bears "no further GST", and the input tax credit stays. Circular 216/10/2024-GST, paragraphs 3.2 and 3.3: the same "where the goods as such are replaced".
+  Also possible: a credit note and a new invoice at the same price (B), or a new invoice at no charge (C), each with papers that the law does not ask for.
+- **Only the same item at no charge:** the same product, HSN code and tax rate. Another item, or any extra money, is a new sale with an invoice of its own, and stays out.
+- **The replacement unit travels with a delivery challan** (Rule 55(1)(c) of the CGST Rules: goods that move "for reasons other than by way of supply"), **from a number series of the shop's own for each financial year, at most 16 characters,** carrying what Rule 55 lists, the first invoice's number and the reason.
+  Accounting software made for Indian sellers does the same (Zoho, "Replace damaged items using delivery challans").
+- **The challans are counted in table 13 of the GSTR-1 export (#158),** as delivery challans for reasons other than a sale.
+- **The unit that comes back is no sales return for GST, so no credit note.** It is checked as any return is (#401): back on sale if it passes, written off with a note if not.
+- **A challan worth more than ₹50,000 needs an e-way bill** (Rule 138), as a sale does: #431.
+
+The circulars speak of a warranty from the maker or the supplier.
+The shop's promise, a replacement of an item that arrived damaged, faulty or wrong, is the seller's own promise made with the first sale, and the price already paid covers it in the same way.
+
+## A replacement in place of a refund (2026-12-29)
+
+**Status: Delegated choice, 2026-12-29, while designing E14-11 (#403).**
+The owner decided on 2026-12-22 (on #169) that the shopper chooses a replacement of the same item or a full refund.
+How it is built was settled here.
+
+- **Three tickets:** #403 accepts the return with a replacement and holds its stock, #434 (E14-13) is the delivery challan, and #435 (E14-14) ships and delivers the replacement and issues its challan in the same step. So nothing ships a replacement without its challan. Also possible: one ticket of three sessions, or a split that ships before the challan exists.
+- **A second parcel of the same order,** not a new order. The challan names this order's invoice, and an order of ₹0 would break the rules of an order and stand in the shopper's list as an order that they never placed. Also possible: a new order with its own number, which the ticket asked about.
+- **The admin records the shopper's choice when accepting the return,** with "Send a replacement" beside "Accept the return". At launch the shopper asks by phone or email (#151), and may change their mind until the item is back. Also possible: the choice recorded when the return is asked for, which a later call would make stale.
+- **A status of its own, `REPLACEMENT_DUE`,** reached from `RETURN_REQUESTED` by an admin. `RETURNED` stays an end whose rules say that the money goes back. #435 adds `REPLACEMENT_SHIPPED` and `REPLACED`.
+- **A replacement of a cash order waits for its cash to be recorded,** as a refund does (#401), so the shop sends a second unit only for money it holds. The cash stays collected, and the database keeps it so.
+- **The replacement's units are held when the admin presses,** for every unit of every line, and committed by a listener after the move. So an admin learns at once that the shop has none to send, while a refund can still be offered (`409 replacement_out_of_stock`). Also possible: holding them when it ships, which could leave an accepted replacement with nothing to send.
+- **The replacement's stock is a second reservation of the same order,** and the rule of one reservation at a time now counts only reservations that hold stock (`ACTIVE`, `COMMITTED`). A consumed reservation holds nothing. Also possible: a reservation under an id of its own, which would put an id that is no order where inventory keeps an order's.
+- **Two admins at once:** the second hold of the same order is refused while the first holds, as `409 replacement_in_progress`, and a press that lost gives back what it held.
+- **The record of the check is #401's, `orders.returned_lines`,** for both choices, and the replacement has a table of its own, `orders.replacements`, with its move and its reservation.
+- **A separate address, `POST /api/v1/admin/orders/{number}/return-replacement`,** because it is another move with other refusals.
+- **One email, keyed by the order,** that says the same item comes again at no charge and nothing is refunded. #435 sends the emails of the parcel.
+
+Design: [../design/low-level/issue-403-replacement.md](../design/low-level/issue-403-replacement.md).
+
 ## Paying back the cash of a returned order (2026-12-29)
 
 **Status: Owner decision, 2026-12-29, for how the shopper gives the details (answer A on #402); Delegated choice, 2026-12-29, for the rest, while building E14-10 (#402).**

@@ -40,10 +40,16 @@ export const ordersPage = (page: number): Route =>
 export const ON_ITS_WAY: readonly OrderStatus[] = ['CONFIRMED', 'PACKED', 'SHIPPED']
 
 /**
- * The statuses of an order that reached its shopper (#150): delivered, and with a return asked for or accepted. The
- * courier took the cash of an order in cash at the door, and its parcel was delivered.
+ * The statuses of an order that reached its shopper (#150): delivered, and with a return asked for or accepted, with
+ * a refund or with a replacement (#403). The courier took the cash of an order in cash at the door, and its parcel was
+ * delivered.
  */
-export const AT_ITS_SHOPPER: readonly OrderStatus[] = ['DELIVERED', 'RETURN_REQUESTED', 'RETURNED']
+export const AT_ITS_SHOPPER: readonly OrderStatus[] = [
+  'DELIVERED',
+  'RETURN_REQUESTED',
+  'RETURNED',
+  'REPLACEMENT_DUE',
+]
 
 /**
  * The word of each status for its badge, and what it means for the shopper now. TypeScript refuses a status
@@ -67,6 +73,11 @@ export const STATUSES: Record<OrderStatus, { word: string; now: string }> = {
     now: 'You asked to return it, and we are looking at your request.',
   },
   RETURNED: { word: 'Returned', now: 'We have it back.' },
+  // #403: the same item again at no charge, in place of a refund. #435 ships it.
+  REPLACEMENT_DUE: {
+    word: 'Replacement coming',
+    now: 'We have your return, and we are sending you the same item again.',
+  },
   CANCELLED: { word: 'Cancelled', now: 'This order is cancelled.' },
 }
 

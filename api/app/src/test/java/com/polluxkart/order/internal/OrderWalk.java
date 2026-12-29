@@ -312,6 +312,12 @@ final class OrderWalk {
         acceptQuietly(order, admin);
         continue;
       }
+      // A return accepted with a replacement starts what follows it since #403, its stock and email, and carries what
+      // came back, its replacement and, in cash, its cash collected.
+      if (step.to() == OrderStatus.REPLACEMENT_DUE) {
+        replaceQuietly(order, admin);
+        continue;
+      }
       Mover mover =
           switch (kind) {
             case SHOPPER -> Mover.shopper(order.shopper());
@@ -437,6 +443,31 @@ final class OrderWalk {
               UUID.randomUUID(),
               Timestamp.from(Instant.now()));
           ReturnedRows.write(database, order.id());
+        });
+  }
+
+  /**
+   * An admin's accept of the return that an order waits for with a replacement, with every unit back on sale and a
+   * made-up reservation for its units, written as a row of its history and the rows of what came back and of the
+   * replacement, in one transaction, as the database asks since #403. The cash of an order in cash is recorded first.
+   * No event is published, as for {@link #acceptQuietly}. A test of a replacement itself uses the shop's address
+   * ({@code ReplacementTest}).
+   */
+  void replaceQuietly(Placed order, UserId admin) {
+    transaction.executeWithoutResult(
+        status -> {
+          ReturnedRows.collect(database, order.id(), admin.value());
+          database.update(
+              """
+              INSERT INTO orders.order_status_history (order_id, from_status, to_status, actor, actor_id, note, move_key, at)
+              VALUES (?, 'RETURN_REQUESTED', 'REPLACEMENT_DUE', 'ADMIN', ?, ?, ?, ?)
+              """,
+              order.id().value(),
+              admin.value(),
+              NOTE,
+              UUID.randomUUID(),
+              Timestamp.from(Instant.now()));
+          ReplacedRows.write(database, order.id());
         });
   }
 

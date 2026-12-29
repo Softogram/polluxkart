@@ -23,6 +23,8 @@ class UnfinishedTest {
     expected.put(OrderStatus.PACKED, Reason.NOT_DELIVERED);
     expected.put(OrderStatus.SHIPPED, Reason.NOT_DELIVERED);
     expected.put(OrderStatus.RETURN_REQUESTED, Reason.COMING_BACK);
+    // U4 of #403: its shopper waits for the replacement's parcel.
+    expected.put(OrderStatus.REPLACEMENT_DUE, Reason.NOT_DELIVERED);
 
     for (Map.Entry<OrderStatus, Reason> each : expected.entrySet()) {
       for (PaymentStatus payment : PaymentStatus.values()) {

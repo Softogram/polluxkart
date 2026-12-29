@@ -20,6 +20,7 @@ import com.polluxkart.notification.api.PasswordChangedEmail;
 import com.polluxkart.notification.api.PaymentConfirmedEmail;
 import com.polluxkart.notification.api.PaymentRanOutEmail;
 import com.polluxkart.notification.api.RefundProcessedEmail;
+import com.polluxkart.notification.api.ReplacementDueEmail;
 import com.polluxkart.notification.api.ResetPasswordEmail;
 import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.EncryptionKey;
@@ -150,6 +151,11 @@ class Notifications implements NotificationApi {
   @Override
   public void send(String key, EmailAddress to, CashPaidBackEmail email) {
     write(key, to, "cash-paid-back", email);
+  }
+
+  @Override
+  public void send(String key, EmailAddress to, ReplacementDueEmail email) {
+    write(key, to, "replacement-due", email);
   }
 
   private void write(String key, EmailAddress to, String template, Record email) {

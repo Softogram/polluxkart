@@ -32,6 +32,7 @@ stateDiagram-v2
   DELIVERED --> RETURN_REQUESTED: admin records it within the return window
   RETURN_REQUESTED --> RETURNED: admin receives and accepts
   RETURN_REQUESTED --> DELIVERED: admin rejects the return
+  RETURN_REQUESTED --> REPLACEMENT_DUE: admin receives it, and the shopper chose a replacement
   CANCELLED --> [*]
   RTO --> [*]
   RETURNED --> [*]
@@ -56,6 +57,7 @@ stateDiagram-v2
 | `DELIVERED` | `RETURN_REQUESTED` | Admin, for the shopper who asked the shop, within 7 days of delivery, with a reason from a short list (#151; the shopper's own button is E20-05) | none | none | none | Return request received |
 | `RETURN_REQUESTED` | `RETURNED` | Admin on receiving the item | Stock added back after quality check | Refund | Credit note | Return accepted, refund started |
 | `RETURN_REQUESTED` | `DELIVERED` | Admin declines, with a note that the shopper reads (#151) | none | none | none | Return declined, with the reason |
+| `RETURN_REQUESTED` | `REPLACEMENT_DUE` | Admin on receiving the item, for a shopper who chose a replacement of the same item, with the units of each line that passed the check (#403) | The units that passed go back on sale; the same units again are held for the replacement | none: the payment stays | none: the invoice stays, and the replacement travels with a delivery challan when it ships (#434, #435) | Return accepted, a replacement follows |
 
 ## Payment status
 

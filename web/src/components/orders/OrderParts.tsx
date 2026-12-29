@@ -31,6 +31,7 @@ const KINDS: Record<OrderStatus, Kind> = {
   RTO: 'outline',
   RETURN_REQUESTED: 'outline',
   RETURNED: 'outline',
+  REPLACEMENT_DUE: 'secondary',
   CANCELLED: 'outline',
 }
 

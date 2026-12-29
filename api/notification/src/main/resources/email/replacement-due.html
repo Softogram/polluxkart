@@ -1,0 +1,16 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{parts/layout.html :: email('We are sending you a replacement', ~{::content})}">
+  <th:block th:fragment="content">
+    <p>
+      Your order <strong th:text="${email.order.number}">PK2612-00042</strong> is back with us, and we have accepted
+      its return.
+    </p>
+    <p>
+      As you chose, we are sending you the same item again, at no charge. You keep what you paid, and nothing is
+      refunded.
+    </p>
+    <p>We email you again when it is on its way.</p>
+    <th:block th:replace="~{parts/order.html :: order(${email.order})}"></th:block>
+    <p th:replace="~{parts/layout.html :: button('See your order', ${email.order.page})}"></p>
+  </th:block>
+</html>

@@ -148,6 +148,7 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
       />
       <AdminDeclineReturn order={order} />
       <AdminAcceptReturn order={order} />
+      <AdminAcceptReturn order={order} replacement />
       <AdminCash order={order} />
       <AdminCashPayback order={order} />
       <AdminCancel order={order} />

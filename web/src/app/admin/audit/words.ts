@@ -174,6 +174,7 @@ export const ORDER_STATUSES: Record<string, string> = {
   RTO: 'Brought back by the courier',
   RETURN_REQUESTED: 'Return asked for',
   RETURNED: 'Returned',
+  REPLACEMENT_DUE: 'Replacement due',
   CANCELLED: 'Cancelled',
 }
 
