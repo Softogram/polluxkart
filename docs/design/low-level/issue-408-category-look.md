@@ -111,7 +111,10 @@ These two answers make the pairs refused, so that nobody can bring them back.
 - `web/tests/colours.ts` has no list `KEPT_FOR_NOW` any more. All five faint pairs of the first version join `REFUSED`, beside white on teal.
 - `web/tests/contrast.test.ts` measures the new pairs (`foreground` on `muted`, `secondary-foreground` on white, and the ring in `primary-dark` on white, `muted`, sage and `card`), refuses the five in any class list of `web/src`, and checks that the focus rule of `globals.css` draws `primary-dark` with its gap.
 - `look()` in `web/e2e/shop.ts` lets axe find every faint pair on a real page: nothing is let through any more.
-  **The one exception is the shop's name in the logo**, whose second part is teal: WCAG does not ask contrast of a logo, so axe leaves out `[data-logo-words]`, the words of `Logo` (`web/src/components/brand/Logo.tsx`), and nothing else.
+  **The one exception is the shop's name in the logo**, whose second part is teal: WCAG does not ask contrast of a logo.
+  `look()` lets through the teal half of the name only where it stands right beside the logo's picture: beside its drawing in `Logo` (`web/src/components/brand/Logo.tsx`), and beside its picture in the layout of the emails (`api/notification/src/main/resources/email/parts/layout.html`).
+  The same words anywhere else, and every other faint pair, are refused.
+  The `Logo` component itself does not change, because its words must stay those of the first version (#354).
 
 ### Buttons, badges and cards
 

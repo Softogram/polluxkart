@@ -22,7 +22,7 @@ The split of 2026-12-29 moved two of them to #436 and #437: a category's picture
 | Criterion | Proven by |
 |---|---|
 | The front page, the menu, the header and the footer look as the owner picked, on a phone and on a laptop | F1, F2, F3, H1, H2, P1, W1, C1, B1, B2, B3, the photos |
-| The four faint pairs are gone, and the contrast test and axe refuse them | K1 to K6, and `look()` in every browser test |
+| The four faint pairs are gone, and the contrast test and axe refuse them | K1 to K6, A1 to A3, and `look()` in every browser test |
 | A page's requests do not grow with the categories | H3, and the existing count of the front page |
 | `make ci` on the laptop and `make ci-heavy` on GitHub pass | The pull request |
 
@@ -65,6 +65,18 @@ The existing tests of who sells, the logo and the skip link still hold.
 | Id | Case | Expected |
 |---|---|---|
 | C1 | A product with 14% off | The price comes before "14% off" in the page; the discount is dark on lime, over the card and letting a press through; the picture is the card's own first part, with nothing around it |
+
+## What `look()` refuses (`shop.spec.ts`)
+
+Each mistake is put into a page that has none, the page "About".
+
+| Id | Case | Expected |
+|---|---|---|
+| A1 | Teal text on white, a second line in grey on a `muted` panel, and green text on white | Each is noticed by axe |
+| A2 | The teal half of the shop's name in a sentence, away from the logo | Noticed |
+| A3 | A link in deep teal with its line, and the page's own logo | Nothing |
+
+The test of the emails (`emails.spec.ts`) shows the email of a new account as an email app does, with its logo and the name beside it, and finds nothing either.
 
 ## In real browsers (`frame.spec.ts`, `home.spec.ts`)
 

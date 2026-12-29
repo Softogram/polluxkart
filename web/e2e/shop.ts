@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
 import { SHOP_NAME_IN_COLOURS } from '@/lib/shop'
+import { channels } from '../tests/colours'
 import { test as tried } from './second-try'
 
 export { expect }
@@ -62,14 +63,42 @@ async function untilNothingMoves(): Promise<void> {
  */
 async function barriersOn(page: Page): Promise<string[]> {
   const { violations } = await new AxeBuilder({ page }).analyze()
-  return violations.flatMap(({ id, help, nodes }) =>
-    nodes
-      .filter(({ html }) => !(id === 'color-contrast' && html === TEAL_OF_THE_NAME))
-      .map(({ target }) => `${id}: ${help} (${target.join(' ')})`),
-  )
+  const barriers: string[] = []
+  for (const { id, help, nodes } of violations) {
+    for (const { html, target } of nodes) {
+      const where = String(target.at(-1))
+      const isTheName = id === 'color-contrast' && TEAL_OF_THE_NAME.includes(html)
+      if (isTheName && (await page.evaluate(standsBesideTheLogo, where))) continue
+      barriers.push(`${id}: ${help} (${target.join(' ')})`)
+    }
+  }
+  return barriers
 }
 
-const TEAL_OF_THE_NAME = `<span class="text-primary">${SHOP_NAME_IN_COLOURS[1]}</span>`
+/**
+ * Whether the words stand right beside the logo's picture: its drawing on a page, or its picture in the cell before
+ * theirs in an email. Runs inside the page, so it cannot use anything from outside.
+ */
+function standsBesideTheLogo(where: string): boolean {
+  const words = document.querySelector(where)?.parentElement
+  const drawing = words?.previousElementSibling?.matches('svg')
+  const picture = words?.parentElement?.previousElementSibling?.querySelector(':scope > img')
+  return Boolean(drawing || picture)
+}
+
+const teal = `#${channels('primary')
+  .map((channel) =>
+    Math.round(channel * 255)
+      .toString(16)
+      .padStart(2, '0'),
+  )
+  .join('')}`
+
+/** Beside the logo on a page (`Logo`), and beside the logo of an email (the API's `email/parts/layout.html`). */
+const TEAL_OF_THE_NAME = [
+  `<span class="text-primary">${SHOP_NAME_IN_COLOURS[1]}</span>`,
+  `<span style="color: ${teal};">${SHOP_NAME_IN_COLOURS[1]}</span>`,
+]
 
 /** Runs inside the page, so it cannot use anything from outside. */
 function awkwardForAThumb(): string[] {
