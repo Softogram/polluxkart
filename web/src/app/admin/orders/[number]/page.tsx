@@ -24,6 +24,7 @@ import {
   CANCEL_REASONS,
   REFUND_REASONS,
   REFUNDS,
+  cameBackInWords,
   cashInWords,
   invoiceInWords,
   mismatchInWords,
@@ -31,7 +32,6 @@ import {
   orderPage,
   paymentInWords,
   returnInWords,
-  sentBackInWords,
   unfinishedShipping,
   type AdminAttempt,
   type AdminOrder,
@@ -39,6 +39,7 @@ import {
 } from '../words'
 import { AdminAskReturn } from './AdminAskReturn'
 import { AdminCancel } from './AdminCancel'
+import { AdminAcceptReturn } from './AdminAcceptReturn'
 import { AdminCash } from './AdminCash'
 import { AdminDeclineReturn } from './AdminDeclineReturn'
 import { AdminDeliver } from './AdminDeliver'
@@ -54,8 +55,8 @@ export const metadata: Metadata = {
 /**
  * One order of any shopper, with everything to pack and send it (#147): "Mark as packed" and "Ship this order" (#149),
  * "Mark as delivered" and "Record the cash" (#150), "Record as come back" (#152) beside its cancel (#153), "Record a
- * return asked for" and "Decline the return" (#151), each from what the API allows now, the parcel once it left, what
- * came back of it, and where it stands with its return. The couriers are read only while the order can be shipped.
+ * return asked for" and "Decline the return" (#151), "Accept the return" (#401), each from what the API allows now, the
+ * parcel once it left, what came back of it or of its return, and where it stands with its return. The couriers are read only while the order can be shipped.
  * There is no loading page above it, so an order that does not exist never answers with status 200 first.
  */
 export default async function OrderPage({ params }: PageProps<'/admin/orders/[number]'>) {
@@ -87,6 +88,8 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
   }
   const shopper = names.get(order.shopperId)
   const returned = returnInWords(order)
+  // An order comes back either by the courier (#152) or by its return accepted (#401), never both.
+  const cameBack = order.sentBack ?? order.returned
 
   return (
     <AdminFrame>
@@ -133,6 +136,7 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
         until={order.returnLastDay ? readableDate(order.returnLastDay) : null}
       />
       <AdminDeclineReturn order={order} />
+      <AdminAcceptReturn order={order} />
       <AdminCash order={order} />
       <AdminCancel order={order} />
       <ParcelOf parcel={order.shipment} status={order.status} follow="Follow the parcel" />
@@ -147,7 +151,7 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
           <p className="text-sm">{returned}</p>
         </section>
       )}
-      {order.sentBack && (
+      {cameBack && (
         <section
           aria-labelledby="came-back"
           className="space-y-2 rounded-lg border border-border p-4"
@@ -156,11 +160,11 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
             What came back
           </h2>
           <ul className="space-y-1 text-sm">
-            {order.sentBack.map((line, index) => (
+            {cameBack.map((line, index) => (
               // In the order of the lines, which never change.
               <li key={index}>
                 <span className="font-medium">{nameOf(order.lines[index])}</span>
-                {`: ${sentBackInWords(line)}`}
+                {`: ${cameBackInWords(line)}`}
               </li>
             ))}
           </ul>

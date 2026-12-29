@@ -6,7 +6,7 @@ import com.polluxkart.inventory.api.ReservationStatus;
 import java.util.Set;
 
 /**
- * The four moves of a reservation after it was made, and from where each is allowed. The trigger {@code
+ * The five moves of a reservation after it was made, and from where each is allowed. The trigger {@code
  * stock_reservations_one_way} of the database holds the same rules.
  */
 public enum Move {
@@ -14,19 +14,27 @@ public enum Move {
   COMMIT(
       ReservationStatus.COMMITTED,
       Set.of(ReservationStatus.ACTIVE),
-      Set.of(ReservationStatus.CONSUMED, ReservationStatus.SENT_BACK)),
+      Set.of(ReservationStatus.CONSUMED, ReservationStatus.SENT_BACK, ReservationStatus.RETURNED)),
   /** Gives the units back. */
   RELEASE(
       ReservationStatus.RELEASED,
       Set.of(ReservationStatus.ACTIVE, ReservationStatus.COMMITTED),
       Set.of()),
   /** The units leave the shop with their order. */
-  CONSUME(ReservationStatus.CONSUMED, Set.of(ReservationStatus.COMMITTED), Set.of(ReservationStatus.SENT_BACK)),
+  CONSUME(
+      ReservationStatus.CONSUMED,
+      Set.of(ReservationStatus.COMMITTED),
+      Set.of(ReservationStatus.SENT_BACK, ReservationStatus.RETURNED)),
   /**
    * The order's parcel came back undelivered (#152). Only {@link Reservations#sendBack} makes it, because it carries
    * the units that passed the check.
    */
-  SEND_BACK(ReservationStatus.SENT_BACK, Set.of(ReservationStatus.CONSUMED), Set.of());
+  SEND_BACK(ReservationStatus.SENT_BACK, Set.of(ReservationStatus.CONSUMED), Set.of()),
+  /**
+   * The shop accepted the return of the delivered order (#401). Only {@link Reservations#takeBack} makes it, because it
+   * carries the units that passed the check.
+   */
+  TAKE_BACK(ReservationStatus.RETURNED, Set.of(ReservationStatus.CONSUMED), Set.of());
 
   private final ReservationStatus to;
   private final Set<ReservationStatus> from;

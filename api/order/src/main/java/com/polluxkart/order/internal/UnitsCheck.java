@@ -8,17 +8,18 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What an admin found in a parcel that came back to the shop undelivered (#152): for each line of the order, how many
- * units passed the check and go back on sale, and why any were written off. The design:
- * docs/design/low-level/issue-152-returned-to-origin.md.
+ * What an admin found when the units of an order came back to the shop, in a parcel that the courier brought back
+ * undelivered (#152) or from a shopper whose return the shop accepts (#401): for each line of the order, how many units
+ * passed the check and go back on sale, and why any were written off. The designs:
+ * docs/design/low-level/issue-152-returned-to-origin.md and docs/design/low-level/issue-401-accept-returns.md.
  *
  * @param lines one for each line of the order, in the order of the lines
- * @param note why units were written off, the note of the move to RTO. Null for none, which is allowed only when no
- *     unit was written off
+ * @param note why units were written off, the note of the move to RTO or to RETURNED. Null for none, which is allowed
+ *     only when no unit was written off
  */
-public record SentBackCheck(List<Line> lines, @Nullable String note) {
+public record UnitsCheck(List<Line> lines, @Nullable String note) {
 
-  public SentBackCheck {
+  public UnitsCheck {
     lines = List.copyOf(lines);
     if (lines.isEmpty()) {
       throw new IllegalArgumentException("an order has at least one line");
@@ -60,7 +61,7 @@ public record SentBackCheck(List<Line> lines, @Nullable String note) {
    * @throws ServiceException {@code units_back_invalid} when there is not one number for each line, or one is below 0
    *     or above its line's quantity; {@code write_off_note_needed} when a unit is written off and no note says why
    */
-  public static SentBackCheck of(List<Sold> sold, List<@Nullable Integer> unitsBack, @Nullable String note) {
+  public static UnitsCheck of(List<Sold> sold, List<@Nullable Integer> unitsBack, @Nullable String note) {
     if (unitsBack.size() != sold.size()) {
       throw new ServiceException(
           OrderErrorCode.UNITS_BACK_INVALID,
@@ -78,7 +79,7 @@ public record SentBackCheck(List<Line> lines, @Nullable String note) {
       lines.add(new Line(line.position(), line.sku(), line.quantity(), back));
     }
     String kept = note == null || note.isBlank() ? null : note.strip();
-    SentBackCheck check = new SentBackCheck(lines, kept);
+    UnitsCheck check = new UnitsCheck(lines, kept);
     if (check.writesOff() && kept == null) {
       throw new ServiceException(OrderErrorCode.WRITE_OFF_NOTE_NEEDED, "a unit is written off, and no note says why");
     }

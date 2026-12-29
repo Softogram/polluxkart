@@ -130,9 +130,19 @@ describe('the words of the payment', () => {
     ).toEqual([
       'Cash on Delivery.',
       'Paid in cash on delivery.',
-      'Paid in cash. The refund has started.',
+      'Paid in cash. We pay it back to you, and get in touch to ask where to send it.',
       'Paid in cash, and refunded.',
     ])
+  })
+
+  // W9 of docs/design/test/issue-401-accept-returns.md
+  it('says that the cash of a return accepted is paid back, and how', () => {
+    expect(order('CASH_ON_DELIVERY', 'REFUND_PENDING', 'RETURNED')).toBe(
+      'Paid in cash. We pay it back to you, and get in touch to ask where to send it.',
+    )
+    expect(order('ONLINE', 'REFUND_PENDING', 'RETURNED')).toBe(
+      'Paid online. The refund has started.',
+    )
   })
 
   // W11 of docs/design/test/issue-150-mark-delivered-and-cash-collected.md

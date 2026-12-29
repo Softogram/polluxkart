@@ -9,6 +9,7 @@ import com.polluxkart.inventory.api.ReserveStock;
 import com.polluxkart.invoice.api.IssueInvoice;
 import com.polluxkart.notification.api.EmailedOrder;
 import com.polluxkart.notification.api.OrderCancelledEmail;
+import com.polluxkart.notification.api.OrderReturnedEmail;
 import com.polluxkart.notification.api.OrderSentBackEmail;
 import com.polluxkart.notification.api.OrderShippedEmail;
 import com.polluxkart.order.api.OrderCancelled;
@@ -178,6 +179,12 @@ final class ContractSamples {
         .with(
             new OrderSentBackEmail(emailedOrder(), false, new Money(3_004_850)),
             new OrderSentBackEmail(emailedOrder(), true, null))
+        // An order in cash always names the cash that goes back, and an order online a refund of something, or none
+        // (#401).
+        .with(
+            new OrderReturnedEmail(emailedOrder(), false, new Money(3_004_850)),
+            new OrderReturnedEmail(emailedOrder(), true, new Money(3_004_850)),
+            new OrderReturnedEmail(emailedOrder(), false, null))
         // A parcel is delivered or comes back, never both, and is on its way until then (#150, #152).
         .with(
             parcel(Instant.parse("2026-12-26T09:00:00.123456Z"), null),

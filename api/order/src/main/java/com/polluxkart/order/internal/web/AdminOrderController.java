@@ -21,7 +21,7 @@ import com.polluxkart.order.internal.PaymentMethod;
 import com.polluxkart.order.internal.PaymentStatus;
 import com.polluxkart.order.internal.ReturnAsked;
 import com.polluxkart.order.internal.ReturnReason;
-import com.polluxkart.order.internal.SentBackCheck;
+import com.polluxkart.order.internal.UnitsCheck;
 import com.polluxkart.order.internal.ShipRequest;
 import com.polluxkart.order.internal.ShownOrder;
 import com.polluxkart.order.internal.Supply;
@@ -363,6 +363,51 @@ class AdminOrderController {
   record ReturnDeclinedView(String number, Instant declinedAt) {}
 
   /**
+   * An admin accepts the return that an order waits for, once the item is back and checked (#401), with how many units
+   * of each line passed the check and go back on sale. The body names the status that their page showed. In the move's
+   * transaction an order in cash owes its cash back. After the move, its invoice is taken back by a credit note, the
+   * units back go on sale, every payment of it that Razorpay took is refunded in full, and its shopper gets one email,
+   * each once. The same key again answers with the same move, also after the order moved on.
+   *
+   * <p>A status that is not RETURN_REQUESTED answers 409 {@code illegal_transition}, and an order that somebody moved
+   * since 409 {@code order_status_changed}. A number that no order has answers 404 {@code order_not_found}. Units back
+   * that are not one number for each line, each from 0 to its quantity, answer 400 {@code units_back_invalid}, and a
+   * unit written off without a note 400 {@code write_off_note_needed}. An order in cash whose cash nobody recorded
+   * answers 409 {@code cash_not_recorded}. A key of another move, or of this one with other units or another note,
+   * answers 400 {@code move_key_reused}. Nothing changes then.
+   */
+  @PostMapping("/{number}/return-accept")
+  ReturnAcceptedView acceptReturnAsAdmin(
+      @AuthenticationPrincipal UserId admin,
+      @PathVariable String number,
+      @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+      @Valid @RequestBody AcceptAsked asked) {
+    Moved moved = returns.accept(admin, number, asked.from(), asked.unitsBack(), asked.note(), idempotencyKey);
+    return new ReturnAcceptedView(number, moved.at());
+  }
+
+  /**
+   * What the admin found in the items of a return.
+   *
+   * @param from the status that the order's page showed: RETURN_REQUESTED
+   * @param unitsBack how many units of each line passed the check and go back on sale, one number for each line in the
+   *     order of the lines, each from 0 to the line's quantity
+   * @param note why units were written off, for the shop. The shopper never sees it. Needed when any unit is written
+   *     off, and at most 500 characters, counted as a browser's maxlength counts them
+   */
+  record AcceptAsked(
+      @NotNull OrderStatus from,
+      @NotNull @Size(min = 1, max = 50) List<@Nullable Integer> unitsBack,
+      @Nullable @Size(max = Move.LONGEST_NOTE) String note) {}
+
+  /**
+   * An accepted return, as it was accepted the first time.
+   *
+   * @param returnedAt when the order moved to RETURNED
+   */
+  record ReturnAcceptedView(String number, Instant returnedAt) {}
+
+  /**
    * Where a return asked for stands.
    *
    * @param askedAt when it was asked for
@@ -391,15 +436,15 @@ class AdminOrderController {
   record SentBackView(String number, Instant sentBackAt) {}
 
   /**
-   * What came back of one line of an order whose parcel came back (#152).
+   * What came back of one line of an order whose parcel came back (#152), or whose return was accepted (#401).
    *
    * @param unitsBack the units that passed the check and went back on sale
    * @param unitsWrittenOff the units that failed it, and never go back on sale
    */
-  record SentBackLineView(int unitsBack, int unitsWrittenOff) {
+  record LineBackView(int unitsBack, int unitsWrittenOff) {
 
-    static SentBackLineView of(SentBackCheck.Line line) {
-      return new SentBackLineView(line.unitsBack(), line.writtenOff());
+    static LineBackView of(UnitsCheck.Line line) {
+      return new LineBackView(line.unitsBack(), line.writtenOff());
     }
   }
 
@@ -651,6 +696,11 @@ class AdminOrderController {
    *     delivered (#151). Null before
    * @param returnWindowOpen whether a return may be asked for now, by the shop's clock. False before delivery
    * @param returnAsked the return that the order waits for, while it is RETURN_REQUESTED. Null otherwise
+   * @param refundIfReturnedPaise what accepting its return would give back now (#401): for an order paid online the
+   *     same sum as a cancel, for one in cash its total, the cash that the shop then owes. Null while no admin may
+   *     accept it
+   * @param returned what came back of each line, in the order of the lines, once its return was accepted (#401). Null
+   *     before
    */
   record View(
       String number,
@@ -685,15 +735,18 @@ class AdminOrderController {
       boolean mayRecordCash,
       @Nullable CashCollectionView cashCollection,
       @Nullable Long refundIfSentBackPaise,
-      @Nullable List<SentBackLineView> sentBack,
+      @Nullable List<LineBackView> sentBack,
       @Nullable String creditNoteNumber,
       @Nullable LocalDate returnLastDay,
       boolean returnWindowOpen,
-      @Nullable ReturnAskedView returnAsked) {
+      @Nullable ReturnAskedView returnAsked,
+      @Nullable Long refundIfReturnedPaise,
+      @Nullable List<LineBackView> returned) {
 
     static View of(AdminOrder found) {
       Money back = found.refundIfCancelled();
       Money backIfSentBack = found.refundIfSentBack();
+      Money backIfReturned = found.refundIfReturned();
       ShownOrder order = found.order();
       ShipRequest request = found.shipRequest();
       Shipment parcel = found.shipment();
@@ -743,11 +796,13 @@ class AdminOrderController {
           found.mayRecordCash(),
           collected == null ? null : CashCollectionView.of(collected),
           backIfSentBack == null ? null : backIfSentBack.paise(),
-          found.sentBack().isEmpty() ? null : found.sentBack().stream().map(SentBackLineView::of).toList(),
+          found.sentBack().isEmpty() ? null : found.sentBack().stream().map(LineBackView::of).toList(),
           found.creditNote(),
           returns == null ? null : returns.window().lastDay(),
           returns != null && returns.open(),
-          asked == null ? null : new ReturnAskedView(asked.reason(), asked.at()));
+          asked == null ? null : new ReturnAskedView(asked.reason(), asked.at()),
+          backIfReturned == null ? null : backIfReturned.paise(),
+          found.returned().isEmpty() ? null : found.returned().stream().map(LineBackView::of).toList());
     }
   }
 

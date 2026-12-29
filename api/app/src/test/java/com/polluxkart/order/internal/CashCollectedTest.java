@@ -42,7 +42,6 @@ class CashCollectedTest {
   @LocalServerPort private int port;
   @Autowired private People people;
   @Autowired private ApplicationContext shop;
-  @Autowired private OrderStates states;
 
   private Delivering delivering;
   private Cancelling cancelling;
@@ -173,28 +172,28 @@ class CashCollectedTest {
     }
   }
 
-  /** C6: a delivered order whose return was asked for, or accepted, had its cash taken at the door. */
+  /**
+   * C6: a delivered order whose return was asked for had its cash taken at the door. Since #401 a return of an order in
+   * cash is accepted only once its cash is recorded, and then its cash is owed, so the cash of a returned order is
+   * never recorded after it (ReturnAcceptTest A2 and A3).
+   */
   @Test
   void theCashOfAReturnIsRecorded() {
     // Since #151 an admin records a return asked for, with its reason.
     AdminReturns returns = shop.getBean(AdminReturns.class);
     Placed asked = delivering.deliveredInCash(shopper);
     returns.ask(admin(), asked.number(), OrderStatus.DELIVERED, ReturnReason.FAULTY, null, key());
-    Placed returned = delivering.deliveredInCash(shopper);
-    returns.ask(admin(), returned.number(), OrderStatus.DELIVERED, ReturnReason.FAULTY, null, key());
-    states.move(
-        new Move(
-            returned.id(), OrderStatus.RETURN_REQUESTED, OrderStatus.RETURNED, Mover.admin(admin()), null, key()));
+    assertThat(delivering.adminRead(asked).required("mayRecordCash").asBoolean()).isTrue();
 
-    for (Placed order : List.of(asked, returned)) {
-      assertThat(delivering.adminRead(order).required("mayRecordCash").asBoolean()).isTrue();
+    assertCollected(delivering.recordCash(asked, UUID.randomUUID()), asked);
 
-      assertCollected(delivering.recordCash(order, UUID.randomUUID()), order);
-
-      Facts facts = delivering.factsOf(order);
-      assertThat(facts.payment()).isEqualTo("COD_COLLECTED");
-      assertThat(facts.collections()).hasSize(1);
-    }
+    Facts facts = delivering.factsOf(asked);
+    assertThat(facts.payment()).isEqualTo("COD_COLLECTED");
+    assertThat(facts.collections()).hasSize(1);
+    returns.accept(admin(), asked.number(), OrderStatus.RETURN_REQUESTED, List.of(1), null, key());
+    assertThat(delivering.adminRead(asked).required("mayRecordCash").asBoolean()).as("its cash is owed").isFalse();
+    assertThat(delivering.factsOf(asked).payment()).isEqualTo("REFUND_PENDING");
+    assertThat(delivering.factsOf(asked).collections()).hasSize(1);
   }
 
   /** C7: the key that recorded the cash of one order records nothing of another. */

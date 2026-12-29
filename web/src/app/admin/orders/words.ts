@@ -80,7 +80,8 @@ const ONLINE: Record<PaymentStatus, string> = {
 const IN_CASH: Record<PaymentStatus, string> = {
   COD_PENDING: 'Cash on Delivery, nothing collected',
   COD_COLLECTED: 'Cash on Delivery, collected',
-  REFUND_PENDING: 'Paid in cash, the refund has started',
+  // Only a returned order owes its cash (orders_cash_owed_when_returned), and #402 pays it back by hand (#401).
+  REFUND_PENDING: 'Paid in cash, owed back to the shopper',
   REFUNDED: 'Paid in cash, and refunded',
   // The database allows these three online only (orders_status_fits_payment), and says nothing in cash.
   AWAITING: 'Cash on Delivery',
@@ -113,10 +114,10 @@ export function paymentInWords(order: {
 }
 
 /**
- * What came back of one line of an order whose parcel came back (#152): the units that passed the shop's check and
- * went back on sale, and those written off.
+ * What came back of one line of an order whose parcel came back (#152), or whose return was accepted (#401): the
+ * units that passed the shop's check and went back on sale, and those written off.
  */
-export function sentBackInWords({
+export function cameBackInWords({
   unitsBack,
   unitsWrittenOff,
 }: {

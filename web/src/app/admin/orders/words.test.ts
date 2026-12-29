@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { OrderStatus, PaymentStatus } from '@/lib/orders'
 import {
   CANCEL_REASONS,
+  cameBackInWords,
   inWords,
   invoiceInWords,
   mismatchInWords,
@@ -13,7 +14,6 @@ import {
   paymentInWords,
   RETURN_REASONS,
   returnInWords,
-  sentBackInWords,
   unfinishedShipping,
   type Mismatch,
   type PaymentMethod,
@@ -52,6 +52,19 @@ describe('the payment in words, for whoever packs the order', () => {
     )
   })
 
+  // W9 of docs/design/test/issue-401-accept-returns.md
+  it('says that the shop owes back the cash of a return accepted, and then that it paid it', () => {
+    expect(paymentInWords(order('CASH_ON_DELIVERY', 'REFUND_PENDING', 'RETURNED'))).toBe(
+      'Paid in cash, owed back to the shopper',
+    )
+    expect(paymentInWords(order('CASH_ON_DELIVERY', 'REFUNDED', 'RETURNED'))).toBe(
+      'Paid in cash, and refunded',
+    )
+    expect(paymentInWords(order('ONLINE', 'REFUND_PENDING', 'RETURNED'))).toBe(
+      'Paid online, the refund has started',
+    )
+  })
+
   // W8 of docs/design/test/issue-152-returned-to-origin.md
   it('says why there is nothing to collect of a parcel that came back', () => {
     expect(paymentInWords(order('CASH_ON_DELIVERY', 'COD_PENDING', 'RTO'))).toBe(
@@ -74,7 +87,7 @@ describe('the payment in words, for whoever packs the order', () => {
 
   it.each([
     ['COD_COLLECTED', 'Cash on Delivery, collected'],
-    ['REFUND_PENDING', 'Paid in cash, the refund has started'],
+    ['REFUND_PENDING', 'Paid in cash, owed back to the shopper'],
     ['REFUNDED', 'Paid in cash, and refunded'],
   ] as const)('in cash and %s: %s', (payment, words) => {
     expect(paymentInWords(order('CASH_ON_DELIVERY', payment, 'DELIVERED'))).toBe(words)
@@ -93,7 +106,7 @@ describe('what came back of a parcel', () => {
     [1, 1, '1 back on sale, 1 written off'],
     [0, 2, 'None back on sale, 2 written off'],
   ])('%i back and %i written off: %s', (unitsBack, unitsWrittenOff, words) => {
-    expect(sentBackInWords({ unitsBack, unitsWrittenOff })).toBe(words)
+    expect(cameBackInWords({ unitsBack, unitsWrittenOff })).toBe(words)
   })
 
   it('names the credit note beside the invoice that it took back', () => {

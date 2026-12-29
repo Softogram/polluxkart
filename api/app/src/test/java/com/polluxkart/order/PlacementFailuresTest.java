@@ -590,6 +590,11 @@ class PlacementFailuresTest {
         public ReservationMove sendBack(ReservationId reservation, List<UnitsBack> units) {
           return real.sendBack(reservation, units);
         }
+
+        @Override
+        public ReservationMove takeBack(ReservationId reservation, List<UnitsBack> units) {
+          return real.takeBack(reservation, units);
+        }
       };
     }
 

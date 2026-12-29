@@ -573,6 +573,9 @@ const ANSWERS: Record<string, object> = {
     returnLastDay: null,
     returnWindowOpen: false,
     returnAsked: null,
+    // No return asked for, so none to accept, and nothing came back of one (#401).
+    refundIfReturnedPaise: null,
+    returned: null,
     history: [
       {
         from: null,
