@@ -79,17 +79,18 @@ public class ShipmentBook {
   }
 
   /**
-   * Marks the order's parcel on its way delivered at this moment. Nothing changes for an order that has no parcel on
-   * its way. The database allows one change of a parcel, once: delivered, or come back.
+   * Marks the order's parcel of this key delivered at this moment, while it is on its way. Nothing changes otherwise.
+   * The database allows one change of a parcel, once: delivered, or come back.
    */
-  public void markDelivered(UUID order, Instant at) {
+  public void markDelivered(UUID order, UUID key, Instant at) {
     database
         .sql(
             """
             UPDATE shipping.shipments SET status = 'DELIVERED', delivered_at = :at
-             WHERE order_id = :order AND status = 'IN_TRANSIT'
+             WHERE order_id = :order AND shipping_key = :key AND status = 'IN_TRANSIT'
             """)
         .param("order", order)
+        .param("key", key)
         .param("at", Timestamp.from(at))
         .update();
   }

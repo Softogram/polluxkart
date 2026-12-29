@@ -69,6 +69,32 @@ public class StatusHistory {
         .optional();
   }
 
+  /**
+   * The key of the order's replacement ship request, once an admin began shipping its replacement (#435), or nothing.
+   * Ask it after {@link #hold}, as {@link #shippingKey}.
+   */
+  public Optional<UUID> replacementShippingKey(OrderId order) {
+    return database
+        .sql("SELECT request_key FROM orders.replacement_ship_requests WHERE order_id = :order")
+        .param("order", order.value())
+        .query(UUID.class)
+        .optional();
+  }
+
+  /** When the order was marked delivered from SHIPPED (#150), the moment of its parcel's delivery, or nothing. */
+  public Optional<Instant> deliveredAt(OrderId order) {
+    return database
+        .sql(
+            """
+            SELECT at FROM orders.order_status_history
+             WHERE order_id = :order AND from_status = 'SHIPPED' AND to_status = 'DELIVERED'
+             ORDER BY at, id LIMIT 1
+            """)
+        .param("order", order.value())
+        .query((row, number) -> row.getTimestamp("at").toInstant())
+        .optional();
+  }
+
   /** The move of this order that came with this key, or nothing. */
   public Optional<Written> moveWith(OrderId order, UUID key) {
     return database

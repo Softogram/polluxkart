@@ -53,12 +53,12 @@ class ShippedOrders {
     if (shopper == null) {
       return;
     }
-    List<Shipment> parcels = shipping.shipmentsOf(List.of(id));
+    // The sale's parcel: a late repeat after the replacement left (#435) still tells of the first one.
+    Shipment parcel = Parcels.saleOf(shipping.shipmentsOf(List.of(id)));
     List<IssuedInvoice> issued = invoices.invoicesOf(List.of(id));
-    if (parcels.isEmpty() || issued.isEmpty()) {
+    if (parcel == null || issued.isEmpty()) {
       throw new IllegalStateException("order " + id.value() + " was shipped without its parcel or its invoice");
     }
-    Shipment parcel = parcels.getLast();
     notification.send(
         "order.order_shipped/" + id.value(),
         shopper.email(),

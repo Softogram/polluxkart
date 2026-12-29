@@ -23,6 +23,7 @@ import com.polluxkart.order.internal.Cancelling.Shopper;
 import com.polluxkart.order.internal.Delivering.Facts;
 import com.polluxkart.order.internal.OrderWalk.Placed;
 import com.polluxkart.order.internal.persistence.OrderBook;
+import com.polluxkart.order.internal.persistence.ShipRequests;
 import com.polluxkart.shipping.api.ShippingApi;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
@@ -375,7 +376,11 @@ class DeliveredTest {
   /** The listeners of a delivery, with this shipping, called here on the test's own thread. */
   private DeliveredOrders listeners(ShippingApi shipping) {
     return new DeliveredOrders(
-        shop.getBean(OrderBook.class), shipping, shop.getBean(ShoppersApi.class), shop.getBean(NotificationApi.class));
+        shop.getBean(OrderBook.class),
+        shop.getBean(ShipRequests.class),
+        shipping,
+        shop.getBean(ShoppersApi.class),
+        shop.getBean(NotificationApi.class));
   }
 
   /** The order's move to DELIVERED, written as a row of its history alone, and the event that it would publish. */

@@ -56,4 +56,8 @@ public interface NotificationApi {
   void send(String key, EmailAddress to, CashPaidBackEmail email);
 
   void send(String key, EmailAddress to, ReplacementDueEmail email);
+
+  void send(String key, EmailAddress to, ReplacementShippedEmail email);
+
+  void send(String key, EmailAddress to, ReplacedEmail email);
 }

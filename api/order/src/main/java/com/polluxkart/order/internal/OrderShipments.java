@@ -4,7 +4,7 @@ import com.polluxkart.shared.OrderId;
 import com.polluxkart.shipping.api.Shipment;
 import com.polluxkart.shipping.api.ShippingApi;
 import java.util.List;
-import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -20,9 +20,17 @@ public class OrderShipments {
     this.shipping = shipping;
   }
 
-  /** The order's parcel on its way, the newest if it had several. Nothing before it left. Call it with no transaction. */
-  public Optional<Shipment> of(OrderId order) {
+  /**
+   * The parcels of an order: the sale's once it left, and its replacement's once that left (#435).
+   *
+   * @param sale null before the order left
+   * @param replacement null for an order with no replacement on its way or delivered
+   */
+  public record OfTheOrder(@Nullable Shipment sale, @Nullable Shipment replacement) {}
+
+  /** The order's parcels, with one call. Call it with no transaction. */
+  public OfTheOrder of(OrderId order) {
     List<Shipment> parcels = shipping.shipmentsOf(List.of(order));
-    return parcels.isEmpty() ? Optional.empty() : Optional.of(parcels.getLast());
+    return new OfTheOrder(Parcels.saleOf(parcels), Parcels.replacementOf(parcels));
   }
 }

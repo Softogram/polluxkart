@@ -53,4 +53,28 @@ public class AdminDeliveries {
         .log("an admin marked an order delivered");
     return moved;
   }
+
+  /**
+   * Marks the replacement of the order delivered (#435): one move from REPLACEMENT_SHIPPED to REPLACED, whose moment is
+   * the delivery's, or the move that this key made before. Its parcel is marked delivered and its shopper gets one
+   * email, by listeners of {@code OrderReplaced} ({@link ReplacementsShipped}).
+   *
+   * @throws ServiceException {@code illegal_transition} for a status that is not REPLACEMENT_SHIPPED, before anything
+   *     is read; {@code order_not_found}; {@code order_status_changed} when the order is not there; {@code
+   *     move_key_reused} for a key of another move. Nothing changed then
+   */
+  public Moved deliverReplacement(UserId admin, String number, OrderStatus from, UUID key) {
+    if (from != OrderStatus.REPLACEMENT_SHIPPED) {
+      throw new ServiceException(OrderErrorCode.ILLEGAL_TRANSITION, "an admin marks delivered a shipped replacement only");
+    }
+    OrderId order =
+        book.idOf(number)
+            .orElseThrow(() -> new ServiceException(OrderErrorCode.ORDER_NOT_FOUND, "no order has this number"));
+    Moved moved = states.move(new Move(order, from, OrderStatus.REPLACED, Mover.admin(admin), null, key));
+    LOG.atInfo()
+        .addKeyValue("event", "replacement_delivered")
+        .addKeyValue("orderId", order.value())
+        .log("an admin marked the replacement of an order delivered");
+    return moved;
+  }
 }

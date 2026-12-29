@@ -25,6 +25,8 @@ class UnfinishedTest {
     expected.put(OrderStatus.RETURN_REQUESTED, Reason.COMING_BACK);
     // U4 of #403: its shopper waits for the replacement's parcel.
     expected.put(OrderStatus.REPLACEMENT_DUE, Reason.NOT_DELIVERED);
+    // M2 of #435: and while the replacement is on its way.
+    expected.put(OrderStatus.REPLACEMENT_SHIPPED, Reason.NOT_DELIVERED);
 
     for (Map.Entry<OrderStatus, Reason> each : expected.entrySet()) {
       for (PaymentStatus payment : PaymentStatus.values()) {
@@ -61,6 +63,11 @@ class UnfinishedTest {
   /** U3: a delivered order lets its shopper go, also while it could be returned, unless a refund runs. */
   @Test
   void aDeliveredOrderLetsItsShopperGo() {
+    // M2 of #435: so does a replaced one, whose replacement was delivered.
+    assertThat(Unfinished.reasonOf(OrderStatus.REPLACED, PaymentStatus.CAPTURED, false)).isEmpty();
+    assertThat(Unfinished.reasonOf(OrderStatus.REPLACED, PaymentStatus.COD_COLLECTED, false)).isEmpty();
+    assertThat(Unfinished.reasonOf(OrderStatus.REPLACED, PaymentStatus.CAPTURED, true))
+        .contains(Reason.MONEY_COMING_BACK);
     assertThat(Unfinished.reasonOf(OrderStatus.DELIVERED, PaymentStatus.CAPTURED, false)).isEmpty();
     assertThat(Unfinished.reasonOf(OrderStatus.DELIVERED, PaymentStatus.COD_COLLECTED, false)).isEmpty();
     // Paid twice, and the second payment is on its way back.

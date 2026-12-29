@@ -122,9 +122,10 @@ class OrderController {
         order,
         payments.canPay(order),
         invoice,
-        // Only an invoice can be taken back.
+        // Only an invoice can be taken back, or sent again with a replacement (#435).
         invoice == null ? null : invoices.creditNoteFor(order.id()),
-        shipments.of(order.id()).orElse(null),
+        invoice == null ? null : invoices.challanFor(order.id()),
+        shipments.of(order.id()),
         returns.lastDayOpenNow(order));
   }
 
@@ -146,6 +147,15 @@ class OrderController {
   @GetMapping(path = "/api/v1/orders/{number}/credit-note", produces = MediaType.APPLICATION_PDF_VALUE)
   ResponseEntity<byte[]> downloadOwnCreditNote(@AuthenticationPrincipal UserId shopper, @PathVariable String number) {
     return download(invoices.creditNotePdf(shopper, number));
+  }
+
+  /**
+   * The delivery challan that went with the replacement of the shopper's own order, as a PDF to download (#435).
+   * Everything is as for the invoice, and an order that has no challan answers 404 {@code challan_not_found}.
+   */
+  @GetMapping(path = "/api/v1/orders/{number}/delivery-challan", produces = MediaType.APPLICATION_PDF_VALUE)
+  ResponseEntity<byte[]> downloadOwnChallan(@AuthenticationPrincipal UserId shopper, @PathVariable String number) {
+    return download(invoices.challanPdf(shopper, number));
   }
 
   private static ResponseEntity<byte[]> download(InvoicePdf file) {
@@ -383,7 +393,11 @@ class OrderController {
    *     /api/v1/orders/{number}/invoice} downloads (#156). Null before it was shipped
    * @param creditNoteNumber such as CN/26-27/000012, once a credit note took that invoice back, which {@code
    *     /api/v1/orders/{number}/credit-note} downloads (#388). Null while the invoice stands
+   * @param challanNumber such as DC/26-27/000001, the delivery challan that sent the goods of that invoice again with
+   *     its replacement, which {@code /api/v1/orders/{number}/delivery-challan} downloads (#435). Null before
    * @param shipment its parcel, once it left the shop (#149). Null before
+   * @param replacementShipment the parcel of its replacement, once that left (#435). Null before, and for an order with
+   *     no replacement
    * @param returnLastDay the last day on which the shopper may ask to return their delivered order, such as 2027-01-09
    *     (#151), while they still may. Null at any other status and after it
    */
@@ -413,7 +427,9 @@ class OrderController {
       boolean cancellable,
       @Nullable String invoiceNumber,
       @Nullable String creditNoteNumber,
+      @Nullable String challanNumber,
       @Nullable ShipmentView shipment,
+      @Nullable ShipmentView replacementShipment,
       @Nullable LocalDate returnLastDay) {
 
     static ShownView of(
@@ -421,8 +437,11 @@ class OrderController {
         OrderPayments.CanPay canPay,
         @Nullable String invoiceNumber,
         @Nullable String creditNoteNumber,
-        @Nullable Shipment shipment,
+        @Nullable String challanNumber,
+        OrderShipments.OfTheOrder parcels,
         @Nullable LocalDate returnLastDay) {
+      Shipment shipment = parcels.sale();
+      Shipment replacement = parcels.replacement();
       var to = order.deliverTo();
       return new ShownView(
           order.number(),
@@ -459,7 +478,9 @@ class OrderController {
           Cancellations.mayCancel(order.status(), canPay.payNow()),
           invoiceNumber,
           creditNoteNumber,
+          challanNumber,
           shipment == null ? null : ShipmentView.of(shipment),
+          replacement == null ? null : ShipmentView.of(replacement),
           returnLastDay);
     }
   }

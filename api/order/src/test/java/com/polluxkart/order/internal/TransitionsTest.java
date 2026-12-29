@@ -9,7 +9,9 @@ import com.polluxkart.order.api.OrderDelivered;
 import com.polluxkart.order.api.OrderPacked;
 import com.polluxkart.order.api.OrderReturnDeclined;
 import com.polluxkart.order.api.OrderReturnRequested;
+import com.polluxkart.order.api.OrderReplaced;
 import com.polluxkart.order.api.OrderReplacementDue;
+import com.polluxkart.order.api.OrderReplacementShipped;
 import com.polluxkart.order.api.OrderReturned;
 import com.polluxkart.order.api.OrderSentBack;
 import com.polluxkart.order.api.OrderShipped;
@@ -40,17 +42,19 @@ class TransitionsTest {
    */
   private static final String MATRIX =
       """
-      from/to          PENDING_PAYMENT CONFIRMED PACKED SHIPPED DELIVERED RTO RETURN_REQUESTED RETURNED REPLACEMENT_DUE CANCELLED
-      PENDING_PAYMENT  -               Y         -      -       -         -   -                -        -               Y+S
-      CONFIRMED        -               -         A      -       -         -   -                -        -               S+A!
-      PACKED           -               -         -      A       -         -   -                -        -               A!
-      SHIPPED          -               -         -      -       A         A   -                -        -               -
-      DELIVERED        -               -         -      -       -         -   A                -        -               -
-      RTO              -               -         -      -       -         -   -                -        -               -
-      RETURN_REQUESTED -               -         -      -       A!        -   -                A        A               -
-      RETURNED         -               -         -      -       -         -   -                -        -               -
-      REPLACEMENT_DUE  -               -         -      -       -         -   -                -        -               -
-      CANCELLED        -               Y         -      -       -         -   -                -        -               -
+      from/to             PENDING_PAYMENT CONFIRMED PACKED SHIPPED DELIVERED RTO RETURN_REQUESTED RETURNED REPLACEMENT_DUE REPLACEMENT_SHIPPED REPLACED CANCELLED
+      PENDING_PAYMENT     -               Y         -      -       -         -   -                -        -               -                   -        Y+S
+      CONFIRMED           -               -         A      -       -         -   -                -        -               -                   -        S+A!
+      PACKED              -               -         -      A       -         -   -                -        -               -                   -        A!
+      SHIPPED             -               -         -      -       A         A   -                -        -               -                   -        -
+      DELIVERED           -               -         -      -       -         -   A                -        -               -                   -        -
+      RTO                 -               -         -      -       -         -   -                -        -               -                   -        -
+      RETURN_REQUESTED    -               -         -      -       A!        -   -                A        A               -                   -        -
+      RETURNED            -               -         -      -       -         -   -                -        -               -                   -        -
+      REPLACEMENT_DUE     -               -         -      -       -         -   -                -        -               A                   -        -
+      REPLACEMENT_SHIPPED -               -         -      -       -         -   -                -        -               -                   A        -
+      REPLACED            -               -         -      -       -         -   -                -        -               -                   -        -
+      CANCELLED           -               Y         -      -       -         -   -                -        -               -                   -        -
       """;
 
   private static final Map<Character, Mover.Kind> LETTERS =
@@ -80,7 +84,7 @@ class TransitionsTest {
         .allSatisfy(line -> assertThat(line.trim().split("\\s+")).hasSize(statuses.size() + 1));
   }
 
-  /** U1: each of the 243 moves is allowed exactly when the matrix says so, and needs a note exactly where it says. */
+  /** U1: each of the 432 moves, of 12 statuses to 12 by 3 movers, is allowed exactly when the matrix says so, and needs a note exactly where it says. */
   @Test
   void everyMoveOfEveryMoverIsAllowedExactlyWhereTheMatrixSays() {
     Map<OrderStatus, Map<OrderStatus, Cell>> matrix = matrix();
@@ -107,7 +111,7 @@ class TransitionsTest {
       }
     }
     // Without this, a matrix that allowed nothing would pass with a table that allows nothing.
-    assertThat(allowed).isEqualTo(15);
+    assertThat(allowed).isEqualTo(17);
   }
 
   /**
@@ -129,6 +133,9 @@ class TransitionsTest {
     expected.put("DELIVERED RETURN_REQUESTED", new OrderReturnRequested(ORDER, "PK2612-00042", SHOPPER, AT, MOVE));
     expected.put("RETURN_REQUESTED RETURNED", new OrderReturned(ORDER, "PK2612-00042", SHOPPER, AT));
     expected.put("RETURN_REQUESTED REPLACEMENT_DUE", new OrderReplacementDue(ORDER, "PK2612-00042", SHOPPER, AT));
+    expected.put(
+        "REPLACEMENT_DUE REPLACEMENT_SHIPPED", new OrderReplacementShipped(ORDER, "PK2612-00042", SHOPPER, AT));
+    expected.put("REPLACEMENT_SHIPPED REPLACED", new OrderReplaced(ORDER, "PK2612-00042", SHOPPER, AT));
     expected.put("RETURN_REQUESTED DELIVERED", new OrderReturnDeclined(ORDER, "PK2612-00042", SHOPPER, AT, MOVE));
 
     Map<String, Object> announced =

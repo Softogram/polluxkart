@@ -1,0 +1,13 @@
+Subject: Your replacement for order [(${email.order.number})] is on its way
+
+The replacement for your order [(${email.order.number})] has left us with [(${email.courier})]. Its tracking number is [(${email.trackingNumber})].[# th:if="${email.trackingLink == null}"] Ask [(${email.courier})] with this number where your parcel is.[/]
+
+It comes at no charge, so there is nothing to pay.[# th:if="${email.trackingLink != null}"]
+
+Follow your parcel:
+
+[(${email.trackingLink})][/]
+
+It travels with delivery challan [(${email.challanNumber})], under the GST invoice of your order. You can download both on your order's page.
+
+[# th:insert="~{parts/order.txt}" /]

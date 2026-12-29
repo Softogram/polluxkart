@@ -7,6 +7,7 @@ import com.polluxkart.order.internal.AdminOrder;
 import com.polluxkart.order.internal.AdminOrderSummary;
 import com.polluxkart.order.internal.AdminOrders;
 import com.polluxkart.order.internal.AdminPacking;
+import com.polluxkart.order.internal.AdminReplacementShipping;
 import com.polluxkart.order.internal.AdminReplacements;
 import com.polluxkart.order.internal.AdminReturns;
 import com.polluxkart.order.internal.AdminSentBack;
@@ -88,6 +89,7 @@ class AdminOrderController {
   private final AdminSentBack sentBack;
   private final AdminReturns returns;
   private final AdminReplacements replacements;
+  private final AdminReplacementShipping replacementShipping;
 
   AdminOrderController(
       AdminOrders orders,
@@ -99,7 +101,8 @@ class AdminOrderController {
       CashPaybacks paybacks,
       AdminSentBack sentBack,
       AdminReturns returns,
-      AdminReplacements replacements) {
+      AdminReplacements replacements,
+      AdminReplacementShipping replacementShipping) {
     this.orders = orders;
     this.cancellations = cancellations;
     this.packing = packing;
@@ -110,6 +113,7 @@ class AdminOrderController {
     this.sentBack = sentBack;
     this.returns = returns;
     this.replacements = replacements;
+    this.replacementShipping = replacementShipping;
   }
 
   /**
@@ -254,6 +258,53 @@ class AdminOrderController {
       @RequestHeader("Idempotency-Key") UUID idempotencyKey,
       @Valid @RequestBody DeliverAsked asked) {
     Moved moved = deliveries.deliver(admin, number, asked.from(), idempotencyKey);
+    return new DeliveredView(number, moved.at());
+  }
+
+  /**
+   * An admin ships the replacement of an order whose return was accepted with one (#435), with a courier and a tracking
+   * number. Its delivery challan is issued, the sale's parcel marked delivered if it was not yet, the replacement's
+   * parcel recorded, its units sold and the order moved to REPLACEMENT_SHIPPED, each once, and the shopper gets an email
+   * with the link to follow it. Nothing is charged or refunded. The same key again, or another key with the same
+   * courier and tracking number, answers with the same shipping, and finishes one that stopped half way.
+   *
+   * <p>A status that is not REPLACEMENT_DUE answers 409 {@code illegal_transition}, and an order that is not there 409
+   * {@code order_status_changed}. A courier that does not exist answers 404 {@code courier_not_found}, a hidden one 409
+   * {@code courier_hidden}, and a tracking number that is not 1 to 40 signs 400 {@code tracking_number_invalid}. While
+   * no challan could be issued, 404 {@code invoice_not_found}, 409 {@code invoice_taken_back}, {@code
+   * invoice_settings_incomplete} or {@code invoice_numbers_used_up}. When the replacement's units were given back and
+   * too few are free to hold them again, 409 {@code replacement_out_of_stock}. Once shipping began with another parcel,
+   * 409 {@code order_being_shipped}, and the same key with another parcel answers 400 {@code move_key_reused}. Nothing
+   * changes then.
+   */
+  @PostMapping("/{number}/replacement-shipment")
+  ReplacementShippedView shipReplacementAsAdmin(
+      @AuthenticationPrincipal UserId admin,
+      @PathVariable String number,
+      @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+      @Valid @RequestBody ShipAsked asked) {
+    AdminReplacementShipping.Shipped shipped =
+        replacementShipping.ship(
+            admin, number, asked.from(), new CourierId(asked.courierId()), asked.trackingNumber(), idempotencyKey);
+    return ReplacementShippedView.of(shipped);
+  }
+
+  /**
+   * An admin marks the replacement of an order delivered, once the courier says that it reached its shopper (#435).
+   * The body names the status that their page showed. Its parcel is marked delivered and its shopper gets one email,
+   * each once, after the move. The same key again answers with the same move, also after the order moved on.
+   *
+   * <p>A status that is not REPLACEMENT_SHIPPED answers 409 {@code illegal_transition}, and an order that somebody moved
+   * since 409 {@code order_status_changed}. A number that no order has answers 404 {@code order_not_found}, and a key of
+   * another move 400 {@code move_key_reused}. Nothing changes then.
+   */
+  @PostMapping("/{number}/replacement-delivery")
+  DeliveredView deliverReplacementAsAdmin(
+      @AuthenticationPrincipal UserId admin,
+      @PathVariable String number,
+      @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+      @Valid @RequestBody DeliverAsked asked) {
+    Moved moved = deliveries.deliverReplacement(admin, number, asked.from(), idempotencyKey);
     return new DeliveredView(number, moved.at());
   }
 
@@ -597,7 +648,7 @@ class AdminOrderController {
   /**
    * What the admin asks to mark delivered.
    *
-   * @param from the status that the order's page showed: SHIPPED
+   * @param from the status that the order's page showed: SHIPPED, or REPLACEMENT_SHIPPED for a replacement (#435)
    */
   record DeliverAsked(@NotNull OrderStatus from) {}
 
@@ -644,7 +695,7 @@ class AdminOrderController {
   /**
    * What the admin asks to ship.
    *
-   * @param from the status that the order's page showed: PACKED
+   * @param from the status that the order's page showed: PACKED, or REPLACEMENT_DUE for a replacement (#435)
    * @param courierId one of the couriers that the shop offers for new parcels
    * @param trackingNumber the number that the courier gave the parcel, 1 to 40 signs
    */
@@ -663,6 +714,21 @@ class AdminOrderController {
     static ShippedView of(AdminShipping.Shipped shipped) {
       return new ShippedView(
           shipped.number(), shipped.shippedAt(), shipped.invoiceNumber(), ShipmentView.of(shipped.shipment()));
+    }
+  }
+
+  /**
+   * A shipping of a replacement, as it was made the first time (#435).
+   *
+   * @param shippedAt when the replacement was shipped
+   * @param challanNumber the number of its delivery challan, such as DC/26-27/000001
+   * @param shipment the replacement's parcel, as its shopper is shown it
+   */
+  record ReplacementShippedView(String number, Instant shippedAt, String challanNumber, ShipmentView shipment) {
+
+    static ReplacementShippedView of(AdminReplacementShipping.Shipped shipped) {
+      return new ReplacementShippedView(
+          shipped.number(), shipped.shippedAt(), shipped.challanNumber(), ShipmentView.of(shipped.shipment()));
     }
   }
 
@@ -851,6 +917,11 @@ class AdminOrderController {
    *     and its cash owed
    * @param cashPayback what the shop paid back of its cash, and where it went (#402). Null until then, and for an
    *     order paid online
+   * @param replacementShipRequest how an admin began shipping its replacement (#435). Null until then. While its
+   *     replacement is due with one, only the same courier and tracking number finish the shipping
+   * @param replacementShipment the replacement's parcel, once it left (#435). Null until then
+   * @param challanNumber such as DC/26-27/000001, the delivery challan that its replacement left with (#435). Null
+   *     before
    */
   record View(
       String number,
@@ -893,7 +964,10 @@ class AdminOrderController {
       @Nullable Long refundIfReturnedPaise,
       @Nullable List<LineBackView> returned,
       boolean mayRecordPayback,
-      @Nullable CashPaybackView cashPayback) {
+      @Nullable CashPaybackView cashPayback,
+      @Nullable ShipRequestView replacementShipRequest,
+      @Nullable ShipmentView replacementShipment,
+      @Nullable String challanNumber) {
 
     static View of(AdminOrder found) {
       Money back = found.refundIfCancelled();
@@ -905,6 +979,9 @@ class AdminOrderController {
       CashCollection collected = found.cash();
       AdminOrder.Returns returns = found.returns();
       ReturnAsked asked = returns == null ? null : returns.asked();
+      AdminOrder.Replacing replacing = found.replacing();
+      ShipRequest replacementRequest = replacing == null ? null : replacing.request();
+      Shipment replacementParcel = replacing == null ? null : replacing.parcel();
       var to = order.deliverTo();
       return new View(
           order.number(),
@@ -956,7 +1033,10 @@ class AdminOrderController {
           backIfReturned == null ? null : backIfReturned.paise(),
           found.returned().isEmpty() ? null : found.returned().stream().map(LineBackView::of).toList(),
           found.mayRecordPayback(),
-          found.payback() == null ? null : CashPaybackView.of(found.payback()));
+          found.payback() == null ? null : CashPaybackView.of(found.payback()),
+          replacementRequest == null ? null : ShipRequestView.of(replacementRequest),
+          replacementParcel == null ? null : ShipmentView.of(replacementParcel),
+          replacing == null ? null : replacing.challan());
     }
   }
 

@@ -116,6 +116,12 @@ public class OrderStates {
         throw new IllegalStateException("an order is shipped only with the key of its ship request");
       }
     }
+    // The replacement moves to REPLACEMENT_SHIPPED only with the key of its request (#435), as the database says too
+    // (orders.move_follows_replacement_ship_request). REPLACEMENT_DUE leads nowhere else.
+    if (asked.to() == OrderStatus.REPLACEMENT_SHIPPED
+        && !history.replacementShippingKey(asked.order()).equals(Optional.of(asked.key()))) {
+      throw new IllegalStateException("a replacement is shipped only with the key of its request");
+    }
     // As the database keeps it, so that a repeat answers with the same moment.
     Instant at = clock.instant().truncatedTo(ChronoUnit.MICROS);
     UUID id = history.write(asked, at);
