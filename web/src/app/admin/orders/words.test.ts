@@ -308,6 +308,13 @@ describe('where an order stands with its return', () => {
     ).toBe('Asked for on 5 January 2027: It does not work.')
   })
 
+  // W7 of docs/design/test/issue-403-replacement.md
+  it('says that a return was accepted with a replacement, which waits to be shipped', () => {
+    expect(returnInWords({ ...delivered, status: 'REPLACEMENT_DUE', returnLastDay: null })).toBe(
+      'Accepted with a replacement of the same item at no charge. It is held in stock, and waits to be shipped.',
+    )
+  })
+
   it('says nothing before delivery, or at any other status', () => {
     expect(returnInWords({ ...delivered, status: 'SHIPPED', returnLastDay: null })).toBeNull()
     expect(returnInWords({ ...delivered, returnLastDay: null })).toBeNull()

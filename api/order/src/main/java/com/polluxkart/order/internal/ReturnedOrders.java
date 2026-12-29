@@ -87,7 +87,15 @@ class ReturnedOrders {
    */
   @ApplicationModuleListener(id = "order.restock_returned_order", propagation = Propagation.NOT_SUPPORTED)
   void restock(OrderReturned returned) {
-    OrderId id = returned.order();
+    putBack(book, lines, inventory, returned.order());
+  }
+
+  /**
+   * The units of each line of an order whose return was accepted that passed the check go back on sale, as the admin
+   * recorded them with the move: for a refund, and for a replacement (#403), whose own units are another reservation.
+   * The order's reservation was consumed when the parcel left, and comes back once.
+   */
+  static void putBack(OrderBook book, ReturnedLines lines, InventoryApi inventory, OrderId id) {
     PayableOrder order =
         book.payable(id).orElseThrow(() -> new IllegalStateException("no order " + id.value() + " for its event"));
     List<UnitsBack> units =

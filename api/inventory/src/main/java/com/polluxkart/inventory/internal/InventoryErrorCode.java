@@ -28,7 +28,7 @@ public enum InventoryErrorCode implements ErrorCode {
   ORDER_DOES_NOT_FIT(
       ErrorCategory.INVALID_ARGUMENT, "The new order names each delivery area once, and no other"),
   ORDER_HOLDS_STOCK(
-      ErrorCategory.ALREADY_EXISTS, "This order holds stock already, with a reservation that is not released"),
+      ErrorCategory.ALREADY_EXISTS, "This order holds stock already, with a reservation that still holds it"),
   RESERVATION_NOT_FOUND(ErrorCategory.NOT_FOUND, "There is no such reservation");
 
   private final ErrorCategory category;

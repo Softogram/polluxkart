@@ -1,0 +1,9 @@
+Subject: We are sending a replacement for order [(${email.order.number})]
+
+Your order [(${email.order.number})] is back with us, and we have accepted its return.
+
+As you chose, we are sending you the same item again, at no charge. You keep what you paid, and nothing is refunded.
+
+We email you again when it is on its way.
+
+[# th:insert="~{parts/order.txt}" /]

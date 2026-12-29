@@ -25,6 +25,7 @@ import com.polluxkart.order.api.OrderCancelled;
 import com.polluxkart.order.api.OrderConfirmed;
 import com.polluxkart.order.api.OrderDelivered;
 import com.polluxkart.order.api.OrderPlaced;
+import com.polluxkart.order.api.OrderReplacementDue;
 import com.polluxkart.order.api.OrderReturned;
 import com.polluxkart.order.api.OrderSentBack;
 import com.polluxkart.order.api.OrderShipped;
@@ -38,6 +39,7 @@ import com.polluxkart.order.internal.persistence.CashPaybackBook;
 import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.order.internal.persistence.LeavingShopperBook;
 import com.polluxkart.order.internal.persistence.OrderBook;
+import com.polluxkart.order.internal.persistence.Replacements;
 import com.polluxkart.order.internal.persistence.ReturnedLines;
 import com.polluxkart.order.internal.persistence.SentBackLines;
 import com.polluxkart.payment.RazorpayStandIn;
@@ -502,6 +504,15 @@ class LeavingShoppersTest {
             notification);
     returned.tell(new OrderReturned(online.id(), online.number(), shopper, now));
     returned.tell(new OrderReturned(cash.id(), cash.number(), shopper, now));
+    // A2 of #403: a return accepted with a replacement.
+    new ReplacementsDue(
+            book,
+            shop.getBean(ReturnedLines.class),
+            shop.getBean(Replacements.class),
+            inventory,
+            shoppers,
+            notification)
+        .tell(new OrderReplacementDue(cash.id(), cash.number(), shopper, now));
     // F3 of #402: the cash of a returned order paid back.
     new PaidBackCash(
             book,

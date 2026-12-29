@@ -863,11 +863,11 @@ const ASKED = {
   cashCollection: RECORDED,
   returnWindowOpen: true,
   returnAsked: { reason: 'DAMAGED', askedAt: '2026-12-24T05:00:00Z' },
-  allowedMoves: ['RETURNED', 'DELIVERED'],
+  allowedMoves: ['RETURNED', 'REPLACEMENT_DUE', 'DELIVERED'],
   refundIfReturnedPaise: 6_004_700,
 } satisfies AdminOrder
 
-// W8 of docs/design/test/issue-401-accept-returns.md
+// W8 of docs/design/test/issue-401-accept-returns.md, and W9 of docs/design/test/issue-403-replacement.md
 it('offers to accept or decline a return asked for, and records the cash of an order in cash first', async () => {
   const api = standInApi()
   api.answers('get', ORDER, ASKED)
@@ -879,6 +879,7 @@ it('offers to accept or decline a return asked for, and records the cash of an o
     'Download invoice',
     'Decline the return',
     'Accept the return',
+    'Send a replacement',
   ])
   expect(
     screen.queryByText('A return of an order paid in cash is accepted once its cash is recorded.'),
@@ -902,6 +903,62 @@ it('offers to accept or decline a return asked for, and records the cash of an o
   ])
   expect(
     screen.getByText('A return of an order paid in cash is accepted once its cash is recorded.'),
+  ).toBeTruthy()
+})
+
+// W9 of docs/design/test/issue-403-replacement.md
+it('shows what came back of a return accepted with a replacement, the invoice alone, and the cash kept', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...ASKED,
+    status: 'REPLACEMENT_DUE',
+    history: [
+      ...ASKED.history,
+      step(
+        'RETURN_REQUESTED',
+        'REPLACEMENT_DUE',
+        'ADMIN',
+        'ramesh',
+        'The screen of one phone is cracked.',
+        '2026-12-26T10:00:00Z',
+      ),
+    ],
+    returnAsked: null,
+    returnWindowOpen: false,
+    allowedMoves: [],
+    refundIfReturnedPaise: null,
+    returned: [
+      { unitsBack: 1, unitsWrittenOff: 1 },
+      { unitsBack: 0, unitsWrittenOff: 1 },
+    ],
+  })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(screen.getByRole('heading', { level: 1 }).parentElement!.textContent).toContain(
+    'Replacement coming',
+  )
+  expect(within(part('The return')).getByRole('paragraph').textContent).toBe(
+    'Accepted with a replacement of the same item at no charge. It is held in stock, and waits to be shipped.',
+  )
+  expect(
+    within(part('What came back'))
+      .getAllByRole('listitem')
+      .map((line) => line.textContent),
+  ).toEqual([
+    'Galaxy A56, Black: 1 back on sale, 1 written off',
+    'Clear Case: None back on sale, 1 written off',
+  ])
+  expect(details()['GST invoice']).toContain('PK/26-27/000123')
+  expect(details()['GST invoice']).not.toContain('taken back')
+  expect(details()['Payment']).not.toContain('owed back')
+  // Nothing to accept, decline, record or pay back: the replacement waits for its parcel (#435).
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Download invoice',
+  ])
+  expect(
+    within(part('What happened')).getByText('The screen of one phone is cracked.'),
   ).toBeTruthy()
 })
 

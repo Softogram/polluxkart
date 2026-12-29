@@ -14,6 +14,8 @@ export type AdminReturnDeclined = components['schemas']['AdminOrderReturnDecline
 /** What an admin sends to accept a return, and the acceptance as the API made it the first time (#401). */
 export type AdminAcceptAsked = components['schemas']['AdminOrderAcceptAsked']
 export type AdminReturnAccepted = components['schemas']['AdminOrderReturnAcceptedView']
+/** A return accepted with a replacement of the same item, as the API made it the first time (#403). */
+export type AdminReplacementAccepted = components['schemas']['AdminOrderReplacementAcceptedView']
 /** What an admin sends once the cash of a returned order left the shop's bank, and the record of it (#402). */
 export type AdminPaybackSent = components['schemas']['AdminOrderPaybackSent']
 export type AdminCashPaidBack = components['schemas']['AdminOrderCashPaidBackView']
@@ -63,6 +65,23 @@ export function acceptReturnAsAdmin(
 ): Promise<AdminReturnAccepted> {
   return unwrap(
     browserApi.POST('/api/v1/admin/orders/{number}/return-accept', {
+      params: { path: { number }, header: { 'Idempotency-Key': key } },
+      body: asked,
+    }),
+  )
+}
+
+/**
+ * An admin accepts the return that an order waits for with a replacement of the same item at no charge, in place of a
+ * refund (#403): the same body as an accept, as above. Nothing is refunded, and the invoice stays.
+ */
+export function replaceReturnAsAdmin(
+  number: string,
+  asked: AdminAcceptAsked,
+  key: string,
+): Promise<AdminReplacementAccepted> {
+  return unwrap(
+    browserApi.POST('/api/v1/admin/orders/{number}/return-replacement', {
       params: { path: { number }, header: { 'Idempotency-Key': key } },
       body: asked,
     }),

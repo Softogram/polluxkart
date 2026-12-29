@@ -194,6 +194,9 @@ export function returnInWords(
     const { askedAt, reason } = order.returnAsked
     return `Asked for on ${readableDay(askedAt)}: ${RETURN_REASONS[reason]}.`
   }
+  // #403: accepted with a replacement of the same item, which #435 ships.
+  if (order.status === 'REPLACEMENT_DUE')
+    return 'Accepted with a replacement of the same item at no charge. It is held in stock, and waits to be shipped.'
   if (order.status !== 'DELIVERED' || !order.returnLastDay) return null
   const day = readableDate(order.returnLastDay)
   return order.returnWindowOpen

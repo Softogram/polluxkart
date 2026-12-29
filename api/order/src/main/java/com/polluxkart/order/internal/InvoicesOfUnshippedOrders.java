@@ -39,7 +39,8 @@ class InvoicesOfUnshippedOrders implements Job {
           OrderStatus.DELIVERED,
           OrderStatus.RTO,
           OrderStatus.RETURN_REQUESTED,
-          OrderStatus.RETURNED);
+          OrderStatus.RETURNED,
+          OrderStatus.REPLACEMENT_DUE);
 
   private final InvoiceApi invoices;
   private final ShipRequests orders;

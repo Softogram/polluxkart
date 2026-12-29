@@ -35,8 +35,8 @@ import org.jspecify.annotations.Nullable;
  *     delivered
  * @param refundIfReturned what accepting its return would give back now (#401): for an order paid online the same as
  *     its refunds, for one in cash its total, the cash that the shop then owes. Null when no admin may accept it now
- * @param returned what came back of each line, in the order of the lines, once its return was accepted (#401). Empty
- *     before
+ * @param returned what came back of each line, in the order of the lines, once its return was accepted, with a refund
+ *     (#401) or with a replacement (#403). Empty before
  * @param payback the cash that the shop paid back of a returned order in cash, once an admin recorded it (#402). Null
  *     before, and for an order paid online
  */
@@ -270,7 +270,7 @@ public record AdminOrder(
    * The statuses that an admin may move the order to now, in the order of the table (#153). The page shows a button
    * for each action that it has, and decides nothing from rules of its own. Once an admin began shipping a packed
    * order, it moves only to SHIPPED (#149). A return is asked for only while its window is open (#151), and one of an
-   * order in cash is accepted only once its cash is recorded (#401).
+   * order in cash is accepted, with a refund or with a replacement, only once its cash is recorded (#401, #403).
    */
   public List<OrderStatus> allowedMoves() {
     if (order.status() == OrderStatus.PACKED && shipRequest != null) {
@@ -280,8 +280,13 @@ public record AdminOrder(
         .filter(rule -> rule.from() == order.status() && rule.allows(Mover.Kind.ADMIN))
         .map(Transitions.Rule::to)
         .filter(to -> to != OrderStatus.RETURN_REQUESTED || (returns != null && returns.open()))
-        .filter(to -> to != OrderStatus.RETURNED || AdminReturns.mayAccept(order.paymentMethod(), order.paymentStatus()))
+        .filter(to -> !accepts(to) || AdminReturns.mayAccept(order.paymentMethod(), order.paymentStatus()))
         .toList();
+  }
+
+  /** A move that accepts a return, with a refund (#401) or with a replacement (#403). */
+  private static boolean accepts(OrderStatus to) {
+    return to == OrderStatus.RETURNED || to == OrderStatus.REPLACEMENT_DUE;
   }
 
   /**

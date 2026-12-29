@@ -83,7 +83,8 @@ class OrderMovesTest {
           Placed order = walk.at(from, ADMIN);
           Trail start = walk.trailOf(order);
           // Since #152 a move to RTO carries what came back of each line, since #151 a return asked for its reason,
-          // and since #401 an accepted return what came back and, in cash, the cash owed, in its transaction.
+          // since #401 an accepted return what came back and, in cash, the cash owed, and since #403 a replacement what
+          // came back and the replacement, in its transaction.
           Move asked = move(order, from, to, kind, "Checked by M1.");
           TransactionTemplate transaction = new TransactionTemplate(transactions);
           Moved moved =
@@ -93,7 +94,9 @@ class OrderMovesTest {
                       ? ReturnRequestRows.ask(states, database, transaction, asked)
                       : to == OrderStatus.RETURNED
                           ? ReturnedRows.accept(states, database, transaction, asked)
-                          : states.move(asked);
+                          : to == OrderStatus.REPLACEMENT_DUE
+                              ? ReplacedRows.replace(states, database, transaction, asked)
+                              : states.move(asked);
 
           assertThat(moved.from()).isEqualTo(from);
           assertThat(moved.to()).isEqualTo(to);
@@ -108,8 +111,9 @@ class OrderMovesTest {
       }
       assertThat(walk.trailOf(waiting)).as("refused moves from %s changed nothing", from).isEqualTo(before);
     }
-    // 14 since a late payment brings a cancelled order back (#144).
-    assertThat(made).isEqualTo(14);
+    // 14 since a late payment brings a cancelled order back (#144), 15 since a return is accepted with a replacement
+    // (#403).
+    assertThat(made).isEqualTo(15);
   }
 
   /** M2: everything that one move writes and publishes. */

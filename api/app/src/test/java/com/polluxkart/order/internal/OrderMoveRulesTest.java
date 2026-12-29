@@ -93,8 +93,9 @@ class OrderMoveRulesTest {
         }
       }
     }
-    // 14 since a late payment brings a cancelled order back (#144).
-    assertThat(applied).isEqualTo(14);
+    // 14 since a late payment brings a cancelled order back (#144), 15 since a return is accepted with a replacement
+    // (#403).
+    assertThat(applied).isEqualTo(15);
     assertThat(statusAndVersion(waiting)).isEqualTo("PENDING_PAYMENT 0");
     assertThat(walk.trailOf(waiting).history()).hasSize(1);
   }
@@ -389,10 +390,13 @@ class OrderMoveRulesTest {
           case SYSTEM -> null;
         };
     // Since #152 a move to RTO carries what came back of each line, since #151 a return asked for its reason, and
-    // since #401 an accepted return what came back and, in cash, the cash owed, which the database checks when it
-    // ends.
+    // since #401 an accepted return what came back and, in cash, the cash owed, and since #403 a replacement what came
+    // back and the replacement, with the cash collected before the move, which the database checks when it ends.
     return refusal(
         () -> {
+          if (from == OrderStatus.RETURN_REQUESTED && to == OrderStatus.REPLACEMENT_DUE) {
+            ReturnedRows.collect(database, order.id(), UUID.randomUUID());
+          }
           database.update(
               """
               INSERT INTO orders.order_status_history
@@ -417,6 +421,9 @@ class OrderMoveRulesTest {
           if (to == OrderStatus.RETURNED) {
             ReturnedRows.collect(database, order.id(), UUID.randomUUID());
             ReturnedRows.write(database, order.id());
+          }
+          if (to == OrderStatus.REPLACEMENT_DUE) {
+            ReplacedRows.write(database, order.id());
           }
         });
   }

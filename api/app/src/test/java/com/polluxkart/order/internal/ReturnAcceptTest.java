@@ -218,7 +218,7 @@ class ReturnAcceptTest {
     assertThat(before.checked()).isEmpty();
     assertThat(cancelling.published("order.credit_returned_order", order)).as("no event").isZero();
     Delivering.assertCollected(accepting.delivering.recordCash(order, UUID.randomUUID()), order);
-    assertThat(accepting.movesOf(order)).containsExactly("RETURNED", "DELIVERED");
+    assertThat(accepting.movesOf(order)).containsExactly("RETURNED", "REPLACEMENT_DUE", "DELIVERED");
 
     assertAccepted(accepting.allBack(order, key), order);
 
@@ -436,7 +436,7 @@ class ReturnAcceptTest {
     Placed cash = accepting.askedInCashCollected(shopper);
     for (Placed order : List.of(online, cash)) {
       JsonNode asked = accepting.adminRead(order);
-      assertThat(accepting.movesOf(order)).containsExactly("RETURNED", "DELIVERED");
+      assertThat(accepting.movesOf(order)).containsExactly("RETURNED", "REPLACEMENT_DUE", "DELIVERED");
       assertThat(asked.required("refundIfReturnedPaise").asLong()).isEqualTo(accepting.totalOf(order));
       assertThat(asked.required("refundIfCancelledPaise").isNull()).isTrue();
       assertThat(asked.required("refundIfSentBackPaise").isNull()).isTrue();

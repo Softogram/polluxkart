@@ -15,5 +15,10 @@ public enum OrderStatus {
   RTO,
   RETURN_REQUESTED,
   RETURNED,
+  /**
+   * The return was accepted with a replacement of the same item at no charge (#403): its units are held, and the shop
+   * owes the shopper a parcel. The payment stays as it was.
+   */
+  REPLACEMENT_DUE,
   CANCELLED
 }

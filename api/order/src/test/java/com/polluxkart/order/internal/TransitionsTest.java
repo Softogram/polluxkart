@@ -9,6 +9,7 @@ import com.polluxkart.order.api.OrderDelivered;
 import com.polluxkart.order.api.OrderPacked;
 import com.polluxkart.order.api.OrderReturnDeclined;
 import com.polluxkart.order.api.OrderReturnRequested;
+import com.polluxkart.order.api.OrderReplacementDue;
 import com.polluxkart.order.api.OrderReturned;
 import com.polluxkart.order.api.OrderSentBack;
 import com.polluxkart.order.api.OrderShipped;
@@ -39,16 +40,17 @@ class TransitionsTest {
    */
   private static final String MATRIX =
       """
-      from/to          PENDING_PAYMENT CONFIRMED PACKED SHIPPED DELIVERED RTO RETURN_REQUESTED RETURNED CANCELLED
-      PENDING_PAYMENT  -               Y         -      -       -         -   -                -        Y+S
-      CONFIRMED        -               -         A      -       -         -   -                -        S+A!
-      PACKED           -               -         -      A       -         -   -                -        A!
-      SHIPPED          -               -         -      -       A         A   -                -        -
-      DELIVERED        -               -         -      -       -         -   A                -        -
-      RTO              -               -         -      -       -         -   -                -        -
-      RETURN_REQUESTED -               -         -      -       A!        -   -                A        -
-      RETURNED         -               -         -      -       -         -   -                -        -
-      CANCELLED        -               Y         -      -       -         -   -                -        -
+      from/to          PENDING_PAYMENT CONFIRMED PACKED SHIPPED DELIVERED RTO RETURN_REQUESTED RETURNED REPLACEMENT_DUE CANCELLED
+      PENDING_PAYMENT  -               Y         -      -       -         -   -                -        -               Y+S
+      CONFIRMED        -               -         A      -       -         -   -                -        -               S+A!
+      PACKED           -               -         -      A       -         -   -                -        -               A!
+      SHIPPED          -               -         -      -       A         A   -                -        -               -
+      DELIVERED        -               -         -      -       -         -   A                -        -               -
+      RTO              -               -         -      -       -         -   -                -        -               -
+      RETURN_REQUESTED -               -         -      -       A!        -   -                A        A               -
+      RETURNED         -               -         -      -       -         -   -                -        -               -
+      REPLACEMENT_DUE  -               -         -      -       -         -   -                -        -               -
+      CANCELLED        -               Y         -      -       -         -   -                -        -               -
       """;
 
   private static final Map<Character, Mover.Kind> LETTERS =
@@ -105,7 +107,7 @@ class TransitionsTest {
       }
     }
     // Without this, a matrix that allowed nothing would pass with a table that allows nothing.
-    assertThat(allowed).isEqualTo(14);
+    assertThat(allowed).isEqualTo(15);
   }
 
   /**
@@ -126,6 +128,7 @@ class TransitionsTest {
     expected.put("SHIPPED RTO", new OrderSentBack(ORDER, "PK2612-00042", SHOPPER, AT));
     expected.put("DELIVERED RETURN_REQUESTED", new OrderReturnRequested(ORDER, "PK2612-00042", SHOPPER, AT, MOVE));
     expected.put("RETURN_REQUESTED RETURNED", new OrderReturned(ORDER, "PK2612-00042", SHOPPER, AT));
+    expected.put("RETURN_REQUESTED REPLACEMENT_DUE", new OrderReplacementDue(ORDER, "PK2612-00042", SHOPPER, AT));
     expected.put("RETURN_REQUESTED DELIVERED", new OrderReturnDeclined(ORDER, "PK2612-00042", SHOPPER, AT, MOVE));
 
     Map<String, Object> announced =
