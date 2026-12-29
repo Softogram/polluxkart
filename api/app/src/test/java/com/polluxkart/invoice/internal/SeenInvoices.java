@@ -1,5 +1,6 @@
 package com.polluxkart.invoice.internal;
 
+import com.polluxkart.invoice.api.ChallanIssued;
 import com.polluxkart.invoice.api.CreditNoteIssued;
 import com.polluxkart.invoice.api.InvoiceIssued;
 import com.polluxkart.invoice.internal.store.InvoiceStore;
@@ -21,9 +22,9 @@ import org.springframework.context.event.EventListener;
 import org.springframework.modulith.events.ApplicationModuleListener;
 
 /**
- * Hears of each issued invoice, as the maker of its PDF does (#156), and of each credit note (#157), and stands before
- * the store of the PDFs. It also lets the issue of chosen orders fail in its last step, when the paper, its lines and its
- * number are written and not yet committed.
+ * Hears of each issued invoice, as the maker of its PDF does (#156), of each credit note (#157) and of each delivery
+ * challan (#434), and stands before the store of the PDFs. It also lets the issue of chosen orders fail in its last
+ * step, when the paper, its lines and its number are written and not yet committed.
  */
 @TestConfiguration(proxyBeanMethods = false)
 class SeenInvoices {
@@ -32,6 +33,8 @@ class SeenInvoices {
   static final Queue<InvoiceIssued> SEEN = new ConcurrentLinkedQueue<>();
 
   static final Queue<CreditNoteIssued> SEEN_CREDIT_NOTES = new ConcurrentLinkedQueue<>();
+
+  static final Queue<ChallanIssued> SEEN_CHALLANS = new ConcurrentLinkedQueue<>();
 
   static final Set<OrderId> FAILING = ConcurrentHashMap.newKeySet();
 
@@ -101,6 +104,11 @@ class SeenInvoices {
       failFor(event.order());
     }
 
+    @EventListener
+    void inTheTransaction(ChallanIssued event) {
+      failFor(event.order());
+    }
+
     private static void failFor(OrderId order) {
       if (FAILING.contains(order)) {
         throw new IllegalStateException("the power went out");
@@ -115,6 +123,11 @@ class SeenInvoices {
     @ApplicationModuleListener(id = "test.seen_credit_note_issued")
     void on(CreditNoteIssued event) {
       SEEN_CREDIT_NOTES.add(event);
+    }
+
+    @ApplicationModuleListener(id = "test.seen_challan_issued")
+    void on(ChallanIssued event) {
+      SEEN_CHALLANS.add(event);
     }
   }
 }

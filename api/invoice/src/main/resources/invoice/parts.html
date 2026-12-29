@@ -1,7 +1,8 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-  <!--/* What the PDF of an invoice (#156) and the one of a credit note (#388) have in common. Paper.java holds every
-         word and amount in it, as ${invoice}. Text stands here with th:text only, so that a name can never become a
-         part of the page. The sizes of the places for typed text are in Paper too. */-->
+  <!--/* What the PDFs of an invoice (#156), of a credit note (#388) and of a delivery challan (#434) have in common.
+         Paper.java holds every word and amount in it, as ${invoice}, and Sending.java the same of a challan. Text
+         stands here with th:text only, so that a name can never become a part of the page. The sizes of the places for
+         typed text are in Paper too. */-->
   <head>
     <title>The parts of a paper</title>
     <style th:fragment="style">
@@ -65,8 +66,8 @@
       </tr>
     </table>
 
-    <td th:fragment="seller">
-      <h2>Sold by</h2>
+    <td th:fragment="seller(heading)">
+      <h2 th:text="${heading}">Sold by</h2>
       <p class="name typed"><th:block th:replace="~{typed.html :: typed(${invoice.sellerName})}">The seller</th:block></p>
       <p class="typed" th:each="line : ${invoice.sellerAddress}"><th:block th:replace="~{typed.html :: typed(${line})}">A line of the address</th:block></p>
       <p>GSTIN <strong th:text="${invoice.gstin}">07ZZZZZ0000Z0Z0</strong></p>

@@ -7,6 +7,7 @@ import com.polluxkart.invoice.api.IssueInvoice.Kind;
 import com.polluxkart.invoice.api.IssueInvoice.Line;
 import com.polluxkart.invoice.api.IssueInvoice.Payment;
 import com.polluxkart.invoice.api.IssueInvoice.Product;
+import com.polluxkart.invoice.internal.PrintedChallan;
 import com.polluxkart.invoice.internal.PrintedCreditNote;
 import com.polluxkart.invoice.internal.PrintedInvoice;
 import com.polluxkart.invoice.internal.TaxSettings;
@@ -20,12 +21,13 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 import javax.imageio.ImageIO;
 
-/** Invoices and credit notes to print. Every shop, person and GSTIN is made up. */
+/** Invoices, credit notes and delivery challans to print. Every shop, person and GSTIN is made up. */
 final class Papers {
 
   static final IndianState UP = IndianState.UTTAR_PRADESH;
@@ -39,6 +41,9 @@ final class Papers {
 
   /** 0:10 on 3 January in India, where the server's clock still says the 2nd. */
   static final Instant TAKEN_BACK = Instant.parse("2027-01-02T18:40:00.654321Z");
+
+  /** 0:15 on 10 January in India, where the server's clock still says the 9th. */
+  static final Instant SENT_AGAIN = Instant.parse("2027-01-09T18:45:00.246810Z");
 
   private static final byte[] SIGNATURE = signature();
 
@@ -72,6 +77,40 @@ final class Papers {
   /** The credit note that takes this invoice back. */
   static PrintedCreditNote takingBack(PrintedInvoice invoice, CreditNoteReason reason) {
     return new PrintedCreditNote(new UUID(5, 6), "CN/26-27/000012", TAKEN_BACK, reason, invoice);
+  }
+
+  /** The delivery challan that sends the goods of this invoice again, by the same shop, with its lines of goods. */
+  static PrintedChallan sentAgain(PrintedInvoice invoice) {
+    var goods = new ArrayList<PrintedChallan.Goods>();
+    List<Line> lines = invoice.asked().lines();
+    for (int position = 1; position <= lines.size(); position++) {
+      Line line = lines.get(position - 1);
+      if (line.kind() == Kind.GOODS) {
+        goods.add(new PrintedChallan.Goods(position, line.product(), line.quantity(), line.taxable()));
+      }
+    }
+    TaxSettings.Details seller = invoice.seller();
+    return new PrintedChallan(
+        new UUID(7, 8),
+        "DC/26-27/000001",
+        SENT_AGAIN,
+        invoice.asked().shop(),
+        new TaxSettings.Details(
+            seller.legalName(),
+            seller.gstin(),
+            seller.addressLine1(),
+            seller.addressLine2(),
+            seller.city(),
+            seller.pincode(),
+            "DC"),
+        SIGNATURE,
+        invoice.number(),
+        invoice.issuedAt(),
+        invoice.asked().orderNumber(),
+        invoice.asked().buyer(),
+        invoice.asked().placeOfSupply(),
+        List.copyOf(goods),
+        goods.stream().map(PrintedChallan.Goods::taxable).reduce(Money.ZERO, Money::plus));
   }
 
   static Buyer priyaIn(IndianState state) {

@@ -48,10 +48,10 @@ public record Paper(
       DateTimeFormatter.ofPattern("d MMMM uuuu", Locale.ENGLISH).withZone(FinancialYear.INDIA);
 
   /** The size of the letters, and how wide each place is, in points. They follow {@code parts.html}. */
-  private static final float LETTERS = 8.5f;
+  static final float LETTERS = 8.5f;
 
-  private static final float NAME = 10;
-  private static final float ADDRESS_WIDTH = 240;
+  static final float NAME = 10;
+  static final float ADDRESS_WIDTH = 240;
 
   /**
    * One line of the table.
@@ -83,9 +83,9 @@ public record Paper(
       float item, float price, float discount, float taxable, float cgst, float sgst, float igst, float total) {
 
     /** From one margin of A4 to the other, less the space around the text of the columns, and the first and third. */
-    private static final float FOR_ALL = 521 - 6 - 20 - 40;
+    static final float FOR_ALL = 521 - 6 - 20 - 40;
 
-    private static final float SPACE = 6;
+    static final float SPACE = 6;
 
     /** The words above a column need this much. */
     private static final float LEAST = 40;
@@ -111,7 +111,7 @@ public record Paper(
     }
 
     /** With the widest digit of the semi-bold font at 8 points, 5.33, and its comma and point, 2.55. */
-    private static float widthOf(Money amount) {
+    static float widthOf(Money amount) {
       double width = amount.grouped().chars().mapToDouble(sign -> Character.isDigit(sign) ? 5.33 : 2.55).sum();
       return Math.max(LEAST, (float) Math.ceil(width));
     }
@@ -194,7 +194,7 @@ public record Paper(
     return rows;
   }
 
-  private static List<Typed> address(
+  static List<Typed> address(
       String line1, @Nullable String line2, String city, String pincode, IndianState state) {
     return Stream.of(line1, line2, city + " " + pincode, withCode(state))
         .filter(Objects::nonNull)
@@ -203,7 +203,7 @@ public record Paper(
   }
 
   /** Such as "Uttar Pradesh (09)": the tax office knows a state by its number. */
-  private static String withCode(IndianState state) {
+  static String withCode(IndianState state) {
     return state.inWords() + " (" + state.gstCode() + ")";
   }
 

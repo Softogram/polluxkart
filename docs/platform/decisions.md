@@ -20,6 +20,25 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## The delivery challan of a replacement (2026-12-29)
+
+**Status: Delegated choice, 2026-12-29, while building E14-13 (#434).**
+"The GST papers of a replacement" below holds: a challan of the shop's own series, with what Rule 55 lists and no GST.
+How it is built was settled here, with Rule 55 of the CGST Rules read in full on CBIC's site on 2026-12-29.
+None of it is about money, because a challan charges nothing.
+
+- **The consigner is the shop as its tax settings stand when the challan is issued,** with their signature, copied into the challan. A challan records goods that leave now. Also possible: the seller and the signature of the first invoice, which a shop that moved to another state would no longer be.
+- **Only the lines of goods of the first invoice, at their taxable value.** The delivery fee and the fee for cash are services, and no service travels. Also possible: every line of the invoice.
+- **One copy, with no mark.** Rule 55(2) asks for three marked copies "in case of supply of goods", and a replacement is no supply. Also possible: three copies marked as for a supply.
+- **The place of supply always stands on it,** as on an invoice. Rule 55(1)(viii) asks for it only between states, and it does no harm within one. Also possible: only between states.
+- **An invoice that a credit note took back gets no challan** (`409 invoice_taken_back`), also in the database. Nothing stands that a replacement could replace. A credit note after a challan is not refused, because a replacement parcel that comes back may still need one (#435).
+- **One challan for each invoice,** which is one for each replacement, because a replacement of a replacement is cut (#403).
+- **`DC` is reserved,** as `CN` is: no invoice prefix may be `DC`, and the database refuses an invoice whose number begins with it.
+- **In GSTR-1, the challans are read in a query of their own,** in one read-only transaction with the invoices and credit notes at REPEATABLE READ, so the export still shows one moment. They stand only in table 13, as "Delivery Challan in cases other than by way of supply (excluding at S no. 9 to 11)", the words of row 12 of that table in the form. `summary.csv` counts them in a row of their own. They are not in `documents.csv`, which lists papers with their GST rates.
+- **The admin's list of invoices names each invoice's challan,** with a button for its PDF, as it names a credit note, and the search finds its number. No page of its own.
+- **What the shopper gets of a challan moves to #435:** the download at `GET /api/v1/orders/{number}/delivery-challan`, its number in the order's answers and pages, and the part `deliveryChallans` of the shopper's copy of their data (#166). No challan can exist before #435 issues it, and #435 builds the shopper's page of a replacement. Also possible: building them here, tested without a real replacement.
+- **Whether an order is replaced is checked by `order`,** in #435's ship step, because `invoice` cannot ask (Rule 7). `InvoiceApi.issueChallan` issues for the order that its caller names, as `issueCreditNote` does.
+
 ## The GST papers of a replacement (2026-12-29)
 
 **Status: Delegated choice, 2026-12-29, for E14-11 (#403).**

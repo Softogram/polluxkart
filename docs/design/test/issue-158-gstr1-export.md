@@ -103,7 +103,7 @@ The invoices and credit notes come from the shop's own code. Each test that issu
 | E4 | ₹1 lakh and one paisa more, with the setting of the running shop | Only the second one is listed one by one |
 | E5 | The answer itself | A ZIP with a name, not to be kept; no buyer, address, product or order number in any file |
 | E6 | Two exports with one refused in between | Two entries in the history, with the admin and the months |
-| E7 | One invoice, and seven with six credit notes | One query for each |
+| E7 | One invoice, and seven with six credit notes | One query for each. Two since #434, the second for the delivery challans, whatever their number |
 | E8 | Months that do not exist or are outside 2000 to 2099, no month, no span, an unknown span | 400 `validation_failed` or `malformed_body`; the first and the last month work |
 | E9 | A stranger, a shopper, an admin without the code, an admin, a `GET`, another website | 401, 403, 403 `totp_required`, 200, 405, 403 `csrf_invalid` |
 | E10 | The shop moves to another state in the middle of a month | Two folders; a credit note stays with the GSTIN of its invoice |

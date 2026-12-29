@@ -57,12 +57,16 @@ class TaxSettingsTest {
     assertThat((prefix + "/26-27/000123").length()).isLessThanOrEqualTo(16);
   }
 
-  /** Y3 of #157: the numbers of credit notes begin with CN, and the two series must never meet. */
-  @Test
-  void thePrefixOfCreditNotesIsRefused() {
+  /**
+   * Y3 of #157 and D11 of #434: the numbers of credit notes begin with CN, and those of delivery challans with DC. No two
+   * series may meet.
+   */
+  @ParameterizedTest
+  @ValueSource(strings = {"CN", "DC"})
+  void thePrefixesOfTheOtherPapersAreRefused(String prefix) {
     var before = details("09AAAAA0000A1Z0");
     var details =
-        new Details(before.legalName(), before.gstin(), before.addressLine1(), null, before.city(), before.pincode(), "CN");
+        new Details(before.legalName(), before.gstin(), before.addressLine1(), null, before.city(), before.pincode(), prefix);
 
     assertThatThrownBy(() -> TaxSettings.typed(IndianState.UTTAR_PRADESH, details))
         .isInstanceOfSatisfying(
@@ -77,8 +81,8 @@ class TaxSettingsTest {
   }
 
   /**
-   * The website puts each at the field that its code begins with. The others refuse to issue an invoice (#155), or to
-   * hand out its PDF (#156), or the one of its credit note (#388).
+   * The website puts each at the field that its code begins with. The others refuse to issue an invoice (#155) or a
+   * delivery challan (#434), or to hand out the PDF of an invoice (#156), of a credit note (#388) or of a challan.
    */
   @Test
   void everyCodeBeginsWithItsField() {
@@ -86,8 +90,8 @@ class TaxSettingsTest {
         .allMatch(
             code ->
                 code.matches(
-                    "(state|gstin|signature|invoice_prefix)_.+|invoice_(settings|state|numbers)_.+"
-                        + "|(invoice|credit_note)_(not_found|unavailable)"));
+                    "(state|gstin|signature|invoice_prefix)_.+|invoice_(settings|state|numbers|taken)_.+"
+                        + "|(invoice|credit_note|challan)_(not_found|unavailable)"));
   }
 
   private static ErrorCode refusalOf(IndianState state, String gstin) {

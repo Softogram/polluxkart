@@ -267,11 +267,11 @@ The second and the choices made while designing it are delegated choices too, in
 
 ## What later tickets must do
 
-- **#434 (the challan):** a series `DC/26-27/000001` for each financial year, as the credit notes have `CN` (#157), with no invoice prefix allowed to be `DC`. `InvoiceApi.issueChallan(order)` issues one for an order whose invoice exists, with the lines of that invoice at their taxable value and no tax, the first invoice's number, and the reason "free replacement of goods sold on that invoice", safe to repeat. What Rule 55 lists, read in the rule itself. Its PDF beside the invoices' (#156, #388), and a third row in `docs.csv`, the challans counted for reasons other than a sale.
+- **#434 (the challan):** BUILT (2026-12-29): [issue-434-delivery-challan.md](issue-434-delivery-challan.md). A series `DC/26-27/000001` for each financial year, as the credit notes have `CN` (#157), with no invoice prefix allowed to be `DC`. `InvoiceApi.issueChallan(order)` issues one for an order whose invoice exists, with the lines of that invoice at their taxable value and no tax, the first invoice's number, and the reason "free replacement of goods sold on that invoice", safe to repeat. What Rule 55 lists, read in the rule itself. Its PDF beside the invoices' (#156, #388), and a third row in `docs.csv`, the challans counted for reasons other than a sale.
 - **#435 (shipping the replacement):** `REPLACEMENT_DUE` to `REPLACEMENT_SHIPPED` with a courier and a tracking number, as #149 ships a sale: a request first under the order's lock, then the challan, the shipment, `InventoryApi.consume` of the replacement's reservation (`orders.replacements.reservation_id`), and the move; then `REPLACEMENT_SHIPPED` to `REPLACED` when it is delivered. A second shipment of the order is allowed once the first is no longer `IN_TRANSIT` (#149). A commit that was lost (`replacement_lost_its_stock`) is answered there. The shopper's page and the emails.
   Its table test is to show that `replacements_as_moved` refuses a replacement written after the order moved on from `REPLACEMENT_DUE` in the same transaction: no test can reach that check before a move leads out of the status (test plan, "Seen failing").
 - **#431 (e-way bills):** the challan of a replacement worth more than ₹50,000, as a sale.
-- **#158 (the export):** nothing for #403; #434 adds the challans.
+- **#158 (the export):** nothing for #403; #434 added the challans.
 - **#174 (the review before launch):** read the email and the dialog.
 - **#177 (alarms):** an alarm on `replacement_lost_its_stock`, and when one of the three listeners gives up.
 - **E20-05 (self-service returns):** the shopper's own choice on the order's page; accepting stays the admin's.

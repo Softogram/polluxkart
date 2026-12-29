@@ -16,7 +16,7 @@
 
     <table class="parts" role="presentation">
       <tr>
-        <td th:replace="~{parts.html :: seller}">The seller</td>
+        <td th:replace="~{parts.html :: seller('Sold by')}">The seller</td>
         <td style="padding-right: 0">
           <table class="facts" role="presentation">
             <tr><td>Credit note number</td><td class="strong" th:text="${note.number}">CD/20-21/000003</td></tr>

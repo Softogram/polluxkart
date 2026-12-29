@@ -7,6 +7,7 @@ import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import com.openhtmltopdf.util.Diagnostic;
 import com.openhtmltopdf.util.XRLog;
 import com.polluxkart.invoice.internal.FinancialYear;
+import com.polluxkart.invoice.internal.PrintedChallan;
 import com.polluxkart.invoice.internal.PrintedCreditNote;
 import com.polluxkart.invoice.internal.PrintedInvoice;
 import com.polluxkart.shared.OurShop;
@@ -32,8 +33,9 @@ import org.thymeleaf.templatemode.TemplateMode;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 
 /**
- * Makes the PDF of an invoice from {@code invoice.html} (#156), and the one of a credit note from {@code
- * credit-note.html} (#388). The same paper always gives the same bytes, so making one twice gives one file.
+ * Makes the PDF of an invoice from {@code invoice.html} (#156), the one of a credit note from {@code credit-note.html}
+ * (#388), and the one of a delivery challan from {@code delivery-challan.html} (#434). The same paper always gives the
+ * same bytes, so making one twice gives one file.
  */
 @Component
 public class InvoicePrinter {
@@ -75,6 +77,17 @@ public class InvoicePrinter {
     Map<String, Object> values = valuesOf(note.invoice());
     values.put("note", TakingBack.of(note));
     return pdf("credit-note.html", values, note.issuedAt());
+  }
+
+  /** The same for a delivery challan, with the shop and the signature of its own moment. */
+  public byte[] print(PrintedChallan challan) {
+    Map<String, Object> values =
+        Map.of(
+            "challan", Sending.of(challan),
+            "shop", OurShop.NAME,
+            "logo", logo,
+            "signature", Typed.inside("image/jpeg", challan.signature()));
+    return pdf("delivery-challan.html", values, challan.issuedAt());
   }
 
   private Map<String, Object> valuesOf(PrintedInvoice invoice) {
@@ -133,7 +146,7 @@ public class InvoicePrinter {
             .distinct()
             .toList();
     if (!serious.isEmpty()) {
-      throw new IllegalStateException("the PDF of an invoice or a credit note is not whole: " + serious);
+      throw new IllegalStateException("the PDF of a paper is not whole: " + serious);
     }
   }
 

@@ -216,7 +216,7 @@ public class InvoiceBook {
 
   /**
    * One page of the invoices that match, the newest first, which is also the order of the numbers, each with the credit
-   * note that took it back. The one statement
+   * note that took it back and the delivery challan that sent its goods again. The one statement
    * counts them and takes the page, so both always agree, and it gives one row also for a page without invoices, which
    * carries only the count. Each value of the filter is bound, never written into the statement.
    *
@@ -227,7 +227,9 @@ public class InvoiceBook {
     Map<String, Object> values = new HashMap<>();
     if (filter.number() != null) {
       // A part of the number in any letters, where % and _ mean themselves.
-      conditions.add("(strpos(i.number, upper(:number)) > 0 OR strpos(note.number, upper(:number)) > 0)");
+      conditions.add(
+          "(strpos(i.number, upper(:number)) > 0 OR strpos(note.number, upper(:number)) > 0"
+              + " OR strpos(challan.number, upper(:number)) > 0)");
       values.put("number", filter.number());
     }
     Instant since = filter.since();
@@ -248,8 +250,11 @@ public class InvoiceBook {
                 WITH found AS (
                     SELECT i.number, i.financial_year, i.sequence_number, i.issued_at, i.order_number, i.place_of_supply,
                            i.total_paise, i.cgst_paise + i.sgst_paise + i.igst_paise AS gst_paise,
-                           note.number AS note_number, note.issued_at AS note_issued_at, note.reason
-                      FROM invoice.invoices i LEFT JOIN invoice.credit_notes note ON note.invoice_id = i.id %s
+                           note.number AS note_number, note.issued_at AS note_issued_at, note.reason,
+                           challan.number AS challan_number, challan.issued_at AS challan_issued_at
+                      FROM invoice.invoices i
+                           LEFT JOIN invoice.credit_notes note ON note.invoice_id = i.id
+                           LEFT JOIN invoice.challans challan ON challan.invoice_id = i.id %s
                 ), shown AS (
                     SELECT * FROM found ORDER BY financial_year DESC, sequence_number DESC LIMIT :size OFFSET :skipped
                 )
@@ -285,7 +290,15 @@ public class InvoiceBook {
             IndianState.valueOf(row.getString("place_of_supply")),
             new Money(row.getLong("total_paise")),
             new Money(row.getLong("gst_paise")),
-            takenBack(row, issuedAt)));
+            takenBack(row, issuedAt),
+            sentAgain(row)));
+  }
+
+  private static AdminInvoices.@Nullable SentAgain sentAgain(ResultSet row) throws SQLException {
+    String number = row.getString("challan_number");
+    return number == null
+        ? null
+        : new AdminInvoices.SentAgain(number, row.getTimestamp("challan_issued_at").toInstant());
   }
 
   private static AdminInvoices.@Nullable TakenBack takenBack(ResultSet row, Instant invoiceIssuedAt)

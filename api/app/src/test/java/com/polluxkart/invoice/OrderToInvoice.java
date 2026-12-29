@@ -30,6 +30,11 @@ public final class OrderToInvoice {
     return eventOf(database, "invoice.make_credit_note_pdf", order);
   }
 
+  /** The same for the event that makes the PDF of this order's delivery challan (#434). */
+  public static String challanPdfEventOf(JdbcTemplate database, OrderId order) {
+    return eventOf(database, "invoice.make_challan_pdf", order);
+  }
+
   private static String eventOf(JdbcTemplate database, String listener, OrderId order) {
     return database.queryForObject(
         "SELECT max(status) FROM platform.event_publication WHERE listener_id = ? AND serialized_event LIKE ?",

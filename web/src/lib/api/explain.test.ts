@@ -39,6 +39,12 @@ describe('explain', () => {
     expect(explain(failedWith('payback_key_reused'))).toBe(GENERAL)
   })
 
+  it('says why the goods of an invoice that was taken back cannot be sent again (#434)', () => {
+    expect(explain(failedWith('invoice_taken_back'))).toBe(
+      'A credit note took this invoice back, so its goods cannot be sent again with a delivery challan.',
+    )
+  })
+
   it('has a general sentence for whatever it does not know', () => {
     expect(explain(failedWith('a_code_of_tomorrow'))).toBe(GENERAL)
     expect(explain(failedWith('unreadable_answer'))).toBe(GENERAL)

@@ -10,7 +10,10 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
-/** The issued invoices and the credit notes that took some of them back, for admins (#155, #157). It only reads. */
+/**
+ * The issued invoices, the credit notes that took some of them back, and the delivery challans that sent the goods of
+ * some again, for admins (#155, #157, #434). It only reads.
+ */
 @Service
 public class AdminInvoices {
 
@@ -23,8 +26,8 @@ public class AdminInvoices {
   /**
    * What to look for. Every part is optional, and all that are given must hold.
    *
-   * @param number a part of the invoice's number or of its credit note's, in any letters. {@code %} and {@code _} mean
-   *     themselves
+   * @param number a part of the number of the invoice, of its credit note or of its challan, in any letters. {@code %}
+   *     and {@code _} mean themselves
    * @param from the first day of the invoice, in India
    * @param to the last day, in India, which counts in full. Before {@code from}, nothing matches
    */
@@ -63,6 +66,7 @@ public class AdminInvoices {
    * @param total what the buyer pays, GST included
    * @param gst the CGST and SGST, or the IGST, inside the total
    * @param takenBack the credit note over the whole invoice, or null while the invoice stands
+   * @param sentAgain the delivery challan with which its goods were sent again, or null until a replacement leaves
    */
   public record Listed(
       String number,
@@ -71,10 +75,14 @@ public class AdminInvoices {
       IndianState placeOfSupply,
       Money total,
       Money gst,
-      @Nullable TakenBack takenBack) {}
+      @Nullable TakenBack takenBack,
+      @Nullable SentAgain sentAgain) {}
 
   /** @param late issued after the deadline until which the law lets it lower the tax, so the accountant decides */
   public record TakenBack(String number, Instant issuedAt, CreditNoteReason reason, boolean late) {}
+
+  /** A delivery challan, such as DC/26-27/000001, and when it was issued. */
+  public record SentAgain(String number, Instant issuedAt) {}
 
   /**
    * One page of the invoices that match, the newest first, with one query.

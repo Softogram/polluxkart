@@ -5,7 +5,7 @@ import com.polluxkart.shared.OrderId;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** The shop as a seller, and the GST invoices and credit notes that it issued. */
+/** The shop as a seller, and the GST invoices, credit notes and delivery challans that it issued. */
 public interface InvoiceApi {
 
   /**
@@ -87,4 +87,33 @@ public interface InvoiceApi {
    *     {@code credit_note_unavailable} when the file cannot be fetched just now
    */
   InvoicePdf creditNotePdfOf(OrderId order);
+
+  /**
+   * Issues the one delivery challan of this order's invoice, for its replacement (#434): the paper that goes with goods
+   * sent again at no charge, with the goods of that invoice and no GST. Asked again, also at the same moment, it gives
+   * the same challan. A refusal saves nothing and counts no number. Call it outside a transaction: it holds the lock of
+   * every paper until its own transaction ends.
+   *
+   * <p>invoice cannot know whether the order is replaced. Call it only for an order whose replacement leaves now.
+   *
+   * @throws com.polluxkart.shared.ServiceException {@code invoice_not_found} when the order has no invoice, {@code
+   *     invoice_taken_back} when a credit note took it back, {@code invoice_settings_incomplete} when the shop's details
+   *     or signature are missing, and {@code invoice_numbers_used_up} when no number of 16 signs is left this year
+   */
+  IssuedChallan issueChallan(OrderId order);
+
+  /**
+   * The delivery challans of these orders, the oldest first. An order that was not replaced has none. The caller names
+   * the orders, and has checked who asks.
+   */
+  List<IssuedChallan> challansOf(List<OrderId> orders);
+
+  /**
+   * The PDF of this order's delivery challan, always the same file. As for {@link #pdfOf}, the caller has checked that
+   * the order belongs to whoever asks.
+   *
+   * @throws com.polluxkart.shared.ServiceException {@code challan_not_found} when the order has no challan, and {@code
+   *     challan_unavailable} when the file cannot be fetched just now
+   */
+  InvoicePdf challanPdfOf(OrderId order);
 }
