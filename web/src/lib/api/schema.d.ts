@@ -740,6 +740,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/orders/{number}/replacement-delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["deliverReplacementAsAdmin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{number}/replacement-shipment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["shipReplacementAsAdmin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/orders/{number}/return-accept": {
         parameters: {
             query?: never;
@@ -1796,6 +1828,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{number}/delivery-challan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["downloadOwnChallan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{number}/invoice": {
         parameters: {
             query?: never;
@@ -2181,7 +2229,7 @@ export interface components {
         };
         AdminOrderAcceptAsked: {
             /** @enum {string} */
-            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED";
+            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED";
             note?: string | null;
             unitsBack: number[];
         };
@@ -2202,7 +2250,7 @@ export interface components {
         };
         AdminOrderCancelAsked: {
             /** @enum {string} */
-            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED";
+            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED";
             note: string;
             /** @enum {string} */
             reason: "OUT_OF_STOCK" | "SHOPPER_ASKED" | "ADDRESS_NOT_REACHABLE" | "SUSPECTED_FRAUD" | "OTHER";
@@ -2246,12 +2294,12 @@ export interface components {
         };
         AdminOrderDeclineAsked: {
             /** @enum {string} */
-            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED";
+            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED";
             note?: string | null;
         };
         AdminOrderDeliverAsked: {
             /** @enum {string} */
-            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED";
+            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED";
         };
         AdminOrderDeliveredView: {
             /** Format: date-time */
@@ -2292,7 +2340,7 @@ export interface components {
             /** Format: date-time */
             placedAt: string;
             /** @enum {string} */
-            status: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED";
+            status: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED";
             /** Format: int64 */
             totalPaise: number;
             /** Format: int32 */
@@ -2309,7 +2357,7 @@ export interface components {
         };
         AdminOrderPackAsked: {
             /** @enum {string} */
-            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED";
+            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED";
         };
         AdminOrderPackedView: {
             number: string;
@@ -2357,6 +2405,13 @@ export interface components {
             acceptedAt: string;
             number: string;
         };
+        AdminOrderReplacementShippedView: {
+            challanNumber: string;
+            number: string;
+            shipment: components["schemas"]["OrderShipmentView"];
+            /** Format: date-time */
+            shippedAt: string;
+        };
         AdminOrderReturnAcceptedView: {
             number: string;
             /** Format: date-time */
@@ -2375,7 +2430,7 @@ export interface components {
         };
         AdminOrderReturnRequestAsked: {
             /** @enum {string} */
-            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED";
+            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED";
             note?: string | null;
             /** @enum {string} */
             reason: "DAMAGED" | "FAULTY" | "WRONG_ITEM";
@@ -2387,7 +2442,7 @@ export interface components {
         };
         AdminOrderSendBackAsked: {
             /** @enum {string} */
-            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED";
+            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED";
             note?: string | null;
             unitsBack: number[];
         };
@@ -2400,7 +2455,7 @@ export interface components {
             /** Format: uuid */
             courierId: string;
             /** @enum {string} */
-            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED";
+            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED";
             trackingNumber: string;
         };
         AdminOrderShipRequestView: {
@@ -2423,7 +2478,7 @@ export interface components {
             /** Format: int64 */
             orders: number;
             /** @enum {string} */
-            status: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED";
+            status: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED";
             /** Format: int64 */
             totalPaise: number;
         };
@@ -2435,12 +2490,12 @@ export interface components {
             /** Format: uuid */
             byId?: string | null;
             /** @enum {string|null} */
-            from?: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED" | null;
+            from?: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED" | null;
             note?: string | null;
             /** @enum {string|null} */
             reason?: "OUT_OF_STOCK" | "SHOPPER_ASKED" | "ADDRESS_NOT_REACHABLE" | "SUSPECTED_FRAUD" | "OTHER" | null;
             /** @enum {string} */
-            to: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED";
+            to: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED";
         };
         AdminOrderSummaryView: {
             placedInSevenDays: components["schemas"]["AdminOrderPlacedView"];
@@ -2456,13 +2511,14 @@ export interface components {
             orders: number;
         };
         AdminOrderView: {
-            allowedMoves: ("PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED")[];
+            allowedMoves: ("PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED")[];
             cashCollection?: components["schemas"]["AdminOrderCashCollectionView"] | null;
             /** Format: int64 */
             cashFeePaise: number;
             cashPayback?: components["schemas"]["AdminOrderCashPaybackView"] | null;
             /** Format: int64 */
             cgstPaise: number;
+            challanNumber?: string | null;
             couponCode?: string | null;
             creditNoteNumber?: string | null;
             deliverTo: components["schemas"]["OrderDeliverToView"];
@@ -2498,6 +2554,8 @@ export interface components {
             /** Format: int64 */
             refundIfSentBackPaise?: number | null;
             refunds: components["schemas"]["AdminOrderRefundView"][];
+            replacementShipRequest?: components["schemas"]["AdminOrderShipRequestView"] | null;
+            replacementShipment?: components["schemas"]["OrderShipmentView"] | null;
             returnAsked?: components["schemas"]["AdminOrderReturnAskedView"] | null;
             /** Format: date */
             returnLastDay?: string | null;
@@ -2511,7 +2569,7 @@ export interface components {
             /** Format: uuid */
             shopperId: string;
             /** @enum {string} */
-            status: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED";
+            status: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED";
             /** @enum {string} */
             supply: "WITHIN_STATE" | "BETWEEN_STATES";
             /** Format: int64 */
@@ -3081,6 +3139,7 @@ export interface components {
             cart?: components["schemas"]["DataExportExportedCart"] | null;
             cashPaybacks: components["schemas"]["DataExportExportedPayback"][];
             creditNotes: components["schemas"]["DataExportExportedCreditNote"][];
+            deliveryChallans: components["schemas"]["DataExportExportedChallan"][];
             devicesSignedIn: components["schemas"]["DataExportExportedDevice"][];
             earlierCopies: components["schemas"]["DataExportExportedCopy"][];
             emailsStopped?: components["schemas"]["DataExportExportedStop"] | null;
@@ -3150,6 +3209,14 @@ export interface components {
             /** Format: int32 */
             quantity: number;
             versionNumber: string;
+        };
+        DataExportExportedChallan: {
+            invoice: string;
+            /** Format: date-time */
+            issuedAt: string;
+            number: string;
+            order: string;
+            value: string;
         };
         DataExportExportedChange: {
             after?: string | null;
@@ -3649,7 +3716,7 @@ export interface components {
         };
         OrderCancelAsked: {
             /** @enum {string} */
-            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED";
+            from: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED";
         };
         OrderCancelledView: {
             /** Format: date-time */
@@ -3709,7 +3776,7 @@ export interface components {
             /** Format: date-time */
             placedAt: string;
             /** @enum {string} */
-            status: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED";
+            status: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED";
             /** Format: int64 */
             totalPaise: number;
             /** Format: int32 */
@@ -3746,7 +3813,7 @@ export interface components {
             /** Format: date-time */
             placedAt: string;
             /** @enum {string} */
-            status: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED";
+            status: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED";
             /** Format: int64 */
             totalPaise: number;
         };
@@ -3767,6 +3834,7 @@ export interface components {
             cashFeePaise: number;
             /** Format: int64 */
             cgstPaise: number;
+            challanNumber?: string | null;
             creditNoteNumber?: string | null;
             deliverTo: components["schemas"]["OrderDeliverToView"];
             /** Format: int64 */
@@ -3795,13 +3863,14 @@ export interface components {
             paymentStatus: "AWAITING" | "CAPTURED" | "FAILED" | "COD_PENDING" | "COD_COLLECTED" | "REFUND_PENDING" | "REFUNDED";
             /** Format: date-time */
             placedAt: string;
+            replacementShipment?: components["schemas"]["OrderShipmentView"] | null;
             /** Format: date */
             returnLastDay?: string | null;
             /** Format: int64 */
             sgstPaise: number;
             shipment?: components["schemas"]["OrderShipmentView"] | null;
             /** @enum {string} */
-            status: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED";
+            status: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED";
             /** @enum {string} */
             supply: "WITHIN_STATE" | "BETWEEN_STATES";
             /** Format: int64 */
@@ -3813,9 +3882,9 @@ export interface components {
             /** Format: date-time */
             at: string;
             /** @enum {string|null} */
-            from?: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED" | null;
+            from?: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED" | null;
             /** @enum {string} */
-            to: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED";
+            to: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED";
         };
         PasswordChange: {
             currentPassword: string;
@@ -6223,7 +6292,7 @@ export interface operations {
         parameters: {
             query?: {
                 number?: string | null;
-                status?: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "CANCELLED" | null;
+                status?: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED" | null;
                 paymentMethod?: "ONLINE" | "CASH_ON_DELIVERY" | null;
                 paymentStatus?: "AWAITING" | "CAPTURED" | "FAILED" | "COD_PENDING" | "COD_COLLECTED" | "REFUND_PENDING" | "REFUNDED" | null;
                 shopper?: string | null;
@@ -6487,6 +6556,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminOrderPackedView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deliverReplacementAsAdmin: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminOrderDeliverAsked"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderDeliveredView"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    shipReplacementAsAdmin: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminOrderShipAsked"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderReplacementShippedView"];
                 };
             };
             /** @description Every error */
@@ -8905,6 +9048,37 @@ export interface operations {
         };
     };
     downloadOwnCreditNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    downloadOwnChallan: {
         parameters: {
             query?: never;
             header?: never;

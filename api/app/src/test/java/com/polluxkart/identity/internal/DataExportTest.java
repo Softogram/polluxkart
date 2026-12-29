@@ -119,6 +119,7 @@ class DataExportTest extends IdentityIntegrationTest {
           "cashPaybacks",
           "invoices",
           "creditNotes",
+          "deliveryChallans",
           "shipments",
           "reviews",
           "history",
@@ -438,6 +439,8 @@ class DataExportTest extends IdentityIntegrationTest {
               assertThat(note.path("total").asString()).isEqualTo("59998.00 rupees");
             });
     assertThat(texts(rahuls.path("creditNotes"), "number")).containsExactly(rahulsNote.number());
+    assertThat(priyas.path("deliveryChallans")).as("nothing was replaced, #435").isEmpty();
+    assertThat(rahuls.path("deliveryChallans")).isEmpty();
     assertThat(priyas.path("shipments"))
         .singleElement()
         .satisfies(
@@ -593,6 +596,7 @@ class DataExportTest extends IdentityIntegrationTest {
     assertThat(file.path("cashPaybacks")).as("#402").isEmpty();
     assertThat(file.path("invoices")).isEmpty();
     assertThat(file.path("creditNotes")).isEmpty();
+    assertThat(file.path("deliveryChallans")).as("#435").isEmpty();
     assertThat(file.path("shipments")).isEmpty();
     assertThat(file.path("reviews")).isEmpty();
     assertThat(file.path("emailsStopped").isNull()).isTrue();

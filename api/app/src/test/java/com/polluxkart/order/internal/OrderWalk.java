@@ -318,6 +318,12 @@ final class OrderWalk {
         replaceQuietly(order, admin);
         continue;
       }
+      // A replacement that left, or was delivered, starts what follows it since #435, its parcel marked and an email,
+      // and these made-up orders have no parcel and no challan.
+      if (step.to() == OrderStatus.REPLACEMENT_SHIPPED || step.to() == OrderStatus.REPLACED) {
+        moveQuietly(order, step.from(), step.to(), admin);
+        continue;
+      }
       Mover mover =
           switch (kind) {
             case SHOPPER -> Mover.shopper(order.shopper());
@@ -469,6 +475,30 @@ final class OrderWalk {
               Timestamp.from(Instant.now()));
           ReplacedRows.write(database, order.id());
         });
+  }
+
+  /**
+   * An admin's move of the order on from a replacement, written as a row of its history alone, with the key of a
+   * replacement ship request written for it when the replacement leaves (#435). No event is published, as for {@link
+   * #acceptQuietly}. A test of shipping a replacement itself uses the shop's address ({@code ReplacementShippingTest}).
+   */
+  void moveQuietly(Placed order, OrderStatus from, OrderStatus to, UserId admin) {
+    UUID key =
+        to == OrderStatus.REPLACEMENT_SHIPPED
+            ? ReplacementShipRequestRows.write(database, order.id(), admin)
+            : UUID.randomUUID();
+    database.update(
+        """
+        INSERT INTO orders.order_status_history (order_id, from_status, to_status, actor, actor_id, note, move_key, at)
+        VALUES (?, ?, ?, 'ADMIN', ?, ?, ?, ?)
+        """,
+        order.id().value(),
+        from.name(),
+        to.name(),
+        admin.value(),
+        NOTE,
+        key,
+        Timestamp.from(Instant.now()));
   }
 
   /**

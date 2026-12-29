@@ -174,7 +174,17 @@ class DeliveredTest {
 
     for (String from :
         List.of(
-            "PENDING_PAYMENT", "CONFIRMED", "PACKED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "CANCELLED")) {
+            "PENDING_PAYMENT",
+            "CONFIRMED",
+            "PACKED",
+            "DELIVERED",
+            "RTO",
+            "RETURN_REQUESTED",
+            "RETURNED",
+            "REPLACEMENT_DUE",
+            "REPLACEMENT_SHIPPED",
+            "REPLACED",
+            "CANCELLED")) {
       assertThat(
               statements.causedBy(
                   () -> assertRefused(deliver(order, from), 409, "illegal_transition"), "orders"))

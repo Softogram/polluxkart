@@ -6,7 +6,9 @@ import com.polluxkart.order.api.OrderDelivered;
 import com.polluxkart.order.api.OrderPacked;
 import com.polluxkart.order.api.OrderReturnDeclined;
 import com.polluxkart.order.api.OrderReturnRequested;
+import com.polluxkart.order.api.OrderReplaced;
 import com.polluxkart.order.api.OrderReplacementDue;
+import com.polluxkart.order.api.OrderReplacementShipped;
 import com.polluxkart.order.api.OrderReturned;
 import com.polluxkart.order.api.OrderSentBack;
 import com.polluxkart.order.api.OrderShipped;
@@ -71,6 +73,16 @@ class SeenOrderEvents {
 
     @ApplicationModuleListener(id = "test.seen_order_replacement_due")
     void on(OrderReplacementDue event) {
+      SEEN.add(event);
+    }
+
+    @ApplicationModuleListener(id = "test.seen_order_replacement_shipped")
+    void on(OrderReplacementShipped event) {
+      SEEN.add(event);
+    }
+
+    @ApplicationModuleListener(id = "test.seen_order_replaced")
+    void on(OrderReplaced event) {
       SEEN.add(event);
     }
 

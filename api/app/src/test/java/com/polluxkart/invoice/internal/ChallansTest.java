@@ -174,6 +174,35 @@ class ChallansTest {
   }
 
   /**
+   * C7 of #435: the check that the ship step of a replacement makes before its request refuses exactly as issuing
+   * would, and issues, counts and holds nothing. An order that has its challan passes, whatever the settings are now.
+   */
+  @Test
+  void theCheckBeforeAReplacementRefusesAsIssuingWould() {
+    FinancialYear year = ownYearOfChallans();
+    Challans challans = invoicing.challansAt(dayOf(year, 1));
+    var notShipped = new OrderId(UUID.randomUUID());
+    OrderId takenBack = invoicing.invoiced();
+    invoicing.creditNotesAt(dayOf(ownYearOfCreditNotes(), 1)).issue(takenBack, CreditNoteReason.RETURNED);
+    OrderId waiting = invoicing.invoiced();
+    OrderId sent = invoicing.invoiced();
+    IssuedChallan first = challans.issue(sent);
+
+    checkRefuses(challans, notShipped, InvoiceErrorCode.INVOICE_NOT_FOUND);
+    checkRefuses(challans, takenBack, InvoiceErrorCode.INVOICE_TAKEN_BACK);
+    challans.requireIssuable(waiting);
+    database.update("UPDATE invoice.store_signature SET picture = NULL, sha256 = NULL");
+    checkRefuses(challans, waiting, InvoiceErrorCode.INVOICE_SETTINGS_INCOMPLETE);
+    invoicing.asANewShopHasThem();
+    checkRefuses(challans, waiting, InvoiceErrorCode.INVOICE_SETTINGS_INCOMPLETE);
+    challans.requireIssuable(sent);
+
+    assertThat(challans.of(List.of(notShipped, takenBack, waiting))).isEmpty();
+    assertThat(invoicing.challansOf(year)).containsExactly(first.number());
+    assertThat(invoicing.lastChallanCounted(year)).isEqualTo(1L);
+  }
+
+  /**
    * C4: the goods leave from the shop of today. After a move to another state and a new signature, the challan has the
    * new consigner, and the invoice keeps the old one.
    */
@@ -247,6 +276,11 @@ class ChallansTest {
     assertThat(invoice.pdfOf(order)).isEqualTo(pdf);
     assertThat(invoice.invoicesOf(List.of(order))).containsExactly(issued);
     assertThat(invoice.creditNotesOf(List.of(order))).isEmpty();
+  }
+
+  private static void checkRefuses(Challans challans, OrderId order, InvoiceErrorCode code) {
+    assertThatThrownBy(() -> challans.requireIssuable(order))
+        .isInstanceOfSatisfying(ServiceException.class, refused -> assertThat(refused.errorCode()).isEqualTo(code));
   }
 
   private static void refuses(Challans challans, OrderId order, InvoiceErrorCode code) {

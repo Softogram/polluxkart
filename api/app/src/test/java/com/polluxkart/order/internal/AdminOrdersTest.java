@@ -431,7 +431,10 @@ class AdminOrdersTest {
             "refundIfReturnedPaise",
             "returned",
             "mayRecordPayback",
-            "cashPayback");
+            "cashPayback",
+            "replacementShipRequest",
+            "replacementShipment",
+            "challanNumber");
     assertThat(read.required("shipRequest").isNull()).as("not packed yet").isTrue();
     assertThat(read.required("returnLastDay").isNull()).as("not delivered yet, of #151").isTrue();
     assertThat(read.required("returnWindowOpen").asBoolean()).isFalse();
@@ -446,6 +449,9 @@ class AdminOrdersTest {
     assertThat(read.required("returned").isNull()).isTrue();
     assertThat(read.required("mayRecordPayback").asBoolean()).as("not returned, X2 of #402").isFalse();
     assertThat(read.required("cashPayback").isNull()).isTrue();
+    assertThat(read.required("replacementShipRequest").isNull()).as("no replacement, of #435").isTrue();
+    assertThat(read.required("replacementShipment").isNull()).isTrue();
+    assertThat(read.required("challanNumber").isNull()).isTrue();
     assertThat(read.required("payments")).as("an order in cash").isEmpty();
     assertThat(read.required("refunds")).as("an order in cash").isEmpty();
     Map<String, Object> row = database.queryForMap("SELECT * FROM orders.orders WHERE id = ?", order.id().value());
