@@ -187,6 +187,27 @@ const WAITING_REVIEW = {
 
 const ANSWERS: Record<string, object> = {
   '/api/v1/categories': { items: [{ slug: 'phones', name: 'Phones', inside: [] }] },
+  // Who sells, in the footer of every page (#171). The shop and its number are made up.
+  '/api/v1/seller': {
+    seller: {
+      legalName: 'Sample Traders',
+      gstin: '09AAAAA0000A1Z0',
+      address: {
+        line1: '1 Example Road',
+        line2: null,
+        city: 'Sample Town',
+        pincode: '226001',
+        state: 'UTTAR_PRADESH',
+      },
+      customerCare: { email: 'care@example.com', phone: '9876543210' },
+      grievanceOfficer: {
+        name: 'Asha Example',
+        designation: 'Proprietor',
+        email: 'care@example.com',
+        phone: '9876543210',
+      },
+    },
+  },
   '/api/v1/products?size=12': LIST,
   '/api/v1/products/samsung-galaxy-a56': GALAXY,
   // Not what the API promises, so our own code breaks on it.
@@ -283,6 +304,14 @@ const ANSWERS: Record<string, object> = {
     version: 1,
     signature: { sha256: null, version: 0 },
     complete: false,
+    contact: {
+      supportEmail: null,
+      supportPhone: null,
+      grievanceOfficerName: null,
+      grievanceOfficerDesignation: null,
+      version: 0,
+    },
+    shownOnPages: false,
   },
   '/api/v1/admin/users?page=1': {
     items: [
@@ -1092,6 +1121,33 @@ describe('a page for everyone', () => {
     await fetch(shop + path)
     const products = once.find((call) => /\/products[?/]/.test(call))
     expect(calls().filter((call) => call === products)).toHaveLength(2)
+  })
+
+  // Row W9 of docs/design/test/issue-171-seller-details-footer.md: the footer of every page says who sells, from
+  // one answer that is kept for all visitors until admins change it.
+  it('asks once for the seller of every page, without a cookie, and again after a change', async () => {
+    const asked = () => received.filter(({ call }) => call === '/api/v1/seller')
+    await fetch(shop + '/')
+    await reportChange(SECRET, 'seller')
+    received = []
+
+    for (const [path, visitor] of [
+      ['/', 'a=1'],
+      ['/c/phones', 'a=2'],
+      ['/login', 'a=3'],
+      ['/no-such-page', 'a=4'],
+    ] as const) {
+      const html = await (await fetch(shop + path, { headers: { Cookie: visitor } })).text()
+      expect(html, path).toMatch(/>Sample Traders<.*>09AAAAA0000A1Z0<.*href="tel:\+919876543210"/)
+    }
+    expect(asked()).toHaveLength(1)
+    expect(asked()[0]!.headers).not.toHaveProperty('cookie')
+
+    await fetch(shop + '/')
+    expect(asked()).toHaveLength(1)
+    expect((await reportChange(SECRET, 'seller')).status).toBe(204)
+    await fetch(shop + '/c/phones')
+    expect(asked()).toHaveLength(2)
   })
 
   // Row K1 of docs/design/test/issue-396-stars-on-cards.md: review names the page of a product when a review of it is

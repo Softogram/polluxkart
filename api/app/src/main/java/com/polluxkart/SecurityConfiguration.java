@@ -75,6 +75,8 @@ class SecurityConfiguration {
                         // Only published reviews, the same for everybody (#160).
                         "/api/v1/reviews",
                         "/api/v1/reviews/summaries",
+                        // Who sells, which every page shows by law (#171).
+                        "/api/v1/seller",
                         "/api/v1/auth/session",
                         "/api/v1/auth/google/start",
                         "/api/v1/auth/google/callback")

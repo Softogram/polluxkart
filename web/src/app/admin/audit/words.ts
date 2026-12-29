@@ -1,5 +1,5 @@
 import type { Route } from 'next'
-import { STATES } from '@/lib/address'
+import { STATES, readablePhone } from '@/lib/address'
 import type { components } from '@/lib/api/schema'
 import { countryName } from '@/lib/country'
 import { dayInWords } from '@/lib/coupons'
@@ -91,6 +91,7 @@ export const ACTIONS: Record<Action, { text: string; group: Group }> = {
   COUPON_RESUMED: { text: 'Coupon running again', group: 'Coupons' },
   TAX_SETTINGS_CHANGED: { text: 'Tax settings changed', group: 'Invoices' },
   TAX_SIGNATURE_CHANGED: { text: 'Signature on invoices changed', group: 'Invoices' },
+  SELLER_CONTACT_CHANGED: { text: 'Customer care changed', group: 'Invoices' },
   GSTR1_EXPORTED: { text: 'Numbers for the accountant downloaded', group: 'Invoices' },
   REVIEW_PUBLISHED: { text: 'Review published', group: 'Reviews' },
   REVIEW_REJECTED: { text: 'Review not published', group: 'Reviews' },
@@ -355,6 +356,10 @@ export const FIELDS: Record<Field, FieldWords> = {
     text: (sha256) => `the picture ${sha256.slice(0, 8)}`,
     none: 'none',
   },
+  SUPPORT_EMAIL: { label: 'Customer care email' },
+  SUPPORT_PHONE: { label: 'Customer care mobile number', text: readablePhone },
+  GRIEVANCE_OFFICER_NAME: { label: 'Grievance officer' },
+  GRIEVANCE_OFFICER_DESIGNATION: { label: 'Their designation' },
   EXPORTED_PERIOD: { label: 'Month or quarter', alone: true },
   REVIEW_STATUS: {
     label: 'State',
@@ -440,7 +445,11 @@ export function subjectOf({ action, subject }: Entry): { text: string; href?: Ro
       return { text: 'Delivery fee', href: '/admin/delivery-fee' }
     if (action === 'CASH_ON_DELIVERY_RULE_CHANGED')
       return { text: 'Cash on Delivery', href: '/admin/cash-on-delivery' }
-    if (action === 'TAX_SETTINGS_CHANGED' || action === 'TAX_SIGNATURE_CHANGED')
+    if (
+      action === 'TAX_SETTINGS_CHANGED' ||
+      action === 'TAX_SIGNATURE_CHANGED' ||
+      action === 'SELLER_CONTACT_CHANGED'
+    )
       return { text: 'Tax settings', href: '/admin/tax-settings' }
     if (action === 'GSTR1_EXPORTED')
       return { text: 'Numbers for your accountant', href: '/admin/invoices/gstr-1' }

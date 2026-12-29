@@ -1,11 +1,13 @@
 package com.polluxkart.invoice.internal.web;
 
+import com.polluxkart.invoice.internal.Contact;
 import com.polluxkart.invoice.internal.Gstin;
 import com.polluxkart.invoice.internal.SavedSettings;
 import com.polluxkart.invoice.internal.Signature;
 import com.polluxkart.invoice.internal.TaxSettings;
 import com.polluxkart.invoice.internal.TaxSettings.Details;
 import com.polluxkart.invoice.internal.TaxSettingsAdmin;
+import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Tidy;
 import com.polluxkart.shared.UserId;
@@ -28,7 +30,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * What every GST invoice prints about the shop, and the state that decides which GST the checkout charges from the
- * next quote on. An order that was placed keeps its taxes.
+ * next quote on. An order that was placed keeps its taxes. With how shoppers reach the shop, it is also what every page
+ * shows about the seller (#171).
  */
 @RestController
 @RequestMapping("/api/v1/admin/invoices/settings")
@@ -67,11 +70,22 @@ class TaxSettingsController {
     settings.changeSignature(admin, version, jpeg);
   }
 
+  /** @param version of the contact that the form showed. 409 when somebody changed it since */
+  @PutMapping("/contact")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void changeSellerContact(
+      @AuthenticationPrincipal UserId admin, @RequestParam long version, @Valid @RequestBody ContactForm form) {
+    settings.changeContact(admin, version, form.contact());
+  }
+
   /**
    * Everything but the state is null until an admin has typed it in.
    *
    * @param version to send back with a change of the fields
    * @param complete an invoice can print all that it must about the shop, the signature included
+   * @param contact how shoppers reach the shop, with a version of its own
+   * @param shownOnPages every page for shoppers shows who sells: the details and the contact are there. It needs no
+   *     signature
    */
   record View(
       IndianState state,
@@ -84,16 +98,32 @@ class TaxSettingsController {
       @Nullable String invoicePrefix,
       long version,
       SignatureView signature,
-      boolean complete) {
+      boolean complete,
+      ContactView contact,
+      boolean shownOnPages) {
 
     private static View of(SavedSettings now) {
       TaxSettings settings = now.typed().settings();
       Details typed = settings.details();
       long version = now.typed().version();
       SignatureView signature = SignatureView.of(now.signature());
+      ContactView contact = ContactView.of(now.contact());
+      boolean shown = now.shown() != null;
       if (typed == null) {
         return new View(
-            settings.state(), null, null, null, null, null, null, null, version, signature, now.complete());
+            settings.state(),
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            version,
+            signature,
+            now.complete(),
+            contact,
+            shown);
       }
       return new View(
           settings.state(),
@@ -106,7 +136,36 @@ class TaxSettingsController {
           typed.prefix(),
           version,
           signature,
-          now.complete());
+          now.complete(),
+          contact,
+          shown);
+    }
+  }
+
+  /**
+   * Each field is null until an admin has typed them in, all together.
+   *
+   * @param supportPhone its 10 digits, without +91
+   * @param version to send back with a change of the contact
+   */
+  record ContactView(
+      @Nullable String supportEmail,
+      @Nullable String supportPhone,
+      @Nullable String grievanceOfficerName,
+      @Nullable String grievanceOfficerDesignation,
+      long version) {
+
+    private static ContactView of(Contact.Saved saved) {
+      Contact contact = saved.contact();
+      if (contact == null) {
+        return new ContactView(null, null, null, null, saved.version());
+      }
+      return new ContactView(
+          contact.supportEmail(),
+          contact.supportPhone(),
+          contact.grievanceOfficerName(),
+          contact.grievanceOfficerDesignation(),
+          saved.version());
     }
   }
 
@@ -154,6 +213,31 @@ class TaxSettingsController {
     private TaxSettings settings() {
       return TaxSettings.typed(
           state, new Details(legalName, gstin, addressLine1, addressLine2, city, pincode, invoicePrefix));
+    }
+  }
+
+  /**
+   * How shoppers reach customer care and the grievance officer. The officer is reached at the same email and phone.
+   *
+   * @param supportPhone a mobile number of India. +91, 0, spaces and hyphens are put right
+   * @param grievanceOfficerName as printed on the GST certificate
+   * @param grievanceOfficerDesignation such as Proprietor
+   */
+  record ContactForm(
+      @NotNull @Size(max = EmailAddress.LONGEST) @Pattern(regexp = EmailAddress.FORM) String supportEmail,
+      @NotNull @Pattern(regexp = Contact.MOBILE) String supportPhone,
+      @NotNull @Size(max = 100) String grievanceOfficerName,
+      @NotNull @Size(max = 100) String grievanceOfficerDesignation) {
+
+    ContactForm {
+      supportEmail = Tidy.text(supportEmail);
+      supportPhone = Tidy.mobile(supportPhone);
+      grievanceOfficerName = Tidy.text(grievanceOfficerName);
+      grievanceOfficerDesignation = Tidy.text(grievanceOfficerDesignation);
+    }
+
+    private Contact contact() {
+      return new Contact(supportEmail, supportPhone, grievanceOfficerName, grievanceOfficerDesignation);
     }
   }
 }

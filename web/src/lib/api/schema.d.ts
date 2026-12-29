@@ -548,6 +548,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/invoices/settings/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changeSellerContact"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/invoices/settings/signature": {
         parameters: {
             query?: never;
@@ -1908,6 +1924,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/seller": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readSeller"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/webhooks/razorpay": {
         parameters: {
             query?: never;
@@ -2484,11 +2516,11 @@ export interface components {
             after?: string | null;
             before?: string | null;
             /** @enum {string} */
-            field: "USER_ROLE" | "USER_STATUS" | "CATEGORY_NAME" | "CATEGORY_PARENT" | "HSN_CODE" | "GST_RATE" | "SPEC_LABEL" | "SPEC_GROUP" | "SPEC_UNIT" | "SPEC_CHOICES" | "SPEC_FILTERABLE" | "SPEC_COMPARABLE" | "SPEC_VARIANT" | "BRAND_NAME" | "PRODUCT_NAME" | "PRODUCT_CATEGORY" | "PRODUCT_BRAND" | "MODEL_NUMBER" | "DESCRIPTION" | "WARRANTY_MONTHS" | "COUNTRY_OF_ORIGIN" | "MAKER" | "PIECES" | "PICTURES" | "SPEC_VALUES" | "SKU_CODE" | "MRP_PAISE" | "PRICE_PAISE" | "WEIGHT_GRAMS" | "SKU_ACTIVE" | "SKU_OPTIONS" | "STOCK_ON_HAND" | "STOCK_CAUSE" | "LOW_STOCK_LIMIT" | "DELIVERY_RULE" | "DELIVERY_DAYS" | "CASH_ON_DELIVERY" | "AREA_NAME" | "AREA_COVERS" | "AREA_ORDER" | "PINCODES" | "PINCODES_CHANGED" | "COURIER_NAME" | "TRACKING_PAGE" | "COURIER_STATUS" | "DELIVERY_FEE_PAISE" | "FREE_DELIVERY_FROM_PAISE" | "CASH_MOST_TOTAL_PAISE" | "CASH_OPEN_ORDERS_MOST" | "CASH_FEE_PAISE" | "ORDER_STATUS" | "ORDER_PAYMENT_STATUS" | "COUPON_CODE" | "COUPON_KIND" | "COUPON_PERCENT" | "COUPON_AMOUNT_PAISE" | "COUPON_MINIMUM_ORDER_PAISE" | "COUPON_MAXIMUM_DISCOUNT_PAISE" | "COUPON_STARTS_ON" | "COUPON_ENDS_ON" | "COUPON_TOTAL_LIMIT" | "COUPON_PER_SHOPPER_LIMIT" | "COUPON_STATUS" | "LEGAL_NAME" | "GSTIN" | "REGISTERED_ADDRESS" | "SHOP_STATE" | "INVOICE_PREFIX" | "SIGNATURE_SHA256" | "EXPORTED_PERIOD" | "REVIEW_STATUS" | "REVIEW_REJECTION_REASON";
+            field: "USER_ROLE" | "USER_STATUS" | "CATEGORY_NAME" | "CATEGORY_PARENT" | "HSN_CODE" | "GST_RATE" | "SPEC_LABEL" | "SPEC_GROUP" | "SPEC_UNIT" | "SPEC_CHOICES" | "SPEC_FILTERABLE" | "SPEC_COMPARABLE" | "SPEC_VARIANT" | "BRAND_NAME" | "PRODUCT_NAME" | "PRODUCT_CATEGORY" | "PRODUCT_BRAND" | "MODEL_NUMBER" | "DESCRIPTION" | "WARRANTY_MONTHS" | "COUNTRY_OF_ORIGIN" | "MAKER" | "PIECES" | "PICTURES" | "SPEC_VALUES" | "SKU_CODE" | "MRP_PAISE" | "PRICE_PAISE" | "WEIGHT_GRAMS" | "SKU_ACTIVE" | "SKU_OPTIONS" | "STOCK_ON_HAND" | "STOCK_CAUSE" | "LOW_STOCK_LIMIT" | "DELIVERY_RULE" | "DELIVERY_DAYS" | "CASH_ON_DELIVERY" | "AREA_NAME" | "AREA_COVERS" | "AREA_ORDER" | "PINCODES" | "PINCODES_CHANGED" | "COURIER_NAME" | "TRACKING_PAGE" | "COURIER_STATUS" | "DELIVERY_FEE_PAISE" | "FREE_DELIVERY_FROM_PAISE" | "CASH_MOST_TOTAL_PAISE" | "CASH_OPEN_ORDERS_MOST" | "CASH_FEE_PAISE" | "ORDER_STATUS" | "ORDER_PAYMENT_STATUS" | "COUPON_CODE" | "COUPON_KIND" | "COUPON_PERCENT" | "COUPON_AMOUNT_PAISE" | "COUPON_MINIMUM_ORDER_PAISE" | "COUPON_MAXIMUM_DISCOUNT_PAISE" | "COUPON_STARTS_ON" | "COUPON_ENDS_ON" | "COUPON_TOTAL_LIMIT" | "COUPON_PER_SHOPPER_LIMIT" | "COUPON_STATUS" | "LEGAL_NAME" | "GSTIN" | "REGISTERED_ADDRESS" | "SHOP_STATE" | "INVOICE_PREFIX" | "SIGNATURE_SHA256" | "SUPPORT_EMAIL" | "SUPPORT_PHONE" | "GRIEVANCE_OFFICER_NAME" | "GRIEVANCE_OFFICER_DESIGNATION" | "EXPORTED_PERIOD" | "REVIEW_STATUS" | "REVIEW_REJECTION_REASON";
         };
         AuditAdminEntry: {
             /** @enum {string} */
-            action: "USER_PASSWORD_CHANGED" | "USER_PASSWORD_RESET" | "USER_LINKED_TO_GOOGLE" | "USER_DEVICES_SIGNED_OUT" | "USER_AUTHENTICATOR_SET_UP" | "USER_AUTHENTICATOR_REMOVED" | "USER_CODES_BLOCKED" | "USER_MADE_ADMIN" | "USER_SIGN_IN_BLOCKED" | "USER_DISABLED" | "USER_ENABLED" | "USER_ADMIN_REMOVED" | "USER_MARKETING_EMAILS_ALLOWED" | "USER_MARKETING_EMAILS_STOPPED" | "USER_DATA_EXPORTED" | "USER_DELETED" | "CATEGORY_ADDED" | "CATEGORY_CHANGED" | "CATEGORY_DELETED" | "SPEC_FIELD_ADDED" | "SPEC_FIELD_CHANGED" | "SPEC_FIELD_DELETED" | "BRAND_ADDED" | "BRAND_RENAMED" | "BRAND_DELETED" | "PICTURE_UPLOADED" | "PRODUCT_ADDED" | "PRODUCT_CHANGED" | "PRODUCT_PUBLISHED" | "PRODUCT_ARCHIVED" | "PRODUCT_DELETED" | "SKU_ADDED" | "SKU_CHANGED" | "SKU_DELETED" | "STOCK_RECEIVED" | "STOCK_ADJUSTED" | "LOW_STOCK_LIMIT_CHANGED" | "DELIVERY_ZONE_CHANGED" | "DELIVERY_AREA_ADDED" | "DELIVERY_AREA_CHANGED" | "DELIVERY_AREA_REMOVED" | "DELIVERY_AREAS_REORDERED" | "PINCODES_IMPORTED" | "COURIER_ADDED" | "COURIER_CHANGED" | "COURIER_HIDDEN" | "COURIER_OFFERED" | "DELIVERY_FEE_CHANGED" | "CASH_ON_DELIVERY_RULE_CHANGED" | "ORDER_STATUS_CHANGED" | "ORDER_CASH_COLLECTED" | "COUPON_ADDED" | "COUPON_CHANGED" | "COUPON_PAUSED" | "COUPON_RESUMED" | "TAX_SETTINGS_CHANGED" | "TAX_SIGNATURE_CHANGED" | "GSTR1_EXPORTED" | "REVIEW_PUBLISHED" | "REVIEW_REJECTED" | "REVIEW_TAKEN_DOWN";
+            action: "USER_PASSWORD_CHANGED" | "USER_PASSWORD_RESET" | "USER_LINKED_TO_GOOGLE" | "USER_DEVICES_SIGNED_OUT" | "USER_AUTHENTICATOR_SET_UP" | "USER_AUTHENTICATOR_REMOVED" | "USER_CODES_BLOCKED" | "USER_MADE_ADMIN" | "USER_SIGN_IN_BLOCKED" | "USER_DISABLED" | "USER_ENABLED" | "USER_ADMIN_REMOVED" | "USER_MARKETING_EMAILS_ALLOWED" | "USER_MARKETING_EMAILS_STOPPED" | "USER_DATA_EXPORTED" | "USER_DELETED" | "CATEGORY_ADDED" | "CATEGORY_CHANGED" | "CATEGORY_DELETED" | "SPEC_FIELD_ADDED" | "SPEC_FIELD_CHANGED" | "SPEC_FIELD_DELETED" | "BRAND_ADDED" | "BRAND_RENAMED" | "BRAND_DELETED" | "PICTURE_UPLOADED" | "PRODUCT_ADDED" | "PRODUCT_CHANGED" | "PRODUCT_PUBLISHED" | "PRODUCT_ARCHIVED" | "PRODUCT_DELETED" | "SKU_ADDED" | "SKU_CHANGED" | "SKU_DELETED" | "STOCK_RECEIVED" | "STOCK_ADJUSTED" | "LOW_STOCK_LIMIT_CHANGED" | "DELIVERY_ZONE_CHANGED" | "DELIVERY_AREA_ADDED" | "DELIVERY_AREA_CHANGED" | "DELIVERY_AREA_REMOVED" | "DELIVERY_AREAS_REORDERED" | "PINCODES_IMPORTED" | "COURIER_ADDED" | "COURIER_CHANGED" | "COURIER_HIDDEN" | "COURIER_OFFERED" | "DELIVERY_FEE_CHANGED" | "CASH_ON_DELIVERY_RULE_CHANGED" | "ORDER_STATUS_CHANGED" | "ORDER_CASH_COLLECTED" | "COUPON_ADDED" | "COUPON_CHANGED" | "COUPON_PAUSED" | "COUPON_RESUMED" | "TAX_SETTINGS_CHANGED" | "TAX_SIGNATURE_CHANGED" | "SELLER_CONTACT_CHANGED" | "GSTR1_EXPORTED" | "REVIEW_PUBLISHED" | "REVIEW_REJECTED" | "REVIEW_TAKEN_DOWN";
             /** @enum {string} */
             actor: "ADMIN" | "CUSTOMER" | "STRANGER" | "SHOP" | "OPERATOR";
             /** Format: uuid */
@@ -4057,6 +4089,34 @@ export interface components {
             count: number;
             perStar: number[];
         };
+        SellerAddressView: {
+            city: string;
+            line1: string;
+            line2?: string | null;
+            pincode: string;
+            /** @enum {string} */
+            state: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH";
+        };
+        SellerAnswer: {
+            seller?: components["schemas"]["SellerView"] | null;
+        };
+        SellerCareView: {
+            email: string;
+            phone: string;
+        };
+        SellerOfficerView: {
+            designation: string;
+            email: string;
+            name: string;
+            phone: string;
+        };
+        SellerView: {
+            address: components["schemas"]["SellerAddressView"];
+            customerCare: components["schemas"]["SellerCareView"];
+            grievanceOfficer: components["schemas"]["SellerOfficerView"];
+            gstin: string;
+            legalName: string;
+        };
         SessionCredentials: {
             email: string;
             password: string;
@@ -4135,6 +4195,20 @@ export interface components {
         StockAdminWritten: {
             movement: components["schemas"]["StockAdminLine"];
         };
+        TaxSettingsContactForm: {
+            grievanceOfficerDesignation: string;
+            grievanceOfficerName: string;
+            supportEmail: string;
+            supportPhone: string;
+        };
+        TaxSettingsContactView: {
+            grievanceOfficerDesignation?: string | null;
+            grievanceOfficerName?: string | null;
+            supportEmail?: string | null;
+            supportPhone?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
         TaxSettingsForm: {
             addressLine1: string;
             addressLine2?: string | null;
@@ -4156,10 +4230,12 @@ export interface components {
             addressLine2?: string | null;
             city?: string | null;
             complete: boolean;
+            contact: components["schemas"]["TaxSettingsContactView"];
             gstin?: string | null;
             invoicePrefix?: string | null;
             legalName?: string | null;
             pincode?: string | null;
+            shownOnPages: boolean;
             signature: components["schemas"]["TaxSettingsSignatureView"];
             /** @enum {string} */
             state: "JAMMU_AND_KASHMIR" | "HIMACHAL_PRADESH" | "PUNJAB" | "CHANDIGARH" | "UTTARAKHAND" | "HARYANA" | "DELHI" | "RAJASTHAN" | "UTTAR_PRADESH" | "BIHAR" | "SIKKIM" | "ARUNACHAL_PRADESH" | "NAGALAND" | "MANIPUR" | "MIZORAM" | "TRIPURA" | "MEGHALAYA" | "ASSAM" | "WEST_BENGAL" | "JHARKHAND" | "ODISHA" | "CHHATTISGARH" | "MADHYA_PRADESH" | "GUJARAT" | "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" | "MAHARASHTRA" | "KARNATAKA" | "GOA" | "LAKSHADWEEP" | "KERALA" | "TAMIL_NADU" | "PUDUCHERRY" | "ANDAMAN_AND_NICOBAR_ISLANDS" | "TELANGANA" | "ANDHRA_PRADESH" | "LADAKH";
@@ -4236,7 +4312,7 @@ export interface operations {
     readAuditLog: {
         parameters: {
             query?: {
-                action?: "USER_PASSWORD_CHANGED" | "USER_PASSWORD_RESET" | "USER_LINKED_TO_GOOGLE" | "USER_DEVICES_SIGNED_OUT" | "USER_AUTHENTICATOR_SET_UP" | "USER_AUTHENTICATOR_REMOVED" | "USER_CODES_BLOCKED" | "USER_MADE_ADMIN" | "USER_SIGN_IN_BLOCKED" | "USER_DISABLED" | "USER_ENABLED" | "USER_ADMIN_REMOVED" | "USER_MARKETING_EMAILS_ALLOWED" | "USER_MARKETING_EMAILS_STOPPED" | "USER_DATA_EXPORTED" | "USER_DELETED" | "CATEGORY_ADDED" | "CATEGORY_CHANGED" | "CATEGORY_DELETED" | "SPEC_FIELD_ADDED" | "SPEC_FIELD_CHANGED" | "SPEC_FIELD_DELETED" | "BRAND_ADDED" | "BRAND_RENAMED" | "BRAND_DELETED" | "PICTURE_UPLOADED" | "PRODUCT_ADDED" | "PRODUCT_CHANGED" | "PRODUCT_PUBLISHED" | "PRODUCT_ARCHIVED" | "PRODUCT_DELETED" | "SKU_ADDED" | "SKU_CHANGED" | "SKU_DELETED" | "STOCK_RECEIVED" | "STOCK_ADJUSTED" | "LOW_STOCK_LIMIT_CHANGED" | "DELIVERY_ZONE_CHANGED" | "DELIVERY_AREA_ADDED" | "DELIVERY_AREA_CHANGED" | "DELIVERY_AREA_REMOVED" | "DELIVERY_AREAS_REORDERED" | "PINCODES_IMPORTED" | "COURIER_ADDED" | "COURIER_CHANGED" | "COURIER_HIDDEN" | "COURIER_OFFERED" | "DELIVERY_FEE_CHANGED" | "CASH_ON_DELIVERY_RULE_CHANGED" | "ORDER_STATUS_CHANGED" | "ORDER_CASH_COLLECTED" | "COUPON_ADDED" | "COUPON_CHANGED" | "COUPON_PAUSED" | "COUPON_RESUMED" | "TAX_SETTINGS_CHANGED" | "TAX_SIGNATURE_CHANGED" | "GSTR1_EXPORTED" | "REVIEW_PUBLISHED" | "REVIEW_REJECTED" | "REVIEW_TAKEN_DOWN" | null;
+                action?: "USER_PASSWORD_CHANGED" | "USER_PASSWORD_RESET" | "USER_LINKED_TO_GOOGLE" | "USER_DEVICES_SIGNED_OUT" | "USER_AUTHENTICATOR_SET_UP" | "USER_AUTHENTICATOR_REMOVED" | "USER_CODES_BLOCKED" | "USER_MADE_ADMIN" | "USER_SIGN_IN_BLOCKED" | "USER_DISABLED" | "USER_ENABLED" | "USER_ADMIN_REMOVED" | "USER_MARKETING_EMAILS_ALLOWED" | "USER_MARKETING_EMAILS_STOPPED" | "USER_DATA_EXPORTED" | "USER_DELETED" | "CATEGORY_ADDED" | "CATEGORY_CHANGED" | "CATEGORY_DELETED" | "SPEC_FIELD_ADDED" | "SPEC_FIELD_CHANGED" | "SPEC_FIELD_DELETED" | "BRAND_ADDED" | "BRAND_RENAMED" | "BRAND_DELETED" | "PICTURE_UPLOADED" | "PRODUCT_ADDED" | "PRODUCT_CHANGED" | "PRODUCT_PUBLISHED" | "PRODUCT_ARCHIVED" | "PRODUCT_DELETED" | "SKU_ADDED" | "SKU_CHANGED" | "SKU_DELETED" | "STOCK_RECEIVED" | "STOCK_ADJUSTED" | "LOW_STOCK_LIMIT_CHANGED" | "DELIVERY_ZONE_CHANGED" | "DELIVERY_AREA_ADDED" | "DELIVERY_AREA_CHANGED" | "DELIVERY_AREA_REMOVED" | "DELIVERY_AREAS_REORDERED" | "PINCODES_IMPORTED" | "COURIER_ADDED" | "COURIER_CHANGED" | "COURIER_HIDDEN" | "COURIER_OFFERED" | "DELIVERY_FEE_CHANGED" | "CASH_ON_DELIVERY_RULE_CHANGED" | "ORDER_STATUS_CHANGED" | "ORDER_CASH_COLLECTED" | "COUPON_ADDED" | "COUPON_CHANGED" | "COUPON_PAUSED" | "COUPON_RESUMED" | "TAX_SETTINGS_CHANGED" | "TAX_SIGNATURE_CHANGED" | "SELLER_CONTACT_CHANGED" | "GSTR1_EXPORTED" | "REVIEW_PUBLISHED" | "REVIEW_REJECTED" | "REVIEW_TAKEN_DOWN" | null;
                 actor?: string | null;
                 subject?: string | null;
                 from?: string | null;
@@ -5873,6 +5949,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["TaxSettingsForm"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeSellerContact: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxSettingsContactForm"];
             };
         };
         responses: {
@@ -9085,6 +9194,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductListSearch"];
+                };
+            };
+            /** @description Every error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readSeller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerAnswer"];
                 };
             };
             /** @description Every error */
