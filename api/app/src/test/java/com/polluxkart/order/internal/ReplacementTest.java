@@ -415,7 +415,8 @@ class ReplacementTest {
   /**
    * P10: the same press again gets the first answer, holds nothing more and changes nothing. The same key with other
    * units or another note, the key that asked for the return, and the key of an accept of another order are refused,
-   * and hold nothing.
+   * and hold nothing. A new key once the order is replaced is told that the order moved, not that a replacement is
+   * still being accepted, and holds nothing either.
    */
   @Test
   void aReplacementSentTwiceGetsItsFirstAnswer() {
@@ -440,6 +441,7 @@ class ReplacementTest {
     assertRefused(replacing.replace(order, List.of(1), null, key), 400, "move_key_reused");
     assertRefused(replacing.replace(order, List.of(1), NOTE, asking), 400, "move_key_reused");
     assertRefused(Accepting.accept(admin, order.number(), "RETURN_REQUESTED", List.of(1), NOTE, key.toString()), 400, "move_key_reused");
+    assertRefused(replacing.replace(order, List.of(1), NOTE, UUID.randomUUID()), 409, "order_status_changed");
     assertThat(replacing.factsOf(order)).isEqualTo(replaced);
     assertThat(cancelling.held()).isEqualTo(held);
     assertThat(replacing.reservationsOf(order)).containsExactly("RETURNED", "COMMITTED");

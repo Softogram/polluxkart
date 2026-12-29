@@ -48,7 +48,7 @@ The listeners run after the move is saved, so every check of what follows waits 
 | P7 | Any `from` but `RETURN_REQUESTED`; a return declined since the page showed it | `409 illegal_transition` before the order is read; `409 order_status_changed`; nothing held |
 | P8 | No status, no units, an unknown status, a note too long, no key, units that do not fit, no such number | `400` with the field, `400 units_back_invalid` or `write_off_note_needed`, `404 order_not_found`; nothing held |
 | P9 | A shopper, a stranger, an admin without the code | `403`, `401`, `403` |
-| P10 | The same press again; the same key with other units or another note; the key that asked for the return; an accept's key of another order | The first answer, nothing more held; `400 move_key_reused` for the others, nothing held |
+| P10 | The same press again; the same key with other units or another note; the key that asked for the return; an accept's key of another order; a new key once the order is replaced | The first answer, nothing more held; `400 move_key_reused` for the others; `409 order_status_changed` for the new key, never `replacement_in_progress`; nothing held |
 | P11 | The admin's answer while the return waits, online and in cash with its cash recorded, and once replaced | `allowedMoves` is `RETURNED`, `REPLACEMENT_DUE`, `DELIVERED`; then none, what came back of each line, the same invoice, no credit note, nothing to refund |
 | P12 | The shopper's own order once replaced | `REPLACEMENT_DUE` with the move in its history; the invoice number; no credit note |
 
@@ -127,3 +127,17 @@ Each page passes `look()`: no problem of axe, no line in the console, no text be
 ## Seen failing
 
 Every new test class ran alone first and passed, and then every older class that the change touches.
+The whole website suite passed, 2,590 tests.
+The API's first group and the website's run began with a run without a mistake, and nothing failed in it.
+Then 52 planted mistakes, one at a time in a throw-away copy of the branch: 35 in the API and 17 in the website.
+A planted mistake is a small wrong change made on purpose, to see that a test notices it.
+
+- **48 made a test fail at once.** Among them: any status replaced, a new key of stock for each press (R1 and R5), too few in stock told as a move, a refused key's press going on, a repeat with other units answered, the cash not checked, no replacement or no record of what came back, the units of a refused press kept, the winner's units given back (R5), a failed release answered as its own failure, no warning line, the replacement's units released instead of committed, no restock, no email or a new key for each email, an email to a shopper who left, the replacement offered in cash before its cash, the move with a note or by a shopper, every rule of the tables but one, a consumed or a committed reservation in inventory's rule of one holding reservation, each sentence of the email, and in the website the button, the dialog's words and title, the address, the key, the news, the reload after `replacement_in_progress`, each word of the status and the badge, and the sentence of `replacement_out_of_stock`.
+- **1 failed after a closer test of the API:** a new key pressed after the order was replaced told that a replacement is still being accepted; P10 now presses a new key afterwards.
+- **2 failed after closer tests of the website:** "Send a replacement" left out of the order's page, which `page.test.tsx` W9 now lists among the buttons; and the audit log's word for the new status left out, which the type check now refuses, because the list of words names every status of an order.
+- **1 cannot be noticed until #435:** the rule `replacements_as_moved` without its check that the order is at `REPLACEMENT_DUE`.
+  It also checks that the move is the order's own move to `REPLACEMENT_DUE`, and that move puts the order there, and nothing leaves `REPLACEMENT_DUE` yet.
+  Once #435 adds a move out of it, a transaction could write the move there, the next move, and only then the replacement: #435's table test is to show that this is refused.
+
+The browser tests run on GitHub with the heavy checks.
+They were not tried on this laptop's own shop first, to keep the laptop cool after the owner said on 2026-12-29 that it was heating.
