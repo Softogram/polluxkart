@@ -20,6 +20,25 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## Shipping and delivering a replacement (2026-12-29)
+
+**Status: Delegated choice, 2026-12-29, while building E14-14 (#435).**
+"The GST papers of a replacement" and "The delivery challan of a replacement" below hold: nothing is charged, refunded or invoiced again, and the replacement leaves with the challan of the order's invoice.
+None of these choices is about money, the law or the owner's accounts, so none was asked.
+The design is [issue-435-ship-replacement.md](../design/low-level/issue-435-ship-replacement.md).
+
+- **Two new statuses, `REPLACEMENT_SHIPPED` ("Replacement shipped") and `REPLACED` ("Replaced"),** each moved to by an admin with no note, and `REPLACED` is the end. An order whose replacement is on its way is under way, so its shopper keeps the account until it arrives (#167). Also possible: moving the order back to `SHIPPED` and `DELIVERED`, which would open a second window for a return and mix the sale's parcel with the replacement's.
+- **A ship request of its own, in a table of its own,** `orders.replacement_ship_requests`, written first under the order's lock, as a sale's (#149). Also possible: a second row in `orders.ship_requests`, whose key is the order, so it allows one.
+- **The challan is checked before the request and issued after it.** `InvoiceApi.requireChallanIssuable` answers `invoice_taken_back` or `invoice_settings_incomplete` while the order can still wait, and no challan exists for goods that never left. Also possible: issuing first, which leaves a challan behind when a later step is refused.
+- **Units that the sweeper gave back are held again by the ship step,** with a key made from the reservation given back, so two presses at once share one, at most three times; when too few are free, `replacement_out_of_stock` and nothing is written. Also possible: refusing always, which leaves an accepted replacement that nobody can ship.
+- **Each parcel of an order is marked delivered by the key that recorded it** (`ShippingApi.markDelivered(order, key, at)`), so a late listener of the sale never marks the replacement's parcel. Pages pick a parcel by its place: the sale's first, the replacement's second. Also possible: a column that says which parcel is which, which the place already says, because no order has a third.
+- **The ship step marks the sale's parcel delivered first** when its listener is late, because one order has one parcel on its way at a time (`shipments_one_active_for_an_order`).
+- **A credit note may still follow a challan,** in the database as #434 left it. Nothing in #435 asks for one, but a later ticket that turns a replacement into a refund, or takes back one that came back undelivered, will.
+- **Marking the replacement delivered asks for no cash:** the cash of an order in cash was recorded before its return was accepted, and the replacement costs nothing.
+- **Two emails, "Your replacement for order .. is on its way" and "The replacement for order .. was delivered".** The first names the courier, the tracking number, the link and the challan's number, and says that nothing is to be paid.
+- **The shopper downloads the challan by their order,** `GET /api/v1/orders/{number}/delivery-challan`, as the invoice and the credit note. The shopper's copy of their data has `deliveryChallans`, each with its number, its order, its invoice, its moment and its value, and the challan rows stay when the account is deleted, as invoices do.
+- **"Ship the replacement" has its own sentence for `replacement_out_of_stock`:** "The shop has too few in stock to ship the replacement now. Once more arrive, ship it again." The sentence of the code offers a refund, which an accepted replacement no longer can.
+
 ## The delivery challan of a replacement (2026-12-29)
 
 **Status: Delegated choice, 2026-12-29, while building E14-13 (#434).**

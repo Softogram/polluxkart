@@ -3,7 +3,7 @@
 Parent: [low-level/](README.md) | Index: [docs/](../../README.md)
 
 **Status: BUILT (2026-12-29), in `api/invoice/` and `web/src/app/admin/invoices/`.**
-Nothing issues a challan yet: the step that ships a replacement does, with #435.
+The step that ships a replacement issues it (#435).
 Ticket: #434 (E14-13), part of epic #24.
 Test plan: [../test/issue-434-delivery-challan.md](../test/issue-434-delivery-challan.md)
 
@@ -193,10 +193,11 @@ The accountant's look at the paper and at the GSTR-1 row belongs to #159, with t
 
 ## What later tickets must do
 
-- **#435, shipping the replacement:** call `issueChallan(order)` outside a transaction, from the ship step of an order at `REPLACEMENT_DUE`, after the request and before the shipment, and repeat it after a lost answer.
-  Answer `invoice_taken_back` and `invoice_settings_incomplete` on the admin's page.
-  Build what the shopper gets of a challan: the download at `GET /api/v1/orders/{number}/delivery-challan`, its number in the order's answers and on the order's pages, and the part `deliveryChallans` of the shopper's copy of their data (#166).
-  Test that an order that is not at `REPLACEMENT_DUE` gets no challan.
+- **#435, shipping the replacement:** BUILT (2026-12-30): [issue-435-ship-replacement.md](issue-435-ship-replacement.md).
+  The ship step checks with `requireChallanIssuable` before its request, then calls `issueChallan(order)` outside a transaction, after the request and before the parcel, and again after a lost answer.
+  The admin's page tells `invoice_taken_back` and `invoice_settings_incomplete`.
+  The shopper downloads the challan at `GET /api/v1/orders/{number}/delivery-challan`, its number stands in the order's answers and on both order pages, and the shopper's copy of their data has `deliveryChallans`.
+  An order that is not at `REPLACEMENT_DUE` gets no challan, and a credit note after a challan stays allowed.
 - **#431, e-way bills:** the challan of a replacement worth more than ₹50,000, from `challans` and `challan_lines`.
 - **#159, the accountant's look:** the paper, and the row of table 13.
 
