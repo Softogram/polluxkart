@@ -6,12 +6,21 @@ import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Field, FormAlert, Input, Select } from '@/components/ui/Field'
 import { TextLink } from '@/components/ui/TextLink'
-import { offered, shipAsAdmin, type AdminShipAsked, type Courier } from '@/lib/admin-ship'
+import {
+  offered,
+  shipAsAdmin,
+  shipReplacementAsAdmin,
+  type AdminShipAsked,
+  type Courier,
+} from '@/lib/admin-ship'
 import { ApiError } from '@/lib/api/errors'
 import { explain, mistakesIn } from '@/lib/api/explain'
 import type { AdminOrder } from '../words'
 
-type Shippable = Pick<AdminOrder, 'number' | 'status' | 'allowedMoves' | 'shipRequest'>
+type Shippable = Pick<
+  AdminOrder,
+  'number' | 'status' | 'allowedMoves' | 'shipRequest' | 'replacementShipRequest'
+>
 
 /**
  * Refusals after which the page loads the order again, to show where it stands now, and the couriers, of which one
@@ -25,6 +34,38 @@ const LOAD_AGAIN = new Set<string>([
   'courier_not_found',
 ])
 
+/**
+ * The words of each kind of parcel: the sale's (#149), and the replacement of an order whose return was accepted with
+ * one (#435), which carries a delivery challan and costs the shopper nothing.
+ */
+const WORDS = {
+  sale: {
+    move: 'SHIPPED',
+    button: 'Ship this order',
+    title: (number: string) => `Ship order ${number}?`,
+    confirm: 'Ship the order',
+    what: 'Its GST invoice is issued now, and the shopper gets an email with the tracking link. A shipped order cannot be cancelled.',
+    news: 'The order is shipped. The shopper gets an email with the tracking link.',
+    none: 'The shop offers no courier yet, so this order cannot be shipped.',
+  },
+  replacement: {
+    move: 'REPLACEMENT_SHIPPED',
+    button: 'Ship the replacement',
+    title: (number: string) => `Ship the replacement of order ${number}?`,
+    confirm: 'Ship the replacement',
+    what: 'Its delivery challan is issued now, under the GST invoice of the order, and the shopper gets an email with the tracking link. The replacement costs the shopper nothing.',
+    news: 'The replacement is shipped. The shopper gets an email with the tracking link.',
+    none: 'The shop offers no courier yet, so this replacement cannot be shipped.',
+  },
+} as const
+
+/**
+ * The replacement's units were given back since its return was accepted, and too few are free to hold them again. The
+ * sentence of the code speaks of a return that waits, which may still end with a refund instead.
+ */
+const REPLACEMENT_OUT_OF_STOCK =
+  'The shop has too few in stock to ship the replacement now. Once more arrive, ship it again.'
+
 /** As many signs as a tracking number has, counted as the browser counts them. */
 const LONGEST_NUMBER = 40
 
@@ -36,18 +77,24 @@ type Missing = { courier?: string; trackingNumber?: string }
  * shopper. A shipping that began and did not finish shows what it began with, and "Finish shipping" sends the same
  * parcel again. The server decides everything; this only asks it and tells what it said.
  *
+ * With `replacement`, the same for the replacement of an order whose return was accepted with one (#435):
+ * "Ship the replacement", while the API allows REPLACEMENT_SHIPPED, which issues its delivery challan instead.
+ *
  * @param couriers every courier of the shop. A new parcel goes with one that the shop offers
  * @param began how a shipping that did not finish began, in the words of the server, which writes the moment as people
  *     in India read it. Null when the order has no ship request
+ * @param replacement ships the replacement's parcel, not the sale's
  */
 export function AdminShip({
   order,
   couriers,
   began = null,
+  replacement = false,
 }: {
   order: Shippable
   couriers: readonly Courier[]
   began?: string | null
+  replacement?: boolean
 }) {
   const router = useRouter()
   const [asking, setAsking] = useState(false)
@@ -64,8 +111,9 @@ export function AdminShip({
     () => true,
     () => false,
   )
-  const allowed = order.allowedMoves.includes('SHIPPED')
-  const request = order.shipRequest ?? null
+  const words = replacement ? WORDS.replacement : WORDS.sale
+  const allowed = order.allowedMoves.includes(words.move)
+  const request = (replacement ? order.replacementShipRequest : order.shipRequest) ?? null
   const choices = offered(couriers)
 
   function ask() {
@@ -82,9 +130,9 @@ export function AdminShip({
     setPending(true)
     setMistake('')
     try {
-      await shipAsAdmin(order.number, asked, key.current)
+      await (replacement ? shipReplacementAsAdmin : shipAsAdmin)(order.number, asked, key.current)
       setAsking(false)
-      setNews('The order is shipped. The shopper gets an email with the tracking link.')
+      setNews(words.news)
       router.refresh()
     } catch (error) {
       const found = mistakesIn(error, ['courierId', 'trackingNumber', 'number'] as const)
@@ -93,7 +141,11 @@ export function AdminShip({
         setMissing({ courier: found.fields.courierId, trackingNumber: onNumber })
         return
       }
-      setMistake(explain(error))
+      setMistake(
+        replacement && error instanceof ApiError && error.code === 'replacement_out_of_stock'
+          ? REPLACEMENT_OUT_OF_STOCK
+          : explain(error),
+      )
       // A refusal stays a refusal, so the dialog closes. Without an answer, the same key can go again.
       if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
         setAsking(false)
@@ -141,13 +193,12 @@ export function AdminShip({
       )}
       {allowed && !request && choices.length > 0 && (
         <Button aria-disabled={!canPress || undefined} onClick={ask}>
-          Ship this order
+          {words.button}
         </Button>
       )}
       {allowed && !request && choices.length === 0 && (
         <p>
-          The shop offers no courier yet, so this order cannot be shipped.{' '}
-          <TextLink href="/admin/couriers/new">Add a courier</TextLink>
+          {words.none} <TextLink href="/admin/couriers/new">Add a courier</TextLink>
         </p>
       )}
       {/* Empty until the order is shipped, and then read out. It takes no room before. */}
@@ -161,17 +212,14 @@ export function AdminShip({
       )}
       <ConfirmDialog
         open={asking}
-        title={`Ship order ${order.number}?`}
-        confirm="Ship the order"
+        title={words.title(order.number)}
+        confirm={words.confirm}
         pending={pending}
         onConfirm={() => void confirm()}
         onClose={() => setAsking(false)}
       >
         <div className="space-y-4">
-          <p>
-            Its GST invoice is issued now, and the shopper gets an email with the tracking link. A
-            shipped order cannot be cancelled.
-          </p>
+          <p>{words.what}</p>
           <div className="space-y-4 text-foreground">
             <Field label="Courier" error={missing.courier}>
               {(field) => (

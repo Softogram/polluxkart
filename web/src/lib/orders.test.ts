@@ -92,6 +92,12 @@ describe('the words of each status', () => {
         'Replacement coming',
         'We have your return, and we are sending you the same item again.',
       ],
+      // W8 of docs/design/test/issue-435-ship-replacement.md
+      REPLACEMENT_SHIPPED: [
+        'Replacement shipped',
+        'Your replacement is on its way to you, at no charge.',
+      ],
+      REPLACED: ['Replaced', 'Your replacement was delivered.'],
       CANCELLED: ['Cancelled', 'This order is cancelled.'],
     })
   })
@@ -255,13 +261,27 @@ it('says where a parcel is, with its courier and its number as typed, as the ord
       'On its way with Swift Couriers, tracking number AWB 123/4.',
     )
   }
-  for (const status of ['DELIVERED', 'RETURN_REQUESTED', 'RETURNED'] as const) {
+  for (const status of [
+    'DELIVERED',
+    'RETURN_REQUESTED',
+    'RETURNED',
+    'REPLACEMENT_DUE',
+    'REPLACEMENT_SHIPPED',
+    'REPLACED',
+  ] as const) {
     expect(parcelInWords(parcel, status), status).toBe(
       'Delivered by Swift Couriers, tracking number AWB 123/4.',
     )
   }
   expect(parcelInWords(parcel, 'RTO')).toBe(
     'Came back with Swift Couriers, tracking number AWB 123/4.',
+  )
+  // W6 of docs/design/test/issue-435-ship-replacement.md: the replacement's own parcel, on its way until it is replaced.
+  expect(parcelInWords(parcel, 'REPLACEMENT_SHIPPED', true)).toBe(
+    'On its way with Swift Couriers, tracking number AWB 123/4.',
+  )
+  expect(parcelInWords(parcel, 'REPLACED', true)).toBe(
+    'Delivered by Swift Couriers, tracking number AWB 123/4.',
   )
 })
 

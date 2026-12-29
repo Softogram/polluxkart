@@ -1,4 +1,8 @@
-import { DownloadCreditNote, DownloadInvoice } from '@/components/orders/DownloadInvoice'
+import {
+  DownloadChallan,
+  DownloadCreditNote,
+  DownloadInvoice,
+} from '@/components/orders/DownloadInvoice'
 import {
   DeliverTo,
   OrderLines,
@@ -18,7 +22,8 @@ import { CancelOrder } from './CancelOrder'
  * follows, and then "Cancel order" (#137), while the API says that the shopper may cancel. Once the order left the
  * shop, its parcel follows, with the courier's page of it (#149). The GST invoice (#156) stands with what it is about,
  * the amounts, and so does the credit note that took it back (#388). A delivered order says until when the shopper
- * may ask to return it (#151).
+ * may ask to return it (#151). The replacement of a returned order has a parcel of its own, and travels with a delivery
+ * challan under the same invoice, which the shopper downloads there too (#435).
  */
 export function OrderDetail({ order }: { order: ShownOrder }) {
   const mayReturn = returnUntil(order)
@@ -41,6 +46,12 @@ export function OrderDetail({ order }: { order: ShownOrder }) {
       <BuyAgain number={order.number} />
       <CancelOrder order={order} />
       <ParcelOf parcel={order.shipment} status={order.status} />
+      <ParcelOf
+        parcel={order.replacementShipment}
+        status={order.status}
+        follow="Follow your replacement"
+        replacement
+      />
 
       <section aria-labelledby="happened" className="space-y-2 rounded-lg border border-border p-4">
         <h2 id="happened" className="text-lg font-bold">
@@ -73,6 +84,14 @@ export function OrderDetail({ order }: { order: ShownOrder }) {
                 {`Credit note number ${order.creditNoteNumber}. It takes the whole invoice back, because the order came back to the shop.`}
               </p>
               <DownloadCreditNote creditNote={order.creditNoteNumber} order={order.number} />
+            </>
+          )}
+          {order.challanNumber && (
+            <>
+              <p className="text-sm">
+                {`Delivery challan number ${order.challanNumber}. Your replacement travels with it, under the same invoice, at no charge.`}
+              </p>
+              <DownloadChallan challan={order.challanNumber} order={order.number} />
             </>
           )}
           <p className="hidden text-sm text-muted-foreground noscript:block">

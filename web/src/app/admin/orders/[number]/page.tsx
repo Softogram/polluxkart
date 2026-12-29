@@ -1,6 +1,10 @@
 import type { Metadata, Route } from 'next'
 import type { ReactNode } from 'react'
-import { DownloadCreditNote, DownloadInvoice } from '@/components/orders/DownloadInvoice'
+import {
+  DownloadChallan,
+  DownloadCreditNote,
+  DownloadInvoice,
+} from '@/components/orders/DownloadInvoice'
 import {
   DeliverTo,
   OrderLines,
@@ -60,7 +64,9 @@ export const metadata: Metadata = {
  * "Mark as delivered" and "Record the cash" (#150), "Record as come back" (#152) beside its cancel (#153), "Record a
  * return asked for" and "Decline the return" (#151), "Accept the return" (#401), "Record the cash paid back" (#402),
  * each from what the API allows now, the parcel once it left, what came back of it or of its return, where it stands
- * with its return, and the cash paid back. The couriers are read only while the order can be shipped.
+ * with its return, and the cash paid back. A return accepted with a replacement ships it, "Ship the replacement" with
+ * its delivery challan, and marks it delivered (#435), and its parcel follows the sale's. The couriers are read only
+ * while the order or its replacement can be shipped.
  * There is no loading page above it, so an order that does not exist never answers with status 200 first.
  */
 export default async function OrderPage({ params }: PageProps<'/admin/orders/[number]'>) {
@@ -72,7 +78,10 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
     order = await unwrap(
       serverApi.GET('/api/v1/admin/orders/{number}', { params: { path: { number } } }),
     )
-    if (order.allowedMoves.includes('SHIPPED'))
+    if (
+      order.allowedMoves.includes('SHIPPED') ||
+      order.allowedMoves.includes('REPLACEMENT_SHIPPED')
+    )
       couriers = (await unwrap(serverApi.GET('/api/v1/admin/shipping/couriers'))).items
     // The shopper, every admin who moved it, and the admins who recorded its cash and its cash paid back, with one
     // call. An account that was deleted is not in the answer.
@@ -131,6 +140,12 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
             <p>{invoiceInWords(order.invoiceNumber, order.creditNoteNumber)}</p>
             <DownloadInvoice invoice={order.invoiceNumber} />
             {order.creditNoteNumber && <DownloadCreditNote creditNote={order.creditNoteNumber} />}
+            {order.challanNumber && (
+              <>
+                <p>{`The replacement left with delivery challan ${order.challanNumber}.`}</p>
+                <DownloadChallan challan={order.challanNumber} />
+              </>
+            )}
           </Detail>
         )}
       </dl>
@@ -141,6 +156,17 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
         began={order.shipRequest ? unfinishedShipping(order.shipRequest, couriers) : null}
       />
       <AdminDeliver order={order} />
+      <AdminShip
+        order={order}
+        couriers={couriers}
+        began={
+          order.replacementShipRequest
+            ? unfinishedShipping(order.replacementShipRequest, couriers, true)
+            : null
+        }
+        replacement
+      />
+      <AdminDeliver order={order} replacement />
       <AdminSendBack order={order} />
       <AdminAskReturn
         order={order}
@@ -153,6 +179,12 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
       <AdminCashPayback order={order} />
       <AdminCancel order={order} />
       <ParcelOf parcel={order.shipment} status={order.status} follow="Follow the parcel" />
+      <ParcelOf
+        parcel={order.replacementShipment}
+        status={order.status}
+        follow="Follow the replacement"
+        replacement
+      />
       {returned && (
         <section
           aria-labelledby="the-return"

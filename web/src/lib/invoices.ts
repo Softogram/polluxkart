@@ -20,6 +20,18 @@ export const creditNoteOfOrder = (number: string): Promise<Blob> =>
   )
 
 /**
+ * The PDF of the delivery challan with which the replacement of this order left (#435). It is always the same file
+ * too.
+ */
+export const challanOfOrder = (number: string): Promise<Blob> =>
+  unwrap(
+    browserApi.GET('/api/v1/orders/{number}/delivery-challan', {
+      params: { path: { number } },
+      parseAs: 'blob',
+    }),
+  )
+
+/**
  * The PDF of any invoice, credit note or delivery challan, for admins. Its number, such as PK/26-27/000123,
  * CN/26-27/000012 or DC/26-27/000001, is three parts of the address.
  */
