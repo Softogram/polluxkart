@@ -10,7 +10,13 @@ const KINDS = {
   ghost: 'hover:bg-accent hover:text-accent-foreground',
 }
 // Every size is at least 44 pixels high, so that a thumb hits it.
-const SIZES = { default: 'h-11 px-4', large: 'h-12 px-8', icon: 'size-11' }
+// `wide` fills its place, such as a card on a phone, so it has less room at the sides.
+const SIZES = {
+  default: 'h-11 px-4',
+  large: 'h-12 px-8',
+  icon: 'size-11',
+  wide: 'h-11 w-full px-2',
+}
 
 interface Look {
   kind?: keyof typeof KINDS

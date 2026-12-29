@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ProductPicture } from '@/components/product/ProductPicture'
 import { Badge } from '@/components/ui/Badge'
+import { LINK } from '@/components/ui/TextLink'
 import { linesOf, readablePhone } from '@/lib/address'
 import { gstNote } from '@/lib/checkout'
 import { formatPaise } from '@/lib/format'
@@ -169,7 +170,7 @@ export function ParcelOf({
           href={parcel.trackingLink}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 min-w-11 items-center text-primary underline underline-offset-4"
+          className={`inline-flex min-h-11 min-w-11 items-center ${LINK}`}
         >
           {follow} <span className="sr-only">(opens in a new tab)</span>
         </a>

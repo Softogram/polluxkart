@@ -5,7 +5,7 @@ import { createRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '@/test/dialog'
 import { focusOn } from '@/lib/focus'
-import { SidePanel } from './SidePanel'
+import { PanelButton, SidePanel } from './SidePanel'
 
 beforeEach(() => {
   render(
@@ -142,4 +142,44 @@ it('comes in from the left, as wide as a menu, and its title takes no focus, wit
   expect(dialog.className).toContain('max-w-xs')
   expect(screen.getByRole('heading', { hidden: true }).getAttribute('tabindex')).toBeNull()
   expect(button().getAttribute('aria-label')).toBeNull()
+})
+
+// P1 of issue 408: the menu has its icon on a phone, and "All categories" in the second row of a laptop.
+describe('opened by a second button somewhere else', () => {
+  beforeEach(() => {
+    cleanup()
+    render(
+      <>
+        <SidePanel id="menu" title="Categories" button="Categories" buttonOnPhoneOnly>
+          <a href="#audio">Audio</a>
+        </SidePanel>
+        <PanelButton panel="menu" kind="secondary">
+          All categories
+        </PanelButton>
+      </>,
+    )
+  })
+
+  it('opens the same panel, and the panel closes as before', async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'All categories' }))
+    expect(panel()).not.toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(panel()).toBeNull()
+  })
+
+  it('tells the browser too, and shows its own button on a phone only', () => {
+    const opening = [...document.querySelectorAll('button')]
+      .filter((each) => each.getAttribute('command') === 'show-modal')
+      .map((each) => [each.textContent, each.getAttribute('commandfor')])
+
+    expect(document.querySelector('dialog')!.id).toBe('menu')
+    expect(opening).toEqual([
+      ['Categories', 'menu'],
+      ['All categories', 'menu'],
+    ])
+    // Hidden on a laptop is only the button: a dialog inside something hidden would not show.
+    expect(button().parentElement!.className).toContain('lg:hidden')
+    expect(document.querySelector('dialog')!.parentElement!.className).not.toContain('hidden')
+  })
 })

@@ -16,6 +16,7 @@ import { WishlistHeart } from '@/components/product/WishlistHeart'
 import { CategoryLink } from '@/components/store/CategoryLink'
 import { ForSearchEngines } from '@/components/store/ForSearchEngines'
 import { Badge } from '@/components/ui/Badge'
+import { PAGE_WIDTH } from '@/components/ui/page-width'
 import { TextLink } from '@/components/ui/TextLink'
 import { pageOf } from '@/lib/api/product-list'
 import { isInStock, stockOf } from '@/lib/availability'
@@ -68,7 +69,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const { name, brand, description, specifications } = product
 
   return (
-    <main className="mx-auto max-w-5xl space-y-10 px-4 py-4">
+    <main className={`${PAGE_WIDTH} space-y-10 py-4`}>
       <ForSearchEngines
         data={dataOf(product, version, process.env.SITE_PUBLIC_URL!, inStock, reviews?.summary)}
       />

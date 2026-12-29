@@ -6,6 +6,8 @@ const KINDS = {
   secondary: 'border-transparent bg-secondary text-secondary-foreground',
   destructive: 'border-transparent bg-destructive text-destructive-foreground',
   warning: 'border-transparent bg-warning text-warning-foreground',
+  // The discount on the picture of a card (#407).
+  accent: 'border-transparent bg-accent text-accent-foreground',
   outline: 'text-foreground',
   // White on this green is hard to read, so the colour is a dot beside dark text.
   success: 'text-foreground before:size-2 before:rounded-full before:bg-success',

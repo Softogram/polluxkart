@@ -32,7 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // measures.
     <html
       lang="en-IN"
-      className={`${fonts} has-[:modal]:overflow-hidden scroll-pb-(--bottom-bars) lg:scroll-pt-20`}
+      className={`${fonts} has-[:modal]:overflow-hidden scroll-pb-(--bottom-bars) lg:scroll-pt-36`}
     >
       <body>{children}</body>
     </html>

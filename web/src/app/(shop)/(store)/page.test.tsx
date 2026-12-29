@@ -79,22 +79,44 @@ function shopWith(categories: ShownCategory[], products: Card[]) {
 
 const headings = () => screen.getAllByRole('heading').map((one) => one.textContent)
 
-it('leads to every category, and says what is inside', async () => {
+// F1 of issue 408
+it('leads to every category from a tile named by it, and to the categories inside', async () => {
   shopWith(SHELF, [card('Airdopes 141')])
   render(await HomePage())
 
   const tiles = within(screen.getByRole('region', { name: 'Shop by category' }))
+  const named = (links: HTMLElement[]) =>
+    links.map((link) => [link.textContent, link.getAttribute('href')])
+  expect(tiles.getAllByRole('heading', { level: 3 }).map((name) => name.textContent)).toEqual([
+    'Audio',
+    'Cables & chargers',
+  ])
   expect(
-    tiles.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]),
+    named(
+      tiles.getAllByRole('heading', { level: 3 }).map((name) => within(name).getByRole('link')),
+    ),
   ).toEqual([
     ['Audio', '/c/audio'],
     ['Cables & chargers', '/c/cables-chargers'],
   ])
-  expect(tiles.getAllByRole('listitem').map((tile) => tile.textContent)).toEqual([
-    'AudioEarbuds, Headphones',
-    'Cables & chargers',
+  expect(
+    named(within(tiles.getByRole('list', { name: 'Inside Audio' })).getAllByRole('link')),
+  ).toEqual([
+    ['Earbuds', '/c/earbuds'],
+    ['Headphones', '/c/headphones'],
   ])
-  expect(tiles.getAllByRole('paragraph')).toHaveLength(1)
+  expect(tiles.queryByRole('list', { name: 'Inside Cables & chargers' })).toBeNull()
+  // The number of products comes with #437, and nothing stands in its place until then.
+  expect(tiles.queryByText(/product/)).toBeNull()
+})
+
+// F2 of issue 408
+it('leads down to what is new, from the top of the page', async () => {
+  shopWith(SHELF, [card('Airdopes 141')])
+  render(await HomePage())
+
+  expect(screen.getByRole('link', { name: 'See what is new' }).getAttribute('href')).toBe('#newest')
+  expect(document.getElementById('newest')?.textContent).toBe('New in the shop')
 })
 
 it('shows the newest products in the order of the API, and waits with all pictures but the first', async () => {
@@ -159,6 +181,9 @@ it('says so when nothing is on sale yet, and makes nothing up', async () => {
   ])
   expect(screen.queryByRole('article')).toBeNull()
   expect(document.body.textContent).not.toContain('₹')
+  // F3 of issue 408: nothing leads to what is not there.
+  expect(screen.queryByRole('link', { name: 'See what is new' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Shop by category' })).toBeNull()
 })
 
 it('asks the API as often for 20 categories and 12 products as for 2 and 1', async () => {

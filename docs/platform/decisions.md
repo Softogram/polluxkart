@@ -39,6 +39,49 @@ The design is [issue-435-ship-replacement.md](../design/low-level/issue-435-ship
 - **The shopper downloads the challan by their order,** `GET /api/v1/orders/{number}/delivery-challan`, as the invoice and the credit note. The shopper's copy of their data has `deliveryChallans`, each with its number, its order, its invoice, its moment and its value, and the challan rows stay when the account is deleted, as invoices do.
 - **"Ship the replacement" has its own sentence for `replacement_out_of_stock`:** "The shop has too few in stock to ship the replacement now. Once more arrive, ship it again." The sentence of the code offers a refund, which an accepted replacement no longer can.
 
+## The look of the shop: the shop window (2026-12-29)
+
+**Status: Owner decision, 2026-12-29, answering #407: "go with the shop window, all as recommended".**
+The owner found the pages plain, asked for designs first, and picked option B of three drawn ones.
+The whole answer is the comment "The owner's pick, 2026-12-29" on #407.
+
+- **The look: B, the shop window.** Large tiles of the categories on a soft gradient, a header of two rows on a laptop, and a sage footer with who sells on a white card. #408 builds the shared look, and the designs of #409 to #427 follow it.
+- **The four faint pairs,** each with a colour that the theme already has. This replaces "Text that is hard to read" (2026-12-20) for all four.
+  - Links in a text: `secondary-foreground` with a line under them (7.93 on white).
+  - A second line on a `muted` panel: `foreground` (13.72).
+  - Success: a word in `foreground` beside a `success` sign (14.89 for the word).
+  - The focus ring: `primary-dark`, with the gap that it has today (3.49 on white).
+- **A picture or an icon for each category: yes,** an uploaded picture, and an icon from a fixed set of 24 until there is one.
+- **A thin bar with news above the header: yes,** one sentence that an admin writes, and no bar without one.
+- **A large banner, and products picked by an admin: not at launch.**
+- **Real facts about the shop: yes, once the owner gives them,** and nothing is shown until then.
+- **WhatsApp in the header:** only if somebody answers it every day, and not shown until the owner says so and gives the number.
+- **Social media in the footer:** only pages that are really kept, and not shown until the owner names them.
+- **A dark look: no.**
+- **The width:** pages are 1,280 pixels wide on a laptop, with 32 at each side, and have 16 at each side on a phone.
+- **The colours, the fonts and the theme stay as they are** (owner decision, 2026-09-13). Every answer above uses colours that the theme has.
+
+Design: [../design/low-level/issue-408-category-look.md](../design/low-level/issue-408-category-look.md).
+
+## Building the shop window (2026-12-29)
+
+**Status: Delegated choice, 2026-12-29, while building E09-16 (#408).**
+
+- **#408 is split, because the whole look is more than one session.** #408 builds the width, the four pairs, the header, the footer, the cards of products and the front page's first part, in the website alone. #436 gives a category its icon, its picture and its number of products on sale in the API and admin, #437 shows them in the tiles and the side menu, and #438 builds the bar with news.
+- **32 pixels at each side begin at 640 pixels wide,** where a tablet has the room. Below that, 16.
+- **Every page that was 1,024 pixels wide takes the new width.** Pages that are narrow for reading (the orders, the confirmation, the page that pays) stay narrow until their own designs, and admin keeps its frame until #423 and #425.
+- **A product's picture stays on white,** and not on sage as drawn. Every picture is a JPEG without see-through parts, so on sage it would show as a white box.
+- **The discount on a card comes after the price in the page,** so a screen reader says the price first, and only its place on the screen is the picture's corner. A press on it opens the product, as anywhere else on the card.
+- **"Wishlist" in the header on a laptop only;** on a phone it stays in the footer, as the pick drew it.
+- **When the categories do not fit the header's second row, the row scrolls sideways inside itself,** and the page never gets wider. Also possible: a "More" button, which hides categories behind one more press.
+- **The whole header stays in sight on a laptop,** as since #118. Also possible: only its first row, which would split the header into two landmarks.
+- **The quiet words of who sells stay `muted-foreground`,** on the white card (4.67), because the pick changed only a second line on a `muted` panel.
+- **The icon in the round sign of a message and of the order's confirmation takes `foreground`,** because it stood as `muted-foreground` on `muted`, a refused pair, and the pick draws dark text on every quiet panel.
+- **The browser tests let only the teal half of the shop's name in the logo through axe's check of contrast,** because WCAG asks no contrast of a logo. Nothing else is let through.
+- **`--ring` keeps its value in the theme, and nothing uses it any more.** No value of the theme changes.
+
+Design: [../design/low-level/issue-408-category-look.md](../design/low-level/issue-408-category-look.md).
+
 ## The delivery challan of a replacement (2026-12-29)
 
 **Status: Delegated choice, 2026-12-29, while building E14-13 (#434).**
@@ -1161,7 +1204,7 @@ Design: [../design/low-level/issue-48-dark-text-on-teal.md](../design/low-level/
 
 ## Text that is hard to read (2026-12-20)
 
-**Status: Delegated choice, 2026-12-20, while building E02-03 (#50). The owner's answer to #48 replaces it.**
+**Status: Superseded, 2026-12-29, by "The look of the shop: the shop window" above, which answers the four other pairs. Was: Delegated choice, 2026-12-20, while building E02-03 (#50).**
 
 **Revised 2026-12-23, for the teal buttons only:** the owner chose dark text on them. See "Dark text on the teal buttons" above. The other four pairs stay as below.
 
