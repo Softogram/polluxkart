@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2026-12-29).**
+**Status: RUN (2026-12-29).**
 Ticket: #402 (E14-10).
 Design: [../low-level/issue-402-cash-paid-back.md](../low-level/issue-402-cash-paid-back.md)
 
@@ -116,7 +116,7 @@ T4b is sent as the tables' owner (`TableOwner`), to reach the rule that stands b
 | W4 | `AdminCashPayback.test.tsx` | Confirm by UPI, and by bank transfer | One request with the dialog's key, the amount in paise, the way, only the fields of that way and the reference; the page reloads; "The cash paid back is recorded." in the status region |
 | W5 | `AdminCashPayback.test.tsx` | A second press after no answer; a new dialog | The same key, then a new one |
 | W6 | `AdminCashPayback.test.tsx` | `cash_paid_back_already`, `cash_not_owed`, `not_paid_in_cash`; `payback_amount_wrong` | The dialog closes and the page reloads for the first three; each shows its sentence |
-| W7 | `page.test.tsx` | A cash order paid back, kept and forgotten | The payback's line with where it went, then without it and with why; who recorded it and when; the payment's line |
+| W7 | `page.test.tsx` | A cash order paid back, kept and forgotten, recorded by an admin who did nothing else on the order | The payback's line with where it went, then without it and with why; who recorded it, asked for by name, and when; the payment's line |
 | W8 | `words.test.ts`, `explain.test.ts` | Each sentence of a payback; the four new codes | As the design says; a sentence for each |
 | W9 | `delete/page.test.tsx`, `addresses.test.ts` | The page that deletes an account; the fixture of the order's page | The details are named among what goes; the page builds |
 
@@ -130,4 +130,15 @@ Each page passes `look()`: no problem of axe, no line in the console, no text be
 
 ## Seen failing
 
-To be filled once the planted mistakes have run.
+Every new test class ran alone first and passed, and then every older class that the change touches.
+The API's first group and the website's run began with a run without a mistake, and nothing failed in it.
+Then 84 planted mistakes, one at a time in a throw-away copy of the branch: 53 in the API and 31 in the website.
+A planted mistake is a small wrong change made on purpose, to see that a test notices it.
+
+- **81 made a test fail at once.** Among them: any status, payment or amount accepted, the payment left owed, the key read before the lock, no lock (R1 to R3), the same key with other details answered, a key of another order answered, no audit entry, no email or a new key for each email, the UPI ID in a log line, details out of their form or of the other way at each of the three doors (page, API and database), a forgotten record that keeps the place, every account's paybacks forgotten, another shopper's paybacks in the copy, an email to a shopper who left, every rule of the table but one, and each sentence of the email, the dialog and the page.
+- **2 failed after a closer test of the API:** the audit entry naming the move the other way, because P1 looked for the two words anywhere in the entry and now reads its one change in order; and a change of what was sent in the same statement as the forgetting, which the running shop's rights already refuse, so the new T4b sends it as the tables' owner, which may change every column, and meets the rule behind them.
+- **1 failed after a closer test of the page:** the admin who recorded the payback not asked for by name, because both lines of the fixture were recorded by the same admin; W7 now has another admin record the payback.
+- **None was left that cannot be noticed.**
+
+The browser test B1 runs on GitHub with the heavy checks.
+It was not tried on this laptop's own shop first, to keep the laptop cool after the owner said on 2026-12-29 that it was heating.

@@ -990,8 +990,11 @@ const PAID_BACK = {
 // W7 of docs/design/test/issue-402-cash-paid-back.md
 it('shows the cash paid back, where it went, who recorded it and when', async () => {
   const api = standInApi()
-  api.answers('get', ORDER, PAID_BACK)
-  api.answers('get', NAMES, NAMED)
+  api.answers('get', ORDER, {
+    ...PAID_BACK,
+    cashPayback: { ...PAID_BACK.cashPayback, paidBackBy: 'asha' },
+  })
+  api.answers('get', NAMES, { items: [...NAMED.items, { id: 'asha', name: 'Asha Rao' }] })
 
   await open()
 
@@ -999,8 +1002,10 @@ it('shows the cash paid back, where it went, who recorded it and when', async ()
     'Paid in cash, and paid back to the shopper' +
       'Recorded by Ramesh Kumar, 24 December 2026 at 12:00 pm.' +
       'Paid back ₹60,046 by UPI to priya.s@okaxis, reference 412345678901.' +
-      'Recorded by Ramesh Kumar, 29 December 2026 at 3:30 pm.',
+      'Recorded by Asha Rao, 29 December 2026 at 3:30 pm.',
   )
+  // The admin who paid back is asked for by name, also when nobody else on the page is that admin.
+  expect(api.calls.find((call) => call.startsWith(`GET ${NAMES}`))).toContain('id=asha')
   expect(screen.queryByRole('button', { name: 'Record the cash paid back' })).toBeNull()
 })
 
