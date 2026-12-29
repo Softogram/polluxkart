@@ -850,6 +850,110 @@ it('says when and why a return was asked for, with what the shopper said, and of
   expect(happened.getByText('She called: the screen was cracked')).toBeTruthy()
 })
 
+/** A return asked for of the delivered order in cash, whose cash is recorded (#401). */
+const ASKED = {
+  ...DELIVERED,
+  status: 'RETURN_REQUESTED',
+  history: [
+    ...DELIVERED.history,
+    step('DELIVERED', 'RETURN_REQUESTED', 'ADMIN', 'ramesh', null, '2026-12-24T05:00:00Z'),
+  ],
+  cashCollection: RECORDED,
+  returnWindowOpen: true,
+  returnAsked: { reason: 'DAMAGED', askedAt: '2026-12-24T05:00:00Z' },
+  allowedMoves: ['RETURNED', 'DELIVERED'],
+  refundIfReturnedPaise: 6_004_700,
+} satisfies AdminOrder
+
+// W8 of docs/design/test/issue-401-accept-returns.md
+it('offers to accept or decline a return asked for, and records the cash of an order in cash first', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, ASKED)
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Download invoice',
+    'Decline the return',
+    'Accept the return',
+  ])
+  expect(
+    screen.queryByText('A return of an order paid in cash is accepted once its cash is recorded.'),
+  ).toBeNull()
+  cleanup()
+
+  api.answers('get', ORDER, {
+    ...ASKED,
+    paymentStatus: 'COD_PENDING',
+    cashCollection: null,
+    mayRecordCash: true,
+    allowedMoves: ['DELIVERED'],
+    refundIfReturnedPaise: null,
+  })
+  await open()
+
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Download invoice',
+    'Decline the return',
+    'Record the cash',
+  ])
+  expect(
+    screen.getByText('A return of an order paid in cash is accepted once its cash is recorded.'),
+  ).toBeTruthy()
+})
+
+it('shows what came back of a return accepted, the credit note beside the invoice, and the cash owed', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...ASKED,
+    status: 'RETURNED',
+    paymentStatus: 'REFUND_PENDING',
+    history: [
+      ...ASKED.history,
+      step(
+        'RETURN_REQUESTED',
+        'RETURNED',
+        'ADMIN',
+        'ramesh',
+        'The screen of one phone is cracked.',
+        '2026-12-26T10:00:00Z',
+      ),
+    ],
+    returnAsked: null,
+    returnWindowOpen: false,
+    allowedMoves: [],
+    refundIfReturnedPaise: null,
+    returned: [
+      { unitsBack: 1, unitsWrittenOff: 1 },
+      { unitsBack: 0, unitsWrittenOff: 1 },
+    ],
+    creditNoteNumber: 'CN/26-27/000012',
+  })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(
+    within(part('What came back'))
+      .getAllByRole('listitem')
+      .map((line) => line.textContent),
+  ).toEqual([
+    'Galaxy A56, Black: 1 back on sale, 1 written off',
+    'Clear Case: None back on sale, 1 written off',
+  ])
+  expect(details()['GST invoice']).toContain('PK/26-27/000123, taken back by CN/26-27/000012')
+  expect(details()['Payment']).toContain('Paid in cash, owed back to the shopper')
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Download invoice',
+    'Download credit note',
+  ])
+  expect(
+    within(part('What happened')).getByText('The screen of one phone is cracked.'),
+  ).toBeTruthy()
+  expect(screen.queryByRole('region', { name: 'The return' })).toBeNull()
+})
+
 it('says nothing of a return before the order is delivered', async () => {
   const api = standInApi()
   api.answers('get', ORDER, { ...PACKED, returnLastDay: null, returnWindowOpen: false })

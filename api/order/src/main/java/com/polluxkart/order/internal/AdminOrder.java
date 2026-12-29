@@ -33,6 +33,10 @@ import org.jspecify.annotations.Nullable;
  *     before
  * @param returns its return window and the return that it waits for (#151). Null for an order that was never
  *     delivered
+ * @param refundIfReturned what accepting its return would give back now (#401): for an order paid online the same as
+ *     its refunds, for one in cash its total, the cash that the shop then owes. Null when no admin may accept it now
+ * @param returned what came back of each line, in the order of the lines, once its return was accepted (#401). Empty
+ *     before
  */
 public record AdminOrder(
     ShownOrder order,
@@ -46,9 +50,11 @@ public record AdminOrder(
     @Nullable Shipment shipment,
     @Nullable CashCollection cash,
     @Nullable Money refundIfSentBack,
-    List<SentBackCheck.Line> sentBack,
+    List<UnitsCheck.Line> sentBack,
     @Nullable String creditNote,
-    @Nullable Returns returns) {
+    @Nullable Returns returns,
+    @Nullable Money refundIfReturned,
+    List<UnitsCheck.Line> returned) {
 
   public AdminOrder {
     Objects.requireNonNull(order, "order");
@@ -56,11 +62,14 @@ public record AdminOrder(
     payments = List.copyOf(payments);
     refunds = List.copyOf(refunds);
     sentBack = List.copyOf(sentBack);
+    returned = List.copyOf(returned);
   }
 
   /** An order as its own row and history tell of it, before anything of other services is asked. */
   public AdminOrder(ShownOrder order, @Nullable String coupon, List<Step> history) {
-    this(order, coupon, history, List.of(), List.of(), null, null, null, null, null, null, List.of(), null, null);
+    this(
+        order, coupon, history, List.of(), List.of(), null, null, null, null, null, null, List.of(), null, null, null,
+        List.of());
   }
 
   /**
@@ -86,7 +95,9 @@ public record AdminOrder(
         refundIfSentBack,
         sentBack,
         creditNote,
-        returns);
+        returns,
+        refundIfReturned,
+        returned);
   }
 
   /** The same order, with how its shipping began and its parcel. */
@@ -105,7 +116,9 @@ public record AdminOrder(
         refundIfSentBack,
         sentBack,
         creditNote,
-        returns);
+        returns,
+        refundIfReturned,
+        returned);
   }
 
   /** The same order, with the record of its cash. */
@@ -124,11 +137,13 @@ public record AdminOrder(
         refundIfSentBack,
         sentBack,
         creditNote,
-        returns);
+        returns,
+        refundIfReturned,
+        returned);
   }
 
   /** The same order, with what its coming back would give back, what came back of it, and its credit note (#152). */
-  AdminOrder cameBack(@Nullable Money back, List<SentBackCheck.Line> found, @Nullable String creditNoteNumber) {
+  AdminOrder cameBack(@Nullable Money back, List<UnitsCheck.Line> found, @Nullable String creditNoteNumber) {
     return new AdminOrder(
         order,
         coupon,
@@ -143,7 +158,9 @@ public record AdminOrder(
         back,
         found,
         creditNoteNumber,
-        returns);
+        returns,
+        refundIfReturned,
+        returned);
   }
 
   /**
@@ -176,7 +193,30 @@ public record AdminOrder(
         refundIfSentBack,
         sentBack,
         creditNote,
-        state);
+        state,
+        refundIfReturned,
+        returned);
+  }
+
+  /** The same order, with what accepting its return would give back, and what came back of it (#401). */
+  AdminOrder accepting(@Nullable Money back, List<UnitsCheck.Line> found) {
+    return new AdminOrder(
+        order,
+        coupon,
+        history,
+        payments,
+        refunds,
+        refundIfCancelled,
+        invoice,
+        shipRequest,
+        shipment,
+        cash,
+        refundIfSentBack,
+        sentBack,
+        creditNote,
+        returns,
+        back,
+        found);
   }
 
   /**
@@ -190,7 +230,8 @@ public record AdminOrder(
   /**
    * The statuses that an admin may move the order to now, in the order of the table (#153). The page shows a button
    * for each action that it has, and decides nothing from rules of its own. Once an admin began shipping a packed
-   * order, it moves only to SHIPPED (#149). A return is asked for only while its window is open (#151).
+   * order, it moves only to SHIPPED (#149). A return is asked for only while its window is open (#151), and one of an
+   * order in cash is accepted only once its cash is recorded (#401).
    */
   public List<OrderStatus> allowedMoves() {
     if (order.status() == OrderStatus.PACKED && shipRequest != null) {
@@ -200,6 +241,7 @@ public record AdminOrder(
         .filter(rule -> rule.from() == order.status() && rule.allows(Mover.Kind.ADMIN))
         .map(Transitions.Rule::to)
         .filter(to -> to != OrderStatus.RETURN_REQUESTED || (returns != null && returns.open()))
+        .filter(to -> to != OrderStatus.RETURNED || AdminReturns.mayAccept(order.paymentMethod(), order.paymentStatus()))
         .toList();
   }
 

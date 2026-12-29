@@ -45,10 +45,15 @@ class CashCollectionTablesTest {
           .hasMessageContaining("cash_collections_of_delivered_cash_orders");
     }
     assertThat(rowsOf(online, shipped, sentBack, cancelled)).isZero();
-    for (OrderStatus status : List.of(OrderStatus.DELIVERED, OrderStatus.RETURN_REQUESTED, OrderStatus.RETURNED)) {
+    for (OrderStatus status : List.of(OrderStatus.DELIVERED, OrderStatus.RETURN_REQUESTED)) {
       Placed order = walk().at(status, true, shopper(), ADMIN);
       assertThat(record(order, UUID.randomUUID())).as(status.name()).isOne();
     }
+    // Since #401 a return of an order in cash is accepted only once its cash is recorded, and then its cash is owed.
+    Placed returned = walk().at(OrderStatus.RETURNED, true, shopper(), ADMIN);
+    assertThat(rowsOf(returned)).as("recorded before its return was accepted").isOne();
+    assertThatThrownBy(() -> record(returned, UUID.randomUUID()))
+        .hasMessageContaining("cash_collections_of_delivered_cash_orders");
   }
 
   /** T6: one record for each order, one for each key, and the running shop neither changes nor deletes one. */

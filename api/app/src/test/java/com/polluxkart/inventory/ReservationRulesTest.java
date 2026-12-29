@@ -112,29 +112,42 @@ class ReservationRulesTest {
                 ReservationStatus.COMMITTED, "DONE COMMITTED",
                 ReservationStatus.RELEASED, "NOT_ALLOWED RELEASED",
                 ReservationStatus.CONSUMED, "DONE CONSUMED",
-                // A parcel came back only after it was committed and consumed (#152).
-                ReservationStatus.SENT_BACK, "DONE SENT_BACK"),
+                // A parcel came back, or a return was accepted, only after it was committed and consumed (#152, #401).
+                ReservationStatus.SENT_BACK, "DONE SENT_BACK",
+                ReservationStatus.RETURNED, "DONE RETURNED"),
             Move.RELEASE,
             Map.of(
                 ReservationStatus.ACTIVE, "moves",
                 ReservationStatus.COMMITTED, "moves",
                 ReservationStatus.RELEASED, "DONE RELEASED",
                 ReservationStatus.CONSUMED, "NOT_ALLOWED CONSUMED",
-                ReservationStatus.SENT_BACK, "NOT_ALLOWED SENT_BACK"),
+                ReservationStatus.SENT_BACK, "NOT_ALLOWED SENT_BACK",
+                ReservationStatus.RETURNED, "NOT_ALLOWED RETURNED"),
             Move.CONSUME,
             Map.of(
                 ReservationStatus.ACTIVE, "NOT_ALLOWED ACTIVE",
                 ReservationStatus.COMMITTED, "moves",
                 ReservationStatus.RELEASED, "NOT_ALLOWED RELEASED",
                 ReservationStatus.CONSUMED, "DONE CONSUMED",
-                ReservationStatus.SENT_BACK, "DONE SENT_BACK"),
+                ReservationStatus.SENT_BACK, "DONE SENT_BACK",
+                ReservationStatus.RETURNED, "DONE RETURNED"),
             Move.SEND_BACK,
             Map.of(
                 ReservationStatus.ACTIVE, "NOT_ALLOWED ACTIVE",
                 ReservationStatus.COMMITTED, "NOT_ALLOWED COMMITTED",
                 ReservationStatus.RELEASED, "NOT_ALLOWED RELEASED",
                 ReservationStatus.CONSUMED, "moves",
-                ReservationStatus.SENT_BACK, "DONE SENT_BACK"));
+                ReservationStatus.SENT_BACK, "DONE SENT_BACK",
+                // X4 of #401: units come back one way only, the way their order came back.
+                ReservationStatus.RETURNED, "NOT_ALLOWED RETURNED"),
+            Move.TAKE_BACK,
+            Map.of(
+                ReservationStatus.ACTIVE, "NOT_ALLOWED ACTIVE",
+                ReservationStatus.COMMITTED, "NOT_ALLOWED COMMITTED",
+                ReservationStatus.RELEASED, "NOT_ALLOWED RELEASED",
+                ReservationStatus.CONSUMED, "moves",
+                ReservationStatus.SENT_BACK, "NOT_ALLOWED SENT_BACK",
+                ReservationStatus.RETURNED, "DONE RETURNED"));
     var seen = new ArrayList<String>();
 
     for (Move move : Move.values()) {
@@ -157,8 +170,11 @@ class ReservationRulesTest {
     assertThat(Move.RELEASE.to()).isEqualTo(ReservationStatus.RELEASED);
     assertThat(Move.CONSUME.to()).isEqualTo(ReservationStatus.CONSUMED);
     assertThat(Move.SEND_BACK.to()).isEqualTo(ReservationStatus.SENT_BACK);
+    assertThat(Move.TAKE_BACK.to()).isEqualTo(ReservationStatus.RETURNED);
     // No move leads back to where a reservation begins.
-    assertThat(EnumSet.of(Move.COMMIT.to(), Move.RELEASE.to(), Move.CONSUME.to(), Move.SEND_BACK.to()))
+    assertThat(
+            EnumSet.of(
+                Move.COMMIT.to(), Move.RELEASE.to(), Move.CONSUME.to(), Move.SEND_BACK.to(), Move.TAKE_BACK.to()))
         .doesNotContain(ReservationStatus.ACTIVE);
     assertThat(MoveOutcome.values()).hasSize(2);
   }

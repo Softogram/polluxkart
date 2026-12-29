@@ -17,6 +17,7 @@ import com.polluxkart.order.internal.PaymentStatus;
 import com.polluxkart.order.internal.PlacedOrder;
 import com.polluxkart.order.internal.ShownOrder;
 import com.polluxkart.order.internal.Supply;
+import com.polluxkart.order.internal.UnitsCheck;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
@@ -562,6 +563,21 @@ public class OrderBook {
         cancelledBy == null ? null : Mover.Kind.valueOf(cancelledBy));
   }
 
+  /**
+   * Every line of the order as it was sold, in the order of the lines, for the check of units that came back (#152,
+   * #401). Its lines never change, so it takes no lock.
+   */
+  public List<UnitsCheck.Sold> soldOf(OrderId order) {
+    return database
+        .sql("SELECT position, sku_id, quantity FROM orders.order_items WHERE order_id = :order ORDER BY position")
+        .param("order", order.value())
+        .query(
+            (row, number) ->
+                new UnitsCheck.Sold(
+                    row.getInt("position"), new SkuId(row.getObject("sku_id", UUID.class)), row.getInt("quantity")))
+        .list();
+  }
+
   /** One line of an order to hold in stock. */
   public record Units(SkuId sku, int quantity) {}
 
@@ -680,6 +696,43 @@ public class OrderBook {
             .param("order", order.value())
             .update()
         == 1;
+  }
+
+  /**
+   * How an order is paid, and where its payment stands now (#401). Read under the order's lock, in the transaction of a
+   * move that holds it, it is the order's own until the transaction ends. Nothing when no order has this id.
+   */
+  public Optional<Paid> paymentOf(OrderId order) {
+    return database
+        .sql("SELECT payment_method, payment_status FROM orders.orders WHERE id = :order")
+        .param("order", order.value())
+        .query(
+            (row, number) ->
+                new Paid(
+                    PaymentMethod.valueOf(row.getString("payment_method")),
+                    PaymentStatus.valueOf(row.getString("payment_status"))))
+        .optional();
+  }
+
+  /** How an order is paid, and where its payment stands. */
+  public record Paid(PaymentMethod method, PaymentStatus status) {}
+
+  /**
+   * Writes that the shop owes back the cash of an order paid in cash whose return it accepted (#401): its collected
+   * cash becomes REFUND_PENDING, which #402 pays. Only in the transaction of the move to RETURNED, under its lock: the
+   * database refuses a returned cash order that owes nothing, and a cash order that owes without being returned
+   * ({@code orders_cash_owed_when_returned}), so a call that writes nothing fails when the transaction ends.
+   */
+  public void markCashOwed(OrderId order) {
+    database
+            .sql(
+                """
+                UPDATE orders.orders SET payment_status = 'REFUND_PENDING'
+                 WHERE id = :order AND payment_method = 'CASH_ON_DELIVERY' AND payment_status = 'COD_COLLECTED'
+                   AND status = 'RETURNED'
+                """)
+            .param("order", order.value())
+            .update();
   }
 
   /** The versions of an order, each once. */

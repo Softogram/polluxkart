@@ -23,8 +23,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Orders for the tests of moves. Each is placed as the order service saves one (#133), as {@code pk_app} in one
  * transaction: one phone at Rs 29,999 inside Uttar Pradesh, with the first row of its history. Placing it through
  * checkout is #133's own tests', and would need stock and a cart for every order. Then it walks along the table to the
- * status that a test needs, with {@link OrderStates#move} itself, but for an admin's cancel and a delivery, which it
- * writes quietly.
+ * status that a test needs, with {@link OrderStates#move} itself, but for an admin's cancel, a delivery, a parcel that
+ * came back, a return asked for and a return accepted, which it writes quietly.
  */
 final class OrderWalk {
 
@@ -306,6 +306,12 @@ final class OrderWalk {
         askReturnQuietly(order, admin);
         continue;
       }
+      // An accepted return starts what follows it since #401, its credit note, stock, refund and email, and carries
+      // what came back and, in cash, the cash that is owed.
+      if (step.to() == OrderStatus.RETURNED) {
+        acceptQuietly(order, admin);
+        continue;
+      }
       Mover mover =
           switch (kind) {
             case SHOPPER -> Mover.shopper(order.shopper());
@@ -407,6 +413,30 @@ final class OrderWalk {
               UUID.randomUUID(),
               Timestamp.from(Instant.now()));
           ReturnRequestRows.write(database, order.id());
+        });
+  }
+
+  /**
+   * An admin's accept of the return that an order waits for, with {@link #NOTE} and every unit back on sale, written as
+   * a row of its history and the rows of what came back, in one transaction, as the database asks since #401. The cash
+   * of an order in cash is recorded first, and owed with the move. No event is published, as for {@link
+   * #deliverQuietly}. A test of accepting a return itself uses the shop's address ({@code ReturnAcceptTest}).
+   */
+  void acceptQuietly(Placed order, UserId admin) {
+    transaction.executeWithoutResult(
+        status -> {
+          ReturnedRows.collect(database, order.id(), admin.value());
+          database.update(
+              """
+              INSERT INTO orders.order_status_history (order_id, from_status, to_status, actor, actor_id, note, move_key, at)
+              VALUES (?, 'RETURN_REQUESTED', 'RETURNED', 'ADMIN', ?, ?, ?, ?)
+              """,
+              order.id().value(),
+              admin.value(),
+              NOTE,
+              UUID.randomUUID(),
+              Timestamp.from(Instant.now()));
+          ReturnedRows.write(database, order.id());
         });
   }
 

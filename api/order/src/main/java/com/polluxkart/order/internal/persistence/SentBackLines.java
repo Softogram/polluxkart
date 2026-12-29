@@ -1,6 +1,6 @@
 package com.polluxkart.order.internal.persistence;
 
-import com.polluxkart.order.internal.SentBackCheck;
+import com.polluxkart.order.internal.UnitsCheck;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.SkuId;
 import java.util.List;
@@ -21,20 +21,8 @@ public class SentBackLines {
     this.database = database;
   }
 
-  /** Every line of the order as it was sold, in the order of the lines. Its lines never change, so it takes no lock. */
-  public List<SentBackCheck.Sold> soldOf(OrderId order) {
-    return database
-        .sql("SELECT position, sku_id, quantity FROM orders.order_items WHERE order_id = :order ORDER BY position")
-        .param("order", order.value())
-        .query(
-            (row, number) ->
-                new SentBackCheck.Sold(
-                    row.getInt("position"), new SkuId(row.getObject("sku_id", UUID.class)), row.getInt("quantity")))
-        .list();
-  }
-
   /** What came back of each line, in the order of the lines. Empty for an order that did not come back. */
-  public List<SentBackCheck.Line> of(OrderId order) {
+  public List<UnitsCheck.Line> of(OrderId order) {
     return database
         .sql(
             """
@@ -47,7 +35,7 @@ public class SentBackLines {
         .param("order", order.value())
         .query(
             (row, number) ->
-                new SentBackCheck.Line(
+                new UnitsCheck.Line(
                     row.getInt("position"),
                     new SkuId(row.getObject("sku_id", UUID.class)),
                     row.getInt("quantity"),
@@ -59,8 +47,8 @@ public class SentBackLines {
    * Writes what came back of each line. Only in the transaction of the order's move to RTO, after {@link #of} found
    * nothing: the order's row is held by the move until the transaction ends.
    */
-  public void write(OrderId order, SentBackCheck check) {
-    for (SentBackCheck.Line line : check.lines()) {
+  public void write(OrderId order, UnitsCheck check) {
+    for (UnitsCheck.Line line : check.lines()) {
       database
           .sql("INSERT INTO orders.sent_back_lines (order_id, position, units_back) VALUES (:order, :position, :back)")
           .param("order", order.value())

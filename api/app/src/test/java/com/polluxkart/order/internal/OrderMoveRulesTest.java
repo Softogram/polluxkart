@@ -388,8 +388,9 @@ class OrderMoveRulesTest {
           case ADMIN -> UUID.randomUUID();
           case SYSTEM -> null;
         };
-    // Since #152 a move to RTO carries what came back of each line, and since #151 a return asked for its reason,
-    // which the database checks when it ends.
+    // Since #152 a move to RTO carries what came back of each line, since #151 a return asked for its reason, and
+    // since #401 an accepted return what came back and, in cash, the cash owed, which the database checks when it
+    // ends.
     return refusal(
         () -> {
           database.update(
@@ -412,6 +413,10 @@ class OrderMoveRulesTest {
           }
           if (to == OrderStatus.RETURN_REQUESTED) {
             ReturnRequestRows.write(database, order.id());
+          }
+          if (to == OrderStatus.RETURNED) {
+            ReturnedRows.collect(database, order.id(), UUID.randomUUID());
+            ReturnedRows.write(database, order.id());
           }
         });
   }

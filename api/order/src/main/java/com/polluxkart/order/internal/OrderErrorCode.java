@@ -83,6 +83,11 @@ public enum OrderErrorCode implements ErrorCode {
    */
   RETURN_WINDOW_OVER(ErrorCategory.FAILED_PRECONDITION, "The time to ask for a return of this order has ended"),
   /**
+   * A return of an order paid in cash is accepted only once an admin recorded that the courier paid its cash to the
+   * shop (#401), because the shop owes back only cash that it holds. Record the cash first.
+   */
+  CASH_NOT_RECORDED(ErrorCategory.FAILED_PRECONDITION, "Record the cash of this order first"),
+  /**
    * The open cash orders of one shopper could together reach Rs 2 lakh, which the income tax law forbids taking in
    * cash. Lower the highest total or the most of open orders.
    */

@@ -98,7 +98,8 @@ const ONLINE: Record<PaymentStatus, string> = {
 const IN_CASH: Record<PaymentStatus, string> = {
   COD_PENDING: 'Cash on Delivery.',
   COD_COLLECTED: 'Paid in cash on delivery.',
-  REFUND_PENDING: 'Paid in cash. The refund has started.',
+  // Only a returned order owes its cash (orders_cash_owed_when_returned), and #402 pays it back by hand (#401).
+  REFUND_PENDING: 'Paid in cash. We pay it back to you, and get in touch to ask where to send it.',
   REFUNDED: 'Paid in cash, and refunded.',
   // The database allows these three online only (orders_status_fits_payment), and says nothing in cash.
   AWAITING: 'Cash on Delivery.',

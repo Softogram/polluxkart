@@ -20,6 +20,26 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## Accepting a return (2026-12-28)
+
+**Status: Delegated choice, 2026-12-28, while building E14-09 (#401).**
+Accepting a return is the step after an item that a shopper sent back is with the shop and checked (#151).
+The ticket asked no new question: #151's answers hold, and the owner's answers on #169 decide the refunds.
+It proposed three things, built with the recommended option, and the rest was settled while building it.
+
+- **The refund is the whole total, delivery included,** as a parcel that came back is refunded (#152), because the owner decided a full refund (#169). Also possible: the goods without the delivery fee, which the owner's "full refund" does not say.
+- **A unit that fails the check is written off, and the return is still accepted, with a note why** (asked on #151). Also possible: declining a return whose item fails the check, which leaves the shopper without their money for an item that arrived damaged.
+- **An order paid in cash is accepted only once its cash is recorded,** and the request is refused with `cash_not_recorded` until then, while the page says that the cash must be recorded first. Also possible: accepting it at once and owing cash that the courier may not have paid yet.
+- **The cash of a returned cash order is owed in the move's transaction** (`REFUND_PENDING`), so a returned cash order never stands without its debt; #402 pays it. Also possible: a listener after the move, which could leave the order returned and owing nothing until it ran.
+- **The item and its check are one step, in one dialog,** as for a parcel that came back.
+- **The dialog's fields of units back start empty,** so the admin types what they found. Also possible: every unit, as #152's dialog starts, which could put a damaged unit back on sale with one press.
+- **The reservation of the order gets a status of its own, `RETURNED`, and the units back the movement `RETURN`,** so the history of stock tells a return from a parcel that came back undelivered. Also possible: the status `SENT_BACK` of #152 for both.
+- **What came back of each line has a table of its own,** `orders.returned_lines`, beside `orders.sent_back_lines`, and the check of each line is one type for both, `UnitsCheck`.
+- **The keys of the refund and the email are made from the order,** because an order is returned once at most.
+- **The email in cash promises the cash back to a UPI ID or bank account within 7 working days, and that the shop gets in touch to ask which one,** as the owner decided on #169. How the shopper gives them is asked on #402.
+
+Design: [../design/low-level/issue-401-accept-returns.md](../design/low-level/issue-401-accept-returns.md).
+
 ## The GSTR-1 export (2026-12-28)
 
 **Status: Delegated choice, 2026-12-28, while building E15-05 (#158).**
