@@ -1,7 +1,13 @@
 package com.polluxkart.invoice.internal;
 
+import static com.polluxkart.invoice.internal.Invoicing.KARNATAKA;
+import static com.polluxkart.invoice.internal.Invoicing.LONG_AGO;
+import static com.polluxkart.invoice.internal.Invoicing.UP;
+import static com.polluxkart.invoice.internal.Invoicing.asked;
 import static com.polluxkart.invoice.internal.Invoicing.atOnce;
 import static com.polluxkart.invoice.internal.Invoicing.dayOf;
+import static com.polluxkart.invoice.internal.Invoicing.fee;
+import static com.polluxkart.invoice.internal.Invoicing.goods;
 import static com.polluxkart.invoice.internal.Invoicing.inBengaluru;
 import static com.polluxkart.invoice.internal.Invoicing.inLucknow;
 import static com.polluxkart.invoice.internal.Invoicing.ownYearOfChallans;
@@ -13,18 +19,27 @@ import static org.awaitility.Awaitility.await;
 
 import com.polluxkart.IntegrationTest;
 import com.polluxkart.Logs;
+import com.polluxkart.Photo;
+import com.polluxkart.invoice.TaxSettingsPage;
 import com.polluxkart.invoice.api.CreditNoteReason;
 import com.polluxkart.invoice.api.InvoiceApi;
 import com.polluxkart.invoice.api.InvoicePdf;
+import com.polluxkart.invoice.api.IssueInvoice;
+import com.polluxkart.invoice.api.IssueInvoice.Kind;
 import com.polluxkart.invoice.api.IssuedChallan;
+import com.polluxkart.invoice.api.IssuedInvoice;
+import com.polluxkart.invoice.internal.persistence.ChallanPdfBook;
+import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.ServiceException;
+import com.polluxkart.shared.UserId;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.HexFormat;
@@ -239,6 +254,60 @@ class ChallanPdfsTest {
         .isInstanceOfSatisfying(
             ServiceException.class,
             refused -> assertThat(refused.errorCode()).isEqualTo(InvoiceErrorCode.CHALLAN_NOT_FOUND));
+  }
+
+  /**
+   * M9: what the PDF is drawn from, field by field: the consigner and the signature of the challan's own moment, only the
+   * goods of the invoice, and the buyer, the place and the number of the invoice.
+   */
+  @Test
+  void theChallanIsReadBackAsItWasIssued() {
+    IssueInvoice asked =
+        asked(
+            UP,
+            KARNATAKA,
+            goods("Galaxy S26", 1800, 1_18_000_00, 2, 1_000_00, 1_99_152_54, 0, 0, 35_847_46),
+            goods("USB-C cable", 500, 999_00, 1, 0, 951_43, 0, 0, 47_57),
+            fee(Kind.DELIVERY_FEE, 1800, 48_00, 40_68, 0, 0, 7_32),
+            fee(Kind.CASH_FEE, 500, 1_00, 95, 0, 0, 5));
+    IssuedInvoice issued = invoicing.at(dayOf(LONG_AGO, 1)).issue(asked);
+    invoicing.complete(inBengaluru("PK"));
+    TaxSettingsAdmin admin = invoicing.settingsAt(Instant.parse("2001-06-02T00:00:00Z"));
+    admin.changeSignature(new UserId(UUID.randomUUID()), admin.read().signature().version(), Photo.jpeg(420, 210));
+    byte[] signature = database.queryForObject("SELECT picture FROM invoice.store_signature", byte[].class);
+    IssuedChallan challan = sendAgain(asked.order());
+    // The shop changes again after the goods left.
+    invoicing.complete(inLucknow("PK"));
+
+    UUID id = invoicing.challanOf(asked.order());
+    PrintedChallan printed = shop.getBean(ChallanPdfBook.class).printed(id);
+
+    assertThat(printed.id()).isEqualTo(id);
+    assertThat(printed.number()).isEqualTo(challan.number());
+    assertThat(printed.issuedAt()).isEqualTo(dayOf(YEAR, 7));
+    assertThat(printed.shop()).isEqualTo(KARNATAKA);
+    assertThat(printed.seller())
+        .as("the shop in Bengaluru, with the prefix of the number")
+        .isEqualTo(
+            new TaxSettings.Details(
+                "Example Traders South",
+                TaxSettingsPage.GSTIN_OF_KARNATAKA,
+                "2 Sample Street",
+                null,
+                "Bengaluru",
+                "560001",
+                "DC"));
+    assertThat(printed.signature()).isEqualTo(signature);
+    assertThat(printed.invoice()).isEqualTo(issued.number());
+    assertThat(printed.invoiceIssuedAt()).isEqualTo(dayOf(LONG_AGO, 1));
+    assertThat(printed.orderNumber()).isEqualTo(asked.orderNumber());
+    assertThat(printed.buyer()).isEqualTo(asked.buyer());
+    assertThat(printed.placeOfSupply()).isEqualTo(KARNATAKA);
+    assertThat(printed.lines())
+        .containsExactly(
+            new PrintedChallan.Goods(1, asked.lines().get(0).product(), 2, new Money(1_99_152_54)),
+            new PrintedChallan.Goods(2, asked.lines().get(1).product(), 1, new Money(951_43)));
+    assertThat(printed.value()).isEqualTo(new Money(2_00_103_97)).isEqualTo(challan.value());
   }
 
   private IssuedChallan sendAgain(OrderId order) {

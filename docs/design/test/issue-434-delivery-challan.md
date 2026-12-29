@@ -40,7 +40,7 @@ Each test that issues challans takes financial years that no other test issues c
 | Issued once for each replacement, also when asked twice at once or again after a lost answer | N3, C2, D6 |
 | Everything that Rule 55 lists, from the first invoice, with no tax | C1, C4, P1, P2 |
 | Refused when nothing stands that a replacement could replace | C3, D9, D10 |
-| Its PDF, made once, beside the invoices' | M1 to M8, P1 to P5, S1, S2 |
+| Its PDF, made once, beside the invoices' | M1 to M9, P1 to P5, S1, S2 |
 | Its row in table 13 of GSTR-1, and in no other table | G1 to G4, X1 |
 | The list of papers for admins | L1 to L4, B1, B2 |
 | The invoice, the credit note and their PDFs stay as they are | C6, "The bytes of the other papers" |
@@ -120,6 +120,7 @@ The invoices that `InvoicePrinterTest` leaves in `target/invoices/` and the cred
 | M6 | The stored file is gone | `challan_unavailable`, and no new file |
 | M7 | The PDFs of the invoice and of a credit note of other orders | Unchanged; the challan's is another file |
 | M8 | An order without a challan, a number that no challan has | `challan_not_found` |
+| M9 | The shop moved and changed its signature before the challan, and changed again after it | Read back for the PDF: the consigner and signature of the challan's moment, only its goods, and the invoice's buyer, place of supply and number |
 
 ## The list of papers for admins (`AdminInvoicesTest`)
 
