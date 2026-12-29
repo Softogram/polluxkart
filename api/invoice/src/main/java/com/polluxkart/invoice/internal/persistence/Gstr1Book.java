@@ -2,6 +2,7 @@ package com.polluxkart.invoice.internal.persistence;
 
 import com.polluxkart.invoice.api.IssueInvoice;
 import com.polluxkart.invoice.internal.gstr1.Amounts;
+import com.polluxkart.invoice.internal.gstr1.Challan;
 import com.polluxkart.invoice.internal.gstr1.Document;
 import com.polluxkart.invoice.internal.gstr1.Period;
 import com.polluxkart.shared.IndianState;
@@ -14,7 +15,10 @@ import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Reads the issued invoices and credit notes of a period for GSTR-1 (#158). It never asks for a person or a product. */
+/**
+ * Reads the issued invoices, credit notes and delivery challans of a period for GSTR-1 (#158, #434). It never asks for a
+ * person or a product.
+ */
 @Repository
 public class Gstr1Book {
 
@@ -67,6 +71,32 @@ public class Gstr1Book {
       documents.computeIfAbsent(row.document().number(), number -> row.document()).lines().add(row.line());
     }
     return List.copyOf(documents.values());
+  }
+
+  /**
+   * Every delivery challan that was issued in the period, in the order of their numbers (#434). They count in table 13
+   * only, and nothing that the other tables count, so they need not be read at the same moment as the documents.
+   */
+  public List<Challan> challansIn(Period period) {
+    return database
+        .sql(
+            """
+            SELECT seller_gstin, number, sequence_number, issued_at, taxable_paise
+              FROM invoice.challans
+             WHERE issued_at >= :since AND issued_at < :until
+             ORDER BY sequence_number
+            """)
+        .param("since", Timestamp.from(period.since()))
+        .param("until", Timestamp.from(period.until()))
+        .query(
+            (row, at) ->
+                new Challan(
+                    row.getString("seller_gstin"),
+                    row.getString("number"),
+                    row.getLong("sequence_number"),
+                    row.getTimestamp("issued_at").toInstant(),
+                    row.getLong("taxable_paise")))
+        .list();
   }
 
   private record Row(Document document, Document.Line line) {}

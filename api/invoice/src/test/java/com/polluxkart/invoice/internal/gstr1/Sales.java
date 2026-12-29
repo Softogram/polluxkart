@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Made-up invoices and credit notes of a shop in Uttar Pradesh. Its GSTINs are made up too. */
+/** Made-up invoices, credit notes and delivery challans of a shop in Uttar Pradesh. Its GSTINs are made up too. */
 final class Sales {
 
   static final String GSTIN = "09AAAAA0000A1Z0";
@@ -52,6 +52,11 @@ final class Sales {
         invoice.placeOfSupply(),
         invoice.sums(),
         invoice.lines());
+  }
+
+  /** A delivery challan that sends goods worth this many paise again (#434). */
+  static Challan challan(String gstin, int running, Instant issuedAt, long value) {
+    return new Challan(gstin, "DC/%s/%06d".formatted(yearOf(issuedAt), running), running, issuedAt, value);
   }
 
   /** The same document of a shop with another GSTIN. */

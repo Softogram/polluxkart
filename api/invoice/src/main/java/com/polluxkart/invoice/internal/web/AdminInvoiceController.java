@@ -24,8 +24,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The issued GST invoices, for admins (#155), each with the credit note that took it back (#157), and the PDFs of both
- * (#156, #388). It only reads: no address changes or deletes one of them.
+ * The issued GST invoices, for admins (#155), each with the credit note that took it back (#157) and the delivery
+ * challan that sent its goods again (#434), and the PDFs of all three (#156, #388). It only reads: no address changes or
+ * deletes one of them.
  */
 @RestController
 @RequestMapping("/api/v1/admin/invoices")
@@ -40,10 +41,11 @@ class AdminInvoiceController {
   }
 
   /**
-   * The PDF of any invoice or credit note, to download. Its number PK/26-27/000123 is written as three parts of the
-   * address. No invoice begins with CN, so CN/26-27/000012 is always a credit note.
+   * The PDF of any invoice, credit note or delivery challan, to download. Its number PK/26-27/000123 is written as
+   * three parts of the address. No invoice begins with CN or DC, so CN/26-27/000012 is always a credit note and
+   * DC/26-27/000001 a challan.
    *
-   * @param prefix such as PK, or CN for a credit note
+   * @param prefix such as PK, CN for a credit note, or DC for a challan
    * @param year such as 26-27
    * @param running such as 000123
    */
@@ -62,8 +64,8 @@ class AdminInvoiceController {
    * The invoices that match, the newest first, 50 at a time unless asked otherwise. Every filter is optional, and all
    * that are given must hold.
    *
-   * @param number a part of the invoice's number, or of the number of its credit note, in any letters. So "CN" finds
-   *     every invoice that was taken back
+   * @param number a part of the invoice's number, or of the number of its credit note or challan, in any letters. So
+   *     "CN" finds every invoice that was taken back, and "DC" every one whose goods were sent again
    * @param from the first day of the invoice, in India
    * @param to the last day, in India, which counts in full
    * @param page counts from 1. A page behind the last one has no items
@@ -105,6 +107,7 @@ class AdminInvoiceController {
    * @param totalPaise what the buyer pays, GST included
    * @param gstPaise the GST inside the total
    * @param creditNote the credit note that took the whole invoice back, or null while the invoice stands
+   * @param challan the delivery challan with which its goods were sent again for a replacement, or null until one leaves
    */
   record ListedView(
       String number,
@@ -113,7 +116,8 @@ class AdminInvoiceController {
       IndianState placeOfSupply,
       long totalPaise,
       long gstPaise,
-      @Nullable CreditNoteView creditNote) {
+      @Nullable CreditNoteView creditNote,
+      @Nullable ChallanView challan) {
 
     static ListedView of(AdminInvoices.Listed invoice) {
       return new ListedView(
@@ -123,7 +127,21 @@ class AdminInvoiceController {
           invoice.placeOfSupply(),
           invoice.total().paise(),
           invoice.gst().paise(),
-          CreditNoteView.of(invoice.takenBack()));
+          CreditNoteView.of(invoice.takenBack()),
+          ChallanView.of(invoice.sentAgain()));
+    }
+  }
+
+  /**
+   * The delivery challan that sent the goods of an invoice again, at no charge (#434).
+   *
+   * @param number such as DC/26-27/000001
+   * @param issuedAt its date is the day of this moment in India
+   */
+  record ChallanView(String number, Instant issuedAt) {
+
+    static @Nullable ChallanView of(AdminInvoices.@Nullable SentAgain challan) {
+      return challan == null ? null : new ChallanView(challan.number(), challan.issuedAt());
     }
   }
 

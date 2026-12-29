@@ -125,7 +125,11 @@ it.each([
   ['gstin_of_another_state', 'gstin', /do not belong to the state/],
   ['state_charges_utgst', 'state', /charges UTGST/],
   ['invoice_prefix_in_use', 'invoicePrefix', /all of them begin with the same prefix/],
-  ['invoice_prefix_reserved', 'invoicePrefix', /credit notes begin with CN/],
+  [
+    'invoice_prefix_reserved',
+    'invoicePrefix',
+    /credit notes begin with CN and those of delivery challans with DC/,
+  ],
 ] as const)('says at the right field what %s means', async (code, name, words) => {
   const api = standInApi()
   api.refuses('put', SETTINGS, code, 400)

@@ -145,6 +145,37 @@ it('says which credit note took an invoice back, on which day in India, and why'
   ])
 })
 
+// B1 of docs/design/test/issue-434-delivery-challan.md
+it('says which delivery challan sent the goods of an invoice again, on which day in India', async () => {
+  const sentAgain = {
+    ...BEFORE,
+    challan: {
+      number: 'DC/27-28/000001',
+      // Still 31 March in London.
+      issuedAt: '2027-03-31T18:45:00Z',
+    },
+  } satisfies ListedInvoice
+  standInApi().answers('get', INVOICES, listOf([NEWEST, sentAgain]))
+
+  await show()
+
+  const [, stands, replaced] = screen.getAllByRole('row') as [HTMLElement, HTMLElement, HTMLElement]
+  expect(stands.textContent).not.toMatch(/challan|sent again/)
+  expect(replaced.textContent).toContain(
+    'Goods sent again free of charge with delivery challan DC/27-28/000001 on 1 April 2027.',
+  )
+  expect(replaced.textContent).not.toMatch(/credit note|refund/i)
+  // The invoice stays, and so does its PDF.
+  expect(
+    within(replaced).getByRole('button', { name: 'Download invoice PK/26-27/000123' }),
+  ).toBeTruthy()
+  expect(
+    screen
+      .getAllByRole('button', { name: /^Download delivery challan/ })
+      .map((button) => [button.getAttribute('aria-label'), button.closest('tr')]),
+  ).toEqual([['Download delivery challan DC/27-28/000001', replaced]])
+})
+
 // W2
 it('asks for what the address says, and keeps it in the fields', async () => {
   const api = standInApi()
@@ -162,9 +193,9 @@ it('asks for what the address says, and keeps it in the fields', async () => {
     `GET ${INVOICES}?number=26-27%2F0001&from=2027-03-01&to=2027-03-31&page=2`,
   ])
   const search = within(screen.getByRole('search'))
-  expect(search.getByLabelText<HTMLInputElement>('Invoice or credit note number').value).toBe(
-    '26-27/0001',
-  )
+  expect(
+    search.getByLabelText<HTMLInputElement>('Invoice, credit note or challan number').value,
+  ).toBe('26-27/0001')
   expect(search.getByLabelText<HTMLInputElement>('From').value).toBe('2027-03-01')
   expect(search.getByLabelText<HTMLInputElement>('Until').value).toBe('2027-03-31')
   expect(screen.getByText('1,051 invoices, the newest first')).toBeTruthy()

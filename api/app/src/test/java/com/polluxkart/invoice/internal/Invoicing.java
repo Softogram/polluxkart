@@ -7,6 +7,7 @@ import com.polluxkart.invoice.api.IssueInvoice;
 import com.polluxkart.invoice.api.IssueInvoice.Kind;
 import com.polluxkart.invoice.api.IssueInvoice.Line;
 import com.polluxkart.invoice.api.IssueInvoice.Product;
+import com.polluxkart.invoice.internal.persistence.ChallanBook;
 import com.polluxkart.invoice.internal.persistence.CreditNoteBook;
 import com.polluxkart.invoice.internal.persistence.InvoiceBook;
 import com.polluxkart.invoice.internal.persistence.StoreSettings;
@@ -37,8 +38,9 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Issues invoices as the shop does, by a clock of the test's own. The numbers of a year belong to the whole shared
- * test database, and nothing ever takes an invoice back. So each test takes financial years that no other test has.
+ * Issues invoices, credit notes and delivery challans as the shop does, by a clock of the test's own. The numbers of a
+ * year belong to the whole shared test database, and nothing ever takes a paper back. So each test takes financial years
+ * that no other test has, for each series apart.
  * Every shop, person and GSTIN is made up.
  */
 final class Invoicing {
@@ -49,7 +51,10 @@ final class Invoicing {
   /** The numbers of credit notes are a series of their own, so their years are counted apart. */
   private static final AtomicInteger NEXT_YEAR_OF_CREDIT_NOTES = new AtomicInteger(2030);
 
-  /** Years in which neither series has a number, for tests that read everything of a month (#158). Until 2024. */
+  /** The numbers of delivery challans are a series of their own too (#434). */
+  private static final AtomicInteger NEXT_YEAR_OF_CHALLANS = new AtomicInteger(2030);
+
+  /** Years in which no series has a number, for tests that read everything of a month (#158). Until 2024. */
   private static final AtomicInteger NEXT_YEAR_OF_BOTH = new AtomicInteger(2010);
 
   /** The invoices that a test takes back were issued in this year, which all such tests share. */
@@ -75,7 +80,18 @@ final class Invoicing {
     return new FinancialYear(NEXT_YEAR_OF_CREDIT_NOTES.getAndIncrement());
   }
 
-  /** A year without an invoice and without a credit note. */
+  /** A year without a delivery challan. Tests of invoices issue in it too, so look only at its challans. */
+  static FinancialYear ownYearOfChallans() {
+    return new FinancialYear(NEXT_YEAR_OF_CHALLANS.getAndIncrement());
+  }
+
+  /** Two years without a delivery challan, one after the other. */
+  static FinancialYear[] twoYearsOfChallans() {
+    int first = NEXT_YEAR_OF_CHALLANS.getAndAdd(2);
+    return new FinancialYear[] {new FinancialYear(first), new FinancialYear(first + 1)};
+  }
+
+  /** A year without an invoice, without a credit note and without a challan. */
   static FinancialYear ownYearOfBoth() {
     int year = NEXT_YEAR_OF_BOTH.getAndIncrement();
     if (year > 2024) {
@@ -99,6 +115,22 @@ final class Invoicing {
         shop.getBean(InvoiceBook.class),
         shop.getBean(InvoicePdfs.class),
         creditNotesBy(clock),
+        challansBy(clock),
+        shop,
+        clock,
+        shop.getBean(PlatformTransactionManager.class));
+  }
+
+  Challans challansAt(Instant moment) {
+    return challansBy(Clock.fixed(moment, ZoneOffset.UTC));
+  }
+
+  Challans challansBy(Clock clock) {
+    return new Challans(
+        shop.getBean(StoreSettings.class),
+        shop.getBean(InvoiceBook.class),
+        shop.getBean(CreditNoteBook.class),
+        shop.getBean(ChallanBook.class),
         shop,
         clock,
         shop.getBean(PlatformTransactionManager.class));
@@ -242,6 +274,14 @@ final class Invoicing {
         year.begins());
   }
 
+  /** The numbers of the delivery challans of a year, in their order. */
+  List<String> challansOf(FinancialYear year) {
+    return database.queryForList(
+        "SELECT number FROM invoice.challans WHERE financial_year = ? ORDER BY sequence_number",
+        String.class,
+        year.begins());
+  }
+
   /** The numbers from 1 to the last one, as a year without a gap has them. */
   static List<String> numbers(String prefix, FinancialYear year, int last) {
     var numbers = new ArrayList<String>();
@@ -263,6 +303,12 @@ final class Invoicing {
         "SELECT max(last_number) FROM invoice.credit_note_sequences WHERE financial_year = ?",
         Long.class,
         year.begins());
+  }
+
+  /** How many challans the shop counted for the year, or null when it has none. */
+  Long lastChallanCounted(FinancialYear year) {
+    return database.queryForObject(
+        "SELECT max(last_number) FROM invoice.challan_sequences WHERE financial_year = ?", Long.class, year.begins());
   }
 
   /** How often a listener is told of an order. The rows are written in the transaction that tells it. */
@@ -343,6 +389,32 @@ final class Invoicing {
   /** The same for the PDF of this order's credit note (#388). */
   String creditNotePdfEventOf(OrderId order) {
     return OrderToInvoice.creditNotePdfEventOf(database, order);
+  }
+
+  /** The same for the PDF of this order's delivery challan (#434). */
+  String challanPdfEventOf(OrderId order) {
+    return OrderToInvoice.challanPdfEventOf(database, order);
+  }
+
+  /** The challan of an order with its lines and its picture, every column of it, as one text. */
+  String everythingOfChallan(OrderId order) {
+    return database.queryForObject(
+        """
+        SELECT to_jsonb(c)::text || to_jsonb(s)::text
+               || (SELECT jsonb_agg(l ORDER BY l.position)::text FROM invoice.challan_lines l WHERE l.challan_id = c.id)
+          FROM invoice.challans c JOIN invoice.invoices i ON i.id = c.invoice_id
+          JOIN invoice.signatures s ON s.sha256 = c.signature_sha256
+         WHERE i.order_id = ?
+        """,
+        String.class,
+        order.value());
+  }
+
+  UUID challanOf(OrderId order) {
+    return database.queryForObject(
+        "SELECT c.id FROM invoice.challans c JOIN invoice.invoices i ON i.id = c.invoice_id WHERE i.order_id = ?",
+        UUID.class,
+        order.value());
   }
 
   /**

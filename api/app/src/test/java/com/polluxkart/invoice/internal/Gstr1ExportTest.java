@@ -7,11 +7,13 @@ import static com.polluxkart.invoice.internal.Invoicing.fee;
 import static com.polluxkart.invoice.internal.Invoicing.goods;
 import static com.polluxkart.invoice.internal.Invoicing.inBengaluru;
 import static com.polluxkart.invoice.internal.Invoicing.inLucknow;
+import static com.polluxkart.invoice.internal.Invoicing.numbers;
 import static com.polluxkart.invoice.internal.Invoicing.ownYearOfBoth;
 import static com.polluxkart.invoice.internal.Invoicing.phone;
 import static com.polluxkart.invoice.internal.Invoicing.phoneLine;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.entry;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.awaitility.Awaitility.await;
 
@@ -25,6 +27,7 @@ import com.polluxkart.invoice.TaxSettingsPage;
 import com.polluxkart.invoice.api.CreditNoteReason;
 import com.polluxkart.invoice.api.IssueInvoice;
 import com.polluxkart.invoice.api.IssueInvoice.Kind;
+import com.polluxkart.invoice.api.IssuedChallan;
 import com.polluxkart.invoice.api.IssuedCreditNote;
 import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.invoice.internal.gstr1.Period;
@@ -51,9 +54,9 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * The numbers for the accountant's return GSTR-1, downloaded as an admin's browser does it (#158), from invoices and
- * credit notes that the shop's own code issued. An export holds everything of its months, so each test has a financial
- * year of its own for both series. The ids are those of the test plan.
+ * The numbers for the accountant's return GSTR-1, downloaded as an admin's browser does it (#158), from invoices,
+ * credit notes and delivery challans (#434) that the shop's own code issued. An export holds everything of its months,
+ * so each test has a financial year of its own for every series. The ids are those of the test plans.
  */
 @IntegrationTest
 class Gstr1ExportTest {
@@ -231,16 +234,20 @@ class Gstr1ExportTest {
     assertThat(entries.getLast()).contains("EXPORTED_PERIOD", "\"" + month(4) + " to " + month(6) + "\"");
   }
 
-  /** E7: one question to the database, for one invoice and for many. */
+  /**
+   * E7: as many questions to the database for one invoice as for many. One reads the invoices and the credit notes,
+   * and one the delivery challans (#434), in one transaction that sees the database as it stood at one moment.
+   */
   @Test
-  void anExportTakesOneQueryWhateverItsSize() {
+  void anExportTakesTwoQueriesWhateverItsSize() {
     invoicing.at(day(4, 2)).issue(phone());
     long few = statements.causedBy(() -> export(4, "MONTH"), "invoice");
     for (int i = 0; i < 6; i++) {
       takeBack(invoicing.at(day(4, 3)).issue(twoRatesWithACouponAndFees()), day(4, 4));
+      invoicing.challansAt(day(4, 5)).issue(invoicing.at(day(4, 3)).issue(phone()).order());
     }
 
-    assertThat(statements.causedBy(() -> export(4, "MONTH"), "invoice")).isEqualTo(few).isEqualTo(1);
+    assertThat(statements.causedBy(() -> export(4, "MONTH"), "invoice")).isEqualTo(few).isEqualTo(2);
   }
 
   /** E8 */
@@ -366,14 +373,61 @@ class Gstr1ExportTest {
     assertThat(refused).contains("invoices_add_up");
   }
 
-  /** E12: the reading finds credit notes by their day, and does not go through all of them. */
+  /** E12: the reading finds credit notes and challans by their day, and does not go through all of them. */
   @Test
-  void bothSeriesHaveAnIndexByDay() {
+  void everySeriesHasAnIndexByDay() {
     assertThat(
             database.queryForList(
                 "SELECT indexname FROM pg_indexes WHERE schemaname = 'invoice' AND indexdef LIKE '%(issued_at)%'",
                 String.class))
-        .containsExactlyInAnyOrder("invoices_by_day", "credit_notes_by_day");
+        .containsExactlyInAnyOrder("invoices_by_day", "credit_notes_by_day", "challans_by_day");
+  }
+
+  /**
+   * X1 of #434: the delivery challans that the shop's own code issued stand in table 13 with their count, in a row of
+   * their own in the summary, and in no table of sales.
+   */
+  @Test
+  void theChallansOfThePeriodStandInTableThirteen() {
+    IssuedInvoice phone = invoicing.at(day(4, 2)).issue(phone());
+    IssuedInvoice mixed = invoicing.at(day(4, 3)).issue(twoRatesWithACouponAndFees());
+    invoicing.at(day(4, 4)).issue(smallPhoneAtHome());
+    IssuedChallan first = invoicing.challansAt(day(4, 10)).issue(phone.order());
+    IssuedChallan second = invoicing.challansAt(day(4, 11)).issue(mixed.order());
+    IssuedChallan ofMay = invoicing.challansAt(day(5, 1)).issue(invoicing.at(day(4, 20)).issue(phone()).order());
+
+    Gstr1Zip april = export(4, "MONTH");
+
+    assertThat(april.rowsOf("docs.csv"))
+        .extracting(Map::values)
+        .extracting(List::copyOf)
+        .last()
+        .isEqualTo(
+            List.of(
+                "Delivery Challan in cases other than by way of supply (excluding at S no. 9 to 11)",
+                first.number(),
+                second.number(),
+                "2",
+                "0"));
+    assertThat(without(summaryOf(april, "Delivery challans - only in table 13"), "Sum"))
+        .containsExactly(
+            entry("Documents", "2"),
+            entry("Value", "102585.55"),
+            entry("Taxable Value", "102585.55"),
+            entry("Integrated Tax Amount", "0.00"),
+            entry("Central Tax Amount", "0.00"),
+            entry("State/UT Tax Amount", "0.00"));
+    assertThat(summaryInPaise(april)).as("the sales").isEqualTo(inTheDatabase(midnight(4), midnight(5)));
+    april
+        .files()
+        .forEach(
+            (name, text) -> {
+              if (!name.equals("docs.csv")) {
+                assertThat(text).as(name).doesNotContain("DC/");
+              }
+            });
+    assertThat(export(5, "MONTH").column("docs.csv", "Sr. No. From")).contains(ofMay.number());
+    assertThat(ofMay.number()).isEqualTo(numbers("DC", year(), 3).getLast());
   }
 
   /** Taken when a test first needs it, because there are not many of them. */

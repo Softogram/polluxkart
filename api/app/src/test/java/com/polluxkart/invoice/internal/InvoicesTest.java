@@ -350,13 +350,13 @@ class InvoicesTest {
     assertThat(invoice.invoicesOf(List.of())).isEmpty();
   }
 
-  /** I7: other services can issue, ask whether they could, read, and nothing else (#149). */
+  /** I7: other services can issue, ask whether they could, read, and nothing else (#149, #157, #434). */
   @Test
   void noMethodOfTheInterfaceChangesOrDeletesAnInvoice() {
     assertThat(Arrays.stream(InvoiceApi.class.getMethods()).map(Method::getName))
         .containsExactlyInAnyOrder(
             "taxDetails", "issue", "requireIssuable", "invoicesOf", "invoicesAfter", "pdfOf", "issueCreditNote",
-            "creditNotesOf", "creditNotePdfOf");
+            "creditNotesOf", "creditNotePdfOf", "issueChallan", "challansOf", "challanPdfOf");
   }
 
   /**

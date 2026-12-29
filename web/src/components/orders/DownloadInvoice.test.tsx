@@ -5,7 +5,7 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, expect, it, vi } from 'vitest'
 import { standInApi } from '@/test/api'
 import { savedFiles } from '@/test/saved-files'
-import { DownloadCreditNote, DownloadInvoice } from './DownloadInvoice'
+import { DownloadChallan, DownloadCreditNote, DownloadInvoice } from './DownloadInvoice'
 
 const OF_ORDER = '/api/v1/orders/{number}/invoice'
 const CREDIT_NOTE_OF_ORDER = '/api/v1/orders/{number}/credit-note'
@@ -158,6 +158,45 @@ it.each([
 
   await userEvent.click(
     screen.getByRole('button', { name: 'Download credit note CN/26-27/000012' }),
+  )
+
+  expect((await screen.findByRole('alert')).textContent).toBe(words)
+  expect(saved).toEqual([])
+})
+
+// B2 of docs/design/test/issue-434-delivery-challan.md
+it('asks by the number of the delivery challan for an admin, and saves it under that number', async () => {
+  const api = standInApi()
+  api.handsOut('get', FOR_ADMIN, ...PDF)
+  render(<DownloadChallan challan="DC/26-27/000001" />)
+
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Download delivery challan DC/26-27/000001' }),
+  )
+
+  expect(
+    (await screen.findByText('The delivery challan is downloading.')).getAttribute('role'),
+  ).toBe('status')
+  expect(api.calls).toEqual(['GET /api/v1/admin/invoices/DC/26-27/000001/pdf'])
+  expect(saved.map(({ name }) => name)).toEqual(['delivery-challan-DC-26-27-000001.pdf'])
+  expect(await saved[0]!.file.text()).toBe('%PDF-1.7 made up')
+})
+
+// The failure table of docs/design/test/issue-434-delivery-challan.md
+it.each([
+  [
+    'challan_unavailable',
+    503,
+    'The delivery challan cannot be fetched just now. Please try again in a moment.',
+  ],
+  ['challan_not_found', 404, 'There is no such delivery challan.'],
+] as const)('says %s of a challan in words, and saves nothing', async (code, status, words) => {
+  const api = standInApi()
+  api.refuses('get', FOR_ADMIN, code, status)
+  render(<DownloadChallan challan="DC/26-27/000001" />)
+
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Download delivery challan DC/26-27/000001' }),
   )
 
   expect((await screen.findByRole('alert')).textContent).toBe(words)

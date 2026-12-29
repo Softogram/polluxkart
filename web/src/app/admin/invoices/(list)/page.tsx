@@ -1,7 +1,11 @@
 import { ReceiptIndianRupee } from 'lucide-react'
 import type { Metadata, Route } from 'next'
 import Form from 'next/form'
-import { DownloadCreditNote, DownloadInvoice } from '@/components/orders/DownloadInvoice'
+import {
+  DownloadChallan,
+  DownloadCreditNote,
+  DownloadInvoice,
+} from '@/components/orders/DownloadInvoice'
 import type { ChosenFilter } from '@/components/states/ChosenFilters'
 import { PageFailed } from '@/components/states/PageFailed'
 import { Empty, NoMatches } from '@/components/states/States'
@@ -27,10 +31,12 @@ export const metadata: Metadata = {
 
 export type ListedInvoice = components['schemas']['AdminInvoiceListedView']
 type CreditNote = NonNullable<ListedInvoice['creditNote']>
+type Challan = NonNullable<ListedInvoice['challan']>
 
 /**
- * Every issued invoice, the newest first (#155), each with its PDF (#156) and with the credit note that took it back
- * (#157) and the PDF of that one (#388). Nobody can change one.
+ * Every issued invoice, the newest first (#155), each with its PDF (#156), with the credit note that took it back
+ * (#157) and the PDF of that one (#388), and with the delivery challan that sent its goods again and its PDF (#434).
+ * Nobody can change one.
  */
 export default async function InvoicesPage({ searchParams }: PageProps<'/admin/invoices'>) {
   const filters = filtersIn(await searchParams, { number: '', from: '', to: '', page: '1' })
@@ -78,7 +84,8 @@ export default async function InvoicesPage({ searchParams }: PageProps<'/admin/i
           <p className="text-sm text-muted-foreground">
             Each shipped order has one GST invoice. Nobody can change or delete one, and the numbers
             of a financial year, from April to March, have no gap. When an order comes back, a
-            credit note takes its whole invoice back.
+            credit note takes its whole invoice back. When its goods are replaced, a delivery
+            challan goes with the new ones.
           </p>
           <Filters filters={filters} />
           {items.length === 0 ? (
@@ -111,7 +118,7 @@ function Filters({ filters }: { filters: URLSearchParams }) {
       role="search"
       className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4"
     >
-      <Field label="Invoice or credit note number">
+      <Field label="Invoice, credit note or challan number">
         {(field) => (
           <Input
             {...field}
@@ -171,6 +178,7 @@ function Table({ invoices }: { invoices: ListedInvoice[] }) {
               </TextLink>
               <DownloadInvoice invoice={invoice.number} />
               {invoice.creditNote && <TakenBack creditNote={invoice.creditNote} />}
+              {invoice.challan && <SentAgain challan={invoice.challan} />}
             </td>
             <td className="py-3 text-right align-top whitespace-nowrap">
               <p className="font-semibold tabular-nums">{formatPaise(invoice.totalPaise)}</p>
@@ -203,6 +211,18 @@ function TakenBack({ creditNote }: { creditNote: CreditNote }) {
         </p>
       )}
       <DownloadCreditNote creditNote={creditNote.number} />
+    </>
+  )
+}
+
+/** A replacement is no sale, so the challan charges nothing and takes nothing back. */
+function SentAgain({ challan }: { challan: Challan }) {
+  return (
+    <>
+      <p>
+        {`Goods sent again free of charge with delivery challan ${challan.number} on ${readableDay(challan.issuedAt)}.`}
+      </p>
+      <DownloadChallan challan={challan.number} />
     </>
   )
 }

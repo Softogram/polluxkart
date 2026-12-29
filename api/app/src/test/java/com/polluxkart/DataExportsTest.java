@@ -14,6 +14,7 @@ import com.polluxkart.invoice.api.CreditNoteReason;
 import com.polluxkart.invoice.api.InvoiceApi;
 import com.polluxkart.invoice.api.InvoicePdf;
 import com.polluxkart.invoice.api.IssueInvoice;
+import com.polluxkart.invoice.api.IssuedChallan;
 import com.polluxkart.invoice.api.IssuedCreditNote;
 import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.invoice.api.StoreTaxDetails;
@@ -518,6 +519,21 @@ class DataExportsTest {
 
       @Override
       public InvoicePdf creditNotePdfOf(OrderId order) {
+        throw new AssertionError("the export holds no PDF");
+      }
+
+      @Override
+      public IssuedChallan issueChallan(OrderId order) {
+        throw new AssertionError("nothing is issued");
+      }
+
+      @Override
+      public List<IssuedChallan> challansOf(List<OrderId> orders) {
+        throw new AssertionError("a shopper's copy has no delivery challan before #435");
+      }
+
+      @Override
+      public InvoicePdf challanPdfOf(OrderId order) {
         throw new AssertionError("the export holds no PDF");
       }
     };

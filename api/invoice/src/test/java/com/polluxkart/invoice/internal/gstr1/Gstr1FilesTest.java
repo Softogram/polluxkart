@@ -5,6 +5,7 @@ import static com.polluxkart.invoice.internal.gstr1.Sales.GSTIN_OF_KARNATAKA;
 import static com.polluxkart.invoice.internal.gstr1.Sales.KARNATAKA;
 import static com.polluxkart.invoice.internal.gstr1.Sales.PHONES;
 import static com.polluxkart.invoice.internal.gstr1.Sales.UP;
+import static com.polluxkart.invoice.internal.gstr1.Sales.challan;
 import static com.polluxkart.invoice.internal.gstr1.Sales.creditNote;
 import static com.polluxkart.invoice.internal.gstr1.Sales.inTheState;
 import static com.polluxkart.invoice.internal.gstr1.Sales.invoice;
@@ -36,7 +37,7 @@ import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.Test;
 
 /**
- * The files for the accountant, letter by letter (#158). The expected amounts were worked out by a program of their own
+ * The files for the accountant, letter by letter (#158), with the delivery challans of #434. The expected amounts were worked out by a program of their own
  * and by hand, and not by the shop's code. The ids are those of the test plan.
  */
 class Gstr1FilesTest {
@@ -81,7 +82,7 @@ class Gstr1FilesTest {
   /** G1: every file of a full month. */
   @Test
   void aFullMonthGivesTheseFiles() throws IOException {
-    byte[] zip = Gstr1Files.zipped(DECEMBER, aFullMonth(), ONE_LAKH, JANUARY);
+    byte[] zip = Gstr1Files.zipped(DECEMBER, aFullMonth(), List.of(), ONE_LAKH, JANUARY);
     // To look at, and to open in a spreadsheet.
     Path folder = Files.createDirectories(Path.of("target", "gstr-1"));
     Files.write(folder.resolve("gstr-1-2026-12.zip"), zip);
@@ -169,6 +170,7 @@ class Gstr1FilesTest {
                 Tables 5 and 7 and 9B together,8,340098.00,288578.91,33671.48,8923.80,8923.81
                 Table 12 - hsn,8,340098.00,288578.91,33671.48,8923.80,8923.81
                 Late credit notes - in no table,1,-999.00,-846.61,0.00,-76.20,-76.19
+                Delivery challans - only in table 13,0,0.00,0.00,0.00,0.00,0.00
                 """));
     assertThat(files.get("read-me.txt"))
         .startsWith(
@@ -186,21 +188,21 @@ class Gstr1FilesTest {
   /** G2: the same documents always give the same files, byte for byte. */
   @Test
   void theSameMonthGivesTheSameBytes() {
-    assertThat(Gstr1Files.zipped(DECEMBER, aFullMonth(), ONE_LAKH, JANUARY))
-        .isEqualTo(Gstr1Files.zipped(DECEMBER, aFullMonth(), ONE_LAKH, JANUARY));
+    assertThat(Gstr1Files.zipped(DECEMBER, aFullMonth(), List.of(), ONE_LAKH, JANUARY))
+        .isEqualTo(Gstr1Files.zipped(DECEMBER, aFullMonth(), List.of(), ONE_LAKH, JANUARY));
   }
 
   /** G3: a month without a sale gives every file with its headings, because the shop files a return all the same. */
   @Test
   void aMonthWithoutADocumentGivesTheHeadings() throws IOException {
-    Map<String, String> files = unzipped(Gstr1Files.zipped(DECEMBER, List.of(), ONE_LAKH, JANUARY));
+    Map<String, String> files = unzipped(Gstr1Files.zipped(DECEMBER, List.of(), List.of(), ONE_LAKH, JANUARY));
 
     assertThat(files).hasSize(8);
     for (String table : List.of("b2cl.csv", "b2cs.csv", "cdnur.csv", "hsn(b2c).csv", "docs.csv", "documents.csv")) {
       assertThat(files.get(table)).as(table).matches("[^\r\n]+\r\n");
     }
     assertThat(files.get("summary.csv").lines().skip(1))
-        .hasSize(9)
+        .hasSize(10)
         .allSatisfy(row -> assertThat(row).endsWith(",0,0.00,0.00,0.00,0.00,0.00"));
     assertThat(files.get("read-me.txt")).contains("GSTIN: none, because nothing was issued\r\n");
   }
@@ -211,9 +213,12 @@ class Gstr1FilesTest {
     String more = "\r\nThis period is not over yet, so more can follow.\r\n";
     Instant end = Instant.parse("2026-12-31T18:30:00Z");
 
-    assertThat(unzipped(Gstr1Files.zipped(DECEMBER, List.of(), ONE_LAKH, end.minusSeconds(1))).get("read-me.txt"))
+    assertThat(
+            unzipped(Gstr1Files.zipped(DECEMBER, List.of(), List.of(), ONE_LAKH, end.minusSeconds(1)))
+                .get("read-me.txt"))
         .contains(more);
-    assertThat(unzipped(Gstr1Files.zipped(DECEMBER, List.of(), ONE_LAKH, end)).get("read-me.txt")).doesNotContain(more);
+    assertThat(unzipped(Gstr1Files.zipped(DECEMBER, List.of(), List.of(), ONE_LAKH, end)).get("read-me.txt"))
+        .doesNotContain(more);
   }
 
   /** G5: a shop that moved in the middle of the month files two returns, so nothing of the two is mixed. */
@@ -225,7 +230,7 @@ class Gstr1FilesTest {
     Document note = creditNote(1, noon("2026-12-21"), invoice(3, noon("2026-11-20"), UP, smallPhoneAtHome()));
 
     Map<String, String> files =
-        unzipped(Gstr1Files.zipped(DECEMBER, List.of(before, after, note), ONE_LAKH, JANUARY));
+        unzipped(Gstr1Files.zipped(DECEMBER, List.of(before, after, note), List.of(), ONE_LAKH, JANUARY));
 
     assertThat(files).hasSize(16);
     assertThat(files.keySet()).allMatch(name -> name.startsWith(GSTIN + "/") || name.startsWith(GSTIN_OF_KARNATAKA + "/"));
@@ -235,6 +240,86 @@ class Gstr1FilesTest {
     assertThat(files.get(GSTIN_OF_KARNATAKA + "/documents.csv")).contains(after.number()).doesNotContain(GSTIN);
     assertThat(files.get(GSTIN + "/read-me.txt")).contains("GSTIN: " + GSTIN + "\r\n");
     assertThat(files.get(GSTIN_OF_KARNATAKA + "/read-me.txt")).contains("GSTIN: " + GSTIN_OF_KARNATAKA + "\r\n");
+  }
+
+  /** #434 G1: the challans of the month stand in table 13 as its row 12, after the invoices and the credit notes. */
+  @Test
+  void theChallansStandInTableThirteen() throws IOException {
+    Map<String, String> files =
+        unzipped(Gstr1Files.zipped(DECEMBER, aFullMonth(), threeChallans(), ONE_LAKH, JANUARY));
+
+    assertThat(files.get("docs.csv"))
+        .isEqualTo(
+            lines(
+                """
+                Nature of Document,Sr. No. From,Sr. No. To,Total Number,Cancelled
+                Invoices for outward supply,PK/26-27/000101,PK/26-27/000105,5,0
+                Credit Note,CN/26-27/000007,CN/26-27/000010,4,0
+                Delivery Challan in cases other than by way of supply (excluding at S no. 9 to 11),DC/26-27/000003,DC/26-27/000005,3,0
+                """));
+    assertThat(files.get("summary.csv"))
+        .endsWith(
+            lines(
+                """
+                Late credit notes - in no table,1,-999.00,-846.61,0.00,-76.20,-76.19
+                Delivery challans - only in table 13,3,195606.53,195606.53,0.00,0.00,0.00
+                """));
+  }
+
+  /** #434 G3: challans change table 13 and the summary, and no other file, by a single byte. */
+  @Test
+  void theChallansChangeNoTableOfSales() throws IOException {
+    Map<String, String> without = unzipped(Gstr1Files.zipped(DECEMBER, aFullMonth(), List.of(), ONE_LAKH, JANUARY));
+    Map<String, String> with = unzipped(Gstr1Files.zipped(DECEMBER, aFullMonth(), threeChallans(), ONE_LAKH, JANUARY));
+
+    assertThat(with.keySet()).isEqualTo(without.keySet());
+    without.forEach(
+        (name, text) -> {
+          if (name.equals("docs.csv") || name.equals("summary.csv")) {
+            assertThat(with.get(name)).as(name).isNotEqualTo(text);
+          } else {
+            assertThat(with.get(name)).as(name).isEqualTo(text);
+          }
+        });
+    assertThat(with.get("documents.csv")).doesNotContain("DC/");
+    assertThat(with.get("read-me.txt"))
+        .contains("A delivery challan sends goods again free of charge, in place of goods sold on an invoice.\r\n");
+  }
+
+  /** #434 G4: a shop that moved may send a replacement under its new GSTIN, which has no sale in the month. */
+  @Test
+  void aGstinWithOnlyChallansHasItsFilesToo() throws IOException {
+    Challan moved = challan(GSTIN_OF_KARNATAKA, 1, noon("2026-12-28"), 2178_25);
+
+    Map<String, String> files =
+        unzipped(Gstr1Files.zipped(DECEMBER, aFullMonth(), List.of(moved), ONE_LAKH, JANUARY));
+
+    assertThat(files).hasSize(16);
+    String folder = GSTIN_OF_KARNATAKA + "/";
+    assertThat(files.get(folder + "docs.csv"))
+        .isEqualTo(
+            lines(
+                """
+                Nature of Document,Sr. No. From,Sr. No. To,Total Number,Cancelled
+                Delivery Challan in cases other than by way of supply (excluding at S no. 9 to 11),DC/26-27/000001,DC/26-27/000001,1,0
+                """));
+    for (String table : List.of("b2cl.csv", "b2cs.csv", "cdnur.csv", "hsn(b2c).csv", "documents.csv")) {
+      assertThat(files.get(folder + table)).as(table).matches("[^\r\n]+\r\n");
+    }
+    assertThat(files.get(folder + "summary.csv"))
+        .endsWith(lines("Delivery challans - only in table 13,1,2178.25,2178.25,0.00,0.00,0.00\n"));
+    assertThat(files.get(folder + "read-me.txt")).contains("GSTIN: " + GSTIN_OF_KARNATAKA + "\r\n");
+    assertThat(files.get(GSTIN + "/docs.csv")).doesNotContain("DC/");
+    assertThat(files.get(GSTIN + "/summary.csv"))
+        .endsWith(lines("Delivery challans - only in table 13,0,0.00,0.00,0.00,0.00,0.00\n"));
+  }
+
+  /** Three challans of December, worth Rs 93,428.28, Rs 1,00,000.00 and Rs 2,178.25. */
+  private static List<Challan> threeChallans() {
+    return List.of(
+        challan(GSTIN, 3, inIndia("2026-12-01", "00:00"), 93_428_28),
+        challan(GSTIN, 4, noon("2026-12-14"), 1_00_000_00),
+        challan(GSTIN, 5, inIndia("2026-12-31", "23:59:59"), 2178_25));
   }
 
   /** As Windows ends a line, whose spreadsheets the accountant may use. */

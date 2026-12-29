@@ -8,6 +8,8 @@ import static com.polluxkart.invoice.internal.Invoicing.asked;
 import static com.polluxkart.invoice.internal.Invoicing.dayOf;
 import static com.polluxkart.invoice.internal.Invoicing.inLucknow;
 import static com.polluxkart.invoice.internal.Invoicing.ownYear;
+import static com.polluxkart.invoice.internal.Invoicing.ownYearOfChallans;
+import static com.polluxkart.invoice.internal.Invoicing.ownYearOfCreditNotes;
 import static com.polluxkart.invoice.internal.Invoicing.phone;
 import static com.polluxkart.invoice.internal.Invoicing.phoneLine;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,6 +22,7 @@ import com.polluxkart.Statements;
 import com.polluxkart.invoice.api.CreditNoteReason;
 import com.polluxkart.invoice.api.InvoiceApi;
 import com.polluxkart.invoice.api.IssueInvoice;
+import com.polluxkart.invoice.api.IssuedChallan;
 import com.polluxkart.invoice.api.IssuedCreditNote;
 import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.shared.OrderId;
@@ -28,6 +31,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.AfterEach;
@@ -43,8 +47,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The list of issued invoices in admin, asked as an admin's browser asks it (#155). The list sees every invoice of the
- * shared test database, so each test names the days of a financial year of its own. The ids are those of the test plan.
+ * The list of issued invoices in admin, asked as an admin's browser asks it (#155), with their credit notes (#157) and
+ * delivery challans (#434). The list sees every invoice of the shared test database, so each test names the days of a
+ * financial year of its own. The ids are those of the test plans.
  */
 @IntegrationTest
 class AdminInvoicesTest {
@@ -93,7 +98,8 @@ class AdminInvoicesTest {
     assertThat(JSON.writeValueAsString(list.required("items").get(0)))
         .isEqualTo(
             ("{\"number\":\"%s\",\"issuedAt\":\"%s\",\"orderNumber\":\"PK2612-00042\","
-                    + "\"placeOfSupply\":\"KARNATAKA\",\"totalPaise\":11800000,\"gstPaise\":1800000,\"creditNote\":null}")
+                    + "\"placeOfSupply\":\"KARNATAKA\",\"totalPaise\":11800000,\"gstPaise\":1800000,\"creditNote\":null,"
+                    + "\"challan\":null}")
                 .formatted(second.number(), second.issuedAt()));
     assertThat(list.required("items").get(1).required("gstPaise").asLong()).as("CGST and SGST").isEqualTo(18_000_00L);
     assertThat(JSON.writeValueAsString(list)).doesNotContain("Priya", "Lotus", "Somewhere", "411045");
@@ -228,6 +234,74 @@ class AdminInvoicesTest {
         .contains(inTime.invoice(), late.invoice())
         .doesNotContain(stands);
     assertThat(JSON.writeValueAsString(found)).doesNotContain("Priya", "Lotus", "Somewhere", "411045");
+  }
+
+  /** L1 of #434: an invoice whose goods were sent again names its challan, by its number and moment, and no person. */
+  @Test
+  void anInvoiceWhoseGoodsWereSentAgainNamesItsChallan() {
+    OrderId stands = invoicing.invoiced();
+    OrderId takenBack = invoicing.invoiced();
+    invoicing.creditNotesAt(dayOf(ownYearOfCreditNotes(), 1)).issue(takenBack, CreditNoteReason.RETURNED);
+    IssuedChallan challan = invoicing.challansAt(dayOf(ownYearOfChallans(), 1)).issue(invoicing.invoiced());
+
+    JsonNode found = list("?number=" + encoded(challan.number()));
+
+    assertThat(numbersIn(found)).containsExactly(challan.invoice());
+    JsonNode item = found.required("items").get(0);
+    assertThat(JSON.writeValueAsString(item.required("challan")))
+        .isEqualTo("{\"number\":\"%s\",\"issuedAt\":\"%s\"}".formatted(challan.number(), challan.issuedAt()));
+    assertThat(item.required("creditNote").isNull()).isTrue();
+    JsonNode standing = list("?number=" + encoded(numberOf(stands))).required("items").get(0);
+    assertThat(standing.required("challan").isNull()).isTrue();
+    JsonNode tookBack = list("?number=" + encoded(numberOf(takenBack))).required("items").get(0);
+    assertThat(tookBack.required("challan").isNull()).isTrue();
+    assertThat(tookBack.required("creditNote").isNull()).isFalse();
+    assertThat(JSON.writeValueAsString(found)).doesNotContain("Priya", "Lotus", "Somewhere", "411045");
+  }
+
+  /** L2 of #434: DC finds every invoice with a challan and no other, and the whole number in any letters finds its own. */
+  @Test
+  void theInvoicesWithAChallanAreFoundByDc() {
+    OrderId stands = invoicing.invoiced();
+    IssuedChallan challan = invoicing.challansAt(dayOf(ownYearOfChallans(), 1)).issue(invoicing.invoiced());
+
+    assertThat(found("?number=" + encoded(challan.number().toLowerCase(Locale.ROOT))))
+        .containsExactly(challan.invoice());
+    // Every page of the year of these invoices, because other tests of the shared database send goods again too.
+    assertThat(everyPageOf(yearOf(Invoicing.LONG_AGO) + "&size=100&number=DC"))
+        .as("every invoice whose goods were sent again, and no other")
+        .contains(challan.invoice())
+        .doesNotContain(numberOf(stands));
+  }
+
+  /** L3 of #434: an admin downloads the challan by its number, the same file that the order's challan has. */
+  @Test
+  void anAdminDownloadsAnyChallan() {
+    IssuedChallan challan = invoicing.challansAt(dayOf(ownYearOfChallans(), 1)).issue(invoicing.invoiced());
+
+    byte[] pdf = admin.download(INVOICES + "/" + challan.number() + "/pdf");
+
+    assertThat(pdf).isEqualTo(Base64.getDecoder().decode(invoice.challanPdfOf(challan.order()).base64()));
+    assertThat(admin.headerOfLastAnswer("Content-Type")).containsExactly("application/pdf");
+    assertThat(admin.headerOfLastAnswer("Content-Disposition"))
+        .containsExactly("attachment; filename=\"delivery-challan-" + challan.number().replace('/', '-') + ".pdf\"");
+    Answer unknown = admin.get(INVOICES + "/DC/26-27/999999/pdf");
+    assertThat(unknown.status()).isEqualTo(404);
+    assertThat(unknown.code()).isEqualTo("challan_not_found");
+  }
+
+  /** L4 of #434: only an admin. The sweep of every address checks the same, because the address is the invoices' one. */
+  @Test
+  void onlyAdminsDownloadAChallanByItsNumber() {
+    IssuedChallan challan = invoicing.challansAt(dayOf(ownYearOfChallans(), 1)).issue(invoicing.invoiced());
+    String address = INVOICES + "/" + challan.number() + "/pdf";
+
+    assertThat(new Browser(port).get(address).status()).isEqualTo(401);
+    assertThat(people.shopper(port).browser().get(address).status()).isEqualTo(403);
+  }
+
+  private String numberOf(OrderId order) {
+    return invoice.invoicesOf(List.of(order)).getFirst().number();
   }
 
   /** L9: the form of the tax settings, once this financial year has an invoice with the prefix PK. */

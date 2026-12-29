@@ -1,0 +1,65 @@
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <!--/* The PDF of a delivery challan (#434), as rule 55 of the CGST Rules wants it for goods that travel without a
+         sale. ${challan} is the challan itself, from Sending.java. The parts in parts.html read it as ${invoice}. It
+         has no column of tax, because a replacement is no supply. */-->
+  <head>
+    <title th:text="|Delivery challan ${challan.number}|">Delivery challan DC/20-21/000003</title>
+    <meta name="subject" content="GST delivery challan" />
+    <meta name="description" content="GST delivery challan" />
+    <style th:replace="~{parts.html :: style}"></style>
+    <style>
+      .facts td:first-child { width: 92pt; }
+    </style>
+  </head>
+  <body th:with="invoice=${challan}">
+    <p th:replace="~{parts.html :: foot(|Delivery challan ${challan.number}|)}">Delivery challan DC/20-21/000003</p>
+    <table th:replace="~{parts.html :: top('Delivery challan', null)}"></table>
+
+    <table class="parts" role="presentation">
+      <tr>
+        <td th:replace="~{parts.html :: seller('Consigner')}">The consigner</td>
+        <td style="padding-right: 0">
+          <table class="facts" role="presentation">
+            <tr><td>Challan number</td><td class="strong" th:text="${challan.number}">DC/20-21/000003</td></tr>
+            <tr><td>Challan date</td><td class="strong" th:text="${challan.issuedOn}">9 May 2020</td></tr>
+            <tr><td>For invoice number</td><td class="strong" th:text="${challan.invoiceNumber}">AB/20-21/000007</td></tr>
+            <tr><td>Invoice date</td><td th:text="${challan.invoiceIssuedOn}">6 April 2020</td></tr>
+            <tr><td>Order number</td><td th:text="${challan.orderNumber}">AB2004-00001</td></tr>
+            <tr><td>Place of supply</td><td th:text="${challan.placeOfSupply}">Delhi (07)</td></tr>
+            <tr><td>Reason</td><td>Free replacement, no supply</td></tr>
+          </table>
+        </td>
+      </tr>
+      <tr th:replace="~{parts.html :: buyer('Consignee, and address of delivery')}"></tr>
+    </table>
+
+    <table class="lines">
+      <thead>
+        <tr>
+          <th style="width: 14pt">No.</th>
+          <th>Item</th>
+          <th class="number" style="width: 34pt">Quantity</th>
+          <th class="number" th:style="|width: ${challan.valueWidth}pt|">Taxable value (₹)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="row : ${challan.rows}">
+          <td th:text="${row.position}">7</td>
+          <td class="typed">
+            <p class="strong"><th:block th:replace="~{typed.html :: typed(${row.name})}">The product</th:block></p>
+            <p><th:block th:replace="~{typed.html :: typed(${row.detail})}">The brand, the choices</th:block></p>
+            <p class="small" th:text="|HSN ${row.hsn}|">HSN 8534</p>
+          </td>
+          <td class="number" th:text="${row.quantity}">7 PCS</td>
+          <td class="number" th:text="${row.taxable}">2,000.70</td>
+        </tr>
+        <tr class="sums">
+          <td></td>
+          <td colspan="2">Total</td>
+          <td class="number" th:text="${challan.sum}">2,000.70</td>
+        </tr>
+      </tbody>
+    </table>
+    <table th:replace="~{parts.html :: end('Value of the goods, with no GST', ${challan.note})}"></table>
+  </body>
+</html>

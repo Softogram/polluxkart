@@ -133,6 +133,7 @@ It is a `POST` because each export is written down, and no `GET` may change anyt
 | `malformed_body` | 400 | The span is neither `MONTH` nor `QUARTER` |
 
 - **One query reads everything,** whatever the number of papers. So all of it comes from the same moment, also while an order is being shipped.
+  #434 added a second query, for the delivery challans. Both run in one read-only transaction at REPEATABLE READ, the mode of PostgreSQL in which each query of a transaction sees the database as the first one saw it. So everything still comes from one moment.
 - **Every line of the period is in memory at once.** Ten thousand invoices are a few megabytes.
 - **A new index finds credit notes by their day,** as the one of the invoices does.
 

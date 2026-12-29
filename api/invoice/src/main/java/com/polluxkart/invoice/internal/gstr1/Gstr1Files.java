@@ -17,8 +17,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.TreeMap;
-import java.util.stream.Collectors;
+import java.util.TreeSet;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.jspecify.annotations.Nullable;
@@ -47,28 +47,42 @@ public final class Gstr1Files {
 
   /**
    * @param documents of this period, the invoices first, each kind in the order of its numbers
+   * @param challans of this period, in the order of their numbers
    * @param largeAbove a sale to another state is listed by itself when it is above this, GST included
    * @throws IllegalStateException when the tables do not add up to the documents
    */
-  public static byte[] zipped(Period period, List<Document> documents, Money largeAbove, Instant now) {
-    Map<String, List<Document>> byGstin =
-        documents.stream().collect(Collectors.groupingBy(Document::gstin, TreeMap::new, Collectors.toList()));
+  public static byte[] zipped(
+      Period period, List<Document> documents, List<Challan> challans, Money largeAbove, Instant now) {
+    // A shop that moved to another state may send a replacement under the new GSTIN of a sale under the old one.
+    var gstins =
+        new TreeSet<>(Stream.concat(documents.stream().map(Document::gstin), challans.stream().map(Challan::gstin)).toList());
     var files = new LinkedHashMap<String, String>();
-    if (byGstin.isEmpty()) {
-      files.putAll(filesOf(period, null, List.of(), largeAbove, now));
+    if (gstins.isEmpty()) {
+      files.putAll(filesOf(period, null, List.of(), List.of(), largeAbove, now));
     }
-    byGstin.forEach(
-        (gstin, its) -> {
-          // Each GSTIN files a return of its own, so two are never mixed.
-          String folder = byGstin.size() == 1 ? "" : gstin + "/";
-          filesOf(period, gstin, its, largeAbove, now).forEach((name, text) -> files.put(folder + name, text));
-        });
+    for (String gstin : gstins) {
+      // Each GSTIN files a return of its own, so two are never mixed.
+      String folder = gstins.size() == 1 ? "" : gstin + "/";
+      filesOf(
+              period,
+              gstin,
+              documents.stream().filter(document -> document.gstin().equals(gstin)).toList(),
+              challans.stream().filter(challan -> challan.gstin().equals(gstin)).toList(),
+              largeAbove,
+              now)
+          .forEach((name, text) -> files.put(folder + name, text));
+    }
     return zip(files, now);
   }
 
   private static Map<String, String> filesOf(
-      Period period, @Nullable String gstin, List<Document> documents, Money largeAbove, Instant now) {
-    Gstr1 gstr1 = Gstr1.of(documents, largeAbove);
+      Period period,
+      @Nullable String gstin,
+      List<Document> documents,
+      List<Challan> challans,
+      Money largeAbove,
+      Instant now) {
+    Gstr1 gstr1 = Gstr1.of(documents, challans, largeAbove);
     var files = new LinkedHashMap<String, String>();
     files.put("read-me.txt", readMe(period, gstin, largeAbove, now));
     files.put("b2cl.csv", largeSales(gstr1));
@@ -77,7 +91,7 @@ public final class Gstr1Files {
     files.put("hsn(b2c).csv", goods(gstr1));
     files.put("docs.csv", numbers(gstr1));
     files.put("documents.csv", everyDocument(gstr1));
-    files.put("summary.csv", summary(gstr1, documents));
+    files.put("summary.csv", summary(gstr1, documents, challans));
     return files;
   }
 
@@ -178,9 +192,11 @@ public final class Gstr1Files {
     var table = new Csv("Nature of Document", "Sr. No. From", "Sr. No. To", "Total Number", "Cancelled");
     for (Gstr1.Run run : gstr1.runs()) {
       table.row(
-          switch (run.first().kind()) {
-            case INVOICE -> "Invoices for outward supply";
-            case CREDIT_NOTE -> "Credit Note";
+          // The words of table 13 in the form, rows 1, 5 and 12.
+          switch (run.first().nature()) {
+            case INVOICES -> "Invoices for outward supply";
+            case CREDIT_NOTES -> "Credit Note";
+            case DELIVERY_CHALLANS -> "Delivery Challan in cases other than by way of supply (excluding at S no. 9 to 11)";
           },
           run.first().number(),
           run.last().number(),
@@ -219,7 +235,7 @@ public final class Gstr1Files {
     return table.toString();
   }
 
-  private static String summary(Gstr1 gstr1, List<Document> documents) {
+  private static String summary(Gstr1 gstr1, List<Document> documents, List<Challan> challans) {
     var table =
         new Csv(
             "Sum", "Documents", "Value", "Taxable Value", "Integrated Tax Amount", "Central Tax Amount",
@@ -239,6 +255,9 @@ public final class Gstr1Files {
     add(table, "Tables 5 and 7 and 9B together", documents.size() - late, gstr1.reported());
     add(table, "Table 12 - hsn", documents.size() - late, gstr1.sumOfGoods());
     add(table, "Late credit notes - in no table", gstr1, Section.LATE);
+    long sent = challans.stream().mapToLong(Challan::value).reduce(0, Math::addExact);
+    // Their value is what the goods are worth. Nobody pays it, and no GST is charged on it.
+    add(table, "Delivery challans - only in table 13", challans.size(), new Amounts(sent, sent, 0, 0, 0));
     return table.toString();
   }
 
@@ -285,7 +304,7 @@ public final class Gstr1Files {
           b2cs.csv       Table 7: all other sales by state and rate, minus what came back
           cdnur.csv      Table 9B: credit notes over sales of table 5
           hsn(b2c).csv   Table 12: the same sales by HSN code and rate, minus what came back
-          docs.csv       Table 13: the numbers that were used
+          docs.csv       Table 13: the numbers that were used, also those of delivery challans
 
         For checking:
           documents.csv  Every invoice and credit note, one row for each GST rate in it
@@ -299,6 +318,8 @@ public final class Gstr1Files {
           - The portal works the tax out from the sums, which can differ by some paise.
             documents.csv and summary.csv have the tax that was charged.
           - Goods without GST would stand here with the rate 0.00. The return wants them in table 8.
+          - A delivery challan sends goods again free of charge, in place of goods sold on an invoice.
+            It is no sale, so it stands only in table 13, and summary.csv counts it.
         """
             .formatted(
                 period.inWords(),

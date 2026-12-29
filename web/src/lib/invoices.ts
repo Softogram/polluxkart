@@ -20,8 +20,8 @@ export const creditNoteOfOrder = (number: string): Promise<Blob> =>
   )
 
 /**
- * The PDF of any invoice or credit note, for admins. Its number, such as PK/26-27/000123 or CN/26-27/000012, is three
- * parts of the address.
+ * The PDF of any invoice, credit note or delivery challan, for admins. Its number, such as PK/26-27/000123,
+ * CN/26-27/000012 or DC/26-27/000001, is three parts of the address.
  */
 export function paperForAdmin(number: string): Promise<Blob> {
   const [prefix = '', year = '', running = ''] = number.split('/')
@@ -34,5 +34,5 @@ export function paperForAdmin(number: string): Promise<Blob> {
 }
 
 /** As the API names the file too. No file name holds a slash. */
-export const fileNameOf = (paper: 'invoice' | 'credit note', number: string) =>
+export const fileNameOf = (paper: 'invoice' | 'credit note' | 'delivery challan', number: string) =>
   `${paper} ${number}.pdf`.replaceAll(/[ /]/g, '-')
