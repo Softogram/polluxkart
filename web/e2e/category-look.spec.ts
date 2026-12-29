@@ -43,8 +43,14 @@ test('an admin gives a category an icon and a picture, and takes the picture awa
   await icons.getByRole('radio', { name: 'Phones', exact: true }).check()
   const save = part.getByRole('button', { name: 'Save' })
   const news = part.getByRole('status')
+  // The page is built again after a save, and its button is busy until then. A reload before that breaks it off,
+  // and WebKit writes "Load failed": GitHub's run of #437 reloaded 100 milliseconds after "Saved." on the iPhone.
+  const saved = async () => {
+    await expect(news).toHaveText('Saved.')
+    await expect(save).not.toHaveAttribute('aria-busy')
+  }
   await save.click()
-  await expect(news).toHaveText('Saved.')
+  await saved()
   await expect.poll(() => lookOf(page, phones)).toEqual({ icon: 'PHONE', picture: null })
 
   await part.getByLabel('Upload a picture').setInputFiles({
@@ -65,7 +71,7 @@ test('an admin gives a category an icon and a picture, and takes the picture awa
     .toBe('1.33')
   await look()
   await save.click()
-  await expect(news).toHaveText('Saved.')
+  await saved()
   await expect.poll(async () => (await lookOf(page, phones)).picture?.files.length).toBe(3)
   await page.reload()
   await expect(part.getByLabel('Change the picture')).toBeVisible()
@@ -74,7 +80,7 @@ test('an admin gives a category an icon and a picture, and takes the picture awa
   await part.getByRole('button', { name: 'Remove the picture' }).click()
   await expect(picture).toBeHidden()
   await save.click()
-  await expect(news).toHaveText('Saved.')
+  await saved()
   await expect.poll(() => lookOf(page, phones)).toEqual({ icon: 'PHONE', picture: null })
   await page.reload()
   await expect(icons.getByRole('radio', { name: 'Phones', exact: true })).toBeChecked()
