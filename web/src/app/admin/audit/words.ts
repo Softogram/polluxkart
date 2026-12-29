@@ -5,6 +5,7 @@ import { countryName } from '@/lib/country'
 import { dayInWords } from '@/lib/coupons'
 import { daysOf, type State } from '@/lib/delivery'
 import { formatPaise } from '@/lib/format'
+import type { OrderStatus } from '@/lib/orders'
 import { REASONS, type Reason } from '@/lib/review-words'
 import { CAUSES, inUnits, type Cause } from '@/lib/stock'
 import { STATUSES as REVIEW_STATUSES, type ReviewStatus } from '../reviews/words'
@@ -164,8 +165,11 @@ function covers(value: string): string {
 const PICTURE_ID = /(^|; )[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} /g
 const pictures = (value: string): string => value.replace(PICTURE_ID, '$1')
 
-/** Where the goods of an order are, in the words of the shop. */
-export const ORDER_STATUSES: Record<string, string> = {
+/**
+ * Where the goods of an order are, in the words of the shop. TypeScript refuses a status without its words, so a
+ * status that a later ticket adds never shows as a code (#403).
+ */
+export const ORDER_STATUSES: Readonly<Record<string, string>> = {
   PENDING_PAYMENT: 'Waiting for payment',
   CONFIRMED: 'Confirmed',
   PACKED: 'Packed',
@@ -174,8 +178,9 @@ export const ORDER_STATUSES: Record<string, string> = {
   RTO: 'Brought back by the courier',
   RETURN_REQUESTED: 'Return asked for',
   RETURNED: 'Returned',
+  REPLACEMENT_DUE: 'Replacement due',
   CANCELLED: 'Cancelled',
-}
+} satisfies Record<OrderStatus, string>
 
 /** Where the money of an order is, in the words of the shop: here only the cash of an order in cash (#150). */
 const ORDER_PAYMENTS: Record<string, string> = {

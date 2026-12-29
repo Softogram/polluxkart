@@ -5,7 +5,7 @@ import { useRef, useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Field, FormAlert, Input, Textarea } from '@/components/ui/Field'
-import { acceptReturnAsAdmin, moneyAfterAccept } from '@/lib/admin-return'
+import { acceptReturnAsAdmin, moneyAfterAccept, replaceReturnAsAdmin } from '@/lib/admin-return'
 import { ApiError } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import { RETURN_REASONS, type AdminOrder } from '../words'
@@ -30,6 +30,7 @@ const MOVED_ON = new Set<string>([
   'order_status_changed',
   'illegal_transition',
   'cash_not_recorded',
+  'replacement_in_progress',
 ])
 
 /** As many characters as the API keeps of a note, counted as the browser counts them. */
@@ -46,8 +47,19 @@ const WHOLE = /^\s*\d{1,5}\s*$/
  * may still be recorded gets a line that says so instead. The page then loads the order again and says that the
  * return is accepted, also for a screen reader. The server decides everything; this only asks it and tells what it
  * said.
+ *
+ * With {@code replacement}, the same dialog is "Send a replacement" (#403), while the API says that an admin may move
+ * the order to REPLACEMENT_DUE: the shopper chose the same item again at no charge. It asks the same, and says that
+ * one more of each line is held in stock now, that nothing goes back and that the invoice stays. The line about the
+ * cash stands once, beside "Accept the return".
  */
-export function AdminAcceptReturn({ order }: { order: Acceptable }) {
+export function AdminAcceptReturn({
+  order,
+  replacement = false,
+}: {
+  order: Acceptable
+  replacement?: boolean
+}) {
   const router = useRouter()
   const [asking, setAsking] = useState(false)
   const [pending, setPending] = useState(false)
@@ -68,9 +80,11 @@ export function AdminAcceptReturn({ order }: { order: Acceptable }) {
     () => false,
   )
   const waiting = order.status === 'RETURN_REQUESTED'
-  const allowed = waiting && order.allowedMoves.includes('RETURNED')
-  // The API offers no RETURNED for an order in cash until its cash is recorded (AdminReturns.mayAccept).
-  const cashFirst = waiting && !allowed && order.mayRecordCash
+  const allowed =
+    waiting && order.allowedMoves.includes(replacement ? 'REPLACEMENT_DUE' : 'RETURNED')
+  // The API offers neither for an order in cash until its cash is recorded (AdminReturns.mayAccept).
+  const cashFirst = !replacement && waiting && !allowed && order.mayRecordCash
+  const action = replacement ? 'Send a replacement' : 'Accept the return'
 
   function ask() {
     if (!canPress) return
@@ -101,13 +115,16 @@ export function AdminAcceptReturn({ order }: { order: Acceptable }) {
     setPending(true)
     setMistake('')
     try {
-      await acceptReturnAsAdmin(
+      const asked = { from: order.status, unitsBack: back, note: note.trim() === '' ? null : note }
+      await (replacement ? replaceReturnAsAdmin : acceptReturnAsAdmin)(
         order.number,
-        { from: order.status, unitsBack: back, note: note.trim() === '' ? null : note },
+        asked,
         key.current,
       )
       setAsking(false)
-      setNews('The return is accepted.')
+      setNews(
+        replacement ? 'The return is accepted with a replacement.' : 'The return is accepted.',
+      )
       router.refresh()
     } catch (error) {
       setMistake(explain(error))
@@ -121,7 +138,8 @@ export function AdminAcceptReturn({ order }: { order: Acceptable }) {
     }
   }
 
-  // A returned order never moves on (RETURNED is an end), so the news can stand as long as the page.
+  // A returned order never moves on (RETURNED is an end), and a replaced one only once it is shipped (#435), so the
+  // news can stand as long as the page.
   if (!allowed && !cashFirst && !news && !mistake) return null
 
   return (
@@ -133,8 +151,12 @@ export function AdminAcceptReturn({ order }: { order: Acceptable }) {
         </p>
       )}
       {allowed && (
-        <Button aria-disabled={!canPress || undefined} onClick={ask}>
-          Accept the return
+        <Button
+          kind={replacement ? 'outline' : undefined}
+          aria-disabled={!canPress || undefined}
+          onClick={ask}
+        >
+          {action}
         </Button>
       )}
       {/* Empty until the return is accepted, and then read out. It takes no room before. */}
@@ -143,13 +165,19 @@ export function AdminAcceptReturn({ order }: { order: Acceptable }) {
       </p>
       {allowed && (
         <p className="hidden text-sm text-muted-foreground noscript:block">
-          Accepting a return needs JavaScript.
+          {replacement
+            ? 'Sending a replacement needs JavaScript.'
+            : 'Accepting a return needs JavaScript.'}
         </p>
       )}
       <ConfirmDialog
         open={asking}
-        title={`Accept the return of order ${order.number}?`}
-        confirm="Accept the return"
+        title={
+          replacement
+            ? `Send a replacement for order ${order.number}?`
+            : `Accept the return of order ${order.number}?`
+        }
+        confirm={action}
         pending={pending}
         onConfirm={() => void confirm()}
         onClose={() => setAsking(false)}
@@ -163,11 +191,26 @@ export function AdminAcceptReturn({ order }: { order: Acceptable }) {
             {order.returnAsked && (
               <p>{`Why the shopper asked: ${RETURN_REASONS[order.returnAsked.reason]}.`}</p>
             )}
-            <p>{moneyAfterAccept(order)}</p>
-            <p>
-              The invoice is taken back by a credit note, and the shopper gets an email. This cannot
-              be undone.
-            </p>
+            {replacement ? (
+              <>
+                <p>
+                  The shopper chose a replacement of the same item, at no charge. One more of each
+                  line is held in stock for it now, and it waits to be shipped.
+                </p>
+                <p>
+                  The payment and the invoice stay as they are: nothing goes back, and no credit
+                  note is issued. The shopper gets an email. This cannot be undone.
+                </p>
+              </>
+            ) : (
+              <>
+                <p>{moneyAfterAccept(order)}</p>
+                <p>
+                  The invoice is taken back by a credit note, and the shopper gets an email. This
+                  cannot be undone.
+                </p>
+              </>
+            )}
           </div>
           <div className="space-y-4 text-foreground">
             {order.lines.map((line, index) => (

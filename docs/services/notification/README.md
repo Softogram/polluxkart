@@ -37,6 +37,7 @@ Schema: `notification`.
 | `PaymentConfirmedEmail` | Tells a shopper that the payment of an order paid online is through, with the same parts (#135) |
 | `OrderReturnRequestedEmail` | Tells a shopper that the shop has their request to return an order, why, and that the way back costs them nothing (#151) |
 | `OrderReturnDeclinedEmail` | Tells a shopper that the shop could not accept the return of an order, with the admin's reason as they wrote it (#151) |
+| `ReplacementDueEmail` | Tells a shopper that the shop accepted the return of an order with a replacement of the same item at no charge, and that nothing is refunded (#403) |
 
 Both hold an `EmailedOrder`: every amount as the order saved it, and the state already written in words.
 `Formats` writes the amounts as the website does, such as ₹1,23,456.50, and `parts/order.txt` and `parts/order.html` lay the order out once for both emails.

@@ -7,6 +7,7 @@ import com.polluxkart.order.internal.AdminOrder;
 import com.polluxkart.order.internal.AdminOrderSummary;
 import com.polluxkart.order.internal.AdminOrders;
 import com.polluxkart.order.internal.AdminPacking;
+import com.polluxkart.order.internal.AdminReplacements;
 import com.polluxkart.order.internal.AdminReturns;
 import com.polluxkart.order.internal.AdminSentBack;
 import com.polluxkart.order.internal.AdminShipping;
@@ -86,6 +87,7 @@ class AdminOrderController {
   private final CashPaybacks paybacks;
   private final AdminSentBack sentBack;
   private final AdminReturns returns;
+  private final AdminReplacements replacements;
 
   AdminOrderController(
       AdminOrders orders,
@@ -96,7 +98,8 @@ class AdminOrderController {
       CashCollections cash,
       CashPaybacks paybacks,
       AdminSentBack sentBack,
-      AdminReturns returns) {
+      AdminReturns returns,
+      AdminReplacements replacements) {
     this.orders = orders;
     this.cancellations = cancellations;
     this.packing = packing;
@@ -106,6 +109,7 @@ class AdminOrderController {
     this.paybacks = paybacks;
     this.sentBack = sentBack;
     this.returns = returns;
+    this.replacements = replacements;
   }
 
   /**
@@ -513,6 +517,41 @@ class AdminOrderController {
    * @param returnedAt when the order moved to RETURNED
    */
   record ReturnAcceptedView(String number, Instant returnedAt) {}
+
+  /**
+   * An admin accepts the return that an order waits for with a replacement of the same item at no charge, in place of
+   * a refund (#403), once the item is back and checked, with how many units of each line passed the check and go back
+   * on sale. The body is the one of an accept, and names the status that their page showed. Before the move, every
+   * unit of the order is held in stock once more for the replacement. Nothing is refunded, no credit note is issued,
+   * and the payment stays as it was. After the move, the replacement's units stay held, the units back go on sale, and
+   * the shopper gets one email, each once. The same key again answers with the same move, also after the order moved
+   * on.
+   *
+   * <p>A status that is not RETURN_REQUESTED answers 409 {@code illegal_transition}, and an order that somebody moved
+   * since 409 {@code order_status_changed}, as does a key whose earlier press was refused. A number that no order has
+   * answers 404 {@code order_not_found}. Units back that are not one number for each line, each from 0 to its
+   * quantity, answer 400 {@code units_back_invalid}, and a unit written off without a note 400 {@code
+   * write_off_note_needed}. Too few units free of any line answer 409 {@code replacement_out_of_stock}, and another
+   * press that holds the units of this order's replacement at the moment 409 {@code replacement_in_progress}. An order
+   * in cash whose cash nobody recorded answers 409 {@code cash_not_recorded}. A key of another move, or of this one
+   * with other units or another note, answers 400 {@code move_key_reused}. Nothing changes then, and nothing stays held.
+   */
+  @PostMapping("/{number}/return-replacement")
+  ReplacementAcceptedView replaceReturnAsAdmin(
+      @AuthenticationPrincipal UserId admin,
+      @PathVariable String number,
+      @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+      @Valid @RequestBody AcceptAsked asked) {
+    Moved moved = replacements.replace(admin, number, asked.from(), asked.unitsBack(), asked.note(), idempotencyKey);
+    return new ReplacementAcceptedView(number, moved.at());
+  }
+
+  /**
+   * A return accepted with a replacement, as it was accepted the first time.
+   *
+   * @param acceptedAt when the order moved to REPLACEMENT_DUE
+   */
+  record ReplacementAcceptedView(String number, Instant acceptedAt) {}
 
   /**
    * Where a return asked for stands.

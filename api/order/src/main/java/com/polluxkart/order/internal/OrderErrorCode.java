@@ -88,6 +88,16 @@ public enum OrderErrorCode implements ErrorCode {
    */
   CASH_NOT_RECORDED(ErrorCategory.FAILED_PRECONDITION, "Record the cash of this order first"),
   /**
+   * The shop has too few units of a line of this order to send its replacement now (#403). Nothing changed, and nothing
+   * is held. The shopper may have a refund instead.
+   */
+  REPLACEMENT_OUT_OF_STOCK(ErrorCategory.FAILED_PRECONDITION, "Too few are in stock to send a replacement"),
+  /**
+   * Another admin's press holds the units of this order's replacement at this moment (#403). Look at the order again:
+   * it is replaced, or it waits for its return still.
+   */
+  REPLACEMENT_IN_PROGRESS(ErrorCategory.CONFLICT, "A replacement of this order is being accepted"),
+  /**
    * The shop owes no cash of this order (#402): it is not a returned order whose cash is owed, such as one that is
    * delivered or waits for its return. Look at the order again.
    */

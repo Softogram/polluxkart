@@ -168,8 +168,8 @@ public class AdminOrders {
    * with one more query, and for one that came back or was returned, its credit note, for which invoice is asked.
    * For an order at its shopper, its return window, with one more query, and while it waits for a return, the
    * request, with one more (#151). While an admin may accept its return, what that would give back, for which payment
-   * is asked for an order paid online, and once it was returned, what came back of each line, with one more query
-   * (#401). For an order in cash whose cash was paid back, its payback, with one more query (#402).
+   * is asked for an order paid online, and once its return was accepted, with a refund or with a replacement (#403),
+   * what came back of each line, with one more query (#401). For an order in cash whose cash was paid back, its payback, with one more query (#402).
    *
    * @throws ServiceException {@code order_not_found} when no order has this number
    */
@@ -220,6 +220,11 @@ public class AdminOrders {
             creditNote)
         .accepting(
             returnable ? (inCash ? shown.total() : back) : null,
-            shown.status() == OrderStatus.RETURNED ? returned.of(id) : List.of());
+            acceptedReturn(shown.status()) ? returned.of(id) : List.of());
+  }
+
+  /** An order whose return was accepted, with a refund (#401) or with a replacement (#403). */
+  private static boolean acceptedReturn(OrderStatus status) {
+    return status == OrderStatus.RETURNED || status == OrderStatus.REPLACEMENT_DUE;
   }
 }

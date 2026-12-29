@@ -15,7 +15,8 @@ final class Unfinished {
   static Optional<Reason> reasonOf(OrderStatus status, PaymentStatus payment, boolean refundRuns) {
     return switch (status) {
       case PENDING_PAYMENT -> Optional.of(Reason.NOT_PAID);
-      case CONFIRMED, PACKED, SHIPPED -> Optional.of(Reason.NOT_DELIVERED);
+      // A replacement due is a parcel that its shopper waits for (#403).
+      case CONFIRMED, PACKED, SHIPPED, REPLACEMENT_DUE -> Optional.of(Reason.NOT_DELIVERED);
       case RETURN_REQUESTED -> Optional.of(Reason.COMING_BACK);
       // The order goes on, and only what was paid twice may be on its way back.
       case DELIVERED -> moneyIf(refundRuns || payment == PaymentStatus.REFUND_PENDING);

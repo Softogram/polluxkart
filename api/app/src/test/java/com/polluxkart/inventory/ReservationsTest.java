@@ -281,6 +281,39 @@ class ReservationsTest {
     room.assertAddsUp(sku);
   }
 
+  /**
+   * S1 of #403: a consumed reservation holds no stock, so the order of a parcel that left may hold the units of its
+   * replacement, once, while no other reservation of it holds any.
+   */
+  @Test
+  void anOrderWhoseParcelLeftHoldsStockOnceMoreForItsReplacement() {
+    SkuId sku = room.with(10);
+    var order = new OrderId(UUID.randomUUID());
+    Reservation sold = inventory.reserve(new ReserveStock(UUID.randomUUID(), order, List.of(line(sku, 2)), 30));
+    inventory.commit(sold.id());
+    inventory.consume(sold.id());
+    assertThat(room.numbers(sku)).isEqualTo("8 on hand, 0 held");
+
+    Reservation replacement =
+        inventory.reserve(new ReserveStock(UUID.randomUUID(), order, List.of(line(sku, 2)), 30));
+
+    assertThat(replacement.outcome()).isEqualTo(ReservationOutcome.RESERVED);
+    assertThat(room.numbers(sku)).isEqualTo("8 on hand, 2 held");
+    assertRefused(
+        () -> inventory.reserve(new ReserveStock(UUID.randomUUID(), order, List.of(line(sku, 1)), 30)),
+        "order_holds_stock");
+    inventory.commit(replacement.id());
+    assertRefused(
+        () -> inventory.reserve(new ReserveStock(UUID.randomUUID(), order, List.of(line(sku, 1)), 30)),
+        "order_holds_stock");
+
+    // The returned units come back to the first reservation, and the replacement's stay held.
+    assertThat(inventory.takeBack(sold.id(), List.of(new UnitsBack(sku, 1))).outcome()).isEqualTo(MoveOutcome.DONE);
+    assertThat(room.numbers(sku)).isEqualTo("9 on hand, 2 held");
+    assertThat(room.reservationsOfOrder(order)).isEqualTo(2);
+    room.assertAddsUp(sku);
+  }
+
   @Test
   void aReservationThatTakesAVersionToTheLimitMakesItRunLow() {
     int limit = database.queryForObject("SELECT units FROM inventory.low_stock_limit", Integer.class);

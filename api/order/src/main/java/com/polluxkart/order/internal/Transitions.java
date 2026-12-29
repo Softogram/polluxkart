@@ -9,6 +9,7 @@ import static com.polluxkart.order.internal.OrderStatus.DELIVERED;
 import static com.polluxkart.order.internal.OrderStatus.PACKED;
 import static com.polluxkart.order.internal.OrderStatus.PENDING_PAYMENT;
 import static com.polluxkart.order.internal.OrderStatus.RETURNED;
+import static com.polluxkart.order.internal.OrderStatus.REPLACEMENT_DUE;
 import static com.polluxkart.order.internal.OrderStatus.RETURN_REQUESTED;
 import static com.polluxkart.order.internal.OrderStatus.RTO;
 import static com.polluxkart.order.internal.OrderStatus.SHIPPED;
@@ -19,6 +20,7 @@ import com.polluxkart.order.api.OrderDelivered;
 import com.polluxkart.order.api.OrderPacked;
 import com.polluxkart.order.api.OrderReturnDeclined;
 import com.polluxkart.order.api.OrderReturnRequested;
+import com.polluxkart.order.api.OrderReplacementDue;
 import com.polluxkart.order.api.OrderReturned;
 import com.polluxkart.order.api.OrderSentBack;
 import com.polluxkart.order.api.OrderShipped;
@@ -118,6 +120,7 @@ public final class Transitions {
           // At launch the shopper asks the shop, and an admin records the request (#151); E20-05 adds the shopper.
           new Rule(DELIVERED, RETURN_REQUESTED, by(ADMIN), NO_NOTE, ofTheMove(OrderReturnRequested::new)),
           new Rule(RETURN_REQUESTED, RETURNED, by(ADMIN), NO_NOTE, ofTheOrder(OrderReturned::new)),
+          new Rule(RETURN_REQUESTED, REPLACEMENT_DUE, by(ADMIN), NO_NOTE, ofTheOrder(OrderReplacementDue::new)),
           new Rule(RETURN_REQUESTED, DELIVERED, by(ADMIN), by(ADMIN), ofTheMove(OrderReturnDeclined::new)));
 
   private record Pair(OrderStatus from, OrderStatus to) {}

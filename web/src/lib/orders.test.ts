@@ -43,6 +43,7 @@ it('says where an order stands, and thanks for none that is cancelled', () => {
     'RTO',
     'RETURN_REQUESTED',
     'RETURNED',
+    'REPLACEMENT_DUE',
   ] as const)
     expect(headingOf({ status })).toBe('Thank you, your order is placed')
 })
@@ -86,6 +87,11 @@ describe('the words of each status', () => {
         'You asked to return it, and we are looking at your request.',
       ],
       RETURNED: ['Returned', 'We have it back.'],
+      // W8 of docs/design/test/issue-403-replacement.md
+      REPLACEMENT_DUE: [
+        'Replacement coming',
+        'We have your return, and we are sending you the same item again.',
+      ],
       CANCELLED: ['Cancelled', 'This order is cancelled.'],
     })
   })
@@ -135,6 +141,14 @@ describe('the words of the payment', () => {
     ])
   })
 
+  // W8 of docs/design/test/issue-403-replacement.md
+  it('says that the payment of an order waiting for its replacement stays, and nothing of a refund', () => {
+    expect(order('ONLINE', 'CAPTURED', 'REPLACEMENT_DUE')).toBe('Paid online.')
+    expect(order('CASH_ON_DELIVERY', 'COD_COLLECTED', 'REPLACEMENT_DUE')).toBe(
+      'Paid in cash on delivery.',
+    )
+  })
+
   // W9 of docs/design/test/issue-401-accept-returns.md
   it('says that the cash of a return accepted is paid back, and how', () => {
     expect(order('CASH_ON_DELIVERY', 'REFUND_PENDING', 'RETURNED')).toBe(
@@ -146,7 +160,7 @@ describe('the words of the payment', () => {
   })
 
   // W11 of docs/design/test/issue-150-mark-delivered-and-cash-collected.md
-  it.each(['DELIVERED', 'RETURN_REQUESTED', 'RETURNED'] as const)(
+  it.each(['DELIVERED', 'RETURN_REQUESTED', 'RETURNED', 'REPLACEMENT_DUE'] as const)(
     'says that the shopper paid in cash once the parcel came (%s), whether the shop has the cash yet or not',
     (status) => {
       expect(order('CASH_ON_DELIVERY', 'COD_PENDING', status)).toBe('Paid in cash on delivery.')

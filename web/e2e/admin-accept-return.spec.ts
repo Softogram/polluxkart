@@ -86,6 +86,8 @@ async function paidOnlineAndWrittenOff(
     /^Download invoice/,
     'Decline the return',
     'Accept the return',
+    // #403: the same item again, in place of a refund.
+    'Send a replacement',
   ])
 
   await main.getByRole('button', { name: 'Accept the return' }).click()
@@ -189,6 +191,8 @@ async function inCashAfterItsCash(
     /^Download invoice/,
     'Decline the return',
     'Accept the return',
+    // #403: the same item again, in place of a refund.
+    'Send a replacement',
   ])
   await expect(main).not.toContainText('accepted once its cash is recorded')
 

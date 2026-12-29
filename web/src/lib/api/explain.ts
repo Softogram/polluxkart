@@ -197,6 +197,10 @@ const SENTENCES: Record<ErrorCode, string> = {
   review_decided:
     'Another admin decided about this review a moment ago. The page shows what they decided.',
   return_window_over: 'The time to ask for a return of this order has ended.',
+  replacement_in_progress:
+    'Somebody is accepting a replacement of this order just now. Please look at the order again.',
+  replacement_out_of_stock:
+    'The shop has too few in stock to send a replacement now. The shopper can have a refund instead.',
   session_not_found: 'This device is signed out already.',
   sign_in_again:
     'You signed in a while ago. Please sign in with Google once more, so that we know it is you.',

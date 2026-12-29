@@ -23,6 +23,7 @@ import com.polluxkart.notification.api.PasswordChangedEmail;
 import com.polluxkart.notification.api.PaymentConfirmedEmail;
 import com.polluxkart.notification.api.PaymentRanOutEmail;
 import com.polluxkart.notification.api.RefundProcessedEmail;
+import com.polluxkart.notification.api.ReplacementDueEmail;
 import com.polluxkart.notification.api.ResetPasswordEmail;
 import com.polluxkart.notification.internal.transport.EmailLogo;
 import com.polluxkart.shared.EmailAddress;
@@ -84,7 +85,8 @@ class EmailTemplatesTest {
                   "/account/orders/PK2612-00048",
                   new Money(3_004_850),
                   CashPaidBackEmail.Way.UPI,
-                  "412345678901")));
+                  "412345678901")),
+          Map.entry("replacement-due", new ReplacementDueEmail(cashOrder())));
 
   private final EmailTemplates templates =
       new EmailTemplates(new SiteSettings("https://shop.test"));
@@ -619,6 +621,35 @@ class EmailTemplatesTest {
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> new OrderReturnedEmail(cashOrder(), true, Money.ZERO))
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  /**
+   * X1 of #403: a return accepted with a replacement of the same item. It says that nothing is refunded, and names no
+   * money, no refund and no credit note.
+   */
+  @Test
+  void theEmailOfAReturnAcceptedWithAReplacement() {
+    var email = templates.fill("replacement-due", PRIYA, EXAMPLES.get("replacement-due"));
+
+    assertThat(email.subject()).isEqualTo("We are sending a replacement for order PK2612-00042");
+    assertThat(email.text())
+        .startsWith(
+            "Your order PK2612-00042 is back with us, and we have accepted its return.\n\n"
+                + "As you chose, we are sending you the same item again, at no charge. You keep what you paid, and"
+                + " nothing is refunded.\n\n"
+                + "We email you again when it is on its way.\n\n"
+                + "What you ordered:")
+        .contains("https://shop.test/account/orders/PK2612-00042")
+        .doesNotContain("refund of", "credit note", "UPI", "account or card", "cash on delivery. We pay");
+    assertThat(email.html().replaceAll("\\s+", " "))
+        .contains(
+            ">We are sending you a replacement</h1>",
+            "Your order <strong>PK2612-00042</strong> is back with us, and we have accepted its return.",
+            "As you chose, we are sending you the same item again, at no charge. You keep what you paid, and nothing"
+                + " is refunded.",
+            "We email you again when it is on its way.")
+        .doesNotContain("refund of", "credit note");
+    assertThatThrownBy(() -> new ReplacementDueEmail(null)).isInstanceOf(NullPointerException.class);
   }
 
   /**
