@@ -68,27 +68,27 @@ In a shop of its own with an empty database, so that the number of categories is
 
 ## Planted mistakes
 
-Mistakes were planted one after another in a throw-away copy of the website, and a test failed for each.
+27 mistakes were planted one after another in the website, and a test failed for each.
 Without a mistake, none failed.
 They are `w437.py`, and the table lists what noticed each.
 
 | Mistake | Noticed by |
 |---|---|
-| The icon wins over the picture | F1, T1 |
-| No parcel: nothing drawn without an icon | F2, T1 |
-| The icon in the wrong colour, or thick | F2 |
-| The picture with a white ground | F1 |
-| The box's height of a laptop on a tablet too, or on no screen | F3 |
-| Every picture lazy; every picture eager; the first one not first | F4, T2 |
-| The new products' first picture still "high" | T2 |
-| The number without "s" for many; "1 products"; without India's commas | N1, T1, M1 |
-| The number counts only the categories inside | T1, M1 |
-| The number missing from the menu | M1 |
-| The menu's button inside the link; open at first; without its name | M1 |
-| The menu's bare number without its word for a screen reader | M1 |
-| A face in the menu that is eager | F4 |
-| The menu as narrow as before | M1 |
-| The menu asks the API for each category's picture | Frame, T3 |
+| The icon wins over the picture | F1, T1, M1 |
+| A phone drawn without an icon, in place of the parcel | F2, T1 |
+| The icon in `foreground`; the icon thick | F2; F2 |
+| The picture on white; the picture with a text of its own | F1; F1, T1 |
+| The laptop's height on a tablet too; no height at all; the menu's face of 40 pixels | F3; F3; F3 |
+| Every picture lazy; every picture eager; the first one not "high" | F4, T2; F4, T2, M1; F4, T2 |
+| A first row of two; the new products' first picture still "high" | T2; T2 |
+| The tile's number counts its categories inside | T1 |
+| One question to the API for each tile | T3 |
+| The number without "s" for many; "1 products" turned around; commas of the United States | N1, T1, M1; N1, T1, M1; N1, T1, M1 |
+| No number in the menu | M1, Frame |
+| The categories inside open at first; the button named only "Inside"; a button for a category without any inside | M1; M1; M1 |
+| The bare number without its word for a screen reader | M1, Frame |
+| The menu's faces eager | M1 |
+| The menu as narrow as before; as narrow on a laptop as on a phone | M1; M1 |
 
 ## What is not tested here, and why
 
