@@ -7,6 +7,7 @@ import static org.awaitility.Awaitility.await;
 import com.polluxkart.Browser;
 import com.polluxkart.Browser.Answer;
 import com.polluxkart.IntegrationTest;
+import com.polluxkart.Listeners;
 import com.polluxkart.Logs;
 import com.polluxkart.People;
 import com.polluxkart.People.Person;
@@ -145,7 +146,7 @@ class ReviewsTest {
       transaction.executeWithoutResult(
           status -> events.publishEvent(new OrderDelivered(told, "PK-TOLD", new UserId(priya.id()), Instant.now())));
     }
-    awaitListener("review.note_delivery");
+    awaitListener("review.note_delivery", priya.id().toString());
 
     assertThat(database.queryForObject("SELECT p::text FROM review.purchases p WHERE order_id = ?", String.class,
         order.value())).isEqualTo(before);
@@ -363,7 +364,7 @@ class ReviewsTest {
     assertThat(reviews()).isZero();
     assertThat(json(priya.browser().get(MINE + product), 200).required("review").isNull()).isTrue();
     assertThat(pageNewsOf(product)).isOne();
-    awaitListener("catalog.product_page_outdated");
+    awaitListener("catalog.product_page_outdated", product);
     assertThat(websiteNewsOf(product))
         .as("catalog tells the website the tag of the product's page, once")
         .isEqualTo(told + 1);
@@ -601,18 +602,9 @@ class ReviewsTest {
                     > 0);
   }
 
-  private void awaitListener(String listener) {
-    await()
-        .atMost(Duration.ofSeconds(20))
-        .until(
-            () ->
-                database.queryForObject(
-                    """
-                    SELECT count(*) = 0 FROM platform.event_publication
-                     WHERE listener_id = ? AND status NOT IN ('COMPLETED', 'FAILED')
-                    """,
-                    Boolean.class,
-                    listener));
+  /** Only for the events about this test's own shopper or product: other classes' may stay unfinished (#441). */
+  private void awaitListener(String listener, String about) {
+    Listeners.awaitAbout(database, listener, about);
   }
 
   private int reviews() {

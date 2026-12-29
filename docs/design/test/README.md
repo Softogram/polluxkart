@@ -168,6 +168,7 @@ For each request flow the feature exposes:
 - [issue-385-heavy-tests-on-github.md](issue-385-heavy-tests-on-github.md) - E00-19, the heavy tests run on GitHub Actions, and a merge asks for them (RUN, 2026-12-25)
 - [issue-247-legacy-dependabot-alerts.md](issue-247-legacy-dependabot-alerts.md) - E00-14, stopping the `legacy/` Dependabot alerts at the source (RUN in part, 2026-12-24)
 - [issue-370-network-change.md](issue-370-network-change.md) - E00-18, a change of the computer's network: one second try for exactly that, every other failure refused (RUN, 2026-12-24)
+- [issue-441-review-waits.md](issue-441-review-waits.md) - E16-15, the review tests wait only for publications that name their own review, product or shopper (RUN, 2026-12-29)
 
 ## See also (do not follow recursively)
 

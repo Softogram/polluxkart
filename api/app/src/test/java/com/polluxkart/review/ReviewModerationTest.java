@@ -8,6 +8,7 @@ import com.polluxkart.AuditLog;
 import com.polluxkart.Browser;
 import com.polluxkart.Browser.Answer;
 import com.polluxkart.IntegrationTest;
+import com.polluxkart.Listeners;
 import com.polluxkart.Logs;
 import com.polluxkart.People;
 import com.polluxkart.People.Person;
@@ -117,8 +118,8 @@ class ReviewModerationTest {
 
     // A second press, after an answer that never came, is the same publication.
     assertThat(json(publish(admin, review, "PENDING", 1), 200)).isEqualTo(published);
-    awaitListener("audit.write");
-    awaitListener("catalog.product_page_outdated");
+    awaitListener("audit.write", review);
+    awaitListener("catalog.product_page_outdated", product);
     assertThat(AuditLog.of(database, admin, review, 1)).containsExactly("REVIEW_PUBLISHED REVIEW_STATUS PENDING->PUBLISHED");
     assertThat(entriesOf(review)).isEqualTo(1);
     assertThat(websiteNewsOf(product)).isEqualTo(newsBefore + 1);
@@ -157,7 +158,7 @@ class ReviewModerationTest {
         .containsExactly(
             "REVIEW_REJECTED REVIEW_REJECTION_REASON null->PERSONAL_DETAILS, REVIEW_STATUS PENDING->REJECTED",
             "REVIEW_REJECTED REVIEW_REJECTION_REASON PERSONAL_DETAILS->ADVERTISING");
-    awaitListener("catalog.product_page_outdated");
+    awaitListener("catalog.product_page_outdated", product);
     assertThat(pageNewsOf(product)).as("nobody saw it, so no page changed").isEqualTo(newsBefore);
 
     // The shopper takes the phone number out.
@@ -225,7 +226,7 @@ class ReviewModerationTest {
         Browser.atOnce(() -> publish(admin, first, "PENDING", 1), () -> publish(other, first, "PENDING", 1));
 
     assertThat(both).extracting(Answer::status).containsExactly(200, 200);
-    awaitListener("audit.write");
+    awaitListener("audit.write", first);
     assertThat(entriesOf(first)).as("the same decision counts once").isEqualTo(1);
 
     List<Answer> different =
@@ -238,7 +239,7 @@ class ReviewModerationTest {
     String status =
         database.queryForObject("SELECT status FROM review.reviews WHERE id = ?::uuid", String.class, second);
     assertThat(status).isEqualTo(different.get(0).status() == 200 ? "PUBLISHED" : "REJECTED");
-    awaitListener("audit.write");
+    awaitListener("audit.write", second);
     assertThat(entriesOf(second)).isEqualTo(1);
     JsonNode page = json(new Browser(port).get("/api/v1/reviews?product=" + product), 200);
     assertThat(page.required("summary").required("count").asLong()).isEqualTo(status.equals("PUBLISHED") ? 2 : 1);
@@ -270,7 +271,7 @@ class ReviewModerationTest {
     assertThat(priya.browser().delete(MINE + product).status()).isEqualTo(204);
     assertThat(reject(admin, review, "PENDING", 2, "ABUSIVE").code()).isEqualTo("review_not_found");
     assertThat(admin.browser().get(ADMIN + "/" + review).code()).isEqualTo("review_not_found");
-    awaitListener("audit.write");
+    awaitListener("audit.write", review);
     assertThat(entriesOf(review)).isZero();
   }
 
@@ -448,18 +449,9 @@ class ReviewModerationTest {
     return database.queryForObject("SELECT count(*) FROM audit.audit_log WHERE subject = ?", Integer.class, review);
   }
 
-  private void awaitListener(String listener) {
-    await()
-        .atMost(Duration.ofSeconds(20))
-        .until(
-            () ->
-                database.queryForObject(
-                    """
-                    SELECT count(*) = 0 FROM platform.event_publication
-                     WHERE listener_id = ? AND status NOT IN ('COMPLETED', 'FAILED')
-                    """,
-                    Boolean.class,
-                    listener));
+  /** Only for the events about this test's own review or product: other classes' may stay unfinished (#441). */
+  private void awaitListener(String listener, String about) {
+    Listeners.awaitAbout(database, listener, about);
   }
 
   /** The news that the page of the product shows something else now. */
