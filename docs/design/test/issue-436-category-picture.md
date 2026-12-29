@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2026-12-30).**
+**Status: RUN (2026-12-30), every row passed.**
 Ticket: #436 (E09-19).
 Design: [../low-level/issue-436-category-picture.md](../low-level/issue-436-category-picture.md)
 
@@ -96,7 +96,32 @@ On the phone, the iPhone and the laptop, with `look()` (axe and the shop's own c
 
 ## Planted mistakes
 
-To be filled in after the run of `build/m436.py` and `build/w436.py`.
+39 mistakes were planted one after another in a throw-away copy, 23 in the API and 16 in the website, and a test failed for each.
+Without a mistake, none failed.
+
+| Mistake | Noticed by |
+|---|---|
+| No check of the version; the row not held while it changes | I9, I10; I10 |
+| A look for a category inside another passes our code; a category with a look moves into another | I7; I8 (the database's own refusal answers 500, not 409) |
+| A save without a change counts up the version, writes and tells | I11, N1 |
+| The history without the picture; a deletion that forgets the look | I2, I11; I11 |
+| No news of the look; news without the category's tag | N1; N1 |
+| A picture that media does not know passes | I5 |
+| One of the 24 names missing in our code | I12 |
+| No icon written; no picture written; the version not counted up | I1, I2, I8 and more; I1, I2, I11 and more; I1, I9, N1 and more |
+| Drafts and archived products counted; a top that counts only its own; categories with nothing on sale shown | I13; I13, T3; `ProductsTest` (what shoppers see since #109) |
+| One question to media for each category | I15 |
+| No picture for everybody; an inside category without its number; the admin without the picture's files | I13; I13, T3; I1, I13 |
+| The database takes any icon; the database takes half a look inside another | T1; T2 |
+| An old version sent; the parcel sent as an empty name; the picture never sent; the page not read again | W2; W2; W3; W2 |
+| The chosen icon not chosen; the parcel not first | W1; W1 |
+| An uploaded picture not shown; "Remove the picture" that keeps it | W3; W4 |
+| A refused file not named; the picture's field never marked; the unknown picture belonging to no field | W6; W11; W11 |
+| A category inside another gets the form | W9 |
+| Two icons with one drawing; a parcel that draws a phone | W8; W8 |
+| An icon's words that are its name; two pictures that read the same in the history | W7; W7 |
+
+The planted mistakes are `m436.py` and `m436b.py` for the API and `w436.py` for the website.
 
 ## What is not tested here, and why
 
