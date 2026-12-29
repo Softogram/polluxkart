@@ -1,0 +1,9 @@
+Subject: We have paid back the cash of order [(${email.number})]
+
+We have paid back [(${format.money(email.amount)})], the cash that you paid on delivery for order [(${email.number})], [# th:if="${email.way.name() == 'UPI'}"]by UPI.[/][# th:if="${email.way.name() == 'BANK_TRANSFER'}"]by bank transfer.[/]
+
+The bank's reference of the payment is [(${email.reference})]. Your bank's statement shows the same number.
+
+See your order:
+
+[(${format.link(email.page)})]

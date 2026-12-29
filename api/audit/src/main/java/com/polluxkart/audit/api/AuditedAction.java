@@ -103,6 +103,11 @@ public enum AuditedAction {
    * is the order's number.
    */
   ORDER_CASH_COLLECTED,
+  /**
+   * An admin recorded that the shop paid back the cash of a returned order paid in cash on delivery (#402), and its
+   * payment became REFUNDED. The subject is the order's number. It never names where the money went.
+   */
+  ORDER_CASH_PAID_BACK,
   /** An admin made a coupon (#162). The subject is its id. */
   COUPON_ADDED,
   /** What it takes off, from which order, when, or how often. The subject is its id. */

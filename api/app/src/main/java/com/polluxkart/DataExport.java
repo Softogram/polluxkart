@@ -14,6 +14,7 @@ import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.notification.api.Suppression;
 import com.polluxkart.notification.api.SuppressionReason;
 import com.polluxkart.order.api.SavedOrder;
+import com.polluxkart.order.api.SavedPayback;
 import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.payment.api.SavedPaymentMessage;
 import com.polluxkart.payment.api.SavedRefund;
@@ -43,6 +44,7 @@ import org.jspecify.annotations.Nullable;
  * @param payments every attempt to pay one of the orders, the oldest first
  * @param paymentMessages Razorpay's messages about those attempts, the oldest first
  * @param refunds every refund of those attempts' money, the oldest first
+ * @param cashPaybacks the cash of each returned order in cash that the shop paid back, the newest first (#402)
  * @param invoices the GST invoice of each order that was shipped, the oldest first
  * @param creditNotes the credit note of each of those invoices that was taken back, the oldest first
  * @param shipments the parcel of each order that left the shop, the oldest first (#149)
@@ -68,6 +70,7 @@ record DataExport(
     List<ExportedPayment> payments,
     List<ExportedPaymentMessage> paymentMessages,
     List<ExportedRefund> refunds,
+    List<ExportedPayback> cashPaybacks,
     List<ExportedInvoice> invoices,
     List<ExportedCreditNote> creditNotes,
     List<ExportedShipment> shipments,
@@ -247,6 +250,28 @@ record DataExport(
       Instant requestedAt,
       @Nullable String atRazorpay,
       @Nullable Instant endedAt) {}
+
+  /**
+   * The cash that you paid on delivery for an order that you returned, which the shop paid back by hand from its bank
+   * to the UPI ID or bank account that you gave by phone or email (#402).
+   *
+   * @param order the number of the order
+   * @param amount such as "29999.00 rupees", the whole total of the order
+   * @param way UPI, or BANK_TRANSFER for NEFT, RTGS or IMPS
+   * @param upiId where a payback by UPI went. Null for a bank transfer
+   * @param accountNumber where a bank transfer went. Null for UPI
+   * @param ifsc the branch of that account. Null for UPI
+   * @param reference the number that the shop's bank gave the payment, which your bank's statement shows too
+   */
+  record ExportedPayback(
+      String order,
+      String amount,
+      String way,
+      @Nullable String upiId,
+      @Nullable String accountNumber,
+      @Nullable String ifsc,
+      String reference,
+      Instant paidBackAt) {}
 
   /**
    * The GST invoice of an order, with your name and address as they stand on it (#155).
@@ -431,6 +456,12 @@ record DataExport(
               "Each refund of money that you paid online, and what became of it, so that every rupee that went back"
                   + " can be traced. The shop keeps them with the orders."),
           new ExportedPart(
+              "cashPaybacks",
+              "The cash that you paid on delivery for each order that you returned, which the shop paid back by hand,"
+                  + " with the UPI ID or bank account that you gave for it and the bank's reference of the payment."
+                  + " The shop keeps it with the orders, and forgets where the money went when you delete your"
+                  + " account."),
+          new ExportedPart(
               "invoices",
               "The GST invoice of each of your orders that was shipped, with your name and address as they stand on"
                   + " it. The tax law asks the shop to keep invoices for years, also after you delete your account."),
@@ -467,6 +498,7 @@ record DataExport(
       List<SavedPayment> payments,
       List<SavedPaymentMessage> messages,
       List<SavedRefund> refunds,
+      List<SavedPayback> paybacks,
       List<IssuedInvoice> invoices,
       List<IssuedCreditNote> creditNotes,
       List<Shipment> shipments,
@@ -562,6 +594,19 @@ record DataExport(
                         refund.requestedAt(),
                         refund.razorpayRefundId(),
                         refund.endedAt()))
+            .toList(),
+        paybacks.stream()
+            .map(
+                payback ->
+                    new ExportedPayback(
+                        payback.number(),
+                        rupees(payback.amount()),
+                        payback.way(),
+                        payback.upiId(),
+                        payback.accountNumber(),
+                        payback.ifsc(),
+                        payback.reference(),
+                        payback.paidBackAt()))
             .toList(),
         invoices.stream()
             .filter(invoice -> numbers.containsKey(invoice.order()))

@@ -169,8 +169,11 @@ public class Users {
   /**
    * Leaves the number and the dates. The database deletes what hangs on the account in the same moment: its sessions,
    * links, addresses, consents and the key of an app for codes.
+   *
+   * @param at the moment of the deletion, the same as its event's, so that what the event's listeners write names the
+   *     moment that the row keeps
    */
-  public void delete(UserId id) {
+  public void delete(UserId id, Instant at) {
     database
         .sql(
             """
@@ -179,7 +182,7 @@ public class Users {
                    email = NULL, name = NULL, password_hash = NULL, google_subject = NULL
              WHERE id = :id
             """)
-        .param("now", Timestamp.from(clock.instant()))
+        .param("now", Timestamp.from(at))
         .param("id", id.value())
         .update();
   }

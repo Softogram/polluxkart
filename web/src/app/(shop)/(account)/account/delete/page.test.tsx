@@ -40,6 +40,7 @@ it('says whose account it is, what goes, what stays and why, and what to do firs
     'Your saved addresses, your cart and your wishlist',
     'Your reviews, also those that others can read',
     'Your choices about offers and news by email',
+    'The UPI ID or bank account that you gave us to pay back the cash of a returned order',
   ])
   expect(part('What stays').getByText(/8 years/).textContent).toBe(
     'Your orders stay for 8 years, with their invoices and with the credit notes that took an invoice back, because tax law wants them. They hold the name, the address and the phone number that you gave for the delivery.',

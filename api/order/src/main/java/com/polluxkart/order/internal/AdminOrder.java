@@ -37,6 +37,8 @@ import org.jspecify.annotations.Nullable;
  *     its refunds, for one in cash its total, the cash that the shop then owes. Null when no admin may accept it now
  * @param returned what came back of each line, in the order of the lines, once its return was accepted (#401). Empty
  *     before
+ * @param payback the cash that the shop paid back of a returned order in cash, once an admin recorded it (#402). Null
+ *     before, and for an order paid online
  */
 public record AdminOrder(
     ShownOrder order,
@@ -54,7 +56,8 @@ public record AdminOrder(
     @Nullable String creditNote,
     @Nullable Returns returns,
     @Nullable Money refundIfReturned,
-    List<UnitsCheck.Line> returned) {
+    List<UnitsCheck.Line> returned,
+    @Nullable CashPayback payback) {
 
   public AdminOrder {
     Objects.requireNonNull(order, "order");
@@ -69,7 +72,7 @@ public record AdminOrder(
   public AdminOrder(ShownOrder order, @Nullable String coupon, List<Step> history) {
     this(
         order, coupon, history, List.of(), List.of(), null, null, null, null, null, null, List.of(), null, null, null,
-        List.of());
+        List.of(), null);
   }
 
   /**
@@ -97,7 +100,8 @@ public record AdminOrder(
         creditNote,
         returns,
         refundIfReturned,
-        returned);
+        returned,
+        payback);
   }
 
   /** The same order, with how its shipping began and its parcel. */
@@ -118,7 +122,8 @@ public record AdminOrder(
         creditNote,
         returns,
         refundIfReturned,
-        returned);
+        returned,
+        payback);
   }
 
   /** The same order, with the record of its cash. */
@@ -139,7 +144,8 @@ public record AdminOrder(
         creditNote,
         returns,
         refundIfReturned,
-        returned);
+        returned,
+        payback);
   }
 
   /** The same order, with what its coming back would give back, what came back of it, and its credit note (#152). */
@@ -160,7 +166,8 @@ public record AdminOrder(
         creditNoteNumber,
         returns,
         refundIfReturned,
-        returned);
+        returned,
+        payback);
   }
 
   /**
@@ -195,7 +202,8 @@ public record AdminOrder(
         creditNote,
         state,
         refundIfReturned,
-        returned);
+        returned,
+        payback);
   }
 
   /** The same order, with what accepting its return would give back, and what came back of it (#401). */
@@ -216,7 +224,38 @@ public record AdminOrder(
         creditNote,
         returns,
         back,
-        found);
+        found,
+        payback);
+  }
+
+  /** The same order, with the cash that the shop paid back of it (#402). */
+  AdminOrder paidBack(@Nullable CashPayback recorded) {
+    return new AdminOrder(
+        order,
+        coupon,
+        history,
+        payments,
+        refunds,
+        refundIfCancelled,
+        invoice,
+        shipRequest,
+        shipment,
+        cash,
+        refundIfSentBack,
+        sentBack,
+        creditNote,
+        returns,
+        refundIfReturned,
+        returned,
+        recorded);
+  }
+
+  /**
+   * Whether an admin may record the cash paid back of it now (#402): paid in cash, returned, and its cash owed. The
+   * page shows "Record the cash paid back" from this alone.
+   */
+  public boolean mayRecordPayback() {
+    return CashPayback.mayRecord(order.paymentMethod(), order.paymentStatus(), order.status());
   }
 
   /**

@@ -13,10 +13,14 @@ import com.polluxkart.order.internal.AdminShipping;
 import com.polluxkart.order.internal.CancelReason;
 import com.polluxkart.order.internal.CashCollection;
 import com.polluxkart.order.internal.CashCollections;
+import com.polluxkart.order.internal.CashPayback;
+import com.polluxkart.order.internal.CashPaybacks;
 import com.polluxkart.order.internal.Move;
 import com.polluxkart.order.internal.Moved;
 import com.polluxkart.order.internal.Mover;
 import com.polluxkart.order.internal.OrderStatus;
+import com.polluxkart.order.internal.PaybackAsked;
+import com.polluxkart.order.internal.PaybackWay;
 import com.polluxkart.order.internal.PaymentMethod;
 import com.polluxkart.order.internal.PaymentStatus;
 import com.polluxkart.order.internal.ReturnAsked;
@@ -44,6 +48,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -63,7 +68,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Every order of the shop, for admins who pack and send them (#147), the cancel of one (#153), packing and shipping it
- * (#149), marking it delivered and recording its cash (#150), and recording that its parcel came back (#152). Each
+ * (#149), marking it delivered and recording its cash (#150), recording that its parcel came back (#152), and the
+ * cash of a returned order paid back (#402). Each
  * answer names its fields one by one: the list names no person, and the page of one order names whom the parcel goes
  * to.
  */
@@ -77,6 +83,7 @@ class AdminOrderController {
   private final AdminShipping shipping;
   private final AdminDeliveries deliveries;
   private final CashCollections cash;
+  private final CashPaybacks paybacks;
   private final AdminSentBack sentBack;
   private final AdminReturns returns;
 
@@ -87,6 +94,7 @@ class AdminOrderController {
       AdminShipping shipping,
       AdminDeliveries deliveries,
       CashCollections cash,
+      CashPaybacks paybacks,
       AdminSentBack sentBack,
       AdminReturns returns) {
     this.orders = orders;
@@ -95,6 +103,7 @@ class AdminOrderController {
     this.shipping = shipping;
     this.deliveries = deliveries;
     this.cash = cash;
+    this.paybacks = paybacks;
     this.sentBack = sentBack;
     this.returns = returns;
   }
@@ -261,6 +270,104 @@ class AdminOrderController {
       @RequestHeader("Idempotency-Key") UUID idempotencyKey) {
     CashCollection recorded = cash.record(admin, number, idempotencyKey);
     return new CashCollectedView(number, recorded.at());
+  }
+
+  /**
+   * An admin records that the shop paid back the cash of a returned order paid in cash on delivery (#402), after the
+   * money left the shop's bank for the UPI ID or bank account that the shopper gave by phone or email. Its payment
+   * becomes REFUNDED, once, and its shopper gets one email, which never names where the money went. The same key with
+   * the same details answers with the same record.
+   *
+   * <p>A number that no order has answers 404 {@code order_not_found}. A field that is missing, out of its form or
+   * of the other way answers 400 {@code validation_failed} with the field. An order paid online answers 409 {@code not_paid_in_cash}, one whose payback
+   * somebody recorded already 409 {@code cash_paid_back_already}, and one that owes no cash 409 {@code cash_not_owed}.
+   * An amount other than the order's total answers 400 {@code payback_amount_wrong}, and a key that recorded another
+   * payback, or this one with other details, 400 {@code payback_key_reused}. Nothing changes then.
+   */
+  @PostMapping("/{number}/cash-payback")
+  CashPaidBackView recordCashPaybackAsAdmin(
+      @AuthenticationPrincipal UserId admin,
+      @PathVariable String number,
+      @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+      @Valid @RequestBody PaybackSent sent) {
+    var asked =
+        new PaybackAsked(
+            new Money(sent.amountPaise()),
+            sent.way(),
+            sent.upiId(),
+            sent.accountNumber(),
+            sent.ifsc(),
+            sent.reference());
+    CashPayback recorded = paybacks.record(admin, number, asked, idempotencyKey);
+    return new CashPaidBackView(number, recorded.at());
+  }
+
+  /**
+   * What the shop sent back of a returned order's cash, as the bank's receipt says it.
+   *
+   * <p>Spaces at the ends of a field are dropped, and small letters of the IFSC and the reference are taken as
+   * capitals. A field that its way needs and is missing, or one of the other way, is a field error.
+   *
+   * @param amountPaise the whole total of the order, which the shopper paid in cash
+   * @param way UPI, or a bank transfer by NEFT, RTGS or IMPS
+   * @param upiId for UPI alone, such as name@bank: 2 to 64 letters, digits, dots, dashes or underscores, an @, and 2 to
+   *     64 letters or digits
+   * @param accountNumber for a bank transfer alone: 9 to 18 digits
+   * @param ifsc for a bank transfer alone: the code of the branch, 4 letters, a 0 and 6 letters or digits
+   * @param reference the bank's number of the payment, such as a UTR: 6 to 35 letters or digits
+   */
+  @FitsItsWay
+  record PaybackSent(
+      @NotNull @Min(1) Long amountPaise,
+      @NotNull PaybackWay way,
+      @Nullable @Size(max = 200) @Pattern(regexp = "\\s*" + PaybackAsked.UPI_ID + "\\s*") String upiId,
+      @Nullable @Size(max = 200) @Pattern(regexp = "\\s*" + PaybackAsked.ACCOUNT_NUMBER + "\\s*") String accountNumber,
+      @Nullable @Size(max = 200) @Pattern(regexp = "\\s*" + PaybackAsked.IFSC + "\\s*", flags = Pattern.Flag.CASE_INSENSITIVE)
+          String ifsc,
+      @NotNull @Size(max = 200) @Pattern(regexp = "\\s*" + PaybackAsked.REFERENCE + "\\s*", flags = Pattern.Flag.CASE_INSENSITIVE)
+          String reference) {}
+
+  /**
+   * The cash paid back of an order, as it was recorded the first time.
+   *
+   * @param paidBackAt when it was recorded
+   */
+  record CashPaidBackView(String number, Instant paidBackAt) {}
+
+  /**
+   * What the shop paid back of a returned order in cash, and where it went (#402).
+   *
+   * @param upiId where a payback by UPI went. Null for a bank transfer, and once forgotten
+   * @param accountNumber where a bank transfer went. Null for UPI, and once forgotten
+   * @param ifsc the branch of that account. Null for UPI, and once forgotten
+   * @param reference the bank's number of the payment
+   * @param paidBackBy the admin who recorded it
+   * @param forgottenAt when its shopper deleted the account, and where the money went was forgotten. Null before
+   */
+  record CashPaybackView(
+      long amountPaise,
+      PaybackWay way,
+      @Nullable String upiId,
+      @Nullable String accountNumber,
+      @Nullable String ifsc,
+      String reference,
+      UUID paidBackBy,
+      Instant paidBackAt,
+      @Nullable Instant forgottenAt) {
+
+    static CashPaybackView of(CashPayback payback) {
+      CashPayback.Sent sent = payback.sent();
+      return new CashPaybackView(
+          sent.amount().paise(),
+          sent.way(),
+          sent.upiId(),
+          sent.accountNumber(),
+          sent.ifsc(),
+          sent.reference(),
+          payback.by().value(),
+          payback.at(),
+          payback.forgottenAt());
+    }
   }
 
   /**
@@ -701,6 +808,10 @@ class AdminOrderController {
    *     accept it
    * @param returned what came back of each line, in the order of the lines, once its return was accepted (#401). Null
    *     before
+   * @param mayRecordPayback whether an admin may record the cash paid back of it now (#402): paid in cash, returned,
+   *     and its cash owed
+   * @param cashPayback what the shop paid back of its cash, and where it went (#402). Null until then, and for an
+   *     order paid online
    */
   record View(
       String number,
@@ -741,7 +852,9 @@ class AdminOrderController {
       boolean returnWindowOpen,
       @Nullable ReturnAskedView returnAsked,
       @Nullable Long refundIfReturnedPaise,
-      @Nullable List<LineBackView> returned) {
+      @Nullable List<LineBackView> returned,
+      boolean mayRecordPayback,
+      @Nullable CashPaybackView cashPayback) {
 
     static View of(AdminOrder found) {
       Money back = found.refundIfCancelled();
@@ -802,7 +915,9 @@ class AdminOrderController {
           returns != null && returns.open(),
           asked == null ? null : new ReturnAskedView(asked.reason(), asked.at()),
           backIfReturned == null ? null : backIfReturned.paise(),
-          found.returned().isEmpty() ? null : found.returned().stream().map(LineBackView::of).toList());
+          found.returned().isEmpty() ? null : found.returned().stream().map(LineBackView::of).toList(),
+          found.mayRecordPayback(),
+          found.payback() == null ? null : CashPaybackView.of(found.payback()));
     }
   }
 

@@ -222,7 +222,8 @@ class AdminInvoicesTest {
 
     String stands = invoice.invoicesOf(List.of(standing)).getFirst().number();
     assertThat(list("?number=" + encoded(stands)).required("items").get(0).required("creditNote").isNull()).isTrue();
-    assertThat(found("?size=100&number=CN"))
+    // Every page of the year of these invoices, because other tests of the shared database take invoices back too.
+    assertThat(everyPageOf(yearOf(Invoicing.LONG_AGO) + "&size=100&number=CN"))
         .as("every invoice that was taken back, and no other")
         .contains(inTime.invoice(), late.invoice())
         .doesNotContain(stands);
@@ -251,7 +252,23 @@ class AdminInvoicesTest {
   }
 
   private String wholeYear() {
+    return yearOf(year);
+  }
+
+  private static String yearOf(FinancialYear year) {
     return "?from=%d-04-01&to=%d-03-31".formatted(year.begins(), year.begins() + 1);
+  }
+
+  /** The numbers on every page of a list, until a page has none. */
+  private List<String> everyPageOf(String filter) {
+    var numbers = new ArrayList<String>();
+    for (int page = 1; ; page++) {
+      List<String> onIt = found(filter + "&page=" + page);
+      if (onIt.isEmpty()) {
+        return numbers;
+      }
+      numbers.addAll(onIt);
+    }
   }
 
   private List<String> found(String filter) {

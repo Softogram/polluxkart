@@ -31,7 +31,6 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,8 +40,6 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.TransactionSystemException;
 
 /**
@@ -315,34 +312,5 @@ class ReturnAcceptFailuresTest {
     return new ReservationId(
         database.queryForObject(
             "SELECT reservation_id FROM orders.orders WHERE id = ?", UUID.class, order.id().value()));
-  }
-
-  /**
-   * The shop's transactions, but a transaction of the caller's ends undone, as if the database went away at its very
-   * end: everything that it wrote is gone, and the caller is told.
-   */
-  private static final class FailingAtTheEnd implements PlatformTransactionManager {
-
-    private final PlatformTransactionManager real;
-
-    FailingAtTheEnd(PlatformTransactionManager real) {
-      this.real = real;
-    }
-
-    @Override
-    public TransactionStatus getTransaction(@Nullable TransactionDefinition definition) {
-      return real.getTransaction(definition);
-    }
-
-    @Override
-    public void commit(TransactionStatus status) {
-      real.rollback(status);
-      throw new TransactionSystemException("the database went away at the end of the transaction");
-    }
-
-    @Override
-    public void rollback(TransactionStatus status) {
-      real.rollback(status);
-    }
   }
 }

@@ -165,7 +165,11 @@ it('groups the actions to choose from by where they happen in the shop', async (
     within(groups[5]!)
       .getAllByRole('option')
       .map(({ textContent }) => textContent),
-  ).toEqual(['Order moved to another status', 'Cash of an order recorded'])
+  ).toEqual([
+    'Order moved to another status',
+    'Cash of an order recorded',
+    'Cash of a returned order paid back',
+  ])
 })
 
 it('lists the admins by name, and keeps somebody who is no longer one at the end', async () => {

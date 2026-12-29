@@ -36,6 +36,7 @@ describe('explain', () => {
     expect(explain(failedWith('order_holds_stock'))).toBe(GENERAL)
     expect(explain(failedWith('reservation_not_found'))).toBe(GENERAL)
     expect(explain(failedWith('move_key_reused'))).toBe(GENERAL)
+    expect(explain(failedWith('payback_key_reused'))).toBe(GENERAL)
   })
 
   it('has a general sentence for whatever it does not know', () => {

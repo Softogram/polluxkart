@@ -114,7 +114,7 @@ class AccountDeletion implements AccountDeletionApi {
                   audit.ownerDid(AuditedAction.USER_DELETED, user);
                   events.publishEvent(new AccountDeleted(user, now));
                   // Last of all, because the database takes nothing new for the account from here on.
-                  users.delete(user);
+                  users.delete(user, now);
                   return true;
                 }));
     if (deleted) {

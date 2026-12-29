@@ -37,6 +37,7 @@ const FILE: components['schemas']['DataExport'] = {
   payments: [],
   paymentMessages: [],
   refunds: [],
+  cashPaybacks: [],
   invoices: [],
   creditNotes: [],
   shipments: [],

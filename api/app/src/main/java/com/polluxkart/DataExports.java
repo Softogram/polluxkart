@@ -14,6 +14,7 @@ import com.polluxkart.notification.api.Suppression;
 import com.polluxkart.notification.api.SuppressionsApi;
 import com.polluxkart.order.api.OrderDataApi;
 import com.polluxkart.order.api.SavedOrder;
+import com.polluxkart.order.api.SavedPayback;
 import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.payment.api.SavedPayment;
 import com.polluxkart.payment.api.SavedPaymentMessage;
@@ -90,6 +91,7 @@ class DataExports {
       List<SavedPayment> paid = payments.paymentsOf(ids);
       List<SavedPaymentMessage> messages = payments.messagesOf(ids);
       List<SavedRefund> refunds = payments.refundsOf(ids);
+      List<SavedPayback> paidBack = orders.paybacksOf(user);
       List<IssuedInvoice> issued = invoices.invoicesOf(ids);
       List<IssuedCreditNote> takenBack = invoices.creditNotesOf(ids);
       List<Shipment> parcels = shipping.shipmentsOf(ids);
@@ -106,6 +108,7 @@ class DataExports {
               paid,
               messages,
               refunds,
+              paidBack,
               issued,
               takenBack,
               parcels,

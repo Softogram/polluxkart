@@ -20,6 +20,8 @@ import com.polluxkart.invoice.api.StoreTaxDetails;
 import com.polluxkart.notification.api.Suppression;
 import com.polluxkart.notification.api.SuppressionsApi;
 import com.polluxkart.order.api.OrderDataApi;
+import com.polluxkart.order.api.SavedOrder;
+import com.polluxkart.order.api.SavedPayback;
 import com.polluxkart.payment.api.AttemptStatus;
 import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.payment.api.SavedPayment;
@@ -115,9 +117,9 @@ class DataExportsTest {
     var exports =
         exports(
             cart(user -> null),
-            user -> {
+            orders(user -> {
               throw broken;
-            },
+            }),
             user -> List.of());
 
     assertThatThrownBy(() -> exports.makeFor(PRIYA)).isSameAs(broken);
@@ -137,7 +139,7 @@ class DataExportsTest {
               }
             },
             cart(user -> null),
-            user -> List.of(),
+            orders(user -> List.of()),
             payments(orders -> List.of()),
             invoices(orders -> List.of()),
             shipments(parcels -> List.of()),
@@ -169,9 +171,9 @@ class DataExportsTest {
                 user -> {
                   throw new AssertionError("cart was asked");
                 }),
-            user -> {
+            orders(user -> {
               throw new AssertionError("order was asked");
-            },
+            }),
             payments(
                 orders -> {
                   throw new AssertionError("payment was asked");
@@ -216,7 +218,7 @@ class DataExportsTest {
         new DataExports(
             new Identity(),
             cart(user -> null),
-            user -> List.of(),
+            orders(user -> List.of()),
             payments(placed -> List.of(stray)),
             invoices(placed -> List.of()),
             shipments(parcels -> List.of()),
@@ -257,7 +259,7 @@ class DataExportsTest {
         new DataExports(
             new Identity(),
             cart(user -> null),
-            user -> List.of(),
+            orders(user -> List.of()),
             payments(placed -> List.of()),
             invoices(placed -> List.of()),
             shipments(parcels -> List.of()),
@@ -282,7 +284,7 @@ class DataExportsTest {
         new DataExports(
             new Identity(),
             cart(user -> null),
-            user -> List.of(),
+            orders(user -> List.of()),
             payments(placed -> List.of(), placed -> List.of(stray)),
             invoices(placed -> List.of()),
             shipments(parcels -> List.of()),
@@ -315,7 +317,7 @@ class DataExportsTest {
         new DataExports(
             new Identity(),
             cart(user -> null),
-            user -> List.of(),
+            orders(user -> List.of()),
             payments(placed -> List.of(), placed -> List.of(), placed -> List.of(stray)),
             invoices(placed -> List.of()),
             shipments(parcels -> List.of()),
@@ -344,7 +346,7 @@ class DataExportsTest {
         new DataExports(
             new Identity(),
             cart(user -> null),
-            user -> List.of(),
+            orders(user -> List.of()),
             payments(placed -> List.of()),
             invoices(placed -> List.of(stray)),
             shipments(parcels -> List.of()),
@@ -376,7 +378,7 @@ class DataExportsTest {
         new DataExports(
             new Identity(),
             cart(user -> null),
-            user -> List.of(),
+            orders(user -> List.of()),
             payments(placed -> List.of()),
             invoices(placed -> List.of()),
             shipments(placed -> List.of(stray)),
@@ -398,7 +400,7 @@ class DataExportsTest {
         new DataExports(
             new Identity(),
             cart(user -> null),
-            user -> List.of(),
+            orders(user -> List.of()),
             payments(placed -> List.of()),
             invoices(
                 placed -> {
@@ -455,7 +457,7 @@ class DataExportsTest {
     return new DataExports(
         new Identity(),
         cart(user -> null),
-        user -> List.of(),
+        orders(user -> List.of()),
         payments(placed -> List.of()),
         invoices,
         shipments(parcels -> List.of()),
@@ -584,8 +586,23 @@ class DataExportsTest {
     };
   }
 
+  /** The orders of a shopper, by a function of the test's own, and no payback of cash (#402). */
+  private static OrderDataApi orders(Function<UserId, List<SavedOrder>> placed) {
+    return new OrderDataApi() {
+      @Override
+      public List<SavedOrder> ordersOf(UserId account) {
+        return placed.apply(account);
+      }
+
+      @Override
+      public List<SavedPayback> paybacksOf(UserId account) {
+        return List.of();
+      }
+    };
+  }
+
   private DataExports exports(CartDataApi cart, AuditHistoryApi audit) {
-    return exports(cart, user -> List.of(), audit);
+    return exports(cart, orders(user -> List.of()), audit);
   }
 
   private DataExports exports(CartDataApi cart, OrderDataApi orders, AuditHistoryApi audit) {

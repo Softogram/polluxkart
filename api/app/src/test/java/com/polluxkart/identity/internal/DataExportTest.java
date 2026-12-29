@@ -116,6 +116,7 @@ class DataExportTest extends IdentityIntegrationTest {
           "payments",
           "paymentMessages",
           "refunds",
+          "cashPaybacks",
           "invoices",
           "creditNotes",
           "shipments",
@@ -588,6 +589,7 @@ class DataExportTest extends IdentityIntegrationTest {
     assertThat(file.path("wishlist")).isEmpty();
     assertThat(file.path("orders")).isEmpty();
     assertThat(file.path("paymentMessages")).isEmpty();
+    assertThat(file.path("cashPaybacks")).as("#402").isEmpty();
     assertThat(file.path("invoices")).isEmpty();
     assertThat(file.path("creditNotes")).isEmpty();
     assertThat(file.path("shipments")).isEmpty();

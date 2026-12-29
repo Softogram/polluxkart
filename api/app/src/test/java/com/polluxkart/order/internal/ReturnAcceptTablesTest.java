@@ -131,7 +131,7 @@ class ReturnAcceptTablesTest {
 
   /**
    * T5: an order in cash is returned exactly when its cash is owed or paid back. Its cash is owed only once collected,
-   * and paid back only once owed, and owed cash never becomes collected again.
+   * and paid back only once owed and recorded (#402), and owed cash never becomes collected again.
    */
   @Test
   void aReturnedOrderInCashOwesItsCashAndNoOtherDoes() {
@@ -188,8 +188,10 @@ class ReturnAcceptTablesTest {
     assertThatThrownBy(() -> payment(collected, "COD_COLLECTED"))
         .as("owed cash is never collected again")
         .hasMessageContaining("orders_cash_collected_as_recorded");
-    payment(collected, "REFUNDED");
-    assertThat(paymentOf(collected)).as("as #402 will pay it back").isEqualTo("REFUNDED");
+    assertThatThrownBy(() -> payment(collected, "REFUNDED"))
+        .as("paid back only as #402 records it")
+        .hasMessageContaining("orders_cash_paid_back_as_recorded");
+    assertThat(paymentOf(collected)).isEqualTo("REFUND_PENDING");
   }
 
   // ------------------------------------------------------------------------------------------------ helpers
