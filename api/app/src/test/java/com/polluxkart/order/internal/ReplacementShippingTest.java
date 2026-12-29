@@ -204,6 +204,10 @@ class ReplacementShippingTest {
     assertThat(again).isEqualTo(first);
     assertThat(otherKey).isEqualTo(first);
     assertThat(shipping.factsOf(order)).isEqualTo(after);
+    // Another parcel once the replacement left: with the key that shipped it, and with a new one.
+    assertRefused(shipping.ship(order, "OTHER-" + order.number(), key), 400, "move_key_reused");
+    assertRefused(shipping.ship(order, "OTHER-" + order.number(), UUID.randomUUID()), 409, "order_status_changed");
+    assertThat(shipping.factsOf(order)).isEqualTo(after);
     assertThat(accepting.onHand(sku)).isEqualTo(onHand);
     assertThat(cancelling.published("order.replacement_shipped_email", order)).as("one event of the move").isOne();
   }
@@ -375,7 +379,8 @@ class ReplacementShippingTest {
     UUID id = order.id().value();
     return String.join(
         "\n",
-        database.queryForList("SELECT c::text FROM invoice.challans c WHERE id IN (" + challans + ")", String.class, id))
+        database.queryForList(
+            "SELECT c::text FROM invoice.challans c WHERE id IN (" + challans + ")", String.class, id))
         + String.join(
             "\n",
             database.queryForList(

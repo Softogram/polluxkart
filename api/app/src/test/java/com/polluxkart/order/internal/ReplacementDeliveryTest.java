@@ -106,6 +106,14 @@ class ReplacementDeliveryTest {
 
     listeners().markParcel(new OrderReplaced(order.id(), order.number(), shopper.id(), at.plusSeconds(3600)));
     assertThat(deliveredAtOf(order, "AGAIN-" + order.number())).as("a repeat changes nothing").isEqualTo(at);
+
+    // The email says the moment of the move, not of its listener: an event of an hour long ago, told now.
+    Placed other = shipping.dueAndPaid(shopper).order();
+    shipping.shipped(other);
+    listeners()
+        .tell(new OrderReplaced(other.id(), other.number(), shopper.id(), Instant.parse("2026-12-29T10:00:00Z")));
+    assertThat(shipping.replacedEmailOf(other).text())
+        .contains("was delivered on 29 December 2026, 3:30 PM.");
   }
 
   /**
@@ -151,11 +159,17 @@ class ReplacementDeliveryTest {
         ShippingReplacements.deliver(shipping.admin, due.number(), null, UUID.randomUUID().toString()),
         400,
         "validation_failed");
+    // Before anything is read: a number that no order has, asked with another status, is refused for its status.
+    assertRefused(
+        ShippingReplacements.deliver(shipping.admin, "PK2612-99999", "SHIPPED", UUID.randomUUID().toString()),
+        409,
+        "illegal_transition");
     Facts before = shipping.factsOf(due);
 
     assertRefused(shipping.deliver(due, UUID.randomUUID()), 409, "order_status_changed");
     assertRefused(
-        ShippingReplacements.deliver(shipping.admin, "PK2612-99999", "REPLACEMENT_SHIPPED", UUID.randomUUID().toString()),
+        ShippingReplacements.deliver(
+            shipping.admin, "PK2612-99999", "REPLACEMENT_SHIPPED", UUID.randomUUID().toString()),
         404,
         "order_not_found");
 

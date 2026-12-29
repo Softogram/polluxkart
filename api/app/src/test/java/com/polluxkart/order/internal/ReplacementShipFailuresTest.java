@@ -6,8 +6,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.polluxkart.Browser.Answer;
 import com.polluxkart.IntegrationTest;
+import com.polluxkart.Logs;
 import com.polluxkart.People;
 import com.polluxkart.inventory.api.InventoryApi;
+import com.polluxkart.inventory.api.MoveOutcome;
 import com.polluxkart.inventory.api.ReservationId;
 import com.polluxkart.invoice.TaxSettingsPage;
 import com.polluxkart.invoice.api.InvoiceApi;
@@ -20,14 +22,18 @@ import com.polluxkart.shipping.api.RecordShipment;
 import com.polluxkart.shipping.api.ShippingApi;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
@@ -57,10 +63,17 @@ class ReplacementShipFailuresTest {
   /** The same for {@code InventoryApi.consume}, after the units were sold. */
   static final AtomicInteger SALES_LOST = new AtomicInteger();
 
+  /**
+   * How many calls of {@code ShippingApi.markDelivered} do nothing next, as the listener of a delivery (#150) that has
+   * not run yet.
+   */
+  static final AtomicInteger PARCELS_LATE = new AtomicInteger();
+
   @LocalServerPort private int port;
   @Autowired private People people;
   @Autowired private ApplicationContext shop;
   @Autowired private JdbcTemplate database;
+  @Autowired private InventoryApi inventory;
 
   private ShippingReplacements shipping;
 
@@ -74,6 +87,7 @@ class ReplacementShipFailuresTest {
     CHALLANS_LOST.set(0);
     SHIPMENTS_LOST.set(0);
     SALES_LOST.set(0);
+    PARCELS_LATE.set(0);
     TaxSettingsPage.complete(shipping.admin.browser());
     shipping.tidyUp();
   }
@@ -186,6 +200,69 @@ class ReplacementShipFailuresTest {
     assertThat(shipping.factsOf(order).challans()).hasSize(1);
   }
 
+  /**
+   * F7: the listener that marks the sale's parcel delivered (#150) has not run yet when the replacement ships. One
+   * order has one parcel on its way at a time, so the ship step marks the sale's first, at the moment of the order's
+   * move to DELIVERED, as the listener would.
+   */
+  @Test
+  void aSaleParcelStillOnItsWayIsMarkedDeliveredFirst() {
+    PARCELS_LATE.set(1);
+    Placed order = shipping.dueInCash(shipping.cancelling.shopper());
+    assertThat(PARCELS_LATE.get()).as("the sale's listener came").isZero();
+    assertThat(shipping.factsOf(order).parcels()).containsExactly("AWB-" + order.number() + " IN_TRANSIT");
+
+    assertShipped(shipping.ship(order, "AGAIN-F7", UUID.randomUUID()), order);
+
+    Facts facts = shipping.factsOf(order);
+    assertThat(facts.status()).isEqualTo("REPLACEMENT_SHIPPED");
+    assertThat(facts.parcels()).containsExactly("AWB-" + order.number() + " DELIVERED", "AGAIN-F7 IN_TRANSIT");
+    Timestamp delivered =
+        database.queryForObject(
+            "SELECT at FROM orders.order_status_history"
+                + " WHERE order_id = ? AND from_status = 'SHIPPED' AND to_status = 'DELIVERED'",
+            Timestamp.class,
+            order.id().value());
+    Timestamp marked =
+        database.queryForObject(
+            "SELECT delivered_at FROM shipping.shipments WHERE order_id = ? AND tracking_number = ?",
+            Timestamp.class,
+            order.id().value(),
+            "AWB-" + order.number());
+    assertThat(marked).as("the moment of the delivery").isEqualTo(delivered);
+  }
+
+  /**
+   * F8: the units that the request names were let go after it was written, which nothing in the shop does to a
+   * committed reservation. "Finish shipping" does not move the order without selling them: it fails, the log says
+   * replacement_stock_not_consumed, and the order waits at REPLACEMENT_DUE with its request.
+   */
+  @Test
+  @ExtendWith(OutputCaptureExtension.class)
+  void unitsLetGoAfterTheRequestStopTheShipping(CapturedOutput output) {
+    Placed order = shipping.dueInCash(shipping.cancelling.shopper());
+    ReplacementShipRequestRows.write(
+        database, order.id(), new UserId(shipping.admin.id()), UUID.fromString(shipping.courier), "AGAIN-F8");
+    var units =
+        new ReservationId(
+            database.queryForObject(
+                "SELECT reservation_id FROM orders.replacement_ship_requests WHERE order_id = ?",
+                UUID.class,
+                order.id().value()));
+    assertThat(inventory.release(units).outcome()).isEqualTo(MoveOutcome.DONE);
+
+    Answer failed = shipping.ship(order, "AGAIN-F8", UUID.randomUUID());
+
+    assertThat(failed.status()).as(failed.body()).isEqualTo(500);
+    Facts facts = shipping.factsOf(order);
+    assertThat(facts.status()).isEqualTo("REPLACEMENT_DUE");
+    assertThat(facts.moves()).noneMatch(move -> move.endsWith(" REPLACEMENT_SHIPPED ADMIN"));
+    assertThat(facts.requests()).containsExactly("AGAIN-F8");
+    assertThat(facts.shippedEmails()).isZero();
+    assertThat(Logs.withEvent(output, "replacement_stock_not_consumed"))
+        .anySatisfy(line -> assertThat(line.path("orderId").asString()).isEqualTo(order.id().value().toString()));
+  }
+
   private void assertOneOfEachAfterALostAnswer(AtomicInteger lost, int parcels, String... reservations) {
     Placed order = shipping.dueInCash(shipping.cancelling.shopper());
     int onHand = shipping.accepting.onHand(shipping.cancelling.sku());
@@ -229,13 +306,33 @@ class ReplacementShipFailuresTest {
     @Bean
     @Primary
     ShippingApi losingShipments(@Qualifier("shipments") ShippingApi real) {
-      return losing(ShippingApi.class, real, "record", SHIPMENTS_LOST);
+      ShippingApi late = late(ShippingApi.class, real, "markDelivered", PARCELS_LATE);
+      return losing(ShippingApi.class, late, "record", SHIPMENTS_LOST);
     }
 
     @Bean
     @Primary
     InventoryApi losingSales(@Qualifier("inventory") InventoryApi real) {
       return losing(InventoryApi.class, real, "consume", SALES_LOST);
+    }
+
+    /** Does what the real one does, but for this method nothing while the count is above 0. */
+    private static <T> T late(Class<T> api, T real, String method, AtomicInteger late) {
+      Object stand =
+          Proxy.newProxyInstance(
+              api.getClassLoader(),
+              new Class<?>[] {api},
+              (proxy, called, arguments) -> {
+                if (called.getName().equals(method) && late.getAndUpdate(left -> Math.max(0, left - 1)) > 0) {
+                  return null;
+                }
+                try {
+                  return called.invoke(real, arguments);
+                } catch (InvocationTargetException e) {
+                  throw e.getCause();
+                }
+              });
+      return api.cast(stand);
     }
 
     /** Does what the real one does, and then, for this method, loses its answer while the count is above 0. */

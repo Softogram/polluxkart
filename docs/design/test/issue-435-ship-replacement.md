@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: BUILT (2026-12-30); run once the heavy checks pass.**
+**Status: RUN (2026-12-30).**
 Ticket: #435 (E14-14).
 Design: [../low-level/issue-435-ship-replacement.md](../low-level/issue-435-ship-replacement.md)
 
@@ -30,8 +30,8 @@ The orders are placed through the checkout, shipped with a real invoice, deliver
 
 | Criterion | Tests |
 |---|---|
-| The challan is issued, the shipment recorded, the replacement's reservation consumed and the order moved, each exactly once | S1, S2, R1 to R3, F1 to F6 |
-| Two admins at once, a double click, a lost answer, a restart | R1 to R4, S3, D2, F1 to F6 |
+| The challan is issued, the shipment recorded, the replacement's reservation consumed and the order moved, each exactly once | S1, S2, R1 to R3, F1 to F8 |
+| Two admins at once, a double click, a lost answer, a restart | R1 to R4, S3, D2, F1 to F8 |
 | Then the replacement is marked delivered, and its parcel | D1 to D4, P1, P2 |
 | Emails for each | S1, D1, E1 to E3 |
 | The admin's page: the buttons, `invoice_taken_back`, `invoice_settings_incomplete` and `replacement_out_of_stock` | W1 to W5 |
@@ -50,6 +50,7 @@ The orders are placed through the checkout, shipped with a real invoice, deliver
 Once the listeners are done: one challan, two parcels (the sale's delivered, the replacement's on its way), the replacement's reservation consumed, the units on hand fall by one, the move by the admin with the request's key, one email with the tracking link and the challan's number, and no credit note, no refund and no second invoice.
 - **S2:** the same in cash: the cash stays collected, nothing is asked of the shopper, and then it is delivered.
 - **S3:** the same key again answers the same, and another key with the same parcel, typed with spaces around it, answers the same too; nothing more is issued, recorded, consumed, moved or sent.
+Another parcel once the replacement left is `move_key_reused` with the key that shipped it, and `order_status_changed` with a new one.
 - **S4:** a status other than `REPLACEMENT_DUE` in the body is `illegal_transition` before anything is read.
 An order that is delivered, asked to return, or returned with a refund, asked with `REPLACEMENT_DUE`, is `order_status_changed` and gets no challan, no parcel and no request.
 - **S5:** the admin's answer and the shopper's name `challanNumber` and `replacementShipment`, and the shopper downloads the challan's PDF at `GET /api/v1/orders/{number}/delivery-challan`, the same file each time.
@@ -67,7 +68,7 @@ Each runs three rounds, each round with new orders.
 
 ## Failures (`ReplacementShipFailuresTest`)
 
-With a double that loses the answer of a step once, after the step was done:
+With a double that loses the answer of a step once, after the step was done, or that is late:
 
 - **F1:** the challan's answer is lost: the order stays at `REPLACEMENT_DUE` with its request, and "Finish shipping" with another key finishes, with one challan.
 - **F2:** the parcel's answer is lost: the same, with one parcel.
@@ -75,6 +76,8 @@ With a double that loses the answer of a step once, after the step was done:
 - **F4:** the server stopped after the sale, before the move: the order stays at `REPLACEMENT_DUE` with its request, and "Finish shipping" with a new key moves it, as the admin who began.
 - **F5:** the server stopped after the request, before the challan: the admin's answer shows the request, another parcel is `order_being_shipped`, and "Finish shipping" does every step once.
 - **F6:** the tax settings lose a detail after the request and before the challan: the shipping is `invoice_settings_incomplete`, its request stays, and once the settings are complete again the same parcel ships it.
+- **F7:** the listener that marks the sale's parcel delivered (#150) has not run yet when the replacement ships: the ship step marks it first, at the moment of the order's move to `DELIVERED`, and the replacement leaves.
+- **F8:** the units that the request names were let go after it was written, which nothing in the shop does to a committed reservation: "Finish shipping" fails without moving the order, and the log says `replacement_stock_not_consumed`.
 
 ## The replacement's units (`ReplacementStockTest`)
 
@@ -85,9 +88,9 @@ With a double that loses the answer of a step once, after the step was done:
 ## Delivering (`ReplacementDeliveryTest`)
 
 - **D1:** marking the replacement delivered moves the order to `REPLACED` by the admin, marks its parcel delivered at the move's moment, leaves the sale's parcel with its own moment, allows no more moves, and writes one email that says when it arrived.
-A repeat of each listener changes nothing.
+A repeat of each listener changes nothing, and the email says the moment of the move, not of its listener.
 - **D2:** the same key again answers the same; the key that shipped the replacement is the key of another move, `move_key_reused`.
-- **D3:** a status other than `REPLACEMENT_SHIPPED` is `illegal_transition` before anything is read, and an order whose replacement has not left, asked as shipped, is `order_status_changed`.
+- **D3:** a status other than `REPLACEMENT_SHIPPED` is `illegal_transition` before anything is read, also for a number that no order has, and an order whose replacement has not left, asked as shipped, is `order_status_changed`.
 - **D4:** a late repeat of the sale's listener `order.parcel_delivered`, after the replacement left, marks the sale's parcel again and leaves the replacement's on its way.
 
 ## The parcels (`ShipmentsTest`, `DeliveredTest`)
@@ -150,7 +153,19 @@ X1 and X2 are one test in `ReplacementShippingTest`, because the orders of the o
 
 ## Seen failing
 
-Each rule was broken on purpose in a copy, and a test went red: written here once it was.
+Every new test class ran alone first and passed, and then every older class that the change touches.
+Then 68 planted mistakes, one at a time in a throw-away copy of the branch: 49 in the API and 19 in the website.
+A planted mistake is a small wrong change made on purpose, to see that a test notices it.
+Each group of them began with a run without a mistake, and nothing failed in it.
+
+- **61 made a test fail at once.** Among them: any status allowed to ship, no check of the challan before the request, the units not made sure of before it, a press that writes over the request of another, another parcel finishing the shipping, units held again with a new key each time, too few units not told, the log line of units held again, the units committed instead of sold, each refusal of the check before the request, the replacement's parcel read as the sale's and the sale's as the newest, the answers without the challan, a shopper downloading the challan of any order, the copy without challans, the email with the sale's parcel or without the challan, the replacement's parcel never marked delivered, a delivery that marks any parcel on its way, a key of another order's parcel answered, both moves by another mover or with a note, the event of the other move, a shopper who leaves while the replacement travels and one who cannot once it arrived, each sentence of both emails that matters, every rule of the new table and of the moves in the database, the copy of the moves, `is_under_way`, and the cash of an order in cash; in the website each address, word, button, dialog, parcel, heading, badge, download and refusal of both pages.
+- **7 failed after closer tests of the API:**
+  - The same key with another parcel answered `order_being_shipped`, and another parcel after the move too: S3 now presses both once the replacement left.
+  - The sale's parcel not marked delivered before the replacement's is recorded, and marked at the moment of the ship step: no test had the sale's listener late. F7 now holds it back with a double.
+  - Units let go after the request: the ship step moved the order without selling them. Nothing in the shop lets a committed reservation go, so F8 does it through `InventoryApi.release`, and checks that the order does not move and the log says so.
+  - A status other than `REPLACEMENT_SHIPPED` read after the order: the move refuses it anyway, so only a number that no order has tells the two apart. D3 now asks with one.
+  - The delivered email at the moment of its listener: the email shows minutes, and the listener runs within one. D1 now tells an event of a moment long ago.
+- The first run stopped after 13 of the 18 mistakes of its group: a test of a download printed the bytes of a PDF into the log, which `mutate.py` read as UTF-8. It reads them with `errors="replace"` now, and the 4 that it had not reached ran with the 7 above, all noticed by tests that were there before.
 
 ## Not covered, and why
 
