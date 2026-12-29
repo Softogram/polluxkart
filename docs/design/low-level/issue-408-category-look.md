@@ -103,7 +103,7 @@ In a list that scrolls, the ring stands inside (`-outline-offset-2`), so the lis
 ### A second line on a quiet panel, and success
 
 The badges and "In stock" already show a word in `foreground` beside a green dot (#53, #121), and nothing wrote white on green or green text.
-Only the icon on the order's confirmation stood as `muted-foreground` on `muted`; it takes `foreground`.
+Only the round sign of a message (`Message`, such as "Our first products are coming") and of the order's confirmation drew its icon in `muted-foreground` on `muted`; both take `foreground`.
 These two answers make the pairs refused, so that nobody can bring them back.
 
 ### The contrast tests

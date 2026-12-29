@@ -57,7 +57,7 @@ Design: [../design/low-level/issue-408-category-look.md](../design/low-level/iss
 - **When the categories do not fit the header's second row, the row scrolls sideways inside itself,** and the page never gets wider. Also possible: a "More" button, which hides categories behind one more press.
 - **The whole header stays in sight on a laptop,** as since #118. Also possible: only its first row, which would split the header into two landmarks.
 - **The quiet words of who sells stay `muted-foreground`,** on the white card (4.67), because the pick changed only a second line on a `muted` panel.
-- **The icon on the order's confirmation takes `foreground`,** because it stood as `muted-foreground` on `muted`, a refused pair.
+- **The icon in the round sign of a message and of the order's confirmation takes `foreground`,** because it stood as `muted-foreground` on `muted`, a refused pair, and the pick draws dark text on every quiet panel.
 - **The browser tests let only the teal half of the shop's name in the logo through axe's check of contrast,** because WCAG asks no contrast of a logo. Nothing else is let through.
 - **`--ring` keeps its value in the theme, and nothing uses it any more.** No value of the theme changes.
 

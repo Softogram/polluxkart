@@ -36,21 +36,27 @@ test('what an admin puts on sale stands on the front page, and so does its new p
 
   // B3 of issue 408: the picture reaches the card's edges, with the discount on its top left corner and the heart on
   // its top right one.
+  await newest.evaluate((card) => card.scrollIntoView({ block: 'center' }))
   const box = async (part: Locator) => (await part.boundingBox())!
   const card = await box(newest)
   const picture = await box(newest.locator('img'))
   const discount = await box(newest.getByText(/^\d+% off$/))
   const heart = await box(newest.getByRole('button', { name: /wishlist/ }))
-  const inside = (part: typeof card, x: [number, number], y: [number, number]) =>
-    part.x >= x[0] && part.x + part.width <= x[1] && part.y >= y[0] && part.y + part.height <= y[1]
-  const middle = { x: picture.x + picture.width / 2, y: picture.y + picture.height / 2 }
+  const within = (gap: number, most: number) => expect(gap > -1 && gap <= most, `${gap}`).toBe(true)
   // The border of the card is one pixel wide.
-  expect(Math.abs(picture.x - card.x)).toBeLessThanOrEqual(1)
-  expect(Math.abs(picture.width - card.width)).toBeLessThanOrEqual(2)
-  expect(inside(discount, [picture.x, middle.x], [picture.y, middle.y])).toBe(true)
-  expect(inside(heart, [middle.x, picture.x + picture.width], [picture.y, middle.y])).toBe(true)
-  // A press on the discount opens the product, as one anywhere else on the card.
-  await newest.getByText(/^\d+% off$/).click()
+  within(picture.x - card.x, 1)
+  within(card.width - picture.width, 2)
+  within(discount.x - picture.x, 16)
+  within(discount.y - picture.y, 16)
+  within(picture.x + picture.width - (heart.x + heart.width), 16)
+  within(heart.y - picture.y, 16)
+  // Side by side, and both in the upper half of the picture.
+  expect(discount.x + discount.width).toBeLessThan(heart.x)
+  expect(Math.max(discount.y + discount.height, heart.y + heart.height)).toBeLessThan(
+    picture.y + picture.height / 2,
+  )
+  // A press on the discount opens the product, as one anywhere else on the card: the card's link lies over it.
+  await page.mouse.click(discount.x + discount.width / 2, discount.y + discount.height / 2)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
 
   await changePrice(899_900)

@@ -72,23 +72,45 @@ The existing tests of who sells, the logo and the skip link still hold.
 |---|---|---|
 | B1 | The cart's page on each browser | The first row of the header, the page and the footer each start and end at the same place: 1,280 pixels with 32 at each side on the laptop, and the whole screen with 16 at each side on a phone |
 | B2 | A new category | On the laptop it stands in the header's row of categories, which the keyboard scrolls to it, and its link opens it; "Wishlist" leads a stranger to sign in. On a phone the row and "Wishlist" are hidden and the icon is there |
-| B3 | A product with a discount on the front page | The picture fills the card's width, the discount stands within the top left quarter of the picture and the heart within its top right one, and a press on the discount opens the product |
+| B3 | A product with a discount on the front page | The picture fills the card's width; the discount stands within 16 pixels of the picture's top left corner and the heart of its top right one, side by side in the upper half of the picture; and a press of the mouse on the discount opens the product, because the card's link lies over it |
 
 The existing tests of the menu (by thumb, by keyboard, without JavaScript, a press beside it), every link of the header and the footer, the skip link, the header in sight on a laptop, and signing in still hold, now with "All categories" on the laptop.
 Every browser test runs axe through `look()`, which now lets no faint pair through.
 
+**Changed beside them:** `goByKeyboard` in `web/e2e/keyboard.ts` pressed Tab at most 40 times.
+On a laptop the header now names every category, and the shop of the tests keeps all categories of earlier runs, so two tests of the price bar ran out of presses on the way (seen in the first run on the laptop).
+It now presses at most as often as the page has places where the key can stop, and never fewer than 40.
+A shopper with a keyboard skips the header with "Skip to content", the first press of Tab.
+
 ## Seen failing, by planted mistakes
 
-| Mistake | Caught by |
+20 mistakes were planted one after another in a throw-away copy (`build/w408.py`), and each was noticed by the test named here.
+The same tests found nothing without a mistake.
+
+| Mistake | Noticed by |
 |---|---|
 | The focus ring back in `ring` | K6 |
-| A link in teal again (`text-primary` in `TextLink`) | K4 |
-| The discount before the price | C1 |
-| The second button opening nothing (a wrong `id`) | P1, H1 |
-| The menu's button wrapper hidden with its dialog | P1 |
-| The footer's seller card after its links | W1 |
-| No second row of categories | H1, H3 |
-| The page width back at 1,024 pixels | B1 |
+| The focus ring without its gap | K6 |
+| Links in teal again (`TextLink`) | K4 |
+| The email of who sells in teal | K4 |
+| The order number in teal | K4 |
+| The confirmation's icon in `muted-foreground` on `muted` | K3 |
+| The second button opening nothing | P1 |
+| The second button naming another panel | H1 |
+| The phone's button staying on a laptop | P1 |
+| The menu's dialog inside something hidden on a laptop | H1 |
+| No row of categories | H1, H3 |
+| The row in an empty shop too | H4 |
+| "Wishlist" leading to the account | H2 |
+| "See what is new" leading elsewhere | F2 |
+| "See what is new" in an empty shop | F3 |
+| No list of what is inside a tile's category | F1 |
+| What is inside leading to the tile's own category | F1 |
+| The discount beside the price, not on the picture | C1 |
+| The discount stopping a press | C1 |
+| The discount on sage, not lime | C1 |
+
+The width (B1), the corners of a card's picture (B3) and the order of the footer on a laptop are drawn by the browser alone, so the browser tests and the photos look at them.
 
 ## Photos
 

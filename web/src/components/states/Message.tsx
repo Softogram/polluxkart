@@ -18,7 +18,7 @@ export function Message(props: MessageProps) {
   return (
     <div className="flex flex-col items-center gap-4 px-4 py-16 text-center">
       <div className="flex size-20 items-center justify-center rounded-full bg-muted">
-        <props.icon aria-hidden className="size-10 text-muted-foreground" />
+        <props.icon aria-hidden className="size-10 text-foreground" />
       </div>
       {props.takesFocus ? (
         <NewTitle level={props.isPage ? 1 : 2}>{props.title}</NewTitle>
