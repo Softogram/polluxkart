@@ -12,6 +12,10 @@ public enum AuditedField {
   CATEGORY_NAME,
   /** The id of the category that it stands in. */
   CATEGORY_PARENT,
+  /** The name of what its icon shows, such as PHONE. */
+  CATEGORY_ICON,
+  /** The id of its picture in the media service. */
+  CATEGORY_PICTURE,
   HSN_CODE,
   /** In hundredths of a percent. */
   GST_RATE,

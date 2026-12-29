@@ -2,7 +2,10 @@ package com.polluxkart.catalog.internal.web;
 
 import com.polluxkart.catalog.internal.Category;
 import com.polluxkart.catalog.internal.CategoryAdmin;
+import com.polluxkart.catalog.internal.CategoryIcon;
+import com.polluxkart.catalog.internal.Illustrate;
 import com.polluxkart.catalog.internal.SpecField;
+import com.polluxkart.media.api.Picture;
 import com.polluxkart.shared.Tidy;
 import com.polluxkart.shared.UserId;
 import jakarta.validation.Valid;
@@ -12,6 +15,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -37,9 +41,11 @@ import org.springframework.web.bind.annotation.RestController;
 class CategoryAdminController {
 
   private final CategoryAdmin categories;
+  private final Illustrate illustrate;
 
-  CategoryAdminController(CategoryAdmin categories) {
+  CategoryAdminController(CategoryAdmin categories, Illustrate illustrate) {
     this.categories = categories;
+    this.illustrate = illustrate;
   }
 
   @GetMapping
@@ -49,9 +55,11 @@ class CategoryAdminController {
 
   @GetMapping("/{id}")
   WithFields readCategoryAsAdmin(@PathVariable UUID id) {
+    Category category = categories.read(id);
     return new WithFields(
-        View.of(categories.read(id)),
-        categories.fieldsOf(id).stream().map(FieldView::of).toList());
+        View.of(category),
+        categories.fieldsOf(id).stream().map(FieldView::of).toList(),
+        LookView.of(category.look(), illustrate.picturesOf(List.of(category))));
   }
 
   @PostMapping
@@ -68,6 +76,17 @@ class CategoryAdminController {
       @RequestParam long version,
       @Valid @RequestBody Form form) {
     categories.change(admin, id, version, form.content());
+  }
+
+  /** Its icon and its picture, both at once, with the version that the page shows. */
+  @PutMapping("/{id}/look")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void changeCategoryLook(
+      @AuthenticationPrincipal UserId admin,
+      @PathVariable UUID id,
+      @RequestParam long version,
+      @Valid @RequestBody LookForm form) {
+    illustrate.category(admin, id, version, new Category.Look(form.icon(), form.picture()));
   }
 
   @DeleteMapping("/{id}")
@@ -136,7 +155,31 @@ class CategoryAdminController {
     }
   }
 
-  record WithFields(View category, List<FieldView> fields) {}
+  record WithFields(View category, List<FieldView> fields, LookView look) {}
+
+  /**
+   * How it looks in the tiles of the front page and in the menu. Only a category at the top has a look.
+   *
+   * @param icon shown only without a picture, and a parcel without either
+   */
+  record LookView(@Nullable CategoryIcon icon, @Nullable LookPicture picture) {
+
+    private static LookView of(Category.Look look, Map<UUID, Picture> pictures) {
+      Picture picture = look.picture() == null ? null : pictures.get(look.picture());
+      return new LookView(
+          look.icon(), picture == null ? null : new LookPicture(picture.id(), picture.files()));
+    }
+  }
+
+  /** @param files the same picture in several sizes, the smallest first */
+  record LookPicture(UUID id, List<Picture.File> files) {}
+
+  /**
+   * In place of the icon and the picture before. Null takes either away.
+   *
+   * @param picture uploaded before, to the media service
+   */
+  record LookForm(@Nullable CategoryIcon icon, @Nullable UUID picture) {}
 
   record FieldView(
       UUID id,

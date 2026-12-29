@@ -146,6 +146,9 @@ class CategoriesTest {
           categories_hsn_code_form       | categories (slug, name, hsn_code) VALUES ('tv', 'TV', '85171')
           categories_gst_rate_range      | categories (slug, name, gst_rate_bps) VALUES ('tv', 'TV', 4001)
           categories_two_levels          | categories (slug, name, parent_id) VALUES ('tv', 'TV', '{child}')
+          categories_icon_known          | categories (slug, name, icon) VALUES ('tv', 'TV', 'TV')
+          categories_look_only_at_the_top| categories (slug, name, parent_id, icon) VALUES ('tv', 'TV', '{top}', 'TELEVISION')
+          categories_look_only_at_the_top| categories (slug, name, parent_id, picture_id) VALUES ('tv', 'TV', '{top}', uuidv7())
           spec_fields_category_id_fkey   | {field} VALUES (uuidv7(), 'b', 'B', 'G', 'TEXT', null, '{}', false, false, 2)
           spec_fields_key_uq             | {field} VALUES ('{top}', 'a', 'B', 'G', 'TEXT', null, '{}', false, false, 2)
           spec_fields_key_form           | {field} VALUES ('{top}', 'B!', 'B', 'G', 'TEXT', null, '{}', false, false, 2)
@@ -376,6 +379,7 @@ class CategoriesTest {
         .isEqualTo("SPEC_FIELD_CHANGED SPEC_FILTERABLE true->false");
   }
 
+  /** T3 of docs/design/test/issue-436-category-picture.md: without an icon or a picture, it answers with neither. */
   @Test
   void everybodySeesTheCategoriesInOrder() {
     String phones = add(Map.of("name", "phones"));
@@ -394,9 +398,9 @@ class CategoriesTest {
     assertThat(answer.body())
         .isEqualTo(
             """
-            {"items":[{"slug":"phones","name":"phones","inside":[\
-            {"slug":"chargers","name":"Chargers"},{"slug":"covers","name":"Covers"}]},\
-            {"slug":"tablets","name":"Tablets","inside":[]}]}""");
+            {"items":[{"slug":"phones","name":"phones","icon":null,"picture":null,"products":2,"inside":[\
+            {"slug":"chargers","name":"Chargers","products":1},{"slug":"covers","name":"Covers","products":1}]},\
+            {"slug":"tablets","name":"Tablets","icon":null,"picture":null,"products":1,"inside":[]}]}""");
   }
 
   private static Map<String, Object> colour(String... choices) {

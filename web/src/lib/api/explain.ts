@@ -48,7 +48,10 @@ const SENTENCES: Record<ErrorCode, string> = {
     'Your cart holds as many different products as it can. Please remove one that you no longer want.',
   category_exists: 'There is such a category already. Please choose another name.',
   category_in_use: 'Products or other categories stand in this one. Move or delete them first.',
+  category_look_only_at_the_top:
+    'Only a category at the top has a picture and an icon. To move this one into another, remove them under "On the front page" first.',
   category_not_found: 'This category does not exist any more.',
+  category_picture_unknown: 'This picture is not in the shop any more. Please upload it again.',
   category_too_deep: 'A category that stands inside another one cannot hold categories itself.',
   cod_not_available:
     'Cash on Delivery is not possible for this order any more. Please choose to pay online.',
@@ -274,6 +277,8 @@ const FIELD_OF: Partial<Record<ErrorCode, string>> = {
   coupon_dates_invalid: 'endsOn',
   coupon_limit_below_uses: 'totalLimit',
   category_too_deep: 'parent',
+  category_look_only_at_the_top: 'parent',
+  category_picture_unknown: 'picture',
   cause_does_not_fit: 'cause',
   days_do_not_fit: 'mostDays',
   gstin_mistyped: 'gstin',

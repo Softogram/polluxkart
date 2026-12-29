@@ -20,6 +20,24 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## A category's icon, picture and number (2026-12-30)
+
+**Status: Delegated choice, 2026-12-30, while building E09-19 (#436).**
+The owner's pick of 2026-12-29 holds: an uploaded picture, and an icon from a fixed set of 24 until there is one; the real number of products on sale; a parcel when no icon is chosen.
+How it is built was settled here.
+
+- **The picture is kept as a product's pictures are:** the media service keeps it in three sizes, and the catalog keeps only its id. Also possible: a store of its own for categories, which would repeat everything of #108.
+- **The 24 icons are named by what they show, such as `PHONE`,** and the website draws each with one of Lucide's drawings. Also possible: Lucide's own names, which Lucide changes now and then. The list, with the reason for each, is in the design.
+- **Only a category at the top has a picture and an icon at launch,** because only it has a tile. The database checks it too.
+- **A category with a picture or an icon cannot move into another one;** the admin takes them away first. Also possible: dropping them without a word.
+- **The picture wins over the icon, and both are kept:** removing the picture brings back the icon chosen before.
+- **The number counts the products on sale in the category and in those inside it, each once,** the same number as its own list without a filter (#112).
+- **A change tells the website the tags of the category, `home` and `search`.** `home` is the kept list of categories that every page shares.
+- **The picture has no text for people who cannot see it,** because the category's name stands beside it and says the same.
+- **The look has a form and an address of its own on the category's page** (`PUT .../categories/{id}/look`), like a product's pictures beside its details. Both count up the category's one version, so neither undoes the other.
+
+Design: [../design/low-level/issue-436-category-picture.md](../design/low-level/issue-436-category-picture.md).
+
 ## The look of the shop: the shop window (2026-12-29)
 
 **Status: Owner decision, 2026-12-29, answering #407: "go with the shop window, all as recommended".**
