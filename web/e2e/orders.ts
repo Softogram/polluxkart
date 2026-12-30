@@ -113,15 +113,18 @@ export async function ordered(shopper: Page, sku: string) {
   return { email, number: NUMBER.exec(shopper.url())![0] }
 }
 
-/** A new shopper orders the charger online, and pays it at the stand-in for Razorpay with a card (#152). */
-export async function orderedOnline(shopper: Page, sku: string) {
+/**
+ * A new shopper orders the charger online, and pays it at the stand-in for Razorpay with a card (#152). With more units,
+ * a parcel worth more than an e-way bill's limit (#431).
+ */
+export async function orderedOnline(shopper: Page, sku: string, units = 1) {
   await shopper.context().clearCookies()
   const email = await becomeShopper(shopper)
   await post(shopper, '/api/v1/me/addresses', {
     ...{ name: 'Priya Sharma', phone: '9876543210', line1: 'Flat 4B, Lotus', line2: '' },
     ...{ landmark: '', city: 'Sample Town', state: 'UTTAR_PRADESH', pincode: '999001' },
   })
-  await post(shopper, '/api/v1/cart/items', { sku, quantity: 1 })
+  await post(shopper, '/api/v1/cart/items', { sku, quantity: units })
   await shopper.goto('/checkout')
   await shopper
     .getByRole('main')

@@ -11,6 +11,11 @@ export type AdminShipAsked = components['schemas']['AdminOrderShipAsked']
 export type AdminShipped = components['schemas']['AdminOrderShippedView']
 /** A shipping that began: once it is written, the order can only be shipped, with this parcel. */
 export type ShipRequest = components['schemas']['AdminOrderShipRequestView']
+/**
+ * What the parcel that may be shipped now is worth, tax included, and whether it leaves only with an e-way bill (#431):
+ * the API decides both, from the shop's one limit.
+ */
+export type Consignment = components['schemas']['AdminOrderConsignmentView']
 /** The shipping of a replacement as the API made it (#435): the move, its delivery challan and its parcel. */
 export type AdminReplacementShipped = components['schemas']['AdminOrderReplacementShippedView']
 /** What an admin sends to mark an order delivered (#150), and the delivery as the API made it the first time. */

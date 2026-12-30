@@ -10,6 +10,7 @@ import com.polluxkart.inventory.api.ReservationStatus;
 import com.polluxkart.inventory.api.ReserveStock;
 import com.polluxkart.invoice.api.InvoiceApi;
 import com.polluxkart.invoice.api.IssuedChallan;
+import com.polluxkart.order.internal.persistence.Consignments;
 import com.polluxkart.order.internal.persistence.OrderBook;
 import com.polluxkart.order.internal.persistence.ReplacementShipRequests;
 import com.polluxkart.order.internal.persistence.Replacements;
@@ -45,8 +46,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * under the order's lock, so that from then on the order moves only to REPLACEMENT_SHIPPED; then, with no transaction
  * open, the challan is issued, the sale's parcel marked delivered if its listener has not done it yet, the
  * replacement's parcel recorded, its units sold and the order moved, each safe to repeat. A failure after the request
- * leaves an order that the same parcel finishes. Nothing charges, refunds or issues an invoice. The design:
- * docs/design/low-level/issue-435-ship-replacement.md.
+ * leaves an order that the same parcel finishes. Nothing charges, refunds or issues an invoice. A replacement worth the
+ * limit of e-way bills or more leaves only with the number of its e-way bill, as a sale does (#431). The designs:
+ * docs/design/low-level/issue-435-ship-replacement.md and docs/design/low-level/issue-431-e-way-bills.md.
  */
 @Service
 public class AdminReplacementShipping {
@@ -63,6 +65,7 @@ public class AdminReplacementShipping {
   private final Replacements replacements;
   private final ReplacementShipRequests requests;
   private final ShipRequests saleRequests;
+  private final Consignments consignments;
   private final StatusHistory history;
   private final OrderStates states;
   private final InvoiceApi invoices;
@@ -76,6 +79,7 @@ public class AdminReplacementShipping {
       Replacements replacements,
       ReplacementShipRequests requests,
       ShipRequests saleRequests,
+      Consignments consignments,
       StatusHistory history,
       OrderStates states,
       InvoiceApi invoices,
@@ -87,6 +91,7 @@ public class AdminReplacementShipping {
     this.replacements = replacements;
     this.requests = requests;
     this.saleRequests = saleRequests;
+    this.consignments = consignments;
     this.history = history;
     this.states = states;
     this.invoices = invoices;
@@ -109,18 +114,27 @@ public class AdminReplacementShipping {
    *
    * @param from the status that the admin's page showed. Shipping begins only while the order is still there
    * @param typedNumber the tracking number as the admin typed it
+   * @param typedEwayBill the e-way bill number as the admin typed it, or none
    * @param key the page's own, one for each dialog
    * @throws ServiceException {@code illegal_transition} for a status that is not REPLACEMENT_DUE, before anything is
    *     read; {@code order_not_found}; {@code courier_not_found}, {@code courier_hidden} or {@code
    *     tracking_number_invalid} for a parcel that cannot leave; {@code order_status_changed} when the order is not at
-   *     REPLACEMENT_DUE any more, or was never; {@code invoice_not_found}, {@code invoice_taken_back}, {@code
+   *     REPLACEMENT_DUE any more, or was never; {@code eway_bill_number_invalid}, {@code eway_bill_needed} or {@code
+   *     eway_bill_number_used} for its e-way bill; {@code invoice_not_found}, {@code invoice_taken_back}, {@code
    *     invoice_settings_incomplete} or {@code invoice_numbers_used_up} while no challan could be issued; {@code
    *     replacement_out_of_stock} when the replacement's units were given back and too few are free now; {@code
    *     order_being_shipped} when shipping began with another parcel; {@code move_key_reused} for this key with another
    *     parcel. Nothing changed then, but for the challan's four: when they come after the request, the request
    *     stays, and the same parcel finishes once they are mended
    */
-  public Shipped ship(UserId admin, String number, OrderStatus from, CourierId courier, String typedNumber, UUID key) {
+  public Shipped ship(
+      UserId admin,
+      String number,
+      OrderStatus from,
+      CourierId courier,
+      String typedNumber,
+      @Nullable String typedEwayBill,
+      UUID key) {
     if (Transitions.allowed(from, OrderStatus.REPLACEMENT_SHIPPED, Mover.Kind.ADMIN).isEmpty()) {
       throw new ServiceException(OrderErrorCode.ILLEGAL_TRANSITION, "an admin ships a replacement that is due only");
     }
@@ -129,9 +143,10 @@ public class AdminReplacementShipping {
             .orElseThrow(() -> new ServiceException(OrderErrorCode.ORDER_NOT_FOUND, "no order has this number"));
     ReplacementShipRequest request = requests.of(order).orElse(null);
     if (request == null) {
-      request = begin(order, admin, from, courier, typedNumber, key);
+      request = begin(order, admin, from, courier, typedNumber, typedEwayBill, key);
     }
-    requireSameParcel(request.request(), order, courier, Tidy.text(typedNumber), key);
+    requireSameParcel(
+        request.request(), order, courier, Tidy.text(typedNumber), EwayBillNumber.tidy(typedEwayBill), key);
     return finish(request, number);
   }
 
@@ -141,8 +156,15 @@ public class AdminReplacementShipping {
    * wrote first, if one did.
    */
   private ReplacementShipRequest begin(
-      OrderId order, UserId admin, OrderStatus from, CourierId courier, String typedNumber, UUID key) {
+      OrderId order,
+      UserId admin,
+      OrderStatus from,
+      CourierId courier,
+      String typedNumber,
+      @Nullable String typedEwayBill,
+      UUID key) {
     Parcel parcel = shipping.checkParcel(courier, typedNumber);
+    String ewayBill = EwayBillNumber.checked(typedEwayBill);
     Replacements.Replacement replacement =
         replacements
             .of(order)
@@ -150,12 +172,13 @@ public class AdminReplacementShipping {
                 () ->
                     new ServiceException(
                         OrderErrorCode.ORDER_STATUS_CHANGED, "the order has no replacement that is due"));
+    consignments.ofReplacement(order).requireEwayBill(ewayBill);
     invoices.requireChallanIssuable(order);
     ReservationId stock = held(order, replacement.reservation());
     Instant at = clock.instant().truncatedTo(ChronoUnit.MICROS);
     var asked =
         new ReplacementShipRequest(
-            new ShipRequest(order, key, parcel.courier(), parcel.trackingNumber(), admin, at), stock);
+            new ShipRequest(order, key, parcel.courier(), parcel.trackingNumber(), ewayBill, admin, at), stock);
     return Objects.requireNonNull(transaction.execute(status -> written(asked, from)));
   }
 
@@ -227,10 +250,15 @@ public class AdminReplacementShipping {
     return asked;
   }
 
-  /** A press continues the request when it asks for the same parcel, whatever its key. */
+  /** A press continues the request when it asks for the same parcel, its e-way bill included, whatever its key. */
   private void requireSameParcel(
-      ShipRequest request, OrderId order, CourierId courier, @Nullable String tidyNumber, UUID key) {
-    if (tidyNumber != null && request.sameParcel(new Parcel(courier, tidyNumber))) {
+      ShipRequest request,
+      OrderId order,
+      CourierId courier,
+      @Nullable String tidyNumber,
+      @Nullable String tidyEwayBill,
+      UUID key) {
+    if (tidyNumber != null && request.sameParcel(new Parcel(courier, tidyNumber), tidyEwayBill)) {
       return;
     }
     if (request.key().equals(key)) {

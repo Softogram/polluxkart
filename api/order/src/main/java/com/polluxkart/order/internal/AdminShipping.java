@@ -7,6 +7,7 @@ import com.polluxkart.inventory.api.ReservationStatus;
 import com.polluxkart.invoice.api.InvoiceApi;
 import com.polluxkart.invoice.api.IssueInvoice;
 import com.polluxkart.invoice.api.IssuedInvoice;
+import com.polluxkart.order.internal.persistence.Consignments;
 import com.polluxkart.order.internal.persistence.OrderBook;
 import com.polluxkart.order.internal.persistence.ShipRequests;
 import com.polluxkart.order.internal.persistence.StatusHistory;
@@ -36,8 +37,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * An admin ships a packed order with a courier and a tracking number (#149). The order service first writes its ship
  * request under the order's lock, so that from then on the order moves only to SHIPPED; then, with no transaction open,
  * the invoice is issued, the shipment recorded, the units sold and the order moved, each safe to repeat. A failure
- * after the request leaves an order that the same parcel finishes. The design:
- * docs/design/low-level/issue-149-pack-and-ship.md.
+ * after the request leaves an order that the same parcel finishes. A parcel worth the limit of e-way bills or more
+ * leaves only with the number of its e-way bill, which is part of the parcel (#431). The designs:
+ * docs/design/low-level/issue-149-pack-and-ship.md and docs/design/low-level/issue-431-e-way-bills.md.
  */
 @Service
 public class AdminShipping {
@@ -46,6 +48,7 @@ public class AdminShipping {
 
   private final OrderBook book;
   private final ShipRequests requests;
+  private final Consignments consignments;
   private final StatusHistory history;
   private final OrderStates states;
   private final InvoiceApi invoices;
@@ -57,6 +60,7 @@ public class AdminShipping {
   AdminShipping(
       OrderBook book,
       ShipRequests requests,
+      Consignments consignments,
       StatusHistory history,
       OrderStates states,
       InvoiceApi invoices,
@@ -66,6 +70,7 @@ public class AdminShipping {
       PlatformTransactionManager transactions) {
     this.book = book;
     this.requests = requests;
+    this.consignments = consignments;
     this.history = history;
     this.states = states;
     this.invoices = invoices;
@@ -88,16 +93,25 @@ public class AdminShipping {
    *
    * @param from the status that the admin's page showed. Shipping begins only while the order is still there
    * @param typedNumber the tracking number as the admin typed it
+   * @param typedEwayBill the e-way bill number as the admin typed it, or none
    * @param key the page's own, one for each dialog
    * @throws ServiceException {@code illegal_transition} for a status that is not PACKED, before anything is read;
    *     {@code order_not_found}; {@code courier_not_found}, {@code courier_hidden} or {@code tracking_number_invalid}
-   *     for a parcel that cannot leave; {@code invoice_settings_incomplete}, {@code invoice_state_changed} or {@code
+   *     for a parcel that cannot leave; {@code eway_bill_number_invalid}, {@code eway_bill_needed} or {@code
+   *     eway_bill_number_used} for its e-way bill; {@code invoice_settings_incomplete}, {@code invoice_state_changed} or {@code
    *     invoice_numbers_used_up} while no invoice could be issued; {@code order_status_changed} when somebody moved the
    *     order since; {@code order_being_shipped} when shipping began with another parcel; {@code move_key_reused} for
    *     this key with another parcel. Nothing changed then, but for the invoice's three: when they come after the
    *     request, the request stays, and the same parcel finishes the shipping once they are mended
    */
-  public Shipped ship(UserId admin, String number, OrderStatus from, CourierId courier, String typedNumber, UUID key) {
+  public Shipped ship(
+      UserId admin,
+      String number,
+      OrderStatus from,
+      CourierId courier,
+      String typedNumber,
+      @Nullable String typedEwayBill,
+      UUID key) {
     if (Transitions.allowed(from, OrderStatus.SHIPPED, Mover.Kind.ADMIN).isEmpty()) {
       throw new ServiceException(OrderErrorCode.ILLEGAL_TRANSITION, "an admin does not ship from " + from);
     }
@@ -106,9 +120,9 @@ public class AdminShipping {
             .orElseThrow(() -> new ServiceException(OrderErrorCode.ORDER_NOT_FOUND, "no order has this number"));
     ShipRequest request = requests.of(order).orElse(null);
     if (request == null) {
-      request = begin(order, admin, from, courier, typedNumber, key);
+      request = begin(order, admin, from, courier, typedNumber, typedEwayBill, key);
     }
-    requireSameParcel(request, order, courier, Tidy.text(typedNumber), key);
+    requireSameParcel(request, order, courier, Tidy.text(typedNumber), EwayBillNumber.tidy(typedEwayBill), key);
     return finish(request, number);
   }
 
@@ -117,14 +131,22 @@ public class AdminShipping {
    * writes the request. Answers with the request that another press wrote first, if one did.
    */
   private ShipRequest begin(
-      OrderId order, UserId admin, OrderStatus from, CourierId courier, String typedNumber, UUID key) {
+      OrderId order,
+      UserId admin,
+      OrderStatus from,
+      CourierId courier,
+      String typedNumber,
+      @Nullable String typedEwayBill,
+      UUID key) {
     Parcel parcel = shipping.checkParcel(courier, typedNumber);
+    String ewayBill = EwayBillNumber.checked(typedEwayBill);
+    consignments.ofSale(order).requireEwayBill(ewayBill);
     ShippingInvoice.Stored stored = storedOf(order);
     invoices.requireIssuable(order, stored.shop());
     // Built now too, so that an order that does not add up to an invoice is refused before it can only be shipped.
     ShippingInvoice.of(order, stored);
     Instant at = clock.instant().truncatedTo(ChronoUnit.MICROS);
-    var asked = new ShipRequest(order, key, parcel.courier(), parcel.trackingNumber(), admin, at);
+    var asked = new ShipRequest(order, key, parcel.courier(), parcel.trackingNumber(), ewayBill, admin, at);
     return Objects.requireNonNull(transaction.execute(status -> written(asked, from)));
   }
 
@@ -152,10 +174,15 @@ public class AdminShipping {
     return asked;
   }
 
-  /** A press continues the request when it asks for the same parcel, whatever its key. */
+  /** A press continues the request when it asks for the same parcel, its e-way bill included, whatever its key. */
   private void requireSameParcel(
-      ShipRequest request, OrderId order, CourierId courier, @Nullable String tidyNumber, UUID key) {
-    if (tidyNumber != null && request.sameParcel(new Parcel(courier, tidyNumber))) {
+      ShipRequest request,
+      OrderId order,
+      CourierId courier,
+      @Nullable String tidyNumber,
+      @Nullable String tidyEwayBill,
+      UUID key) {
+    if (tidyNumber != null && request.sameParcel(new Parcel(courier, tidyNumber), tidyEwayBill)) {
       return;
     }
     if (request.key().equals(key)) {

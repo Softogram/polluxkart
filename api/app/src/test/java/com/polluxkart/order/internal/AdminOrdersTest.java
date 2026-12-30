@@ -434,8 +434,10 @@ class AdminOrdersTest {
             "cashPayback",
             "replacementShipRequest",
             "replacementShipment",
-            "challanNumber");
+            "challanNumber",
+            "consignment");
     assertThat(read.required("shipRequest").isNull()).as("not packed yet").isTrue();
+    assertThat(read.required("consignment").isNull()).as("not packed yet, so nothing may be shipped, of #431").isTrue();
     assertThat(read.required("returnLastDay").isNull()).as("not delivered yet, of #151").isTrue();
     assertThat(read.required("returnWindowOpen").asBoolean()).isFalse();
     assertThat(read.required("returnAsked").isNull()).isTrue();

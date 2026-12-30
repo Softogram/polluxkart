@@ -97,12 +97,17 @@ final class SendingBack {
     return delivering.shippedAndPaid(shopper);
   }
 
-  /** An order of two lines paid online, two black phones and one blue one, packed and shipped by the admin's addresses. */
+  /**
+   * An order of two lines paid online, two black phones and one blue one, packed and shipped by the admin's addresses.
+   * It is worth more than Rs 50,000, so it leaves with an e-way bill (#431).
+   */
   Paid shippedWithTwoLines(Shopper shopper) {
     Paid paid = cancelling.paidWithTwoLines(shopper);
     Placed order = paid.order();
     assertPacked(shipping.pack(order, "CONFIRMED", UUID.randomUUID()), order);
-    assertShipped(shipping.ship(order, delivering.courier, "AWB-" + order.number(), UUID.randomUUID()), order);
+    assertShipped(
+        shipping.ship(order, delivering.courier, "AWB-" + order.number(), TypedEwayBills.next(), UUID.randomUUID()),
+        order);
     return paid;
   }
 

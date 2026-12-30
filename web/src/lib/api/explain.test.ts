@@ -45,6 +45,28 @@ describe('explain', () => {
     )
   })
 
+  // W3 of docs/design/test/issue-431-e-way-bills.md
+  it.each([
+    [
+      'eway_bill_needed',
+      'This parcel needs an e-way bill. Make it on the e-way bill portal, then type its number.',
+    ],
+    [
+      'eway_bill_number_invalid',
+      'An e-way bill number has twelve digits. Please type it as the portal shows it.',
+    ],
+    [
+      'eway_bill_number_used',
+      'Another parcel has this e-way bill number already. Please check the number on the portal.',
+    ],
+  ])('says what is wrong with an e-way bill, on its field: %s', (code, sentence) => {
+    expect(explain(failedWith(code))).toBe(sentence)
+    expect(mistakesIn(failedWith(code), ['trackingNumber', 'ewayBillNumber'] as const)).toEqual({
+      fields: { ewayBillNumber: sentence },
+      form: null,
+    })
+  })
+
   it('has a general sentence for whatever it does not know', () => {
     expect(explain(failedWith('a_code_of_tomorrow'))).toBe(GENERAL)
     expect(explain(failedWith('unreadable_answer'))).toBe(GENERAL)

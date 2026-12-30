@@ -7,6 +7,7 @@ import com.polluxkart.shipping.api.Parcel;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * An admin began shipping a packed order with this parcel (#149). It is written before the invoice is asked for, and
@@ -15,10 +16,17 @@ import java.util.UUID;
  *
  * @param key the idempotency key of the press that wrote it
  * @param trackingNumber as the shipping service tidied it
+ * @param ewayBillNumber the twelve digits of the parcel's e-way bill (#431), or none for a parcel below the limit
  * @param askedBy the admin who began, whom the move to SHIPPED names
  */
 public record ShipRequest(
-    OrderId order, UUID key, CourierId courier, String trackingNumber, UserId askedBy, Instant askedAt) {
+    OrderId order,
+    UUID key,
+    CourierId courier,
+    String trackingNumber,
+    @Nullable String ewayBillNumber,
+    UserId askedBy,
+    Instant askedAt) {
 
   public ShipRequest {
     Objects.requireNonNull(order, "order");
@@ -34,8 +42,13 @@ public record ShipRequest(
     return new Parcel(courier, trackingNumber);
   }
 
-  /** Whether a press asks for this parcel: the same courier and the same tracking number. */
-  public boolean sameParcel(Parcel other) {
-    return courier.equals(other.courier()) && trackingNumber.equals(other.trackingNumber());
+  /**
+   * Whether a press asks for this parcel: the same courier, the same tracking number and the same e-way bill number,
+   * or none on both.
+   */
+  public boolean sameParcel(Parcel other, @Nullable String otherEwayBillNumber) {
+    return courier.equals(other.courier())
+        && trackingNumber.equals(other.trackingNumber())
+        && Objects.equals(ewayBillNumber, otherEwayBillNumber);
   }
 }

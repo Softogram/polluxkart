@@ -15,11 +15,12 @@ import {
 } from '@/lib/admin-ship'
 import { ApiError } from '@/lib/api/errors'
 import { explain, mistakesIn } from '@/lib/api/explain'
+import { formatPaise } from '@/lib/format'
 import type { AdminOrder } from '../words'
 
 type Shippable = Pick<
   AdminOrder,
-  'number' | 'status' | 'allowedMoves' | 'shipRequest' | 'replacementShipRequest'
+  'number' | 'status' | 'allowedMoves' | 'shipRequest' | 'replacementShipRequest' | 'consignment'
 >
 
 /**
@@ -32,6 +33,8 @@ const LOAD_AGAIN = new Set<string>([
   'order_being_shipped',
   'courier_hidden',
   'courier_not_found',
+  // The page did not ask for the e-way bill that the parcel needs: it reads again what the parcel is worth (#431).
+  'eway_bill_needed',
 ])
 
 /**
@@ -69,7 +72,10 @@ const REPLACEMENT_OUT_OF_STOCK =
 /** As many signs as a tracking number has, counted as the browser counts them. */
 const LONGEST_NUMBER = 40
 
-type Missing = { courier?: string; trackingNumber?: string }
+/** As many signs as the API takes for an e-way bill number: its twelve digits, with room for spaces (#431). */
+const LONGEST_EWAY_BILL = 20
+
+type Missing = { courier?: string; trackingNumber?: string; ewayBillNumber?: string }
 
 /**
  * "Ship this order" (#149), while the API says that an admin may ship it: once it is packed. It asks for the courier
@@ -79,6 +85,9 @@ type Missing = { courier?: string; trackingNumber?: string }
  *
  * With `replacement`, the same for the replacement of an order whose return was accepted with one (#435):
  * "Ship the replacement", while the API allows REPLACEMENT_SHIPPED, which issues its delivery challan instead.
+ *
+ * A parcel that the API says needs an e-way bill (#431) asks for its number too, with what the parcel is worth, and
+ * "Finish shipping" sends the number that the shipping began with.
  *
  * @param couriers every courier of the shop. A new parcel goes with one that the shop offers
  * @param began how a shipping that did not finish began, in the words of the server, which writes the moment as people
@@ -101,6 +110,7 @@ export function AdminShip({
   const [pending, setPending] = useState(false)
   const [courier, setCourier] = useState('')
   const [trackingNumber, setTrackingNumber] = useState('')
+  const [ewayBill, setEwayBill] = useState('')
   const [missing, setMissing] = useState<Missing>({})
   const [mistake, setMistake] = useState('')
   const [news, setNews] = useState('')
@@ -115,12 +125,15 @@ export function AdminShip({
   const allowed = order.allowedMoves.includes(words.move)
   const request = (replacement ? order.replacementShipRequest : order.shipRequest) ?? null
   const choices = offered(couriers)
+  const consignment = order.consignment ?? null
+  const needsEwayBill = consignment?.ewayBillNeeded === true
 
   function ask() {
     if (!canPress) return
     key.current = crypto.randomUUID()
     setCourier('')
     setTrackingNumber('')
+    setEwayBill('')
     setMissing({})
     setMistake('')
     setAsking(true)
@@ -135,10 +148,21 @@ export function AdminShip({
       setNews(words.news)
       router.refresh()
     } catch (error) {
-      const found = mistakesIn(error, ['courierId', 'trackingNumber', 'number'] as const)
+      const found = mistakesIn(error, [
+        'courierId',
+        'trackingNumber',
+        'number',
+        'ewayBillNumber',
+      ] as const)
       const onNumber = found.fields.trackingNumber ?? found.fields.number
-      if (asking && (found.fields.courierId || onNumber)) {
-        setMissing({ courier: found.fields.courierId, trackingNumber: onNumber })
+      // An e-way bill's mistake stands under its field, when the dialog shows it.
+      const onEwayBill = needsEwayBill ? found.fields.ewayBillNumber : undefined
+      if (asking && (found.fields.courierId || onNumber || onEwayBill)) {
+        setMissing({
+          courier: found.fields.courierId,
+          trackingNumber: onNumber,
+          ewayBillNumber: onEwayBill,
+        })
         return
       }
       setMistake(
@@ -161,10 +185,17 @@ export function AdminShip({
     const lacking: Missing = {
       courier: courier === '' ? 'Please choose the courier.' : undefined,
       trackingNumber: trackingNumber.trim() === '' ? 'Please type the tracking number.' : undefined,
+      ewayBillNumber:
+        needsEwayBill && ewayBill.trim() === '' ? 'Please type the e-way bill number.' : undefined,
     }
     setMissing(lacking)
-    if (lacking.courier || lacking.trackingNumber) return
-    await send({ from: order.status, courierId: courier, trackingNumber })
+    if (lacking.courier || lacking.trackingNumber || lacking.ewayBillNumber) return
+    await send({
+      from: order.status,
+      courierId: courier,
+      trackingNumber,
+      ...(needsEwayBill ? { ewayBillNumber: ewayBill } : {}),
+    })
   }
 
   /** The same parcel again: the API finishes what began, whatever the key. */
@@ -175,6 +206,7 @@ export function AdminShip({
       from: order.status,
       courierId: request.courierId,
       trackingNumber: request.trackingNumber,
+      ...(request.ewayBillNumber ? { ewayBillNumber: request.ewayBillNumber } : {}),
     })
   }
 
@@ -262,6 +294,30 @@ export function AdminShip({
                 />
               )}
             </Field>
+            {needsEwayBill && consignment && (
+              <Field
+                label="E-way bill number"
+                hint={`This parcel is worth ${formatPaise(consignment.valuePaise)} with GST, so it needs an e-way bill. Make it on the e-way bill portal first, then type its twelve digits.`}
+                error={missing.ewayBillNumber}
+              >
+                {(field) => (
+                  <Input
+                    {...field}
+                    value={ewayBill}
+                    inputMode="numeric"
+                    maxLength={LONGEST_EWAY_BILL}
+                    autoComplete="off"
+                    spellCheck={false}
+                    disabled={pending}
+                    onChange={(event) => {
+                      setEwayBill(event.target.value)
+                      if (event.target.value.trim() !== '')
+                        setMissing((was) => ({ ...was, ewayBillNumber: undefined }))
+                    }}
+                  />
+                )}
+              </Field>
+            )}
           </div>
           {mistake && asking && <FormAlert>{mistake}</FormAlert>}
         </div>

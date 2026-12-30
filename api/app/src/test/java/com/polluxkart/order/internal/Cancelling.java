@@ -174,6 +174,33 @@ final class Cancelling {
     return new Paid(order, attemptOf(order, 1), report.payment());
   }
 
+  /**
+   * A phone of its own, on sale in black at this price with units in stock, for the tests of e-way bills (#431), whose
+   * parcels are worth exactly what a test needs. Answers with the id of its black version.
+   */
+  String phoneAt(long pricePaise) {
+    String name = "Galaxy E" + UUID.randomUUID().toString().substring(0, 8);
+    String black = store.phone(name).get(0);
+    String code = name.toUpperCase(java.util.Locale.ROOT).replace(' ', '-') + "-BK";
+    store.repriceAtMrp(store.productOf(black, database), black, code, pricePaise, "Black");
+    store.receive(black, 100);
+    return black;
+  }
+
+  /** An order of this many units of this version, placed through the checkout and paid online, which the shop confirmed. */
+  Paid paid(Shopper shopper, String version, int units) {
+    var browser = shopper.person().browser();
+    add(browser, version, units);
+    long total = totalOf(browser, shopper.home(), "ONLINE");
+    JsonNode placed = placed(place(browser, UUID.randomUUID().toString(), shopper.home(), "ONLINE", total));
+    String number = placed.required("number").asString();
+    Placed order = new Placed(new OrderId(idOf(database, number)), number, shopper.id());
+    Report report = Paying.paid(paying.begin(shopper.person(), order));
+    Paying.assertPaid(Paying.check(shopper.person(), order, report));
+    paying.awaitListeners();
+    return new Paid(order, attemptOf(order, 1), report.payment());
+  }
+
   /** The blue version of the phone, which only an order of two lines holds. */
   String blue() {
     return blue;
