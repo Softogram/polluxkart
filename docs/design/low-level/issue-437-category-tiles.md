@@ -104,6 +104,23 @@ The tiles and the menu use only `shownCategories()` and `categoriesIfAny()`, whi
 A tile never asks for its own picture or number.
 The tests count the questions of the front page and of the frame with 2 categories and with 20, each with pictures, icons and categories inside, and find the same number.
 
+## The weight of the page
+
+Every category stands twice in the front page: once as a tile, and once as a row of the menu, which is in the page even while it is closed.
+So what each face adds, the page carries twice for every category.
+The browser tests' shop holds more than a hundred categories by the time the speed test opens the front page, made by the tests before it.
+
+A face first carried the whole drawing of its icon, and the page grew from 205 KB of HTML to 467 KB in a shop of 150 categories.
+GitHub's speed test of the front page then measured a total blocking time of 208 milliseconds against its limit of 200 ([testing.md](../../platform/testing.md)).
+Total blocking time is how long the page keeps the browser too busy to answer a press, while it starts.
+
+So each list draws the icons that it uses once, at its top, as SVG symbols, and a face only points at its own with `<use>`.
+SVG is the format of line drawings in a page, and a symbol is a drawing kept to be shown elsewhere.
+The menu and the tiles each keep their own, so either can stand alone on a page.
+The menu's button takes only the classes that it needs, because it stands in every row.
+With both, the page of 150 categories is 345 KB.
+The speed test now writes what it measured into the log of every run, so its margin can be seen before it runs out.
+
 ## Edge cases and failure behaviour
 
 | Case | What happens |

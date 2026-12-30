@@ -29,7 +29,7 @@ Every category, product and picture in the tests is made up, and every picture i
 
 | Criterion | Rows |
 |---|---|
-| The tiles and the side menu look as the owner picked, on a phone and on a laptop, also with no picture at all, a very long name, and one or two categories | F1 to F4, T1, M1, E1, E2, the photos |
+| The tiles and the side menu look as the owner picked, on a phone and on a laptop, also with no picture at all, a very long name, and one or two categories | F1 to F5, T1, M1, E1, E2, the photos |
 | Every number of products shown is the real number on sale | N1, T1, M1, E1, E2 |
 | The page asks the API as often for 20 categories as for 2, and a test proves it | T3, and the frame's own test of 20 and 2 |
 | `make ci` passes on the laptop and `make ci-heavy` on GitHub | the run |
@@ -39,9 +39,10 @@ Every category, product and picture in the tests is made up, and every picture i
 | Row | What it checks |
 |---|---|
 | F1 | A picture stands whole on sage, also a tall one: each file by its longer side, the largest as `src`, `object-contain`, no ground of its own, no text, and no icon beside it. |
-| F2 | Each of the 24 icons is drawn as Lucide draws it, thin (1.5), in `secondary-foreground` and hidden from screen readers, and the parcel without an icon. |
+| F2 | Each of the 24 icons is drawn as Lucide draws it, thin (1.5), in `secondary-foreground` and hidden from screen readers, and the parcel without an icon: the face points at the drawing of its list, and that drawing is Lucide's. |
 | F3 | The sizes of the pick: 136 and 236 pixels high in a tile (`h-34`, `lg:h-59`) with an icon of 56 and 80, and 56 square in the menu with an icon of 28. |
 | F4 | A picture is lazy unless it is told that it is seen first; the first one is eager and "high"; the menu's are lazy, with `sizes` of 48 pixels. |
+| F5 | A list draws each icon once, however many of its faces show it, and none for a face with a picture; the menu's drawings have names of their own; the drawings take no room and are hidden from screen readers; a list where every face has a picture draws none. |
 | N1 | "1 product", "0 products", "14 products", "1,20,000 products", and a word for many that is given. |
 | T1 | A tile shows the picture with its files, `sizes` and no text, and no icon; the icon until there is a picture; the parcel without one; and the real number in words for each. |
 | T2 | The pictures of the first row of three are eager, the first one "high", and the others lazy; none of the new products' pictures is eager any more. |
@@ -65,10 +66,11 @@ In a shop of its own with an empty database, so that the number of categories is
 1. One category with a name of 60 letters and neither picture nor icon, and one with a picture: the two tiles keep their size, the long name takes its lines, and the parcel stands in its box.
 2. Six categories, with pictures wide and tall, icons and the parcel: the whole part of the front page, and one tile under the mouse.
 3. The menu, closed and with one category opened.
+4. On an iPhone, after the drawings were drawn once (Safari's engine draws `<use>` itself): the seven tiles, and the menu with one category opened.
 
 ## Planted mistakes
 
-27 mistakes were planted one after another in the website, and a test failed for each.
+37 mistakes were planted one after another in the website, and a test failed for each.
 Without a mistake, none failed.
 They are `w437.py`, and the table lists what noticed each.
 
@@ -76,6 +78,10 @@ They are `w437.py`, and the table lists what noticed each.
 |---|---|
 | The icon wins over the picture | F1, T1, M1 |
 | A phone drawn without an icon, in place of the parcel | F2, T1 |
+| Every face points at the parcel; the menu and the tiles share the names of their drawings | F2; F5, T1 |
+| A drawing for each face; drawings also for faces with a picture | F5; F5 |
+| The drawings take room; the drawings read out; the face read out | F5; F5; F2 |
+| No drawings in the menu; no drawings in the tiles | M1; T1 |
 | The icon in `foreground`; the icon thick | F2; F2 |
 | The picture on white; the picture with a text of its own | F1; F1, T1 |
 | The laptop's height on a tablet too; no height at all; the menu's face of 40 pixels | F3; F3; F3 |
