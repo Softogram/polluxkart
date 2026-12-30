@@ -25,7 +25,9 @@ import com.polluxkart.order.api.OrderCancelled;
 import com.polluxkart.order.api.OrderConfirmed;
 import com.polluxkart.order.api.OrderDelivered;
 import com.polluxkart.order.api.OrderPlaced;
+import com.polluxkart.order.api.OrderReplaced;
 import com.polluxkart.order.api.OrderReplacementDue;
+import com.polluxkart.order.api.OrderReplacementShipped;
 import com.polluxkart.order.api.OrderReturned;
 import com.polluxkart.order.api.OrderSentBack;
 import com.polluxkart.order.api.OrderShipped;
@@ -39,9 +41,11 @@ import com.polluxkart.order.internal.persistence.CashPaybackBook;
 import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.order.internal.persistence.LeavingShopperBook;
 import com.polluxkart.order.internal.persistence.OrderBook;
+import com.polluxkart.order.internal.persistence.ReplacementShipRequests;
 import com.polluxkart.order.internal.persistence.Replacements;
 import com.polluxkart.order.internal.persistence.ReturnedLines;
 import com.polluxkart.order.internal.persistence.SentBackLines;
+import com.polluxkart.order.internal.persistence.ShipRequests;
 import com.polluxkart.payment.RazorpayStandIn;
 import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.RefundProcessed;
@@ -472,7 +476,7 @@ class LeavingShoppersTest {
     emails.on(new RefundProcessed(online.id(), UUID.randomUUID(), UUID.randomUUID(), new Money(100), now));
     new ShippedOrders(book, shop.getBean(ShippingApi.class), invoices, shoppers, notification)
         .tell(new OrderShipped(cash.id(), cash.number(), shopper, now));
-    new DeliveredOrders(book, shop.getBean(ShippingApi.class), shoppers, notification)
+    new DeliveredOrders(book, shop.getBean(ShipRequests.class), shop.getBean(ShippingApi.class), shoppers, notification)
         .tell(new OrderDelivered(cash.id(), cash.number(), shopper, now));
     new ExpiredOrders(book, inventory, shoppers, notification)
         .tell(new PaymentRanOut(online.id(), new ReservationId(UUID.randomUUID()), true));
@@ -513,6 +517,17 @@ class LeavingShoppersTest {
             shoppers,
             notification)
         .tell(new OrderReplacementDue(cash.id(), cash.number(), shopper, now));
+    // E3 of #435: the replacement left, and was delivered.
+    var replacing =
+        new ReplacementsShipped(
+            book,
+            shop.getBean(ReplacementShipRequests.class),
+            shop.getBean(ShippingApi.class),
+            invoices,
+            shoppers,
+            notification);
+    replacing.tell(new OrderReplacementShipped(cash.id(), cash.number(), shopper, now));
+    replacing.tell(new OrderReplaced(cash.id(), cash.number(), shopper, now));
     // F3 of #402: the cash of a returned order paid back.
     new PaidBackCash(
             book,

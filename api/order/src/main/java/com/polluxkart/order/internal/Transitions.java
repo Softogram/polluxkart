@@ -10,6 +10,8 @@ import static com.polluxkart.order.internal.OrderStatus.PACKED;
 import static com.polluxkart.order.internal.OrderStatus.PENDING_PAYMENT;
 import static com.polluxkart.order.internal.OrderStatus.RETURNED;
 import static com.polluxkart.order.internal.OrderStatus.REPLACEMENT_DUE;
+import static com.polluxkart.order.internal.OrderStatus.REPLACEMENT_SHIPPED;
+import static com.polluxkart.order.internal.OrderStatus.REPLACED;
 import static com.polluxkart.order.internal.OrderStatus.RETURN_REQUESTED;
 import static com.polluxkart.order.internal.OrderStatus.RTO;
 import static com.polluxkart.order.internal.OrderStatus.SHIPPED;
@@ -20,7 +22,9 @@ import com.polluxkart.order.api.OrderDelivered;
 import com.polluxkart.order.api.OrderPacked;
 import com.polluxkart.order.api.OrderReturnDeclined;
 import com.polluxkart.order.api.OrderReturnRequested;
+import com.polluxkart.order.api.OrderReplaced;
 import com.polluxkart.order.api.OrderReplacementDue;
+import com.polluxkart.order.api.OrderReplacementShipped;
 import com.polluxkart.order.api.OrderReturned;
 import com.polluxkart.order.api.OrderSentBack;
 import com.polluxkart.order.api.OrderShipped;
@@ -121,6 +125,10 @@ public final class Transitions {
           new Rule(DELIVERED, RETURN_REQUESTED, by(ADMIN), NO_NOTE, ofTheMove(OrderReturnRequested::new)),
           new Rule(RETURN_REQUESTED, RETURNED, by(ADMIN), NO_NOTE, ofTheOrder(OrderReturned::new)),
           new Rule(RETURN_REQUESTED, REPLACEMENT_DUE, by(ADMIN), NO_NOTE, ofTheOrder(OrderReplacementDue::new)),
+          // #435: the replacement leaves with its challan, and is delivered.
+          new Rule(
+              REPLACEMENT_DUE, REPLACEMENT_SHIPPED, by(ADMIN), NO_NOTE, ofTheOrder(OrderReplacementShipped::new)),
+          new Rule(REPLACEMENT_SHIPPED, REPLACED, by(ADMIN), NO_NOTE, ofTheOrder(OrderReplaced::new)),
           new Rule(RETURN_REQUESTED, DELIVERED, by(ADMIN), by(ADMIN), ofTheMove(OrderReturnDeclined::new)));
 
   private record Pair(OrderStatus from, OrderStatus to) {}

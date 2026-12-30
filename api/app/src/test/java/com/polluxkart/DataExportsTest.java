@@ -451,6 +451,36 @@ class DataExportsTest {
     assertThat(asked).containsExactly("begin", "accountOf " + REQUEST, "fail " + REQUEST);
   }
 
+  /** X1 of #435: the challan of another order stays out of the copy, and one that fails gives no half file. */
+  @Test
+  void aChallanOfAnotherOrderStaysOut() {
+    var stray =
+        new IssuedChallan(
+            new OrderId(UUID.randomUUID()), "DC/26-27/000001", NOW, "PK/26-27/000123", NOW, new Money(2_542_288));
+
+    DataExport file =
+        exportsWith(invoices(placed -> List.of(), placed -> List.of(), placed -> List.of(stray))).makeFor(PRIYA);
+
+    assertThat(file.deliveryChallans()).isEmpty();
+  }
+
+  /** X1 of #435 */
+  @Test
+  void challansThatFailGiveNoHalfFileEither() {
+    var broken = new IllegalStateException("the invoice's database is away");
+    var exports =
+        exportsWith(
+            invoices(
+                placed -> List.of(),
+                placed -> List.of(),
+                placed -> {
+                  throw broken;
+                }));
+
+    assertThatThrownBy(() -> exports.makeFor(PRIYA)).isSameAs(broken);
+    assertThat(asked).containsExactly("begin", "accountOf " + REQUEST, "fail " + REQUEST);
+  }
+
   // Helpers.
 
   /** Of a shopper without an order, by an invoice service of the test's own. */
@@ -476,6 +506,13 @@ class DataExportsTest {
   private static InvoiceApi invoices(
       Function<List<OrderId>, List<IssuedInvoice>> invoicesOf,
       Function<List<OrderId>, List<IssuedCreditNote>> creditNotesOf) {
+    return invoices(invoicesOf, creditNotesOf, orders -> List.of());
+  }
+
+  private static InvoiceApi invoices(
+      Function<List<OrderId>, List<IssuedInvoice>> invoicesOf,
+      Function<List<OrderId>, List<IssuedCreditNote>> creditNotesOf,
+      Function<List<OrderId>, List<IssuedChallan>> challansOf) {
     return new InvoiceApi() {
       @Override
       public StoreTaxDetails taxDetails() {
@@ -529,7 +566,12 @@ class DataExportsTest {
 
       @Override
       public List<IssuedChallan> challansOf(List<OrderId> orders) {
-        throw new AssertionError("a shopper's copy has no delivery challan before #435");
+        return challansOf.apply(orders);
+      }
+
+      @Override
+      public void requireChallanIssuable(OrderId order) {
+        throw new AssertionError("nothing is issued");
       }
 
       @Override
@@ -553,7 +595,7 @@ class DataExportsTest {
       }
 
       @Override
-      public Shipment markDelivered(OrderId order, Instant at) {
+      public Shipment markDelivered(OrderId order, UUID key, Instant at) {
         throw new AssertionError("nothing is delivered");
       }
 

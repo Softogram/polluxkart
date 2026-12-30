@@ -8,6 +8,7 @@ import com.polluxkart.cart.api.SavedWish;
 import com.polluxkart.identity.api.AccountData;
 import com.polluxkart.identity.api.DataExportApi;
 import com.polluxkart.invoice.api.InvoiceApi;
+import com.polluxkart.invoice.api.IssuedChallan;
 import com.polluxkart.invoice.api.IssuedCreditNote;
 import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.notification.api.Suppression;
@@ -94,6 +95,7 @@ class DataExports {
       List<SavedPayback> paidBack = orders.paybacksOf(user);
       List<IssuedInvoice> issued = invoices.invoicesOf(ids);
       List<IssuedCreditNote> takenBack = invoices.creditNotesOf(ids);
+      List<IssuedChallan> sentAgain = invoices.challansOf(ids);
       List<Shipment> parcels = shipping.shipmentsOf(ids);
       List<SavedReview> written = reviews.reviewsOf(user);
       List<PersonalEntry> history = audit.historyOf(user);
@@ -111,6 +113,7 @@ class DataExports {
               paidBack,
               issued,
               takenBack,
+              sentAgain,
               parcels,
               written,
               history,

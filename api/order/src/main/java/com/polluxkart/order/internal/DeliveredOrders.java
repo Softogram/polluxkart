@@ -6,6 +6,7 @@ import com.polluxkart.notification.api.NotificationApi;
 import com.polluxkart.notification.api.OrderDeliveredEmail;
 import com.polluxkart.order.api.OrderDelivered;
 import com.polluxkart.order.internal.persistence.OrderBook;
+import com.polluxkart.order.internal.persistence.ShipRequests;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shipping.api.ShippingApi;
 import org.springframework.modulith.events.ApplicationModuleListener;
@@ -22,21 +23,35 @@ import org.springframework.transaction.annotation.Propagation;
 class DeliveredOrders {
 
   private final OrderBook book;
+  private final ShipRequests requests;
   private final ShippingApi shipping;
   private final ShoppersApi shoppers;
   private final NotificationApi notification;
 
-  DeliveredOrders(OrderBook book, ShippingApi shipping, ShoppersApi shoppers, NotificationApi notification) {
+  DeliveredOrders(
+      OrderBook book,
+      ShipRequests requests,
+      ShippingApi shipping,
+      ShoppersApi shoppers,
+      NotificationApi notification) {
     this.book = book;
+    this.requests = requests;
     this.shipping = shipping;
     this.shoppers = shoppers;
     this.notification = notification;
   }
 
-  /** A parcel that is delivered already stays as it was, so a repeat of the event changes nothing. */
+  /**
+   * A parcel that is delivered already stays as it was, so a repeat of the event changes nothing. The parcel is the
+   * sale's, by the key of its ship request: a late repeat never marks the parcel of a replacement that left since
+   * (#435).
+   */
   @ApplicationModuleListener(id = "order.parcel_delivered", propagation = Propagation.NOT_SUPPORTED)
   void markParcel(OrderDelivered delivered) {
-    shipping.markDelivered(delivered.order(), delivered.at());
+    OrderId id = delivered.order();
+    ShipRequest request =
+        requests.of(id).orElseThrow(() -> new IllegalStateException("order " + id.value() + " has no ship request"));
+    shipping.markDelivered(id, request.key(), delivered.at());
   }
 
   /** The key names the order, so a repeat of the event writes no second email. */

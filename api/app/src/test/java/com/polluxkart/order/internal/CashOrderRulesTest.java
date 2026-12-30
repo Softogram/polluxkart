@@ -116,6 +116,11 @@ class CashOrderRulesTest {
             // #403: its cash was collected, and the replacement's parcel brings no cash to collect.
             "cash REPLACEMENT_DUE 0",
             "online REPLACEMENT_DUE 0",
+            // #435: nor on its way, nor once it was delivered.
+            "cash REPLACEMENT_SHIPPED 0",
+            "online REPLACEMENT_SHIPPED 0",
+            "cash REPLACED 0",
+            "online REPLACED 0",
             "cash CANCELLED 0",
             "online CANCELLED 0");
   }

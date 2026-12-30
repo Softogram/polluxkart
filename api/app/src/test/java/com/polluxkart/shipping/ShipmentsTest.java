@@ -2,6 +2,7 @@ package com.polluxkart.shipping;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.polluxkart.Browser;
 import com.polluxkart.Browser.Answer;
@@ -147,12 +148,13 @@ class ShipmentsTest {
   @Test
   void aParcelIsDeliveredOnce() {
     var order = new OrderId(UUID.randomUUID());
-    Shipment left = shipping.record(new RecordShipment(order, new Parcel(swift, "AWB1"), UUID.randomUUID()));
+    UUID key = UUID.randomUUID();
+    Shipment left = shipping.record(new RecordShipment(order, new Parcel(swift, "AWB1"), key));
     assertThat(left.deliveredAt()).as("on its way").isNull();
     Instant at = Instant.parse("2026-12-27T10:00:00.123456Z");
 
-    Shipment delivered = shipping.markDelivered(order, at);
-    Shipment again = shipping.markDelivered(order, at.plusSeconds(3600));
+    Shipment delivered = shipping.markDelivered(order, key, at);
+    Shipment again = shipping.markDelivered(order, key, at.plusSeconds(3600));
 
     assertThat(delivered.deliveredAt()).isEqualTo(at);
     assertThat(delivered).isEqualTo(new Shipment(
@@ -160,15 +162,51 @@ class ShipmentsTest {
     assertThat(again).isEqualTo(delivered);
     assertThat(shipping.shipmentsOf(List.of(order))).containsExactly(delivered);
     assertThat(statusOf(order)).isEqualTo("DELIVERED");
-    assertThatThrownBy(() -> shipping.markDelivered(new OrderId(UUID.randomUUID()), at))
+    assertThatThrownBy(() -> shipping.markDelivered(new OrderId(UUID.randomUUID()), key, at))
+        .as("the key of another order's parcel")
         .isInstanceOf(IllegalStateException.class);
 
     // A moment finer than the database keeps is cut to the microsecond, as every moment of the shop is. The driver
     // would round it to the nearest one instead.
     var finer = new OrderId(UUID.randomUUID());
-    shipping.record(new RecordShipment(finer, new Parcel(swift, "AWB2"), UUID.randomUUID()));
-    assertThat(shipping.markDelivered(finer, Instant.parse("2026-12-27T10:00:00.123456789Z")).deliveredAt())
+    UUID finerKey = UUID.randomUUID();
+    shipping.record(new RecordShipment(finer, new Parcel(swift, "AWB2"), finerKey));
+    assertThat(shipping.markDelivered(finer, finerKey, Instant.parse("2026-12-27T10:00:00.123456789Z")).deliveredAt())
         .isEqualTo(Instant.parse("2026-12-27T10:00:00.123456Z"));
+  }
+
+  /**
+   * P1 and P2 of #435: an order with two parcels, the sale's delivered and its replacement's on its way. A late repeat
+   * of the sale's delivery names the sale's key and leaves the replacement's parcel on its way; the replacement's own
+   * key marks only it. A key that recorded no parcel is a mistake of the caller, never another parcel.
+   */
+  @Test
+  void eachParcelOfAnOrderIsDeliveredByItsOwnKey() {
+    var order = new OrderId(UUID.randomUUID());
+    UUID sale = UUID.randomUUID();
+    UUID replacement = UUID.randomUUID();
+    shipping.record(new RecordShipment(order, new Parcel(swift, "AWB-SALE"), sale));
+    Instant saleAt = Instant.parse("2026-12-27T10:00:00Z");
+    shipping.markDelivered(order, sale, saleAt);
+    Shipment second = shipping.record(new RecordShipment(order, new Parcel(swift, "AWB-AGAIN"), replacement));
+
+    Shipment late = shipping.markDelivered(order, sale, Instant.parse("2026-12-29T10:00:00Z"));
+
+    assertThat(late.trackingNumber()).isEqualTo("AWB-SALE");
+    assertThat(late.deliveredAt()).isEqualTo(saleAt);
+    assertThat(shipping.shipmentsOf(List.of(order)))
+        .extracting(Shipment::trackingNumber, Shipment::deliveredAt)
+        .containsExactly(tuple("AWB-SALE", saleAt), tuple("AWB-AGAIN", null));
+    assertThatThrownBy(() -> shipping.markDelivered(order, UUID.randomUUID(), saleAt))
+        .isInstanceOf(IllegalStateException.class);
+
+    Instant replacedAt = Instant.parse("2026-12-30T10:00:00Z");
+    Shipment delivered = shipping.markDelivered(order, replacement, replacedAt);
+
+    assertThat(delivered.id()).isEqualTo(second.id());
+    assertThat(shipping.shipmentsOf(List.of(order)))
+        .extracting(Shipment::trackingNumber, Shipment::deliveredAt)
+        .containsExactly(tuple("AWB-SALE", saleAt), tuple("AWB-AGAIN", replacedAt));
   }
 
   /** T2 of #150: delivered has its moment, and a moment means delivered; a status is one of those known. */
@@ -260,7 +298,8 @@ class ShipmentsTest {
   @Test
   void aParcelComesBackOnceAndIsNeverDelivered() {
     var order = new OrderId(UUID.randomUUID());
-    Shipment left = shipping.record(new RecordShipment(order, new Parcel(swift, "AWB1"), UUID.randomUUID()));
+    UUID key = UUID.randomUUID();
+    Shipment left = shipping.record(new RecordShipment(order, new Parcel(swift, "AWB1"), key));
     Instant at = Instant.parse("2026-12-28T09:00:00.123456789Z");
 
     Shipment back = shipping.markSentBack(order, at);
@@ -273,7 +312,7 @@ class ShipmentsTest {
                 left.id(), order, swift, left.courier(), "AWB1", left.trackingLink(), left.recordedAt(), null, micros));
     assertThat(again).as("a repeat changes nothing").isEqualTo(back);
     assertThat(statusOf(order)).isEqualTo("SENT_BACK");
-    assertThatThrownBy(() -> shipping.markDelivered(order, at)).isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(() -> shipping.markDelivered(order, key, at)).isInstanceOf(IllegalStateException.class);
     assertThatThrownBy(() -> shipping.markSentBack(new OrderId(UUID.randomUUID()), at))
         .as("an order without a parcel")
         .isInstanceOf(IllegalStateException.class);
@@ -298,8 +337,9 @@ class ShipmentsTest {
   @Test
   void aDeliveredParcelNeverComesBack() {
     var delivered = new OrderId(UUID.randomUUID());
-    shipping.record(new RecordShipment(delivered, new Parcel(swift, "AWB1"), UUID.randomUUID()));
-    shipping.markDelivered(delivered, Instant.parse("2026-12-28T09:00:00Z"));
+    UUID key = UUID.randomUUID();
+    shipping.record(new RecordShipment(delivered, new Parcel(swift, "AWB1"), key));
+    shipping.markDelivered(delivered, key, Instant.parse("2026-12-28T09:00:00Z"));
 
     assertThatThrownBy(() -> shipping.markSentBack(delivered, Instant.now())).isInstanceOf(IllegalStateException.class);
     assertThatThrownBy(

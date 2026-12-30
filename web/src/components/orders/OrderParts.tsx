@@ -33,6 +33,8 @@ const KINDS: Record<OrderStatus, Kind> = {
   RETURN_REQUESTED: 'outline',
   RETURNED: 'outline',
   REPLACEMENT_DUE: 'secondary',
+  REPLACEMENT_SHIPPED: 'secondary',
+  REPLACED: 'success',
   CANCELLED: 'outline',
 }
 
@@ -138,26 +140,31 @@ export function DeliverTo({ order }: { order: Pick<ShownOrder, 'deliverTo'> }) {
 
 /**
  * The parcel of an order that left the shop (#149): its courier and tracking number, whether it was delivered (#150),
- * and the courier's page of it, which opens in a new tab, so that the order stays open behind it.
+ * and the courier's page of it, which opens in a new tab, so that the order stays open behind it. With `replacement`,
+ * the parcel of the replacement of a returned order (#435), on its way until the order is replaced.
  */
 export function ParcelOf({
   parcel,
   status,
   follow = 'Follow your parcel',
+  replacement = false,
 }: {
   parcel: Parcel | null | undefined
   /** The order's status, which says whether the parcel was delivered. */
   status: OrderStatus
   /** The words of the link: the shopper's own parcel, or for an admin, the parcel. */
   follow?: string
+  /** The replacement's parcel, the second of the order, not the sale's. */
+  replacement?: boolean
 }) {
   if (!parcel) return null
+  const id = replacement ? 'replacement-parcel' : 'parcel'
   return (
-    <section aria-labelledby="parcel" className="space-y-1 rounded-lg border border-border p-4">
-      <h2 id="parcel" className="text-lg font-bold">
-        The parcel
+    <section aria-labelledby={id} className="space-y-1 rounded-lg border border-border p-4">
+      <h2 id={id} className="text-lg font-bold">
+        {replacement ? 'The replacement' : 'The parcel'}
       </h2>
-      <p className="text-sm wrap-anywhere">{parcelInWords(parcel, status)}</p>
+      <p className="text-sm wrap-anywhere">{parcelInWords(parcel, status, replacement)}</p>
       {parcel.trackingLink && (
         <a
           href={parcel.trackingLink}

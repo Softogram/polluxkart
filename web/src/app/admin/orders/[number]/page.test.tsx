@@ -962,6 +962,166 @@ it('shows what came back of a return accepted with a replacement, the invoice al
   ).toBeTruthy()
 })
 
+/** The order whose return was accepted with a replacement (#403), which waits for its parcel (#435). */
+const DUE = {
+  ...ASKED,
+  status: 'REPLACEMENT_DUE',
+  history: [
+    ...ASKED.history,
+    step('RETURN_REQUESTED', 'REPLACEMENT_DUE', 'ADMIN', 'ramesh', null, '2026-12-26T10:00:00Z'),
+  ],
+  returnAsked: null,
+  returnWindowOpen: false,
+  allowedMoves: ['REPLACEMENT_SHIPPED'],
+  refundIfReturnedPaise: null,
+} satisfies AdminOrder
+
+/** Its replacement, shipped with a delivery challan under the same invoice, with a parcel of its own. */
+const SHIPPED_AGAIN = {
+  ...DUE,
+  status: 'REPLACEMENT_SHIPPED',
+  history: [
+    ...DUE.history,
+    step('REPLACEMENT_DUE', 'REPLACEMENT_SHIPPED', 'ADMIN', 'ramesh', null, '2026-12-27T10:00:00Z'),
+  ],
+  allowedMoves: ['REPLACED'],
+  replacementShipRequest: {
+    courierId: 'swift',
+    trackingNumber: 'AWB 456',
+    askedBy: 'ramesh',
+    askedAt: '2026-12-27T10:00:00Z',
+  },
+  replacementShipment: {
+    courier: 'Swift Couriers',
+    trackingNumber: 'AWB 456',
+    trackingLink: 'https://courier.example/track/AWB%20456',
+    shippedAt: '2026-12-27T10:00:00Z',
+  },
+  challanNumber: 'DC/26-27/000001',
+} satisfies AdminOrder
+
+// W3 of docs/design/test/issue-435-ship-replacement.md
+it('offers to ship the replacement with the couriers that the shop offers, and to nothing else', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, DUE)
+  api.answers('get', NAMES, NAMED)
+  api.answers('get', COURIERS, { items: [SWIFT, OLD_POST] })
+
+  await open()
+
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Download invoice',
+    'Ship the replacement',
+  ])
+  expect(api.calls).toContain(`GET ${COURIERS}`)
+  expect(screen.queryByRole('region', { name: 'The replacement' })).toBeNull()
+  expect(details()['GST invoice']).not.toContain('challan')
+})
+
+it('says how a shipping of the replacement that did not finish began, and offers only to finish it', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...DUE,
+    replacementShipRequest: {
+      courierId: 'old',
+      trackingNumber: 'OP-78',
+      askedBy: 'ramesh',
+      askedAt: '2026-12-27T10:00:00Z',
+    },
+  })
+  api.answers('get', NAMES, NAMED)
+  api.answers('get', COURIERS, { items: [SWIFT, OLD_POST] })
+
+  await open()
+
+  expect(
+    screen.getByText(
+      'Shipping of the replacement began 27 December 2026 at 3:30 pm with Old Post, tracking number' +
+        ' OP-78, and did not finish. Finish it to issue the delivery challan and email the shopper.',
+    ),
+  ).toBeTruthy()
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Download invoice',
+    'Finish shipping',
+  ])
+})
+
+it('shows the challan under the invoice and both parcels, and offers to mark the replacement delivered', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, SHIPPED_AGAIN)
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(screen.getByRole('heading', { level: 1 }).parentElement!.textContent).toContain(
+    'Replacement shipped',
+  )
+  expect(details()['GST invoice']).toBe(
+    'PK/26-27/000123Download invoiceThe replacement left with delivery challan DC/26-27/000001.Download delivery challan',
+  )
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Download invoice',
+    'Download delivery challan',
+    'Mark the replacement as delivered',
+  ])
+  expect(
+    within(part('The parcel')).getByText('Delivered by Swift Couriers, tracking number AWB 123.'),
+  ).toBeTruthy()
+  const replacement = within(part('The replacement'))
+  expect(
+    replacement.getByText('On its way with Swift Couriers, tracking number AWB 456.'),
+  ).toBeTruthy()
+  expect(
+    replacement
+      .getByRole('link', { name: 'Follow the replacement (opens in a new tab)' })
+      .getAttribute('href'),
+  ).toBe('https://courier.example/track/AWB%20456')
+  expect(within(part('The return')).getByRole('paragraph').textContent).toBe(
+    'Accepted with a replacement of the same item at no charge, which is on its way to the shopper.',
+  )
+  // Nothing is shipped twice: the couriers are not read once the replacement left.
+  expect(api.calls).not.toContain(`GET ${COURIERS}`)
+})
+
+it('says that the replacement was delivered, and offers only the papers', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...SHIPPED_AGAIN,
+    status: 'REPLACED',
+    history: [
+      ...SHIPPED_AGAIN.history,
+      step('REPLACEMENT_SHIPPED', 'REPLACED', 'SYSTEM', null, null, '2026-12-28T10:00:00Z'),
+    ],
+    allowedMoves: [],
+  })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(screen.getByRole('heading', { level: 1 }).parentElement!.textContent).toContain('Replaced')
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Download invoice',
+    'Download delivery challan',
+  ])
+  expect(
+    within(part('The replacement')).getByText(
+      'Delivered by Swift Couriers, tracking number AWB 456.',
+    ),
+  ).toBeTruthy()
+  expect(within(part('The return')).getByRole('paragraph').textContent).toBe(
+    'Accepted with a replacement of the same item at no charge, which was delivered.',
+  )
+  expect(
+    within(part('What happened'))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent)
+      .slice(-2),
+  ).toEqual([
+    'Replacement shipped by Ramesh Kumar, 27 December 2026 at 3:30 pm',
+    'Replaced by the shop, 28 December 2026 at 3:30 pm',
+  ])
+})
+
 it('shows what came back of a return accepted, the credit note beside the invoice, and the cash owed', async () => {
   const api = standInApi()
   api.answers('get', ORDER, {

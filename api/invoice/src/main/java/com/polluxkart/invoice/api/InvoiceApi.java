@@ -103,6 +103,16 @@ public interface InvoiceApi {
   IssuedChallan issueChallan(OrderId order);
 
   /**
+   * Checks that {@link #issueChallan} would issue this order's challan now, and issues nothing and holds nothing. Ask it
+   * before a step that cannot be taken back and that needs the challan after it: shipping a replacement (#435). An
+   * order that has its challan passes.
+   *
+   * @throws com.polluxkart.shared.ServiceException as {@link #issueChallan} would: {@code invoice_not_found}, {@code
+   *     invoice_taken_back}, {@code invoice_settings_incomplete} or {@code invoice_numbers_used_up}
+   */
+  void requireChallanIssuable(OrderId order);
+
+  /**
    * The delivery challans of these orders, the oldest first. An order that was not replaced has none. The caller names
    * the orders, and has checked who asks.
    */

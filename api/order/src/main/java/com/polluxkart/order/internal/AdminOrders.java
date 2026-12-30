@@ -4,6 +4,7 @@ import com.polluxkart.order.internal.persistence.CashPaybackBook;
 import com.polluxkart.order.internal.persistence.CollectedCash;
 import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.order.internal.persistence.OrdersForAdmins;
+import com.polluxkart.order.internal.persistence.ReplacementShipRequests;
 import com.polluxkart.order.internal.persistence.ReturnedLines;
 import com.polluxkart.order.internal.persistence.SentBackLines;
 import com.polluxkart.order.internal.persistence.ShipRequests;
@@ -19,6 +20,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
@@ -97,6 +99,7 @@ public class AdminOrders {
   private final LatePaymentBook late;
   private final OrderInvoices invoices;
   private final ShipRequests requests;
+  private final ReplacementShipRequests replacements;
   private final ShippingApi shipping;
   private final CollectedCash collected;
   private final CashPaybackBook paybacks;
@@ -112,6 +115,7 @@ public class AdminOrders {
       LatePaymentBook late,
       OrderInvoices invoices,
       ShipRequests requests,
+      ReplacementShipRequests replacements,
       ShippingApi shipping,
       CollectedCash collected,
       CashPaybackBook paybacks,
@@ -125,6 +129,7 @@ public class AdminOrders {
     this.late = late;
     this.invoices = invoices;
     this.requests = requests;
+    this.replacements = replacements;
     this.shipping = shipping;
     this.collected = collected;
     this.paybacks = paybacks;
@@ -170,6 +175,8 @@ public class AdminOrders {
    * request, with one more (#151). While an admin may accept its return, what that would give back, for which payment
    * is asked for an order paid online, and once its return was accepted, with a refund or with a replacement (#403),
    * what came back of each line, with one more query (#401). For an order in cash whose cash was paid back, its payback, with one more query (#402).
+   * For an order whose replacement is due or left, the request of its shipping, with one more query, and once that
+   * began, its challan, for which invoice is asked (#435).
    *
    * @throws ServiceException {@code order_not_found} when no order has this number
    */
@@ -183,18 +190,20 @@ public class AdminOrders {
     // A parcel is recorded only after its request, so shipping is asked only once shipping began.
     List<Shipment> parcels = request == null ? List.of() : shipping.shipmentsOf(order);
     ShownOrder shown = read.order();
-    // Cash is recorded only for an order paid in cash at its shopper, so only then is it asked for (#150).
+    // Cash is recorded only for an order paid in cash at its shopper, so only then is it asked for (#150). A replaced
+    // order in cash has its cash recorded always (orders_cash_collected_when_replacing).
     boolean cashMayBeThere =
         shown.paymentMethod() == PaymentMethod.CASH_ON_DELIVERY
-            && CashCollection.AT_ITS_SHOPPER.contains(shown.status());
+            && (CashCollection.AT_ITS_SHOPPER.contains(shown.status()) || REPLACING.contains(shown.status()));
     // A returned order in cash is paid back exactly when its payment is REFUNDED (#402), so only then is it asked for.
     boolean paidBack =
         shown.paymentMethod() == PaymentMethod.CASH_ON_DELIVERY && shown.paymentStatus() == PaymentStatus.REFUNDED;
     AdminOrder found =
-        read.shipping(request, parcels.isEmpty() ? null : parcels.getLast())
+        read.shipping(request, Parcels.saleOf(parcels))
             .collected(cashMayBeThere ? collected.of(id).orElse(null) : null)
             .paidBack(paidBack ? paybacks.of(id).orElse(null) : null)
-            .returning(returns.stateOf(shown));
+            .returning(returns.stateOf(shown))
+            .shippingReplacement(replacingOf(shown, parcels));
     List<OrderStatus> moves = found.allowedMoves();
     boolean inCash = shown.paymentMethod() == PaymentMethod.CASH_ON_DELIVERY;
     boolean returnable = moves.contains(OrderStatus.RETURNED);
@@ -225,6 +234,27 @@ public class AdminOrders {
 
   /** An order whose return was accepted, with a refund (#401) or with a replacement (#403). */
   private static boolean acceptedReturn(OrderStatus status) {
-    return status == OrderStatus.RETURNED || status == OrderStatus.REPLACEMENT_DUE;
+    return status == OrderStatus.RETURNED || REPLACING.contains(status);
+  }
+
+  /** The statuses of an order whose return was accepted with a replacement (#403, #435). */
+  static final Set<OrderStatus> REPLACING =
+      Set.of(OrderStatus.REPLACEMENT_DUE, OrderStatus.REPLACEMENT_SHIPPED, OrderStatus.REPLACED);
+
+  /**
+   * The shipping of the replacement, once it began (#435), with one more query, and its challan, for which invoice is
+   * asked once it left. The parcels were read already.
+   */
+  private AdminOrder.@Nullable Replacing replacingOf(ShownOrder shown, List<Shipment> parcels) {
+    if (!REPLACING.contains(shown.status())) {
+      return null;
+    }
+    ReplacementShipRequest request = replacements.of(shown.id()).orElse(null);
+    if (request == null) {
+      return null;
+    }
+    Shipment parcel = Parcels.replacementOf(parcels);
+    // The challan is issued before the parcel is recorded, so an order with no parcel of its replacement may have one.
+    return new AdminOrder.Replacing(request.request(), parcel, invoices.challanFor(shown.id()));
   }
 }

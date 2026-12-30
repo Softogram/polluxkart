@@ -23,7 +23,9 @@ import com.polluxkart.notification.api.PasswordChangedEmail;
 import com.polluxkart.notification.api.PaymentConfirmedEmail;
 import com.polluxkart.notification.api.PaymentRanOutEmail;
 import com.polluxkart.notification.api.RefundProcessedEmail;
+import com.polluxkart.notification.api.ReplacedEmail;
 import com.polluxkart.notification.api.ReplacementDueEmail;
+import com.polluxkart.notification.api.ReplacementShippedEmail;
 import com.polluxkart.notification.api.ResetPasswordEmail;
 import com.polluxkart.notification.internal.transport.EmailLogo;
 import com.polluxkart.shared.EmailAddress;
@@ -86,7 +88,11 @@ class EmailTemplatesTest {
                   new Money(3_004_850),
                   CashPaidBackEmail.Way.UPI,
                   "412345678901")),
-          Map.entry("replacement-due", new ReplacementDueEmail(cashOrder())));
+          Map.entry("replacement-due", new ReplacementDueEmail(cashOrder())),
+          Map.entry(
+              "replacement-shipped",
+              new ReplacementShippedEmail(cashOrder(), "Swift Couriers", "AWB 456", TRACKING_LINK, "DC/26-27/000001")),
+          Map.entry("replaced", new ReplacedEmail(cashOrder(), Instant.parse("2026-12-29T10:00:00Z"))));
 
   private final EmailTemplates templates =
       new EmailTemplates(new SiteSettings("https://shop.test"));
@@ -653,6 +659,74 @@ class EmailTemplatesTest {
   }
 
   /**
+   * E1 of #435: the replacement left, with its tracking link and the number of its challan. It asks for no money, also
+   * for an order that was paid in cash.
+   */
+  @Test
+  void theEmailOfAReplacementThatLeft() {
+    var email = templates.fill("replacement-shipped", PRIYA, EXAMPLES.get("replacement-shipped"));
+
+    assertThat(email.subject()).isEqualTo("Your replacement for order PK2612-00042 is on its way");
+    assertThat(email.text())
+        .startsWith(
+            "The replacement for your order PK2612-00042 has left us with Swift Couriers. Its tracking number is"
+                + " AWB 456.\n\n"
+                + "It comes at no charge, so there is nothing to pay.\n\n"
+                + "Follow your parcel:\n\n"
+                + TRACKING_LINK
+                + "\n\n"
+                + "It travels with delivery challan DC/26-27/000001, under the GST invoice of your order. You can"
+                + " download both on your order's page.\n\n")
+        .contains("Galaxy A56", "https://shop.test/account/orders/PK2612-00042")
+        .doesNotContain("ready for the courier", "in cash", "refund");
+    assertThat(email.html().replaceAll("\\s+", " "))
+        .contains(
+            ">Your replacement is on its way</h1>",
+            "The replacement for your order <strong>PK2612-00042</strong> has left us with <strong>Swift"
+                + " Couriers</strong>.",
+            "It comes at no charge, so there is nothing to pay.",
+            ">Follow your parcel</a>",
+            "delivery challan <strong>DC/26-27/000001</strong>")
+        .doesNotContain("in cash");
+  }
+
+  /** E1 of #435: a courier without a tracking page says to ask the courier. */
+  @Test
+  void theEmailOfAReplacementWithoutALink() {
+    var email =
+        templates.fill(
+            "replacement-shipped",
+            PRIYA,
+            new ReplacementShippedEmail(toKerala(), "Town Post", "TP-43", null, "DC/26-27/000002"));
+
+    assertThat(email.text())
+        .contains("Its tracking number is TP-43. Ask Town Post with this number where your parcel is.")
+        .doesNotContain("Follow your parcel", "courier.example");
+    assertThat(email.html())
+        .contains("Ask <span>Town Post</span> with this number where your parcel is.")
+        .doesNotContain("Follow your parcel");
+    assertThatThrownBy(() -> new ReplacementShippedEmail(toKerala(), "Town Post", "TP-43", "http://x.example/1", "DC/1"))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new ReplacementShippedEmail(toKerala(), "Town Post", "TP-43", null, null))
+        .isInstanceOf(NullPointerException.class);
+  }
+
+  /** E2 of #435: the replacement reached its shopper, at a moment written in India's time. */
+  @Test
+  void theEmailOfADeliveredReplacement() {
+    var email = templates.fill("replaced", PRIYA, EXAMPLES.get("replaced"));
+
+    assertThat(email.subject()).isEqualTo("The replacement for order PK2612-00042 was delivered");
+    assertThat(email.text())
+        .startsWith("The replacement for your order PK2612-00042 was delivered on 29 December 2026, 3:30 PM.\n\n")
+        .contains("Galaxy A56", "\nhttps://shop.test/account/orders/PK2612-00042\n")
+        .doesNotContain("refund", "in cash");
+    assertThat(email.html().replaceAll("\\s+", " "))
+        .contains(">Your replacement was delivered</h1>", ">29 December 2026, 3:30 PM</strong>", ">See your order</a>");
+    assertThatThrownBy(() -> new ReplacedEmail(cashOrder(), null)).isInstanceOf(NullPointerException.class);
+  }
+
+  /**
    * X1 of #402: the cash of a returned order paid back by UPI. It names the amount, the way and the bank's reference,
    * and never where the money went.
    */
@@ -990,7 +1064,8 @@ class EmailTemplatesTest {
         .isNotEmpty()
         .filteredOn(link -> !link.equals(TRACKING_LINK))
         .allSatisfy(link -> assertThat(link).startsWith("https://shop.test/"));
-    assertThat(links.stream().filter(TRACKING_LINK::equals).count()).isEqualTo(name.equals("order-shipped") ? 1 : 0);
+    assertThat(links.stream().filter(TRACKING_LINK::equals).count())
+        .isEqualTo(name.equals("order-shipped") || name.equals("replacement-shipped") ? 1 : 0);
     assertThat(found("(?:color:|solid) ([^;]+);", email.html())).isSubsetOf(coloursOfTheTheme());
     assertThat(email.html())
         .as("white on our teal is too faint to read, and the browser tests let it pass for the website")

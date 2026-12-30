@@ -384,6 +384,7 @@ class AdminOrderSummaryTest {
             latePayments,
             null,
             shipRequests,
+            null,
             noParcels,
             null,
             null,

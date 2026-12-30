@@ -39,6 +39,7 @@ import org.jspecify.annotations.Nullable;
  *     (#401) or with a replacement (#403). Empty before
  * @param payback the cash that the shop paid back of a returned order in cash, once an admin recorded it (#402). Null
  *     before, and for an order paid online
+ * @param replacing the shipping of its replacement, once it began (#435). Null before, and for an order with none
  */
 public record AdminOrder(
     ShownOrder order,
@@ -57,7 +58,8 @@ public record AdminOrder(
     @Nullable Returns returns,
     @Nullable Money refundIfReturned,
     List<UnitsCheck.Line> returned,
-    @Nullable CashPayback payback) {
+    @Nullable CashPayback payback,
+    @Nullable Replacing replacing) {
 
   public AdminOrder {
     Objects.requireNonNull(order, "order");
@@ -72,7 +74,7 @@ public record AdminOrder(
   public AdminOrder(ShownOrder order, @Nullable String coupon, List<Step> history) {
     this(
         order, coupon, history, List.of(), List.of(), null, null, null, null, null, null, List.of(), null, null, null,
-        List.of(), null);
+        List.of(), null, null);
   }
 
   /**
@@ -101,7 +103,41 @@ public record AdminOrder(
         returns,
         refundIfReturned,
         returned,
-        payback);
+        payback,
+        replacing);
+  }
+
+  /**
+   * The replacement of an order whose return was accepted with one (#435), once it began to ship.
+   *
+   * @param request how an admin began shipping it. While it is due with one, only the same parcel finishes
+   * @param parcel its parcel, once it left. Null before
+   * @param challan the number of its delivery challan, such as DC/26-27/000001, once issued. Null before
+   */
+  public record Replacing(
+      @Nullable ShipRequest request, @Nullable Shipment parcel, @Nullable String challan) {}
+
+  /** The same order, with the shipping of its replacement. */
+  AdminOrder shippingReplacement(@Nullable Replacing shipped) {
+    return new AdminOrder(
+        order,
+        coupon,
+        history,
+        payments,
+        refunds,
+        refundIfCancelled,
+        invoice,
+        shipRequest,
+        shipment,
+        cash,
+        refundIfSentBack,
+        sentBack,
+        creditNote,
+        returns,
+        refundIfReturned,
+        returned,
+        payback,
+        shipped);
   }
 
   /** The same order, with how its shipping began and its parcel. */
@@ -123,7 +159,8 @@ public record AdminOrder(
         returns,
         refundIfReturned,
         returned,
-        payback);
+        payback,
+        replacing);
   }
 
   /** The same order, with the record of its cash. */
@@ -145,7 +182,8 @@ public record AdminOrder(
         returns,
         refundIfReturned,
         returned,
-        payback);
+        payback,
+        replacing);
   }
 
   /** The same order, with what its coming back would give back, what came back of it, and its credit note (#152). */
@@ -167,7 +205,8 @@ public record AdminOrder(
         returns,
         refundIfReturned,
         returned,
-        payback);
+        payback,
+        replacing);
   }
 
   /**
@@ -203,7 +242,8 @@ public record AdminOrder(
         state,
         refundIfReturned,
         returned,
-        payback);
+        payback,
+        replacing);
   }
 
   /** The same order, with what accepting its return would give back, and what came back of it (#401). */
@@ -225,7 +265,8 @@ public record AdminOrder(
         returns,
         back,
         found,
-        payback);
+        payback,
+        replacing);
   }
 
   /** The same order, with the cash that the shop paid back of it (#402). */
@@ -247,7 +288,8 @@ public record AdminOrder(
         returns,
         refundIfReturned,
         returned,
-        recorded);
+        recorded,
+        replacing);
   }
 
   /**

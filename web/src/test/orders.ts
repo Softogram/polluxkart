@@ -107,6 +107,30 @@ export const SHIPPED: ShownOrder = {
 /** The same order after it came back to the shop, with the credit note that took its invoice back. */
 export const TAKEN_BACK: ShownOrder = { ...SHIPPED, creditNoteNumber: 'CN/26-27/000012' }
 
+/**
+ * The same order delivered, returned and accepted with a replacement (#403), whose replacement is on its way with a
+ * delivery challan under the same invoice, in a parcel of its own (#435).
+ */
+export const REPLACING: ShownOrder = {
+  ...SHIPPED,
+  status: 'REPLACEMENT_SHIPPED',
+  paymentStatus: 'COD_COLLECTED',
+  history: [
+    ...SHIPPED.history,
+    { from: 'SHIPPED', to: 'DELIVERED', at: '2026-12-26T06:30:00Z' },
+    { from: 'DELIVERED', to: 'RETURN_REQUESTED', at: '2026-12-27T06:30:00Z' },
+    { from: 'RETURN_REQUESTED', to: 'REPLACEMENT_DUE', at: '2026-12-28T06:30:00Z' },
+    { from: 'REPLACEMENT_DUE', to: 'REPLACEMENT_SHIPPED', at: '2026-12-29T06:30:00Z' },
+  ],
+  challanNumber: 'DC/26-27/000001',
+  replacementShipment: {
+    courier: 'Town Post',
+    trackingNumber: 'TP-43',
+    trackingLink: 'https://post.example/track/TP-43',
+    shippedAt: '2026-12-29T06:30:00Z',
+  },
+}
+
 /** SHOWN as the list of orders shows it. */
 export const LISTED: ListedOrder = {
   number: SHOWN.number,

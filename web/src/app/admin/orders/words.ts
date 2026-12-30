@@ -194,9 +194,13 @@ export function returnInWords(
     const { askedAt, reason } = order.returnAsked
     return `Asked for on ${readableDay(askedAt)}: ${RETURN_REASONS[reason]}.`
   }
-  // #403: accepted with a replacement of the same item, which #435 ships.
+  // #403: accepted with a replacement of the same item, which #435 ships and marks delivered.
   if (order.status === 'REPLACEMENT_DUE')
     return 'Accepted with a replacement of the same item at no charge. It is held in stock, and waits to be shipped.'
+  if (order.status === 'REPLACEMENT_SHIPPED')
+    return 'Accepted with a replacement of the same item at no charge, which is on its way to the shopper.'
+  if (order.status === 'REPLACED')
+    return 'Accepted with a replacement of the same item at no charge, which was delivered.'
   if (order.status !== 'DELIVERED' || !order.returnLastDay) return null
   const day = readableDate(order.returnLastDay)
   return order.returnWindowOpen
@@ -334,10 +338,16 @@ function dayInWords(day: string): string {
  * A shipping that began and did not finish (#149), as the admin's page says it, with the name of its courier. Only for
  * the server, as {@link readableMoment}.
  */
-export function unfinishedShipping(request: ShipRequest, couriers: readonly Courier[]): string {
+export function unfinishedShipping(
+  request: ShipRequest,
+  couriers: readonly Courier[],
+  replacement = false,
+): string {
   const courier = couriers.find(({ id }) => id === request.courierId)?.name ?? 'its courier'
+  const what = replacement ? 'Shipping of the replacement' : 'Shipping'
+  const paper = replacement ? 'delivery challan' : 'invoice'
   return (
-    `Shipping began ${readableMoment(request.askedAt)} with ${courier}, tracking number ` +
-    `${request.trackingNumber}, and did not finish. Finish it to issue the invoice and email the shopper.`
+    `${what} began ${readableMoment(request.askedAt)} with ${courier}, tracking number ` +
+    `${request.trackingNumber}, and did not finish. Finish it to issue the ${paper} and email the shopper.`
   )
 }

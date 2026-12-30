@@ -396,7 +396,7 @@
       "AdminOrderAcceptAsked" : {
         "properties" : {
           "from" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
             "type" : "string"
           },
           "note" : {
@@ -459,7 +459,7 @@
       "AdminOrderCancelAsked" : {
         "properties" : {
           "from" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
             "type" : "string"
           },
           "note" : {
@@ -569,7 +569,7 @@
       "AdminOrderDeclineAsked" : {
         "properties" : {
           "from" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
             "type" : "string"
           },
           "note" : {
@@ -584,7 +584,7 @@
       "AdminOrderDeliverAsked" : {
         "properties" : {
           "from" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
             "type" : "string"
           }
         },
@@ -686,7 +686,7 @@
             "type" : "string"
           },
           "status" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
             "type" : "string"
           },
           "totalPaise" : {
@@ -725,7 +725,7 @@
       "AdminOrderPackAsked" : {
         "properties" : {
           "from" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
             "type" : "string"
           }
         },
@@ -858,6 +858,25 @@
         "required" : [ "acceptedAt", "number" ],
         "type" : "object"
       },
+      "AdminOrderReplacementShippedView" : {
+        "properties" : {
+          "challanNumber" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "shipment" : {
+            "$ref" : "#/components/schemas/OrderShipmentView"
+          },
+          "shippedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "challanNumber", "number", "shipment", "shippedAt" ],
+        "type" : "object"
+      },
       "AdminOrderReturnAcceptedView" : {
         "properties" : {
           "number" : {
@@ -901,7 +920,7 @@
       "AdminOrderReturnRequestAsked" : {
         "properties" : {
           "from" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
             "type" : "string"
           },
           "note" : {
@@ -933,7 +952,7 @@
       "AdminOrderSendBackAsked" : {
         "properties" : {
           "from" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
             "type" : "string"
           },
           "note" : {
@@ -974,7 +993,7 @@
             "type" : "string"
           },
           "from" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
             "type" : "string"
           },
           "trackingNumber" : {
@@ -1033,7 +1052,7 @@
             "type" : "integer"
           },
           "status" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
             "type" : "string"
           },
           "totalPaise" : {
@@ -1059,7 +1078,7 @@
             "type" : [ "string", "null" ]
           },
           "from" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED", null ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED", null ],
             "type" : [ "string", "null" ]
           },
           "note" : {
@@ -1070,7 +1089,7 @@
             "type" : [ "string", "null" ]
           },
           "to" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
             "type" : "string"
           }
         },
@@ -1114,7 +1133,7 @@
         "properties" : {
           "allowedMoves" : {
             "items" : {
-              "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+              "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
               "type" : "string"
             },
             "type" : "array"
@@ -1140,6 +1159,9 @@
           "cgstPaise" : {
             "format" : "int64",
             "type" : "integer"
+          },
+          "challanNumber" : {
+            "type" : [ "string", "null" ]
           },
           "couponCode" : {
             "type" : [ "string", "null" ]
@@ -1234,6 +1256,20 @@
             },
             "type" : "array"
           },
+          "replacementShipRequest" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AdminOrderShipRequestView"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "replacementShipment" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/OrderShipmentView"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "returnAsked" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/AdminOrderReturnAskedView"
@@ -1283,7 +1319,7 @@
             "type" : "string"
           },
           "status" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
             "type" : "string"
           },
           "supply" : {
@@ -2924,6 +2960,12 @@
             },
             "type" : "array"
           },
+          "deliveryChallans" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DataExportExportedChallan"
+            },
+            "type" : "array"
+          },
           "devicesSignedIn" : {
             "items" : {
               "$ref" : "#/components/schemas/DataExportExportedDevice"
@@ -3026,7 +3068,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "about", "account", "addresses", "agreements", "cashPaybacks", "creditNotes", "devicesSignedIn", "earlierCopies", "explained", "history", "invoices", "leftOut", "linksForANewPassword", "madeAt", "orders", "paymentMessages", "payments", "refunds", "reviews", "sharedWith", "shipments", "wishlist" ],
+        "required" : [ "about", "account", "addresses", "agreements", "cashPaybacks", "creditNotes", "deliveryChallans", "devicesSignedIn", "earlierCopies", "explained", "history", "invoices", "leftOut", "linksForANewPassword", "madeAt", "orders", "paymentMessages", "payments", "refunds", "reviews", "sharedWith", "shipments", "wishlist" ],
         "type" : "object"
       },
       "DataExportExportedAccount" : {
@@ -3165,6 +3207,28 @@
           }
         },
         "required" : [ "addedAt", "quantity", "versionNumber" ],
+        "type" : "object"
+      },
+      "DataExportExportedChallan" : {
+        "properties" : {
+          "invoice" : {
+            "type" : "string"
+          },
+          "issuedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "order" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "invoice", "issuedAt", "number", "order", "value" ],
         "type" : "object"
       },
       "DataExportExportedChange" : {
@@ -4564,7 +4628,7 @@
       "OrderCancelAsked" : {
         "properties" : {
           "from" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
             "type" : "string"
           }
         },
@@ -4729,7 +4793,7 @@
             "type" : "string"
           },
           "status" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
             "type" : "string"
           },
           "totalPaise" : {
@@ -4821,7 +4885,7 @@
             "type" : "string"
           },
           "status" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
             "type" : "string"
           },
           "totalPaise" : {
@@ -4877,6 +4941,9 @@
           "cgstPaise" : {
             "format" : "int64",
             "type" : "integer"
+          },
+          "challanNumber" : {
+            "type" : [ "string", "null" ]
           },
           "creditNoteNumber" : {
             "type" : [ "string", "null" ]
@@ -4946,6 +5013,13 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "replacementShipment" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/OrderShipmentView"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "returnLastDay" : {
             "format" : "date",
             "type" : [ "string", "null" ]
@@ -4962,7 +5036,7 @@
             } ]
           },
           "status" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
             "type" : "string"
           },
           "supply" : {
@@ -4988,11 +5062,11 @@
             "type" : "string"
           },
           "from" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED", null ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED", null ],
             "type" : [ "string", "null" ]
           },
           "to" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
             "type" : "string"
           }
         },
@@ -9123,7 +9197,7 @@
           "name" : "status",
           "required" : false,
           "schema" : {
-            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RTO", "RETURN_REQUESTED", "RETURNED", "REPLACEMENT_DUE", "REPLACEMENT_SHIPPED", "REPLACED", "CANCELLED" ],
             "type" : [ "string", "null" ]
           }
         }, {
@@ -9528,6 +9602,114 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AdminOrderPackedView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "order" ]
+      }
+    },
+    "/api/v1/admin/orders/{number}/replacement-delivery" : {
+      "post" : {
+        "operationId" : "deliverReplacementAsAdmin",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "number",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminOrderDeliverAsked"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderDeliveredView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "order" ]
+      }
+    },
+    "/api/v1/admin/orders/{number}/replacement-shipment" : {
+      "post" : {
+        "operationId" : "shipReplacementAsAdmin",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "number",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminOrderShipAsked"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderReplacementShippedView"
                 }
               }
             },
@@ -12570,6 +12752,43 @@
     "/api/v1/orders/{number}/credit-note" : {
       "get" : {
         "operationId" : "downloadOwnCreditNote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "number",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "order" ]
+      }
+    },
+    "/api/v1/orders/{number}/delivery-challan" : {
+      "get" : {
+        "operationId" : "downloadOwnChallan",
         "parameters" : [ {
           "in" : "path",
           "name" : "number",

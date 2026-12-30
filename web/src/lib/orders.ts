@@ -41,14 +41,16 @@ export const ON_ITS_WAY: readonly OrderStatus[] = ['CONFIRMED', 'PACKED', 'SHIPP
 
 /**
  * The statuses of an order that reached its shopper (#150): delivered, and with a return asked for or accepted, with
- * a refund or with a replacement (#403). The courier took the cash of an order in cash at the door, and its parcel was
- * delivered.
+ * a refund or with a replacement (#403), whose own parcel is on its way or was delivered (#435). The courier took the
+ * cash of an order in cash at the door, and its parcel was delivered.
  */
 export const AT_ITS_SHOPPER: readonly OrderStatus[] = [
   'DELIVERED',
   'RETURN_REQUESTED',
   'RETURNED',
   'REPLACEMENT_DUE',
+  'REPLACEMENT_SHIPPED',
+  'REPLACED',
 ]
 
 /**
@@ -73,11 +75,16 @@ export const STATUSES: Record<OrderStatus, { word: string; now: string }> = {
     now: 'You asked to return it, and we are looking at your request.',
   },
   RETURNED: { word: 'Returned', now: 'We have it back.' },
-  // #403: the same item again at no charge, in place of a refund. #435 ships it.
+  // #403: the same item again at no charge, in place of a refund. #435 ships it, and marks it delivered.
   REPLACEMENT_DUE: {
     word: 'Replacement coming',
     now: 'We have your return, and we are sending you the same item again.',
   },
+  REPLACEMENT_SHIPPED: {
+    word: 'Replacement shipped',
+    now: 'Your replacement is on its way to you, at no charge.',
+  },
+  REPLACED: { word: 'Replaced', now: 'Your replacement was delivered.' },
   CANCELLED: { word: 'Cancelled', now: 'This order is cancelled.' },
 }
 
@@ -191,12 +198,14 @@ export function headingOf({ status }: Pick<ShownOrder, 'status'>): string {
 /**
  * Where the parcel is, as the shopper's and the admin's pages of the order say it (#149): on its way, delivered once
  * the order was (#150), or back with the shop (#152). The order's status decides, so that the page never says two things at once.
+ * The parcel of a replacement (#435) is on its way until the order is replaced.
  */
 export function parcelInWords(
   parcel: Pick<Parcel, 'courier' | 'trackingNumber'>,
   status: OrderStatus,
+  replacement = false,
 ): string {
-  if (AT_ITS_SHOPPER.includes(status)) {
+  if (replacement ? status === 'REPLACED' : AT_ITS_SHOPPER.includes(status)) {
     return `Delivered by ${parcel.courier}, tracking number ${parcel.trackingNumber}.`
   }
   if (status === 'RTO') {

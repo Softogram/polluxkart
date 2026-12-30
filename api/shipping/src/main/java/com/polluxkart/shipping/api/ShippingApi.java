@@ -3,6 +3,7 @@ package com.polluxkart.shipping.api;
 import com.polluxkart.shared.OrderId;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 /** The parcels that leave the shop, and where shoppers follow them (#149). */
 public interface ShippingApi {
@@ -27,13 +28,16 @@ public interface ShippingApi {
   Shipment record(RecordShipment shipment);
 
   /**
-   * Records that the order's parcel on its way reached its shopper at this moment, the moment of the order's move to
-   * delivered (#150), and answers with it. A repeat finds it delivered, changes nothing and answers with it as it is.
+   * Records that the order's parcel that was recorded with this key reached its shopper at this moment, the moment of
+   * the order's move to delivered (#150) or replaced (#435), and answers with it. A repeat finds it delivered, changes
+   * nothing and answers with it as it is. The key names one parcel, so the sale's delivery never marks the parcel of
+   * its replacement, nor the other way round.
    *
-   * @throws IllegalStateException for an order that has no parcel, or whose parcel came back. Only a mistake in the
-   *     caller's code sends one, because an order is shipped only after its parcel is recorded
+   * @param key the key that {@link #record} was given for the parcel
+   * @throws IllegalStateException for a key that recorded no parcel of the order, or whose parcel came back. Only a
+   *     mistake in the caller's code sends one, because an order is shipped only after its parcel is recorded
    */
-  Shipment markDelivered(OrderId order, Instant at);
+  Shipment markDelivered(OrderId order, UUID key, Instant at);
 
   /**
    * Records that the order's parcel on its way came back to the shop undelivered at this moment, the moment of the
