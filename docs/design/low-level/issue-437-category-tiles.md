@@ -118,8 +118,16 @@ So each list draws the icons that it uses once, at its top, as SVG symbols, and 
 SVG is the format of line drawings in a page, and a symbol is a drawing kept to be shown elsewhere.
 The menu and the tiles each keep their own, so either can stand alone on a page.
 The menu's button takes only the classes that it needs, because it stands in every row.
-With both, the page of 150 categories is 345 KB.
-The speed test now writes what it measured into the log of every run, so its margin can be seen before it runs out.
+With both, the page of 150 categories was 345 KB, and the speed test measured 145 milliseconds once and 204 the next time, with the same website.
+So the page still stood too close to the limit.
+
+So the face has no box of its own either: the picture or the drawing is the sage box, and its padding leaves the sage around it.
+A drawing of 56 pixels in a tile of 136 is the box less twice 40; 80 in 236 is less twice 78; 28 in the menu's 56 is less twice 14.
+The tile's name, number and categories inside keep their room at the sides themselves, and the menu's number stands on its own line inside the name's box, so neither needs a box around its text.
+The front page of 150 categories now has 3,417 elements and 326 KB of HTML, against 2,087 and 205 KB before this ticket.
+
+The speed test now writes into the log of every run what it measured: the middle run's numbers, the blocking time of each of its three runs, how many elements the page has, and its long tasks.
+So the margin can be seen before it runs out.
 
 ## Edge cases and failure behaviour
 
