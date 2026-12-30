@@ -391,6 +391,20 @@ it('sends nothing without the e-way bill number, and then sends it as typed', as
   ])
 })
 
+it('asks again with an empty e-way bill after a refusal', async () => {
+  const api = standInApi()
+  api.refuses('post', SHIP, 'invoice_settings_incomplete', 409)
+  show(ABOVE)
+  await filledIn()
+  await userEvent.type(ewayBill(), '431000000001')
+  await userEvent.click(yes())
+  await screen.findByRole('alert')
+
+  await userEvent.click(button())
+
+  expect((ewayBill() as HTMLInputElement).value).toBe('')
+})
+
 // W3
 it.each([
   [

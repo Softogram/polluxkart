@@ -157,6 +157,58 @@ class EwayBillReplacementTest {
     assertThat(requestedEwayBillOf(order)).isEqualTo(ewayBill);
   }
 
+  /**
+   * R5: an order of a phone at Rs 49,500 with a delivery fee of Rs 1,000 is worth Rs 50,500 and needs an e-way bill; its
+   * replacement is worth its goods alone, and needs none: the fee travels only with the sale.
+   */
+  @Test
+  void theReplacementCountsItsGoodsAndNotTheDeliveryFee() {
+    database.update("UPDATE orders.delivery_fee_rule SET fee_paise = 100000, free_from_paise = NULL");
+    try {
+      Delivering delivering = accepting.delivering;
+      Placed order = cancelling.paid(shopper, cancelling.phoneAt(4_950_000), 1).order();
+      assertPacked(delivering.shipping.pack(order, "CONFIRMED", UUID.randomUUID()), order);
+      JsonNode sale = shipping.adminRead(order).required("consignment");
+      assertThat(sale.required("valuePaise").asLong()).isEqualTo(5_050_000L);
+      assertThat(sale.required("ewayBillNeeded").asBoolean()).isTrue();
+      String tracking = "AWB-R5-" + order.number();
+      assertRefused(
+          delivering.shipping.ship(order, delivering.courier, tracking, null, UUID.randomUUID()),
+          400,
+          "eway_bill_needed");
+      Shipping.assertShipped(
+          delivering.shipping.ship(order, delivering.courier, tracking, TypedEwayBills.next(), UUID.randomUUID()),
+          order);
+      Delivering.assertDelivered(delivering.deliver(order, UUID.randomUUID()), order);
+      accepting.ask(order);
+      Replacing.assertReplaced(shipping.replacing.allBack(order, UUID.randomUUID()), order);
+      cancelling.paying.awaitListeners();
+
+      JsonNode due = shipping.adminRead(order).required("consignment");
+      assertThat(due.required("valuePaise").asLong()).isEqualTo(4_950_000L);
+      assertThat(due.required("ewayBillNeeded").asBoolean()).isFalse();
+      ShippingReplacements.assertShipped(shipping.ship(order, "AGAIN-R5-" + order.number(), UUID.randomUUID()), order);
+      assertThat(requestedEwayBillOf(order)).isNull();
+    } finally {
+      database.update("UPDATE orders.delivery_fee_rule SET fee_paise = 0, free_from_paise = NULL");
+    }
+  }
+
+  /** R6: a number of other than twelve digits is refused before anything is written, also for a replacement. */
+  @Test
+  void aReplacementsNumberIsTwelveDigits() {
+    Placed order = dueWithThreePhones();
+    Facts before = shipping.factsOf(order);
+
+    for (String wrong : new String[] {"43100000001", "4310000000012", "43100000000A"}) {
+      assertRefused(
+          shipping.ship(order, "AGAIN-R6-" + order.number(), wrong, UUID.randomUUID()),
+          400,
+          "eway_bill_number_invalid");
+    }
+    assertThat(shipping.factsOf(order)).isEqualTo(before);
+  }
+
   /** A delivered order of two black phones and a blue one, Rs 91,997, accepted back with a replacement of each. */
   private Placed dueWithThreePhones() {
     Placed order = accepting.askedWithTwoLines(shopper).order();
