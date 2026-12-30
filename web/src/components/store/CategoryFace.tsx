@@ -6,16 +6,24 @@ import type { ShownCategory } from '@/lib/shown-categories'
  * The two places where a category shows its face (#407): a tile of the front page, 136 pixels high on a phone and
  * 236 on a laptop, and a row of the menu, 56 pixels square. A tablet keeps the phone's height, because its three
  * tiles in a row are no wider than a phone's two.
+ *
+ * The picture or the drawing is the sage box itself, and its padding leaves the sage around it: an icon of 56 or 80
+ * pixels in a tile (136 less twice 40, 236 less twice 78), and of 28 in the menu (56 less twice 14). One element
+ * fewer for each face, because each category stands twice in the front page (#437).
  */
 const PLACES = {
   tile: {
-    box: 'h-34 p-1 lg:h-59 lg:p-2',
-    icon: 'size-14 lg:size-20',
+    picture: 'h-34 w-full p-1 lg:h-59 lg:p-2',
+    drawing: 'h-34 w-full py-10 lg:h-59 lg:py-19.5',
     // As wide as a tile: a third of the page, or half of it on a phone. A picture that stands whole fills at most
     // that width.
     sizes: '(min-width: 1280px) 376px, (min-width: 640px) 33vw, 50vw',
   },
-  menu: { box: 'size-14 shrink-0 rounded-lg p-1', icon: 'size-7', sizes: '48px' },
+  menu: {
+    picture: 'size-14 shrink-0 rounded-lg p-1',
+    drawing: 'size-14 shrink-0 rounded-lg p-3.5',
+    sizes: '48px',
+  },
 }
 
 type Place = keyof typeof PLACES
@@ -66,26 +74,26 @@ interface Props {
  * so nothing moves. The name stands right beside it and says the same, so the face has no text of its own (#436).
  */
 export function CategoryFace({ category, place, isSeenFirst, first }: Props) {
-  const { box, icon: drawn, sizes } = PLACES[place]
+  const { picture: pictured, drawing, sizes } = PLACES[place]
   const { picture } = category
-  return (
-    <div className={`flex items-center justify-center bg-secondary ${box}`}>
-      {picture ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          {...filesOf(picture.files)}
-          sizes={sizes}
-          alt=""
-          loading={first || isSeenFirst ? 'eager' : 'lazy'}
-          fetchPriority={first ? 'high' : 'auto'}
-          decoding="async"
-          className="size-full object-contain"
-        />
-      ) : (
-        <svg aria-hidden viewBox="0 0 24 24" className={`text-secondary-foreground ${drawn}`}>
-          <use href={`#${drawingId(place, drawnFor(category))}`} />
-        </svg>
-      )}
-    </div>
+  return picture ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      {...filesOf(picture.files)}
+      sizes={sizes}
+      alt=""
+      loading={first || isSeenFirst ? 'eager' : 'lazy'}
+      fetchPriority={first ? 'high' : 'auto'}
+      decoding="async"
+      className={`bg-secondary object-contain ${pictured}`}
+    />
+  ) : (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className={`bg-secondary text-secondary-foreground ${drawing}`}
+    >
+      <use href={`#${drawingId(place, drawnFor(category))}`} />
+    </svg>
   )
 }

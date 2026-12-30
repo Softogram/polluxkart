@@ -126,9 +126,13 @@ function Menu({ categories }: { categories: ShownCategory[] }) {
               className={`items-center gap-3 ${ROW} ${category.inside.length > 0 ? 'mr-12' : ''}`}
             >
               <CategoryFace category={category} place="menu" />
-              <span className="min-w-0 py-1">
-                <span className="block font-medium break-words">{category.name}</span>{' '}
-                <span className={`block ${COUNT}`}>{countOf(category.products, 'product')}</span>
+              {/* The number stands on a line of its own inside the name's box, so the row needs no box around
+                  both (#437). */}
+              <span className="min-w-0 py-1 font-medium break-words">
+                {category.name}{' '}
+                <span className={`block font-normal ${COUNT}`}>
+                  {countOf(category.products, 'product')}
+                </span>
               </span>
             </CategoryLink>
             {category.inside.length > 0 && (

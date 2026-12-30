@@ -176,6 +176,14 @@ it("shows each tile's picture whole, its icon until it has one, or the parcel, a
     '14 products',
     '1 product',
   ])
+  // The face reaches to the tile's edges, and the name and the number keep room at its sides and below.
+  const room = (element: Element) =>
+    ['px-3', 'sm:px-5', 'pb-3', 'sm:pb-4'].filter((one) => element.classList.contains(one))
+  expect([phones, phones.querySelector('h3')!, phones.querySelector('p')!].map(room)).toEqual([
+    ['pb-3', 'sm:pb-4'],
+    ['px-3', 'sm:px-5'],
+    ['px-3', 'sm:px-5'],
+  ])
 })
 
 /** Which of Lucide's drawings a tile points at: its class names it. */

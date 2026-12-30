@@ -88,16 +88,20 @@ test('a tile shows the picture or the icon and the real number, and leads to its
     probe.style.backgroundColor = 'hsl(var(--secondary))'
     const sage = getComputedStyle(probe).backgroundColor
     probe.remove()
+    // The picture is the box itself, and its padding leaves the sage around it.
     return {
-      box: Math.round(drawn.parentElement!.getBoundingClientRect().height),
+      box: Math.round(drawn.getBoundingClientRect().height),
       fit: getComputedStyle(drawn).objectFit,
-      ground: getComputedStyle(drawn.parentElement!).backgroundColor,
+      ground: getComputedStyle(drawn).backgroundColor,
       sage,
     }
   })
   expect([box, fit, ground]).toEqual([isLaptop(page) ? 236 : 136, 'contain', sage])
-  await expect(tileOf(cables).locator('svg')).toBeVisible()
+  const drawing = tileOf(cables).locator('svg')
+  await expect(drawing).toBeVisible()
   await expect(tileOf(cables).locator('img')).toHaveCount(0)
+  // The icon is what the padding of its box leaves: 56 pixels on a phone, 80 on a laptop.
+  expect(await drawnIn(drawing)).toEqual(isLaptop(page) ? [236, 80] : [136, 56])
   // A long name takes the lines that it needs, and nothing of it stands out of its tile.
   const long = await tileOf(cables)
     .getByRole('heading')
@@ -155,9 +159,11 @@ test('the menu shows each category with its picture and number, and opens what i
   const row = rowOf(page, audio, '2 products')
   const picture = row.locator('img')
   await shown(picture)
-  const face = (await picture.locator('..').boundingBox())!
+  const face = (await picture.boundingBox())!
   expect([Math.round(face.width), Math.round(face.height)]).toEqual([56, 56])
-  await expect(rowOf(page, cables, '1 product').locator('svg').first()).toBeVisible()
+  const drawing = rowOf(page, cables, '1 product').locator('svg').first()
+  await expect(drawing).toBeVisible()
+  expect(await drawnIn(drawing)).toEqual([56, 28])
   const inside = menu(page).getByRole('link', { name: `${earbuds} 2 products`, exact: true })
   await expect(inside).toBeHidden()
   await look()
@@ -191,3 +197,11 @@ test('the menu shows each category with its picture and number, and opens what i
   await expect(plain.getByRole('heading', { level: 1 })).toHaveText(earbuds)
   await plain.close()
 })
+
+/** How high a face's box is, and how high the icon that its padding leaves room for. */
+const drawnIn = (drawing: Locator) =>
+  drawing.evaluate((box) => {
+    const { height } = box.getBoundingClientRect()
+    const { paddingTop, paddingBottom } = getComputedStyle(box)
+    return [height, height - parseFloat(paddingTop) - parseFloat(paddingBottom)].map(Math.round)
+  })

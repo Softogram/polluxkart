@@ -19,24 +19,24 @@ const PICTURE = {
 const drawn = (look: Parameters<typeof CategoryFace>[0]['category'], place: 'tile' | 'menu') =>
   render(<CategoryFace category={look} place={place} />).container.firstElementChild!
 
-const drawingOf = (face: Element) => face.querySelector('svg')?.getAttribute('class') ?? ''
+const classesOf = (face: Element) => face.getAttribute('class')!.split(' ')
 
 it('shows the picture whole on sage, also a tall one, with the icon left out', () => {
-  const face = drawn({ icon: 'PHONE', picture: PICTURE }, 'tile')
+  const picture = drawn({ icon: 'PHONE', picture: PICTURE }, 'tile')
 
-  expect(face.className).toContain('bg-secondary')
-  const picture = face.querySelector('img')!
+  // The picture is the sage box itself, with nothing around it.
+  expect(picture.tagName).toBe('IMG')
   // Each file by its longer side, which is the height here.
   expect(picture.getAttribute('srcset')).toBe(
     'https://media.example/tall-320.jpg 320w, https://media.example/tall-640.jpg 640w, https://media.example/tall-1280.jpg 1280w',
   )
   expect(picture.getAttribute('src')).toBe('https://media.example/tall-1280.jpg')
   expect([picture.getAttribute('width'), picture.getAttribute('height')]).toEqual(['720', '1280'])
-  // Whole, and nothing of its own around it: a white ground would make a white box on the sage.
-  expect(picture.className).toContain('object-contain')
-  expect(picture.className).not.toMatch(/\bbg-/)
+  // Whole, with sage around it and no other ground: a white one would make a white box on the sage.
+  expect(classesOf(picture)).toEqual(expect.arrayContaining(['object-contain', 'p-1', 'lg:p-2']))
+  expect(picture.className.match(/\bbg-\S+/g)).toEqual(['bg-secondary'])
   expect(picture.getAttribute('alt')).toBe('')
-  expect(face.querySelector('svg')).toBeNull()
+  expect(document.querySelector('svg')).toBeNull()
 })
 
 /** The drawing as Lucide draws it, as thin as the faces draw it. */
@@ -62,7 +62,7 @@ const listed = (looks: Look[], place: 'tile' | 'menu' = 'tile') =>
 
 /** The drawing that a face points at, in its list. */
 function drawingIn(list: HTMLElement, face: Element) {
-  const pointer = face.querySelector('svg > use')!.getAttribute('href')!
+  const pointer = face.querySelector('use')!.getAttribute('href')!
   return list.querySelector(`symbol${pointer}`)
 }
 
@@ -70,15 +70,17 @@ it('draws each of the 24 icons thin and in deep teal until there is a picture, a
   for (const name of ICON_NAMES) {
     const expected = asDrawn(ICONS[name].Drawing)
     const list = listed([{ icon: name, picture: null }])
-    const face = list.querySelector('div')!
-    const drawing = face.querySelector('svg')!
+    // The face is the last one of the list, after its drawings.
+    const face = list.lastElementChild!
     expect(drawingIn(list, face)!.innerHTML, name).toBe(expected)
-    expect(drawing.getAttribute('class')).toContain('text-secondary-foreground')
-    expect(drawing.getAttribute('aria-hidden')).toBe('true')
+    expect(classesOf(face)).toEqual(
+      expect.arrayContaining(['bg-secondary', 'text-secondary-foreground']),
+    )
+    expect(face.getAttribute('aria-hidden')).toBe('true')
     cleanup()
   }
   const list = listed([{ icon: null, picture: null }])
-  expect(drawingIn(list, list.querySelector('div')!)!.innerHTML).toBe(asDrawn(PARCEL))
+  expect(drawingIn(list, list.lastElementChild!)!.innerHTML).toBe(asDrawn(PARCEL))
 })
 
 it('draws each icon of a list once, however many faces show it, and none for a picture', () => {
@@ -110,14 +112,25 @@ it('draws each icon of a list once, however many faces show it, and none for a p
 })
 
 it('has the sizes of the pick: 136 and 236 pixels high in a tile, 56 square in the menu', () => {
+  // The icon is what the padding leaves: 136 less twice 40 is 56, and 236 less twice 78 is 80.
   const tile = drawn({ icon: 'TABLET', picture: null }, 'tile')
-  expect(tile.className.split(' ')).toEqual(expect.arrayContaining(['h-34', 'lg:h-59']))
-  expect(drawingOf(tile).split(' ')).toEqual(expect.arrayContaining(['size-14', 'lg:size-20']))
+  expect(classesOf(tile)).toEqual(
+    expect.arrayContaining(['h-34', 'w-full', 'py-10', 'lg:h-59', 'lg:py-19.5']),
+  )
+  cleanup()
+  const pictured = drawn({ icon: null, picture: PICTURE }, 'tile')
+  expect(classesOf(pictured)).toEqual(expect.arrayContaining(['h-34', 'w-full', 'lg:h-59']))
   cleanup()
 
+  // 56 less twice 14 is 28.
   const row = drawn({ icon: 'TABLET', picture: null }, 'menu')
-  expect(row.className.split(' ')).toEqual(expect.arrayContaining(['size-14', 'shrink-0']))
-  expect(drawingOf(row).split(' ')).toContain('size-7')
+  expect(classesOf(row)).toEqual(
+    expect.arrayContaining(['size-14', 'shrink-0', 'rounded-lg', 'p-3.5']),
+  )
+  cleanup()
+  expect(classesOf(drawn({ icon: null, picture: PICTURE }, 'menu'))).toEqual(
+    expect.arrayContaining(['size-14', 'shrink-0', 'rounded-lg', 'p-1']),
+  )
 })
 
 it('waits with a picture until somebody is about to see it, unless it is told otherwise', () => {

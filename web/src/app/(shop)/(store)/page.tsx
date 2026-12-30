@@ -112,7 +112,7 @@ function Categories({ categories }: { categories: ShownCategory[] }) {
         {categories.map((category, place) => (
           <li
             key={category.slug}
-            className="group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card hover-lift"
+            className="group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card pb-3 hover-lift sm:pb-4"
           >
             <CategoryFace
               category={category}
@@ -120,35 +120,34 @@ function Categories({ categories }: { categories: ShownCategory[] }) {
               isSeenFirst={place < SEEN_FIRST}
               first={place === 0}
             />
-            <div className="px-3 py-3 sm:px-5 sm:py-4">
-              <h3 className="text-base font-semibold break-words sm:text-xl">
-                {/* The whole tile can be pressed, so the name needs no room of its own for a thumb, and a screen
-                    reader says only the name. */}
-                <CategoryLink
-                  category={category}
-                  className="decoration-primary-dark decoration-2 underline-offset-4 group-hover:underline after:absolute after:inset-0 after:rounded-xl"
-                />
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                {countOf(category.products, 'product')}
-              </p>
-              {category.inside.length > 0 && (
-                // Above the tile's link, and only where there is room for them.
-                <ul
-                  aria-label={`Inside ${category.name}`}
-                  className="relative mt-1 hidden flex-wrap gap-x-4 lg:flex"
-                >
-                  {category.inside.map((inner) => (
-                    <li key={inner.slug} className="min-w-0">
-                      <CategoryLink
-                        category={inner}
-                        className={`inline-flex min-h-11 items-center text-sm break-words ${LINK}`}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            {/* Each part keeps its own room at the sides, so the tile needs no box around them (#437). */}
+            <h3 className="px-3 pt-3 text-base font-semibold break-words sm:px-5 sm:pt-4 sm:text-xl">
+              {/* The whole tile can be pressed, so the name needs no room of its own for a thumb, and a screen
+                  reader says only the name. */}
+              <CategoryLink
+                category={category}
+                className="decoration-primary-dark decoration-2 underline-offset-4 group-hover:underline after:absolute after:inset-0 after:rounded-xl"
+              />
+            </h3>
+            <p className="px-3 text-sm text-muted-foreground sm:px-5">
+              {countOf(category.products, 'product')}
+            </p>
+            {category.inside.length > 0 && (
+              // Above the tile's link, and only where there is room for them.
+              <ul
+                aria-label={`Inside ${category.name}`}
+                className="relative mt-1 hidden flex-wrap gap-x-4 px-5 lg:flex"
+              >
+                {category.inside.map((inner) => (
+                  <li key={inner.slug} className="min-w-0">
+                    <CategoryLink
+                      category={inner}
+                      className={`inline-flex min-h-11 items-center text-sm break-words ${LINK}`}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </ul>

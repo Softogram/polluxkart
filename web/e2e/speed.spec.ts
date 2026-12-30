@@ -101,9 +101,24 @@ for (const [page, addressOf] of [
     }
 
     const { categories, audits } = computeMedianRun(runs)
-    // What was measured, so that every run shows how far each number is from its limit (#437).
+    // What was measured, so that every run shows how far each number is from its limit (#437): the middle run's
+    // numbers, the total blocking time of each run, how many elements the page has, and the middle run's long tasks.
     const measured = Object.keys(LIMITS).map((name) => `${name} ${audits[name]!.numericValue}`)
-    console.log(`${page}: ${measured.join(', ')}`)
+    const each = runs.map((run) => run.audits['total-blocking-time']!.numericValue)
+    const long = audits['long-tasks']?.details as
+      { items?: { url: string; duration: number }[] } | undefined
+    const tasks = (long?.items ?? []).map(
+      ({ url, duration }) =>
+        `${url.slice(url.lastIndexOf('/') + 1) || url} ${Math.round(duration)}`,
+    )
+    console.log(
+      [
+        `${page}: ${measured.join(', ')}`,
+        `total-blocking-time of each run ${each.join(' ')}`,
+        `elements ${audits['dom-size-insight']?.numericValue}`,
+        `long tasks ${tasks.join(', ')}`,
+      ].join('; '),
+    )
     expect.soft(categories.performance!.score).toBeGreaterThanOrEqual(0.9)
     // Nothing here means the full 100.
     const missing = categories
