@@ -115,12 +115,16 @@ final class Accepting {
 
   /**
    * An order of two lines paid online, one blue phone and two black ones, delivered, whose shopper asked to return it.
+   * It is worth more than Rs 50,000, so it left with an e-way bill (#431).
    */
   Paid askedWithTwoLines(Shopper shopper) {
     Paid paid = cancelling.paidWithTwoLines(shopper);
     Placed order = paid.order();
     assertPacked(delivering.shipping.pack(order, "CONFIRMED", UUID.randomUUID()), order);
-    assertShipped(delivering.shipping.ship(order, delivering.courier, "AWB-" + order.number(), UUID.randomUUID()), order);
+    assertShipped(
+        delivering.shipping.ship(
+            order, delivering.courier, "AWB-" + order.number(), TypedEwayBills.next(), UUID.randomUUID()),
+        order);
     Delivering.assertDelivered(delivering.deliver(order, UUID.randomUUID()), order);
     ask(order);
     return paid;

@@ -92,19 +92,24 @@ class Gstr1OfRealOrdersTest {
             .isEqualTo(zip.sum(folder + "documents.csv", AMOUNTS.get(i)));
       }
       long counted = zip.column(folder + "docs.csv", "Total Number").stream().mapToLong(Long::parseLong).sum();
+      // A delivery challan of another test counts in table 13 only (#434), so the list of documents lacks it.
+      long challans = Long.parseLong(rowOf(zip, folder, "Delivery challans - only in table 13").get("Documents"));
       assertThat(counted)
-          .isEqualTo(zip.column(folder + "documents.csv", "Number").stream().distinct().count())
+          .isEqualTo(zip.column(folder + "documents.csv", "Number").stream().distinct().count() + challans)
           .isPositive();
     }
   }
 
   private static List<String> summary(Gstr1Zip zip, String folder, String what) {
-    Map<String, String> row =
-        zip.rowsOf(folder + "summary.csv").stream()
-            .filter(one -> one.get("Sum").equals(what))
-            .findFirst()
-            .orElseThrow();
+    Map<String, String> row = rowOf(zip, folder, what);
     return AMOUNTS.stream().map(row::get).toList();
+  }
+
+  private static Map<String, String> rowOf(Gstr1Zip zip, String folder, String what) {
+    return zip.rowsOf(folder + "summary.csv").stream()
+        .filter(one -> one.get("Sum").equals(what))
+        .findFirst()
+        .orElseThrow();
   }
 
   /** What the export says of the order's invoice or credit note, all its rates together, in paise. */

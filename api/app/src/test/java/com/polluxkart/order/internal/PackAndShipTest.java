@@ -473,7 +473,8 @@ class PackAndShipTest {
     assertThat(request.required("trackingNumber").asString()).isEqualTo("AWB1313");
     assertThat(request.required("askedBy").asString()).isEqualTo(admin.id().toString());
     assertThat(request.required("askedAt").isString()).isTrue();
-    assertThat(request.size()).isEqualTo(4);
+    assertThat(request.required("ewayBillNumber").isNull()).as("a parcel below the limit, of #431").isTrue();
+    assertThat(request.size()).isEqualTo(5);
     assertThat(began.required("shipment").isNull()).isTrue();
 
     assertShipped(shipping.ship(order, courier, "AWB1313", UUID.randomUUID()), order);

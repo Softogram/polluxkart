@@ -80,6 +80,18 @@ final class ShippingReplacements {
       @Nullable String courier,
       @Nullable String trackingNumber,
       String key) {
+    return ship(admin, number, from, courier, trackingNumber, null, key);
+  }
+
+  /** The same with the number of its e-way bill (#431). Null leaves it out. */
+  static Answer ship(
+      Person admin,
+      String number,
+      @Nullable String from,
+      @Nullable String courier,
+      @Nullable String trackingNumber,
+      @Nullable String ewayBillNumber,
+      String key) {
     Map<String, Object> body = new HashMap<>();
     if (from != null) {
       body.put("from", from);
@@ -90,11 +102,19 @@ final class ShippingReplacements {
     if (trackingNumber != null) {
       body.put("trackingNumber", trackingNumber);
     }
+    if (ewayBillNumber != null) {
+      body.put("ewayBillNumber", ewayBillNumber);
+    }
     return admin.browser().postOnce("/api/v1/admin/orders/" + number + "/replacement-shipment", key, body);
   }
 
   Answer ship(Placed order, String trackingNumber, UUID key) {
     return ship(admin, order.number(), "REPLACEMENT_DUE", courier, trackingNumber, key.toString());
+  }
+
+  /** The same with the number of its e-way bill (#431). */
+  Answer ship(Placed order, String trackingNumber, @Nullable String ewayBillNumber, UUID key) {
+    return ship(admin, order.number(), "REPLACEMENT_DUE", courier, trackingNumber, ewayBillNumber, key.toString());
   }
 
   /** What the admin's page sends when the admin confirms "Mark the replacement as delivered". */

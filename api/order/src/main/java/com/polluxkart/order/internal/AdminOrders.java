@@ -2,6 +2,7 @@ package com.polluxkart.order.internal;
 
 import com.polluxkart.order.internal.persistence.CashPaybackBook;
 import com.polluxkart.order.internal.persistence.CollectedCash;
+import com.polluxkart.order.internal.persistence.Consignments;
 import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.order.internal.persistence.OrdersForAdmins;
 import com.polluxkart.order.internal.persistence.ReplacementShipRequests;
@@ -106,6 +107,7 @@ public class AdminOrders {
   private final SentBackLines sentBack;
   private final ReturnedLines returned;
   private final ReturnWindows returns;
+  private final Consignments consignments;
   private final Clock clock;
 
   AdminOrders(
@@ -122,6 +124,7 @@ public class AdminOrders {
       SentBackLines sentBack,
       ReturnedLines returned,
       ReturnWindows returns,
+      Consignments consignments,
       Clock clock) {
     this.orders = orders;
     this.payments = payments;
@@ -136,6 +139,7 @@ public class AdminOrders {
     this.sentBack = sentBack;
     this.returned = returned;
     this.returns = returns;
+    this.consignments = consignments;
     this.clock = clock;
   }
 
@@ -176,7 +180,8 @@ public class AdminOrders {
    * is asked for an order paid online, and once its return was accepted, with a refund or with a replacement (#403),
    * what came back of each line, with one more query (#401). For an order in cash whose cash was paid back, its payback, with one more query (#402).
    * For an order whose replacement is due or left, the request of its shipping, with one more query, and once that
-   * began, its challan, for which invoice is asked (#435).
+   * began, its challan, for which invoice is asked (#435). While an admin may ship it or its replacement, what that
+   * parcel is worth and the limit of e-way bills, with one more query (#431).
    *
    * @throws ServiceException {@code order_not_found} when no order has this number
    */
@@ -229,7 +234,19 @@ public class AdminOrders {
             creditNote)
         .accepting(
             returnable ? (inCash ? shown.total() : back) : null,
-            acceptedReturn(shown.status()) ? returned.of(id) : List.of());
+            acceptedReturn(shown.status()) ? returned.of(id) : List.of())
+        .consigning(consignmentOf(id, moves));
+  }
+
+  /** The parcel that an admin may ship now, if any (#431): an order is never packed and due a replacement at once. */
+  private @Nullable Consignment consignmentOf(OrderId id, List<OrderStatus> moves) {
+    if (moves.contains(OrderStatus.SHIPPED)) {
+      return consignments.ofSale(id);
+    }
+    if (moves.contains(OrderStatus.REPLACEMENT_SHIPPED)) {
+      return consignments.ofReplacement(id);
+    }
+    return null;
   }
 
   /** An order whose return was accepted, with a refund (#401) or with a replacement (#403). */

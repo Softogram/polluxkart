@@ -20,6 +20,22 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## E-way bills (2026-12-30)
+
+**Status: Delegated choice, 2026-12-30, while building E14-12 (#431).**
+The owner's answer of 2026-12-29 on #403 holds: the shop has no chartered accountant, and a question of GST is settled by what is correct and what the market accepts.
+Rule 138 of the CGST Rules asks for an e-way bill before goods of more than ₹50,000 move, for a sale and for a replacement alike, so the shop refuses to ship such a parcel without its number.
+None of the choices below changes what the shop is, and each errs on the side of the law, so none was asked.
+The design, with its sources, is [issue-431-e-way-bills.md](../design/low-level/issue-431-e-way-bills.md).
+
+- **The limit inside the shop's state is ₹50,000, the same as for a parcel to another state,** as published tables of the states' limits give it. The state's notification itself could not be read, and the choice does not depend on it: no state asks below ₹50,000.
+- **One setting for every parcel,** one row of `orders.eway_bill_rule`, which the code and the database's rules both read, from ₹1 to ₹50,000 and changed only by a migration. Also possible: a setting of the API's configuration, which the database cannot read; an admin's form, which nobody needs while the law's number stands; two limits, inside and outside the state, which today are the same.
+- **From ₹50,000 itself, not from one paisa more,** though the rule says "more than": an e-way bill below the limit breaks no law, and a parcel held on the road costs far more.
+- **The value of a sale is the order's total, fees included;** the value of a replacement is its goods with the GST that the invoice charged, though its challan prints them without GST. Both err on the safe side.
+- **The number is twelve digits, spaces and dashes taken out,** checked and kept also below the limit, and one number names one parcel of one order. Also possible: refusing one below the limit, which the law allows.
+- **The e-way bill number is part of the parcel:** the same courier, tracking number and number continue a shipping, another number is another parcel, and the limit is not asked again once the request is written.
+- **The admin types it in the ship dialog, which offers the field only when the parcel needs it,** and the admin's page shows it under the parcel. Nothing is printed on the invoice or the challan, and the shopper never sees it.
+
 ## A category's icon, picture and number (2026-12-30)
 
 **Status: Delegated choice, 2026-12-30, while building E09-19 (#436).**

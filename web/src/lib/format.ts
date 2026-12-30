@@ -20,3 +20,11 @@ export const paiseOf = (amount: string): number =>
 
 /** For the pattern of such a field: up to one crore rupees, with or without paise. */
 export const AMOUNT = '[0-9][0-9,]{0,10}([.][0-9]{1,2})?'
+
+/**
+ * An e-way bill number in groups of four, as the portal prints it, so that an admin can compare the two (#431). The
+ * API keeps the twelve digits without spaces.
+ */
+export function readableEwayBill(number: string): string {
+  return number.replace(/(\d{4})(?=\d)/g, '$1 ')
+}

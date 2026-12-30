@@ -178,12 +178,18 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
       <AdminCash order={order} />
       <AdminCashPayback order={order} />
       <AdminCancel order={order} />
-      <ParcelOf parcel={order.shipment} status={order.status} follow="Follow the parcel" />
+      <ParcelOf
+        parcel={order.shipment}
+        status={order.status}
+        follow="Follow the parcel"
+        ewayBill={order.shipRequest?.ewayBillNumber}
+      />
       <ParcelOf
         parcel={order.replacementShipment}
         status={order.status}
         follow="Follow the replacement"
         replacement
+        ewayBill={order.replacementShipRequest?.ewayBillNumber}
       />
       {returned && (
         <section

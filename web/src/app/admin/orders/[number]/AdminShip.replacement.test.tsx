@@ -177,3 +177,75 @@ it('offers no shipping of the replacement while the shop offers no courier', () 
     }),
   ).toBeTruthy()
 })
+
+// W2 of docs/design/test/issue-431-e-way-bills.md
+it('asks for the e-way bill of a replacement that needs one, and sends it', async () => {
+  const api = standInApi()
+  api.answers('post', SHIP, SHIPPED)
+  show({ ...DUE, consignment: { valuePaise: 5_310_000, ewayBillNeeded: true } })
+
+  await filledIn()
+  expect(
+    dialog().getByText(
+      'This parcel is worth ₹53,100 with GST, so it needs an e-way bill. Make it on the e-way bill portal first, then type its twelve digits.',
+    ),
+  ).toBeTruthy()
+  await userEvent.click(yes())
+  expect(dialog().getByText('Please type the e-way bill number.')).toBeTruthy()
+  await userEvent.type(dialog().getByRole('textbox', { name: 'E-way bill number' }), '431000000002')
+  await userEvent.click(yes())
+
+  await screen.findByText(NEWS)
+  expect(api.sent).toEqual([
+    {
+      from: 'REPLACEMENT_DUE',
+      courierId: TOWN,
+      trackingNumber: 'TP-43',
+      ewayBillNumber: '431000000002',
+    },
+  ])
+})
+
+it('asks none for a replacement below the limit, whatever the sale had', async () => {
+  const api = standInApi()
+  api.answers('post', SHIP, SHIPPED)
+  show({
+    ...DUE,
+    shipRequest: { ...DUE.shipRequest, ewayBillNumber: '431000000001' },
+    consignment: { valuePaise: 3_539_882, ewayBillNeeded: false },
+  } as Order)
+
+  await filledIn()
+  expect(dialog().queryByRole('textbox', { name: 'E-way bill number' })).toBeNull()
+  await userEvent.click(yes())
+
+  await screen.findByText(NEWS)
+  expect(api.sent).toEqual([{ from: 'REPLACEMENT_DUE', courierId: TOWN, trackingNumber: 'TP-43' }])
+})
+
+it("finishes the replacement with its own e-way bill, never the sale's", async () => {
+  const api = standInApi()
+  api.answers('post', SHIP, SHIPPED)
+  show(
+    {
+      ...BEGAN,
+      shipRequest: { ...DUE.shipRequest, ewayBillNumber: '431000000001' },
+      replacementShipRequest: { ...BEGAN.replacementShipRequest, ewayBillNumber: '431000000002' },
+      consignment: { valuePaise: 5_310_000, ewayBillNeeded: true },
+    } as Order,
+    BEGAN_IN_WORDS,
+  )
+
+  await userEvent.click(screen.getByRole('button', { name: 'Finish shipping' }))
+
+  await screen.findByText(NEWS)
+  expect(api.sent).toEqual([
+    {
+      from: 'REPLACEMENT_DUE',
+      courierId: TOWN,
+      trackingNumber: 'TP-43',
+      ewayBillNumber: '431000000002',
+    },
+  ])
+  expect(api.calls).not.toContain(`POST ${SALE}`)
+})
