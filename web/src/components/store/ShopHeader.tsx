@@ -8,7 +8,7 @@ import { countOf } from '@/lib/counts'
 import { SHOP_NAME } from '@/lib/shop'
 import type { ShownCategory } from '@/lib/shown-categories'
 import { AccountLink } from './AccountLink'
-import { CategoryFace } from './CategoryFace'
+import { CategoryFace, FaceDrawings } from './CategoryFace'
 import { CategoryLink } from './CategoryLink'
 import { SearchBox } from './SearchBox'
 import { PanelButton, SidePanel } from './SidePanel'
@@ -102,6 +102,12 @@ export function ShopHeader({ categories }: { categories: ShownCategory[] }) {
 /** A row of the menu, which turns lime under the mouse, as the first version's did. */
 const ROW = 'group/row flex rounded-lg px-2 hover:bg-accent hover:text-accent-foreground'
 const COUNT = 'text-sm text-muted-foreground group-hover/row:text-accent-foreground'
+/**
+ * The button beside a row, which looks as a ghost button of `buttonStyle` does: 44 pixels, lime under the mouse. It
+ * takes only what a summary needs, because it stands in every row of every page (#437).
+ */
+const INSIDE =
+  'absolute top-3.5 right-0 flex size-11 cursor-pointer list-none items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-accent-foreground [&::-webkit-details-marker]:hidden'
 
 /**
  * Every category with its picture or icon and its number of products on sale, as the owner picked (#407). A button
@@ -111,6 +117,7 @@ const COUNT = 'text-sm text-muted-foreground group-hover/row:text-accent-foregro
 function Menu({ categories }: { categories: ShownCategory[] }) {
   return (
     <nav aria-label="All categories">
+      <FaceDrawings categories={categories} place="menu" />
       <ul>
         {categories.map((category) => (
           <li key={category.slug} className="relative border-b border-border py-2">
@@ -126,13 +133,10 @@ function Menu({ categories }: { categories: ShownCategory[] }) {
             </CategoryLink>
             {category.inside.length > 0 && (
               <details className="group/inside">
-                <summary
-                  aria-label={`Inside ${category.name}`}
-                  className={`absolute top-3.5 right-0 cursor-pointer list-none [&::-webkit-details-marker]:hidden ${buttonStyle({ kind: 'ghost', size: 'icon' })}`}
-                >
+                <summary aria-label={`Inside ${category.name}`} className={INSIDE}>
                   <ChevronRight
                     aria-hidden
-                    className="transition-transform group-open/inside:rotate-90"
+                    className="size-4 transition-transform group-open/inside:rotate-90"
                   />
                 </summary>
                 <ul className="mt-1 ml-19">

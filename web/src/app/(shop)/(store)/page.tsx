@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { ProductGrid } from '@/components/product/ProductCard'
 import { Message } from '@/components/states/Message'
-import { CategoryFace } from '@/components/store/CategoryFace'
+import { CategoryFace, FaceDrawings } from '@/components/store/CategoryFace'
 import { CategoryLink } from '@/components/store/CategoryLink'
 import { PAGE_WIDTH } from '@/components/ui/page-width'
 import { LINK } from '@/components/ui/TextLink'
@@ -107,6 +107,7 @@ function Categories({ categories }: { categories: ShownCategory[] }) {
       <h2 id="by-category" className="text-2xl font-semibold">
         Shop by category
       </h2>
+      <FaceDrawings categories={categories} place="tile" />
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
         {categories.map((category, place) => (
           <li

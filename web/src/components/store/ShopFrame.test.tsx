@@ -120,7 +120,11 @@ it('shows each category of the menu with its picture or icon and its number, and
   expect(audioLink.querySelector('svg')).toBeNull()
   expect(audioLink.textContent).toBe('Audio 14 products')
   const laptopsLink = within(laptops).getByRole('link', { hidden: true })
-  expect(laptopsLink.querySelector('svg')!.getAttribute('class')).toContain('lucide-laptop')
+  // The menu draws each icon once, and each row points at its drawing.
+  const pointer = laptopsLink.querySelector('svg > use')!.getAttribute('href')!
+  expect(menu.querySelector(`symbol${pointer} > svg`)!.getAttribute('class')).toContain(
+    'lucide-laptop',
+  )
   expect(laptopsLink.textContent).toBe('Laptops 1,20,000 products')
 
   // The browser's own button opens what is inside, closed at first, also without our script.

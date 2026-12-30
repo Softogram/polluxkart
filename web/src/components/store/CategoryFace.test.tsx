@@ -2,9 +2,9 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { ICON_NAMES, ICONS, PARCEL } from '@/lib/category-icons'
-import { CategoryFace } from './CategoryFace'
+import { CategoryFace, FaceDrawings } from './CategoryFace'
 
-// F1 to F4 of docs/design/test/issue-437-category-tiles.md.
+// F1 to F5 of docs/design/test/issue-437-category-tiles.md.
 
 afterEach(cleanup)
 
@@ -39,26 +39,74 @@ it('shows the picture whole on sage, also a tall one, with the icon left out', (
   expect(face.querySelector('svg')).toBeNull()
 })
 
-/** The drawing as Lucide draws it, to compare with what the face drew. */
+/** The drawing as Lucide draws it, as thin as the faces draw it. */
 function asDrawn(Drawing: (typeof ICONS)[keyof typeof ICONS]['Drawing']) {
-  const { container } = render(<Drawing />)
-  const drawing = container.querySelector('svg')!.innerHTML
+  const { container } = render(<Drawing strokeWidth={1.5} />)
+  const drawing = container.innerHTML
   cleanup()
   return drawing
+}
+
+type Look = Parameters<typeof CategoryFace>[0]['category']
+
+/** The faces of a place with their drawings, as a list draws them. */
+const listed = (looks: Look[], place: 'tile' | 'menu' = 'tile') =>
+  render(
+    <>
+      <FaceDrawings categories={looks} place={place} />
+      {looks.map((look, at) => (
+        <CategoryFace key={at} category={look} place={place} />
+      ))}
+    </>,
+  ).container
+
+/** The drawing that a face points at, in its list. */
+function drawingIn(list: HTMLElement, face: Element) {
+  const pointer = face.querySelector('svg > use')!.getAttribute('href')!
+  return list.querySelector(`symbol${pointer}`)
 }
 
 it('draws each of the 24 icons thin and in deep teal until there is a picture, and a parcel for none', () => {
   for (const name of ICON_NAMES) {
     const expected = asDrawn(ICONS[name].Drawing)
-    const drawing = drawn({ icon: name, picture: null }, 'tile').querySelector('svg')!
-    expect(drawing.innerHTML, name).toBe(expected)
+    const list = listed([{ icon: name, picture: null }])
+    const face = list.querySelector('div')!
+    const drawing = face.querySelector('svg')!
+    expect(drawingIn(list, face)!.innerHTML, name).toBe(expected)
     expect(drawing.getAttribute('class')).toContain('text-secondary-foreground')
-    expect(drawing.getAttribute('stroke-width')).toBe('1.5')
     expect(drawing.getAttribute('aria-hidden')).toBe('true')
     cleanup()
   }
-  const parcel = asDrawn(PARCEL)
-  expect(drawn({ icon: null, picture: null }, 'tile').querySelector('svg')!.innerHTML).toBe(parcel)
+  const list = listed([{ icon: null, picture: null }])
+  expect(drawingIn(list, list.querySelector('div')!)!.innerHTML).toBe(asDrawn(PARCEL))
+})
+
+it('draws each icon of a list once, however many faces show it, and none for a picture', () => {
+  const list = listed([
+    { icon: 'PHONE', picture: null },
+    { icon: 'PHONE', picture: null },
+    { icon: null, picture: null },
+    { icon: null, picture: null },
+    { icon: 'FAN', picture: PICTURE },
+  ])
+  expect([...list.querySelectorAll('symbol')].map(({ id }) => id)).toEqual([
+    'face-tile-phone',
+    'face-tile-parcel',
+  ])
+  // The menu has drawings of its own, so each place can stand alone on a page.
+  cleanup()
+  const menu = listed([{ icon: 'PHONE', picture: null }], 'menu')
+  expect(menu.querySelector('symbol')!.id).toBe('face-menu-phone')
+  expect(menu.querySelector('use')!.getAttribute('href')).toBe('#face-menu-phone')
+  cleanup()
+  // Hidden from sight and from screen readers, and nothing at all when every face has a picture.
+  const drawings = listed([{ icon: 'PHONE', picture: null }]).querySelector('svg')!
+  expect(drawings.getAttribute('aria-hidden')).toBe('true')
+  expect(drawings.getAttribute('class')!.split(' ')).toEqual(
+    expect.arrayContaining(['absolute', 'size-0', 'overflow-hidden']),
+  )
+  cleanup()
+  expect(listed([{ icon: 'PHONE', picture: PICTURE }]).querySelector('svg')).toBeNull()
 })
 
 it('has the sizes of the pick: 136 and 236 pixels high in a tile, 56 square in the menu', () => {

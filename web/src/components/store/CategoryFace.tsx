@@ -18,9 +18,42 @@ const PLACES = {
   menu: { box: 'size-14 shrink-0 rounded-lg p-1', icon: 'size-7', sizes: '48px' },
 }
 
+type Place = keyof typeof PLACES
+type Look = Pick<ShownCategory, 'icon' | 'picture'>
+type Drawn = NonNullable<ShownCategory['icon']> | 'PARCEL'
+
+/** What a face without a picture draws. */
+const drawnFor = ({ icon }: Look): Drawn => icon ?? 'PARCEL'
+
+/** Where a place keeps the drawing of an icon. The menu and the tiles each have their own, once in a page. */
+export const drawingId = (place: Place, drawn: Drawn) => `face-${place}-${drawn.toLowerCase()}`
+
+/**
+ * Each icon that the faces of one place draw, once, for all of them to point at. A shop of 150 categories draws a
+ * face in its menu and in its tiles for each, and the whole drawing in each face made the front page twice as large
+ * (#437). Without a picture, a face is now a pointer to one of these.
+ */
+export function FaceDrawings({ categories, place }: { categories: Look[]; place: Place }) {
+  const drawn = [...new Set(categories.filter(({ picture }) => !picture).map(drawnFor))]
+  if (drawn.length === 0) return null
+  return (
+    <svg aria-hidden className="absolute size-0 overflow-hidden">
+      {drawn.map((name) => {
+        // The same drawings for everybody, taken from the list and never made anew.
+        const Drawing = name === 'PARCEL' ? PARCEL : ICONS[name].Drawing
+        return (
+          <symbol key={name} id={drawingId(place, name)} viewBox="0 0 24 24">
+            <Drawing strokeWidth={1.5} />
+          </symbol>
+        )
+      })}
+    </svg>
+  )
+}
+
 interface Props {
-  category: Pick<ShownCategory, 'icon' | 'picture'>
-  place: keyof typeof PLACES
+  category: Look
+  place: Place
   /** The picture is on the first screen, so it does not wait until somebody scrolls to it. */
   isSeenFirst?: boolean
   /** The one picture that the page is about, which the browser loads before every other. */
@@ -29,13 +62,12 @@ interface Props {
 
 /**
  * A category's picture, whole on sage, whatever its shape; its icon, until it has a picture; or the parcel, when it
- * has neither. The box keeps its size while the picture loads, so nothing moves. The name stands right beside it
- * and says the same, so the picture has no text of its own (#436).
+ * has neither. The icon is drawn by the `FaceDrawings` of its place. The box keeps its size while the picture loads,
+ * so nothing moves. The name stands right beside it and says the same, so the face has no text of its own (#436).
  */
-export function CategoryFace({ category: { icon, picture }, place, isSeenFirst, first }: Props) {
+export function CategoryFace({ category, place, isSeenFirst, first }: Props) {
   const { box, icon: drawn, sizes } = PLACES[place]
-  // The same drawings for everybody, taken from the list and never made anew.
-  const Drawing = icon ? ICONS[icon].Drawing : PARCEL
+  const { picture } = category
   return (
     <div className={`flex items-center justify-center bg-secondary ${box}`}>
       {picture ? (
@@ -50,7 +82,9 @@ export function CategoryFace({ category: { icon, picture }, place, isSeenFirst, 
           className="size-full object-contain"
         />
       ) : (
-        <Drawing aria-hidden strokeWidth={1.5} className={`text-secondary-foreground ${drawn}`} />
+        <svg aria-hidden viewBox="0 0 24 24" className={`text-secondary-foreground ${drawn}`}>
+          <use href={`#${drawingId(place, drawnFor(category))}`} />
+        </svg>
       )}
     </div>
   )

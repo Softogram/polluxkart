@@ -166,6 +166,8 @@ it("shows each tile's picture whole, its icon until it has one, or the parcel, a
   )
   expect(phones.querySelector('svg')).toBeNull()
   expect(drawingIn(tileOf('Audio'))).toBe('lucide-headphones')
+  // The tiles draw each icon once, and each tile points at its drawing.
+  expect(tileOf('Audio').querySelector('use')!.getAttribute('href')).toBe('#face-tile-headphones')
   expect(tileOf('Audio').querySelector('img')).toBeNull()
   expect(drawingIn(tileOf('Cables & chargers'))).toBe('lucide-package')
 
@@ -176,11 +178,13 @@ it("shows each tile's picture whole, its icon until it has one, or the parcel, a
   ])
 })
 
-/** Which of Lucide's drawings stands in a tile: its class names it. */
-const drawingIn = (tile: Element) =>
-  [...tile.querySelector('svg')!.classList].find(
-    (name) => name !== 'lucide' && name.startsWith('lucide-'),
-  )
+/** Which of Lucide's drawings a tile points at: its class names it. */
+function drawingIn(tile: Element) {
+  const pointer = tile.querySelector('svg > use')!.getAttribute('href')!
+  const tiles = screen.getByRole('region', { name: 'Shop by category' })
+  const drawing = tiles.querySelector(`symbol${pointer} > svg`)!
+  return [...drawing.classList].find((name) => name !== 'lucide' && name.startsWith('lucide-'))
+}
 
 const countIn = (tile: Element) =>
   [...tile.querySelectorAll('p')]

@@ -101,6 +101,9 @@ for (const [page, addressOf] of [
     }
 
     const { categories, audits } = computeMedianRun(runs)
+    // What was measured, so that every run shows how far each number is from its limit (#437).
+    const measured = Object.keys(LIMITS).map((name) => `${name} ${audits[name]!.numericValue}`)
+    console.log(`${page}: ${measured.join(', ')}`)
     expect.soft(categories.performance!.score).toBeGreaterThanOrEqual(0.9)
     // Nothing here means the full 100.
     const missing = categories
