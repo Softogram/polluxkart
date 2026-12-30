@@ -86,6 +86,12 @@ const SENTENCES: Record<ErrorCode, string> = {
   csrf_invalid: 'This page was open for too long. Please load it again and repeat your last step.',
   everywhere_else_stays:
     'Everywhere else always stands last and covers what no area covers, so it cannot be renamed, moved or deleted.',
+  eway_bill_needed:
+    'This parcel needs an e-way bill. Make it on the e-way bill portal, then type its number.',
+  eway_bill_number_invalid:
+    'An e-way bill number has twelve digits. Please type it as the portal shows it.',
+  eway_bill_number_used:
+    'Another parcel has this e-way bill number already. Please check the number on the portal.',
   forbidden: 'Your account is not allowed to do this.',
   google_email_unconfirmed:
     'Google has not confirmed your email address yet. Confirm it there first, or use your email address and a password here.',
@@ -281,6 +287,9 @@ const FIELD_OF: Partial<Record<ErrorCode, string>> = {
   category_picture_unknown: 'picture',
   cause_does_not_fit: 'cause',
   days_do_not_fit: 'mostDays',
+  eway_bill_needed: 'ewayBillNumber',
+  eway_bill_number_invalid: 'ewayBillNumber',
+  eway_bill_number_used: 'ewayBillNumber',
   gstin_mistyped: 'gstin',
   gstin_of_another_state: 'gstin',
   invoice_prefix_in_use: 'invoicePrefix',

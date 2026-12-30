@@ -391,6 +391,7 @@ class AdminOrderSummaryTest {
             null,
             null,
             null,
+            null,
             Clock.fixed(now, ZoneOffset.UTC))
         .summary();
   }

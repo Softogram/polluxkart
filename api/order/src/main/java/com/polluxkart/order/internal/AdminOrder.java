@@ -40,6 +40,8 @@ import org.jspecify.annotations.Nullable;
  * @param payback the cash that the shop paid back of a returned order in cash, once an admin recorded it (#402). Null
  *     before, and for an order paid online
  * @param replacing the shipping of its replacement, once it began (#435). Null before, and for an order with none
+ * @param consignment what the parcel that an admin may ship now is worth, and whether it needs an e-way bill (#431):
+ *     the sale's while the order is packed, the replacement's while it is due. Null while no ship move is allowed
  */
 public record AdminOrder(
     ShownOrder order,
@@ -59,7 +61,8 @@ public record AdminOrder(
     @Nullable Money refundIfReturned,
     List<UnitsCheck.Line> returned,
     @Nullable CashPayback payback,
-    @Nullable Replacing replacing) {
+    @Nullable Replacing replacing,
+    @Nullable Consignment consignment) {
 
   public AdminOrder {
     Objects.requireNonNull(order, "order");
@@ -74,7 +77,7 @@ public record AdminOrder(
   public AdminOrder(ShownOrder order, @Nullable String coupon, List<Step> history) {
     this(
         order, coupon, history, List.of(), List.of(), null, null, null, null, null, null, List.of(), null, null, null,
-        List.of(), null, null);
+        List.of(), null, null, null);
   }
 
   /**
@@ -104,7 +107,8 @@ public record AdminOrder(
         refundIfReturned,
         returned,
         payback,
-        replacing);
+        replacing,
+        consignment);
   }
 
   /**
@@ -137,7 +141,32 @@ public record AdminOrder(
         refundIfReturned,
         returned,
         payback,
-        shipped);
+        shipped,
+        consignment);
+  }
+
+  /** The same order, with what the parcel that may be shipped now is worth (#431). */
+  AdminOrder consigning(@Nullable Consignment next) {
+    return new AdminOrder(
+        order,
+        coupon,
+        history,
+        payments,
+        refunds,
+        refundIfCancelled,
+        invoice,
+        shipRequest,
+        shipment,
+        cash,
+        refundIfSentBack,
+        sentBack,
+        creditNote,
+        returns,
+        refundIfReturned,
+        returned,
+        payback,
+        replacing,
+        next);
   }
 
   /** The same order, with how its shipping began and its parcel. */
@@ -160,7 +189,8 @@ public record AdminOrder(
         refundIfReturned,
         returned,
         payback,
-        replacing);
+        replacing,
+        consignment);
   }
 
   /** The same order, with the record of its cash. */
@@ -183,7 +213,8 @@ public record AdminOrder(
         refundIfReturned,
         returned,
         payback,
-        replacing);
+        replacing,
+        consignment);
   }
 
   /** The same order, with what its coming back would give back, what came back of it, and its credit note (#152). */
@@ -206,7 +237,8 @@ public record AdminOrder(
         refundIfReturned,
         returned,
         payback,
-        replacing);
+        replacing,
+        consignment);
   }
 
   /**
@@ -243,7 +275,8 @@ public record AdminOrder(
         refundIfReturned,
         returned,
         payback,
-        replacing);
+        replacing,
+        consignment);
   }
 
   /** The same order, with what accepting its return would give back, and what came back of it (#401). */
@@ -266,7 +299,8 @@ public record AdminOrder(
         back,
         found,
         payback,
-        replacing);
+        replacing,
+        consignment);
   }
 
   /** The same order, with the cash that the shop paid back of it (#402). */
@@ -289,7 +323,8 @@ public record AdminOrder(
         refundIfReturned,
         returned,
         recorded,
-        replacing);
+        replacing,
+        consignment);
   }
 
   /**

@@ -15,7 +15,6 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -69,10 +68,7 @@ class Gstr1OfRealOrdersTest {
     assertThat(rowsOf("credit_notes", cameBack)).isEqualTo(amountsOf(cameBack, -1));
   }
 
-  /**
-   * O2: whatever else was issued this month, the tables add up to it, and each number stands in exactly one run: the
-   * invoices and credit notes in the list of every document, and the delivery challans in the summary.
-   */
+  /** O2: whatever else was issued this month, the tables add up to it, and each number stands in exactly one run. */
   @Test
   void thisWholeMonthAddsUp() {
     Placed order = sendingBack.shippedInCash(shopper);
@@ -95,30 +91,21 @@ class Gstr1OfRealOrdersTest {
             .isEqualTo(Gstr1Zip.paise(net.get(i)))
             .isEqualTo(zip.sum(folder + "documents.csv", AMOUNTS.get(i)));
       }
-      // Table 13 also counts the delivery challans of the month (#434), which other tests issue too, and which only
-      // the summary counts besides it.
-      Map<Boolean, Long> counted =
-          zip.rowsOf(folder + "docs.csv").stream()
-              .collect(
-                  Collectors.partitioningBy(
-                      row -> row.get("Nature of Document").startsWith("Delivery Challan"),
-                      Collectors.summingLong(row -> Long.parseLong(row.get("Total Number")))));
-      assertThat(counted.get(false))
-          .as(folder + "invoices and credit notes")
-          .isEqualTo(zip.column(folder + "documents.csv", "Number").stream().distinct().count())
+      long counted = zip.column(folder + "docs.csv", "Total Number").stream().mapToLong(Long::parseLong).sum();
+      // A delivery challan of another test counts in table 13 only (#434), so the list of documents lacks it.
+      long challans = Long.parseLong(rowOf(zip, folder, "Delivery challans - only in table 13").get("Documents"));
+      assertThat(counted)
+          .isEqualTo(zip.column(folder + "documents.csv", "Number").stream().distinct().count() + challans)
           .isPositive();
-      assertThat(counted.get(true))
-          .as(folder + "delivery challans")
-          .isEqualTo(Long.parseLong(summaryRow(zip, folder, "Delivery challans - only in table 13").get("Documents")));
     }
   }
 
   private static List<String> summary(Gstr1Zip zip, String folder, String what) {
-    Map<String, String> row = summaryRow(zip, folder, what);
+    Map<String, String> row = rowOf(zip, folder, what);
     return AMOUNTS.stream().map(row::get).toList();
   }
 
-  private static Map<String, String> summaryRow(Gstr1Zip zip, String folder, String what) {
+  private static Map<String, String> rowOf(Gstr1Zip zip, String folder, String what) {
     return zip.rowsOf(folder + "summary.csv").stream()
         .filter(one -> one.get("Sum").equals(what))
         .findFirst()

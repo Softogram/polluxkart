@@ -280,6 +280,14 @@ describe('a shipping that began and did not finish', () => {
   it('still reads when its courier is not in the list', () => {
     expect(unfinishedShipping(request, [])).toContain('with its courier, tracking number OP-77')
   })
+
+  // W4 of docs/design/test/issue-431-e-way-bills.md
+  it('names its e-way bill in groups of four, when it has one', () => {
+    expect(unfinishedShipping({ ...request, ewayBillNumber: '431000000001' }, [])).toContain(
+      'tracking number OP-77, e-way bill 4310 0000 0001, and did not finish.',
+    )
+    expect(unfinishedShipping({ ...request, ewayBillNumber: null }, [])).not.toContain('e-way')
+  })
 })
 
 // W5 of docs/design/test/issue-151-returns.md

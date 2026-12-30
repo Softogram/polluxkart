@@ -118,6 +118,13 @@ public final class Store {
             Shelf.sku(code, pricePaise, Map.of(colour, colourChoice))));
   }
 
+  /** The same at a price that may stand above the usual MRP, which becomes that price too (#431). */
+  public void repriceAtMrp(String product, String sku, String code, long pricePaise, String colourChoice) {
+    var form = Shelf.sku(code, pricePaise, Map.of(colour, colourChoice));
+    form.put("mrpPaise", pricePaise);
+    done(admin.put(shelf.change(product, "/skus/" + sku), form));
+  }
+
   /** Another name for a product in the phones, as an admin writes it. */
   public void rename(String product, String name) {
     done(admin.put(shelf.change(product, ""), form(name, phones, samsung)));

@@ -118,9 +118,9 @@ The invoices and credit notes come from the shop's own code. Each test that issu
 | O1 | Shoppers order at the checkout, an admin ships two orders and records that one came back, all by the shop's own addresses | Each invoice with the order's own amounts, and the credit note with exactly the opposite |
 | O2 | The whole current month, with the papers of every other test | The tables and the late credit notes add up to the papers; the ranges count each number once |
 
-O2 counts the numbers of invoices and credit notes in table 13 against the list of every document, and those of the delivery challans against the summary.
+O2 compares the numbers that table 13 counts with those of the list of every document, together with the delivery challans that the summary counts.
 Since #434, table 13 also counts the delivery challans, which other tests issue in the same month, and the list of every document holds none.
-So O2 failed whenever a test of replacements ran before it, as on GitHub on 2026-12-30; #437 made it count each kind apart.
+So O2 failed whenever a test of replacements ran before it, as on GitHub on 2026-12-30, until #431 added the challans.
 
 `SettingsTest` also starts the API with a limit of 0 and one that is no number, and it refuses to start.
 

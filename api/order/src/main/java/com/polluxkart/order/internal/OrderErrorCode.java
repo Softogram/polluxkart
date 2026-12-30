@@ -59,6 +59,18 @@ public enum OrderErrorCode implements ErrorCode {
    * now, with that parcel: not cancelled, and not shipped with another.
    */
   ORDER_BEING_SHIPPED(ErrorCategory.CONFLICT, "Shipping of this order began"),
+  /**
+   * The parcel is worth the limit of e-way bills or more, tax included, so it leaves only with the number of its e-way
+   * bill (#431, Rule 138 of the CGST Rules). Nothing changed. The admin makes it on the portal and types its number.
+   */
+  EWAY_BILL_NEEDED(ErrorCategory.INVALID_ARGUMENT, "This parcel needs an e-way bill"),
+  /** An e-way bill number has twelve digits, spaces aside (#431). Nothing changed. */
+  EWAY_BILL_NUMBER_INVALID(ErrorCategory.INVALID_ARGUMENT, "An e-way bill number has twelve digits"),
+  /**
+   * Another parcel, of this order or another, already names this e-way bill number (#431): one e-way bill is one
+   * parcel's. Nothing changed.
+   */
+  EWAY_BILL_NUMBER_USED(ErrorCategory.CONFLICT, "Another parcel has this e-way bill number"),
   /** The order is paid online, so there is no cash of it for the courier to pay the shop (#150). */
   NOT_PAID_IN_CASH(ErrorCategory.FAILED_PRECONDITION, "This order is not paid in cash"),
   /**

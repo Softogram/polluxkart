@@ -326,3 +326,156 @@ it('changes nothing when the admin goes back', async () => {
   expect(presses(api.calls)).toEqual([])
   expect(refresh).not.toHaveBeenCalled()
 })
+
+// W1 of docs/design/test/issue-431-e-way-bills.md
+const WORTH = { valuePaise: 5_310_000, ewayBillNeeded: true }
+const ABOVE: Order = { ...PACKED, consignment: WORTH }
+const ewayBill = () => dialog().getByRole('textbox', { name: 'E-way bill number' })
+
+it('asks for the e-way bill number of a parcel that needs one, with what it is worth', async () => {
+  const api = standInApi()
+  show(ABOVE)
+
+  await userEvent.click(button())
+
+  expect(
+    dialog().getByText(
+      'This parcel is worth ₹53,100 with GST, so it needs an e-way bill. Make it on the e-way bill portal first, then type its twelve digits.',
+    ),
+  ).toBeTruthy()
+  expect(ewayBill().getAttribute('inputmode')).toBe('numeric')
+  expect(ewayBill().getAttribute('maxlength')).toBe('20')
+  expect(presses(api.calls)).toEqual([])
+})
+
+it.each([
+  ['a parcel below the limit', { valuePaise: 4_999_999, ewayBillNeeded: false }],
+  ['an order whose parcel the API does not tell', null],
+] as const)('asks no e-way bill for %s, and sends none', async (_, consignment) => {
+  const api = standInApi()
+  api.answers('post', SHIP, SHIPPED)
+  show({ ...PACKED, consignment })
+
+  await filledIn()
+  expect(dialog().queryByRole('textbox', { name: 'E-way bill number' })).toBeNull()
+  expect(dialog().queryByText(/e-way bill/)).toBeNull()
+  await userEvent.click(yes())
+
+  await screen.findByText('The order is shipped. The shopper gets an email with the tracking link.')
+  expect(api.sent).toEqual([{ from: 'PACKED', courierId: SWIFT, trackingNumber: 'AWB 123' }])
+})
+
+it('sends nothing without the e-way bill number, and then sends it as typed', async () => {
+  const api = standInApi()
+  api.answers('post', SHIP, SHIPPED)
+  show(ABOVE)
+  await filledIn()
+
+  await userEvent.click(yes())
+  expect(dialog().getByText('Please type the e-way bill number.')).toBeTruthy()
+  expect(ewayBill().getAttribute('aria-invalid')).toBe('true')
+  expect(presses(api.calls)).toEqual([])
+  await userEvent.type(ewayBill(), '4310 0000 0001')
+  expect(dialog().queryByText('Please type the e-way bill number.')).toBeNull()
+  await userEvent.click(yes())
+
+  await screen.findByText('The order is shipped. The shopper gets an email with the tracking link.')
+  // The API takes the spaces out, as the portal prints the number with them.
+  expect(api.sent).toEqual([
+    {
+      from: 'PACKED',
+      courierId: SWIFT,
+      trackingNumber: 'AWB 123',
+      ewayBillNumber: '4310 0000 0001',
+    },
+  ])
+})
+
+it('asks again with an empty e-way bill after a refusal', async () => {
+  const api = standInApi()
+  api.refuses('post', SHIP, 'invoice_settings_incomplete', 409)
+  show(ABOVE)
+  await filledIn()
+  await userEvent.type(ewayBill(), '431000000001')
+  await userEvent.click(yes())
+  await screen.findByRole('alert')
+
+  await userEvent.click(button())
+
+  expect((ewayBill() as HTMLInputElement).value).toBe('')
+})
+
+// W3
+it.each([
+  [
+    'eway_bill_number_invalid',
+    400,
+    'An e-way bill number has twelve digits. Please type it as the portal shows it.',
+  ],
+  [
+    'eway_bill_number_used',
+    409,
+    'Another parcel has this e-way bill number already. Please check the number on the portal.',
+  ],
+] as const)(
+  'puts a refused e-way bill on its field, and keeps the dialog open: %s',
+  async (code, status, sentence) => {
+    const api = standInApi()
+    api.refuses('post', SHIP, code, status)
+    show(ABOVE)
+    await filledIn()
+    await userEvent.type(ewayBill(), '431000000001')
+
+    await userEvent.click(yes())
+
+    expect(await dialog().findByText(sentence)).toBeTruthy()
+    expect(ewayBill().getAttribute('aria-invalid')).toBe('true')
+    expect(refresh).not.toHaveBeenCalled()
+  },
+)
+
+it('loads the order again when the API needs an e-way bill that the page did not ask for', async () => {
+  const api = standInApi()
+  api.refuses('post', SHIP, 'eway_bill_needed', 400)
+  show(PACKED)
+  await filledIn()
+
+  await userEvent.click(yes())
+
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe(
+    'This parcel needs an e-way bill. Make it on the e-way bill portal, then type its number.',
+  )
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(refresh).toHaveBeenCalledOnce()
+})
+
+// W4
+it('finishes a shipping that began with an e-way bill with the same number', async () => {
+  const api = standInApi()
+  api.answers('post', SHIP, SHIPPED)
+  const began: Order = {
+    ...BEGAN,
+    consignment: WORTH,
+    shipRequest: {
+      courierId: OLD_POST,
+      trackingNumber: 'OP-77',
+      ewayBillNumber: '431000000001',
+      askedBy: 'ramesh',
+      askedAt: '2026-12-25T09:00:00Z',
+    },
+  }
+  show(began, COURIERS, BEGAN_IN_WORDS)
+
+  await userEvent.click(screen.getByRole('button', { name: 'Finish shipping' }))
+
+  await screen.findByText('The order is shipped. The shopper gets an email with the tracking link.')
+  expect(api.sent).toEqual([
+    {
+      from: 'PACKED',
+      courierId: OLD_POST,
+      trackingNumber: 'OP-77',
+      ewayBillNumber: '431000000001',
+    },
+  ])
+})

@@ -1,6 +1,7 @@
 package com.polluxkart.order.internal.persistence;
 
 import com.polluxkart.order.internal.Charge;
+import com.polluxkart.order.internal.OrderErrorCode;
 import com.polluxkart.order.internal.GstRate;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.order.internal.PaymentMethod;
@@ -9,6 +10,7 @@ import com.polluxkart.order.internal.ShippingInvoice;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
+import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
 import com.polluxkart.shipping.api.CourierId;
 import java.sql.ResultSet;
@@ -19,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -40,7 +43,8 @@ public class ShipRequests {
     return database
         .sql(
             """
-            SELECT order_id, request_key, courier_id, tracking_number, asked_by, asked_at FROM orders.ship_requests
+            SELECT order_id, request_key, courier_id, tracking_number, eway_bill_number, asked_by, asked_at
+              FROM orders.ship_requests
              WHERE order_id = :order
             """)
         .param("order", order.value())
@@ -57,7 +61,8 @@ public class ShipRequests {
     database
         .sql(
             """
-            SELECT order_id, request_key, courier_id, tracking_number, asked_by, asked_at FROM orders.ship_requests
+            SELECT order_id, request_key, courier_id, tracking_number, eway_bill_number, asked_by, asked_at
+              FROM orders.ship_requests
              WHERE order_id IN (:orders)
             """)
         .param("orders", orders.stream().map(OrderId::value).toList())
@@ -70,23 +75,46 @@ public class ShipRequests {
   /**
    * Writes the request. Call it in a transaction that holds the order with {@link StatusHistory#hold}, after reading
    * that it is packed and has no request; the database refuses it otherwise.
+   *
+   * @throws ServiceException {@code eway_bill_number_used} when another parcel names its e-way bill number. The
+   *     transaction cannot go on then
    */
   public void write(ShipRequest request) {
-    database
-        .sql(
-            """
-            INSERT INTO orders.ship_requests
-                (order_id, request_key, courier_id, tracking_number, asked_by, asked_at)
-            VALUES (:order, :key, :courier, :number, :by, :at)
-            """)
-        .param("order", request.order().value())
-        .param("key", request.key())
-        .param("courier", request.courier().value())
-        .param("number", request.trackingNumber())
-        .param("by", request.askedBy().value())
-        .param("at", Timestamp.from(request.askedAt()))
-        .update();
+    try {
+      database
+          .sql(
+              """
+              INSERT INTO orders.ship_requests
+                  (order_id, request_key, courier_id, tracking_number, eway_bill_number, asked_by, asked_at)
+              VALUES (:order, :key, :courier, :number, :ewayBill, :by, :at)
+              """)
+          .param("order", request.order().value())
+          .param("key", request.key())
+          .param("courier", request.courier().value())
+          .param("number", request.trackingNumber())
+          .param("ewayBill", request.ewayBillNumber())
+          .param("by", request.askedBy().value())
+          .param("at", Timestamp.from(request.askedAt()))
+          .update();
+    } catch (DuplicateKeyException refused) {
+      throw usedNumber(refused);
+    }
   }
+
+  /**
+   * The refusal of a request whose e-way bill number another parcel names, in either table of requests: the key of
+   * {@code orders.eway_bill_numbers} keeps one number for one parcel (#431). Any other refusal stays as it was.
+   */
+  static RuntimeException usedNumber(DuplicateKeyException refused) {
+    if (String.valueOf(refused.getMostSpecificCause().getMessage()).contains(ONE_NUMBER_ONE_PARCEL)) {
+      return new ServiceException(
+          OrderErrorCode.EWAY_BILL_NUMBER_USED, "another parcel names this e-way bill number", refused);
+    }
+    return refused;
+  }
+
+  /** The rule of the database that keeps one e-way bill number for one parcel, as its refusal names it. */
+  private static final String ONE_NUMBER_ONE_PARCEL = "eway_bill_numbers_pkey";
 
   /** The order as it was placed, for its invoice; nothing for an order that does not exist. */
   public Optional<ShippingInvoice.Stored> forInvoice(OrderId order) {
@@ -182,6 +210,7 @@ public class ShipRequests {
         row.getObject("request_key", UUID.class),
         new CourierId(row.getObject("courier_id", UUID.class)),
         row.getString("tracking_number"),
+        row.getString("eway_bill_number"),
         new UserId(row.getObject("asked_by", UUID.class)),
         row.getTimestamp("asked_at").toInstant());
   }

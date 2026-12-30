@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/Badge'
 import { LINK } from '@/components/ui/TextLink'
 import { linesOf, readablePhone } from '@/lib/address'
 import { gstNote } from '@/lib/checkout'
-import { formatPaise } from '@/lib/format'
+import { formatPaise, readableEwayBill } from '@/lib/format'
 import { itemsIn } from '@/lib/items'
 import {
   STATUSES,
@@ -148,6 +148,7 @@ export function ParcelOf({
   status,
   follow = 'Follow your parcel',
   replacement = false,
+  ewayBill = null,
 }: {
   parcel: Parcel | null | undefined
   /** The order's status, which says whether the parcel was delivered. */
@@ -156,6 +157,8 @@ export function ParcelOf({
   follow?: string
   /** The replacement's parcel, the second of the order, not the sale's. */
   replacement?: boolean
+  /** The number of the e-way bill that it left with (#431), which only the admin's page shows. */
+  ewayBill?: string | null
 }) {
   if (!parcel) return null
   const id = replacement ? 'replacement-parcel' : 'parcel'
@@ -165,6 +168,7 @@ export function ParcelOf({
         {replacement ? 'The replacement' : 'The parcel'}
       </h2>
       <p className="text-sm wrap-anywhere">{parcelInWords(parcel, status, replacement)}</p>
+      {ewayBill && <p className="text-sm">E-way bill {readableEwayBill(ewayBill)}</p>}
       {parcel.trackingLink && (
         <a
           href={parcel.trackingLink}

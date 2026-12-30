@@ -1253,3 +1253,39 @@ it('says nothing of a return before the order is delivered', async () => {
 
   expect(screen.queryByRole('region', { name: 'The return' })).toBeNull()
 })
+
+// W5 of docs/design/test/issue-431-e-way-bills.md
+it('shows the e-way bill under each parcel that left with one', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...SHIPPED_AGAIN,
+    shipRequest: {
+      courierId: 'swift',
+      trackingNumber: 'AWB 123',
+      ewayBillNumber: '431000000001',
+      askedBy: 'ramesh',
+      askedAt: '2026-12-22T13:00:00Z',
+    },
+    replacementShipRequest: {
+      ...SHIPPED_AGAIN.replacementShipRequest,
+      ewayBillNumber: '431000000002',
+    },
+  })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(within(part('The parcel')).getByText('E-way bill 4310 0000 0001')).toBeTruthy()
+  expect(within(part('The replacement')).getByText('E-way bill 4310 0000 0002')).toBeTruthy()
+})
+
+it('shows no e-way bill under a parcel that left without one', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, SHIPPED_AGAIN)
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(within(part('The parcel')).queryByText(/E-way bill/)).toBeNull()
+  expect(within(part('The replacement')).queryByText(/E-way bill/)).toBeNull()
+})

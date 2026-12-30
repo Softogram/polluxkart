@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { AMOUNT, amountOf, formatPaise, paiseOf, rupeesOf } from './format'
+import { AMOUNT, amountOf, formatPaise, paiseOf, readableEwayBill, rupeesOf } from './format'
 
 it('writes an amount the way people in India read it', () => {
   expect(formatPaise(29_999_00)).toBe('₹29,999')
@@ -48,4 +48,10 @@ it('lets only an amount into a field', () => {
   for (const amount of ['0', '29999', '29,999', '1,29,999.5']) expect(amount).toMatch(field)
   for (const text of ['', ',', '-5', '1.999', '₹5', '5 rupees', '1e5'])
     expect(text).not.toMatch(field)
+})
+
+// W4 of docs/design/test/issue-431-e-way-bills.md
+it('writes an e-way bill number in groups of four, as the portal prints it', () => {
+  expect(readableEwayBill('431000000001')).toBe('4310 0000 0001')
+  expect(readableEwayBill('4310')).toBe('4310')
 })

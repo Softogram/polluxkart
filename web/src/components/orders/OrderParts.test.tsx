@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { STATUSES, type OrderStatus } from '@/lib/orders'
-import { StatusBadge } from './OrderParts'
+import { ParcelOf, StatusBadge } from './OrderParts'
 
 afterEach(cleanup)
 
@@ -39,4 +39,20 @@ it('gives each status its word and a readable colour, as the design says', () =>
     REPLACED: 'success',
     CANCELLED: 'outline',
   })
+})
+
+// W5 of docs/design/test/issue-431-e-way-bills.md
+it("shows an e-way bill only where the page gives one, which the shopper's page never does", () => {
+  const parcel = {
+    courier: 'Swift Couriers',
+    trackingNumber: 'AWB 123',
+    trackingLink: null,
+    shippedAt: '2026-12-22T13:15:00Z',
+  }
+  const { unmount } = render(<ParcelOf parcel={parcel} status="SHIPPED" />)
+  expect(screen.getByRole('region', { name: 'The parcel' }).textContent).not.toContain('E-way')
+  unmount()
+
+  render(<ParcelOf parcel={parcel} status="SHIPPED" ewayBill="431000000001" />)
+  expect(screen.getByText('E-way bill 4310 0000 0001')).toBeTruthy()
 })

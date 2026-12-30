@@ -5,6 +5,7 @@ import com.polluxkart.shared.UserId;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
@@ -19,9 +20,18 @@ public final class ShipRequestRows {
 
   private ShipRequestRows() {}
 
-  /** Writes a ship request of the packed order, and answers with its key, which the move to SHIPPED carries. */
+  /**
+   * Writes a ship request of the packed order, and answers with its key, which the move to SHIPPED carries. It names an
+   * e-way bill of its own, so that an order of any value may be walked (#431).
+   */
   public static UUID write(JdbcTemplate database, OrderId order, UserId admin) {
-    return write(database, order, admin, NO_COURIER, "WALKED-" + UUID.randomUUID().toString().substring(0, 8));
+    return write(
+        database,
+        order,
+        admin,
+        NO_COURIER,
+        "WALKED-" + UUID.randomUUID().toString().substring(0, 8),
+        TypedEwayBills.next());
   }
 
   /**
@@ -29,16 +39,29 @@ public final class ShipRequestRows {
    * stopped there, which the same parcel finishes.
    */
   static UUID write(JdbcTemplate database, OrderId order, UserId admin, UUID courier, String trackingNumber) {
+    return write(database, order, admin, courier, trackingNumber, null);
+  }
+
+  /** The same with the number of its e-way bill, or none (#431). */
+  static UUID write(
+      JdbcTemplate database,
+      OrderId order,
+      UserId admin,
+      UUID courier,
+      String trackingNumber,
+      @Nullable String ewayBillNumber) {
     UUID key = UUID.randomUUID();
     database.update(
         """
-        INSERT INTO orders.ship_requests (order_id, request_key, courier_id, tracking_number, asked_by, asked_at)
-        VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO orders.ship_requests
+            (order_id, request_key, courier_id, tracking_number, eway_bill_number, asked_by, asked_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         """,
         order.value(),
         key,
         courier,
         trackingNumber,
+        ewayBillNumber,
         admin.value(),
         Timestamp.from(Instant.now()));
     return key;

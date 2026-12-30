@@ -12,6 +12,7 @@ import com.polluxkart.order.internal.AdminReplacements;
 import com.polluxkart.order.internal.AdminReturns;
 import com.polluxkart.order.internal.AdminSentBack;
 import com.polluxkart.order.internal.AdminShipping;
+import com.polluxkart.order.internal.Consignment;
 import com.polluxkart.order.internal.CancelReason;
 import com.polluxkart.order.internal.CashCollection;
 import com.polluxkart.order.internal.CashCollections;
@@ -226,9 +227,11 @@ class AdminOrderController {
    * {@code order_status_changed}. A courier that does not exist answers 404 {@code courier_not_found}, a hidden one 409
    * {@code courier_hidden}, and a tracking number that is not 1 to 40 signs 400 {@code tracking_number_invalid}. While
    * the shop's tax settings could not issue an invoice, 409 {@code invoice_settings_incomplete}, {@code
-   * invoice_state_changed} or {@code invoice_numbers_used_up}. Once shipping began with another parcel, 409 {@code
-   * order_being_shipped}, and the same key with another parcel answers 400 {@code move_key_reused}. Nothing changes
-   * then.
+   * invoice_state_changed} or {@code invoice_numbers_used_up}. A parcel worth the limit of e-way bills or more, tax
+   * included, without the number of its e-way bill answers 400 {@code eway_bill_needed}, a number that is not twelve
+   * digits 400 {@code eway_bill_number_invalid}, and one that another parcel names 409 {@code eway_bill_number_used}
+   * (#431). Once shipping began with another parcel, 409 {@code order_being_shipped}, and the same key with another
+   * parcel answers 400 {@code move_key_reused}; the e-way bill number is part of the parcel. Nothing changes then.
    */
   @PostMapping("/{number}/shipment")
   ShippedView shipOrderAsAdmin(
@@ -238,7 +241,13 @@ class AdminOrderController {
       @Valid @RequestBody ShipAsked asked) {
     AdminShipping.Shipped shipped =
         shipping.ship(
-            admin, number, asked.from(), new CourierId(asked.courierId()), asked.trackingNumber(), idempotencyKey);
+            admin,
+            number,
+            asked.from(),
+            new CourierId(asked.courierId()),
+            asked.trackingNumber(),
+            asked.ewayBillNumber(),
+            idempotencyKey);
     return ShippedView.of(shipped);
   }
 
@@ -273,9 +282,10 @@ class AdminOrderController {
    * {@code courier_hidden}, and a tracking number that is not 1 to 40 signs 400 {@code tracking_number_invalid}. While
    * no challan could be issued, 404 {@code invoice_not_found}, 409 {@code invoice_taken_back}, {@code
    * invoice_settings_incomplete} or {@code invoice_numbers_used_up}. When the replacement's units were given back and
-   * too few are free to hold them again, 409 {@code replacement_out_of_stock}. Once shipping began with another parcel,
-   * 409 {@code order_being_shipped}, and the same key with another parcel answers 400 {@code move_key_reused}. Nothing
-   * changes then.
+   * too few are free to hold them again, 409 {@code replacement_out_of_stock}. Its e-way bill is asked for as a sale's
+   * (#431): 400 {@code eway_bill_needed}, 400 {@code eway_bill_number_invalid} or 409 {@code eway_bill_number_used}.
+   * Once shipping began with another parcel, 409 {@code order_being_shipped}, and the same key with another parcel
+   * answers 400 {@code move_key_reused}. Nothing changes then.
    */
   @PostMapping("/{number}/replacement-shipment")
   ReplacementShippedView shipReplacementAsAdmin(
@@ -285,7 +295,13 @@ class AdminOrderController {
       @Valid @RequestBody ShipAsked asked) {
     AdminReplacementShipping.Shipped shipped =
         replacementShipping.ship(
-            admin, number, asked.from(), new CourierId(asked.courierId()), asked.trackingNumber(), idempotencyKey);
+            admin,
+            number,
+            asked.from(),
+            new CourierId(asked.courierId()),
+            asked.trackingNumber(),
+            asked.ewayBillNumber(),
+            idempotencyKey);
     return ReplacementShippedView.of(shipped);
   }
 
@@ -698,9 +714,14 @@ class AdminOrderController {
    * @param from the status that the order's page showed: PACKED, or REPLACEMENT_DUE for a replacement (#435)
    * @param courierId one of the couriers that the shop offers for new parcels
    * @param trackingNumber the number that the courier gave the parcel, 1 to 40 signs
+   * @param ewayBillNumber the twelve digits of its e-way bill, spaces and dashes aside (#431). Needed for a parcel worth
+   *     the limit of e-way bills or more, and taken below it too
    */
   record ShipAsked(
-      @NotNull OrderStatus from, @NotNull UUID courierId, @NotBlank @Size(max = 40) String trackingNumber) {}
+      @NotNull OrderStatus from,
+      @NotNull UUID courierId,
+      @NotBlank @Size(max = 40) String trackingNumber,
+      @Nullable @Size(max = 20) String ewayBillNumber) {}
 
   /**
    * A shipping, as it was made the first time.
@@ -737,13 +758,32 @@ class AdminOrderController {
    *
    * @param courierId the courier that was chosen
    * @param trackingNumber as it was typed, tidied
+   * @param ewayBillNumber the twelve digits of its e-way bill (#431). Null for a parcel asked without one
    * @param askedBy the admin who began
    */
-  record ShipRequestView(UUID courierId, String trackingNumber, UUID askedBy, Instant askedAt) {
+  record ShipRequestView(
+      UUID courierId, String trackingNumber, @Nullable String ewayBillNumber, UUID askedBy, Instant askedAt) {
 
     static ShipRequestView of(ShipRequest request) {
       return new ShipRequestView(
-          request.courier().value(), request.trackingNumber(), request.askedBy().value(), request.askedAt());
+          request.courier().value(),
+          request.trackingNumber(),
+          request.ewayBillNumber(),
+          request.askedBy().value(),
+          request.askedAt());
+    }
+  }
+
+  /**
+   * What the parcel that an admin may ship now is worth, as Rule 138 of the CGST Rules counts it (#431).
+   *
+   * @param valuePaise for a sale the order's total; for a replacement its goods with the GST that the invoice charged
+   * @param ewayBillNeeded whether it leaves only with the number of its e-way bill: worth the shop's limit or more
+   */
+  record ConsignmentView(long valuePaise, boolean ewayBillNeeded) {
+
+    static ConsignmentView of(Consignment consignment) {
+      return new ConsignmentView(consignment.value().paise(), consignment.needsEwayBill());
     }
   }
 
@@ -922,6 +962,8 @@ class AdminOrderController {
    * @param replacementShipment the replacement's parcel, once it left (#435). Null until then
    * @param challanNumber such as DC/26-27/000001, the delivery challan that its replacement left with (#435). Null
    *     before
+   * @param consignment what the parcel that an admin may ship now is worth (#431): the sale's while it is packed, the
+   *     replacement's while it is due. Null while no ship move is allowed
    */
   record View(
       String number,
@@ -967,7 +1009,8 @@ class AdminOrderController {
       @Nullable CashPaybackView cashPayback,
       @Nullable ShipRequestView replacementShipRequest,
       @Nullable ShipmentView replacementShipment,
-      @Nullable String challanNumber) {
+      @Nullable String challanNumber,
+      @Nullable ConsignmentView consignment) {
 
     static View of(AdminOrder found) {
       Money back = found.refundIfCancelled();
@@ -982,6 +1025,7 @@ class AdminOrderController {
       AdminOrder.Replacing replacing = found.replacing();
       ShipRequest replacementRequest = replacing == null ? null : replacing.request();
       Shipment replacementParcel = replacing == null ? null : replacing.parcel();
+      Consignment next = found.consignment();
       var to = order.deliverTo();
       return new View(
           order.number(),
@@ -1036,7 +1080,8 @@ class AdminOrderController {
           found.payback() == null ? null : CashPaybackView.of(found.payback()),
           replacementRequest == null ? null : ShipRequestView.of(replacementRequest),
           replacementParcel == null ? null : ShipmentView.of(replacementParcel),
-          replacing == null ? null : replacing.challan());
+          replacing == null ? null : replacing.challan(),
+          next == null ? null : ConsignmentView.of(next));
     }
   }
 

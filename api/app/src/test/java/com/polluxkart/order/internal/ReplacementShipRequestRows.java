@@ -5,6 +5,7 @@ import com.polluxkart.shared.UserId;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
@@ -23,7 +24,12 @@ public final class ReplacementShipRequestRows {
    */
   public static UUID write(JdbcTemplate database, OrderId order, UserId admin) {
     return write(
-        database, order, admin, ShipRequestRows.NO_COURIER, "WALKED-" + UUID.randomUUID().toString().substring(0, 8));
+        database,
+        order,
+        admin,
+        ShipRequestRows.NO_COURIER,
+        "WALKED-" + UUID.randomUUID().toString().substring(0, 8),
+        TypedEwayBills.next());
   }
 
   /**
@@ -31,16 +37,28 @@ public final class ReplacementShipRequestRows {
    * a shipping that stopped there, which the same parcel finishes.
    */
   static UUID write(JdbcTemplate database, OrderId order, UserId admin, UUID courier, String trackingNumber) {
+    return write(database, order, admin, courier, trackingNumber, null);
+  }
+
+  /** The same with the number of its e-way bill, or none (#431). */
+  static UUID write(
+      JdbcTemplate database,
+      OrderId order,
+      UserId admin,
+      UUID courier,
+      String trackingNumber,
+      @Nullable String ewayBillNumber) {
     UUID key = UUID.randomUUID();
     database.update(
         """
         INSERT INTO orders.replacement_ship_requests
-            (order_id, request_key, courier_id, tracking_number, reservation_id, asked_by, asked_at)
-        SELECT order_id, ?, ?, ?, reservation_id, ?, ? FROM orders.replacements WHERE order_id = ?
+            (order_id, request_key, courier_id, tracking_number, eway_bill_number, reservation_id, asked_by, asked_at)
+        SELECT order_id, ?, ?, ?, ?, reservation_id, ?, ? FROM orders.replacements WHERE order_id = ?
         """,
         key,
         courier,
         trackingNumber,
+        ewayBillNumber,
         admin.value(),
         Timestamp.from(Instant.now()),
         order.value());
