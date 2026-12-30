@@ -22,7 +22,7 @@ Every category, product and picture in the tests is made up, and every picture i
 | Kind | Where | Run by |
 |---|---|---|
 | Component | `web/src/components/store/CategoryFace.test.tsx` (new), `web/src/lib/counts.test.ts` (new), `web/src/app/(shop)/(store)/page.test.tsx`, `web/src/components/store/ShopFrame.test.tsx` | `pnpm test` in `web/` |
-| Browser | `web/e2e/category-tiles.spec.ts` (new), `web/e2e/frame.spec.ts` | `make ci-heavy`, on GitHub |
+| Browser | `web/e2e/category-tiles.spec.ts` (new), `web/e2e/frame.spec.ts`, `web/e2e/speed.spec.ts` | `make ci-heavy`, on GitHub |
 | Photos | a throw-away test in a shop of its own, on a phone and a laptop | by hand, in the laptop's turn |
 
 ## The acceptance criteria of the ticket
@@ -58,6 +58,7 @@ Every category, product and picture in the tests is made up, and every picture i
 | E2 | The menu is 340 or 400 pixels wide, or eleven twelfths of a small screen; a row shows its loaded picture in a box of 56 by 56 and its number; a category with an icon shows the drawing, with room for 28 pixels inside its box; the categories inside are hidden until the button opens them, by the keyboard and by a press, and close again; axe with the menu open, closed and opened; and a link inside leads to its category and closes the menu. |
 | E3 | Without JavaScript, the button opens the categories inside, and a link there leads to its category. |
 | Frame | The Tab key stays inside the open menu, now counting its buttons for what is inside. |
+| Speed | `speed.spec.ts` counts the middle value of each number and of the score among its three runs, and prints them, the blocking time of each run, the page's elements and its long tasks. Every page stays within the owner's limits in the shop that the other browser tests filled. |
 
 ## The photos
 

@@ -45,6 +45,7 @@ The one second try is for a test during which Chrome dropped a request because t
 
 - Home, category and product pages: Performance at least 90, SEO 100.
 - Largest Contentful Paint at most 2.5 seconds, Cumulative Layout Shift at most 0.1, Total Blocking Time at most 200 ms.
+- Each number, and the score, is the middle value of three runs of Lighthouse, in the shop that the browser tests filled before (#437). The test prints all of them in the log of every run.
 - Storefront first-load JavaScript at most 180 KB compressed, checked by `make ci-web` since E04-08. React and Next.js alone take about 130 KB of it.
 - API: p95 (the time 95% of requests finish within) under 500 ms for browse and checkout in the nightly load test.
 

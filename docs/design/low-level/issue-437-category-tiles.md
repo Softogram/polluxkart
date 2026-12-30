@@ -126,8 +126,26 @@ A drawing of 56 pixels in a tile of 136 is the box less twice 40; 80 in 236 is l
 The tile's name, number and categories inside keep their room at the sides themselves, and the menu's number stands on its own line inside the name's box, so neither needs a box around its text.
 The front page of 150 categories now has 3,417 elements and 326 KB of HTML, against 2,087 and 205 KB before this ticket.
 
-The speed test now writes into the log of every run what it measured: the middle run's numbers, the blocking time of each of its three runs, how many elements the page has, and its long tasks.
+The speed test now writes into the log of every run what it measured: the middle values, the blocking time of each of its three runs, how many elements the page has, and its long tasks.
 So the margin can be seen before it runs out.
+
+A branch of `development` with only that printing ran on GitHub beside this one, and showed two things.
+The front page of `development` measured 190 milliseconds already, 10 short of the limit, from runs of 190, 102 and 56.
+And the test took Lighthouse's middle run, which is the middle one by its first paint and by when it answers, not by its blocking time, so the worst of three runs could count.
+Its comment always said that the middle one of three counts, so now the middle value of each number counts, and the limits are unchanged.
+
+Measured that way on the same day, in milliseconds of blocking time:
+
+| Page | `development` | With this ticket |
+|---|---|---|
+| Front page | 102 | 148 |
+| A category | 144 | 180 |
+| A brand | 105.5 | 123 |
+| A product | 90 | 96.5 |
+
+Every page is heavier, because the menu stands in every page with a face and a number for each of the shop's categories, about 140 in the shop of the browser tests.
+A category page stands closest to the limit.
+A later ticket that adds to each row of the menu, or to each tile, must look at these numbers in the log first.
 
 ## Edge cases and failure behaviour
 

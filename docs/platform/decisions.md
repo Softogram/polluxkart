@@ -31,6 +31,7 @@ How it is built was settled here.
 - **A tablet keeps the phone's picture height of 136 pixels until 1,024 pixels,** because its three tiles in a row are no wider than a phone's two. The categories inside start there too, as since #408.
 - **The pictures of the first row load at once, and the first one before anything else,** because they stand on the first screen; the new products below are no longer first.
 - **The number stands in words under the name, "1 product" and "14 products", as India writes numbers.** The menu's list of categories inside shows the bare number, as the pick draws it, and a screen reader hears its word too.
+- **The speed test counts the middle value of each number among its three runs of Lighthouse,** as its comment always said ("one run can be unlucky, so the middle one of three counts"). It took Lighthouse's middle run, which is the middle one by other timings, so its blocking time could be the worst of the three: 190, 102 and 56 milliseconds on `development`'s front page on 2026-12-30, 10 short of the limit. The limits are unchanged.
 - **The menu is 340 pixels wide on a phone and 400 on a laptop, but at most eleven twelfths of the screen,** so a strip to press beside it always stays.
 
 Design: [../design/low-level/issue-437-category-tiles.md](../design/low-level/issue-437-category-tiles.md).
