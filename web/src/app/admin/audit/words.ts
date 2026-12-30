@@ -70,6 +70,7 @@ export const ACTIONS: Record<Action, { text: string; group: Group }> = {
   SKU_ADDED: { text: 'Version of a product added', group: 'Catalog' },
   SKU_CHANGED: { text: 'Version of a product changed', group: 'Catalog' },
   SKU_DELETED: { text: 'Version of a product deleted', group: 'Catalog' },
+  NEWS_BAR_CHANGED: { text: 'News bar changed', group: 'Catalog' },
   STOCK_RECEIVED: { text: 'Stock received', group: 'Stock' },
   STOCK_ADJUSTED: { text: 'Stock adjusted', group: 'Stock' },
   LOW_STOCK_LIMIT_CHANGED: { text: 'Low stock limit changed', group: 'Stock' },
@@ -254,6 +255,7 @@ export const FIELDS: Record<Field, FieldWords> = {
   },
   SKU_ACTIVE: { label: 'On sale', text: yesOrNo },
   SKU_OPTIONS: { label: 'What sets it apart', text: list, none: 'none' },
+  NEWS_BAR_SENTENCE: { label: 'Sentence', none: 'no bar' },
   STOCK_ON_HAND: { label: 'Units in the shop', text: (units) => counted(units, number) },
   STOCK_CAUSE: { label: 'Cause', text: (cause) => CAUSES[cause as Cause] ?? cause, alone: true },
   LOW_STOCK_LIMIT: {
@@ -457,6 +459,7 @@ export function actorOf({ actor, actorId }: Entry, names: ReadonlyMap<string, st
 export function subjectOf({ action, subject }: Entry): { text: string; href?: Route } | null {
   if (subject === null || subject === undefined) {
     if (action === 'LOW_STOCK_LIMIT_CHANGED') return { text: 'Low stock', href: '/admin/low-stock' }
+    if (action === 'NEWS_BAR_CHANGED') return { text: 'News bar', href: '/admin/news-bar' }
     if (action === 'DELIVERY_AREAS_REORDERED') {
       return { text: 'Delivery areas', href: '/admin/delivery-areas' }
     }

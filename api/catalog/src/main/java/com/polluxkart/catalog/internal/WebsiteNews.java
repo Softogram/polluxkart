@@ -70,6 +70,11 @@ class WebsiteNews {
     publish(tags);
   }
 
+  /** The bar above the header of every page (#438), which the website keeps under a tag of its own. */
+  void aboutNewsBar() {
+    events.publishEvent(new WebsiteOutdated(Set.of("news-bar")));
+  }
+
   /** A category shows the products of those inside it too. */
   private void addCategory(Set<String> tags, @Nullable UUID id) {
     if (id == null) {

@@ -11,6 +11,8 @@ export type Tag =
   | 'products'
   // Who sells, in the footer of every page (#171).
   | 'seller'
+  // The sentence above the header of every page (#438).
+  | 'news-bar'
   | `${'product' | 'category' | 'brand'}:${string}`
 
 /**
@@ -37,6 +39,8 @@ export function isTag(text: unknown): text is Tag {
   return (
     typeof text === 'string' &&
     text.length <= 256 && // Next.js ignores longer ones.
-    /^(home|search|products|seller|(product|category|brand):[a-z0-9]+(-[a-z0-9]+)*)$/.test(text)
+    /^(home|search|products|seller|news-bar|(product|category|brand):[a-z0-9]+(-[a-z0-9]+)*)$/.test(
+      text,
+    )
   )
 }

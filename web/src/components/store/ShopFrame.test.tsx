@@ -51,6 +51,7 @@ function shopWith(items: ShownCategory[]) {
   api.answers('get', '/api/v1/auth/session', { signedIn: false, name: null })
   api.answers('get', '/api/v1/categories', { items })
   api.answers('get', '/api/v1/seller', { seller: null })
+  api.answers('get', '/api/v1/news-bar', { sentence: null })
   api.answers('get', '/api/v1/cart', EMPTY_CART)
   return api
 }
@@ -211,6 +212,56 @@ it('leads from the footer only to pages that exist', async () => {
     ['Your addresses', '/account/addresses'],
     ['Your wishlist', '/account/wishlist'],
   ])
+})
+
+const HOLIDAY = 'No deliveries on 26 January. Orders placed before go out on 27 January.'
+
+// W1 of issue 438
+it('shows the sentence of an admin above the header, after the link that leads past both', async () => {
+  shopWith(SHELF).answers('get', '/api/v1/news-bar', { sentence: HOLIDAY })
+  await open()
+
+  const bar = screen.getByRole('region', { name: 'News' })
+  expect(bar.textContent).toBe(HOLIDAY)
+  expect(bar.nextElementSibling).toBe(screen.getByRole('banner'))
+  expect(bar.previousElementSibling!.textContent).toBe('Skip to content')
+  // The drawing says nothing of its own, and nothing in the bar can be pressed.
+  expect(bar.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true')
+  expect(bar.querySelector('a, button, [role]')).toBeNull()
+  // In every page, so it stays small: itself, a line and a drawing.
+  expect(bar.querySelectorAll(':not(svg *)')).toHaveLength(2)
+})
+
+// W2 of issue 438
+it('has no bar at all without a sentence', async () => {
+  shopWith(SHELF)
+  await open()
+
+  expect(screen.queryByRole('region', { name: 'News' })).toBeNull()
+  expect(screen.getByRole('banner').previousElementSibling!.textContent).toBe('Skip to content')
+})
+
+// W3 of issue 438: the sentence is text, whatever it looks like.
+it('draws no link and no tag that somebody typed into the sentence', async () => {
+  const typed = '<a href="https://example.com">Read</a> www.example.com'
+  shopWith(SHELF).answers('get', '/api/v1/news-bar', { sentence: typed })
+  await open()
+
+  const bar = screen.getByRole('region', { name: 'News' })
+  expect(bar.textContent).toBe(typed)
+  expect(bar.querySelector('a')).toBeNull()
+})
+
+// W4 of issue 438
+it('shows the page without the bar when the API has a problem, and writes it down', async () => {
+  const written = vi.spyOn(console, 'error').mockImplementation(() => {})
+  shopWith(SHELF).refuses('get', '/api/v1/news-bar', 'internal_error', 500)
+  await open()
+
+  expect(screen.getByRole('main').textContent).toBe('A page')
+  expect(screen.queryByRole('region', { name: 'News' })).toBeNull()
+  expect(screen.getByRole('navigation', { name: 'Categories' })).toBeTruthy()
+  expect(written).toHaveBeenCalledWith(expect.objectContaining({ code: 'internal_error' }))
 })
 
 // The Consumer Protection (E-Commerce) Rules, 2020, rules 4(2) and 4(4) (#171).
@@ -405,6 +456,7 @@ it('asks the API as often for 20 categories as for 2', async () => {
         'GET /api/v1/auth/session',
         'GET /api/v1/cart',
         'GET /api/v1/categories',
+        'GET /api/v1/news-bar',
         'GET /api/v1/seller',
       ]),
     )

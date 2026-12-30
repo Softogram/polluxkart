@@ -119,6 +119,29 @@ describe('the words of an action', () => {
     ).toEqual(['from ', 'Abusive, hateful or obscene words', ' to ', 'LOUD'])
   })
 
+  // W8 of docs/design/test/issue-438-news-bar.md
+  it('show the sentence above the header before and after, and lead to its page', () => {
+    expect(ACTIONS.NEWS_BAR_CHANGED).toEqual({ text: 'News bar changed', group: 'Catalog' })
+    expect(subjectOf({ action: 'NEWS_BAR_CHANGED', subject: null } as Entry)).toEqual({
+      text: 'News bar',
+      href: '/admin/news-bar',
+    })
+    const words = (before: string | null, after: string | null) =>
+      changeInWords('NEWS_BAR_CHANGED', change('NEWS_BAR_SENTENCE', before, after))
+    expect(words(null, 'Closed on 26 January.')).toEqual([
+      'from ',
+      'no bar',
+      ' to ',
+      'Closed on 26 January.',
+    ])
+    expect(words('Closed on 26 January.', null)).toEqual([
+      'from ',
+      'Closed on 26 January.',
+      ' to ',
+      'no bar',
+    ])
+  })
+
   it('put the tax details into a group of their own, Invoices, and lead to their page', () => {
     const invoices = Object.entries(ACTIONS)
       .filter(([, { group }]) => group === 'Invoices')

@@ -74,6 +74,7 @@ function shopWith(categories: ShownCategory[], products: Card[]) {
   api.answers('get', '/api/v1/auth/session', { signedIn: false, name: null })
   api.answers('get', '/api/v1/categories', { items: categories })
   api.answers('get', '/api/v1/seller', { seller: null })
+  api.answers('get', '/api/v1/news-bar', { sentence: null })
   api.answers('get', '/api/v1/cart', EMPTY_CART)
   api.answers('get', '/api/v1/reviews/summaries', NO_SUMMARIES)
   api.answers('get', '/api/v1/products', {

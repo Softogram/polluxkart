@@ -20,6 +20,26 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## The bar with news above the header (2026-12-31)
+
+**Status: Delegated choice, 2026-12-31, while building E09-21 (#438).**
+The owner's pick of 2026-12-29 holds: one sentence that an admin writes, only for real news, no bar without one, and never "Hurry" or a countdown.
+How it is built was settled here.
+
+- **Catalog keeps the sentence,** in a table of one row, because only catalog tells the website about a change. Also possible: a service of its own for the shop's settings, which would hold one sentence.
+- **At most 120 letters, plain text on one line.** The example of the pick has 71. Also possible: no limit, and then the bar is no longer thin on a phone.
+- **An empty field takes the bar away,** with the same button "Save". Also possible: a second button, for something that an admin does a few times in a year.
+- **No question before a save.** Nothing is lost: the history keeps the sentence before, and a second save puts it right on every page within seconds.
+- **The bar is dark with white text and a megaphone, as drawn for the pick,** `background` on `foreground`, two colours of the theme at 14.89 to 1. The pair is new in the contrast test.
+- **It scrolls away with the page,** and on a laptop the header stays, as before. Also possible: a bar that stays too, which would take 44 pixels from every page all day.
+- **Shoppers cannot close it.** Closing would have to be remembered for each visitor, on pages that are the same for everybody.
+- **The website keeps the sentence under a tag of its own, `news-bar`,** so a new sentence shows on the next page and makes no list of products old.
+- **The history of changes shows the sentence before and after,** because every page showed it.
+
+Design: [../design/low-level/issue-438-news-bar.md](../design/low-level/issue-438-news-bar.md).
+
+---
+
 ## The tiles and the menu with each category's face (2026-12-30)
 
 **Status: Delegated choice, 2026-12-30, while building E09-20 (#437).**

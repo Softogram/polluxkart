@@ -1550,7 +1550,7 @@
             "type" : [ "string", "null" ]
           },
           "field" : {
-            "enum" : [ "USER_ROLE", "USER_STATUS", "CATEGORY_NAME", "CATEGORY_PARENT", "CATEGORY_ICON", "CATEGORY_PICTURE", "HSN_CODE", "GST_RATE", "SPEC_LABEL", "SPEC_GROUP", "SPEC_UNIT", "SPEC_CHOICES", "SPEC_FILTERABLE", "SPEC_COMPARABLE", "SPEC_VARIANT", "BRAND_NAME", "PRODUCT_NAME", "PRODUCT_CATEGORY", "PRODUCT_BRAND", "MODEL_NUMBER", "DESCRIPTION", "WARRANTY_MONTHS", "COUNTRY_OF_ORIGIN", "MAKER", "PIECES", "PICTURES", "SPEC_VALUES", "SKU_CODE", "MRP_PAISE", "PRICE_PAISE", "WEIGHT_GRAMS", "SKU_ACTIVE", "SKU_OPTIONS", "STOCK_ON_HAND", "STOCK_CAUSE", "LOW_STOCK_LIMIT", "DELIVERY_RULE", "DELIVERY_DAYS", "CASH_ON_DELIVERY", "AREA_NAME", "AREA_COVERS", "AREA_ORDER", "PINCODES", "PINCODES_CHANGED", "COURIER_NAME", "TRACKING_PAGE", "COURIER_STATUS", "DELIVERY_FEE_PAISE", "FREE_DELIVERY_FROM_PAISE", "CASH_MOST_TOTAL_PAISE", "CASH_OPEN_ORDERS_MOST", "CASH_FEE_PAISE", "ORDER_STATUS", "ORDER_PAYMENT_STATUS", "COUPON_CODE", "COUPON_KIND", "COUPON_PERCENT", "COUPON_AMOUNT_PAISE", "COUPON_MINIMUM_ORDER_PAISE", "COUPON_MAXIMUM_DISCOUNT_PAISE", "COUPON_STARTS_ON", "COUPON_ENDS_ON", "COUPON_TOTAL_LIMIT", "COUPON_PER_SHOPPER_LIMIT", "COUPON_STATUS", "LEGAL_NAME", "GSTIN", "REGISTERED_ADDRESS", "SHOP_STATE", "INVOICE_PREFIX", "SIGNATURE_SHA256", "SUPPORT_EMAIL", "SUPPORT_PHONE", "GRIEVANCE_OFFICER_NAME", "GRIEVANCE_OFFICER_DESIGNATION", "EXPORTED_PERIOD", "REVIEW_STATUS", "REVIEW_REJECTION_REASON" ],
+            "enum" : [ "USER_ROLE", "USER_STATUS", "CATEGORY_NAME", "CATEGORY_PARENT", "CATEGORY_ICON", "CATEGORY_PICTURE", "HSN_CODE", "GST_RATE", "SPEC_LABEL", "SPEC_GROUP", "SPEC_UNIT", "SPEC_CHOICES", "SPEC_FILTERABLE", "SPEC_COMPARABLE", "SPEC_VARIANT", "BRAND_NAME", "PRODUCT_NAME", "PRODUCT_CATEGORY", "PRODUCT_BRAND", "MODEL_NUMBER", "DESCRIPTION", "WARRANTY_MONTHS", "COUNTRY_OF_ORIGIN", "MAKER", "PIECES", "PICTURES", "SPEC_VALUES", "SKU_CODE", "MRP_PAISE", "PRICE_PAISE", "WEIGHT_GRAMS", "SKU_ACTIVE", "SKU_OPTIONS", "NEWS_BAR_SENTENCE", "STOCK_ON_HAND", "STOCK_CAUSE", "LOW_STOCK_LIMIT", "DELIVERY_RULE", "DELIVERY_DAYS", "CASH_ON_DELIVERY", "AREA_NAME", "AREA_COVERS", "AREA_ORDER", "PINCODES", "PINCODES_CHANGED", "COURIER_NAME", "TRACKING_PAGE", "COURIER_STATUS", "DELIVERY_FEE_PAISE", "FREE_DELIVERY_FROM_PAISE", "CASH_MOST_TOTAL_PAISE", "CASH_OPEN_ORDERS_MOST", "CASH_FEE_PAISE", "ORDER_STATUS", "ORDER_PAYMENT_STATUS", "COUPON_CODE", "COUPON_KIND", "COUPON_PERCENT", "COUPON_AMOUNT_PAISE", "COUPON_MINIMUM_ORDER_PAISE", "COUPON_MAXIMUM_DISCOUNT_PAISE", "COUPON_STARTS_ON", "COUPON_ENDS_ON", "COUPON_TOTAL_LIMIT", "COUPON_PER_SHOPPER_LIMIT", "COUPON_STATUS", "LEGAL_NAME", "GSTIN", "REGISTERED_ADDRESS", "SHOP_STATE", "INVOICE_PREFIX", "SIGNATURE_SHA256", "SUPPORT_EMAIL", "SUPPORT_PHONE", "GRIEVANCE_OFFICER_NAME", "GRIEVANCE_OFFICER_DESIGNATION", "EXPORTED_PERIOD", "REVIEW_STATUS", "REVIEW_REJECTION_REASON" ],
             "type" : "string"
           }
         },
@@ -1560,7 +1560,7 @@
       "AuditAdminEntry" : {
         "properties" : {
           "action" : {
-            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "USER_MARKETING_EMAILS_ALLOWED", "USER_MARKETING_EMAILS_STOPPED", "USER_DATA_EXPORTED", "USER_DELETED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED", "DELIVERY_FEE_CHANGED", "CASH_ON_DELIVERY_RULE_CHANGED", "ORDER_STATUS_CHANGED", "ORDER_CASH_COLLECTED", "ORDER_CASH_PAID_BACK", "COUPON_ADDED", "COUPON_CHANGED", "COUPON_PAUSED", "COUPON_RESUMED", "TAX_SETTINGS_CHANGED", "TAX_SIGNATURE_CHANGED", "SELLER_CONTACT_CHANGED", "GSTR1_EXPORTED", "REVIEW_PUBLISHED", "REVIEW_REJECTED", "REVIEW_TAKEN_DOWN" ],
+            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "USER_MARKETING_EMAILS_ALLOWED", "USER_MARKETING_EMAILS_STOPPED", "USER_DATA_EXPORTED", "USER_DELETED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "NEWS_BAR_CHANGED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED", "DELIVERY_FEE_CHANGED", "CASH_ON_DELIVERY_RULE_CHANGED", "ORDER_STATUS_CHANGED", "ORDER_CASH_COLLECTED", "ORDER_CASH_PAID_BACK", "COUPON_ADDED", "COUPON_CHANGED", "COUPON_PAUSED", "COUPON_RESUMED", "TAX_SETTINGS_CHANGED", "TAX_SIGNATURE_CHANGED", "SELLER_CONTACT_CHANGED", "GSTR1_EXPORTED", "REVIEW_PUBLISHED", "REVIEW_REJECTED", "REVIEW_TAKEN_DOWN" ],
             "type" : "string"
           },
           "actor" : {
@@ -4583,6 +4583,37 @@
         "required" : [ "changedAt", "rating", "shownAs", "status", "text", "title", "version", "writtenAt" ],
         "type" : "object"
       },
+      "NewsBarAdminForm" : {
+        "properties" : {
+          "sentence" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "NewsBarAdminView" : {
+        "properties" : {
+          "sentence" : {
+            "type" : [ "string", "null" ]
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "version" ],
+        "type" : "object"
+      },
+      "NewsBarView" : {
+        "properties" : {
+          "sentence" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "OrderAsked" : {
         "properties" : {
           "addressId" : {
@@ -6818,7 +6849,7 @@
           "name" : "action",
           "required" : false,
           "schema" : {
-            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "USER_MARKETING_EMAILS_ALLOWED", "USER_MARKETING_EMAILS_STOPPED", "USER_DATA_EXPORTED", "USER_DELETED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED", "DELIVERY_FEE_CHANGED", "CASH_ON_DELIVERY_RULE_CHANGED", "ORDER_STATUS_CHANGED", "ORDER_CASH_COLLECTED", "ORDER_CASH_PAID_BACK", "COUPON_ADDED", "COUPON_CHANGED", "COUPON_PAUSED", "COUPON_RESUMED", "TAX_SETTINGS_CHANGED", "TAX_SIGNATURE_CHANGED", "SELLER_CONTACT_CHANGED", "GSTR1_EXPORTED", "REVIEW_PUBLISHED", "REVIEW_REJECTED", "REVIEW_TAKEN_DOWN" ],
+            "enum" : [ "USER_PASSWORD_CHANGED", "USER_PASSWORD_RESET", "USER_LINKED_TO_GOOGLE", "USER_DEVICES_SIGNED_OUT", "USER_AUTHENTICATOR_SET_UP", "USER_AUTHENTICATOR_REMOVED", "USER_CODES_BLOCKED", "USER_MADE_ADMIN", "USER_SIGN_IN_BLOCKED", "USER_DISABLED", "USER_ENABLED", "USER_ADMIN_REMOVED", "USER_MARKETING_EMAILS_ALLOWED", "USER_MARKETING_EMAILS_STOPPED", "USER_DATA_EXPORTED", "USER_DELETED", "CATEGORY_ADDED", "CATEGORY_CHANGED", "CATEGORY_DELETED", "SPEC_FIELD_ADDED", "SPEC_FIELD_CHANGED", "SPEC_FIELD_DELETED", "BRAND_ADDED", "BRAND_RENAMED", "BRAND_DELETED", "PICTURE_UPLOADED", "PRODUCT_ADDED", "PRODUCT_CHANGED", "PRODUCT_PUBLISHED", "PRODUCT_ARCHIVED", "PRODUCT_DELETED", "SKU_ADDED", "SKU_CHANGED", "SKU_DELETED", "NEWS_BAR_CHANGED", "STOCK_RECEIVED", "STOCK_ADJUSTED", "LOW_STOCK_LIMIT_CHANGED", "DELIVERY_ZONE_CHANGED", "DELIVERY_AREA_ADDED", "DELIVERY_AREA_CHANGED", "DELIVERY_AREA_REMOVED", "DELIVERY_AREAS_REORDERED", "PINCODES_IMPORTED", "COURIER_ADDED", "COURIER_CHANGED", "COURIER_HIDDEN", "COURIER_OFFERED", "DELIVERY_FEE_CHANGED", "CASH_ON_DELIVERY_RULE_CHANGED", "ORDER_STATUS_CHANGED", "ORDER_CASH_COLLECTED", "ORDER_CASH_PAID_BACK", "COUPON_ADDED", "COUPON_CHANGED", "COUPON_PAUSED", "COUPON_RESUMED", "TAX_SETTINGS_CHANGED", "TAX_SIGNATURE_CHANGED", "SELLER_CONTACT_CHANGED", "GSTR1_EXPORTED", "REVIEW_PUBLISHED", "REVIEW_REJECTED", "REVIEW_TAKEN_DOWN" ],
             "type" : [ "string", "null" ]
           }
         }, {
@@ -7416,6 +7447,72 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/CategoryAdminLookForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "catalog" ]
+      }
+    },
+    "/api/v1/admin/catalog/news-bar" : {
+      "get" : {
+        "operationId" : "readNewsBarAsAdmin",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NewsBarAdminView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "catalog" ]
+      },
+      "put" : {
+        "operationId" : "changeNewsBar",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewsBarAdminForm"
               }
             }
           },
@@ -12553,6 +12650,34 @@
           }
         },
         "tags" : [ "identity" ]
+      }
+    },
+    "/api/v1/news-bar" : {
+      "get" : {
+        "operationId" : "readNewsBar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NewsBarView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Every error"
+          }
+        },
+        "tags" : [ "catalog" ]
       }
     },
     "/api/v1/orders" : {

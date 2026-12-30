@@ -8,6 +8,7 @@ import com.polluxkart.shared.UserId;
 import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
@@ -24,12 +25,18 @@ class AdminLog {
   }
 
   void write(UserId admin, AuditedAction action, UUID subject, List<Change> changes) {
+    write(admin, action, subject.toString(), changes);
+  }
+
+  /** For what the shop has only one of, so the entry has no subject. */
+  void write(UserId admin, AuditedAction action, List<Change> changes) {
+    write(admin, action, (String) null, changes);
+  }
+
+  private void write(
+      UserId admin, AuditedAction action, @Nullable String subject, List<Change> changes) {
     events.publishEvent(
         AuditEntry.now(
-            clock,
-            Actor.admin(admin),
-            action,
-            subject.toString(),
-            changes.toArray(Change[]::new)));
+            clock, Actor.admin(admin), action, subject, changes.toArray(Change[]::new)));
   }
 }
