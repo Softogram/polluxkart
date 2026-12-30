@@ -1,6 +1,6 @@
 import { Package } from 'lucide-react'
 import { expect, it } from 'vitest'
-import { ICON_NAMES, ICONS, iconOf, PARCEL } from './category-icons'
+import { ICON_NAMES, ICONS, PARCEL } from './category-icons'
 
 // W8 of docs/design/test/issue-436-category-picture.md.
 
@@ -37,9 +37,7 @@ it('has the 24 icons of the design, in its order, each with a drawing and words 
   expect(all.map(({ Drawing }) => Drawing)).not.toContain(PARCEL)
 })
 
+// What a tile and the menu draw with it is tested in CategoryFace.test.tsx (#437).
 it('draws a parcel without an icon', () => {
   expect(PARCEL).toBe(Package)
-  expect(iconOf(null)).toBe(Package)
-  expect(iconOf(undefined)).toBe(Package)
-  expect(iconOf('FAN')).toBe(ICONS.FAN.Drawing)
 })

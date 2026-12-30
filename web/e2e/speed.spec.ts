@@ -101,16 +101,45 @@ for (const [page, addressOf] of [
     }
 
     const { categories, audits } = computeMedianRun(runs)
-    expect.soft(categories.performance!.score).toBeGreaterThanOrEqual(0.9)
+    // The middle value of each number among the three runs counts, so that one unlucky run does not (#437).
+    // Lighthouse's middle run is the middle one by its first paint and by when it answers, and its blocking time can
+    // be the worst of the three: 190, 102 and 56 milliseconds on development's front page on 2026-12-30.
+    const middle = (name: string) => middleOf(runs.map((run) => run.audits[name]!.numericValue!))
+    // What was measured, so that every run shows how far each number is from its limit (#437): the middle values,
+    // the total blocking time of each run, how many elements the page has, and the middle run's long tasks.
+    const measured = Object.keys(LIMITS).map((name) => `${name} ${middle(name)}`)
+    const each = runs.map((run) => run.audits['total-blocking-time']!.numericValue)
+    const long = audits['long-tasks']?.details as
+      { items?: { url: string; duration: number }[] } | undefined
+    const tasks = (long?.items ?? []).map(
+      ({ url, duration }) =>
+        `${url.slice(url.lastIndexOf('/') + 1) || url} ${Math.round(duration)}`,
+    )
+    console.log(
+      [
+        `${page}: ${measured.join(', ')}`,
+        `total-blocking-time of each run ${each.join(' ')}`,
+        `elements ${audits['dom-size-insight']?.numericValue}`,
+        `long tasks ${tasks.join(', ')}`,
+      ].join('; '),
+    )
+    expect
+      .soft(middleOf(runs.map((run) => run.categories.performance!.score!)))
+      .toBeGreaterThanOrEqual(0.9)
     // Nothing here means the full 100.
     const missing = categories
       .seo!.auditRefs.map(({ id }) => audits[id]!)
       .filter(({ score }) => score !== null && score < 1)
     expect.soft(missing.map(({ title }) => title)).toEqual([])
     for (const [name, limit] of Object.entries(LIMITS)) {
-      expect.soft(audits[name]!.numericValue, name).toBeLessThanOrEqual(limit)
+      expect.soft(middle(name), name).toBeLessThanOrEqual(limit)
     }
   })
+}
+
+/** The middle one of an odd number of values. */
+function middleOf(values: number[]): number {
+  return values.toSorted((one, other) => one - other)[Math.floor(values.length / 2)]!
 }
 
 async function freePort(): Promise<number> {

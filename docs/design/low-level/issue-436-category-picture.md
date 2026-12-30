@@ -187,7 +187,7 @@ Delegated choices (2026-12-30), in [decisions.md](../../platform/decisions.md), 
 
 ## What later tickets must do
 
-- **#437 (the tiles and the menu):** read `icon`, `picture` and `products` from `shownCategories()`. Draw the picture whole on `bg-secondary`, the icon with `iconOf(name)` of `web/src/lib/category-icons.ts` in `secondary-foreground`, and `PARCEL` when neither is there. Write the number in words, such as "12 products", and "1 product".
+- **#437 (the tiles and the menu):** read `icon`, `picture` and `products` from `shownCategories()`. Draw the picture whole on `bg-secondary`, the icon with `iconOf(name)` of `web/src/lib/category-icons.ts` in `secondary-foreground`, and `PARCEL` when neither is there. Write the number in words, such as "12 products", and "1 product". Built: `CategoryFace` takes the drawing from `ICONS` itself, and `iconOf` is gone, because the checks refuse a drawing that a function hands out while the page is drawn (#437).
 - **A picture for a category inside another** (cut here): drop the rule `categories_look_only_at_the_top`, and let the menu show it.
 - **#425/#426 (admin catalog designs):** the part "On the front page" follows the new look of admin then.
 

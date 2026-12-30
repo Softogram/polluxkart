@@ -308,6 +308,9 @@ For a page that uses TanStack Query one day:
 ## Images
 
 - **A picture of a product is always `ProductPicture`** (`web/src/components/product/`, #108). It is an `<img>` and not `next/image`: three sizes are ready in our storage, so the website's server has nothing to compute.
+- **A category's picture, icon or parcel is always `CategoryFace`** (`web/src/components/store/`, #437), in a sage box of a fixed size, for a tile or a row of the menu. Both take their files with `filesOf`.
+  A list of faces puts one `<FaceDrawings categories place />` at its top, which draws each icon once, and a face points at it. Whatever stands once for every category is in the front page twice, as a tile and as a row of the menu, so keep it small: the speed test measures the front page in a shop of more than a hundred categories.
+- **A number with its word is `countOf`** from `web/src/lib/counts.ts`, such as "1 product" and "1,20,000 products".
 - Give it a real `sizes`, or the browser loads a file that is too large. It stands in a square, whole and on white.
 - The one LCP picture of a page (the largest thing that a shopper sees first, such as the main photo) gets `first`. Nothing else does.
 - Alt text comes from the API, where it is required. It is empty only when the text beside the picture says the same.

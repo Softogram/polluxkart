@@ -68,12 +68,84 @@ it('leads from the menu to every category, and to those inside it', async () => 
 
   const menu = screen.getByRole('navigation', { name: 'All categories', hidden: true })
   expect(linksIn(menu)).toEqual([
-    ['Audio', '/c/audio'],
-    ['Earbuds', '/c/earbuds'],
-    ['Cables & chargers', '/c/cables-chargers'],
+    ['Audio 1 product', '/c/audio'],
+    ['Earbuds 1 product', '/c/earbuds'],
+    ['Cables & chargers 1 product', '/c/cables-chargers'],
   ])
   const audio = within(menu).getByText('Audio').closest('li')!
   expect(within(audio).getByText('Earbuds')).toBeTruthy()
+})
+
+const PICTURE = {
+  files: [320, 640, 1280].map((width) => ({
+    address: `https://media.example/audio-${width}.jpg`,
+    width,
+    height: width,
+  })),
+}
+
+// M1 of issue 437
+it('shows each category of the menu with its picture or icon and its number, and a button for what is inside', async () => {
+  shopWith([
+    {
+      slug: 'audio',
+      name: 'Audio',
+      icon: 'HEADPHONES',
+      picture: PICTURE,
+      products: 14,
+      inside: [
+        { slug: 'earbuds', name: 'Earbuds', products: 6 },
+        { slug: 'speakers', name: 'Speakers', products: 1 },
+      ],
+    },
+    {
+      slug: 'laptops',
+      name: 'Laptops',
+      icon: 'LAPTOP',
+      picture: null,
+      products: 1_20_000,
+      inside: [],
+    },
+  ])
+  await open()
+
+  const menu = screen.getByRole('navigation', { name: 'All categories', hidden: true })
+  const rows = [...menu.querySelectorAll(':scope > ul > li')]
+  const [audio, laptops] = rows as [HTMLElement, HTMLElement]
+  expect(rows).toHaveLength(2)
+  // The face stands inside the link, so the whole row leads to the category.
+  const audioLink = within(audio).getAllByRole('link', { hidden: true })[0]!
+  expect(audioLink.querySelector('img')!.getAttribute('srcset')).toContain('audio-320.jpg 320w')
+  expect(audioLink.querySelector('img')!.getAttribute('loading')).toBe('lazy')
+  expect(audioLink.querySelector('svg')).toBeNull()
+  expect(audioLink.textContent).toBe('Audio 14 products')
+  const laptopsLink = within(laptops).getByRole('link', { hidden: true })
+  // The menu draws each icon once, and each row points at its drawing.
+  const pointer = laptopsLink.querySelector('svg > use')!.getAttribute('href')!
+  expect(menu.querySelector(`symbol${pointer} > svg`)!.getAttribute('class')).toContain(
+    'lucide-laptop',
+  )
+  expect(laptopsLink.textContent).toBe('Laptops 1,20,000 products')
+
+  // The browser's own button opens what is inside, closed at first, also without our script.
+  const inside = audio.querySelector('details')!
+  expect(inside.open).toBe(false)
+  const button = inside.querySelector(':scope > summary')!
+  expect(button.getAttribute('aria-label')).toBe('Inside Audio')
+  expect(inside.contains(audioLink) || audioLink.contains(button)).toBe(false)
+  expect(linksIn(inside)).toEqual([
+    ['Earbuds 6 products', '/c/earbuds'],
+    ['Speakers 1 product', '/c/speakers'],
+  ])
+  // The number stands alone where the eye sees it, and a screen reader hears its word too.
+  const six = within(inside).getByText('6', { exact: false })
+  expect(six.firstChild!.textContent).toBe('6')
+  expect(six.querySelector('.sr-only')!.textContent).toBe(' products')
+  expect(laptops.querySelector('details')).toBeNull()
+  // 340 pixels wide on a phone and 400 on a laptop, which a browser test measures.
+  expect(document.querySelector('dialog')!.className.split(' ')).toEqual(
+    expect.arrayContaining(['w-85', 'lg:w-100']),
+  )
 })
 
 // H1 of issue 408
@@ -316,9 +388,9 @@ it('asks the API as often for 20 categories as for 2', async () => {
       Array.from({ length: many }, (_, place) => ({
         slug: `kind-${place}`,
         name: `Kind ${place}`,
-        icon: null,
-        picture: null,
-        products: 1,
+        products: place + 1,
+        icon: place % 2 ? 'TABLET' : null,
+        picture: place % 3 ? PICTURE : null,
         inside: [{ slug: `inside-${place}`, name: `Inside ${place}`, products: 1 }],
       })),
     )

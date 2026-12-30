@@ -146,7 +146,8 @@ test('every part of a page lines up at the width that the owner picked', async (
 
 /** The Tab key goes from one to the next, and after the last it begins anew or goes to the browser's own bar. */
 async function stayInside(page: Page) {
-  const targets = await menu(page).locator('a, button').count()
+  // A button that opens the categories inside one is a summary (#437).
+  const targets = await menu(page).locator('a:visible, button:visible, summary:visible').count()
   for (let press = 0; press < targets + 2; press++) {
     await page.keyboard.press('Tab')
     const outside = await page.evaluate(() => {

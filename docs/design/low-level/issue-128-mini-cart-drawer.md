@@ -161,7 +161,7 @@ A client island in `ShopHeader`, in place of the link `CartLink` and of `JoinCar
 | Property | What it does |
 |---|---|
 | `side` | `'left'` (as before) or `'right'`: the edge it comes from |
-| `isWide` | 11 twelfths of a phone's width, at most 24 rem (384 pixels), in place of 4 fifths and 20 rem |
+| `isWide` | 11 twelfths of a phone's width, at most 24 rem (384 pixels), in place of 4 fifths and 20 rem. Since #437 it is `width="wide"`, beside `width="menu"` for the menu |
 | `label` | The name of the button, when its content alone does not say all, as the count does |
 | `beside` | Shown over the button and outside it, such as the number of the count |
 | `onOpen` | Called when the button opens the panel |

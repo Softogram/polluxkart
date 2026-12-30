@@ -67,7 +67,3 @@ export const ICON_NAMES = Object.keys(ICONS) as CategoryIcon[]
 
 /** What stands in for a category without a picture or an icon. */
 export const PARCEL: LucideIcon = Package
-
-/** The drawing of an icon, and the parcel for none. */
-export const iconOf = (name: CategoryIcon | null | undefined): LucideIcon =>
-  name ? ICONS[name].Drawing : PARCEL

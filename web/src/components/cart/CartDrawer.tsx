@@ -49,7 +49,7 @@ export function CartDrawer() {
     <SidePanel
       title="Your cart"
       side="right"
-      isWide
+      width="wide"
       label={units > 0 ? `Cart, ${itemsIn(units)}` : 'Cart'}
       button={
         <>
