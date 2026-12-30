@@ -49,9 +49,11 @@ it.each(['', '   '])('takes the bar away when the field holds "%s"', async (left
   expect(api.sent).toEqual([{ sentence: null }])
 })
 
-it('shows the sentence as the shop keeps it once somebody saved', () => {
+it('shows the sentence as the shop keeps it once somebody saved', async () => {
   standInApi()
   const { rerender } = render(<NewsBarForm bar={{ sentence: null, version: 3 }} />)
+  // A field that nobody touched follows by itself, and one that somebody typed into does not.
+  await userEvent.type(field(), `  ${HOLIDAY}  `)
 
   rerender(<NewsBarForm bar={{ sentence: HOLIDAY, version: 4 }} />)
 
