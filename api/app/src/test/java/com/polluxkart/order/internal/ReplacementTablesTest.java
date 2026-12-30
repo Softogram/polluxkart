@@ -170,8 +170,8 @@ class ReplacementTablesTest {
     assertThat(
             database.queryForList(
                 "SELECT to_status FROM orders.status_moves WHERE from_status = 'REPLACEMENT_DUE'", String.class))
-        .as("nothing leads out of it until #435")
-        .isEmpty();
+        .as("it leads only to its shipping (#435)")
+        .containsExactly("REPLACEMENT_SHIPPED");
     assertThat(database.queryForObject("SELECT orders.is_under_way('REPLACEMENT_DUE')", Boolean.class)).isTrue();
     assertThat(database.queryForObject("SELECT orders.is_under_way('RETURNED')", Boolean.class)).isFalse();
   }

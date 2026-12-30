@@ -145,7 +145,8 @@ async function paidOnlineAndWrittenOff(
   await expect(main).not.toContainText('and refunded')
   await expect(main).not.toContainText(', taken back by ')
   await expect(main.getByRole('region', { name: 'Refunds' })).toHaveCount(0)
-  await expect(main.getByRole('button')).toHaveText([/^Download invoice/])
+  // What is left to do is to ship the replacement (#435).
+  await expect(main.getByRole('button')).toHaveText([/^Download invoice/, 'Ship the replacement'])
   await look()
 
   // The account's, the payment's, the parcel's, the delivery's, the request's and the replacement's.

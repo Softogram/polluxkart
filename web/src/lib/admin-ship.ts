@@ -11,6 +11,8 @@ export type AdminShipAsked = components['schemas']['AdminOrderShipAsked']
 export type AdminShipped = components['schemas']['AdminOrderShippedView']
 /** A shipping that began: once it is written, the order can only be shipped, with this parcel. */
 export type ShipRequest = components['schemas']['AdminOrderShipRequestView']
+/** The shipping of a replacement as the API made it (#435): the move, its delivery challan and its parcel. */
+export type AdminReplacementShipped = components['schemas']['AdminOrderReplacementShippedView']
 /** What an admin sends to mark an order delivered (#150), and the delivery as the API made it the first time. */
 export type AdminDeliverAsked = components['schemas']['AdminOrderDeliverAsked']
 export type AdminDelivered = components['schemas']['AdminOrderDeliveredView']
@@ -53,6 +55,41 @@ export function shipAsAdmin(
 ): Promise<AdminShipped> {
   return unwrap(
     browserApi.POST('/api/v1/admin/orders/{number}/shipment', {
+      params: { path: { number }, header: { 'Idempotency-Key': key } },
+      body: asked,
+    }),
+  )
+}
+
+/**
+ * An admin ships the replacement of an order whose return was accepted with one (#435), with a courier and a tracking
+ * number. The API issues its delivery challan, records its parcel, sells its units and moves the order, and the same
+ * parcel finishes a shipping that stopped half way, also with another key. Nothing is charged or refunded.
+ */
+export function shipReplacementAsAdmin(
+  number: string,
+  asked: AdminShipAsked,
+  key: string,
+): Promise<AdminReplacementShipped> {
+  return unwrap(
+    browserApi.POST('/api/v1/admin/orders/{number}/replacement-shipment', {
+      params: { path: { number }, header: { 'Idempotency-Key': key } },
+      body: asked,
+    }),
+  )
+}
+
+/**
+ * An admin marks the replacement of an order delivered, once the courier says that it reached the shopper (#435). It
+ * sends the status that the page showed, and one key for each dialog, as for a sale.
+ */
+export function deliverReplacementAsAdmin(
+  number: string,
+  asked: AdminDeliverAsked,
+  key: string,
+): Promise<AdminDelivered> {
+  return unwrap(
+    browserApi.POST('/api/v1/admin/orders/{number}/replacement-delivery', {
       params: { path: { number }, header: { 'Idempotency-Key': key } },
       body: asked,
     }),

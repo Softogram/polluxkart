@@ -2,6 +2,7 @@ package com.polluxkart.order.internal;
 
 import com.polluxkart.invoice.api.InvoiceApi;
 import com.polluxkart.invoice.api.InvoicePdf;
+import com.polluxkart.invoice.api.IssuedChallan;
 import com.polluxkart.invoice.api.IssuedCreditNote;
 import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.order.internal.persistence.OrderBook;
@@ -37,6 +38,11 @@ public class OrderInvoices {
     return invoices.creditNotesOf(List.of(order)).stream().map(IssuedCreditNote::number).findFirst().orElse(null);
   }
 
+  /** Such as DC/26-27/000001. Null while the order has no delivery challan, because no replacement of it left (#435). */
+  public @Nullable String challanFor(OrderId order) {
+    return invoices.challansOf(List.of(order)).stream().map(IssuedChallan::number).findFirst().orElse(null);
+  }
+
   /**
    * The PDF of the invoice of this shopper's order.
    *
@@ -56,6 +62,16 @@ public class OrderInvoices {
    */
   public InvoicePdf creditNotePdf(UserId shopper, String number) {
     return invoices.creditNotePdfOf(own(shopper, number));
+  }
+
+  /**
+   * The PDF of the delivery challan that went with the replacement of this shopper's order (#435).
+   *
+   * @throws ServiceException {@code order_not_found} as for the invoice. {@code challan_not_found} when the order has
+   *     no challan, and {@code challan_unavailable} when the file cannot be fetched just now
+   */
+  public InvoicePdf challanPdf(UserId shopper, String number) {
+    return invoices.challanPdfOf(own(shopper, number));
   }
 
   private OrderId own(UserId shopper, String number) {

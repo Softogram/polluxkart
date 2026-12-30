@@ -20,5 +20,9 @@ public enum OrderStatus {
    * owes the shopper a parcel. The payment stays as it was.
    */
   REPLACEMENT_DUE,
+  /** The replacement left with a courier, with its delivery challan (#435). Its shopper waits for the parcel. */
+  REPLACEMENT_SHIPPED,
+  /** The replacement was delivered (#435). Nothing follows. */
+  REPLACED,
   CANCELLED
 }

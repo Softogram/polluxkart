@@ -453,8 +453,8 @@ class ReplacementTest {
 
   /**
    * P11: the admin's answer offers the replacement beside the refund while the return waits, online and in cash with
-   * its cash recorded, and nothing once it is replaced: what came back of each line, the same invoice, no credit
-   * note, nothing to refund.
+   * its cash recorded, and once it is replaced only the replacement's shipping (#435): what came back of each line,
+   * the same invoice, no credit note, nothing to refund.
    */
   @Test
   void theAdminsAnswerFollowsTheReplacement() {
@@ -469,7 +469,8 @@ class ReplacementTest {
 
       JsonNode back = replacing.adminRead(order);
       assertThat(back.required("status").asString()).isEqualTo("REPLACEMENT_DUE");
-      assertThat(back.required("allowedMoves")).isEmpty();
+      assertThat(back.required("allowedMoves").valueStream().map(JsonNode::asString))
+          .containsExactly("REPLACEMENT_SHIPPED");
       assertThat(back.required("refundIfReturnedPaise").isNull()).isTrue();
       assertThat(back.required("returnAsked").isNull()).isTrue();
       assertThat(back.required("returned")).hasSize(1);

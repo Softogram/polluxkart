@@ -1,7 +1,13 @@
 'use client'
 
 import { DownloadButton } from '@/components/ui/DownloadButton'
-import { creditNoteOfOrder, fileNameOf, invoiceOfOrder, paperForAdmin } from '@/lib/invoices'
+import {
+  challanOfOrder,
+  creditNoteOfOrder,
+  fileNameOf,
+  invoiceOfOrder,
+  paperForAdmin,
+} from '@/lib/invoices'
 
 interface OfOrder {
   /** The shopper's own order that it belongs to. Without it, an admin asks, by the number of the paper. */
@@ -27,11 +33,15 @@ export const DownloadCreditNote = ({ creditNote, order }: OfOrder & { creditNote
 )
 
 /**
- * Downloads the PDF of the delivery challan that sent the goods of an invoice again (#434), for an admin. Its number is
- * such as DC/26-27/000001. The shopper's own download comes with the page of a replacement (#435).
+ * Downloads the PDF of the delivery challan that sent the goods of an invoice again (#434), with the replacement of
+ * the order (#435). Its number is such as DC/26-27/000001.
  */
-export const DownloadChallan = ({ challan }: { challan: string }) => (
-  <Download paper="delivery challan" number={challan} />
+export const DownloadChallan = ({ challan, order }: OfOrder & { challan: string }) => (
+  <Download
+    paper="delivery challan"
+    number={challan}
+    ofOrder={order === undefined ? undefined : () => challanOfOrder(order)}
+  />
 )
 
 const Download = ({

@@ -59,6 +59,33 @@ class Challans {
     return book.of(orders);
   }
 
+  /**
+   * Refuses as {@link #issue} would refuse now, and issues nothing and holds nothing: for the ship step of a replacement
+   * (#435), before its request is written. An order that has its challan passes.
+   */
+  void requireIssuable(OrderId order) {
+    if (!book.of(List.of(order)).isEmpty()) {
+      return;
+    }
+    List<IssuedInvoice> ofTheOrder = invoices.of(List.of(order));
+    if (ofTheOrder.isEmpty()) {
+      throw new ServiceException(
+          InvoiceErrorCode.INVOICE_NOT_FOUND, "order %s has no invoice to send again".formatted(order.value()));
+    }
+    if (!creditNotes.of(List.of(order)).isEmpty()) {
+      throw new ServiceException(
+          InvoiceErrorCode.INVOICE_TAKEN_BACK, "invoice %s was taken back".formatted(ofTheOrder.getFirst().number()));
+    }
+    SavedSettings saved = store.read();
+    TaxSettings settings = saved.typed().settings();
+    if (settings.details() == null || !SavedSettings.complete(settings, saved.signature())) {
+      throw new ServiceException(
+          InvoiceErrorCode.INVOICE_SETTINGS_INCOMPLETE, "the tax details or the signature are missing");
+    }
+    var year = FinancialYear.of(clock.instant());
+    InvoiceNumber.of(PREFIX, year, book.lastNumberOf(year) + 1);
+  }
+
   IssuedChallan issue(OrderId order) {
     return Objects.requireNonNull(transaction.execute(status -> issued(order)));
   }

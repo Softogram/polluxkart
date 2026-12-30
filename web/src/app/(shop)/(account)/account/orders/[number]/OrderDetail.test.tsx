@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { ShownOrder } from '@/lib/orders'
 import { standInApi } from '@/test/api'
 import '@/test/dialog'
-import { SHIPPED, SHOWN, TAKEN_BACK, WAITING } from '@/test/orders'
+import { REPLACING, SHIPPED, SHOWN, TAKEN_BACK, WAITING } from '@/test/orders'
 import { savedFiles } from '@/test/saved-files'
 import { OrderDetail } from './OrderDetail'
 
@@ -267,6 +267,86 @@ it('offers the credit note beside the invoice, once one took it back', async () 
   await papers.findByText('The credit note is downloading.')
   expect(api.calls).toEqual([`GET /api/v1/orders/${TAKEN_BACK.number}/credit-note`])
   expect(saved.map(({ name }) => name)).toEqual(['credit-note-CN-26-27-000012.pdf'])
+})
+
+// W6 of docs/design/test/issue-435-ship-replacement.md
+it('shows the parcel of the replacement after the first, on its way until it is replaced', () => {
+  show(REPLACING)
+
+  expect(within(standing()).getByText('Replacement shipped')).toBeDefined()
+  expect(text()).toContain('Your replacement is on its way to you, at no charge.')
+  const first = screen.getByRole('region', { name: 'The parcel' })
+  const second = screen.getByRole('region', { name: 'The replacement' })
+  expect(first.nextElementSibling).toBe(second)
+  expect(
+    within(first).getByText('Delivered by Swift Couriers, tracking number AWB 123.'),
+  ).toBeDefined()
+  expect(
+    within(second).getByText('On its way with Town Post, tracking number TP-43.'),
+  ).toBeDefined()
+  const follow = within(second).getByRole('link', {
+    name: 'Follow your replacement (opens in a new tab)',
+  })
+  expect(follow.getAttribute('href')).toBe('https://post.example/track/TP-43')
+  expect(follow.getAttribute('target')).toBe('_blank')
+  expect(steps().slice(-2)).toEqual([
+    'Replacement coming on 28 December 2026',
+    'Replacement shipped on 29 December 2026',
+  ])
+
+  cleanup()
+  show({
+    ...REPLACING,
+    status: 'REPLACED',
+    history: [
+      ...REPLACING.history,
+      { from: 'REPLACEMENT_SHIPPED', to: 'REPLACED', at: '2026-12-30T06:30:00Z' },
+    ],
+  })
+  expect(
+    within(screen.getByRole('region', { name: 'The replacement' })).getByText(
+      'Delivered by Town Post, tracking number TP-43.',
+    ),
+  ).toBeDefined()
+  expect(text()).toContain('Your replacement was delivered.')
+})
+
+// W7
+it("offers the delivery challan of the replacement beside the invoice, as the shopper's own", async () => {
+  const api = standInApi()
+  api.handsOut(
+    'get',
+    '/api/v1/orders/{number}/delivery-challan',
+    'application/pdf',
+    '%PDF-1.7 made up',
+  )
+  show(REPLACING)
+
+  const papers = within(screen.getByRole('region', { name: 'GST invoice' }))
+  expect(papers.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Download invoice',
+    'Download delivery challan',
+  ])
+  expect(
+    papers.getByText(
+      'Delivery challan number DC/26-27/000001. Your replacement travels with it, under the same invoice, at no charge.',
+    ),
+  ).toBeDefined()
+  // Nothing was taken back: a replacement leaves with no credit note.
+  expect(text()).not.toMatch(/credit note/i)
+
+  await userEvent.click(
+    papers.getByRole('button', { name: 'Download delivery challan DC/26-27/000001' }),
+  )
+  await papers.findByText('The delivery challan is downloading.')
+  expect(api.calls).toEqual([`GET /api/v1/orders/${REPLACING.number}/delivery-challan`])
+  expect(saved.map(({ name }) => name)).toEqual(['delivery-challan-DC-26-27-000001.pdf'])
+})
+
+it('says nothing of a challan or of a replacement for an order that has none', () => {
+  show(SHIPPED)
+
+  expect(text()).not.toMatch(/challan|replacement/i)
 })
 
 // B4

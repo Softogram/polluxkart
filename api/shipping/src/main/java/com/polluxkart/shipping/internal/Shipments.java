@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /**
@@ -79,13 +80,13 @@ class Shipments implements ShippingApi {
   }
 
   @Override
-  public Shipment markDelivered(OrderId order, Instant at) {
-    book.markDelivered(order.value(), at.truncatedTo(ChronoUnit.MICROS));
-    List<Saved> parcels = book.of(List.of(order));
-    if (parcels.isEmpty()) {
-      throw new IllegalStateException("order " + order.value() + " was delivered without a parcel");
-    }
-    Saved parcel = parcels.getLast();
+  public Shipment markDelivered(OrderId order, UUID key, Instant at) {
+    book.markDelivered(order.value(), key, at.truncatedTo(ChronoUnit.MICROS));
+    Saved parcel =
+        book.withKey(key)
+            .filter(saved -> saved.orderId().equals(order.value()))
+            .orElseThrow(
+                () -> new IllegalStateException("order " + order.value() + " has no parcel of the key " + key));
     if (parcel.sentBackAt() != null) {
       throw new IllegalStateException("the parcel of order " + order.value() + " came back, and was never delivered");
     }

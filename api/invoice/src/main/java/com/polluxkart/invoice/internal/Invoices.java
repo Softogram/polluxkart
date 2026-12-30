@@ -142,6 +142,11 @@ class Invoices implements InvoiceApi {
   }
 
   @Override
+  public void requireChallanIssuable(OrderId order) {
+    challans.requireIssuable(order);
+  }
+
+  @Override
   public List<IssuedChallan> challansOf(List<OrderId> orders) {
     return challans.of(orders);
   }

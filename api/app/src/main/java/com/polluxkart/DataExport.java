@@ -9,6 +9,7 @@ import com.polluxkart.identity.api.ConsentPurpose;
 import com.polluxkart.identity.api.DataRequestStatus;
 import com.polluxkart.identity.api.DeliveryAddress;
 import com.polluxkart.identity.api.Role;
+import com.polluxkart.invoice.api.IssuedChallan;
 import com.polluxkart.invoice.api.IssuedCreditNote;
 import com.polluxkart.invoice.api.IssuedInvoice;
 import com.polluxkart.notification.api.Suppression;
@@ -47,7 +48,9 @@ import org.jspecify.annotations.Nullable;
  * @param cashPaybacks the cash of each returned order in cash that the shop paid back, the newest first (#402)
  * @param invoices the GST invoice of each order that was shipped, the oldest first
  * @param creditNotes the credit note of each of those invoices that was taken back, the oldest first
- * @param shipments the parcel of each order that left the shop, the oldest first (#149)
+ * @param deliveryChallans the delivery challan of each of those invoices whose goods were sent again as a replacement,
+ *     the oldest first (#435)
+ * @param shipments the parcel of each order that left the shop, and of each replacement, the oldest first (#149, #435)
  * @param reviews the newest first (#160)
  * @param history the newest first
  * @param emailsStopped null when the shop's emails go to the address
@@ -73,6 +76,7 @@ record DataExport(
     List<ExportedPayback> cashPaybacks,
     List<ExportedInvoice> invoices,
     List<ExportedCreditNote> creditNotes,
+    List<ExportedChallan> deliveryChallans,
     List<ExportedShipment> shipments,
     List<ExportedReview> reviews,
     List<ExportedEntry> history,
@@ -306,6 +310,16 @@ record DataExport(
       String number, String order, String invoice, Instant issuedAt, String reason, String total) {}
 
   /**
+   * The GST paper that went with a replacement, the goods of an invoice sent again at no charge (#434, #435).
+   *
+   * @param number such as DC/26-27/000001
+   * @param order the number of the order
+   * @param invoice the number of the invoice whose goods it sent again
+   * @param value what the goods are worth, such as "25422.88 rupees" before GST. Nobody pays it
+   */
+  record ExportedChallan(String number, String order, String invoice, Instant issuedAt, String value) {}
+
+  /**
    * The parcel of an order that left the shop (#149).
    *
    * @param order the number of the order
@@ -470,6 +484,10 @@ record DataExport(
               "The credit note of each of those invoices that was taken back, because the parcel came back to the shop"
                   + " or you returned the order. The shop keeps them as long as the invoices."),
           new ExportedPart(
+              "deliveryChallans",
+              "The delivery challan of each replacement that the shop sent you at no charge, which names the invoice"
+                  + " whose goods it sent again. The tax law asks the shop to keep it as long as the invoices."),
+          new ExportedPart(
               "shipments",
               "The courier and the tracking number of each of your orders that left the shop, so that you and the"
                   + " shop can follow the parcel, and when it reached you or came back to the shop. The shop keeps them"
@@ -501,6 +519,7 @@ record DataExport(
       List<SavedPayback> paybacks,
       List<IssuedInvoice> invoices,
       List<IssuedCreditNote> creditNotes,
+      List<IssuedChallan> challans,
       List<Shipment> shipments,
       List<SavedReview> reviews,
       List<PersonalEntry> history,
@@ -623,6 +642,17 @@ record DataExport(
                         note.issuedAt(),
                         note.reason().name(),
                         rupees(note.total())))
+            .toList(),
+        challans.stream()
+            .filter(challan -> numbers.containsKey(challan.order()))
+            .map(
+                challan ->
+                    new ExportedChallan(
+                        challan.number(),
+                        numbers.get(challan.order()),
+                        challan.invoice(),
+                        challan.issuedAt(),
+                        rupees(challan.value())))
             .toList(),
         shipments.stream()
             .filter(parcel -> numbers.containsKey(parcel.order()))

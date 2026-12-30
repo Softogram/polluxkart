@@ -112,8 +112,8 @@ class OrderMovesTest {
       assertThat(walk.trailOf(waiting)).as("refused moves from %s changed nothing", from).isEqualTo(before);
     }
     // 14 since a late payment brings a cancelled order back (#144), 15 since a return is accepted with a replacement
-    // (#403).
-    assertThat(made).isEqualTo(15);
+    // (#403), 17 since the replacement is shipped and delivered (#435).
+    assertThat(made).isEqualTo(17);
   }
 
   /** M2: everything that one move writes and publishes. */
@@ -443,9 +443,15 @@ class OrderMovesTest {
         };
     // An admin's cancel gives a reason too (#153), and no other move has one.
     CancelReason reason = Transitions.needsReason(to, kind) ? CancelReason.OTHER : null;
-    // A packed order is shipped only as its ship request asked, with the request's key (#149).
-    boolean ships = to == SHIPPED && Transitions.allowed(from, to, kind).isPresent();
-    UUID key = ships ? ShipRequestRows.write(database, order.id(), ADMIN) : key();
+    // A packed order is shipped only as its ship request asked, with the request's key (#149), and a replacement only
+    // as its replacement ship request asked (#435).
+    boolean allowed = Transitions.allowed(from, to, kind).isPresent();
+    UUID key =
+        allowed && to == SHIPPED
+            ? ShipRequestRows.write(database, order.id(), ADMIN)
+            : allowed && to == OrderStatus.REPLACEMENT_SHIPPED
+                ? ReplacementShipRequestRows.write(database, order.id(), ADMIN)
+                : key();
     return new Move(order.id(), from, to, mover, note, reason, key);
   }
 

@@ -94,8 +94,8 @@ class OrderMoveRulesTest {
       }
     }
     // 14 since a late payment brings a cancelled order back (#144), 15 since a return is accepted with a replacement
-    // (#403).
-    assertThat(applied).isEqualTo(15);
+    // (#403), 17 since the replacement is shipped and delivered (#435).
+    assertThat(applied).isEqualTo(17);
     assertThat(statusAndVersion(waiting)).isEqualTo("PENDING_PAYMENT 0");
     assertThat(walk.trailOf(waiting).history()).hasSize(1);
   }
@@ -357,11 +357,16 @@ class OrderMoveRulesTest {
     return order;
   }
 
-  /** A new key for a move, and for a move to SHIPPED the key of a ship request written for it (#149). */
+  /**
+   * A new key for a move, for a move to SHIPPED the key of a ship request written for it (#149), and for a move to
+   * REPLACEMENT_SHIPPED the key of a replacement ship request (#435).
+   */
   private UUID keyFor(Placed order, OrderStatus to) {
-    return to == OrderStatus.SHIPPED
-        ? ShipRequestRows.write(database, order.id(), new UserId(UUID.randomUUID()))
-        : UUID.randomUUID();
+    return switch (to) {
+      case SHIPPED -> ShipRequestRows.write(database, order.id(), new UserId(UUID.randomUUID()));
+      case REPLACEMENT_SHIPPED -> ReplacementShipRequestRows.write(database, order.id(), new UserId(UUID.randomUUID()));
+      default -> UUID.randomUUID();
+    };
   }
 
   /**

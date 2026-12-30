@@ -107,10 +107,14 @@ class OrderConfirmationTest {
             "cancellable",
             "invoiceNumber",
             "creditNoteNumber",
+            "challanNumber",
             "shipment",
+            "replacementShipment",
             "returnLastDay");
-    // Nothing left the shop yet (#149), so nothing may be returned yet (#151).
+    // Nothing left the shop yet (#149), so nothing may be returned yet (#151), and nothing replaced (#435).
     assertThat(order.required("shipment").isNull()).isTrue();
+    assertThat(order.required("challanNumber").isNull()).isTrue();
+    assertThat(order.required("replacementShipment").isNull()).isTrue();
     assertThat(order.required("returnLastDay").isNull()).isTrue();
     Map<String, Object> saved =
         database.queryForMap("SELECT * FROM orders.orders WHERE id = ?", idOf(database, number));

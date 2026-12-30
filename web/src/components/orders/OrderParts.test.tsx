@@ -34,6 +34,9 @@ it('gives each status its word and a readable colour, as the design says', () =>
     RETURNED: 'outline',
     // W8 of docs/design/test/issue-403-replacement.md: as readable as the parcel still to come.
     REPLACEMENT_DUE: 'secondary',
+    // W8 of docs/design/test/issue-435-ship-replacement.md: on its way, and then arrived.
+    REPLACEMENT_SHIPPED: 'secondary',
+    REPLACED: 'success',
     CANCELLED: 'outline',
   })
 })

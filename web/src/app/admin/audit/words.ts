@@ -180,6 +180,8 @@ export const ORDER_STATUSES: Readonly<Record<string, string>> = {
   RETURN_REQUESTED: 'Return asked for',
   RETURNED: 'Returned',
   REPLACEMENT_DUE: 'Replacement due',
+  REPLACEMENT_SHIPPED: 'Replacement shipped',
+  REPLACED: 'Replaced',
   CANCELLED: 'Cancelled',
 } satisfies Record<OrderStatus, string>
 
