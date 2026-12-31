@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: WRITTEN (2026-12-31).**
+**Status: RUN (2026-12-31), every row passed.**
 Ticket: #424 (E16-12).
 Design: [../low-level/issue-424-admin-orders-look.md](../low-level/issue-424-admin-orders-look.md)
 

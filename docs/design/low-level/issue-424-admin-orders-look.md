@@ -2,7 +2,7 @@
 
 Parent: [low-level/](README.md) | Index: [docs/](../../README.md)
 
-**Status: BUILDING (2026-12-31), in `web/src/app/admin/` and `api/order/`.**
+**Status: BUILT (2026-12-31), in `web/src/app/admin/`, `web/src/components/store/SidePanel.tsx` and `api/order/`.**
 Ticket: #424 (E16-12), part of epic #26.
 Test plan: [../test/issue-424-admin-orders-look.md](../test/issue-424-admin-orders-look.md)
 
