@@ -1995,8 +1995,8 @@ describe('a page that asks the API', () => {
     expect(html).toMatch(
       /aria-current="page"[^>]*href="\/admin"|href="\/admin"[^>]*aria-current="page"/,
     )
-    expect(html).toContain('<span class="sr-only">, 3 to pack</span>')
-    expect(html).toContain('<span class="sr-only">, 1 to check</span>')
+    expect(html).toContain('aria-label="Orders, 3 to pack"')
+    expect(html).toContain('aria-label="Reviews, 1 to check"')
     expect(html).toContain('Signed in as priya@example.com')
     // One call for the orders, for the page and the menu; one for who is signed in, for both; the stock asks as
     // /admin/low-stock does; one for the reviews.
