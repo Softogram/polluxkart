@@ -43,12 +43,13 @@ test('the menu of admin names every area, marks the open one, and leads there by
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Brands')
   // A link of the menu closes it on a phone, and the new page has its area open.
   if (!isBesideThePage(page)) await expect(menu).toBeHidden()
-  await expect(areaLink(menu, 'Brands')).toHaveAttribute('aria-current', 'page')
-  await expect(areaLink(menu, 'Start')).not.toHaveAttribute('aria-current', /.+/)
+  const again = await adminMenu(page)
+  await expect(areaLink(again, 'Brands')).toHaveAttribute('aria-current', 'page')
+  await expect(areaLink(again, 'Start')).not.toHaveAttribute('aria-current', /.+/)
 
   // A page inside an area has that area open, without being its page.
   await page.goto('/admin/products/new')
-  await expect(areaLink(menu, 'Products')).toHaveAttribute('aria-current', 'true')
+  await expect(areaLink(await adminMenu(page), 'Products')).toHaveAttribute('aria-current', 'true')
 
   // Without JavaScript too.
   const { baseURL, viewport, userAgent, isMobile, hasTouch } = test.info().project.use
