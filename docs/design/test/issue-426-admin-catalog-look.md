@@ -133,6 +133,15 @@ axe looks at each page, no page is wider than the screen, and nothing to press i
 | E6 | `low-stock.spec.ts` | The rows on a laptop and the cards on a phone, "Units arrived" to the stock page, "Add 3 units", and the limit behind "Change this number" |
 | E7 | Every other spec that opens these pages, such as `category-look.spec.ts` and `admin-frame.spec.ts` | It does what it did before |
 
+They ran on this laptop on 2027-01-01, with photos of every page on a phone and a laptop, taken one at a time.
+**They found five things that no component test had:**
+
+- The tab "All" was 41 pixels wide, below 44. Every tab is at least 44 wide now, and P2 reads it.
+- The hint of the limit was quiet grey on the sage box, below 4.5 to 1. The contrast test reads one list of classes at a time, so it cannot see a field's hint inside a box of another colour. The form stands on white now, and L1 reads it.
+- On a phone the three numbers of the stock stood in a row that wraps, and the equals sign hung out of the box at the start of the second row. They stand one under the other on a phone now, and T1 reads it.
+- The sage box of the low stock had empty room under "Change this number" while its form was shut, from a margin that `space-y` gives even to a shut form.
+- E4 looked for a brand by words that screen readers also hear, and by the word Name, which the box "Rename it" also holds. It looks for the link and the field exactly now.
+
 ## Planted mistakes
 
 Each mistake was planted alone in a throw-away copy, and the tests above ran against it.
