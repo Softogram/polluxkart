@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { openArea } from './admin-frame'
 import { importSample, onlyEverywhereElse, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
 import { ownLetters, sell } from './shelf'
@@ -42,10 +43,7 @@ test('an admin adds a coupon, a shopper applies it and places the order, and its
 async function addCoupon(admin: Page, code: string) {
   const title = admin.getByRole('heading', { level: 1 })
   await admin.goto('/admin')
-  await admin
-    .getByRole('navigation', { name: 'Admin' })
-    .getByRole('link', { name: 'Coupons' })
-    .click()
+  await openArea(admin, 'Coupons')
   await expect(title).toHaveText('Coupons')
   await admin.getByRole('main').getByRole('link', { name: 'Add a coupon' }).click()
   await expect(title).toHaveText('Add a coupon')

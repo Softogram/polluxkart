@@ -2,19 +2,18 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { PageFailed } from '@/components/states/PageFailed'
-import { TextLink } from '@/components/ui/TextLink'
-import { unwrap } from '@/lib/api/errors'
-import { serverApi } from '@/lib/api/server'
 import { SHOP_NAME } from '@/lib/shop'
-import { AdminFrame, AREAS } from './AdminFrame'
+import { AdminFrame } from './AdminFrame'
 import {
-  OrderNumbers,
-  OrderNumbersLoading,
-  ReviewNumbers,
-  ReviewNumbersLoading,
-  StockNumbers,
-  StockNumbersLoading,
+  LinesLoading,
+  OrdersPlaced,
+  OrdersWaiting,
+  PlacedLoading,
+  ReviewsWaiting,
+  StockWaiting,
 } from './Dashboard'
+import { readAccount, readOrderSummary } from './numbers'
+import { PageTitle } from './PageTitle'
 
 export const metadata: Metadata = {
   title: 'Admin',
@@ -22,50 +21,52 @@ export const metadata: Metadata = {
 }
 
 /**
- * The home of the admin area: the numbers of a normal day (#163) and the reviews that wait (#161), and every area. The API guards everything that
- * admins may do; this page asks who is signed in before anything else, so that a shopper gets "not found" with its
- * status, and only then lets the numbers come, each part on its own.
+ * The start of the admin area in look B (#424): what waits for an admin (#163, #161), each line leading to its list,
+ * and the orders placed. The API guards everything that admins may do; this page asks who is signed in before
+ * anything else, so that a shopper gets "not found" with its status, and only then lets the numbers come, each part
+ * on its own.
  */
 export default async function AdminPage() {
   let account
   try {
-    account = await unwrap(serverApi.GET('/api/v1/me'))
+    account = await readAccount()
   } catch (error) {
     return <PageFailed error={error} page="/admin" />
   }
   if (account.role !== 'ADMIN') notFound()
+  // One call for both parts that show the orders; each says by itself when it failed.
+  const summary = readOrderSummary()
+  summary.catch(() => {})
 
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold">Admin</h1>
-      <p>
-        You are signed in as <strong className="break-words">{account.email}</strong>.
-      </p>
-      <div className="grid gap-4 md:grid-cols-2">
-        <Suspense fallback={<OrderNumbersLoading />}>
-          <OrderNumbers />
-        </Suspense>
-        <Suspense fallback={<StockNumbersLoading />}>
-          <StockNumbers />
-        </Suspense>
-        <Suspense fallback={<ReviewNumbersLoading />}>
-          <ReviewNumbers />
-        </Suspense>
-      </div>
-      <section aria-labelledby="areas" className="space-y-4">
-        <h2 id="areas" className="text-lg font-semibold">
-          Everything in the admin area
+      <PageTitle
+        title="Start"
+        line={<span className="break-words">{`Signed in as ${account.email}`}</span>}
+      />
+      <section aria-labelledby="waiting" className="space-y-3">
+        <h2 id="waiting" className="font-heading text-2xl font-semibold">
+          What waits for you
         </h2>
-        <ul className="grid gap-4 md:grid-cols-2">
-          {AREAS.map(({ href, name, about }) => (
-            <li key={href} className="space-y-2 rounded-lg border border-border p-4">
-              <p className="font-medium">
-                <TextLink href={href}>{name}</TextLink>
-              </p>
-              <p className="text-sm">{about}</p>
-            </li>
-          ))}
+        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+          <Suspense fallback={<LinesLoading what="Counting the orders" lines={3} />}>
+            <OrdersWaiting summary={summary} />
+          </Suspense>
+          <Suspense fallback={<LinesLoading what="Counting the reviews" lines={1} />}>
+            <ReviewsWaiting />
+          </Suspense>
+          <Suspense fallback={<LinesLoading what="Counting the stock" lines={1} />}>
+            <StockWaiting />
+          </Suspense>
         </ul>
+      </section>
+      <section aria-labelledby="placed" className="space-y-3">
+        <h2 id="placed" className="font-heading text-2xl font-semibold">
+          Orders placed
+        </h2>
+        <Suspense fallback={<PlacedLoading />}>
+          <OrdersPlaced summary={summary} />
+        </Suspense>
       </section>
     </AdminFrame>
   )

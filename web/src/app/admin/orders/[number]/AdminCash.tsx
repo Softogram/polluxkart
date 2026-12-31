@@ -10,6 +10,7 @@ import { ApiError } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import { formatPaise } from '@/lib/format'
 import type { AdminOrder } from '../words'
+import { MAY } from './steps'
 
 type Recordable = Pick<AdminOrder, 'number' | 'mayRecordCash' | 'totalPaise'>
 
@@ -40,7 +41,7 @@ export function AdminCash({ order }: { order: Recordable }) {
     () => true,
     () => false,
   )
-  const allowed = order.mayRecordCash
+  const allowed = MAY.recordCash(order)
 
   function ask() {
     if (!canPress) return

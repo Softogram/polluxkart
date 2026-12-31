@@ -72,7 +72,10 @@ test('an admin sees what was never received as out of stock, receives it up to t
 
   // From the start of the admin area, by keyboard.
   await page.goto('/admin')
-  await goByKeyboard(page.getByRole('link', { name: 'Low stock' }).first(), browserName)
+  await goByKeyboard(
+    page.getByRole('main').getByRole('link', { name: /(version runs|versions run) low$/ }),
+    browserName,
+  )
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Low stock')
   // At the top: whatever stands above it is out of stock too, such as what other tests left behind.

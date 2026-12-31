@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { openArea } from './admin-frame'
 import { importSample, onlyEverywhereElse, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
 import { ownLetters, sell } from './shelf'
@@ -47,10 +48,7 @@ test('an admin sets a delivery fee, and the checkout shows it before the shopper
 /** ₹49, and free from ₹1,500, on the page of admin. */
 async function setTheFee(admin: Page) {
   await admin.goto('/admin')
-  await admin
-    .getByRole('navigation', { name: 'Admin' })
-    .getByRole('link', { name: 'Delivery fee' })
-    .click()
+  await openArea(admin, 'Delivery fee')
   await expect(admin.getByRole('heading', { level: 1 })).toHaveText('Delivery fee')
   const now = admin.getByRole('region', { name: 'The rule now' })
   await expect(now).toContainText('Delivery is free for every order.')

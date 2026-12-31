@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
+import { openAreaByKeyboard } from './admin-frame'
 import { AREAS, areasOf, importSample, NOTHING, setEverywhereElse, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
-import { goByKeyboard } from './keyboard'
 import { ownLetters, sell } from './shelf'
 import { expect, test } from './shop'
 import { post, put } from './shopper'
@@ -149,8 +149,7 @@ test('an admin adds a circle and a list of pincodes, sees what moves before savi
 
   // From the start of the admin area, by keyboard.
   await page.goto('/admin')
-  await goByKeyboard(page.getByRole('link', { name: 'Delivery areas' }).first(), browserName)
-  await page.keyboard.press('Enter')
+  await openAreaByKeyboard(page, 'Delivery areas', browserName)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Delivery areas')
   await expect(
     page.getByText('There is no area yet. Everywhere else is not decided yet.'),

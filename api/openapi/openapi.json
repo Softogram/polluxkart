@@ -566,6 +566,20 @@
         "required" : [ "amountPaise", "paidBackAt", "paidBackBy", "reference", "way" ],
         "type" : "object"
       },
+      "AdminOrderCashToComeView" : {
+        "properties" : {
+          "orders" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPaise" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "orders", "totalPaise" ],
+        "type" : "object"
+      },
       "AdminOrderConsignmentView" : {
         "properties" : {
           "ewayBillNeeded" : {
@@ -627,9 +641,26 @@
           },
           "name" : {
             "type" : "string"
+          },
+          "picture" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/OrderPictureView"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
         "required" : [ "brand", "choices", "name" ],
+        "type" : "object"
+      },
+      "AdminOrderForTheCourierView" : {
+        "properties" : {
+          "orders" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "orders" ],
         "type" : "object"
       },
       "AdminOrderLineBackView" : {
@@ -1119,6 +1150,12 @@
       },
       "AdminOrderSummaryView" : {
         "properties" : {
+          "cashToCome" : {
+            "$ref" : "#/components/schemas/AdminOrderCashToComeView"
+          },
+          "packed" : {
+            "$ref" : "#/components/schemas/AdminOrderForTheCourierView"
+          },
           "placedInSevenDays" : {
             "$ref" : "#/components/schemas/AdminOrderPlacedView"
           },
@@ -1129,7 +1166,7 @@
             "$ref" : "#/components/schemas/AdminOrderToPackView"
           }
         },
-        "required" : [ "placedInSevenDays", "placedToday", "toPack" ],
+        "required" : [ "cashToCome", "packed", "placedInSevenDays", "placedToday", "toPack" ],
         "type" : "object"
       },
       "AdminOrderToPackView" : {

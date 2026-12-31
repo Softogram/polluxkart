@@ -275,7 +275,8 @@ Import them from `web/src/components/states/`, and never hand-roll them.
 
 Built in #105: `web/src/app/admin/categories/` is the example to follow.
 
-- Every page stands in `AdminFrame`, and a new area joins `AREAS` in the same file.
+- Every page stands in `AdminFrame`, inside the frame of `layout.tsx` with the menu (#424), and a new area joins one group of `GROUPS` in `areas.ts`. A test fails for a page that stands in no area.
+- A page in look B starts with `PageTitle` (where you are, the title, one quiet line), and puts its parts in boxes with `rounded-xl`, a border and `bg-card`.
 - The page reads with `serverApi`. A small client component changes something with `browserApi`, and then calls `router.refresh()` or goes to another page with `router.push()`. A list whose buttons change it uses `useListChange`.
 - `DeleteButton` in `web/src/app/admin/` asks first, deletes what the page is about, and goes back to the list. When the API refuses, it says why (#106).
 - **A form sends the `version` that it shows** as `?version=`. After 409 `concurrent_update` it keeps what was typed and says that somebody else was faster.

@@ -453,6 +453,8 @@ const ANSWERS: Record<string, object> = {
   },
   '/api/v1/admin/orders/summary': {
     toPack: { orders: 3, inCash: 2, cashToCollectPaise: 6009600 },
+    packed: { orders: 1 },
+    cashToCome: { orders: 1, totalPaise: 174900 },
     placedToday: {
       from: '2026-12-23',
       to: '2026-12-23',
@@ -485,7 +487,7 @@ const ANSWERS: Record<string, object> = {
         units: 2,
         totalPaise: 5999800,
         lines: 1,
-        first: { name: 'Galaxy A56', brand: 'Samsung', choices: 'Black' },
+        first: { name: 'Galaxy A56', brand: 'Samsung', choices: 'Black', picture: null },
       },
     ],
     page: 1,
@@ -922,7 +924,8 @@ describe('the addresses of the website', () => {
     ['/brands/samsung', 'Samsung'],
     ['/p/samsung-galaxy-a56', 'Galaxy A56'],
     ['/p/samsung-galaxy-a56?spec=colour:Blue&spec=size:XL', 'Galaxy A56'],
-    ['/admin', 'Admin'],
+    // The start of the admin area, as the menu names it (#424). Its tab still says "Admin".
+    ['/admin', 'Start'],
     ['/admin/products', 'Products'],
     ['/admin/products/new', 'Add a product'],
     ['/admin/products/1', 'Galaxy A56'],
@@ -1953,34 +1956,50 @@ describe('a page that asks the API', () => {
     expect(html).toContain('Galaxy A56 (Blue)')
     expect(html).toContain('3 in the shop, 2 held for orders')
     expect(html).not.toContain('Galaxy A56 (Black)')
-    expect(received.map(({ call }) => call)).toEqual([
-      '/api/v1/admin/inventory/low-stock-limit',
+    // The page's own calls, and the frame's (#424): who is signed in, the orders to pack and the reviews to check.
+    expect(received.map(({ call }) => call).toSorted()).toEqual([
       '/api/v1/admin/catalog/skus/on-sale?size=100',
+      '/api/v1/admin/inventory/low-stock-limit',
       '/api/v1/admin/inventory/stock?sku=1&sku=2',
+      '/api/v1/admin/orders/summary',
+      '/api/v1/admin/reviews?status=PENDING&size=1',
+      '/api/v1/me',
     ])
   })
 
-  it('shows the numbers of a normal day on the home of the admin area, each a link to its list', async () => {
+  it('shows the numbers of a normal day on the start of the admin area, each a link to its list', async () => {
     received = []
 
     const html = read(await (await fetch(`${shop}/admin`)).text())
 
-    expect(html).toContain('href="/admin/orders?sort=OLDEST&status=CONFIRMED">3 orders</a>')
+    expect(html).toContain('href="/admin/orders?sort=OLDEST&status=CONFIRMED">3 orders to pack</a>')
+    expect(html).toContain('2 of them are paid in cash: ₹60,096 to collect at the door.')
     expect(html).toContain(
-      'href="/admin/orders?paymentStatus=COD_PENDING&sort=OLDEST&status=CONFIRMED">2 paid in cash</a>',
+      'href="/admin/orders?sort=OLDEST&status=PACKED">1 order packed, for the courier</a>',
     )
-    expect(html).toContain('₹60,096 to collect')
+    expect(html).toContain(
+      'href="/admin/orders?paymentStatus=COD_PENDING&sort=OLDEST&status=DELIVERED">1 delivered order whose cash has not come</a>',
+    )
+    expect(html).toContain('₹1,749 that the courier collected at the door.')
     expect(html).toContain('href="/admin/orders?from=2026-12-23&to=2026-12-23">2 orders</a>')
     expect(html).toContain('₹60,047')
     expect(html).toContain(
       'href="/admin/orders?from=2026-12-17&status=CONFIRMED&to=2026-12-23">Confirmed</a>',
     )
     expect(html).toContain('17 to 23 December 2026')
-    expect(html).toContain('href="/admin/low-stock">1 version</a>')
+    expect(html).toContain('href="/admin/low-stock">1 version runs low</a>')
     // The reviews that wait (#161), in the words of the server.
-    expect(html).toContain('href="/admin/reviews">1 review</a>')
+    expect(html).toContain('href="/admin/reviews">1 review to check</a>')
     expect(html).toContain('The oldest waits since 26 December 2026.')
-    // One call for the orders; the stock asks as /admin/low-stock does; one for the reviews.
+    // The frame around it (#424): the menu with the start page open, and the numbers that wait in its pills.
+    expect(html).toMatch(
+      /aria-current="page"[^>]*href="\/admin"|href="\/admin"[^>]*aria-current="page"/,
+    )
+    expect(html).toContain('<span class="sr-only">, 3 to pack</span>')
+    expect(html).toContain('<span class="sr-only">, 1 to check</span>')
+    expect(html).toContain('Signed in as priya@example.com')
+    // One call for the orders, for the page and the menu; one for who is signed in, for both; the stock asks as
+    // /admin/low-stock does; one for the reviews.
     expect(received.map(({ call }) => call).toSorted()).toEqual([
       '/api/v1/admin/catalog/skus/on-sale?size=100',
       '/api/v1/admin/inventory/low-stock-limit',

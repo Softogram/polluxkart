@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { openArea, sendSearch, showFields } from './admin-frame'
 import type { Browser, Locator, Page } from '@playwright/test'
 import { becomeAdmin } from './authenticator'
 import { expect, test } from './shop'
@@ -21,10 +22,7 @@ test('an admin looks for an invoice by its number and its day', async ({ page, l
   await becomeAdmin(page)
 
   await page.goto('/admin')
-  await page
-    .getByRole('navigation', { name: 'Admin' })
-    .getByRole('link', { name: 'Invoices' })
-    .click()
+  await openArea(page, 'Invoices')
   await expect(page).toHaveURL('/admin/invoices')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Invoices')
   await look()
@@ -38,8 +36,11 @@ test('an admin looks for an invoice by its number and its day', async ({ page, l
   await expect(search.getByLabel('Invoice, credit note or challan number')).toHaveValue(
     NOBODY_HAS_IT,
   )
+  // On a phone the days stand behind "Days" (#424).
+  await showFields(page, 'Days')
+  await look()
   await search.getByLabel('Until').fill('2026-12-31')
-  await search.getByRole('button', { name: 'Search' }).click()
+  await sendSearch(page, 'Show the invoices')
   await expect(page.getByRole('link', { name: 'Take away Until 31 December 2026' })).toBeVisible()
   await page.getByRole('link', { name: `Take away Number with ${NOBODY_HAS_IT}` }).click()
   await expect(page).toHaveURL('/admin/invoices?to=2026-12-31')
@@ -57,7 +58,7 @@ test('an admin downloads the numbers of a month and of a quarter for the account
   test.slow()
   await becomeAdmin(page)
   await page.goto('/admin/invoices')
-  await page.getByRole('link', { name: 'Numbers for your accountant (GSTR-1)' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Numbers for your accountant' }).click()
   await expect(page).toHaveURL(EXPORT)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Numbers for your accountant')
   await look()

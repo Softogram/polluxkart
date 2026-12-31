@@ -20,6 +20,43 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## The look of admin: side menu and next step (2026-12-30)
+
+**Status: Owner decision, 2026-12-30, answering #423: "go with side menu and next step, all as recommended".**
+The owner picked option B of three drawn ones.
+The whole answer, with the sizes, is the comment "The owner's pick, 2026-12-30" on #423.
+
+- **The look: B, side menu and next step.** A menu at the left in four groups on a laptop, which opens from the left on a phone; a start page with one list of what waits; the orders as a table with tabs by where they stand; and each order with its next step in a box of its own with one button, and cancelling apart from it. #424 builds it, and the pages of #425 and #427 stand inside its frame.
+- **New parts, yes:** 1, correct a mistyped tracking number, with an email to the shopper and both numbers in the history; 3, a packing slip to print, without prices; 4, the day of delivery, typed by the admin, from which the 7 days of a return count; 8, the orders packed for the courier on the start page; 9, the cash not come yet on the start page; 11, find an order by the shopper's phone or email, each search kept in the history of changes; 13, private notes on an order, which only admins read, each with who wrote it and when; 14, "Refund again" when a refund failed, asking first and naming the amount.
+- **New parts, not at launch:** 2, ship several orders at once; 5, the cash that the courier owes, with shortfalls; 6, a chart of orders for each day; 10, filters by state or pincode; 12, the orders as a file.
+- **New part 7, a number for revenue: no,** until the accountant says which number is revenue.
+- **The colours, the fonts and the theme stay as they are** (owner decision, 2026-09-13).
+
+Design: [../design/low-level/issue-424-admin-orders-look.md](../design/low-level/issue-424-admin-orders-look.md).
+
+## The admin's frame and its four pages (2026-12-31)
+
+**Status: Delegated choice, 2026-12-31, while building E16-12 (#424).**
+
+- **The frame is a layout of Next.js,** so the menu stays when an admin moves between pages and reads its numbers once for each page that loads. It shows only to an admin; anybody else gets the page alone, which answers "not found" or leads to signing in, as before. `AdminFrame` stays in every page as its `<main>`. Also possible: the menu inside every page, as before, where each of 45 pages would read the numbers itself.
+- **Pills for the orders to pack and the reviews to check, and none for low stock.** The number of low stock needs every version on sale, read 100 at a time (#120), which is too much for every page. The start page shows it. No pill when a number is 0.
+- **The numbers of the menu are read on the server and come on their own,** so a slow count never holds a page back. Moving by the menu keeps them until the next page that loads, and every step on an order loads the page again. Also possible: the browser asks after every move, two more calls for each page.
+- **"News bar" (#438) joins the group "The shop",** being newer than the drawing.
+- **The start page is titled "Start", as in the menu,** and its tab still says "Admin". "Everything in the admin area" and the sentence of each area are gone, because the menu names every area.
+- **Parts 8 and 9 are two more numbers of the summary's one query.** "Packed, for the courier" lists the packed orders, the oldest first; "cash not come" lists the delivered orders whose cash is still to collect, the oldest first, with their worth.
+- **The tabs of the orders are shortcuts of the status filter.** "To pack" is the confirmed orders, the oldest first, as the start page's link; "Returns" is the returns that wait for an answer. The status stays a field of the search, so that the other six statuses can still be listed. The order of the list stays a field too, because without JavaScript a choice takes effect only with "Search".
+- **On a phone the filters and the days of the invoices are in a side panel,** behind "Filters" and "Days", as the shop's filters are.
+- **The next step is one rule from the API's answers,** in the order: pack, ship, deliver, ship the replacement, deliver the replacement, record the cash, decide about the return, pay the cash back. The box holds every step that moves an order on in a fixed place, so that the sentence of a step just pressed stays in sight when the page loads again.
+- **"Other steps" holds what is not the next step:** the parcel came back, ask for a return, decline a return. "If it must stop" holds only the cancel, last on the page.
+- **The bars of an order in cash end with "Paid",** because the courier collects at the door. A cancelled order and one back with us have no bars, because they left the way; their status says where they stand.
+- **On a phone the left column comes first, then the right one,** so the next step is first and cancelling last.
+- **Where you are stands only on a page inside an area,** such as one order: the menu says it on the others.
+- **The page beside the menu is up to 1,280 pixels wide,** in the middle of the room left, with 32 pixels at each side and 16 on a phone.
+- **The pages of #426 and #428 keep their titles inside the new frame** until their own builds.
+- **Parts 1, 3, 4, 11, 13 and 14 have tickets of their own,** each too large to build with the frame in one session, each linked from #424.
+
+Design: [../design/low-level/issue-424-admin-orders-look.md](../design/low-level/issue-424-admin-orders-look.md).
+
 ## The bar with news above the header (2026-12-31)
 
 **Status: Delegated choice, 2026-12-31, while building E09-21 (#438).**

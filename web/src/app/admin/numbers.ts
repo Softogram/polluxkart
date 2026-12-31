@@ -1,4 +1,5 @@
 import type { Route } from 'next'
+import { cache } from 'react'
 import { unwrap } from '@/lib/api/errors'
 import type { components } from '@/lib/api/schema'
 import { serverApi } from '@/lib/api/server'
@@ -16,20 +17,23 @@ export type Placed = OrderSummary['placedToday']
 /** The orders of one status in a period. */
 export type PlacedByStatus = Placed['byStatus'][number]
 
-/** One call, however many orders the shop has. */
-export function readOrderSummary(): Promise<OrderSummary> {
-  return unwrap(serverApi.GET('/api/v1/admin/orders/summary'))
-}
+/** One call, however many orders the shop has, and one for the frame and the page together (#424). */
+export const readOrderSummary = cache((): Promise<OrderSummary> =>
+  unwrap(serverApi.GET('/api/v1/admin/orders/summary')),
+)
 
 /** The reviews that wait to be checked (#161): their count, and the one that waited longest. */
 export type WaitingReviews = components['schemas']['AdminReviewListView']
 
-/** One call: the first page of the queue, of one review, carries the count of all. */
-export function readWaitingReviews(): Promise<WaitingReviews> {
-  return unwrap(
+/** One call: the first page of the queue, of one review, carries the count of all. One for the frame and the page. */
+export const readWaitingReviews = cache((): Promise<WaitingReviews> =>
+  unwrap(
     serverApi.GET('/api/v1/admin/reviews', { params: { query: { status: 'PENDING', size: 1 } } }),
-  )
-}
+  ),
+)
+
+/** Who is signed in, one call for the frame and the page. */
+export const readAccount = cache(() => unwrap(serverApi.GET('/api/v1/me')))
 
 /**
  * The list of orders that a number of a period counts: the orders placed from its first to its last day, of one
@@ -49,6 +53,13 @@ export function listOf(
 /** Of the orders to pack (`TO_PACK`), those that the courier collects cash for at the door, the oldest first. */
 export const TO_PACK_IN_CASH =
   '/admin/orders?paymentStatus=COD_PENDING&sort=OLDEST&status=CONFIRMED' as Route
+
+/** The packed orders, which wait for the courier, the oldest first (#424). */
+export const PACKED = '/admin/orders?sort=OLDEST&status=PACKED' as Route
+
+/** The delivered orders in cash whose cash has not come from the courier, the oldest first (#424). */
+export const CASH_TO_COME =
+  '/admin/orders?paymentStatus=COD_PENDING&sort=OLDEST&status=DELIVERED' as Route
 
 /** A count with its word, such as "1 order" or "1,234 orders", with Indian digit grouping. */
 export function countOf(count: number, one: string, many: string): string {

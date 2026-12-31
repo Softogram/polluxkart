@@ -809,15 +809,26 @@ class AdminOrderController {
 
   /**
    * @param toPack the confirmed orders, whenever they were placed: {@code ?status=CONFIRMED}
+   * @param packed the packed orders, whenever they were placed, which wait for the courier: {@code ?status=PACKED}
+   * @param cashToCome the delivered orders in cash whose cash no admin has recorded yet:
+   *     {@code ?status=DELIVERED&paymentStatus=COD_PENDING}
    * @param placedToday the orders placed today, in India: {@code ?from=&to=}, both this day
    * @param placedInSevenDays the orders placed today and in the six days before it
    */
-  record SummaryView(ToPackView toPack, PlacedView placedToday, PlacedView placedInSevenDays) {
+  record SummaryView(
+      ToPackView toPack,
+      ForTheCourierView packed,
+      CashToComeView cashToCome,
+      PlacedView placedToday,
+      PlacedView placedInSevenDays) {
 
     static SummaryView of(AdminOrderSummary summary) {
       var toPack = summary.toPack();
+      var toCome = summary.cashToCome();
       return new SummaryView(
           new ToPackView(toPack.orders(), toPack.inCash(), toPack.cashToCollect().paise()),
+          new ForTheCourierView(summary.packed().orders()),
+          new CashToComeView(toCome.orders(), toCome.total().paise()),
           PlacedView.of(summary.today()),
           PlacedView.of(summary.sevenDays()));
     }
@@ -829,6 +840,15 @@ class AdminOrderController {
    * @param cashToCollectPaise what the couriers collect for those, GST included
    */
   record ToPackView(long orders, long inCash, long cashToCollectPaise) {}
+
+  /** @param orders packed and not shipped yet */
+  record ForTheCourierView(long orders) {}
+
+  /**
+   * @param orders delivered, and paid in cash at the door, whose cash has not come from the courier yet
+   * @param totalPaise what the couriers collected for those, GST included
+   */
+  record CashToComeView(long orders, long totalPaise) {}
 
   /**
    * The orders placed from one day to another, in India, both counted in full: {@code ?from=&to=}. Every order counts,
@@ -897,7 +917,8 @@ class AdminOrderController {
           order.units(),
           order.total().paise(),
           order.lines(),
-          new FirstView(first.name(), first.brand(), first.choices()));
+          new FirstView(
+              first.name(), first.brand(), first.choices(), OrderController.PictureView.of(first.picture())));
     }
   }
 
@@ -905,8 +926,9 @@ class AdminOrderController {
    * The first line of an order, as it was sold. Its product may have changed or gone since.
    *
    * @param choices such as "Black, 128 GB". Empty for a product with one version
+   * @param picture the version's first picture when the order was placed, or null when it had none
    */
-  record FirstView(String name, String brand, String choices) {}
+  record FirstView(String name, String brand, String choices, OrderController.@Nullable PictureView picture) {}
 
   /**
    * One order with everything that is needed to pack and send it. Every amount is in paise, GST included, as the order

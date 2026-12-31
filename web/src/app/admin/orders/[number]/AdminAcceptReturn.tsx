@@ -9,6 +9,7 @@ import { acceptReturnAsAdmin, moneyAfterAccept, replaceReturnAsAdmin } from '@/l
 import { ApiError } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import { RETURN_REASONS, type AdminOrder } from '../words'
+import { MAY } from './steps'
 
 type Acceptable = Pick<
   AdminOrder,
@@ -80,8 +81,7 @@ export function AdminAcceptReturn({
     () => false,
   )
   const waiting = order.status === 'RETURN_REQUESTED'
-  const allowed =
-    waiting && order.allowedMoves.includes(replacement ? 'REPLACEMENT_DUE' : 'RETURNED')
+  const allowed = MAY.acceptReturn(order, replacement)
   // The API offers neither for an order in cash until its cash is recorded (AdminReturns.mayAccept).
   const cashFirst = !replacement && waiting && !allowed && order.mayRecordCash
   const action = replacement ? 'Send a replacement' : 'Accept the return'

@@ -1,5 +1,6 @@
 import { Loading, Skeleton } from '@/components/states/States'
 import { AdminFrame } from '../../AdminFrame'
+import { PageTitle } from '../../PageTitle'
 
 /**
  * While the orders are on their way, boxes as large as the list, so that nothing jumps. In the group (list), so
@@ -8,7 +9,7 @@ import { AdminFrame } from '../../AdminFrame'
 export default function LoadingOrders() {
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold">Orders</h1>
+      <PageTitle title="Orders" line="Open an order to see whom it goes to and what to pack." />
       <Loading what="Loading the orders">
         <div className="space-y-4">
           <Skeleton size="h-28 w-full" />

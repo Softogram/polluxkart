@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { listed, openArea, sendSearch, showFields } from './admin-frame'
 import { importSample, onlyEverywhereElse, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
 import { ownLetters, sell } from './shelf'
@@ -78,30 +79,49 @@ async function findAndLook(shopper: Page, admin: Page, look: () => Promise<void>
   // B1: the admin opens "Orders" from the menu, and searches the number of the order in cash.
   const main = admin.getByRole('main')
   await admin.goto('/admin')
-  await admin
-    .getByRole('navigation', { name: 'Admin' })
-    .getByRole('link', { name: 'Orders' })
-    .click()
+  await openArea(admin, 'Orders')
   await expect(admin).toHaveURL(/\/admin\/orders$/)
   await expect(admin.getByRole('heading', { level: 1 })).toHaveText('Orders')
+  // L2 of docs/design/test/issue-424-admin-orders-look.md: the tabs, the list shown marked.
+  const tabs = main.getByRole('navigation', { name: 'Orders by where they stand' })
+  await expect(tabs.getByRole('link', { name: 'All' })).toHaveAttribute('aria-current', 'page')
+  await expect(tabs.getByRole('link', { name: /^To pack, \d+ waiting$/ })).toHaveAttribute(
+    'href',
+    '/admin/orders?sort=OLDEST&status=CONFIRMED',
+  )
   await main.getByLabel('Order number').fill(cash)
   await main.getByRole('button', { name: 'Search' }).click()
   // The form sends its empty fields too.
   await expect(admin).toHaveURL(new RegExp(`/admin/orders\\?number=${cash}&`))
-  const found = main.getByRole('table').getByRole('row')
-  // The row of the headings, and one order.
-  await expect(found).toHaveCount(2)
-  await expect(found.nth(1)).toContainText(`${cash}Confirmed`)
-  await expect(found.nth(1)).toContainText('Cash on Delivery, ₹9,999 to collect')
-  await expect(found.nth(1)).toContainText(`Zorvex ${own} Charger ${own}`)
-  await expect(found.nth(1)).toContainText('₹9,9991 item')
-  await expect(main.getByRole('table')).not.toContainText('Priya')
+  // A row of the table on a laptop, a card on a phone (#424).
+  const found = listed(main, /^Orders, /)
+  await expect(found).toHaveCount(1)
+  for (const text of [
+    cash,
+    'Confirmed',
+    'Cash on Delivery, ₹9,999 to collect',
+    `Zorvex ${own} Charger ${own}`,
+    '₹9,999',
+    '1 item',
+  ])
+    await expect(found.first()).toContainText(text)
+  await expect(found.first()).not.toContainText('Priya')
   await look()
 
   // B2: the order's page, with everything to pack and send it, its packing (#149) and its cancel (#153).
-  await found.nth(1).getByRole('link', { name: cash }).click()
+  await found.first().getByRole('link', { name: cash }).click()
   await expect(admin).toHaveURL(new RegExp(`/admin/orders/${cash}$`))
   await expect(admin.getByRole('heading', { level: 1 })).toHaveText(`Order ${cash}`)
+  // N1 and N3 of #424: the way of the order in cash, and what to do next in its box.
+  await expect(main.getByRole('region', { name: 'Where the order stands' })).toContainText(
+    'Placed, donePacked, nextShippedDeliveredPaid',
+  )
+  const next = main.getByRole('region', { name: 'Next step' })
+  await expect(next).toContainText('Pack it')
+  await expect(next.getByRole('button')).toHaveText(['Mark as packed'])
+  await expect(main.getByRole('region', { name: 'If it must stop' })).toContainText(
+    'It was to be paid in cash on delivery, so nothing goes back.',
+  )
   await expect(main).toContainText('PaymentCash on Delivery, ₹9,999 to collect')
   await expect(main).toContainText('Promised2 to 4 days from the day of the order')
   await expect(main.getByRole('region', { name: 'What was ordered' })).toContainText(
@@ -124,23 +144,27 @@ async function findAndLook(shopper: Page, admin: Page, look: () => Promise<void>
   await main.getByRole('link', { name: 'Orders of this account' }).click()
   await expect(admin).toHaveURL(/\/admin\/orders\?shopper=[0-9a-f-]{36}$/)
   await expect(main).toContainText('The orders of ')
-  const theirs = main.getByRole('table').getByRole('row')
-  await expect(theirs).toHaveCount(3)
-  await expect(theirs.nth(1)).toContainText(cash)
-  await expect(theirs.nth(2)).toContainText(`${online}Waiting for payment`)
+  const theirs = listed(main, /^Orders, /)
+  await expect(theirs).toHaveCount(2)
+  await expect(theirs.nth(0)).toContainText(cash)
+  await expect(theirs.nth(1)).toContainText(online)
+  await expect(theirs.nth(1)).toContainText('Waiting for payment')
   await look()
 
   // B4: what waits to be packed among them, the oldest first: the order in cash, and not the one online.
+  // L3: on a phone the filters stand behind "Filters", and end with "Show the orders".
+  await showFields(admin, 'Filters')
+  await look()
   await main.getByLabel('Status').selectOption('CONFIRMED')
   await main.getByLabel('Order', { exact: true }).selectOption('OLDEST')
-  await main.getByRole('button', { name: 'Search' }).click()
+  await sendSearch(admin, 'Show the orders')
   // The hidden field kept the account.
   await expect(admin).toHaveURL(/\/admin\/orders\?shopper=[0-9a-f-]{36}&/)
   await expect(admin).toHaveURL(/&status=CONFIRMED&/)
   await expect(admin).toHaveURL(/&sort=OLDEST$/)
   await expect(main).toContainText('One order, the oldest first')
-  await expect(main.getByRole('table')).toContainText(cash)
-  await expect(main.getByRole('table')).not.toContainText(online)
+  await expect(listed(main, /^Orders, /)).toHaveCount(1)
+  await expect(listed(main, /^Orders, /).first()).toContainText(cash)
 
   // B5: the shopper learns nothing at either address of admins. The list streams its loading boxes with status
   // 200 before the API's refusal turns it into "not found" (#136); the page of one order has none, so it is 404.

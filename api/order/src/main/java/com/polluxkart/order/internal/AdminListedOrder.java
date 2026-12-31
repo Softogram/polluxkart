@@ -1,9 +1,11 @@
 package com.polluxkart.order.internal;
 
+import com.polluxkart.catalog.api.CatalogPicture;
 import com.polluxkart.shared.Money;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One order in the list of every order for admins (#147): enough to find it again, and no person. Whoever packs it
@@ -35,8 +37,9 @@ public record AdminListedOrder(
    * The first line as it was sold.
    *
    * @param choices such as "Black, 128 GB". Empty for a product with one version
+   * @param picture the version's first picture when the order was placed, or none when it had none (#424)
    */
-  public record First(String name, String brand, String choices) {}
+  public record First(String name, String brand, String choices, @Nullable CatalogPicture picture) {}
 
   /**
    * One page of the orders that match.
