@@ -1,3 +1,4 @@
+import { openArea } from './admin-frame'
 import { becomeAdmin } from './authenticator'
 import { ownLetters, sell } from './shelf'
 import { expect, test } from './shop'
@@ -21,7 +22,7 @@ test.describe('the history of changes', () => {
     await product.changePrice(1_199_900)
 
     await page.goto('/admin')
-    await page.getByRole('main').getByRole('link', { name: 'History of changes' }).click()
+    await openArea(page, 'History of changes')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('History of changes')
     await page.getByLabel('What happened').selectOption('Version of a product changed')
     // Other tests make changes at the same time, each as an admin of its own.

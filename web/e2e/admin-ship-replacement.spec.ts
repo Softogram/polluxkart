@@ -202,6 +202,11 @@ async function shipAndDeliver(
     /^Download delivery challan/,
   ])
   await expect(parcel).toContainText(`Delivered by ${courier.name}, tracking number ${tracking}.`)
+  // Five bars with their ticks: each word fits under its own bar, also on the narrowest phone (#424).
+  const bars = main.getByRole('region', { name: 'Where the order stands' })
+  await expect(bars.getByRole('listitem')).toHaveCount(5)
+  for (const box of [bars.getByRole('list'), ...(await bars.getByRole('listitem').all())])
+    expect(await box.evaluate((part) => part.scrollWidth - part.clientWidth)).toBe(0)
   await look()
 
   const [replaced] = await emailsTo(email, 8)

@@ -361,17 +361,23 @@ function Bars({ bars }: { bars: Bar[] | null }) {
       <h2 id="where-it-stands" className="sr-only">
         Where the order stands
       </h2>
-      <ol className="grid grid-cols-5 gap-2">
+      {/* Each bar is at least as wide as its word, and on a phone the tick stands above the word: five words with
+          their ticks are wider than a phone of 360 pixels in one row. */}
+      <ol className="flex gap-1 sm:gap-2">
         {bars.map(({ name, state }) => (
-          <li key={name} className="space-y-2">
+          <li key={name} className="flex-1 space-y-2">
             <span
               aria-hidden
               className={`block h-2 rounded-full ${state === 'done' ? 'bg-primary-dark' : state === 'next' ? 'bg-primary' : 'bg-muted'}`}
             />
             <span
-              className={`flex items-center gap-1 text-xs sm:text-sm ${state === 'to come' ? 'text-muted-foreground' : 'font-semibold'}`}
+              className={`flex flex-col items-start gap-0.5 text-xs sm:flex-row sm:items-center sm:gap-1 sm:text-sm ${state === 'to come' ? 'text-muted-foreground' : 'font-semibold'}`}
             >
-              {state === 'done' && <Check aria-hidden className="size-4 shrink-0" />}
+              {state === 'done' ? (
+                <Check aria-hidden className="size-4 shrink-0" />
+              ) : (
+                <span aria-hidden className="size-4 sm:hidden" />
+              )}
               {name}
               {state !== 'to come' && <span className="sr-only">{`, ${state}`}</span>}
             </span>

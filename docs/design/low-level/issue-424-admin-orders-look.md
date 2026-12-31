@@ -135,6 +135,8 @@ The four pages of this ticket use it; the others keep their titles until #426 an
 
 - **Where you are:** Orders, then the number. The title "Order PK2612-00042" with its status, and the quiet line "Placed 30 December 2026 at 10:42 · Online · ₹64,489".
 - **Five bars, "Where the order stands":** Placed, Paid, Packed, Shipped and Delivered; done in `primary-dark` with a tick, the next one in `primary`.
+  Each bar is at least as wide as its word.
+  On a phone the tick stands above the word, because five words with their ticks in one row are wider than a phone of 360 pixels: the heavy checks found "Delivered" 4 pixels past the edge of the screen.
   An order in cash is paid at the door, so its bars are Placed, Packed, Shipped, Delivered and Paid.
   A cancelled order and one back with us have no bars: they left the way, and the status says where they stand.
   A screen reader hears "Packed, done" and "Shipped, next".

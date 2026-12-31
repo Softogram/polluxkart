@@ -150,6 +150,26 @@ it('draws the way of the order, which a screen reader hears with where each step
   expect(steps[3]!.querySelector('[aria-hidden]')!.className).toContain('bg-muted')
 })
 
+// N3
+it('lets each word of the way stand under its own bar, on a phone with the tick above it', async () => {
+  shopWith(CONFIRMED)
+
+  render(await show())
+
+  const steps = part('Where the order stands').getAllByRole('listitem')
+  // A bar of the list is at least as wide as its word, which a grid of five equal columns does not keep.
+  expect(steps[0]!.parentElement!.className).toContain('flex ')
+  expect(steps[0]!.parentElement!.className).not.toContain('grid')
+  for (const step of steps) {
+    expect(step.className).toContain('flex-1')
+    const words = step.lastElementChild!
+    expect(words.className).toContain('flex-col')
+    expect(words.className).toContain('sm:flex-row')
+    // A step without its tick keeps the tick's room on a phone, so that the five words stand in one line.
+    expect(words.firstElementChild!.getAttribute('class')).toContain('size-4')
+  }
+})
+
 // N1 and N4
 it('puts the next step first, in its box, and the cancel last with what becomes of the money', async () => {
   shopWith(CONFIRMED)
