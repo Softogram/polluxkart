@@ -17,9 +17,11 @@ test('an admin gives a product its pictures', async ({ page, look }) => {
   const brand = await add('brands', { name: `Acme ${own}` })
   const product = await add('products', { name: 'Pocket 5', category, brand })
 
+  // A draft opens at its last step, which says what it still needs.
   await page.goto(`/admin/products/${product}`)
-  await expect(page.getByText('a picture', { exact: true })).toBeVisible()
-  await page.getByRole('link', { name: 'Change the pictures' }).click()
+  await expect(page.getByText('Still needed: a picture.')).toBeVisible()
+  await page.getByRole('link', { name: 'Change pictures' }).click()
+  await expect(page.getByText('Step 3 of 5: Pictures')).toBeAttached()
   await look()
 
   // A web page that says it is a picture, a picture that is too small, and a good one of each kind.
@@ -48,12 +50,18 @@ test('an admin gives a product its pictures', async ({ page, look }) => {
   ).toHaveCount(2)
   await page.getByLabel('What is to be seen').nth(1).fill('Pocket 5 from the back')
   await look()
-  await page.getByRole('button', { name: 'Move up picture 2' }).click()
-  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Earlier picture 2' }).click()
+  await page.getByRole('button', { name: 'Save, and go on to the specifications' }).click()
+  await expect(page.getByText('Step 4 of 5: Specifications')).toBeAttached()
 
-  const pictures = page.getByRole('region', { name: 'Pictures' }).getByRole('img')
+  // Back at the step of the pictures, as the API keeps them: in their new order, the first one the main one.
+  await page.goto(`/admin/products/${product}/pictures`)
+  const texts = page.getByLabel('What is to be seen on it')
+  await expect(texts).toHaveCount(2)
+  await expect(texts.first()).toHaveValue('Pocket 5 from the back')
+  await expect(page.getByText('Main picture')).toHaveCount(1)
+  const pictures = page.getByRole('list', { name: 'Pictures' }).locator('img')
   await expect(pictures).toHaveCount(2)
-  await expect(pictures.first()).toHaveAccessibleName('Pocket 5 from the back')
   await pictures.last().scrollIntoViewIfNeeded()
   // They have arrived, and in the right shape.
   await expect
@@ -66,5 +74,9 @@ test('an admin gives a product its pictures', async ({ page, look }) => {
     )
     .toEqual(['0.50', '1.33'])
   await look()
-  await expect(page.getByText('a picture', { exact: true })).toBeHidden()
+
+  await page.goto(`/admin/products/${product}`)
+  const parts = page.getByRole('region', { name: 'Is everything there?' })
+  await expect(parts.getByText('2 pictures', { exact: true })).toBeVisible()
+  await expect(page.getByText('Still needed: a picture.')).toHaveCount(0)
 })
