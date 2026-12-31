@@ -3,7 +3,6 @@
 import { useRouter } from 'next/navigation'
 import { useRef, useState, useTransition } from 'react'
 import { Button } from '@/components/ui/Button'
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Field, FormAlert, Input } from '@/components/ui/Field'
 import { useForm } from '@/components/ui/useForm'
 import { browserApi } from '@/lib/api/browser'

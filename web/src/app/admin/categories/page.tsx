@@ -84,11 +84,11 @@ function FrontPage({ category, shown }: { category: Category; shown: ShownCatego
   if (!face) return <>Not shown, nothing is on sale</>
   if (face.picture) return <>A picture</>
   if (!face.icon) return <>A parcel, no icon or picture yet</>
-  const { Drawing, words } = ICONS[face.icon]
+  const { Drawing } = ICONS[face.icon]
   return (
     <span className="inline-flex items-center gap-2">
-      <Drawing aria-hidden className="size-5 text-secondary-foreground" />
-      {`${words}, an icon, no picture yet`}
+      <Drawing aria-hidden className="size-5 shrink-0 text-secondary-foreground" />
+      An icon, no picture yet
     </span>
   )
 }
@@ -156,8 +156,8 @@ function Table({ tree, shown }: { tree: Tree; shown: ShownCategory[] | null }) {
                   <span className="wrap-anywhere">
                     <TextLink href={pageOf(category)} standsAlone>
                       {category.name}
+                      <span className="sr-only">{`, inside ${top.name}`}</span>
                     </TextLink>
-                    <span className="sr-only">{`, inside ${top.name}`}</span>
                   </span>
                 </div>
               </td>

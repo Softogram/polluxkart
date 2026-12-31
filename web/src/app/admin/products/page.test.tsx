@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import type { components } from '@/lib/api/schema'
 import { standInApi } from '@/test/api'
 import ProductsPage from './page'
 
@@ -42,4 +43,93 @@ it('names the filters that leave nothing, and takes away one at a time', async (
   expect(screen.getByRole('link', { name: 'Clear filters' }).getAttribute('href')).toBe(
     '/admin/products',
   )
+})
+
+type Line = components['schemas']['ProductAdminItem']
+
+const A56: Line = {
+  id: 'p1',
+  name: 'Galaxy A56',
+  status: 'PUBLISHED',
+  brand: 'Samsung',
+  category: 'Phones',
+  versions: 2,
+  lowestPricePaise: 2_999_900,
+  picture: {
+    files: [{ address: 'https://media.shop.test/a56-480.webp', width: 480, height: 480 }],
+  },
+}
+const BUDS: Line = {
+  id: 'p2',
+  name: 'Galaxy Buds',
+  status: 'DRAFT',
+  brand: 'Samsung',
+  category: 'Earphones',
+  versions: 0,
+  lowestPricePaise: null,
+  picture: null,
+}
+
+async function listOf(items: Line[], address: Record<string, string> = {}) {
+  const api = standInApi()
+  api.answers('get', '/api/v1/admin/catalog/products', {
+    items,
+    page: 1,
+    size: 50,
+    totalItems: items.length,
+    totalPages: 1,
+  })
+  api.answers('get', '/api/v1/admin/catalog/categories', { items: [] })
+  api.answers('get', '/api/v1/admin/catalog/brands', { items: [] })
+  render(
+    await ProductsPage({ params: Promise.resolve({}), searchParams: Promise.resolve(address) }),
+  )
+}
+
+it('lists each product with its first picture, its versions, its lowest price and its state', async () => {
+  await listOf([A56, BUDS])
+
+  expect(screen.getByText('2 products')).toBeTruthy()
+  const table = within(screen.getByRole('table', { name: 'Products, the newest first' }))
+  expect(
+    table
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => row.textContent),
+  ).toEqual([
+    'Galaxy A56SamsungPhones2from ₹29,999On sale',
+    'Galaxy BudsSamsungEarphonesNone yetDraft',
+  ])
+  // The picture says nothing: the name beside it does.
+  expect(table.getAllByRole('presentation')).toHaveLength(1)
+  expect(table.getByRole('link', { name: 'Galaxy Buds' }).getAttribute('href')).toBe(
+    '/admin/products/p2',
+  )
+  const cards = within(screen.getByRole('list', { name: 'Products, the newest first' }))
+  expect(cards.getAllByRole('listitem').map((card) => card.textContent)).toEqual([
+    'Galaxy A56On saleSamsung, Phones2 versions from ₹29,999',
+    'Galaxy BudsDraftSamsung, EarphonesNo version yet',
+  ])
+  expect(screen.getByRole('link', { name: 'Add a product' }).getAttribute('href')).toBe(
+    '/admin/products/new',
+  )
+})
+
+it('has a tab for each state, which keeps the search and starts at the first page', async () => {
+  await listOf([BUDS], { text: 'galaxy', status: 'DRAFT', page: '2' })
+
+  const tabs = within(screen.getByRole('navigation', { name: 'Products by state' }))
+  expect(
+    tabs
+      .getAllByRole('link')
+      .map((tab) => [tab.textContent, tab.getAttribute('href'), tab.getAttribute('aria-current')]),
+  ).toEqual([
+    ['All', '/admin/products?text=galaxy', null],
+    ['On sale', '/admin/products?text=galaxy&status=PUBLISHED', null],
+    ['Drafts', '/admin/products?text=galaxy&status=DRAFT', 'page'],
+    ['Not sold any more', '/admin/products?text=galaxy&status=ARCHIVED', null],
+  ])
+  // The search keeps the tab.
+  const search = screen.getByRole('search')
+  expect(search.querySelector<HTMLInputElement>('input[name="status"]')!.value).toBe('DRAFT')
 })

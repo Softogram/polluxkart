@@ -103,7 +103,7 @@ it('shows a heading again where the order goes back to it, because there they st
   const battery = { ...STORAGE, id: '6', key: 'battery', label: 'Battery', group: 'Power' }
   render(<SpecFieldList category="1" fields={[COLOUR, battery, STORAGE]} />)
 
-  expect(rows().filter((row) => !row!.includes('Change'))).toEqual(['Body', 'Power', 'Body'])
+  expect(rows().filter((row) => !row.includes('Change'))).toEqual(['Body', 'Power', 'Body'])
 })
 
 it('leads to the first one', () => {

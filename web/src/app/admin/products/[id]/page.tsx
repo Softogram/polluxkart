@@ -271,7 +271,7 @@ function CheckAndSell({ found, brand }: { found: Found; brand: string }) {
   const next = firstMissing(product)
   const parts: { step: Step; sentence: string }[] = [
     { step: 0, sentence: aboutIt(product, brand, category.name) },
-    { step: 1, sentence: versionsOf(product) },
+    { step: 1, sentence: versionsSentence(product) },
     { step: 2, sentence: picturesOf(product) },
     {
       step: 3,
@@ -358,7 +358,7 @@ function aboutIt(product: Product, brand: string, category: string): string {
   return needed.length === 0 ? `${brand}, ${category}` : `Still needed: ${needsInWords(needed)}.`
 }
 
-function versionsOf(product: Product): string {
+function versionsSentence(product: Product): string {
   if (product.missing.includes('VERSION')) return `Still needed: ${NEEDS.VERSION}.`
   return versionsInWords(product)
 }
