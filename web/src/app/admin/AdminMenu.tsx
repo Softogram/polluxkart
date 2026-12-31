@@ -65,8 +65,8 @@ function Home() {
       aria-label={`${SHOP_NAME} admin, start`}
       className="inline-flex min-h-11 items-center gap-2"
     >
-      <Logo size="small" />
-      <Badge kind="outline">Admin</Badge>
+      {/* The space keeps the shop's name and "Admin" two words, as the name of the link holds them. */}
+      <Logo size="small" /> <Badge kind="outline">Admin</Badge>
     </Link>
   )
 }

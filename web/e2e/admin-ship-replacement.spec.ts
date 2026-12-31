@@ -104,7 +104,8 @@ async function shipAndDeliver(
   await admin.goto(`/admin/orders/${number}`)
   const main = admin.getByRole('main')
   const standing = admin.getByRole('heading', { level: 1 }).locator('..')
-  await expect(main.getByRole('button')).toHaveText([/^Download invoice/, 'Ship the replacement'])
+  // Look B (#424): the next step first, then the papers at the right.
+  await expect(main.getByRole('button')).toHaveText(['Ship the replacement', /^Download invoice/])
   await main.getByRole('button', { name: 'Ship the replacement' }).click()
   const shipping = admin.getByRole('alertdialog', {
     name: `Ship the replacement of order ${number}?`,
@@ -127,9 +128,9 @@ async function shipAndDeliver(
   await expect(shipping).toBeHidden()
   await expect(standing).toContainText('Replacement shipped')
   await expect(main.getByRole('button')).toHaveText([
+    'Mark the replacement as delivered',
     /^Download invoice/,
     /^Download delivery challan/,
-    'Mark the replacement as delivered',
   ])
   const press = main.getByRole('button', { name: /^Download delivery challan / })
   const challan = (await press.getAttribute('aria-label'))!.replace(

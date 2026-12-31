@@ -109,7 +109,7 @@ it.each([
     .getAllByRole('link')
     .filter((link) => link.hasAttribute('aria-current'))
   expect(open.map((link) => [link.textContent, link.getAttribute('aria-current')])).toEqual([
-    [name.replace(', 3 to pack', '3'), current],
+    [name.replace(', 3 to pack', ' 3'), current],
   ])
   expect(open[0]!.className).toContain('bg-background')
   expect(open[0]!.className).toContain('font-semibold')
@@ -130,6 +130,27 @@ it('shows the orders to pack and the reviews to check, and no number for low sto
     '/admin/orders?sort=OLDEST&status=CONFIRMED',
   ])
 })
+
+// F3: what axe's rule label-content-name-mismatch asks, for those who press a link by saying what it shows.
+it('names each link of the frame with the words that it shows, in their order', () => {
+  show('/admin/orders')
+
+  const links = screen.getAllByRole('link', { hidden: true })
+  expect(links.length).toBeGreaterThan(20)
+  for (const link of links) {
+    const shown = wordsOf(link.textContent)
+    const name = wordsOf(link.getAttribute('aria-label') ?? link.textContent)
+    expect(` ${name} `, link.getAttribute('href')!).toContain(` ${shown} `)
+  }
+})
+
+/** The words of a text, as axe splits them: anything but letters and numbers ends a word. */
+const wordsOf = (text: string) =>
+  text
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .join(' ')
 
 // F4
 it('says who is signed in, leads to the shop, and opens on a phone with a button', () => {
@@ -182,7 +203,7 @@ it.each([
   // The number in the pill, and the name of each link says it too.
   const [row, bag] = screen.getAllByRole('link')
   expect([row!.textContent, bag!.textContent]).toEqual(
-    orders === 0 ? ['Orders', ''] : ['Orders12,345', '12,345'],
+    orders === 0 ? ['Orders', ''] : ['Orders 12,345', ' 12,345'],
   )
   expect(screen.getAllByRole('link', { name: `Orders${words}` })).toEqual([row, bag])
   expect(bag!.getAttribute('href')).toBe('/admin/orders?sort=OLDEST&status=CONFIRMED')
@@ -222,7 +243,7 @@ it('counts the reviews that wait with one call', async () => {
 
   render(<>{await ReviewsToCheck()}</>)
 
-  expect(screen.getByRole('link', { name: 'Reviews, 4 to check' }).textContent).toBe('Reviews4')
+  expect(screen.getByRole('link', { name: 'Reviews, 4 to check' }).textContent).toBe('Reviews 4')
   expect(api.calls).toEqual(['GET /api/v1/admin/reviews?status=PENDING&size=1'])
 })
 

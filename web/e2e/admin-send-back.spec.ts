@@ -77,10 +77,11 @@ async function paidOnlineAndWrittenOff(
   await admin.goto(`/admin/orders/${number}`)
   const main = admin.getByRole('main')
   const standing = admin.getByRole('heading', { level: 1 }).locator('..')
+  // Look B (#424): the next step, the other steps, then the papers at the right.
   await expect(main.getByRole('button')).toHaveText([
-    /^Download invoice/,
     'Mark as delivered',
     'Record as come back',
+    /^Download invoice/,
   ])
 
   await main.getByRole('button', { name: 'Record as come back' }).click()

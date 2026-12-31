@@ -410,12 +410,15 @@ function Cards({ orders, sort }: { orders: AdminListedOrder[]; sort: Sort }) {
           <LinePicture line={{ picture: order.first.picture ?? null }} size="medium" />
           <div className="min-w-0 grow space-y-1">
             <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <Link
-                href={orderPage(order.number)}
-                className="font-semibold text-foreground underline decoration-primary-dark underline-offset-4 before:absolute before:inset-0"
-              >
-                {order.number}
-              </Link>
+              {/* In a span, so that the link stays a part of the text: the whole card is what a thumb hits. */}
+              <span>
+                <Link
+                  href={orderPage(order.number)}
+                  className="font-semibold text-foreground underline decoration-primary-dark underline-offset-4 before:absolute before:inset-0"
+                >
+                  {order.number}
+                </Link>
+              </span>
               <StatusBadge status={order.status} />
             </p>
             <What order={order} />

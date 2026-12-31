@@ -69,11 +69,16 @@ test('the menu of admin names every area, marks the open one, and leads there by
 })
 
 // F6
-test('a shopper sees no frame, only that the page is not there', async ({ page }) => {
-  await becomeShopper(page)
-  const answer = await page.goto('/admin/orders/PK0000-00000')
-  expect(answer!.status()).toBe(404)
-  await expect(page.getByRole('navigation', { name: 'Admin' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Admin menu' })).toHaveCount(0)
-  await expect(page.getByRole('main')).toContainText('We could not find this page')
+test.describe('for a shopper', () => {
+  // The browser writes down the answer "not found" of the page itself.
+  test.use({ expectedErrors: [/status of 404/] })
+
+  test('a shopper sees no frame, only that the page is not there', async ({ page }) => {
+    await becomeShopper(page)
+    const answer = await page.goto('/admin/orders/PK0000-00000')
+    expect(answer!.status()).toBe(404)
+    await expect(page.getByRole('navigation', { name: 'Admin' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Admin menu' })).toHaveCount(0)
+    await expect(page.getByRole('main')).toContainText('We could not find this page')
+  })
 })

@@ -80,15 +80,22 @@ export async function BagToPack() {
   return <Bag count={(await summaryIfAny())?.toPack.orders ?? 0} />
 }
 
-/** Teal with dark text, and nothing at 0. The name of its link says the number, so a screen reader skips it. */
+/**
+ * Teal with dark text, and nothing at 0. The name of its link says the number, so a screen reader skips it. The space
+ * before it keeps the visible words "Orders 3", which the name holds word for word, as those who press a link by
+ * saying what it shows need; a layout of boxes draws no space there.
+ */
 export function Pill({ count, onTheBag = false }: { count: number; onTheBag?: boolean }) {
   if (count === 0) return null
   return (
-    <span
-      aria-hidden
-      className={`inline-flex h-5.5 min-w-5.5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-foreground tabular-nums ${onTheBag ? 'absolute top-0 -right-1' : ''}`}
-    >
-      {count.toLocaleString('en-IN')}
-    </span>
+    <>
+      {' '}
+      <span
+        aria-hidden
+        className={`inline-flex h-5.5 min-w-5.5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-foreground tabular-nums ${onTheBag ? 'absolute top-0 right-0' : ''}`}
+      >
+        {count.toLocaleString('en-IN')}
+      </span>
+    </>
   )
 }

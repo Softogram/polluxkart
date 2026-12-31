@@ -82,12 +82,13 @@ async function paidOnlineAndWrittenOff(
   await admin.goto(`/admin/orders/${number}`)
   const main = admin.getByRole('main')
   const standing = admin.getByRole('heading', { level: 1 }).locator('..')
+  // Look B (#424): the next step, the other steps, then the papers at the right.
   await expect(main.getByRole('button')).toHaveText([
-    /^Download invoice/,
-    'Decline the return',
     'Accept the return',
     // #403: the same item again, in place of a refund.
     'Send a replacement',
+    'Decline the return',
+    /^Download invoice/,
   ])
 
   await main.getByRole('button', { name: 'Accept the return' }).click()
@@ -174,9 +175,9 @@ async function inCashAfterItsCash(
   await admin.goto(`/admin/orders/${number}`)
   const main = admin.getByRole('main')
   await expect(main.getByRole('button')).toHaveText([
-    /^Download invoice/,
-    'Decline the return',
     'Record the cash',
+    'Decline the return',
+    /^Download invoice/,
   ])
   await expect(main).toContainText(
     'A return of an order paid in cash is accepted once its cash is recorded.',
@@ -187,12 +188,13 @@ async function inCashAfterItsCash(
   const recording = admin.getByRole('alertdialog', { name: `Record the cash of order ${number}?` })
   await recording.getByRole('button', { name: 'Record the cash' }).click()
   await expect(recording).toBeHidden()
+  // Look B (#424): the next step, the other steps, then the papers at the right.
   await expect(main.getByRole('button')).toHaveText([
-    /^Download invoice/,
-    'Decline the return',
     'Accept the return',
     // #403: the same item again, in place of a refund.
     'Send a replacement',
+    'Decline the return',
+    /^Download invoice/,
   ])
   await expect(main).not.toContainText('accepted once its cash is recorded')
 
