@@ -9,16 +9,29 @@ import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
 import type { SpecField } from '@/lib/category'
 import type { Product, SpecValue } from '@/lib/product'
+import { Box } from '../Look'
+import { StepEnd, useAfterSave } from './StepEnd'
+import type { Step } from './steps'
 
 interface Props {
   product: Product
   /** Those that are about the whole product, and not about one version. */
   fields: SpecField[]
+  /** For a draft: step 4 of 5. */
+  step?: Step
+}
+
+/** The fields under each heading, such as "Display", in the order of the category. */
+export function byGroup(fields: SpecField[]): [group: string, fields: SpecField[]][] {
+  const groups = new Map<string, SpecField[]>()
+  for (const field of fields) groups.set(field.group, [...(groups.get(field.group) ?? []), field])
+  return [...groups]
 }
 
 /** What is known about a product. An empty field is not known, and shoppers do not see it. */
-export function SpecForm({ product, fields }: Props) {
+export function SpecForm({ product, fields, step }: Props) {
   const router = useRouter()
+  const { choose, addressFor } = useAfterSave(step)
   const [leaving, startLeaving] = useTransition()
   const names = fields.map(({ id }) => id)
   const { form, mistakes, pending } = useForm(names, async (values) => {
@@ -32,30 +45,40 @@ export function SpecForm({ product, fields }: Props) {
         body: { items },
       }),
     )
-    startLeaving(() => router.push(`/admin/products/${product.id}`))
+    startLeaving(() => router.push(addressFor(product.id)))
   })
 
   return (
-    <form {...form} className="max-w-xl space-y-4">
+    <form {...form} className="space-y-6">
       {mistakes.form && <FormAlert>{mistakes.form}</FormAlert>}
-      {fields.map((field) => (
-        <Field
-          key={field.id}
-          label={field.unit ? `${field.label} in ${field.unit}` : field.label}
-          error={mistakes.fields[field.id]}
-        >
-          {(control) => (
-            <SpecControl
-              {...control}
-              field={field}
-              value={product.specifications.find((known) => known.field === field.id)}
-            />
-          )}
-        </Field>
-      ))}
-      <Button type="submit" pending={pending || leaving}>
-        Save
-      </Button>
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        {byGroup(fields).map(([group, inGroup]) => (
+          <Box key={group} title={group}>
+            {inGroup.map((field) => (
+              <Field
+                key={field.id}
+                label={field.unit ? `${field.label} in ${field.unit}` : field.label}
+                error={mistakes.fields[field.id]}
+              >
+                {(control) => (
+                  <SpecControl
+                    {...control}
+                    field={field}
+                    value={product.specifications.find((known) => known.field === field.id)}
+                  />
+                )}
+              </Field>
+            ))}
+          </Box>
+        ))}
+      </div>
+      {step === undefined ? (
+        <Button type="submit" size="phoneWide" pending={pending || leaving}>
+          Save
+        </Button>
+      ) : (
+        <StepEnd step={step} pending={pending || leaving} choose={choose} />
+      )}
     </form>
   )
 }

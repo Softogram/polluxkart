@@ -42,7 +42,7 @@ it('sends the pictures in their new order, with what each one shows', async () =
   const pictures = [item('a'), item('b', { field: 'colour', value: 'Blue' }), item('c')]
   render(<PictureForm product={productWith(pictures)} choices={[COLOUR]} />)
 
-  await userEvent.click(screen.getByRole('button', { name: 'Move up picture 2' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Earlier picture 2' }))
   await userEvent.click(screen.getByRole('button', { name: 'Remove picture 3' }))
   expect(screen.getByRole('status').textContent).toBe('Picture 3 is out of the list.')
   expect(document.activeElement).toBe(screen.getByRole('list'))
@@ -62,6 +62,23 @@ it('sends the pictures in their new order, with what each one shows', async () =
       ],
     },
   ])
+})
+
+it('moves a picture later, and only the first one is the main picture', async () => {
+  const api = standInApi()
+  api.answers('put', PICTURES, undefined)
+  render(<PictureForm product={productWith([item('a'), item('b')])} choices={[]} />)
+  expect(within(screen.getAllByRole('listitem')[0]!).getByText('Main picture')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Earlier picture 1' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Later picture 2' })).toBeNull()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Later picture 1' }))
+
+  expect(screen.getByRole('status').textContent).toBe('Picture 1 is number 2 now.')
+  expect(document.activeElement).toBe(screen.getByRole('list'))
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await vi.waitFor(() => expect(api.sent).toHaveLength(1))
+  expect(api.sent).toEqual([{ items: [expect.objectContaining({ picture: 'b' }), expect.objectContaining({ picture: 'a' })] }])
 })
 
 it('asks for a text before it sends anything', async () => {

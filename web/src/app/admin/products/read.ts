@@ -1,4 +1,4 @@
-import { unwrap } from '@/lib/api/errors'
+import { ApiError, unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 
 /** A product with its category, whose specifications say what can be known about it. */
@@ -56,4 +56,18 @@ export async function readHistory(sku: string, cursor: string | undefined) {
           )
         ).items
   return { ...page, names: new Map(names.map(({ id, name }) => [id, name])) }
+}
+
+/**
+ * The units at which a version runs low, for its badge, or null when the API could not say: the page shows its
+ * numbers without "Low" then, and stands anyway.
+ */
+export async function readLimitIfAny(): Promise<number | null> {
+  try {
+    return (await unwrap(serverApi.GET('/api/v1/admin/inventory/low-stock-limit'))).units
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error
+    console.error(error)
+    return null
+  }
 }

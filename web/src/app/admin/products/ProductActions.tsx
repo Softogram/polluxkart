@@ -46,11 +46,12 @@ export function SaleButton({ product }: { product: Product }) {
   )
 }
 
-export function DeleteProduct({ product: { id, name, version } }: { product: Product }) {
+/** Only for a product that shoppers never saw. Before that, it is a draft, and is called so. */
+export function DeleteProduct({ product: { id, name, version, status } }: { product: Product }) {
   const params = { path: { id }, query: { version } }
   return (
     <DeleteButton
-      what="product"
+      what={status === 'DRAFT' ? 'draft' : 'product'}
       remove={() => unwrap(browserApi.DELETE('/api/v1/admin/catalog/products/{id}', { params }))}
       list="/admin/products"
     >
@@ -59,7 +60,13 @@ export function DeleteProduct({ product: { id, name, version } }: { product: Pro
   )
 }
 
-export function DeleteSku({ product: { id, version }, sku }: { product: Product; sku: Sku }) {
+export function DeleteSku({
+  product: { id, version, status },
+  sku,
+}: {
+  product: Product
+  sku: Sku
+}) {
   const params = { path: { id, sku: sku.id }, query: { version } }
   return (
     <DeleteButton
@@ -67,7 +74,9 @@ export function DeleteSku({ product: { id, version }, sku }: { product: Product;
       remove={() =>
         unwrap(browserApi.DELETE('/api/v1/admin/catalog/products/{id}/skus/{sku}', { params }))
       }
-      list={`/admin/products/${id}` as Route}
+      list={
+        (status === 'DRAFT' ? `/admin/products/${id}/versions` : `/admin/products/${id}`) as Route
+      }
     >
       {sku.code} will be gone.
     </DeleteButton>

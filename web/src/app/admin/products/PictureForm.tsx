@@ -1,5 +1,6 @@
 'use client'
 
+import { ArrowLeft, ArrowRight, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useRef, useState, useTransition, type ChangeEvent } from 'react'
 import { ProductPicture } from '@/components/product/ProductPicture'
@@ -12,6 +13,9 @@ import { explain } from '@/lib/api/explain'
 import type { SpecField } from '@/lib/category'
 import { asJpeg, NoPicture, READABLE } from '@/lib/jpeg'
 import type { Product } from '@/lib/product'
+import { Badge } from '@/components/ui/Badge'
+import { StepEnd, useAfterSave } from './StepEnd'
+import type { Step } from './steps'
 
 type Item = Product['pictures'][number]
 
@@ -22,11 +26,14 @@ interface Props {
   product: Product
   /** What makes versions, such as the colour. A picture can show only those of one colour. */
   choices: SpecField[]
+  /** For a draft: step 3 of 5. */
+  step?: Step
 }
 
 /** The pictures of a product, in the order in which shoppers see them. Nothing counts before "Save". */
-export function PictureForm({ product, choices }: Props) {
+export function PictureForm({ product, choices, step }: Props) {
   const router = useRouter()
+  const { choose, addressFor } = useAfterSave(step)
   const [leaving, startLeaving] = useTransition()
   const [items, setItems] = useState(product.pictures)
   const [news, setNews] = useState('')
@@ -45,7 +52,7 @@ export function PictureForm({ product, choices }: Props) {
         body: { items: sent },
       }),
     )
-    startLeaving(() => router.push(`/admin/products/${product.id}`))
+    startLeaving(() => router.push(addressFor(product.id)))
   })
 
   const list = useRef<HTMLOListElement>(null)
@@ -61,20 +68,38 @@ export function PictureForm({ product, choices }: Props) {
       `Picture ${at + 1} is number ${at} now.`,
       at === 1,
     )
+  const moveDown = (at: number) =>
+    changed(
+      items.with(at + 1, items[at]!).with(at, items[at + 1]!),
+      `Picture ${at + 1} is number ${at + 2} now.`,
+      at === items.length - 2,
+    )
   const remove = (at: number) =>
     changed(items.toSpliced(at, 1), `Picture ${at + 1} is out of the list.`, true)
 
   return (
-    <form {...form} className="max-w-2xl space-y-4">
+    <form {...form} className="space-y-6">
       {mistakes.form && <FormAlert>{mistakes.form}</FormAlert>}
-      <ol ref={list} tabIndex={-1} aria-label="Pictures" className="space-y-4 outline-none">
+      <ol
+        ref={list}
+        tabIndex={-1}
+        aria-label="Pictures"
+        className="grid gap-5 outline-none sm:grid-cols-2 lg:grid-cols-3"
+      >
         {items.map((item, at) => (
           <li
             key={item.picture}
-            className="flex flex-wrap gap-4 rounded-lg border border-border p-4"
+            className="flex flex-col overflow-hidden rounded-xl border border-border bg-card"
           >
-            <ProductPicture files={item.files} alt="" sizes="8rem" className="size-32" />
-            <div className="min-w-56 flex-1 space-y-4">
+            <div className="relative h-48 bg-secondary p-4">
+              {at === 0 && (
+                <div className="absolute top-3 left-3">
+                  <Badge>Main picture</Badge>
+                </div>
+              )}
+              <ProductPicture files={item.files} alt="" sizes="10rem" className="mx-auto h-full" />
+            </div>
+            <div className="flex grow flex-col gap-4 p-4">
               <Field
                 label="What is to be seen on it"
                 hint="For people who cannot see it, such as: Galaxy A56 from the back, in blue"
@@ -110,38 +135,54 @@ export function PictureForm({ product, choices }: Props) {
                   )}
                 </Field>
               )}
-              <div className="flex flex-wrap gap-4">
+              <div className="mt-auto flex flex-wrap items-center gap-2">
                 {at > 0 && (
                   <Button kind="outline" disabled={uploading} onClick={() => moveUp(at)}>
-                    Move up <span className="sr-only">picture {at + 1}</span>
+                    <ArrowLeft aria-hidden />
+                    Earlier <span className="sr-only">picture {at + 1}</span>
                   </Button>
                 )}
-                <Button kind="ghost" disabled={uploading} onClick={() => remove(at)}>
-                  Remove <span className="sr-only">picture {at + 1}</span>
-                </Button>
+                {at < items.length - 1 && (
+                  <Button kind="outline" disabled={uploading} onClick={() => moveDown(at)}>
+                    Later <span className="sr-only">picture {at + 1}</span>
+                    <ArrowRight aria-hidden />
+                  </Button>
+                )}
+                <div className="ml-auto">
+                  <Button
+                    kind="ghost"
+                    size="icon"
+                    disabled={uploading}
+                    aria-label={`Remove picture ${at + 1}`}
+                    onClick={() => remove(at)}
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
+                </div>
               </div>
             </div>
           </li>
         ))}
       </ol>
-
       {items.length < MOST && (
-        <Field
-          label="Add pictures"
-          hint={`JPEG, PNG, WebP or AVIF, best with 1280 pixels or more on one side. Up to ${MOST} pictures.`}
-        >
-          {(control) => (
-            <input
-              {...control}
-              type="file"
-              multiple
-              accept={READABLE.join(',')}
-              disabled={uploading}
-              onChange={(event) => void add(event)}
-              className="block h-11 w-full text-sm file:mr-4 file:h-11 file:rounded-md file:border file:border-solid file:border-input file:bg-background file:px-4 file:font-medium"
-            />
-          )}
-        </Field>
+        <div className="rounded-xl border-2 border-dashed border-border p-5">
+          <Field
+            label="Add pictures"
+            hint={`JPEG, PNG, WebP or AVIF, best with 1280 pixels or more on one side. Up to ${MOST} pictures.`}
+          >
+            {(control) => (
+              <input
+                {...control}
+                type="file"
+                multiple
+                accept={READABLE.join(',')}
+                disabled={uploading}
+                onChange={(event) => void add(event)}
+                className="block h-11 w-full text-sm file:mr-4 file:h-11 file:rounded-md file:border file:border-solid file:border-input file:bg-background file:px-4 file:font-medium"
+              />
+            )}
+          </Field>
+        </div>
       )}
       <p role="status" className="text-sm">
         {news}
@@ -155,9 +196,13 @@ export function PictureForm({ product, choices }: Props) {
           ))}
         </FormAlert>
       )}
-      <Button type="submit" pending={pending || leaving} disabled={uploading}>
-        Save
-      </Button>
+      {step === undefined ? (
+        <Button type="submit" size="phoneWide" pending={pending || leaving} disabled={uploading}>
+          Save
+        </Button>
+      ) : (
+        <StepEnd step={step} pending={pending || leaving || uploading} choose={choose} />
+      )}
     </form>
   )
 }

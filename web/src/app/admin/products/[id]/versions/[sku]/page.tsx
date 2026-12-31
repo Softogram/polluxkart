@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PageFailed } from '@/components/states/PageFailed'
-import { TextLink } from '@/components/ui/TextLink'
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../../../AdminFrame'
+import { PageTitle } from '../../../../PageTitle'
 import { DeleteSku } from '../../../ProductActions'
 import { readProduct } from '../../../read'
-import { SkuForm } from '../../../SkuForm'
+import { SkuForm, versionsOf } from '../../../SkuForm'
 
 export const metadata: Metadata = {
   title: 'Change a version',
@@ -29,12 +29,20 @@ export default async function SkuPage({
 
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold break-words">{`Change ${sku.code} of ${product.name}`}</h1>
+      <PageTitle
+        crumbs={[
+          { href: '/admin/products', text: 'Products' },
+          { href: versionsOf(product), text: product.name },
+        ]}
+        title={`Change ${sku.code}`}
+        line={
+          product.status === 'PUBLISHED'
+            ? 'Shoppers see a new price at once. You are asked first.'
+            : 'Shoppers do not see it yet.'
+        }
+      />
       <SkuForm product={product} sku={sku} fields={choices} />
       {!product.wasShown && <DeleteSku product={product} sku={sku} />}
-      <p className="text-sm">
-        <TextLink href={`/admin/products/${id}`}>Back to the product</TextLink>
-      </p>
     </AdminFrame>
   )
 }

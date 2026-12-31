@@ -9,9 +9,13 @@ import '@/test/dialog'
 import { SkuForm } from './SkuForm'
 
 const push = vi.hoisted(() => vi.fn())
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
+const refresh = vi.hoisted(() => vi.fn())
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh }) }))
 
-beforeEach(() => void push.mockClear())
+beforeEach(() => {
+  push.mockClear()
+  refresh.mockClear()
+})
 afterEach(cleanup)
 
 const COLOUR: SpecField = {
@@ -63,7 +67,10 @@ it('adds a version, with amounts in paise', async () => {
   await fill('Price in rupees', '29999.50')
   await press('Add the version')
 
-  await vi.waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith('/admin/products/p1'))
+  // Back to the list of versions, which is step 2 of a draft.
+  await vi.waitFor(() =>
+    expect(push).toHaveBeenCalledExactlyOnceWith('/admin/products/p1/versions'),
+  )
   expect(api.calls).toContain('POST /api/v1/admin/catalog/products/p1/skus?version=7')
   expect(api.sent).toEqual([
     {
@@ -75,6 +82,26 @@ it('adds a version, with amounts in paise', async () => {
       options: { f1: 'Blue' },
     },
   ])
+})
+
+it('stays below the list of versions for the next one, and says which one it added', async () => {
+  const api = shop()
+  render(<SkuForm product={DRAFT} fields={[COLOUR]} inList />)
+
+  await userEvent.selectOptions(screen.getByLabelText('Colour'), 'Black')
+  await fill('Code', 'A56-BLACK')
+  await fill('MRP in rupees', '34999')
+  await fill('Price in rupees', '29999')
+  await press('Add this version')
+
+  await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce())
+  expect(push).not.toHaveBeenCalled()
+  expect(screen.getByRole('status').textContent).toBe(
+    'A56-BLACK is added. Add the next one, or go on.',
+  )
+  // Empty again, for the next version.
+  expect((screen.getByLabelText('Code') as HTMLInputElement).value).toBe('')
+  expect(api.sent).toEqual([expect.objectContaining({ code: 'A56-BLACK', options: { f1: 'Black' } })])
 })
 
 it('asks before shoppers see another price, and names both', async () => {
