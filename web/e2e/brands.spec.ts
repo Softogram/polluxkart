@@ -25,7 +25,7 @@ test('an admin adds, renames and deletes a brand', async ({ page, look }) => {
   await page.getByRole('link', { name: `Rename ${name}` }).click()
   await expect(title).toHaveText(name)
   await look()
-  await page.getByLabel('Name').fill(`${name} India`)
+  await page.getByLabel('Name', { exact: true }).fill(`${name} India`)
   await page.keyboard.press('Enter')
 
   await expect(title).toHaveText('Brands')

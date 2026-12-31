@@ -68,8 +68,9 @@ export default async function LowStockPage({ searchParams }: PageProps<'/admin/l
           A version stands here when <strong>{fewerThan(limit.units)}</strong> can still be sold:
           the units in the shop, without those held for orders.
         </p>
-        <details className="group space-y-4">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium underline underline-offset-4 group-open:mb-2">
+        {/* No space-y here: it puts room under the summary also while the form is shut. */}
+        <details className="group">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium underline underline-offset-4 group-open:mb-4">
             Change this number
           </summary>
           {/* On white, because the field's hint is quiet grey, too faint on sage. */}

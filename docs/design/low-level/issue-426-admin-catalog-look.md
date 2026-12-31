@@ -51,7 +51,7 @@ Test plan: [../test/issue-426-admin-catalog-look.md](../test/issue-426-admin-cat
   A box's title is its heading, so a screen reader can jump from box to box.
 - **Lists:** a real table on a laptop, with its head on `bg-muted` and numbers at the right in `tabular-nums`; one list of cards on a phone.
   Both stand in the page, and the screen's width shows one of them.
-- **Buttons and fields are 44 pixels high**, and a button of a step is full width on a phone (`phoneWide`).
+- **Buttons, fields and tabs are at least 44 pixels high**, a tab as wide too, and a button of a step is full width on a phone (`phoneWide`).
 - **The four states:** boxes of the list's size while it loads, a sentence that says what is empty and what to do, the filters named when nothing matches, and the API's mistake with "Try again".
 
 ### The products
@@ -124,6 +124,7 @@ Test plan: [../test/issue-426-admin-catalog-look.md](../test/issue-426-admin-cat
 ### Low stock
 
 - **The rule in a box on `bg-secondary`:** "A version stands here when 3 or fewer can still be sold", with "Change this number" that opens the limit's form.
+  The form stands on white inside the box, because a field's hint is `muted-foreground`, too faint on sage.
 - **A table** of the versions with their thumbnail, name and code, in the shop, held for orders, can be sold with its badge, and "Units arrived" on each line, which leads to its stock page.
 - **The tabs "Order"** keep the two orders of #120: "Fewest first" and "By name".
 
