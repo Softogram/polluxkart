@@ -30,7 +30,14 @@ public class Skus {
                          FROM catalog.sku_options option
                          JOIN catalog.spec_fields field ON field.id = option.field_id
                         WHERE option.sku_id = sku.id AND field.category_id = product.category_id),
-                      '') AS choices
+                      '') AS choices,
+             (SELECT picture.picture_id FROM catalog.product_pictures picture
+               WHERE picture.product_id = product.id
+               ORDER BY EXISTS (SELECT FROM catalog.sku_options option
+                                 WHERE option.sku_id = sku.id AND option.field_id = picture.field_id
+                                   AND option.value = picture.value) DESC,
+                        picture.position
+               LIMIT 1) AS picture
         FROM catalog.skus sku JOIN catalog.products product ON product.id = sku.product_id
        WHERE product.status = 'PUBLISHED' AND sku.is_active AND %s
        ORDER BY sku.id

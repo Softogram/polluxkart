@@ -66,8 +66,13 @@ class ProductAdminController {
       @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size) {
     var found =
         products.search(new ProductSearch(Tidy.text(text), status, category, brand), page, size);
+    var files = illustrate.filesWith(found.items().stream().map(ProductSummary::picture).toList());
     return new ListView(
-        found.items(), page, size, found.total(), Math.toIntExact(Math.ceilDiv(found.total(), size)));
+        found.items().stream().map(item -> Item.of(item, files)).toList(),
+        page,
+        size,
+        found.total(),
+        Math.toIntExact(Math.ceilDiv(found.total(), size)));
   }
 
   @GetMapping("/{id}")
@@ -166,8 +171,53 @@ class ProductAdminController {
     products.delete(admin, id, version);
   }
 
-  record ListView(
-      List<ProductSummary> items, int page, int size, long totalItems, int totalPages) {}
+  record ListView(List<Item> items, int page, int size, long totalItems, int totalPages) {}
+
+  /**
+   * One line of the list.
+   *
+   * @param category the name of its category, as {@code brand} for the brand
+   * @param versions how many of its versions are sold
+   * @param lowestPricePaise of those, or null when there is none
+   * @param picture the first of its pictures, which stands in lists, or null when it has none
+   */
+  record Item(
+      UUID id,
+      String name,
+      Product.Status status,
+      String category,
+      String brand,
+      int versions,
+      @Nullable Long lowestPricePaise,
+      @Nullable Thumbnail picture) {
+
+    private static Item of(ProductSummary line, Map<UUID, List<Picture.File>> files) {
+      return new Item(
+          line.id(),
+          line.name(),
+          line.status(),
+          line.category(),
+          line.brand(),
+          line.versions(),
+          line.lowestPricePaise(),
+          Thumbnail.of(line.picture(), files));
+    }
+  }
+
+  /**
+   * A picture that stands beside a name in a list of admins. The name says what it shows, so it needs no words
+   * of its own. The list of the versions on sale has it too.
+   *
+   * @param files the same picture in several sizes, the smallest first
+   */
+  record Thumbnail(List<Picture.File> files) {
+
+    /** Null for no picture, and for one that media does not know, which never happens: a picture stays. */
+    static @Nullable Thumbnail of(@Nullable UUID picture, Map<UUID, List<Picture.File>> files) {
+      List<Picture.File> found = picture == null ? null : files.get(picture);
+      return found == null ? null : new Thumbnail(found);
+    }
+  }
 
   record Added(UUID id) {}
 

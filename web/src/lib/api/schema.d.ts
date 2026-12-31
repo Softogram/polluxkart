@@ -4057,8 +4057,22 @@ export interface components {
             /** Format: int32 */
             warrantyMonths?: number | null;
         };
+        ProductAdminItem: {
+            brand: string;
+            category: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            lowestPricePaise?: number | null;
+            name: string;
+            picture?: components["schemas"]["ProductAdminThumbnail"] | null;
+            /** @enum {string} */
+            status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+            /** Format: int32 */
+            versions: number;
+        };
         ProductAdminListView: {
-            items: components["schemas"]["ProductSummary"][];
+            items: components["schemas"]["ProductAdminItem"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -4132,6 +4146,9 @@ export interface components {
             number?: number | null;
             text?: string | null;
             yesNo?: boolean | null;
+        };
+        ProductAdminThumbnail: {
+            files: components["schemas"]["PictureFile"][];
         };
         ProductAdminView: {
             /** Format: uuid */
@@ -4254,19 +4271,6 @@ export interface components {
             label: string;
             unit?: string | null;
             value?: string | null;
-        };
-        ProductSummary: {
-            brand: string;
-            category: string;
-            /** Format: uuid */
-            id: string;
-            /** Format: int64 */
-            lowestPricePaise?: number | null;
-            name: string;
-            /** @enum {string} */
-            status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
-            /** Format: int32 */
-            versions: number;
         };
         ProductVersion: {
             /** Format: int32 */
@@ -4392,6 +4396,7 @@ export interface components {
         SkuAdminOnSale: {
             choices: string;
             code: string;
+            picture?: components["schemas"]["ProductAdminThumbnail"] | null;
             /** Format: uuid */
             product: string;
             productName: string;

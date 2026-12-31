@@ -5372,11 +5372,49 @@
         "required" : [ "brand", "category", "name" ],
         "type" : "object"
       },
+      "ProductAdminItem" : {
+        "properties" : {
+          "brand" : {
+            "type" : "string"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lowestPricePaise" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "picture" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ProductAdminThumbnail"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "status" : {
+            "enum" : [ "DRAFT", "PUBLISHED", "ARCHIVED" ],
+            "type" : "string"
+          },
+          "versions" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "brand", "category", "id", "name", "status", "versions" ],
+        "type" : "object"
+      },
       "ProductAdminListView" : {
         "properties" : {
           "items" : {
             "items" : {
-              "$ref" : "#/components/schemas/ProductSummary"
+              "$ref" : "#/components/schemas/ProductAdminItem"
             },
             "type" : "array"
           },
@@ -5589,6 +5627,18 @@
           }
         },
         "required" : [ "field" ],
+        "type" : "object"
+      },
+      "ProductAdminThumbnail" : {
+        "properties" : {
+          "files" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PictureFile"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "files" ],
         "type" : "object"
       },
       "ProductAdminView" : {
@@ -5950,37 +6000,6 @@
           }
         },
         "required" : [ "group", "kind", "label" ],
-        "type" : "object"
-      },
-      "ProductSummary" : {
-        "properties" : {
-          "brand" : {
-            "type" : "string"
-          },
-          "category" : {
-            "type" : "string"
-          },
-          "id" : {
-            "format" : "uuid",
-            "type" : "string"
-          },
-          "lowestPricePaise" : {
-            "format" : "int64",
-            "type" : [ "integer", "null" ]
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "status" : {
-            "enum" : [ "DRAFT", "PUBLISHED", "ARCHIVED" ],
-            "type" : "string"
-          },
-          "versions" : {
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "brand", "category", "id", "name", "status", "versions" ],
         "type" : "object"
       },
       "ProductVersion" : {
@@ -6367,6 +6386,13 @@
           },
           "code" : {
             "type" : "string"
+          },
+          "picture" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ProductAdminThumbnail"
+            }, {
+              "type" : "null"
+            } ]
           },
           "product" : {
             "format" : "uuid",
