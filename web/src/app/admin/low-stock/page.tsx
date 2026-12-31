@@ -72,7 +72,10 @@ export default async function LowStockPage({ searchParams }: PageProps<'/admin/l
           <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium underline underline-offset-4 group-open:mb-2">
             Change this number
           </summary>
-          <LimitForm limit={limit} />
+          {/* On white, because the field's hint is quiet grey, too faint on sage. */}
+          <div className="rounded-lg bg-card p-4 text-card-foreground">
+            <LimitForm limit={limit} />
+          </div>
         </details>
       </section>
 

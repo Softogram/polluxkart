@@ -142,6 +142,8 @@ it('has a tab for each state, which keeps the search and starts at the first pag
     ['Drafts', '/admin/products?text=galaxy&status=DRAFT', 'page'],
     ['Not sold any more', '/admin/products?text=galaxy&status=ARCHIVED', null],
   ])
+  // A short word such as "All" is still as wide as a thumb.
+  expect(tabs.getByRole('link', { name: 'All' }).className.split(' ')).toContain('min-w-11')
   // The search keeps the tab.
   const search = screen.getByRole('search')
   expect(search.querySelector<HTMLInputElement>('input[name="status"]')!.value).toBe('DRAFT')

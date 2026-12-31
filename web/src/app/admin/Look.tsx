@@ -100,7 +100,7 @@ export function Tabs({
             <Link
               href={href}
               aria-current={isShown ? 'page' : undefined}
-              className={`inline-flex min-h-11 items-center border-b-2 px-3 text-sm text-foreground ${isShown ? 'border-primary-dark font-semibold' : 'border-transparent font-medium hover:border-border'}`}
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center border-b-2 px-3 text-sm text-foreground ${isShown ? 'border-primary-dark font-semibold' : 'border-transparent font-medium hover:border-border'}`}
             >
               {text}
             </Link>

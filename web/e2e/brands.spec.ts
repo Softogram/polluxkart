@@ -19,7 +19,7 @@ test('an admin adds, renames and deletes a brand', async ({ page, look }) => {
   await page.keyboard.press('Enter')
   await expect(box.getByRole('status')).toHaveText(`${name} is added.`)
   await expect(box.getByLabel('Name')).toHaveValue('')
-  await expect(page.getByText(name, { exact: true }).filter({ visible: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: `Rename ${name}` })).toBeVisible()
   await look()
 
   await page.getByRole('link', { name: `Rename ${name}` }).click()

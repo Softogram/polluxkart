@@ -184,6 +184,8 @@ it('says what the limit means, also when it is 0', async () => {
   expect(within(rule).getByText('Change this number').tagName).toBe('SUMMARY')
   expect(screen.getByText('Every version on sale can still be sold.')).toBeTruthy()
   expect(screen.getByLabelText<HTMLInputElement>('Runs low at').value).toBe('0')
+  // On white inside the sage box: its hint is quiet grey, which is too faint on sage.
+  expect(screen.getByLabelText('Runs low at').closest('div.bg-card')).not.toBeNull()
 })
 
 it('says when only a part of the shop was looked at', async () => {
