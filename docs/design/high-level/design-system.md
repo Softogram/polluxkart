@@ -102,6 +102,7 @@ The owner picked option B, the shop window, and every page for shoppers is built
 
 - **Width:** `PAGE_WIDTH`, 1,280 pixels with 32 at each side on a laptop and 16 on a phone.
 - **Links in a text:** `LINK` or `TextLink`, deep teal with a line.
+- **News bar (#438):** above the header, dark with white text and a megaphone, only while an admin has written a sentence of real news. It scrolls away with the page and never moves.
 - **Header:** two rows on a laptop, the logo with the search and what is the visitor's, then "All categories" and the categories by name. One row and the search on a phone.
 - **Footer:** sage, with who sells first on a white card.
 - **Cards of products:** the picture to the card's edges, the discount in lime on its top left corner and the heart on its top right one.

@@ -44,6 +44,7 @@ Parent: [high-level/](README.md) | Index: [docs/](../../README.md)
 | `sku_option_values` | **Built (#107),** named `sku_options`. `sku_id`, `field_id`, `value`, one for each specification that makes versions |
 | `product_specs` | **Built (#107).** `product_id`, `field_id`, and exactly one of `text`, `number` and `yes_no` |
 | `product_images` | **Built (#108),** named `product_pictures`. `product_id`, `position` (1 to 12), `picture_id` (id from media, once for each product), `alt` (1 to 200 letters), and for a picture of some versions only `field_id` and `value`, such as the colour and "Blue" |
+| `news_bar` | **Built (#438).** One row (`id` is true): `sentence` (null without a bar, or 1 to 120 letters) and `version`. The running shop may read and change it, and never add a row or delete it |
 
 GST rates are stored per product rather than as a fixed list of slabs, because the slabs were rationalized in 2025 and can change again.
 

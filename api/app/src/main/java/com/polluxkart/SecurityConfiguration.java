@@ -77,6 +77,8 @@ class SecurityConfiguration {
                         "/api/v1/reviews/summaries",
                         // Who sells, which every page shows by law (#171).
                         "/api/v1/seller",
+                        // The sentence above the header of every page (#438).
+                        "/api/v1/news-bar",
                         "/api/v1/auth/session",
                         "/api/v1/auth/google/start",
                         "/api/v1/auth/google/callback")

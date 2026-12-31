@@ -45,6 +45,8 @@ public enum AuditedField {
   WEIGHT_GRAMS,
   SKU_ACTIVE,
   SKU_OPTIONS,
+  /** The sentence in the bar above the header, which every page shows. Never what a shopper typed. */
+  NEWS_BAR_SENTENCE,
   /** Units of a version in the shop. */
   STOCK_ON_HAND,
   /** Why an admin adjusted it, such as DAMAGED. Never the note, which an admin typed. */

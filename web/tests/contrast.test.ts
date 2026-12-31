@@ -31,6 +31,8 @@ const PAIRS: Pair[] = [
   ['primary-dark', 'secondary', 'outline'],
   // The quiet words of who sells, on its white card in the sage footer.
   ['muted-foreground', 'card'],
+  // The bar with news above the header, as drawn for the owner's pick (#407, #438).
+  ['background', 'foreground'],
 ]
 
 const needed = (kind?: string) => (kind ? 3 : 4.5)

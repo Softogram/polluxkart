@@ -22,6 +22,11 @@ export const AREAS = [
     about: 'Reviews from shoppers, to publish each one or say why not.',
   },
   {
+    href: '/admin/news-bar',
+    name: 'News bar',
+    about: 'One sentence above the header of every page, such as a day without deliveries.',
+  },
+  {
     href: '/admin/low-stock',
     name: 'Low stock',
     about: 'Versions that run out soon, so that you can order more in time.',

@@ -276,6 +276,30 @@ class WebsiteNewsTest {
     }
   }
 
+  /**
+   * N1 of docs/design/test/issue-438-news-bar.md. The bar above the header of every page (#438) is kept under a tag of
+   * its own, so a new sentence makes no list of products old.
+   */
+  @Test
+  void itHearsOfANewSentenceAboveTheHeaderAndOfNothingElse() throws Exception {
+    try {
+      long version = NewsBarTest.read(browser).required("version").asLong();
+      done(NewsBarTest.save(browser, version, "No deliveries on 26 January."));
+      assertThat(nextTags()).containsExactly("news-bar");
+      done(NewsBarTest.save(browser, version + 1, null));
+      assertThat(nextTags()).containsExactly("news-bar");
+      assertThat(states()).hasSize(2);
+
+      done(NewsBarTest.save(browser, version + 2, null));
+      assertThat(NewsBarTest.save(browser, version, "Too late.").status()).isEqualTo(409);
+
+      assertThat(states()).as("the same again, and a refused save").hasSize(2);
+      assertThat(CALLS).isEmpty();
+    } finally {
+      NewsBarTest.asANewShopHasIt(database);
+    }
+  }
+
   @Test
   void itHearsNothingOfASaveWithoutAChange() {
     String id = shelf.publishedProduct("Galaxy A56", phones, samsung);

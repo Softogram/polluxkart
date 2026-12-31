@@ -6,7 +6,7 @@ Parent: [services/](../README.md) | Index: [docs/](../../README.md)
 
 ## Owns
 
-Categories and the specification fields each category uses, brands, products, SKUs (sellable variants such as 128 GB black), specification values, product images (as references to media), and product search.
+Categories and the specification fields each category uses, brands, products, SKUs (sellable variants such as 128 GB black), specification values, product images (as references to media), product search, and the sentence of the news bar (#438).
 Schema: `catalog`.
 
 ## Promises
@@ -22,6 +22,7 @@ Schema: `catalog`.
 - A product for its page takes the same number of queries, however many versions, pictures and specifications it has. The cheapest version comes first, because its price stands in lists. A draft and a product not sold any more are not found.
 - The search compares the words that somebody typed with those of a product: its name, brand, model number, category, and the codes and choices of its versions. It forgives spelling only when nothing fits. The words stand in columns that the database fills in by itself (`words`, `model_words`).
 - Changing a published product publishes an event so cached storefront pages refresh. A new name of a brand, a category or a specification makes all pages of products old, under the one tag `products`.
+- The bar above the header of every page for shoppers shows one sentence of at most 120 letters that an admin wrote, and there is no bar without one (**built, #438**, `news_bar`, one row with a version). A change is an entry in the history, and reaches every page at once under the tag `news-bar`: [../../design/low-level/issue-438-news-bar.md](../../design/low-level/issue-438-news-bar.md).
 - Catalog is the one that tells the website. Another service's news comes as an event of `catalog.api`: `ProductPageOutdated` from review (#160), and `SellerOutdated`, which the program passes on from invoice when the seller details of every page change (#171, tag `seller`).
 
 ## Interface
@@ -37,6 +38,7 @@ Planned: the snapshot of a product that an order keeps.
 
 Built: `GET /api/v1/products` with everything on sale, `/products/{slug}` with all that a shopper may know about one, `/categories`, `/categories/{slug}/products`, `/brands`, `/brands/{slug}`, `/brands/{slug}/products`, `/search` and `/compare?product={slug}&product={slug}` with up to four of one category, and `/product-addresses` with all that search engines may list, for everybody, and all of `/api/v1/admin/catalog/categories/**`, `/brands/**` and `/products/**` for admins.
 Built (#125): each card of a list says `onlyVersion`, the id of its version when exactly one fits the list, so that the card can put it into a cart.
+Built (#438): `GET /api/v1/news-bar` with the sentence above the header, or null, for everybody, and `GET` and `PUT /api/v1/admin/catalog/news-bar` for admins, the change with the version that the admin saw.
 Built (#120), for admins: `GET /api/v1/admin/catalog/skus/on-sale` with every version that shoppers can buy, its product and its choices, 100 at a time in the order of the ids, in one query each.
 
 ## Events

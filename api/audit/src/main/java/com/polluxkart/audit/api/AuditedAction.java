@@ -57,6 +57,8 @@ public enum AuditedAction {
   SKU_ADDED,
   SKU_CHANGED,
   SKU_DELETED,
+  /** The sentence in the bar above the header of every page (#438). It has no subject. */
+  NEWS_BAR_CHANGED,
   /** New units of a version arrived. The subject is the version. */
   STOCK_RECEIVED,
   /** An admin corrected the number of a version, with a cause. */

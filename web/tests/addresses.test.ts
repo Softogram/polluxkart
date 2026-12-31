@@ -210,6 +210,8 @@ const ANSWERS: Record<string, object> = {
       },
     },
   },
+  // The sentence above the header of every page (#438).
+  '/api/v1/news-bar': { sentence: 'No deliveries on 26 January.' },
   '/api/v1/products?size=12': LIST,
   '/api/v1/products/samsung-galaxy-a56': GALAXY,
   // Not what the API promises, so our own code breaks on it.
@@ -287,6 +289,7 @@ const ANSWERS: Record<string, object> = {
     items: [{ sku: '1', onHand: 10, reserved: 2, available: 8 }],
   },
   '/api/v1/admin/inventory/low-stock-limit': { units: 3, version: 0 },
+  '/api/v1/admin/catalog/news-bar': { sentence: 'No deliveries on 26 January.', version: 1 },
   '/api/v1/admin/checkout/delivery-fee': { feePaise: 4900, freeFromPaise: 50000, version: 2 },
   '/api/v1/admin/checkout/cash-on-delivery': {
     mostTotalPaise: 5000000,
@@ -946,6 +949,7 @@ describe('the addresses of the website', () => {
     ['/admin/delivery-areas', 'Delivery areas'],
     ['/admin/delivery-areas/new', 'Add a delivery area'],
     ['/admin/delivery-areas/1', 'Everywhere else'],
+    ['/admin/news-bar', 'News bar'],
     ['/admin/delivery-fee', 'Delivery fee'],
     ['/admin/cash-on-delivery', 'Cash on Delivery'],
     ['/admin/couriers', 'Couriers'],
@@ -1164,6 +1168,34 @@ describe('a page for everyone', () => {
     expect(asked()).toHaveLength(2)
   })
 
+  // Row W9 of docs/design/test/issue-438-news-bar.md: the bar above the header of every page, from one answer that is
+  // kept for all visitors until an admin writes another sentence.
+  it('asks once for the news above every page, without a cookie, and again after a change', async () => {
+    const asked = () => received.filter(({ call }) => call === '/api/v1/news-bar')
+    await fetch(shop + '/')
+    await reportChange(SECRET, 'news-bar')
+    received = []
+
+    for (const [path, visitor] of [
+      ['/', 'a=1'],
+      ['/c/phones', 'a=2'],
+      ['/login', 'a=3'],
+      ['/no-such-page', 'a=4'],
+    ] as const) {
+      const html = await (await fetch(shop + path, { headers: { Cookie: visitor } })).text()
+      expect(html, path).toMatch(/aria-label="News".*>No deliveries on 26 January\.<.*<header/)
+    }
+    expect(asked()).toHaveLength(1)
+    expect(asked()[0]!.headers).not.toHaveProperty('cookie')
+
+    await reportChange(SECRET, 'seller')
+    await fetch(shop + '/')
+    expect(asked()).toHaveLength(1)
+    expect((await reportChange(SECRET, 'news-bar')).status).toBe(204)
+    await fetch(shop + '/c/phones')
+    expect(asked()).toHaveLength(2)
+  })
+
   // Row K1 of docs/design/test/issue-396-stars-on-cards.md: review names the page of a product when a review of it is
   // published or goes. Every list that shows the product asks for its stars again, and for nothing else.
   it.each(['/', '/c/phones', '/brands/samsung'])(
@@ -1351,6 +1383,7 @@ describe('what search engines and link previews see', () => {
         '/admin/coupons',
         '/admin/coupons/new',
         '/admin/coupons/1',
+        '/admin/news-bar',
         '/admin/delivery-fee',
         '/admin/cash-on-delivery',
         '/admin/invoices',
@@ -1415,6 +1448,7 @@ describe('what search engines and link previews see', () => {
       `Coupons | ${SHOP_NAME}`,
       `Add a coupon | ${SHOP_NAME}`,
       `A coupon | ${SHOP_NAME}`,
+      `News bar | ${SHOP_NAME}`,
       `Delivery fee | ${SHOP_NAME}`,
       `Cash on Delivery | ${SHOP_NAME}`,
       `Invoices | ${SHOP_NAME}`,

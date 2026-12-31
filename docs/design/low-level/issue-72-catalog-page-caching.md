@@ -69,6 +69,7 @@ Authorization: Bearer <REVALIDATE_SECRET>
 | `home` | Anything that the front page shows |
 | `search` | Any product. The categories on `/search` use it. Results of a search are not kept (#110) |
 | `seller` | Who sells, in the footer of every page: the legal name, the address, the GSTIN, customer care and the grievance officer (#171) |
+| `news-bar` | The sentence above the header of every page (#438) |
 
 The part of an address has small letters, digits and single hyphens.
 

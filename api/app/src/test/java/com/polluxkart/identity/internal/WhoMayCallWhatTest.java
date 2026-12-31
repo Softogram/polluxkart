@@ -51,6 +51,8 @@ class WhoMayCallWhatTest extends IdentityIntegrationTest {
           "GET /api/v1/reviews/summaries",
           // Who sells, which every page shows by law (#171).
           "GET /api/v1/seller",
+          // The sentence above the header of every page (#438).
+          "GET /api/v1/news-bar",
           "GET /api/v1/auth/session",
           "GET /api/v1/auth/google/start",
           "GET /api/v1/auth/google/callback",

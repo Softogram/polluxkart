@@ -200,6 +200,7 @@ Every page for shoppers is built from these, and `docs/design/low-level/issue-40
 - `PAGE_WIDTH` from `web/src/components/ui/page-width.ts` for the width: 1,280 pixels with 32 at each side, 16 on a phone. Never `max-w-5xl` on a page for shoppers.
 - The header of two rows on a laptop, with "All categories" (a `PanelButton` for the menu's `SidePanel`) and the categories by name.
 - The sage footer, with who sells first on a white card.
+- `NewsBar` above the header (#438): one sentence that an admin wrote, `background` on `foreground`, and no bar without one. Only for real news, never for "Hurry" or a countdown.
 - Cards of products with the picture to the edges, the discount as `Badge` `accent` (lime) on its top left corner after the price in the page (`Price` `isOnCard`), and the heart on its top right corner. Their buttons are `size: 'wide'`.
 - Tiles of categories in three columns, two on a phone, `rounded-xl`, rising by 4 pixels under the mouse, the name underlined in `primary-dark`.
 
