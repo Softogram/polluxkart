@@ -36,6 +36,7 @@ const STORAGE: SpecField = {
   label: 'Storage',
   unit: 'GB',
   choices: [],
+  comparable: true,
   variant: false,
 }
 const PHONES: Category = {
@@ -71,7 +72,7 @@ it('shows what each specification is, and what shoppers can do with it, under it
   expect(rows()).toEqual([
     'Body',
     'ColourBlack, BlueFilterChoose a versionChange Colour',
-    'StorageA number in GBFilterChange Storage',
+    'StorageA number in GBFilterCompareChange Storage',
   ])
   // The first one is at the top already.
   expect(

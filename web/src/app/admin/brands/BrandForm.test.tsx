@@ -124,6 +124,21 @@ it('lists each brand with its web address, and leads to renaming it', () => {
   expect(table().getByRole('link', { name: 'Rename boAt' }).getAttribute('href')).toBe(
     '/admin/brands/3',
   )
+  // The same on a phone, one card for each.
+  expect(
+    within(screen.getByRole('list', { name: 'Brands, from A to Z' }))
+      .getAllByRole('listitem')
+      .map((card) => card.textContent),
+  ).toEqual([
+    'boAt/brands/boatRename boAtDelete boAt',
+    'OnePlus/brands/oneplusRename OnePlusDelete OnePlus',
+  ])
+})
+
+it('says one brand in its own words', () => {
+  render(<BrandList brands={[BOAT]} />)
+
+  expect(screen.getByRole('heading', { name: 'One brand' })).toBeTruthy()
 })
 
 it('deletes a brand of the list only after a question, and says so where the row was', async () => {

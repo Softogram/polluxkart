@@ -75,6 +75,18 @@ it('says what a draft still needs, and leads to the first step that has it', asy
   expect(screen.queryByRole('button', { name: 'Delete the draft' })).toBeNull()
 })
 
+it('leads a draft with only a picture missing to its pictures, in the box that stands out', async () => {
+  shopWith({ ...DRAFT, missing: ['PICTURE'], pictures: [] })
+
+  await show()
+
+  const next = screen.getByRole('region', { name: 'Next step' })
+  expect(next.className).toContain('border-2 border-primary-dark')
+  expect(within(next).getByRole('link', { name: 'Go to Pictures' }).getAttribute('href')).toBe(
+    '/admin/products/p1/pictures',
+  )
+})
+
 it('leads a draft of many versions to their list for the units that arrived', async () => {
   shopWith({ ...DRAFT, skus: [BLACK, { ...BLACK, id: 's2', code: 'A56-BLU' }] })
 
@@ -100,6 +112,10 @@ it('shows a product on sale with its versions first, and taking it off sale last
 
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Galaxy A56')
   expect(screen.queryByRole('navigation', { name: 'Steps' })).toBeNull()
+  // Its state stands beside its name.
+  expect(screen.getByRole('heading', { level: 1 }).parentElement?.textContent).toBe(
+    'Galaxy A56On sale',
+  )
   expect(screen.getByText('Samsung · Phones · 2 versions from ₹29,999')).toBeTruthy()
   expect(screen.getByRole('link', { name: /^See it in the shop/ }).getAttribute('href')).toBe(
     '/p/samsung-galaxy-a56',

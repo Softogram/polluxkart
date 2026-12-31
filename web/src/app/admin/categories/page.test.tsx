@@ -82,10 +82,19 @@ it('lists each category with what the shop shows of it, those inside below their
       .getByRole('link', { name: 'Speakers, inside Audio' })
       .getAttribute('href'),
   ).toBe('/admin/categories/5')
+  // One inside stands set in, under its own.
+  expect(
+    within(screen.getByRole('table'))
+      .getByRole('link', { name: 'Earphones, inside Audio' })
+      .closest('div')!
+      .className.split(' '),
+  ).toContain('pl-14')
   const cards = within(screen.getByRole('list', { name: 'Categories' }))
   expect(cards.getByRole('list', { name: 'Inside Audio' }).textContent).toBe(
     'Earphones7 on saleSpeakers0 on sale',
   )
+  expect(cards.getByText('7 on sale · HSN 85171300 · GST 18%')).toBeTruthy()
+  expect(cards.getByText('0 on sale · HSN None · GST None')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Add a category' }).getAttribute('href')).toBe(
     '/admin/categories/new',
   )
@@ -163,4 +172,15 @@ it('counts the categories inside one at the top', async () => {
   )
 
   expect(screen.getByText('7 products on sale. At the top, with 2 categories inside.')).toBeTruthy()
+})
+
+it('says one product and one category inside in their own words', async () => {
+  const api = shopOf(AUDIO, [AUDIO, PHONES, EARPHONES])
+  api.answers('get', '/api/v1/categories', { items: [{ ...SHOWN[0]!, products: 1 }] })
+
+  render(
+    await CategoryPage({ params: Promise.resolve({ id: '2' }), searchParams: Promise.resolve({}) }),
+  )
+
+  expect(screen.getByText('1 product on sale. At the top, with one category inside.')).toBeTruthy()
 })

@@ -69,6 +69,7 @@ it('moves a picture later, and only the first one is the main picture', async ()
   api.answers('put', PICTURES, undefined)
   render(<PictureForm product={productWith([item('a'), item('b')])} choices={[]} />)
   expect(within(screen.getAllByRole('listitem')[0]!).getByText('Main picture')).toBeTruthy()
+  expect(within(screen.getAllByRole('listitem')[1]!).queryByText('Main picture')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Earlier picture 1' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Later picture 2' })).toBeNull()
 

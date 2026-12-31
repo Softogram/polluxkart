@@ -93,12 +93,14 @@ it('asks what happened, and shows only the form that fits', async () => {
   await userEvent.click(choice(/^New units arrived/))
   expect(choice(/^New units arrived/).getAttribute('aria-pressed')).toBe('true')
   expect(screen.getByLabelText('How many arrived')).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'New units arrived' })).toBeTruthy()
   expect(screen.queryByLabelText('Why')).toBeNull()
 
   await userEvent.click(choice(/^The number is wrong/))
   expect(choice(/^New units arrived/).getAttribute('aria-pressed')).toBe('false')
   expect(screen.getByLabelText('Why')).toBeTruthy()
   expect(screen.queryByLabelText('How many arrived')).toBeNull()
+  expect(screen.getByRole('region', { name: 'The number is wrong' })).toBeTruthy()
 })
 
 it('sends a change again with the same key, and the next change with a new one', async () => {

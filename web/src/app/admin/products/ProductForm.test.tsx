@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Category } from '@/lib/category'
@@ -76,6 +76,10 @@ it('adds a product that begins with the tax of its category', async () => {
   await userEvent.type(screen.getByLabelText('Name'), 'Galaxy A56')
   await userEvent.selectOptions(screen.getByLabelText('Category'), 'Cables')
   expect(valueOf('HSN code')).toBe('8544')
+  const law = screen.getByRole('region', { name: 'What the law asks for' })
+  for (const field of ['HSN code', 'GST rate in percent', 'Country where it was made']) {
+    expect(within(law).getByLabelText(field)).toBeTruthy()
+  }
   await userEvent.selectOptions(screen.getByLabelText('Category'), 'Phones')
   await userEvent.selectOptions(screen.getByLabelText('Brand'), 'Samsung')
   await userEvent.click(screen.getByRole('button', { name: 'Add the product' }))

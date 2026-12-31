@@ -152,5 +152,6 @@ it('shows what shoppers will see, while it is filled in', async () => {
   await userEvent.click(kind('A number, such as 6.1 inches'))
   await userEvent.type(screen.getByLabelText('Unit (optional)'), 'GB')
   expect(seen().getByText('Colour, under Body: a number in GB.')).toBeTruthy()
+  expect(seen().getByText('Colour, to choose from and to.')).toBeTruthy()
   expect(seen().queryByText(/A choice of versions/)).toBeNull()
 })

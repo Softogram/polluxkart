@@ -27,17 +27,22 @@ interface Version {
   choices?: string
   onHand: number
   reserved?: number
+  /** With the picture of its version. */
+  pictured?: boolean
 }
+
+const FILE = { address: 'https://media.shop.test/buds-480.webp', width: 480, height: 480 }
 
 /** The versions are on sale, in this order of catalog. */
 function shopWith(versions: Version[], limit = 3) {
   const api = standInApi()
-  const items: OnSale[] = versions.map(({ code, name, choices }) => ({
+  const items: OnSale[] = versions.map(({ code, name, choices, pictured }) => ({
     sku: `sku-${code}`,
     code,
     product: 'product-1',
     productName: name,
     choices: choices ?? '',
+    picture: pictured ? { files: [FILE] } : null,
   }))
   api.answers('get', LIMIT, { units: limit, version: 7 })
   api.answers('get', ON_SALE, { items, nextCursor: null })
@@ -66,7 +71,7 @@ it('lists what is out of stock first, with words and not colour alone, and leads
   shopWith([
     { code: 'A56-BLU', name: 'Galaxy A56', choices: 'Blue', onHand: 3 },
     { code: 'A56-BLK', name: 'Galaxy A56', choices: 'Black', onHand: 4 },
-    { code: 'BUDS', name: 'Galaxy Buds', onHand: 5, reserved: 5 },
+    { code: 'BUDS', name: 'Galaxy Buds', onHand: 5, reserved: 5, pictured: true },
     { code: 'A17', name: 'Galaxy A17', onHand: 2, reserved: 1 },
   ])
 
@@ -81,6 +86,8 @@ it('lists what is out of stock first, with words and not colour alone, and leads
     'Galaxy A56 (Blue)Code A56-BLU30Low3Units arrived: Galaxy A56 (Blue)',
   ])
   const table = within(screen.getByRole('table'))
+  // The picture of its version, beside the name that says what it is.
+  expect(table.getAllByRole('presentation')).toHaveLength(1)
   for (const name of ['Galaxy A56 (Blue)', 'Units arrived: Galaxy A56 (Blue)']) {
     expect(table.getByRole('link', { name }).getAttribute('href')).toBe(
       '/admin/products/product-1/versions/sku-A56-BLU/stock',
@@ -91,6 +98,7 @@ it('lists what is out of stock first, with words and not colour alone, and leads
   expect(cards.getAllByRole('listitem')[0]!.textContent).toBe(
     'Galaxy BudsCode BUDS · 5 in the shop, 5 held for ordersOut of stock0can be soldUnits arrived: Galaxy Buds',
   )
+  expect(cards.getAllByRole('presentation')).toHaveLength(1)
   expect(screen.queryByText(/Only the first/)).toBeNull()
 })
 

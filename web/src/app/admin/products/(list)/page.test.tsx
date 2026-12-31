@@ -111,6 +111,18 @@ it('lists each product with its first picture, its versions, its lowest price an
     'Galaxy A56On saleSamsung, Phones2 versions from ₹29,999',
     'Galaxy BudsDraftSamsung, EarphonesNo version yet',
   ])
+  expect(cards.getAllByRole('presentation')).toHaveLength(1)
+  // A thumb hits the whole card.
+  const link = cards.getByRole('link', { name: 'Galaxy A56' })
+  expect(link.className).toContain('before:absolute before:inset-0')
+  expect(link.closest('li')!.className.split(' ')).toContain('relative')
+  // The table on a laptop, the cards on a phone.
+  expect(screen.getByRole('table').className.split(' ')).toEqual(
+    expect.arrayContaining(['hidden', 'lg:table']),
+  )
+  expect(
+    screen.getByRole('list', { name: 'Products, the newest first' }).className.split(' '),
+  ).toContain('lg:hidden')
   expect(screen.getByRole('link', { name: 'Add a product' }).getAttribute('href')).toBe(
     '/admin/products/new',
   )

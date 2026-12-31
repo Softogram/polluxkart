@@ -2,7 +2,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import '@/test/dialog'
-import { DRAFT, shopWith, withoutHistory } from '@/test/catalog'
+import { BATTERY, BLACK, DRAFT, shopWith, withoutHistory } from '@/test/catalog'
 import StockPage from './page'
 
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }))
@@ -37,6 +37,12 @@ it('shows the three numbers of a version, with the word for them', async () => {
     'Can be sold',
   ])
   expect(numbers.getAllByRole('definition').map((one) => one.textContent)).toEqual(['6', '4', '2'])
+  // Less, and is: the signs between the numbers are for the eye alone.
+  expect(
+    screen
+      .getByRole('region', { name: 'The numbers' })
+      .querySelectorAll('dd svg[aria-hidden="true"]'),
+  ).toHaveLength(2)
   // 2 can be sold, and the shop's limit is 3.
   expect(screen.getByText('Low')).toBeTruthy()
   expect(
@@ -45,6 +51,20 @@ it('shows the three numbers of a version, with the word for them', async () => {
       .filter(({ textContent }) => textContent === 'Galaxy A56')[0]!
       .getAttribute('href'),
   ).toBe('/admin/products/p1')
+})
+
+it('names the version in the title, by its choices', async () => {
+  const colour = { ...BATTERY, id: 'f2', key: 'colour', kind: 'CHOICE' as const, label: 'Colour' }
+  withoutHistory(
+    shopWith(
+      { ...DRAFT, status: 'PUBLISHED', skus: [{ ...BLACK, options: { f2: 'Black' } }] },
+      { fields: [BATTERY, { ...colour, unit: null, choices: ['Black', 'Blue'], variant: true }] },
+    ),
+  )
+
+  await show()
+
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Stock of Galaxy A56, Black')
 })
 
 it('asks what happened before it shows a form, and says what happened before', async () => {
