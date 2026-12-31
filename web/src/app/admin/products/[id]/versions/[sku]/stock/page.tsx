@@ -101,11 +101,13 @@ export default async function StockPage({
 
 /**
  * "In the shop" less "held for orders" is "can be sold", in large numbers. The signs stand between the numbers for
- * the eye; a definition list holds only its names and numbers, so they stand inside the numbers, hidden.
+ * the eye; a definition list holds only its names and numbers, so they stand inside the numbers, hidden. On a phone
+ * the three stand one under the other, as a sum on paper, with the signs in a gutter at the left: in one row that
+ * wraps, a sign would hang out of the box at the start of the second row.
  */
 function Numbers({ numbers }: { numbers: StockNumbers }) {
   return (
-    <dl className="flex flex-wrap items-start gap-x-12 gap-y-4 lg:gap-x-16">
+    <dl className="flex flex-col gap-y-4 pl-9 lg:flex-row lg:items-start lg:gap-x-16 lg:pl-0">
       <Count name="In the shop">{numbers.onHand}</Count>
       <Count name="Held for orders" sign={Minus}>
         {numbers.reserved}

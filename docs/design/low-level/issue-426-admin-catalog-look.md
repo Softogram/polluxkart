@@ -116,6 +116,7 @@ Test plan: [../test/issue-426-admin-catalog-look.md](../test/issue-426-admin-cat
 ### Stock of one version
 
 - **The numbers, large:** "In the shop", less "Held for orders", is "Can be sold".
+  On a laptop they stand in one row with a minus and an equals sign between them; on a phone one under the other, as a sum on paper, the signs at the left.
 - **"What happened?"** with two large choices, "New units arrived" (from a supplier) and "The number is wrong" (damaged, lost or counted), and only the form of the choice.
 - **The button says the number:** "Add 10 units", and beside it "6 in the shop become 16.", from the page's own number.
   The API's answer is what the page shows after.

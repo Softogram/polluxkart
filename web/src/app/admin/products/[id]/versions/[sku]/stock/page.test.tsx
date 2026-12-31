@@ -43,6 +43,10 @@ it('shows the three numbers of a version, with the word for them', async () => {
       .getByRole('region', { name: 'The numbers' })
       .querySelectorAll('dd svg[aria-hidden="true"]'),
   ).toHaveLength(2)
+  // One under the other on a phone, with room at the left for the signs, so none hangs out of the box.
+  expect(numbers.getAllByRole('term')[0]!.closest('dl')!.className.split(' ')).toEqual(
+    expect.arrayContaining(['flex-col', 'pl-9', 'lg:flex-row', 'lg:pl-0']),
+  )
   // 2 can be sold, and the shop's limit is 3.
   expect(screen.getByText('Low')).toBeTruthy()
   expect(
