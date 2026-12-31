@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { standInApi } from '@/test/api'
 import { asTheServerSendsIt } from '@/test/server'
 import { AdminMenu } from './AdminMenu'
 import { AREAS, GROUPS, placeOf } from './areas'
 import AdminLayout from './layout'
-import { Pill, ReviewsToCheck, ToPack } from './MenuCounts'
+import { Bag, BagToPack, OrdersRow, OrdersToPack, ReviewsRow, ReviewsToCheck } from './MenuCounts'
 import type { OrderSummary } from './numbers'
 
 const where = vi.hoisted(() => ({ address: '/admin' }))
@@ -19,9 +20,9 @@ beforeEach(() => {
 afterEach(cleanup)
 
 const COUNTS = {
-  orders: <Pill count={3} words="to pack" />,
-  bag: <Pill count={3} words="to pack" onTheBag />,
-  reviews: <Pill count={2} words="to check" />,
+  orders: <OrdersRow count={3} />,
+  bag: <Bag count={3} />,
+  reviews: <ReviewsRow count={2} />,
 }
 
 /** The frame at this address, with its menu in sight, as it always is on a laptop. */
@@ -108,7 +109,7 @@ it.each([
     .getAllByRole('link')
     .filter((link) => link.hasAttribute('aria-current'))
   expect(open.map((link) => [link.textContent, link.getAttribute('aria-current')])).toEqual([
-    [name.replace(', 3 to pack', '3, 3 to pack'), current],
+    [name.replace(', 3 to pack', '3'), current],
   ])
   expect(open[0]!.className).toContain('bg-background')
   expect(open[0]!.className).toContain('font-semibold')
@@ -137,7 +138,12 @@ it('says who is signed in, leads to the shop, and opens on a phone with a button
   expect(screen.getByText('Signed in as priya@example.com')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'To the shop' }).getAttribute('href')).toBe('/')
   expect(screen.getByRole('button', { name: 'Admin menu' })).toBeTruthy()
-  expect(screen.getByRole('dialog', { name: 'Admin menu' })).toBeTruthy()
+  const panel = screen.getByRole('dialog', { name: 'Admin menu' })
+  expect(panel.className).toContain('bg-secondary')
+  expect(panel.className).toContain('lg:not-open:static')
+  expect(screen.getByRole('heading', { name: 'Admin menu' }).parentElement!.className).toContain(
+    'lg:group-not-open/panel:sr-only',
+  )
   expect(screen.getByRole('main').textContent).toBe('The page')
   // The logo leads to the start page, on the phone's bar and at the top of the menu.
   expect(
@@ -166,9 +172,20 @@ it.each([
 ])('counts %i orders to pack for the pill', async (orders, words) => {
   standInApi().answers('get', '/api/v1/admin/orders/summary', SUMMARY(orders))
 
-  const { container } = render(<>{await ToPack({})}</>)
+  render(
+    <>
+      {await OrdersToPack()}
+      {await BagToPack()}
+    </>,
+  )
 
-  expect(container.textContent).toBe(orders === 0 ? '' : `12,345${words}`)
+  // The number in the pill, and the name of each link says it too.
+  const [row, bag] = screen.getAllByRole('link')
+  expect([row!.textContent, bag!.textContent]).toEqual(
+    orders === 0 ? ['Orders', ''] : ['Orders12,345', '12,345'],
+  )
+  expect(screen.getAllByRole('link', { name: `Orders${words}` })).toEqual([row, bag])
+  expect(bag!.getAttribute('href')).toBe('/admin/orders?sort=OLDEST&status=CONFIRMED')
 })
 
 // F5
@@ -177,14 +194,19 @@ it('shows no pill when a number could not come, and the frame stays', async () =
   api.refuses('get', '/api/v1/admin/orders/summary', 'service_unavailable', 503)
   api.refuses('get', '/api/v1/admin/reviews', 'service_unavailable', 503)
 
-  const { container } = render(
+  render(
     <>
-      {await ToPack({})}
+      {await OrdersToPack()}
+      {await BagToPack()}
       {await ReviewsToCheck()}
     </>,
   )
 
-  expect(container.textContent).toBe('')
+  expect(screen.getAllByRole('link').map((link) => [link.textContent, link.ariaLabel])).toEqual([
+    ['Orders', null],
+    ['', 'Orders'],
+    ['Reviews', null],
+  ])
 })
 
 // F3
@@ -198,9 +220,9 @@ it('counts the reviews that wait with one call', async () => {
     totalPages: 4,
   })
 
-  const { container } = render(<>{await ReviewsToCheck()}</>)
+  render(<>{await ReviewsToCheck()}</>)
 
-  expect(container.textContent).toBe('4, 4 to check')
+  expect(screen.getByRole('link', { name: 'Reviews, 4 to check' }).textContent).toBe('Reviews4')
   expect(api.calls).toEqual(['GET /api/v1/admin/reviews?status=PENDING&size=1'])
 })
 
@@ -237,13 +259,42 @@ it.each([
 
 // F6
 it('stands around the page of an admin', async () => {
-  standInApi().answers('get', '/api/v1/me', {
+  const api = standInApi()
+  api.answers('get', '/api/v1/me', {
     email: 'priya@example.com',
     role: 'ADMIN',
     hasPassword: true,
+  })
+  api.answers('get', '/api/v1/admin/orders/summary', SUMMARY(3))
+  api.answers('get', '/api/v1/admin/reviews', {
+    items: [],
+    page: 1,
+    size: 1,
+    totalItems: 2,
+    totalPages: 2,
   })
 
   const frame = await AdminLayout({ children: <main>The page</main> })
 
   expect(frame).toMatchObject({ type: AdminMenu, props: { email: 'priya@example.com' } })
+  // Each number comes on its own: the orders to pack in the menu and on the phone's bag, and the reviews to check.
+  const { counts } = (
+    frame as { props: { counts: Record<'orders' | 'bag' | 'reviews', ReactNode> } }
+  ).props
+  render(
+    await asTheServerSendsIt(
+      <>
+        <nav aria-label="Menu">{counts.orders}</nav>
+        <nav aria-label="Bar">{counts.bag}</nav>
+        <nav aria-label="Reviews">{counts.reviews}</nav>
+      </>,
+    ),
+  )
+  const link = (place: string, name: string) =>
+    within(screen.getByRole('navigation', { name: place }))
+      .getByRole('link', { name })
+      .getAttribute('href')
+  expect(link('Menu', 'Orders, 3 to pack')).toBe('/admin/orders')
+  expect(link('Bar', 'Orders, 3 to pack')).toBe('/admin/orders?sort=OLDEST&status=CONFIRMED')
+  expect(link('Reviews', 'Reviews, 2 to check')).toBe('/admin/reviews')
 })

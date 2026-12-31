@@ -339,7 +339,7 @@ it('leads to the lists that admins open most, and marks the one shown', async ()
     tabs.getAllByRole('link').map((tab) => [tab.textContent, tab.getAttribute('href')]),
   ).toEqual([
     ['All', '/admin/orders'],
-    ['To pack3, 3 waiting', '/admin/orders?sort=OLDEST&status=CONFIRMED'],
+    ['To pack3', '/admin/orders?sort=OLDEST&status=CONFIRMED'],
     ['Packed', '/admin/orders?sort=OLDEST&status=PACKED'],
     ['Shipped', '/admin/orders?sort=OLDEST&status=SHIPPED'],
     ['Waiting for payment', '/admin/orders?sort=OLDEST&status=PENDING_PAYMENT'],

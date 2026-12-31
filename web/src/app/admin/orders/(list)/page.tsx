@@ -21,7 +21,7 @@ import { moreLinesOf, STATUSES, type OrderStatus, type PaymentStatus } from '@/l
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
 import { summaryIfAny } from '../../counts'
-import { Pill } from '../../MenuCounts'
+import { Pill, withCount } from '../../MenuCounts'
 import { PACKED } from '../../numbers'
 import { PageTitle } from '../../PageTitle'
 import {
@@ -107,8 +107,8 @@ export default async function OrdersPage({ searchParams }: PageProps<'/admin/ord
       ) : (
         <>
           <Tabs filters={filters}>
-            <Suspense fallback={null}>
-              <ToPackCount />
+            <Suspense fallback={<Tab {...TO_PACK_TAB} filters={filters} />}>
+              <ToPackTab filters={filters} />
             </Suspense>
           </Tabs>
           {shopper !== null && (
@@ -148,9 +148,10 @@ export default async function OrdersPage({ searchParams }: PageProps<'/admin/ord
  * The lists that admins open most, each one status (#424): the orders to pack as the start page counts them, and the
  * others that wait for somebody, the oldest first. Every other status stays a field of the search.
  */
-const TABS: { text: string; href: Route; count?: boolean }[] = [
+const TO_PACK_TAB = { text: 'To pack', href: TO_PACK }
+const TABS: { text: string; href: Route }[] = [
   { text: 'All', href: '/admin/orders' },
-  { text: 'To pack', href: TO_PACK, count: true },
+  TO_PACK_TAB,
   { text: 'Packed', href: PACKED },
   { text: 'Shipped', href: '/admin/orders?sort=OLDEST&status=SHIPPED' },
   { text: 'Waiting for payment', href: '/admin/orders?sort=OLDEST&status=PENDING_PAYMENT' },
@@ -165,6 +166,7 @@ function isShown(href: Route, filters: URLSearchParams) {
 }
 
 /** The tabs, with the number of the orders to pack, which comes on its own and is given as the children. */
+/** The tabs, with "To pack" given as children: it comes on its own, with its number. */
 function Tabs({ filters, children }: { filters: URLSearchParams; children: ReactNode }) {
   return (
     <nav
@@ -172,30 +174,37 @@ function Tabs({ filters, children }: { filters: URLSearchParams; children: React
       className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"
     >
       <ul className="flex gap-2 whitespace-nowrap">
-        {TABS.map(({ text, href, count }) => {
-          const shown = isShown(href, filters)
-          return (
-            <li key={href}>
-              <Link
-                href={href}
-                aria-current={shown ? 'page' : undefined}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm ${shown ? 'border-secondary-foreground bg-secondary font-semibold text-secondary-foreground' : 'border-border font-medium text-foreground hover:bg-muted'}`}
-              >
-                {text}
-                {count && children}
-              </Link>
-            </li>
-          )
-        })}
+        {TABS.map((tab) => (
+          <li key={tab.href}>
+            {tab === TO_PACK_TAB ? children : <Tab {...tab} filters={filters} />}
+          </li>
+        ))}
       </ul>
     </nav>
   )
 }
 
-/** The number of the orders to pack, as the menu shows it, or nothing when the API does not say. */
-async function ToPackCount() {
+/** One tab, with the number that waits there in a pill, which its name says too, as "To pack, 3 waiting". */
+function Tab(props: { text: string; href: Route; filters: URLSearchParams; count?: number }) {
+  const { text, href, filters, count = 0 } = props
+  const shown = isShown(href, filters)
+  return (
+    <Link
+      href={href}
+      aria-label={withCount(text, count, 'waiting')}
+      aria-current={shown ? 'page' : undefined}
+      className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm ${shown ? 'border-secondary-foreground bg-secondary font-semibold text-secondary-foreground' : 'border-border font-medium text-foreground hover:bg-muted'}`}
+    >
+      {text}
+      <Pill count={count} />
+    </Link>
+  )
+}
+
+/** "To pack" with the number of the orders to pack, as the menu shows it, or none when the API does not say. */
+async function ToPackTab({ filters }: { filters: URLSearchParams }) {
   const summary = await summaryIfAny()
-  return <Pill count={summary?.toPack.orders ?? 0} words="waiting" />
+  return <Tab {...TO_PACK_TAB} filters={filters} count={summary?.toPack.orders ?? 0} />
 }
 
 /**

@@ -43,7 +43,7 @@ Their rows were changed only where the look moved a word or a place, and every o
 
 | Id | What | Expected |
 |---|---|---|
-| A1 | The summary with orders packed on any day, delivered in cash with the cash still to come, and one of each whose cash came (S10 of `AdminOrderSummaryTest`) | `packed` counts every packed order, `cashToCome` every delivered order in cash whose cash has not come, with exactly their totals, and neither counts the others |
+| A1 | The summary with three orders packed on any day, two delivered in cash with the cash still to come, one delivered whose cash came, and confirmed, shipped, cancelled and online orders (S10 of `AdminOrderSummaryTest`) | `packed` counts every packed order, `cashToCome` every delivered order in cash whose cash has not come, with exactly its total, and neither counts the others; each is the number of the list that it leads to |
 | A2 | The summary names only the numbers of the design, in one query of the order service (S1 and S8) | The two new numbers stand beside the old ones, with no person and no order, still in one query |
 | A3 | The first line of an order in the list of admins (L1 of `AdminOrdersTest`, `theFirstLineBringsItsPicture`) | The picture that its version had when the order was placed, and none for a line without one |
 
@@ -55,10 +55,10 @@ Their rows were changed only where the look moved a word or a place, and every o
 |---|---|---|
 | F1 | The menu | Four groups, "Every day", "What you sell", "Delivery and payment" and "The shop", with their areas in the order of the pick, each leading to its page. Every area stands in exactly one group, and every `page.tsx` under `admin/` belongs to one area |
 | F2 | The open area, on its own page and on a page inside it | `aria-current="page"` on its page, `"true"` inside it, on `bg-background` in `font-semibold`, and on no other area |
-| F3 | The pills | Orders shows the orders to pack, Reviews the reviews to check, Low stock nothing; a screen reader hears "Orders, 3 to pack". No pill at 0. The bag on the phone's bar leads to the orders to pack. One call for each number |
-| F4 | The end of the menu, and the phone | "Signed in as" with the email address, and "To the shop". On a phone the button "Admin menu" opens the same menu in a side panel |
+| F3 | The pills | Orders shows the orders to pack, Reviews the reviews to check, Low stock nothing; a screen reader hears "Orders, 3 to pack", from the name of the link, and not the pill. No pill at 0. The bag on the phone's bar leads to the orders to pack, and says their number too. One call for each number |
+| F4 | The end of the menu, and the phone | "Signed in as" with the email address, and "To the shop". On a phone the button "Admin menu" opens the same menu in a side panel. On a laptop the menu stands in the page, on sage, with its title for a screen reader alone |
 | F5 | A number that could not come | No pill, and the frame and the page stay |
-| F6 | Somebody who is no admin, nobody, and an admin without the code | The page alone, without the frame |
+| F6 | Somebody who is no admin, nobody, and an admin without the code; and an admin | The page alone, without the frame, and no number asked for. For an admin the frame, with the orders to pack in the menu and on the bag, and the reviews to check |
 
 ### The start page
 
@@ -69,7 +69,7 @@ Their rows were changed only where the look moved a word or a place, and every o
 | W3 | While the numbers come | The page comes first; each part shows boxes as large as its lines, and says what comes |
 | W4 | No review waits | "0 reviews to check" with its sentence, and the link still leads to the queue |
 | W5 | The orders that wait | To pack with the cash to collect, packed for the courier (new 8), and delivered whose cash has not come (new 9), each with its sentence and its list. Nothing waiting says so. One order in its own words, many with Indian digit grouping |
-| W6 | The orders or the stock could not be counted | The sentence, the reference and "Try again", and no number; our own mistake says only that something went wrong, and is written into the log |
+| W6 | The orders or the stock could not be counted | The sentence, what the API's answer means, the reference and "Try again", and no number; our own mistake says only that something went wrong, and is written into the log |
 | W7 | The orders placed | Each period with its number, its value and its orders by where they stand now. No order placed says so, and shows no zero as a number. No number is called revenue |
 | W8 | The versions that run low | Counted as `/admin/low-stock` counts them, with the limit that admins set, also none, in the same calls, and a sentence when only part was looked at |
 
@@ -120,7 +120,36 @@ axe looks at each page, no page is wider than the screen, and nothing to press i
 
 ## Planted mistakes
 
-To be run.
+Each mistake was planted alone in a throw-away copy, and the tests above ran against it.
+
+| Where | Mistakes | Noticed |
+|---|---|---|
+| The API (`m424.py`) | 18 | 18 |
+| The website (`w424.py`) | 85 | 84 |
+
+The copy without a mistake passed every test.
+
+**Eight were not noticed at first, and are now:**
+
+- The API: the packed orders read from the column of the cash to come, and the cash to come of the last group of statuses alone.
+  S10 had two orders of each, and no order of a status after the delivered ones.
+  It has three packed orders now, and a cancelled one.
+- The bag on the phone's bar counting the reviews.
+  F6 checked only which part stood there; it now shows the frame with its numbers and reads the name of each link.
+- The menu not in the page on a laptop, its title shown there too, and the menu on white.
+  F4 and the side panel's own tests read the classes of the panel now.
+- A mistake of our own explained as an answer of the API.
+  W6 now checks that the sentence for the API's answer is shown, and not the one for a mistake of our own.
+- The button "Record the cash" before the delivery could not be noticed, because the API never allows it before.
+  It was replaced by a mistake that hides "Record the cash paid back", which N1 notices.
+
+**The one not noticed is no mistake that anybody could see:** the pill's number without `aria-hidden`.
+The name of each link with a pill says its number, and a name given with `aria-label` takes the place of what the link holds, so a screen reader reads the number once either way.
+The pill keeps `aria-hidden`, as the count of the cart does.
+
+The API's mistakes: packed counting the confirmed or the shipped, or only today's; the cash to come counting the cash recorded, the orders paid online, the shipped, or only today's; its money of every delivered order, of the orders to pack, or left out; packed read as the cash to come; the cash to come of one group; either left out of the answer, or its money in rupees; and the first line's picture left out of the list or the answer, or that of the last line.
+
+The website's mistakes: in the frame, an area lost, in two groups or under another group's name, the start page holding every page, the open area marked wrongly or not at all, a pill lost, at 0, in white on teal, or not in the name of its link, the bag leading elsewhere, unnamed, counting the reviews or standing as the menu's row, a refused number that breaks the frame, nobody signed in, no way to the shop, the frame for any account, the menu's button unnamed, and the panel's place, title and ground; on the start page, its title and its line, two calls for the summary, a line leading to another list or counting other orders, one order in the words of many, a zero shown where nothing waits, a failure that hides the page, has no reference, is not written down or is explained wrongly, the stock without its limit or its cut, the reviews leading elsewhere or their oldest not named, and one loading box for three lines; in the orders, a tab lost, leading elsewhere or marked wrongly, the number of "To pack" lost or in other words, the pictures, the cards and the table on the wrong screen, a card that leads only from its number, and the panel without its button; on one order, steps that the API does not allow, in another order or without their status, the bars of a cancelled order, of what is next and of cash recorded, a state that a screen reader does not hear, the box "Next step" lost, without its title or without what happens, a button that loses its place, the cancel without its money, the heading of "If it must stop", the title without its status, and the crumbs; in the invoices, the accountant's link, the days, their panel, the words of a credit note and a challan, and the table on a phone.
 
 ## What is not tested here, and why
 

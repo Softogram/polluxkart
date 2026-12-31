@@ -74,6 +74,9 @@ export const GROUPS: readonly { name: string; areas: readonly Area[] }[] = [
 /** Every area, in the order of the menu. */
 export const AREAS: readonly Area[] = GROUPS.flatMap(({ areas }) => areas)
 
+/** The area at this address. */
+export const areaOf = (href: Route): Area => AREAS.find((area) => area.href === href)!
+
 /**
  * How an area stands to the page at this address: it is the page itself, the page is inside it, such as one order in
  * the orders, or neither. The start page holds no other page.

@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { explain } from '@/lib/api/explain'
+import { ApiError } from '@/lib/api/errors'
+import { GENERAL } from '@/lib/api/general'
 import type { components } from '@/lib/api/schema'
 import { standInApi } from '@/test/api'
 import { LinesLoading, OrdersPlaced, OrdersWaiting, PlacedLoading, StockWaiting } from './Dashboard'
@@ -202,6 +205,11 @@ it('says when the orders could not be counted, with the reference, and shows no 
   await showOrders()
 
   expect(screen.getByRole('alert').textContent).toContain('We could not count the orders just now.')
+  // What the API's answer means, never the sentence for a mistake of our own.
+  expect(screen.getByRole('alert').textContent).toContain(
+    explain(new ApiError({ code: 'service_unavailable', status: 503, requestId: null })),
+  )
+  expect(screen.getByRole('alert').textContent).not.toContain(GENERAL)
   expect(screen.getByText('request-1')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
   expect(screen.queryAllByRole('link')).toEqual([])

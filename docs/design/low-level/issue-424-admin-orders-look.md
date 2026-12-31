@@ -66,7 +66,7 @@ laptop                                              phone
   For anybody else it shows the page alone, as before: the page answers "not found" or leads to signing in.
   A page that is not found shows the shop's page "not found" in place of the whole frame, because Next.js puts it around the layout.
 - **`AdminFrame` stays in every page,** and is now only the page's `<main>`: up to 1,280 pixels wide in the room beside the menu, 32 pixels at each side, and 16 on a phone.
-  So the 45 pages that use it need no change, and a page that failed still shows inside the frame.
+  So the 45 pages and loading parts that use it need no change, and a page that failed still shows inside the frame.
 - **On a laptop** the menu is a column of 256 pixels at the left, on `bg-secondary`, that stays in sight when the page scrolls.
   It starts with the logo and the label "Admin", which lead to the start page.
 - **On a phone** a bar at the top has the button "Admin menu", the logo, and a bag that leads to the orders to pack, with their number.
@@ -83,9 +83,12 @@ laptop                                              phone
 
 - **The open area stands on `bg-background`** with `shadow-sm` and `font-semibold`, and says so to a screen reader with `aria-current`: "page" on its own page, and "true" on a page inside it, such as one order.
 - **Orders and Reviews have a pill** with the orders to pack and the reviews to check, teal with dark text, and none when the number is 0.
-  A screen reader hears "Orders, 3 to pack".
+  A screen reader hears "Orders, 3 to pack", because the name of the link says the number, as the cart's button does, and skips the pill.
+  A name made of the visible word and a hidden sentence would read "Orders , 3 to pack" in a browser, which puts a space around every part laid out as a box.
+  The tab "To pack" of the orders is named the same way, as "To pack, 3 waiting".
 - **Low stock has no pill.** Its number needs every version on sale, read 100 at a time (#120), which is too much for every page. The start page shows it.
 - **The numbers come on their own** (Suspense), so a slow count never holds a page back.
+  Until they come, Orders and Reviews stand there without a pill.
   They are counted anew whenever a page loads, and after every step that changes an order, because each step loads the page again.
   Moving by the menu keeps them as they were, until the next page that loads.
 - **At its end** "Signed in as" with the admin's email address, and "To the shop".

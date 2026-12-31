@@ -283,8 +283,9 @@ class AdminOrderSummaryTest {
 
   /**
    * S10 (#424): what waits for the courier is every packed order of any day, and the cash to come every delivered
-   * order in cash whose cash nobody recorded, with what it is worth. Confirmed, shipped, delivered with its cash
-   * recorded and orders paid online are in neither, and each number is that of the list that the start page leads to.
+   * order in cash whose cash nobody recorded, with what it is worth. Confirmed, shipped, cancelled, delivered with its
+   * cash recorded and orders paid online are in neither, and each number is that of the list that the start page leads
+   * to.
    */
   @Test
   void packedAndCashToComeCountExactlyTheirOrders() {
@@ -294,17 +295,21 @@ class AdminOrderSummaryTest {
     Instant longBefore = day.minusDays(30).atTime(LocalTime.NOON).atZone(INDIA).toInstant();
     var before = summaryAt(noon);
 
-    // Packed: one in cash, placed long before, and one paid online.
+    // Packed three times: in cash, one of them placed long before, and once paid online. Three, and two below, so
+    // that neither number can stand for the other.
     walk.walked(walk.placedAt(shopper(), longBefore, 1, false, true), OrderStatus.PACKED, true, idOf(admin));
     walk.walked(walk.placedAt(shopper(), noon.plusSeconds(1), 2, false, false), OrderStatus.PACKED, false, idOf(admin));
+    walk.walked(walk.placedAt(shopper(), noon.plusSeconds(8), 1, false, true), OrderStatus.PACKED, true, idOf(admin));
     // Delivered in cash twice, one placed long before and one with a coupon, and once paid online.
     walk.walked(
         walk.placedAt(shopper(), longBefore.plusSeconds(2), 2, false, true), OrderStatus.DELIVERED, true, idOf(admin));
     walk.walked(walk.placedAt(shopper(), noon.plusSeconds(3), 1, true, true), OrderStatus.DELIVERED, true, idOf(admin));
     walk.walked(
         walk.placedAt(shopper(), noon.plusSeconds(4), 1, false, false), OrderStatus.DELIVERED, false, idOf(admin));
-    // In neither: confirmed, shipped in cash, and delivered in cash with its cash recorded.
+    // In neither: confirmed, shipped in cash, cancelled, and delivered in cash with its cash recorded. The cancelled
+    // one comes after the delivered ones in the lifecycle, so that the query's rows go on after theirs.
     walk.placedAt(shopper(), noon.plusSeconds(5), 1, false, true);
+    walk.walked(walk.placedAt(shopper(), noon.plusSeconds(9), 1, false, true), OrderStatus.CANCELLED, true, idOf(admin));
     walk.walked(walk.placedAt(shopper(), noon.plusSeconds(6), 1, false, true), OrderStatus.SHIPPED, true, idOf(admin));
     Placed collected =
         walk.walked(
@@ -321,7 +326,7 @@ class AdminOrderSummaryTest {
         "UPDATE orders.orders SET payment_status = 'COD_COLLECTED' WHERE id = ?", collected.id().value());
     var after = summaryAt(noon);
 
-    assertThat(after.packed().orders() - before.packed().orders()).isEqualTo(2);
+    assertThat(after.packed().orders() - before.packed().orders()).isEqualTo(3);
     assertThat(after.cashToCome().orders() - before.cashToCome().orders()).isEqualTo(2);
     assertThat(after.cashToCome().total().paise() - before.cashToCome().total().paise())
         .isEqualTo(2 * ONE_LINE + CASH_FEE + ONE_LINE - COUPON + CASH_FEE);

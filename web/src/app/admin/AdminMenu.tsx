@@ -1,4 +1,4 @@
-import { Menu as MenuIcon, ShoppingBag } from 'lucide-react'
+import { Menu as MenuIcon } from 'lucide-react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Logo } from '@/components/brand/Logo'
@@ -7,8 +7,7 @@ import { Badge } from '@/components/ui/Badge'
 import { TextLink } from '@/components/ui/TextLink'
 import { SHOP_NAME } from '@/lib/shop'
 import { GROUPS } from './areas'
-import { AreaLink } from './AreaLink'
-import { TO_PACK } from './orders/words'
+import { AreaRow } from './MenuCounts'
 
 /** The panel of the menu on a phone. */
 const MENU = 'admin-menu'
@@ -16,9 +15,9 @@ const MENU = 'admin-menu'
 interface Props {
   email: string
   /**
-   * The numbers that wait, each in a pill: the orders to pack in the menu and on the phone's bag, and the reviews to
-   * check. Low stock has none: its number needs every version on sale, read 100 at a time (#120), which is too much
-   * for every page.
+   * The links with a number that waits, each drawn whole with its pill by `MenuCounts`: the orders to pack in the
+   * menu and on the phone's bag, and the reviews to check. Low stock has none: its number needs every version on
+   * sale, read 100 at a time (#120), which is too much for every page.
    */
   counts: { orders: ReactNode; bag: ReactNode; reviews: ReactNode }
   children: ReactNode
@@ -51,16 +50,7 @@ export function AdminMenu({ email, counts, children }: Props) {
         <div className="lg:hidden">
           <Home />
         </div>
-        <div className="-mr-3 ml-auto lg:hidden">
-          <Link
-            href={TO_PACK}
-            className="relative inline-flex size-11 items-center justify-center rounded-md hover:bg-accent"
-          >
-            <ShoppingBag aria-hidden className="size-5" />
-            <span className="sr-only">Orders</span>
-            {counts.bag}
-          </Link>
-        </div>
+        <div className="-mr-3 ml-auto lg:hidden">{counts.bag}</div>
       </header>
       <div className="min-w-0 grow">{children}</div>
     </div>
@@ -94,12 +84,13 @@ function Menu({ email, counts }: Pick<Props, 'email' | 'counts'>) {
             <ul className="space-y-0.5">
               {areas.map((area) => (
                 <li key={area.href}>
-                  <AreaLink href={area.href}>
-                    <area.icon aria-hidden className="size-5 shrink-0" />
-                    <span className="grow">{area.name}</span>
-                    {area.href === '/admin/orders' && counts.orders}
-                    {area.href === '/admin/reviews' && counts.reviews}
-                  </AreaLink>
+                  {area.href === '/admin/orders' ? (
+                    counts.orders
+                  ) : area.href === '/admin/reviews' ? (
+                    counts.reviews
+                  ) : (
+                    <AreaRow area={area} />
+                  )}
                 </li>
               ))}
             </ul>
