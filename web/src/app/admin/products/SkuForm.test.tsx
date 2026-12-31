@@ -100,8 +100,10 @@ it('stays below the list of versions for the next one, and says which one it add
     'A56-BLACK is added. Add the next one, or go on.',
   )
   // Empty again, for the next version.
-  expect((screen.getByLabelText('Code') as HTMLInputElement).value).toBe('')
-  expect(api.sent).toEqual([expect.objectContaining({ code: 'A56-BLACK', options: { f1: 'Black' } })])
+  expect(screen.getByLabelText<HTMLInputElement>('Code').value).toBe('')
+  expect(api.sent).toEqual([
+    expect.objectContaining({ code: 'A56-BLACK', options: { f1: 'Black' } }),
+  ])
 })
 
 it('asks before shoppers see another price, and names both', async () => {

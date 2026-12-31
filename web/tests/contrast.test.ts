@@ -33,6 +33,8 @@ const PAIRS: Pair[] = [
   ['muted-foreground', 'card'],
   // The bar with news above the header, as drawn for the owner's pick (#407, #438).
   ['background', 'foreground'],
+  // The drawings and links on the white boxes of the admin's catalog, in look B (#426).
+  ['secondary-foreground', 'card'],
 ]
 
 const needed = (kind?: string) => (kind ? 3 : 4.5)

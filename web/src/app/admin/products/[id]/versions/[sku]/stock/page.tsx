@@ -1,21 +1,28 @@
+import { Equal, Minus, type LucideIcon } from 'lucide-react'
 import type { Metadata, Route } from 'next'
 import { notFound } from 'next/navigation'
-import type { ReactNode } from 'react'
 import { PageFailed } from '@/components/states/PageFailed'
 import { TextLink } from '@/components/ui/TextLink'
 import { choicesOf } from '@/lib/product'
 import { SHOP_NAME } from '@/lib/shop'
+import type { StockNumbers } from '@/lib/stock'
 import { AdminFrame } from '../../../../../AdminFrame'
-import { readHistory, readProduct, readStock } from '../../../../read'
-import { AdjustForm, ReceiveForm } from '../../../../StockForms'
+import { Box, Thumb } from '../../../../../Look'
+import { PageTitle } from '../../../../../PageTitle'
+import { readHistory, readLimitIfAny, readProduct, readStock } from '../../../../read'
+import { WhatHappened } from '../../../../StockForms'
 import { StockHistory } from '../../../../StockHistory'
+import { StockBadge } from '../../../../Versions'
 
 export const metadata: Metadata = {
   title: 'Stock of a version',
   description: `How many of a version ${SHOP_NAME} has, and why, for the people who run it.`,
 }
 
-/** The numbers of one version, the two ways to change them, and every change so far. */
+/**
+ * The numbers of one version, in the shop less held for orders is what can be sold; what happened, with the form
+ * that fits; and every change so far.
+ */
 export default async function StockPage({
   params,
   searchParams,
@@ -33,38 +40,47 @@ export default async function StockPage({
   const sku = product.skus.find((one) => one.id === skuId)
   // Also for a version of another product.
   if (!sku) notFound()
-  let numbers, history
+  let numbers, history, limit
   try {
-    ;[[numbers], history] = await Promise.all([readStock([skuId]), readHistory(skuId, cursor)])
+    ;[[numbers], history, limit] = await Promise.all([
+      readStock([skuId]),
+      readHistory(skuId, cursor),
+      readLimitIfAny(),
+    ])
   } catch (error) {
     return <PageFailed error={error} page={page} />
   }
   if (!numbers) throw new Error(`no numbers for ${skuId}`)
   const version = choicesOf(sku, choices)
   const what = `${product.name} (${version ? `${version}, ` : ''}code ${sku.code})`
+  // The first picture that shows this version, else the first one, as the shop shows it.
+  const picture =
+    product.pictures.find(({ field, value }) => field && sku.options[field] === value) ??
+    product.pictures[0]
 
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold break-words">{`Stock of ${what}`}</h1>
-      <dl className="grid grid-cols-3 gap-4 text-sm">
-        <Count name="In the shop">{numbers.onHand}</Count>
-        <Count name="Held for orders">{numbers.reserved}</Count>
-        <Count name="Can be sold">{numbers.available}</Count>
-      </dl>
+      <PageTitle
+        crumbs={[
+          { href: '/admin/products', text: 'Products' },
+          { href: `/admin/products/${id}` as Route, text: product.name },
+        ]}
+        title={`Stock of ${product.name}${version ? `, ${version}` : ''}`}
+        beside={<StockBadge available={numbers.available} limit={limit} />}
+        line={`Code ${sku.code}`}
+        picture={
+          <div className="hidden lg:block">
+            <Thumb picture={picture} size="page" />
+          </div>
+        }
+      />
+      <Box label="The numbers">
+        <Numbers numbers={numbers} />
+      </Box>
 
-      <Part title="Receive">
-        <p className="text-sm text-muted-foreground">When new units arrive.</p>
-        <ReceiveForm sku={skuId} />
-      </Part>
+      <WhatHappened sku={skuId} what={what} onHand={numbers.onHand} />
 
-      <Part title="Adjust">
-        <p className="text-sm text-muted-foreground">
-          When units are damaged or lost, or when you counted them and the number is wrong.
-        </p>
-        <AdjustForm sku={skuId} what={what} onHand={numbers.onHand} />
-      </Part>
-
-      <Part title={cursor ? 'Older changes' : 'History'}>
+      <Box title={cursor ? 'Older changes' : 'What happened before'}>
         <StockHistory lines={history.items} names={history.names} />
         <nav aria-label="Pages of the history" className="flex flex-wrap gap-x-6 text-sm">
           {cursor && (
@@ -78,29 +94,50 @@ export default async function StockPage({
             </TextLink>
           )}
         </nav>
-      </Part>
-
-      <p className="text-sm">
-        <TextLink href={`/admin/products/${id}`}>Back to the product</TextLink>
-      </p>
+      </Box>
     </AdminFrame>
   )
 }
 
-function Count({ name, children }: { name: string; children: number }) {
+/**
+ * "In the shop" less "held for orders" is "can be sold", in large numbers. The signs stand between the numbers for
+ * the eye; a definition list holds only its names and numbers, so they stand inside the numbers, hidden.
+ */
+function Numbers({ numbers }: { numbers: StockNumbers }) {
   return (
-    <div className="rounded-lg border border-border p-3">
-      <dt className="text-muted-foreground">{name}</dt>
-      <dd className="text-2xl font-semibold tabular-nums">{children}</dd>
-    </div>
+    <dl className="flex flex-wrap items-start gap-x-12 gap-y-4 lg:gap-x-16">
+      <Count name="In the shop">{numbers.onHand}</Count>
+      <Count name="Held for orders" sign={Minus}>
+        {numbers.reserved}
+      </Count>
+      <Count name="Can be sold" sign={Equal}>
+        {numbers.available}
+      </Count>
+    </dl>
   )
 }
 
-function Part({ title, children }: { title: string; children: ReactNode }) {
+function Count({
+  name,
+  sign: Sign,
+  children,
+}: {
+  name: string
+  sign?: LucideIcon
+  children: number
+}) {
   return (
-    <section aria-label={title} className="space-y-4 rounded-lg border border-border p-4">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      {children}
-    </section>
+    <div className="min-w-0 space-y-1">
+      <dt className="text-sm text-muted-foreground">{name}</dt>
+      <dd className="relative font-heading text-2xl font-bold tabular-nums lg:text-4xl">
+        {Sign && (
+          <Sign
+            aria-hidden
+            className="absolute top-1/2 -left-9 size-5 -translate-y-1/2 text-muted-foreground lg:-left-11 lg:size-6"
+          />
+        )}
+        {children}
+      </dd>
+    </div>
   )
 }

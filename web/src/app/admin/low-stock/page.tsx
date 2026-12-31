@@ -1,10 +1,11 @@
 import { PackageCheck } from 'lucide-react'
 import type { Metadata, Route } from 'next'
-import type { ReactNode } from 'react'
 import { PageFailed } from '@/components/states/PageFailed'
 import { Empty } from '@/components/states/States'
 import { Badge } from '@/components/ui/Badge'
+import Link from 'next/link'
 import { Pages } from '@/components/ui/Pages'
+import { buttonStyle } from '@/components/ui/Button'
 import { TextLink } from '@/components/ui/TextLink'
 import { filtersIn } from '@/lib/filters'
 import { SHOP_NAME } from '@/lib/shop'
@@ -19,6 +20,8 @@ import {
   type Order,
 } from '@/lib/low-stock'
 import { AdminFrame } from '../AdminFrame'
+import { CARDS, TABLE, TD, TD_NUMBER, TH, TH_NUMBER, Tabs, Thumb } from '../Look'
+import { PageTitle } from '../PageTitle'
 import { LimitForm } from './LimitForm'
 import { MOST_LOOKED_AT, readLowStock } from './read'
 
@@ -29,7 +32,10 @@ export const metadata: Metadata = {
 
 const ON_A_PAGE = 50
 
-/** Every version on sale that runs low, so that admins can order more in time, and what "low" means. */
+/**
+ * Every version on sale that runs low, so that admins can order more in time, with what "low" means and the way
+ * to the units that arrived.
+ */
 export default async function LowStockPage({ searchParams }: PageProps<'/admin/low-stock'>) {
   const filters = filtersIn(await searchParams, { sort: 'fewest', page: '1' })
   let found
@@ -46,16 +52,28 @@ export default async function LowStockPage({ searchParams }: PageProps<'/admin/l
 
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold">Low stock</h1>
+      <PageTitle
+        title="Low stock"
+        line={
+          low.length > 0
+            ? summaryOf(low)
+            : 'Versions on sale that run out soon stand here, so that you can order more in time.'
+        }
+      />
       <section
         aria-label="When a version runs low"
-        className="space-y-4 rounded-lg border border-border p-4"
+        className="space-y-3 rounded-xl bg-secondary p-5 text-sm text-secondary-foreground"
       >
-        <h2 className="text-lg font-semibold">When a version runs low</h2>
-        <p className="text-sm text-muted-foreground">
-          {`A version is listed here when ${fewerThan(limit.units)} can still be sold: the units in the shop, without those held for orders.`}
+        <p>
+          A version stands here when <strong>{fewerThan(limit.units)}</strong> can still be sold:
+          the units in the shop, without those held for orders.
         </p>
-        <LimitForm limit={limit} />
+        <details className="group space-y-4">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium underline underline-offset-4 group-open:mb-2">
+            Change this number
+          </summary>
+          <LimitForm limit={limit} />
+        </details>
       </section>
 
       {isCut && (
@@ -68,24 +86,16 @@ export default async function LowStockPage({ searchParams }: PageProps<'/admin/l
         <Nothing looked={looked} limit={limit.units} />
       ) : (
         <section aria-label="Versions that run low" className="space-y-4">
-          <p className="font-medium">{summaryOf(low)}</p>
-          <p className="text-sm text-muted-foreground">
-            Open a version to receive new units, or to see its history.
-          </p>
-          <nav aria-label="Order" className="flex flex-wrap items-center gap-x-6 text-sm">
-            {Object.entries(ORDERS).map(([value, text]) =>
-              value === order ? (
-                <span key={value} aria-current="page" className="font-semibold">
-                  {text}
-                </span>
-              ) : (
-                <TextLink key={value} href={addressOf(filters, value as Order)} standsAlone>
-                  {text}
-                </TextLink>
-              ),
-            )}
-          </nav>
-          <Versions versions={shown} order={order} />
+          <Tabs
+            label="Order"
+            tabs={(Object.keys(ORDERS) as Order[]).map((one) => ({
+              text: ORDERS[one],
+              href: addressOf(filters, one),
+              isShown: one === order,
+            }))}
+          />
+          <Table versions={shown} order={order} />
+          <Cards versions={shown} order={order} />
           <Pages page={page} last={last} addressOf={(other) => addressOf(filters, order, other)} />
         </section>
       )}
@@ -110,36 +120,75 @@ function Nothing({ looked, limit }: { looked: number; limit: number }) {
   )
 }
 
-function Versions({ versions, order }: { versions: LowVersion[]; order: Order }) {
+const stockOf = ({ product, sku }: LowVersion) =>
+  `/admin/products/${product}/versions/${sku}/stock` as Route
+
+/** The word with the number, never colour alone. */
+function Left({ available }: { available: number }) {
+  return available === 0 ? (
+    <Badge kind="destructive">Out of stock</Badge>
+  ) : (
+    <Badge kind="warning">Low</Badge>
+  )
+}
+
+/** To the page of the version's stock, where the units that arrived are added. */
+function UnitsArrived({ version }: { version: LowVersion }) {
   return (
-    <table className="w-full text-sm">
+    <Link href={stockOf(version)} className={buttonStyle({ kind: 'outline', size: 'phoneWide' })}>
+      Units arrived<span className="sr-only">{`: ${nameOf(version)}`}</span>
+    </Link>
+  )
+}
+
+/** On a laptop: a row for each version, with its three numbers. */
+function Table({ versions, order }: { versions: LowVersion[]; order: Order }) {
+  return (
+    <table className={TABLE}>
       <caption className="sr-only">{`Versions that run low, ${ORDERS[order].toLowerCase()}`}</caption>
-      <thead className="sticky top-0 bg-background">
-        <tr className="border-b border-border text-left">
-          <Heading>Version</Heading>
-          <Heading isCount>Can be sold</Heading>
+      <thead>
+        <tr>
+          <th scope="col" className={TH}>
+            Version
+          </th>
+          <th scope="col" className={TH_NUMBER}>
+            In the shop
+          </th>
+          <th scope="col" className={TH_NUMBER}>
+            Held for orders
+          </th>
+          <th scope="col" className={TH_NUMBER}>
+            Can be sold
+          </th>
+          <th scope="col" className={TH}>
+            Do
+          </th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-border">
+      <tbody>
         {versions.map((version) => (
           <tr key={version.sku}>
-            <td className="py-3 pr-4 align-top wrap-anywhere">
-              <TextLink
-                href={`/admin/products/${version.product}/versions/${version.sku}/stock` as Route}
-              >
-                {nameOf(version)}
-              </TextLink>
-              <p className="mt-1 text-muted-foreground">
-                {`Code ${version.code} · ${inTheShop(version)}`}
-              </p>
+            <td className={TD}>
+              <div className="flex items-center gap-3">
+                <Thumb picture={version.picture} size="row" />
+                <div className="min-w-0 wrap-anywhere">
+                  <TextLink href={stockOf(version)} standsAlone>
+                    {nameOf(version)}
+                  </TextLink>
+                  <p className="text-muted-foreground">{`Code ${version.code}`}</p>
+                </div>
+              </div>
             </td>
-            <td className="py-3 text-right align-top whitespace-nowrap">
-              <p className="text-lg font-semibold tabular-nums">{version.available}</p>
-              {version.available === 0 ? (
-                <Badge kind="destructive">Out of stock</Badge>
-              ) : (
-                <Badge kind="warning">Low</Badge>
-              )}
+            <td className={TD_NUMBER}>{version.onHand}</td>
+            <td className={TD_NUMBER}>{version.reserved}</td>
+            <td className={TD_NUMBER}>
+              <span className="inline-flex items-center gap-2">
+                <Left available={version.available} />
+                <span className="text-lg font-semibold">{version.available}</span>
+              </span>
+            </td>
+            <td className={TD}>
+              <UnitsArrived version={version} />
             </td>
           </tr>
         ))}
@@ -148,11 +197,30 @@ function Versions({ versions, order }: { versions: LowVersion[]; order: Order })
   )
 }
 
-function Heading({ isCount, children }: { isCount?: boolean; children: ReactNode }) {
+/** On a phone: a card for each version, its number large beside its name. */
+function Cards({ versions, order }: { versions: LowVersion[]; order: Order }) {
   return (
-    <th scope="col" className={`py-2 font-medium ${isCount ? 'text-right' : 'pr-4'}`}>
-      {children}
-    </th>
+    <ul aria-label={`Versions that run low, ${ORDERS[order].toLowerCase()}`} className={CARDS}>
+      {versions.map((version) => (
+        <li key={version.sku} className="space-y-3 p-4 text-sm">
+          <div className="flex items-start gap-3">
+            <Thumb picture={version.picture} size="card" />
+            <div className="min-w-0 flex-1 space-y-1 wrap-anywhere">
+              <p className="font-semibold">{nameOf(version)}</p>
+              <p className="text-muted-foreground">{`Code ${version.code} · ${inTheShop(version)}`}</p>
+              <Left available={version.available} />
+            </div>
+            <p className="text-right">
+              <span className="block font-heading text-2xl font-bold tabular-nums">
+                {version.available}
+              </span>
+              <span className="text-muted-foreground">can be sold</span>
+            </p>
+          </div>
+          <UnitsArrived version={version} />
+        </li>
+      ))}
+    </ul>
   )
 }
 

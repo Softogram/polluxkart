@@ -6,7 +6,8 @@ import { AdminFrame } from '../../../../AdminFrame'
 import { PageTitle } from '../../../../PageTitle'
 import { DeleteSku } from '../../../ProductActions'
 import { readProduct } from '../../../read'
-import { SkuForm, versionsOf } from '../../../SkuForm'
+import { SkuForm } from '../../../SkuForm'
+import { versionsOf } from '../../../steps'
 
 export const metadata: Metadata = {
   title: 'Change a version',

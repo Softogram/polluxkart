@@ -1,7 +1,6 @@
 'use client'
 
 import { Plus } from 'lucide-react'
-import type { Route } from 'next'
 import { useRouter } from 'next/navigation'
 import { useRef, useState, useTransition } from 'react'
 import { Button } from '@/components/ui/Button'
@@ -13,6 +12,7 @@ import { unwrap } from '@/lib/api/errors'
 import type { SpecField } from '@/lib/category'
 import { AMOUNT, amountOf, formatPaise, paiseOf } from '@/lib/format'
 import type { Product, Sku } from '@/lib/product'
+import { versionsOf } from './steps'
 
 const FIELDS = ['code', 'mrpPaise', 'pricePaise', 'weightGrams', 'active']
 
@@ -25,12 +25,6 @@ interface Props {
   /** It stands below the list of versions, which it adds to, and stays for the next one (step 2 of a draft). */
   inList?: boolean
 }
-
-/** The list of versions, which is step 2 of a draft. */
-export const versionsOf = (product: Product): Route =>
-  (product.status === 'DRAFT'
-    ? `/admin/products/${product.id}/versions`
-    : `/admin/products/${product.id}`) as Route
 
 export function SkuForm({ product, sku, fields, inList = false }: Props) {
   const router = useRouter()

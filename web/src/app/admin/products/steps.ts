@@ -25,6 +25,15 @@ export const stepAddress = (id: string, step: Step): Route =>
 /** Where "Save and stop here" leads: the drafts, where this one waits for another day. */
 export const DRAFTS: Route = '/admin/products?status=DRAFT'
 
+/**
+ * Where the versions of a product stand: step 2 for a draft, the product's page for any other. Here and not in
+ * a form, because pages on the server need it too.
+ */
+export const versionsOf = (product: Product): Route =>
+  (product.status === 'DRAFT'
+    ? `/admin/products/${product.id}/versions`
+    : `/admin/products/${product.id}`) as Route
+
 /** What the law asks to know about a product before it is sold: the part of step 1 that it cannot go without. */
 const ABOUT_IT: Product['missing'] = ['HSN_CODE', 'GST_RATE', 'COUNTRY_OF_ORIGIN', 'MAKER']
 

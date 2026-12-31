@@ -1,20 +1,20 @@
-import { Factory } from 'lucide-react'
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { PageFailed } from '@/components/states/PageFailed'
-import { Empty } from '@/components/states/States'
-import { buttonStyle } from '@/components/ui/Button'
-import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../AdminFrame'
+import { Box } from '../Look'
+import { PageTitle } from '../PageTitle'
+import { BrandForm } from './BrandForm'
+import { BrandList } from './BrandList'
 
 export const metadata: Metadata = {
   title: 'Brands',
   description: `The brands of ${SHOP_NAME}, for the people who run it.`,
 }
 
+/** A box to add a brand, then every brand with its web address, to rename or delete it. */
 export default async function BrandsPage() {
   let brands
   try {
@@ -25,29 +25,14 @@ export default async function BrandsPage() {
 
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold">Brands</h1>
-      {brands.length === 0 ? (
-        <Empty
-          icon={Factory}
-          title="No brand yet"
-          next={{ href: '/admin/brands/new', text: 'Add a brand' }}
-        >
-          Every product has a brand. Add those that you sell.
-        </Empty>
-      ) : (
-        <>
-          <ul className="divide-y divide-border rounded-lg border border-border">
-            {brands.map(({ id, name }) => (
-              <li key={id} className="px-4 py-3 break-words">
-                <TextLink href={`/admin/brands/${id}`}>{name}</TextLink>
-              </li>
-            ))}
-          </ul>
-          <Link href="/admin/brands/new" className={buttonStyle()}>
-            Add a brand
-          </Link>
-        </>
-      )}
+      <PageTitle
+        title="Brands"
+        line="Every product has one. Shoppers filter by it, and each has a page of its own."
+      />
+      <Box title="Add a brand">
+        <BrandForm />
+      </Box>
+      <BrandList brands={brands} />
     </AdminFrame>
   )
 }

@@ -4,7 +4,8 @@ import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../../../AdminFrame'
 import { PageTitle } from '../../../../PageTitle'
 import { readProduct } from '../../../read'
-import { SkuForm, versionsOf } from '../../../SkuForm'
+import { SkuForm } from '../../../SkuForm'
+import { versionsOf } from '../../../steps'
 
 export const metadata: Metadata = {
   title: 'Add a version',

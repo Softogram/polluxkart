@@ -132,10 +132,10 @@ function ChangeLinks(props: { sku: Sku; name: string; change: Route; stockPage: 
   return (
     <span className="flex flex-wrap gap-x-4">
       <TextLink href={change} standsAlone>
-        Change<span className="sr-only">{` ${name}`}</span>
+        Change <span className="sr-only">{name}</span>
       </TextLink>
       <TextLink href={stockPage} standsAlone>
-        Stock<span className="sr-only">{` of ${name}`}</span>
+        Stock <span className="sr-only">{`of ${name}`}</span>
       </TextLink>
     </span>
   )

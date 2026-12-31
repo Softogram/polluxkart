@@ -16,6 +16,14 @@ interface Props {
  * number on teal where you are, an outline when to come. On a phone "Step 2 of 5" above five bars. Each step
  * leads to its page, once the product is added.
  */
+/** Each look on its own, so that a text stands only on its own ground. */
+const CIRCLES = {
+  now: 'bg-primary text-foreground',
+  // White on deep teal, as large as a part that is not text: the tick is a drawing (#426).
+  done: 'bg-primary-dark text-primary-foreground',
+  'to do': 'border-2 border-border text-muted-foreground',
+} as const
+
 export function Stepper({ product, facts, now }: Props) {
   return (
     <nav aria-label="Steps" className="space-y-2">
@@ -33,7 +41,7 @@ export function Stepper({ product, facts, now }: Props) {
               />
               <span
                 aria-hidden
-                className={`hidden size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold lg:flex ${state === 'now' ? 'bg-primary text-foreground' : state === 'done' ? 'bg-primary-dark text-primary-foreground' : 'border-2 border-border text-muted-foreground'}`}
+                className={`hidden size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold lg:flex ${CIRCLES[state]}`}
               >
                 {state === 'done' ? <Check className="size-4" /> : at + 1}
               </span>

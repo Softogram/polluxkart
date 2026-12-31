@@ -76,7 +76,7 @@ export function CategoryLookForm({ category, look }: Props) {
         <p id={hint} className="text-sm text-muted-foreground">
           The tile shows it until the category has a picture.
         </p>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-2">
           <Choice value="" words="None, a parcel" Drawing={PARCEL} checked={!look.icon} />
           {ICON_NAMES.map((name) => (
             <Choice

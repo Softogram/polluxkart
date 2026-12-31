@@ -1,6 +1,7 @@
 import { Check, ExternalLink, Plus } from 'lucide-react'
 import type { Metadata, Route } from 'next'
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 import { Description } from '@/components/product/Description'
 import { Facts } from '@/components/product/Facts'
 import { ProductPicture } from '@/components/product/ProductPicture'
@@ -146,7 +147,7 @@ export default async function ProductPage({ params }: PageProps<'/admin/products
 function ChangeLink({ href, what }: { href: Route; what: string }) {
   return (
     <TextLink href={href} standsAlone>
-      Change<span className="sr-only">{` ${what}`}</span>
+      Change <span className="sr-only">{what}</span>
     </TextLink>
   )
 }
@@ -159,7 +160,7 @@ function versionsInWords({ skus }: Product): string {
   return sold.length === 1 ? `1 version, ${lowest}` : `${sold.length} versions from ${lowest}`
 }
 
-function factsOf(product: Product, brand: string, category: string): [string, React.ReactNode][] {
+function factsOf(product: Product, brand: string, category: string): [string, ReactNode][] {
   return [
     ['Brand', brand],
     ['Category', category],

@@ -1,9 +1,12 @@
 import { notFound } from 'next/navigation'
 import { PageFailed } from '@/components/states/PageFailed'
-import { TextLink } from '@/components/ui/TextLink'
+import type { Route } from 'next'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { AdminFrame } from '../../../AdminFrame'
+import { Box } from '../../../Look'
+import { PageTitle } from '../../../PageTitle'
+import { DeleteSpecField } from '../../DeleteSpecField'
 import { SpecFieldForm } from '../../SpecFieldForm'
 
 /** To add a specification to a category, or to change the one with this id. Both are ids. */
@@ -24,17 +27,25 @@ export async function SpecFieldPage({ category, field }: { category: string; fie
 
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold break-words">
-        {known ? `Change ${known.label}` : `Add a specification to ${found.category.name}`}
-      </h1>
+      <PageTitle
+        crumbs={[
+          { href: '/admin/categories', text: 'Categories' },
+          { href: `/admin/categories/${category}` as Route, text: found.category.name },
+        ]}
+        title={known ? `Change ${known.label}` : 'Add a specification'}
+        line={`What shoppers read about each product of ${found.category.name}.`}
+      />
       <SpecFieldForm
         category={category}
         field={known}
         groups={[...new Set(found.fields.map(({ group }) => group))]}
       />
-      <p className="text-sm">
-        <TextLink href={`/admin/categories/${category}`}>Back to {found.category.name}</TextLink>
-      </p>
+      {known && (
+        <Box title="If it must go">
+          <p className="text-sm">Only while no product has a value of it.</p>
+          <DeleteSpecField category={category} field={known} />
+        </Box>
+      )}
     </AdminFrame>
   )
 }

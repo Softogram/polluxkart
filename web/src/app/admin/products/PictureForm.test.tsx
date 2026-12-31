@@ -78,7 +78,11 @@ it('moves a picture later, and only the first one is the main picture', async ()
   expect(document.activeElement).toBe(screen.getByRole('list'))
   await userEvent.click(screen.getByRole('button', { name: 'Save' }))
   await vi.waitFor(() => expect(api.sent).toHaveLength(1))
-  expect(api.sent).toEqual([{ items: [expect.objectContaining({ picture: 'b' }), expect.objectContaining({ picture: 'a' })] }])
+  expect(api.sent).toEqual([
+    {
+      items: [expect.objectContaining({ picture: 'b' }), expect.objectContaining({ picture: 'a' })],
+    },
+  ])
 })
 
 it('asks for a text before it sends anything', async () => {

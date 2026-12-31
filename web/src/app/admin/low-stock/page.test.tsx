@@ -73,13 +73,22 @@ it('lists what is out of stock first, with words and not colour alone, and leads
 
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Low stock')
   expect(screen.getByText('One version is out of stock, and 2 more run low.')).toBeTruthy()
+  expect(screen.getByText('3 or fewer').tagName).toBe('STRONG')
   expect(rows()).toEqual([
-    'Galaxy BudsCode BUDS · 5 in the shop, 5 held for orders0Out of stock',
-    'Galaxy A17Code A17 · 2 in the shop, 1 held for orders1Low',
-    'Galaxy A56 (Blue)Code A56-BLU · 3 in the shop3Low',
+    'Galaxy BudsCode BUDS55Out of stock0Units arrived: Galaxy Buds',
+    'Galaxy A17Code A1721Low1Units arrived: Galaxy A17',
+    'Galaxy A56 (Blue)Code A56-BLU30Low3Units arrived: Galaxy A56 (Blue)',
   ])
-  expect(screen.getByRole('link', { name: 'Galaxy A56 (Blue)' }).getAttribute('href')).toBe(
-    '/admin/products/product-1/versions/sku-A56-BLU/stock',
+  const table = within(screen.getByRole('table'))
+  for (const name of ['Galaxy A56 (Blue)', 'Units arrived: Galaxy A56 (Blue)']) {
+    expect(table.getByRole('link', { name }).getAttribute('href')).toBe(
+      '/admin/products/product-1/versions/sku-A56-BLU/stock',
+    )
+  }
+  // On a phone, the same in cards, with the numbers in words.
+  const cards = within(screen.getByRole('list', { name: 'Versions that run low, fewest first' }))
+  expect(cards.getAllByRole('listitem')[0]!.textContent).toBe(
+    'Galaxy BudsCode BUDS · 5 in the shop, 5 held for ordersOut of stock0can be soldUnits arrived: Galaxy Buds',
   )
   expect(screen.queryByText(/Only the first/)).toBeNull()
 })
@@ -161,7 +170,9 @@ it('says what the limit means, also when it is 0', async () => {
 
   await show()
 
-  expect(screen.getByText(/A version is listed here when none can still be sold/)).toBeTruthy()
+  const rule = screen.getByRole('region', { name: 'When a version runs low' })
+  expect(rule.textContent).toContain('A version stands here when none can still be sold')
+  expect(within(rule).getByText('Change this number').tagName).toBe('SUMMARY')
   expect(screen.getByText('Every version on sale can still be sold.')).toBeTruthy()
   expect(screen.getByLabelText<HTMLInputElement>('Runs low at').value).toBe('0')
 })
