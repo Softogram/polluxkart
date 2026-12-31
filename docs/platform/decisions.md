@@ -20,6 +20,45 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## The look of admin's catalog pages: step by step (2026-12-30)
+
+**Status: Owner decision, 2026-12-30, answering #425: "go with step by step, all as recommended".**
+The owner picked option B of three drawn ones.
+The answer, with the sizes, is the comment "The owner's pick, 2026-12-30" on #425.
+
+- **The look: B, step by step.** A new product is entered in five steps, "About it", "Versions and prices", "Pictures", "Specifications" and "Check and sell", one page each, and it is a draft from the first step on. The lists are tables on a laptop and cards on a phone; the products have tabs by state; the stock asks "What happened?" first and its button says the number. #426 builds it, inside the frame of #424.
+- **New parts, yes:** 1, many products at once from a spreadsheet, as drafts only, one line for each version, and a file with a mistake adds nothing and names each line that is wrong; 4, a form for a whole delivery, with one supplier and one bill number for all its versions, each version keeping its own line in its history; 6, a low-stock limit for each version, optional, a version without one keeping the limit of the shop.
+- **New parts, no:** 2, links in a product's description; 3, tables in a product's description.
+- **New parts, not at launch:** 5, serial or IMEI numbers of each unit; 7, an email when a version runs low.
+- **The colours, the fonts and the theme stay as they are** (owner decision, 2026-09-13).
+
+Design: [../design/low-level/issue-426-admin-catalog-look.md](../design/low-level/issue-426-admin-catalog-look.md).
+
+## The admin's catalog pages in look B (2027-01-01)
+
+**Status: Delegated choice, 2027-01-01, while building E16-13 (#426).**
+
+- **The draft's own page is step 5, "Check and sell".** A draft has nothing to show yet but what it still needs, so its page names each part and the next step. Also possible: a sixth page of its own, one more page to find.
+- **A step is done by what the product has, not by a visit.** A draft may be left with its pictures and no version, and its steps say so. Also possible: steps done in their order, which would say "done" of a step left half empty.
+- **"Save and stop here" leads to the drafts,** where the draft waits for another day.
+- **Step 2 ends with "Go on to the pictures" and "Stop here", without "Save",** because each version is saved when it is added. It shows the versions as a table with their stock, and deleting a version stays on the version's own page.
+- **The tabs of the products are shortcuts of the state, and keep the search.** No count stands on a tab, as drawn.
+- **The card as shoppers will see it is cut from step 5.** A second drawing of the shop's card would have to follow every change of the shop's; once on sale, "See it in the shop" opens the real one.
+- **The pictures move with "Earlier" and "Later",** each beside its picture, in place of "Move up", because they stand in a grid and not in a column.
+- **"From ₹9,999" is the lowest price that the API gives,** never computed on the website.
+- **The number of products on sale in a category comes from the shop's own list** (`GET /api/v1/categories`, #436), in which a category at the top counts those inside it. No change of the API was needed. When that list does not answer, the page says "Not known" and still stands.
+- **The specifications stand under a row of their heading wherever the heading changes,** so a heading may stand twice: "Move up" swaps a specification with the one above it across the whole category, and the order is the one that shoppers see.
+- **Deleting a specification stands on its own page,** in "If it must go", and no longer in the list, so that a press beside "Change" deletes nothing.
+- **A brand is added in a box above the list,** and the page of its own for adding (`/admin/brands/new`) is gone. It is deleted from the list, after a question, as from its own page.
+- **The stock page asks "What happened?" first,** with "New units arrived" and "The number is wrong", and shows only the form of the choice.
+- **"6 in the shop become 16." is the page's number and the typed one,** a sentence to read before pressing. What the page shows after is the API's answer.
+- **The low-stock limit stands behind "Change this number",** the browser's own `<details>`, because it is changed rarely and the list is what the page is for.
+- **The pictures of the two lists come with one call to media for each page,** never one for each line.
+- **The products' list and the low stock show boxes while they load,** and a product's own pages none, so that a mistyped address answers "not found" at once. The list moves into the group `(list)` for that.
+- **New parts 1, 4 and 6 have tickets of their own,** #460, #461 and #462, because each needs something new in the API; each is linked from #426.
+
+Design: [../design/low-level/issue-426-admin-catalog-look.md](../design/low-level/issue-426-admin-catalog-look.md).
+
 ## The look of admin: side menu and next step (2026-12-30)
 
 **Status: Owner decision, 2026-12-30, answering #423: "go with side menu and next step, all as recommended".**
