@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { standInApi } from '@/test/api'
+import LoadingProducts from './loading'
 import ProductsPage from './page'
 
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }))
@@ -132,4 +133,13 @@ it('has a tab for each state, which keeps the search and starts at the first pag
   // The search keeps the tab.
   const search = screen.getByRole('search')
   expect(search.querySelector<HTMLInputElement>('input[name="status"]')!.value).toBe('DRAFT')
+})
+
+it('shows boxes in the place of the list while it loads, under the same title', () => {
+  render(<LoadingProducts />)
+
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Products')
+  const loading = screen.getByRole('status')
+  expect(loading.getAttribute('aria-busy')).toBe('true')
+  expect(loading.textContent).toBe('Loading the products')
 })

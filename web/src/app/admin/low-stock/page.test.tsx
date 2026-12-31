@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { standInApi } from '@/test/api'
+import LoadingLowStock from './loading'
 import LowStockPage from './page'
 
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }))
@@ -212,4 +213,13 @@ it('says what went wrong, with the reference, when the numbers do not come', asy
   expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
   expect(screen.getByText(/request-1/)).toBeTruthy()
   expect(screen.queryByRole('table')).toBeNull()
+})
+
+it('shows boxes in the place of the list while every version is looked at', () => {
+  render(<LoadingLowStock />)
+
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Low stock')
+  const loading = screen.getByRole('status')
+  expect(loading.getAttribute('aria-busy')).toBe('true')
+  expect(loading.textContent).toBe('Loading the versions that run low')
 })

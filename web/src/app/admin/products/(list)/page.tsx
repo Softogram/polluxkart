@@ -18,10 +18,11 @@ import { filtersIn } from '@/lib/filters'
 import { formatPaise } from '@/lib/format'
 import { STATUS, withPath, type Product } from '@/lib/product'
 import { SHOP_NAME } from '@/lib/shop'
-import { AdminFrame } from '../AdminFrame'
-import { CARDS, MainLink, TABLE, Tabs, TD, TD_NUMBER, TH, TH_NUMBER, Thumb } from '../Look'
-import { PageTitle } from '../PageTitle'
-import { readCategoriesAndBrands } from './read'
+import { AdminFrame } from '../../AdminFrame'
+import { CARDS, MainLink, TABLE, Tabs, TD, TD_NUMBER, TH, TH_NUMBER, Thumb } from '../../Look'
+import { PageTitle } from '../../PageTitle'
+import { LINE } from './line'
+import { readCategoriesAndBrands } from '../read'
 
 export const metadata: Metadata = {
   title: 'Products',
@@ -108,8 +109,6 @@ export default async function ProductsPage({ searchParams }: PageProps<'/admin/p
     </AdminFrame>
   )
 }
-
-const LINE = 'What the shop sells. Open one to change it, or to see its stock.'
 
 /** Shortcuts of the state, which the search keeps (#426). A draft opens at its last step, "Check and sell". */
 const TABS: { text: string; value?: Product['status'] }[] = [
