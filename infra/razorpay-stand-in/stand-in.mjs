@@ -54,7 +54,14 @@ const FAILING = {
   504: ['GATEWAY_ERROR', 'The gateway did not answer in time.'],
 }
 
-const sleep = (milliseconds) => new Promise((done) => setTimeout(done, milliseconds))
+// A delay promises that the answer comes no sooner. setTimeout alone may end up to a millisecond early, because Node
+// counts it in whole milliseconds, so wait out whatever is left by the exact clock.
+const sleep = async (milliseconds) => {
+  const until = performance.now() + milliseconds
+  for (let left = milliseconds; left > 0; left = until - performance.now()) {
+    await new Promise((done) => setTimeout(done, Math.ceil(left)))
+  }
+}
 
 // A path with * for one part of it, such as /v1/payments/*/refund.
 const matches = (pattern, path) => {

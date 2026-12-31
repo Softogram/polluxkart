@@ -109,7 +109,7 @@ The controls live under `/_stub/`, need no key, and answer plain JSON.
 | `GET /_stub/events?payment_id=` or `?order_id=` | | Every webhook event, oldest first, with its exact `body`, its `signature` and its `deliveries` |
 | `POST /_stub/events/{event}/send` | `times` (1 to 50), `at_once`, `delay_ms`, `signature`: `right` or `wrong` | Sends one event now, as often as asked, one after the other or at the same moment |
 | `PUT /_stub/orders/{order}/webhooks` | `webhooks`: `auto` or `held` | Whether this order's events go by themselves |
-| `POST /_stub/faults` | `method`, `path`, `status`, `delay_ms`, `drop`, `times` | The next `times` requests to that path fail with `status` (429, 500, 502, 503 or 504), wait `delay_ms` first, or lose their connection (`drop`). A request is read whole before it waits, so one that waits longer than the shop does is still carried out, as when Razorpay made a refund whose answer never came. `*` in the path stands for one part, such as `/v1/payments/*/refund` |
+| `POST /_stub/faults` | `method`, `path`, `status`, `delay_ms`, `drop`, `times` | The next `times` requests to that path fail with `status` (429, 500, 502, 503 or 504), wait at least `delay_ms` first, or lose their connection (`drop`). A request is read whole before it waits, so one that waits longer than the shop does is still carried out, as when Razorpay made a refund whose answer never came. `*` in the path stands for one part, such as `/v1/payments/*/refund` |
 | `DELETE /_stub/faults` | | Forgets every fault |
 | `GET /_stub/health` | | `UP`, its key id, and whether webhooks go by themselves |
 
