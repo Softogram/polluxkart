@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { openArea } from './admin-frame'
 import { becomeAdmin } from './authenticator'
 import { painted } from './painter'
 import { expect, test } from './shop'
@@ -39,10 +40,7 @@ test('an admin types in the tax details and the signature, and the history says 
   await begin(page)
   try {
     await page.goto('/admin')
-    await page
-      .getByRole('navigation', { name: 'Admin' })
-      .getByRole('link', { name: 'Tax settings' })
-      .click()
+    await openArea(page, 'Tax settings')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tax settings')
     await look()
 

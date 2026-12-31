@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { openArea } from './admin-frame'
 import { becomeAdmin } from './authenticator'
 import { expect, test } from './shop'
 
@@ -14,7 +15,7 @@ test('an admin arranges a category and its specifications', async ({ page, look 
 
   await page.goto('/admin')
   await look()
-  await main.getByRole('link', { name: 'Categories' }).click()
+  await openArea(page, 'Categories')
   await expect(title).toHaveText('Categories')
   await look()
 

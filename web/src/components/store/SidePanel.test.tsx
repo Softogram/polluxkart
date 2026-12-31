@@ -145,6 +145,28 @@ it('comes in from the left, as wide as a menu, and its title takes no focus, wit
 })
 
 // P1 of issue 408: the menu has its icon on a phone, and "All categories" in the second row of a laptop.
+// The admin's menu (#424): on sage, and its title only on a phone, where it is a window.
+it('stands on the ground that it is given, and keeps its title for a phone when told', () => {
+  cleanup()
+  render(
+    <SidePanel title="Admin menu" button="Menu" ground="secondary" staysOnLaptop titleOnPhoneOnly>
+      <p>Orders</p>
+    </SidePanel>,
+  )
+  const dialog = document.querySelector('dialog')!
+  expect(dialog.className).toContain('bg-secondary')
+  expect(dialog.className).not.toContain('bg-background')
+  const title = screen.getByRole('heading', { name: 'Admin menu', hidden: true })
+  expect(title.parentElement!.className).toContain('lg:group-not-open/panel:sr-only')
+})
+
+it('stands on the ground of the page, with its title everywhere, unless told', () => {
+  const dialog = document.querySelector('dialog')!
+  expect(dialog.className).toContain('bg-background')
+  const title = screen.getByRole('heading', { name: 'Categories', hidden: true })
+  expect(title.parentElement!.className).not.toContain('sr-only')
+})
+
 describe('opened by a second button somewhere else', () => {
   beforeEach(() => {
     cleanup()

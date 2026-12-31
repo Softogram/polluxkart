@@ -1,3 +1,4 @@
+import { openArea } from './admin-frame'
 import { becomeAdmin } from './authenticator'
 import { expect, test } from './shop'
 import { becomeShopper, signInElsewhere } from './shopper'
@@ -19,7 +20,7 @@ test.describe('the accounts', () => {
     const admin = await becomeAdmin(page)
 
     await page.goto('/admin')
-    await page.getByRole('main').getByRole('link', { name: 'Accounts' }).click()
+    await openArea(page, 'Accounts')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accounts')
     await look()
 

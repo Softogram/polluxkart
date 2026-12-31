@@ -1,8 +1,10 @@
 import type { Locator, Page } from '@playwright/test'
 import type { components } from '@/lib/api/schema'
 import { formatPaise } from '@/lib/format'
+import { adminMenu, areaLink, listed } from './admin-frame'
 import { importSample, onlyEverywhereElse, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
+import { isBesideThePage } from './filters'
 import { ownLetters, sell } from './shelf'
 import { expect, test } from './shop'
 import { becomeShopper, post, postOnce } from './shopper'
@@ -26,7 +28,7 @@ test.beforeAll(() => {
   importSample()
 })
 
-test('an order placed in cash is counted on the dashboard at once, and each number opens the list that holds it', async ({
+test('an order placed in cash is counted on the start page at once, and each number opens the list that holds it', async ({
   page,
   look,
   browser,
@@ -68,12 +70,13 @@ async function countAndLook(shopper: Page, admin: Page, look: () => Promise<void
     ...{ landmark: '', city: 'Sample Town', state: 'UTTAR_PRADESH', pincode: '999001' },
   })
 
-  // E1: the dashboard as the admin finds it, whatever the other tests left in the shop.
+  // E1: the start page as the admin finds it, whatever the other tests left in the shop.
   const main = admin.getByRole('main')
   const before = await summaryOf(admin)
   await admin.goto('/admin')
+  await expect(admin.getByRole('heading', { level: 1 })).toHaveText('Start')
   await expectTheNumbers(main, before)
-  await expect(main.getByRole('region', { name: 'Low stock' })).toContainText(
+  await expect(line(main, /(version runs|versions run) low$/)).toContainText(
     'A version runs low when',
   )
   await look()
@@ -97,72 +100,98 @@ async function countAndLook(shopper: Page, admin: Page, look: () => Promise<void
 
   // One more to pack, in cash, with exactly its total more to collect, and one more placed today.
   await admin.reload()
-  const toPack = main.getByRole('region', { name: 'Waiting to be packed' })
+  const toPack = line(main, /to pack$/)
   await expect(
-    toPack.getByRole('link', { name: orders(before.toPack.orders + 1) }),
+    toPack.getByRole('link', { name: `${orders(before.toPack.orders + 1)} to pack` }),
   ).toHaveAttribute('href', '/admin/orders?sort=OLDEST&status=CONFIRMED')
-  await expect(
-    toPack.getByRole('link', { name: `${before.toPack.inCash + 1} paid in cash` }),
-  ).toBeVisible()
   await expect(toPack).toContainText(
-    `${formatPaise(before.toPack.cashToCollectPaise + totalPaise)} to collect`,
+    `${inCash(before.toPack.inCash + 1)} paid in cash: ${formatPaise(before.toPack.cashToCollectPaise + totalPaise)} to collect at the door.`,
   )
   const after = await summaryOf(admin)
   // Unless midnight in India came between the two readings, which starts a new day.
   if (after.placedToday.from === before.placedToday.from) {
+    const today = main.getByRole('region', { name: 'Today' })
     await expect(
-      main
-        .getByRole('region', { name: 'Placed today' })
-        .getByRole('link', { name: orders(before.placedToday.orders + 1) }),
+      today.getByRole('link', { name: orders(before.placedToday.orders + 1) }),
     ).toBeVisible()
-    await expect(main.getByRole('region', { name: 'Placed today' })).toContainText(
-      formatPaise(before.placedToday.totalPaise + totalPaise),
-    )
+    await expect(today).toContainText(formatPaise(before.placedToday.totalPaise + totalPaise))
   }
   await expectTheNumbers(main, after)
+  // F3: the menu counts the same orders to pack in its pill.
+  const menu = await adminMenu(admin)
+  await expect(areaLink(menu, 'Orders')).toHaveAccessibleName(
+    `Orders, ${after.toPack.orders.toLocaleString('en-IN')} to pack`,
+  )
   await look()
+  if (!isBesideThePage(admin)) await admin.keyboard.press('Escape')
 
   // E2: the confirmed orders of today, the newest first: the shopper's order at the top, as many as the row says.
   const confirmed = after.placedToday.byStatus.find(({ status }) => status === 'CONFIRMED')!
-  await main
-    .getByRole('region', { name: 'Placed today' })
-    .getByRole('link', { name: 'Confirmed' })
-    .click()
+  await main.getByRole('region', { name: 'Today' }).getByRole('link', { name: 'Confirmed' }).click()
   const { from, to } = after.placedToday
   await expect(admin).toHaveURL(`/admin/orders?from=${from}&status=CONFIRMED&to=${to}`)
   await expect(main).toContainText(`${listCount(confirmed.orders)}, the newest first`)
-  await expect(main.getByRole('table').getByRole('row').nth(1)).toContainText(number)
+  await expect(listed(main, /^Orders, /).first()).toContainText(number)
 
-  // And the number to pack opens the confirmed orders, the oldest first, as many as it says.
+  // And the number to pack opens the confirmed orders, the oldest first, as many as it says, in its tab.
   await admin.goBack()
-  await main
-    .getByRole('region', { name: 'Waiting to be packed' })
-    .getByRole('link', { name: orders(after.toPack.orders) })
+  await line(main, /to pack$/)
+    .getByRole('link', { name: `${orders(after.toPack.orders)} to pack` })
     .click()
   await expect(admin).toHaveURL('/admin/orders?sort=OLDEST&status=CONFIRMED')
   await expect(main).toContainText(`${listCount(after.toPack.orders)}, the oldest first`)
+  await expect(
+    main
+      .getByRole('navigation', { name: 'Orders by where they stand' })
+      .getByRole('link', { name: /^To pack/ }),
+  ).toHaveAttribute('aria-current', 'page')
 }
 
 /** As the list of orders says how many it holds. */
 const listCount = (count: number) =>
   count === 1 ? 'One order' : `${count.toLocaleString('en-IN')} orders`
 
-/** Every number of the three tiles of orders is the API's, as a link to its list where there is one. */
+/** As the start page says how many of the orders to pack are paid in cash. */
+const inCash = (count: number) =>
+  count === 1 ? '1 of them is' : `${count.toLocaleString('en-IN')} of them are`
+
+/** The line of "What waits for you" whose link has these words. */
+const line = (main: Locator, words: RegExp) =>
+  main
+    .getByRole('region', { name: 'What waits for you' })
+    .getByRole('listitem')
+    .filter({ has: main.page().getByRole('link', { name: words }) })
+
+/** Every number of the orders on the start page is the API's, each as a link to its list (#163, #424). */
 async function expectTheNumbers(main: Locator, summary: Summary) {
-  const toPack = main.getByRole('region', { name: 'Waiting to be packed' })
-  if (summary.toPack.orders === 0) {
-    await expect(toPack).toContainText('No order waits to be packed.')
-  } else {
-    await expect(toPack.getByRole('link', { name: orders(summary.toPack.orders) })).toBeVisible()
-    await expect(toPack).toContainText(
-      summary.toPack.inCash === 0
-        ? 'None of them is paid in cash.'
-        : `${summary.toPack.inCash.toLocaleString('en-IN')} paid in cash${formatPaise(summary.toPack.cashToCollectPaise)} to collect`,
-    )
-  }
-  await expectThePeriod(main.getByRole('region', { name: 'Placed today' }), summary.placedToday)
+  const toPack = line(main, /to pack$/)
+  await expect(
+    toPack.getByRole('link', { name: `${orders(summary.toPack.orders)} to pack` }),
+  ).toHaveAttribute('href', '/admin/orders?sort=OLDEST&status=CONFIRMED')
+  await expect(toPack).toContainText(
+    summary.toPack.inCash === 0
+      ? 'None of them is paid in cash.'
+      : `${inCash(summary.toPack.inCash)} paid in cash: ${formatPaise(summary.toPack.cashToCollectPaise)} to collect at the door.`,
+  )
+  await expect(
+    line(main, /packed, for the courier$/).getByRole('link', {
+      name: `${orders(summary.packed.orders)} packed, for the courier`,
+    }),
+  ).toHaveAttribute('href', '/admin/orders?sort=OLDEST&status=PACKED')
+  const cash = line(main, /whose cash has not come$/)
+  await expect(
+    cash.getByRole('link', {
+      name: `${summary.cashToCome.orders.toLocaleString('en-IN')} delivered ${summary.cashToCome.orders === 1 ? 'order' : 'orders'} whose cash has not come`,
+    }),
+  ).toHaveAttribute('href', '/admin/orders?paymentStatus=COD_PENDING&sort=OLDEST&status=DELIVERED')
+  await expect(cash).toContainText(
+    summary.cashToCome.orders === 0
+      ? 'The courier owes the shop no cash of a delivered order.'
+      : `${formatPaise(summary.cashToCome.totalPaise)} that the courier collected at the door.`,
+  )
+  await expectThePeriod(main.getByRole('region', { name: 'Today' }), summary.placedToday)
   await expectThePeriod(
-    main.getByRole('region', { name: 'Placed in the last 7 days' }),
+    main.getByRole('region', { name: 'The last 7 days' }),
     summary.placedInSevenDays,
   )
 }

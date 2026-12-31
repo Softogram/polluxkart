@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import type { Metadata, Route } from 'next'
 import type { ReactNode } from 'react'
 import {
@@ -14,6 +15,7 @@ import {
 } from '@/components/orders/OrderParts'
 import { PageFailed } from '@/components/states/PageFailed'
 import { TextLink } from '@/components/ui/TextLink'
+import { moneyAfterAdminCancel } from '@/lib/admin-cancel'
 import type { Courier } from '@/lib/admin-ship'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
@@ -23,6 +25,7 @@ import { formatPaise } from '@/lib/format'
 import { stepOf } from '@/lib/orders'
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
+import { PageTitle } from '../../PageTitle'
 import {
   ATTEMPTS,
   CANCEL_REASONS,
@@ -39,6 +42,7 @@ import {
   paymentInWords,
   returnInWords,
   unfinishedShipping,
+  WAYS,
   type AdminAttempt,
   type AdminOrder,
   type AdminRefund,
@@ -53,6 +57,7 @@ import { AdminDeliver } from './AdminDeliver'
 import { AdminPack } from './AdminPack'
 import { AdminSendBack } from './AdminSendBack'
 import { AdminShip } from './AdminShip'
+import { barsOf, hasOtherSteps, MAY, nextStepOf, type Bar } from './steps'
 
 export const metadata: Metadata = {
   title: 'An order',
@@ -105,189 +110,281 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
   // An order comes back either by the courier (#152) or by its return accepted (#401), never both.
   const cameBack = order.sentBack ?? order.returned
 
+  const next = nextStepOf(order)
+  const others = hasOtherSteps(order)
+  const stops = MAY.cancel(order)
+
+  // Every button keeps its place in the page, whether it shows or not, so that what it said after a press stays in
+  // sight when the page loads the order again (#424).
   return (
     <AdminFrame>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h1 className="text-2xl font-bold">{`Order ${order.number}`}</h1>
-        <StatusBadge status={order.status} />
-      </div>
-      <dl className="space-y-3">
-        <Detail term="Placed">{readableMoment(order.placedAt)}</Detail>
-        <Detail term="Payment">
-          <p>{paymentInWords(order)}</p>
-          {order.cashCollection && <p>{cashInWords(order.cashCollection, names)}</p>}
-          {order.cashPayback && (
-            <>
-              <p>{paybackInWords(order.cashPayback)}</p>
-              <p>{paidBackBy(order.cashPayback, names)}</p>
-            </>
-          )}
-        </Detail>
-        <Detail term="Promised">
-          {`${daysOf(order.fewestDays, order.mostDays)} from the day of the order`}
-        </Detail>
-        <Detail term="Account">
-          {shopper === undefined ? (
-            'An account that was deleted'
-          ) : (
-            <TextLink href={`/admin/users/${order.shopperId}` as Route} standsAlone>
-              {shopper}
-            </TextLink>
-          )}
-        </Detail>
-        {order.invoiceNumber && (
-          <Detail term="GST invoice">
-            <p>{invoiceInWords(order.invoiceNumber, order.creditNoteNumber)}</p>
-            <DownloadInvoice invoice={order.invoiceNumber} />
-            {order.creditNoteNumber && <DownloadCreditNote creditNote={order.creditNoteNumber} />}
-            {order.challanNumber && (
-              <>
-                <p>{`The replacement left with delivery challan ${order.challanNumber}.`}</p>
-                <DownloadChallan challan={order.challanNumber} />
-              </>
+      <PageTitle
+        crumbs={[{ href: '/admin/orders', text: 'Orders' }]}
+        title={`Order ${order.number}`}
+        beside={<StatusBadge status={order.status} />}
+        line={`Placed ${readableMoment(order.placedAt)} · ${WAYS[order.paymentMethod]} · ${formatPaise(order.totalPaise)}`}
+      />
+      <Bars bars={barsOf(order)} />
+      <div className="grid items-start gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <section
+            aria-labelledby={next ? 'next-step' : undefined}
+            className={
+              next ? 'space-y-4 rounded-xl border-2 border-primary-dark bg-card p-5' : 'space-y-4'
+            }
+          >
+            {next && (
+              <div className="space-y-1">
+                <h2 id="next-step" className="text-sm font-semibold text-secondary-foreground">
+                  Next step
+                </h2>
+                <p className="font-heading text-2xl font-semibold">{next.title}</p>
+                <p className="text-sm">{next.what}</p>
+              </div>
             )}
-          </Detail>
-        )}
-      </dl>
-      <AdminPack order={order} />
-      <AdminShip
-        order={order}
-        couriers={couriers}
-        began={order.shipRequest ? unfinishedShipping(order.shipRequest, couriers) : null}
-      />
-      <AdminDeliver order={order} />
-      <AdminShip
-        order={order}
-        couriers={couriers}
-        began={
-          order.replacementShipRequest
-            ? unfinishedShipping(order.replacementShipRequest, couriers, true)
-            : null
-        }
-        replacement
-      />
-      <AdminDeliver order={order} replacement />
-      <AdminSendBack order={order} />
-      <AdminAskReturn
-        order={order}
-        until={order.returnLastDay ? readableDate(order.returnLastDay) : null}
-      />
-      <AdminDeclineReturn order={order} />
-      <AdminAcceptReturn order={order} />
-      <AdminAcceptReturn order={order} replacement />
-      <AdminCash order={order} />
-      <AdminCashPayback order={order} />
-      <AdminCancel order={order} />
-      <ParcelOf
-        parcel={order.shipment}
-        status={order.status}
-        follow="Follow the parcel"
-        ewayBill={order.shipRequest?.ewayBillNumber}
-      />
-      <ParcelOf
-        parcel={order.replacementShipment}
-        status={order.status}
-        follow="Follow the replacement"
-        replacement
-        ewayBill={order.replacementShipRequest?.ewayBillNumber}
-      />
-      {returned && (
-        <section
-          aria-labelledby="the-return"
-          className="space-y-2 rounded-lg border border-border p-4"
-        >
-          <h2 id="the-return" className="text-lg font-bold">
-            The return
-          </h2>
-          <p className="text-sm">{returned}</p>
-        </section>
-      )}
-      {cameBack && (
-        <section
-          aria-labelledby="came-back"
-          className="space-y-2 rounded-lg border border-border p-4"
-        >
-          <h2 id="came-back" className="text-lg font-bold">
-            What came back
-          </h2>
-          <ul className="space-y-1 text-sm">
-            {cameBack.map((line, index) => (
-              // In the order of the lines, which never change.
-              <li key={index}>
-                <span className="font-medium">{nameOf(order.lines[index])}</span>
-                {`: ${cameBackInWords(line)}`}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <OrderLines order={order} heading="What was ordered" />
-      <OrderSums order={order} coupon={order.couponCode} />
-      <DeliverTo order={order} />
-
-      {order.payments.length > 0 && (
-        <section
-          aria-labelledby="payments"
-          className="space-y-2 rounded-lg border border-border p-4"
-        >
-          <h2 id="payments" className="text-lg font-bold">
-            Payments
-          </h2>
-          <ol className="divide-y divide-border">
-            {order.payments.map((attempt) => (
-              <Attempt key={attempt.attempt} attempt={attempt} />
-            ))}
-          </ol>
-        </section>
-      )}
-
-      {order.refunds.length > 0 && (
-        <section
-          aria-labelledby="refunds"
-          className="space-y-2 rounded-lg border border-border p-4"
-        >
-          <h2 id="refunds" className="text-lg font-bold">
-            Refunds
-          </h2>
-          <ol className="divide-y divide-border">
-            {order.refunds.map((refund) => (
-              <Refund key={`${refund.attempt} ${refund.requestedAt}`} refund={refund} />
-            ))}
-          </ol>
-        </section>
-      )}
-
-      <section aria-labelledby="happened" className="space-y-2 rounded-lg border border-border p-4">
-        <h2 id="happened" className="text-lg font-bold">
-          What happened
-        </h2>
-        <ol className="space-y-3 text-sm">
-          {order.history.map((step) => (
-            <li key={`${step.at} ${step.to}`} className="space-y-1">
-              <p>
-                <span className="font-medium">{stepOf(step)}</span>
-                {` ${moverOf(step, names)}, ${readableMoment(step.at)}`}
-              </p>
-              {step.reason && <p>{`Why: ${CANCEL_REASONS[step.reason]}`}</p>}
-              {step.note && <p className="text-muted-foreground wrap-anywhere">{step.note}</p>}
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <p className="flex flex-wrap gap-x-6 text-sm">
-        <TextLink
-          href={`/admin/audit?${new URLSearchParams({ subject: order.number })}` as Route}
-          standsAlone
-        >
-          Everything done to this order
-        </TextLink>
-        <TextLink href="/admin/orders" standsAlone>
-          Back to the orders
-        </TextLink>
-      </p>
+            <AdminPack order={order} />
+            <AdminShip
+              order={order}
+              couriers={couriers}
+              began={order.shipRequest ? unfinishedShipping(order.shipRequest, couriers) : null}
+            />
+            <AdminDeliver order={order} />
+            <AdminShip
+              order={order}
+              couriers={couriers}
+              began={
+                order.replacementShipRequest
+                  ? unfinishedShipping(order.replacementShipRequest, couriers, true)
+                  : null
+              }
+              replacement
+            />
+            <AdminDeliver order={order} replacement />
+            <AdminCash order={order} />
+            <AdminAcceptReturn order={order} />
+            <AdminAcceptReturn order={order} replacement />
+            <AdminCashPayback order={order} />
+          </section>
+          <section
+            aria-labelledby={others ? 'other-steps' : undefined}
+            className={others ? 'space-y-3 rounded-xl border border-border p-5' : 'space-y-3'}
+          >
+            {others && (
+              <h2 id="other-steps" className="text-lg font-bold">
+                Other steps
+              </h2>
+            )}
+            <AdminSendBack order={order} />
+            <AdminAskReturn
+              order={order}
+              until={order.returnLastDay ? readableDate(order.returnLastDay) : null}
+            />
+            <AdminDeclineReturn order={order} />
+          </section>
+          {returned && (
+            <section
+              aria-labelledby="the-return"
+              className="space-y-2 rounded-xl border border-border p-5"
+            >
+              <h2 id="the-return" className="text-lg font-bold">
+                The return
+              </h2>
+              <p className="text-sm">{returned}</p>
+            </section>
+          )}
+          {cameBack && (
+            <section
+              aria-labelledby="came-back"
+              className="space-y-2 rounded-xl border border-border p-5"
+            >
+              <h2 id="came-back" className="text-lg font-bold">
+                What came back
+              </h2>
+              <ul className="space-y-1 text-sm">
+                {cameBack.map((line, index) => (
+                  // In the order of the lines, which never change.
+                  <li key={index}>
+                    <span className="font-medium">{nameOf(order.lines[index])}</span>
+                    {`: ${cameBackInWords(line)}`}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <OrderLines order={order} heading="What was ordered" />
+          <OrderSums order={order} coupon={order.couponCode} />
+          <section
+            aria-labelledby="happened"
+            className="space-y-3 rounded-xl border border-border p-5"
+          >
+            <h2 id="happened" className="text-lg font-bold">
+              What happened
+            </h2>
+            <ol className="space-y-3 text-sm">
+              {order.history.map((step) => (
+                <li key={`${step.at} ${step.to}`} className="space-y-1">
+                  <p>
+                    <span className="font-medium">{stepOf(step)}</span>
+                    {` ${moverOf(step, names)}, ${readableMoment(step.at)}`}
+                  </p>
+                  {step.reason && <p>{`Why: ${CANCEL_REASONS[step.reason]}`}</p>}
+                  {step.note && <p className="text-muted-foreground wrap-anywhere">{step.note}</p>}
+                </li>
+              ))}
+            </ol>
+            <p className="flex flex-wrap gap-x-6 text-sm">
+              <TextLink
+                href={`/admin/audit?${new URLSearchParams({ subject: order.number })}` as Route}
+                standsAlone
+              >
+                Everything done to this order
+              </TextLink>
+              <TextLink href="/admin/orders" standsAlone>
+                Back to the orders
+              </TextLink>
+            </p>
+          </section>
+        </div>
+        <div className="space-y-6">
+          <dl className="space-y-3 rounded-xl border border-border p-5 text-sm">
+            <Detail term="Placed">{readableMoment(order.placedAt)}</Detail>
+            <Detail term="Shopper">
+              {shopper === undefined ? (
+                'An account that was deleted'
+              ) : (
+                <TextLink href={`/admin/users/${order.shopperId}` as Route} standsAlone>
+                  {shopper}
+                </TextLink>
+              )}
+            </Detail>
+            <Detail term="Payment">
+              <p>{paymentInWords(order)}</p>
+              {order.cashCollection && <p>{cashInWords(order.cashCollection, names)}</p>}
+              {order.cashPayback && (
+                <>
+                  <p>{paybackInWords(order.cashPayback)}</p>
+                  <p>{paidBackBy(order.cashPayback, names)}</p>
+                </>
+              )}
+            </Detail>
+            <Detail term="Promised">
+              {`${daysOf(order.fewestDays, order.mostDays)} from the day of the order`}
+            </Detail>
+            {order.invoiceNumber && (
+              <Detail term="GST invoice">
+                <p>{invoiceInWords(order.invoiceNumber, order.creditNoteNumber)}</p>
+                <DownloadInvoice invoice={order.invoiceNumber} />
+                {order.creditNoteNumber && (
+                  <DownloadCreditNote creditNote={order.creditNoteNumber} />
+                )}
+                {order.challanNumber && (
+                  <>
+                    <p>{`The replacement left with delivery challan ${order.challanNumber}.`}</p>
+                    <DownloadChallan challan={order.challanNumber} />
+                  </>
+                )}
+              </Detail>
+            )}
+          </dl>
+          <DeliverTo order={order} />
+          <ParcelOf
+            parcel={order.shipment}
+            status={order.status}
+            follow="Follow the parcel"
+            ewayBill={order.shipRequest?.ewayBillNumber}
+          />
+          <ParcelOf
+            parcel={order.replacementShipment}
+            status={order.status}
+            follow="Follow the replacement"
+            replacement
+            ewayBill={order.replacementShipRequest?.ewayBillNumber}
+          />
+          {order.payments.length > 0 && (
+            <section
+              aria-labelledby="payments"
+              className="space-y-2 rounded-xl border border-border p-5"
+            >
+              <h2 id="payments" className="text-lg font-bold">
+                Payments
+              </h2>
+              <ol className="divide-y divide-border">
+                {order.payments.map((attempt) => (
+                  <Attempt key={attempt.attempt} attempt={attempt} />
+                ))}
+              </ol>
+            </section>
+          )}
+          {order.refunds.length > 0 && (
+            <section
+              aria-labelledby="refunds"
+              className="space-y-2 rounded-xl border border-border p-5"
+            >
+              <h2 id="refunds" className="text-lg font-bold">
+                Refunds
+              </h2>
+              <ol className="divide-y divide-border">
+                {order.refunds.map((refund) => (
+                  <Refund key={`${refund.attempt} ${refund.requestedAt}`} refund={refund} />
+                ))}
+              </ol>
+            </section>
+          )}
+          <section
+            aria-labelledby={stops ? 'must-stop' : undefined}
+            className={stops ? 'space-y-3 rounded-xl border border-border p-5' : 'space-y-3'}
+          >
+            {stops && (
+              <div className="space-y-1">
+                <h2 id="must-stop" className="text-lg font-bold">
+                  If it must stop
+                </h2>
+                <p className="text-sm">{moneyAfterAdminCancel(order)}</p>
+              </div>
+            )}
+            <AdminCancel order={order} />
+          </section>
+        </div>
+      </div>
     </AdminFrame>
+  )
+}
+
+/**
+ * The way of the order as five bars, done in dark teal with a tick, the next one in teal. A screen reader hears each
+ * with where it stands, such as "Packed, done".
+ */
+function Bars({ bars }: { bars: Bar[] | null }) {
+  if (bars === null) return null
+  return (
+    <section aria-labelledby="where-it-stands">
+      <h2 id="where-it-stands" className="sr-only">
+        Where the order stands
+      </h2>
+      {/* Each bar is at least as wide as its word, and on a phone the tick stands above the word: five words with
+          their ticks are wider than a phone of 360 pixels in one row. */}
+      <ol className="flex gap-1 sm:gap-2">
+        {bars.map(({ name, state }) => (
+          <li key={name} className="flex-1 space-y-2">
+            <span
+              aria-hidden
+              className={`block h-2 rounded-full ${state === 'done' ? 'bg-primary-dark' : state === 'next' ? 'bg-primary' : 'bg-muted'}`}
+            />
+            <span
+              className={`flex flex-col items-start gap-0.5 text-xs sm:flex-row sm:items-center sm:gap-1 sm:text-sm ${state === 'to come' ? 'text-muted-foreground' : 'font-semibold'}`}
+            >
+              {state === 'done' ? (
+                <Check aria-hidden className="size-4 shrink-0" />
+              ) : (
+                <span aria-hidden className="size-4 sm:hidden" />
+              )}
+              {name}
+              {state !== 'to come' && <span className="sr-only">{`, ${state}`}</span>}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }
 
@@ -351,9 +448,9 @@ function nameOf(line: AdminOrder['lines'][number] | undefined): string {
 
 function Detail({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <div className="sm:flex sm:gap-6">
-      <dt className="font-medium sm:w-40 sm:shrink-0">{term}</dt>
-      <dd className="wrap-anywhere">{children}</dd>
+    <div className="space-y-1">
+      <dt className="font-semibold">{term}</dt>
+      <dd className="space-y-1 wrap-anywhere">{children}</dd>
     </div>
   )
 }

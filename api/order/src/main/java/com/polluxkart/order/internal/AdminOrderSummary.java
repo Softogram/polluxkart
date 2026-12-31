@@ -11,13 +11,17 @@ import java.util.Objects;
  * (#147) gives with its own filters, so that an admin who opens the list finds the same orders.
  *
  * @param toPack what waits to be packed now, whenever it was placed
+ * @param packed what is packed and waits for the courier now (#424)
+ * @param cashToCome the delivered orders in cash whose cash has not come from the courier yet (#424)
  * @param today the orders placed today, in India
  * @param sevenDays the orders placed today and in the six days before it, in India
  */
-public record AdminOrderSummary(ToPack toPack, Placed today, Placed sevenDays) {
+public record AdminOrderSummary(ToPack toPack, Packed packed, CashToCome cashToCome, Placed today, Placed sevenDays) {
 
   public AdminOrderSummary {
     Objects.requireNonNull(toPack, "toPack");
+    Objects.requireNonNull(packed, "packed");
+    Objects.requireNonNull(cashToCome, "cashToCome");
     Objects.requireNonNull(today, "today");
     Objects.requireNonNull(sevenDays, "sevenDays");
   }
@@ -35,6 +39,37 @@ public record AdminOrderSummary(ToPack toPack, Placed today, Placed sevenDays) {
       Objects.requireNonNull(cashToCollect, "cashToCollect");
       if (orders < 0 || inCash < 0 || inCash > orders) {
         throw new IllegalArgumentException("orders to pack " + orders + ", in cash " + inCash);
+      }
+    }
+  }
+
+  /**
+   * The packed orders, whenever they were placed, which wait for the courier: the list {@code ?status=PACKED}.
+   *
+   * @param orders how many there are
+   */
+  public record Packed(long orders) {
+
+    public Packed {
+      if (orders < 0) {
+        throw new IllegalArgumentException("packed orders " + orders);
+      }
+    }
+  }
+
+  /**
+   * The delivered orders whose shoppers paid the courier in cash at the door, and whose cash no admin has recorded
+   * yet (#150): the list {@code ?status=DELIVERED&paymentStatus=COD_PENDING}.
+   *
+   * @param orders how many there are
+   * @param total what the couriers collected for them, GST included
+   */
+  public record CashToCome(long orders, Money total) {
+
+    public CashToCome {
+      Objects.requireNonNull(total, "total");
+      if (orders < 0) {
+        throw new IllegalArgumentException("orders whose cash is to come " + orders);
       }
     }
   }

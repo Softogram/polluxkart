@@ -17,6 +17,7 @@ import { ApiError } from '@/lib/api/errors'
 import { explain, mistakesIn } from '@/lib/api/explain'
 import { formatPaise } from '@/lib/format'
 import type { AdminOrder } from '../words'
+import { MAY } from './steps'
 
 type Shippable = Pick<
   AdminOrder,
@@ -43,7 +44,6 @@ const LOAD_AGAIN = new Set<string>([
  */
 const WORDS = {
   sale: {
-    move: 'SHIPPED',
     button: 'Ship this order',
     title: (number: string) => `Ship order ${number}?`,
     confirm: 'Ship the order',
@@ -52,7 +52,6 @@ const WORDS = {
     none: 'The shop offers no courier yet, so this order cannot be shipped.',
   },
   replacement: {
-    move: 'REPLACEMENT_SHIPPED',
     button: 'Ship the replacement',
     title: (number: string) => `Ship the replacement of order ${number}?`,
     confirm: 'Ship the replacement',
@@ -122,7 +121,7 @@ export function AdminShip({
     () => false,
   )
   const words = replacement ? WORDS.replacement : WORDS.sale
-  const allowed = order.allowedMoves.includes(words.move)
+  const allowed = MAY.ship(order, replacement)
   const request = (replacement ? order.replacementShipRequest : order.shipRequest) ?? null
   const choices = offered(couriers)
   const consignment = order.consignment ?? null

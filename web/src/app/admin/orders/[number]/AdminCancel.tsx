@@ -9,6 +9,7 @@ import { cancelAsAdmin, moneyAfterAdminCancel, type CancelReason } from '@/lib/a
 import { ApiError } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import { CANCEL_REASONS, type AdminOrder } from '../words'
+import { MAY } from './steps'
 
 type Cancellable = Pick<
   AdminOrder,
@@ -51,7 +52,7 @@ export function AdminCancel({ order }: { order: Cancellable }) {
     () => true,
     () => false,
   )
-  const allowed = order.allowedMoves.includes('CANCELLED')
+  const allowed = MAY.cancel(order)
 
   function ask() {
     if (!canPress) return

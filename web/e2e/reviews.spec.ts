@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
+import { openArea } from './admin-frame'
 import { importSample, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
 import { aCourier, invoicesCanBeIssued, onSale, ordered } from './orders'
@@ -218,11 +219,10 @@ async function oneStarInLists(stranger: Page, own: string) {
 /** The admin finds the review in the queue, opens it and publishes it. Its id, from the page's address. */
 async function published(admin: Page, title: string, adminName: string) {
   await admin.goto('/admin')
-  await expect(admin.getByRole('region', { name: 'Reviews waiting' })).toBeVisible()
-  await admin
-    .getByRole('region', { name: 'Everything in the admin area' })
-    .getByRole('link', { name: 'Reviews', exact: true })
-    .click()
+  await expect(
+    admin.getByRole('main').getByRole('link', { name: /reviews? to check$/ }),
+  ).toHaveAttribute('href', '/admin/reviews')
+  await openArea(admin, 'Reviews')
   await expect(admin).toHaveURL(/\/admin\/reviews$/)
   const main = admin.getByRole('main')
   // Earlier runs may have left reviews that wait, so the newest comes first.

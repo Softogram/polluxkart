@@ -163,6 +163,15 @@ final class OrderWalk {
    * (#147, #163).
    */
   Placed placedAt(UserId shopper, Instant when, int lines, boolean coupon, boolean cash) {
+    return placedAt(shopper, when, lines, coupon, cash, null);
+  }
+
+  /**
+   * The same, with this picture on the first line, as placing saves the version's first picture (#424): the JSON of a
+   * {@code CatalogPicture}, or none.
+   */
+  Placed placedAt(
+      UserId shopper, Instant when, int lines, boolean coupon, boolean cash, @Nullable String firstPicture) {
     UUID id = UUID.randomUUID();
     long goods = 2_999_900L * lines;
     long discount = coupon ? 500_000L : 0;
@@ -220,15 +229,16 @@ final class OrderWalk {
                     database.update(
                         """
                         INSERT INTO orders.order_items (
-                            order_id, position, sku_id, slug, name, brand, choices, hsn_code, gst_rate_bps, mrp_paise,
-                            unit_price_paise, quantity, amount_paise, discount_paise, taxable_paise, cgst_paise,
-                            sgst_paise, igst_paise)
-                        VALUES (?, ?, gen_random_uuid(), 'galaxy-a56', ?, 'Samsung', 'Black', '8517', 1800, 3499900,
-                                2999900, 1, 2999900, ?, ?, ?, ?, 0)
+                            order_id, position, sku_id, slug, name, brand, choices, picture, hsn_code, gst_rate_bps,
+                            mrp_paise, unit_price_paise, quantity, amount_paise, discount_paise, taxable_paise,
+                            cgst_paise, sgst_paise, igst_paise)
+                        VALUES (?, ?, gen_random_uuid(), 'galaxy-a56', ?, 'Samsung', 'Black', CAST(? AS jsonb), '8517',
+                                1800, 3499900, 2999900, 1, 2999900, ?, ?, ?, ?, 0)
                         """,
                         id,
                         position,
                         "Galaxy A56 " + position,
+                        position == 1 ? firstPicture : null,
                         off ? 500_000 : 0,
                         off ? 2_118_559 : 2_542_288,
                         off ? 190_671 : 228_806,

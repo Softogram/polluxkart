@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { openArea } from './admin-frame'
 import { becomeAdmin } from './authenticator'
 import { expect, test } from './shop'
 import { put } from './shopper'
@@ -64,10 +65,7 @@ test('an admin writes one sentence, every page for shoppers shows it above the h
   try {
     await write(page, null)
     await page.goto('/admin')
-    await page
-      .getByRole('navigation', { name: 'Admin' })
-      .getByRole('link', { name: 'News bar' })
-      .click()
+    await openArea(page, 'News bar')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('News bar')
     const now = page.getByRole('region', { name: 'The bar now' })
     await expect(now).toContainText('There is no bar.')

@@ -103,9 +103,12 @@ class AdminOrderSummaryTest {
     JsonNode summary = summary();
 
     LocalDate after = LocalDate.now(INDIA);
-    assertThat(summary.propertyNames()).containsExactly("toPack", "placedToday", "placedInSevenDays");
+    assertThat(summary.propertyNames())
+        .containsExactly("toPack", "packed", "cashToCome", "placedToday", "placedInSevenDays");
     assertThat(summary.required("toPack").propertyNames())
         .containsExactly("orders", "inCash", "cashToCollectPaise");
+    assertThat(summary.required("packed").propertyNames()).containsExactly("orders");
+    assertThat(summary.required("cashToCome").propertyNames()).containsExactly("orders", "totalPaise");
     for (String period : List.of("placedToday", "placedInSevenDays")) {
       assertThat(summary.required(period).propertyNames())
           .as(period)
@@ -133,6 +136,11 @@ class AdminOrderSummaryTest {
             toPack.required("cashToCollectPaise").asLong()))
         .isEqualTo(List.of(
             counted.toPack().orders(), counted.toPack().inCash(), counted.toPack().cashToCollect().paise()));
+    assertThat(summary.required("packed").required("orders").asLong()).isEqualTo(counted.packed().orders());
+    assertThat(List.of(
+            summary.required("cashToCome").required("orders").asLong(),
+            summary.required("cashToCome").required("totalPaise").asLong()))
+        .isEqualTo(List.of(counted.cashToCome().orders(), counted.cashToCome().total().paise()));
     if (counted.today().from().equals(today)) {
       assertThat(answered(summary.required("placedToday"))).isEqualTo(withTotal(counted.today()));
       assertThat(answered(summary.required("placedInSevenDays"))).isEqualTo(withTotal(counted.sevenDays()));
@@ -273,6 +281,60 @@ class AdminOrderSummaryTest {
         .isEqualTo(new Listed(after.inCash(), after.cashToCollect().paise()));
   }
 
+  /**
+   * S10 (#424): what waits for the courier is every packed order of any day, and the cash to come every delivered
+   * order in cash whose cash nobody recorded, with what it is worth. Confirmed, shipped, cancelled, delivered with its
+   * cash recorded and orders paid online are in neither, and each number is that of the list that the start page leads
+   * to.
+   */
+  @Test
+  void packedAndCashToComeCountExactlyTheirOrders() {
+    LocalDate day = ownDay();
+    Instant noon = day.atTime(LocalTime.NOON).atZone(INDIA).toInstant();
+    // Long before the seven days, so that only these two numbers read the orders placed then.
+    Instant longBefore = day.minusDays(30).atTime(LocalTime.NOON).atZone(INDIA).toInstant();
+    var before = summaryAt(noon);
+
+    // Packed three times: in cash, one of them placed long before, and once paid online. Three, and two below, so
+    // that neither number can stand for the other.
+    walk.walked(walk.placedAt(shopper(), longBefore, 1, false, true), OrderStatus.PACKED, true, idOf(admin));
+    walk.walked(walk.placedAt(shopper(), noon.plusSeconds(1), 2, false, false), OrderStatus.PACKED, false, idOf(admin));
+    walk.walked(walk.placedAt(shopper(), noon.plusSeconds(8), 1, false, true), OrderStatus.PACKED, true, idOf(admin));
+    // Delivered in cash twice, one placed long before and one with a coupon, and once paid online.
+    walk.walked(
+        walk.placedAt(shopper(), longBefore.plusSeconds(2), 2, false, true), OrderStatus.DELIVERED, true, idOf(admin));
+    walk.walked(walk.placedAt(shopper(), noon.plusSeconds(3), 1, true, true), OrderStatus.DELIVERED, true, idOf(admin));
+    walk.walked(
+        walk.placedAt(shopper(), noon.plusSeconds(4), 1, false, false), OrderStatus.DELIVERED, false, idOf(admin));
+    // In neither: confirmed, shipped in cash, cancelled, and delivered in cash with its cash recorded. The cancelled
+    // one comes after the delivered ones in the lifecycle, so that the query's rows go on after theirs.
+    walk.placedAt(shopper(), noon.plusSeconds(5), 1, false, true);
+    walk.walked(walk.placedAt(shopper(), noon.plusSeconds(9), 1, false, true), OrderStatus.CANCELLED, true, idOf(admin));
+    walk.walked(walk.placedAt(shopper(), noon.plusSeconds(6), 1, false, true), OrderStatus.SHIPPED, true, idOf(admin));
+    Placed collected =
+        walk.walked(
+            walk.placedAt(shopper(), noon.plusSeconds(7), 1, false, true), OrderStatus.DELIVERED, true, idOf(admin));
+    database.update(
+        """
+        INSERT INTO orders.cash_collections (order_id, collection_key, collected_by, collected_at)
+        VALUES (?, ?, ?, now())
+        """,
+        collected.id().value(),
+        UUID.randomUUID(),
+        idOf(admin).value());
+    database.update(
+        "UPDATE orders.orders SET payment_status = 'COD_COLLECTED' WHERE id = ?", collected.id().value());
+    var after = summaryAt(noon);
+
+    assertThat(after.packed().orders() - before.packed().orders()).isEqualTo(3);
+    assertThat(after.cashToCome().orders() - before.cashToCome().orders()).isEqualTo(2);
+    assertThat(after.cashToCome().total().paise() - before.cashToCome().total().paise())
+        .isEqualTo(2 * ONE_LINE + CASH_FEE + ONE_LINE - COUPON + CASH_FEE);
+    assertThat(listed("status=PACKED").orders()).isEqualTo(after.packed().orders());
+    assertThat(listed("status=DELIVERED&paymentStatus=COD_PENDING"))
+        .isEqualTo(new Listed(after.cashToCome().orders(), after.cashToCome().total().paise()));
+  }
+
   /** S8: one query in the order service's schema, however many orders there are, and none in another. */
   @Test
   void oneQueryWhateverTheOrders() {
@@ -280,6 +342,9 @@ class AdminOrderSummaryTest {
     for (int i = 0; i < 30; i++) {
       walk.placedAt(shopper(), Instant.now(), 1 + i % 3, i % 2 == 0, i % 4 == 0);
     }
+    // And what the start page counts since #424: packed, and delivered with its cash to come.
+    walk.walked(walk.placedAt(shopper(), Instant.now(), 1, false, true), OrderStatus.PACKED, true, idOf(admin));
+    walk.walked(walk.placedAt(shopper(), Instant.now(), 1, false, true), OrderStatus.DELIVERED, true, idOf(admin));
 
     assertThat(statements.causedBy(this::summary, "orders")).isEqualTo(1);
     assertThat(statements.causedBy(this::summary, ANY_OTHER)).isZero();

@@ -44,6 +44,10 @@ function listOf(
   return { items, page, size: 50, totalItems, totalPages }
 }
 
+/** The cards that a phone shows in the place of the table. */
+const cards = () => within(screen.getByRole('list', { name: 'Invoices, the newest first' }))
+const table = () => within(screen.getByRole('table', { name: 'Invoices, the newest first' }))
+
 async function show(searchParams: Record<string, string> = {}) {
   render(
     await InvoicesPage({
@@ -54,32 +58,40 @@ async function show(searchParams: Record<string, string> = {}) {
 }
 
 const linkToTheExport = () =>
-  screen.getByRole('link', { name: 'Numbers for your accountant (GSTR-1)' }).getAttribute('href')
+  screen.getByRole('link', { name: 'Numbers for your accountant' }).getAttribute('href')
 
-// W1
+// W1, and V1 of docs/design/test/issue-424-admin-orders-look.md
 it('lists each invoice with its day in India, its order, its state and its GST', async () => {
   const api = standInApi()
   api.answers('get', INVOICES, listOf([NEWEST, BEFORE]))
 
   await show()
 
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Invoices')
   expect(screen.getByText('2 invoices, the newest first')).toBeTruthy()
   expect(linkToTheExport()).toBe('/admin/invoices/gstr-1')
-  const table = screen.getByRole('table', { name: 'Invoices, the newest first' })
+  expect(screen.getByText('A month or a quarter, in one file, for GSTR-1.')).toBeTruthy()
+  // On a laptop, a table.
+  expect(screen.getByRole('table').className).toMatch(/^hidden .*lg:table$/)
   expect(
-    within(table)
+    table()
       .getAllByRole('columnheader')
       .map((cell) => cell.textContent),
-  ).toEqual(['Invoice', 'Total'])
-  const [, newest, before] = within(table).getAllByRole('row') as [
-    HTMLElement,
-    HTMLElement,
-    HTMLElement,
-  ]
-  expect(newest.textContent).toContain('PK/27-28/000001')
-  expect(newest.textContent).toContain('1 April 2027 at 12:15 am · to Jammu and Kashmir')
-  expect(newest.textContent).toContain('₹1,18,000')
-  expect(newest.textContent).toContain('GST ₹18,000')
+  ).toEqual(['Invoice', 'Issued', 'Order', 'Place of supply', 'Total', 'GST', 'PDF'])
+  const [, newest, before] = table().getAllByRole('row') as [HTMLElement, HTMLElement, HTMLElement]
+  expect(
+    within(newest)
+      .getAllByRole('cell')
+      .map((cell) => cell.textContent),
+  ).toEqual([
+    'PK/27-28/000001',
+    '1 April 2027 at 12:15 am',
+    'Order PK2703-00042',
+    'Jammu and Kashmir',
+    '₹1,18,000',
+    '₹18,000',
+    'Download invoice',
+  ])
   expect(
     within(newest).getByRole('link', { name: 'Order PK2703-00042' }).getAttribute('href'),
   ).toBe('/admin/orders/PK2703-00042')
@@ -90,8 +102,19 @@ it('lists each invoice with its day in India, its order, its state and its GST',
   expect(
     within(before).getByRole('button', { name: 'Download invoice PK/26-27/000123' }),
   ).toBeTruthy()
-  expect(before.textContent).toContain('31 March 2027 at 3:00 pm · to Uttar Pradesh')
-  expect(before.textContent).toContain('GST ₹152.39')
+  expect(before.textContent).toContain('31 March 2027 at 3:00 pm')
+  expect(before.textContent).toContain('₹152.39')
+  // On a phone, a card for each, with the same button.
+  expect(screen.getByRole('list', { name: 'Invoices, the newest first' }).className).toContain(
+    'lg:hidden',
+  )
+  const [first] = cards().getAllByRole('listitem')
+  expect(first!.textContent).toBe(
+    'PK/27-28/000001₹1,18,0001 April 2027 at 12:15 am · to Jammu and Kashmir · GST ₹18,000Order PK2703-00042Download invoice',
+  )
+  expect(
+    within(first!).getByRole('button', { name: 'Download invoice PK/27-28/000001' }),
+  ).toBeTruthy()
   expect(api.calls).toEqual([`GET ${INVOICES}?page=1`])
 })
 
@@ -121,8 +144,11 @@ it('says which credit note took an invoice back, on which day in India, and why'
 
   await show()
 
-  const [, stands, first, second] = screen.getAllByRole('row').map((row) => row.textContent)
+  // Each credit note in a row of its own, under its invoice.
+  const rows = table().getAllByRole('row')
+  const [, stands, , first, , second] = rows.map((row) => row.textContent)
   expect(stands).not.toMatch(/credit note|accountant/)
+  expect(first).toMatch(/^Taken back/)
   expect(first).toContain(
     'Taken back by credit note CN/27-28/000001 on 1 April 2027, because the parcel came back.',
   )
@@ -133,16 +159,22 @@ it('says which credit note took an invoice back, on which day in India, and why'
   expect(second).toContain('This was after 30 November')
   expect(second).toContain('ask your accountant')
   // An invoice that was taken back stays, and so does its PDF.
-  expect(screen.getAllByRole('button', { name: /^Download invoice/ })).toHaveLength(3)
+  expect(table().getAllByRole('button', { name: /^Download invoice/ })).toHaveLength(3)
   // B5 of docs/design/test/issue-388-credit-note-pdf.md
   expect(
-    screen
+    table()
       .getAllByRole('button', { name: /^Download credit note/ })
       .map((button) => [button.getAttribute('aria-label'), button.closest('tr')]),
   ).toEqual([
-    ['Download credit note CN/27-28/000001', screen.getAllByRole('row')[2]],
-    ['Download credit note CN/26-27/000012', screen.getAllByRole('row')[3]],
+    ['Download credit note CN/27-28/000001', rows[3]],
+    ['Download credit note CN/26-27/000012', rows[5]],
   ])
+  // A phone shows the same, card by card.
+  const [, phoneFirst] = cards().getAllByRole('listitem')
+  expect(phoneFirst!.textContent).toContain(
+    'Taken backTaken back by credit note CN/27-28/000001 on 1 April 2027, because the parcel came back.',
+  )
+  expect(cards().getAllByRole('button', { name: /^Download credit note/ })).toHaveLength(2)
 })
 
 // B1 of docs/design/test/issue-434-delivery-challan.md
@@ -159,18 +191,24 @@ it('says which delivery challan sent the goods of an invoice again, on which day
 
   await show()
 
-  const [, stands, replaced] = screen.getAllByRole('row') as [HTMLElement, HTMLElement, HTMLElement]
-  expect(stands.textContent).not.toMatch(/challan|sent again/)
+  const [, stands, invoice, replaced] = table().getAllByRole('row') as [
+    HTMLElement,
+    HTMLElement,
+    HTMLElement,
+    HTMLElement,
+  ]
+  expect(stands.textContent).not.toMatch(/challan|sent again/i)
+  expect(replaced.textContent).toMatch(/^Sent again/)
   expect(replaced.textContent).toContain(
     'Goods sent again free of charge with delivery challan DC/27-28/000001 on 1 April 2027.',
   )
   expect(replaced.textContent).not.toMatch(/credit note|refund/i)
   // The invoice stays, and so does its PDF.
   expect(
-    within(replaced).getByRole('button', { name: 'Download invoice PK/26-27/000123' }),
+    within(invoice).getByRole('button', { name: 'Download invoice PK/26-27/000123' }),
   ).toBeTruthy()
   expect(
-    screen
+    table()
       .getAllByRole('button', { name: /^Download delivery challan/ })
       .map((button) => [button.getAttribute('aria-label'), button.closest('tr')]),
   ).toEqual([['Download delivery challan DC/27-28/000001', replaced]])
@@ -199,6 +237,18 @@ it('asks for what the address says, and keeps it in the fields', async () => {
   expect(search.getByLabelText<HTMLInputElement>('From').value).toBe('2027-03-01')
   expect(search.getByLabelText<HTMLInputElement>('Until').value).toBe('2027-03-31')
   expect(screen.getByText('1,051 invoices, the newest first')).toBeTruthy()
+  // On a phone, the days stand behind a button that says how many are chosen.
+  expect(search.getByRole('button', { name: 'Days (2)' })).toBeTruthy()
+  const panel = screen.getByRole('search').querySelector('dialog')!
+  expect(panel.contains(search.getByLabelText('From'))).toBe(true)
+  expect(panel.contains(search.getByLabelText('Invoice, credit note or challan number'))).toBe(
+    false,
+  )
+  expect(
+    within(panel)
+      .getAllByRole('button', { hidden: true })
+      .map((button) => button.getAttribute('aria-label') ?? button.textContent),
+  ).toEqual(['Close', 'Search', 'Show the invoices'])
   const kept = 'from=2027-03-01&number=26-27%2F0001&to=2027-03-31'
   expect(screen.getByRole('link', { name: 'Previous page' }).getAttribute('href')).toBe(
     `/admin/invoices?${kept}`,
@@ -230,6 +280,7 @@ it('names the filters that leave nothing, and takes away one at a time', async (
     '/admin/invoices',
   )
   expect(screen.queryByRole('table')).toBeNull()
+  expect(screen.queryByRole('list', { name: 'Invoices, the newest first' })).toBeNull()
 })
 
 // W4

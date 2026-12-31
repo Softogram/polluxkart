@@ -1,4 +1,14 @@
+import {
+  ChevronRight,
+  HandCoins,
+  MessageSquareText,
+  PackageMinus,
+  PackageOpen,
+  Truck,
+  type LucideIcon,
+} from 'lucide-react'
 import type { Route } from 'next'
+import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Failed } from '@/components/states/Failed'
 import { Skeleton } from '@/components/states/States'
@@ -12,99 +22,197 @@ import { fewerThan, summaryOf } from '@/lib/low-stock'
 import { STATUSES } from '@/lib/orders'
 import { MOST_LOOKED_AT, readLowStock } from './low-stock/read'
 import {
+  CASH_TO_COME,
   countOf,
   daysOf,
   listOf,
-  readOrderSummary,
+  PACKED,
   readWaitingReviews,
-  TO_PACK_IN_CASH,
   WHAT_THE_VALUE_COUNTS,
+  type OrderSummary,
   type Placed,
 } from './numbers'
 import { TO_PACK } from './orders/words'
 
 /*
- * The dashboard of the admin area (#163): the numbers that the people who run the shop need for a normal day, each
- * from the shop's own data and each a link to the list that it counts. The orders come from one call and the stock
- * from the reading of /admin/low-stock, each in a boundary of its own on the page, so that one that is slow or fails
- * never hides the other.
+ * The start page of the admin area in look B (#163, #424): one list of what waits, each line a number of the shop's
+ * own data that leads to the list that it counts, and the orders placed today and in the last seven days. The orders
+ * come from one call, the reviews from another and the stock from the reading of /admin/low-stock, each in a part of
+ * its own on the page, so that one that is slow or fails never hides the others.
  */
 
-/** What waits to be packed, and the orders placed today and in the last seven days, or why they could not come. */
-export async function OrderNumbers() {
+/** The numbers of the orders, read once for the parts that show them. */
+type Summary = { summary: Promise<OrderSummary> }
+
+/** The three lines of the orders that wait: to pack, for the courier, and whose cash has not come. */
+export async function OrdersWaiting(props: Summary) {
   let summary
   try {
-    summary = await readOrderSummary()
+    summary = await props.summary
   } catch (error) {
     return (
-      <Tile id="orders" title="Orders">
-        <TileFailed error={error}>We could not count the orders just now.</TileFailed>
-      </Tile>
+      <LineFailed icon={PackageOpen} error={error}>
+        We could not count the orders just now.
+      </LineFailed>
     )
   }
-  const { toPack, placedToday, placedInSevenDays } = summary
+  const { toPack, packed, cashToCome } = summary
   return (
     <>
-      <Tile id="to-pack" title="Waiting to be packed">
-        {toPack.orders === 0 ? (
-          <p>No order waits to be packed.</p>
-        ) : (
-          <>
-            <Figure link={{ href: TO_PACK, text: countOf(toPack.orders, 'order', 'orders') }} />
-            {toPack.inCash === 0 ? (
-              <p className="text-sm">None of them is paid in cash.</p>
-            ) : (
-              <Figure
-                link={{
-                  href: TO_PACK_IN_CASH,
-                  text: `${toPack.inCash.toLocaleString('en-IN')} paid in cash`,
-                }}
-                value={`${formatPaise(toPack.cashToCollectPaise)} to collect`}
-                isSmall
-              />
-            )}
-          </>
-        )}
-        <About>
-          Confirmed orders: paid online, or to be paid in cash at the door. Their list shows the
-          oldest first.
-        </About>
-      </Tile>
-      <PlacedTile id="placed-today" title="Placed today" period={placedToday} nothing="today" />
-      <PlacedTile
-        id="placed-in-seven-days"
-        title="Placed in the last 7 days"
-        period={placedInSevenDays}
-        nothing="in these seven days"
-      />
+      <Line
+        icon={PackageOpen}
+        link={{ href: TO_PACK, text: countOf(toPack.orders, 'order to pack', 'orders to pack') }}
+      >
+        {toPack.inCash === 0
+          ? 'None of them is paid in cash. The oldest first.'
+          : `${toPack.inCash === 1 ? '1 of them is' : `${toPack.inCash.toLocaleString('en-IN')} of them are`} paid in cash: ${formatPaise(toPack.cashToCollectPaise)} to collect at the door. The oldest first.`}
+      </Line>
+      <Line
+        icon={Truck}
+        link={{
+          href: PACKED,
+          text: countOf(
+            packed.orders,
+            'order packed, for the courier',
+            'orders packed, for the courier',
+          ),
+        }}
+      >
+        Packed and not shipped yet. The oldest first.
+      </Line>
+      <Line
+        icon={HandCoins}
+        link={{
+          href: CASH_TO_COME,
+          text: countOf(
+            cashToCome.orders,
+            'delivered order whose cash has not come',
+            'delivered orders whose cash has not come',
+          ),
+        }}
+      >
+        {cashToCome.orders === 0
+          ? 'The courier owes the shop no cash of a delivered order.'
+          : `${formatPaise(cashToCome.totalPaise)} that the courier collected at the door. The oldest first.`}
+      </Line>
+    </>
+  )
+}
+
+/** The reviews that wait to be checked (#161), with the day of the one that waited longest. */
+export async function ReviewsWaiting() {
+  let found
+  try {
+    found = await readWaitingReviews()
+  } catch (error) {
+    return (
+      <LineFailed icon={MessageSquareText} error={error}>
+        We could not count the reviews just now.
+      </LineFailed>
+    )
+  }
+  const oldest = found.items[0]
+  return (
+    <Line
+      icon={MessageSquareText}
+      link={{
+        href: '/admin/reviews',
+        text: countOf(found.totalItems, 'review to check', 'reviews to check'),
+      }}
+    >
+      {found.totalItems === 0 || oldest === undefined
+        ? 'Nobody else reads a review until an admin publishes it.'
+        : `The oldest waits since ${readableDay(oldest.changedAt)}.`}
+    </Line>
+  )
+}
+
+/** The versions on sale that run low, as /admin/low-stock counts them. */
+export async function StockWaiting() {
+  let found
+  try {
+    found = await readLowStock()
+  } catch (error) {
+    return (
+      <LineFailed icon={PackageMinus} error={error}>
+        We could not count the stock just now.
+      </LineFailed>
+    )
+  }
+  const { limit, low, looked, isCut } = found
+  return (
+    <Line
+      icon={PackageMinus}
+      link={{
+        href: '/admin/low-stock',
+        text: countOf(low.length, 'version runs low', 'versions run low'),
+      }}
+    >
+      {looked === 0
+        ? 'Nothing is on sale yet.'
+        : `${low.length === 0 ? '' : `${summaryOf(low)} `}A version runs low when ${fewerThan(limit.units)} can still be sold.`}
+      {isCut &&
+        ` Only the first ${MOST_LOOKED_AT.toLocaleString('en-IN')} versions on sale were looked at, so more may run low.`}
+    </Line>
+  )
+}
+
+/** The orders placed today and in the last seven days, beside each other on a laptop. */
+export async function OrdersPlaced(props: Summary) {
+  let summary
+  try {
+    summary = await props.summary
+  } catch (error) {
+    return <PlacedFailed error={error} />
+  }
+  return (
+    <>
+      <div className="grid gap-5 md:grid-cols-2">
+        <Period id="placed-today" title="Today" period={summary.placedToday} nothing="today" />
+        <Period
+          id="placed-in-seven-days"
+          title="The last 7 days"
+          period={summary.placedInSevenDays}
+          nothing="in these seven days"
+        />
+      </div>
+      <p className="text-sm text-muted-foreground">{WHAT_THE_VALUE_COUNTS}</p>
     </>
   )
 }
 
 /** The orders placed in a period, with their value, and the same orders by where each stands now. */
-function PlacedTile(props: { id: string; title: string; period: Placed; nothing: string }) {
+function Period(props: { id: string; title: string; period: Placed; nothing: string }) {
   const { id, title, period, nothing } = props
   return (
-    <Tile id={id} title={title} days={daysOf(period)}>
+    <section aria-labelledby={id} className="space-y-3 rounded-xl border border-border bg-card p-5">
+      <div>
+        <h3 id={id} className="font-heading text-lg font-semibold">
+          {title}
+        </h3>
+        <p className="text-sm text-muted-foreground">{daysOf(period)}</p>
+      </div>
       {period.orders === 0 ? (
         <p>{`No order was placed ${nothing}.`}</p>
       ) : (
         <>
-          <Figure
-            link={{ href: listOf(period), text: countOf(period.orders, 'order', 'orders') }}
-            value={formatPaise(period.totalPaise)}
-          />
+          <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-2xl font-bold tabular-nums">
+            <TextLink href={listOf(period)} standsAlone>
+              {countOf(period.orders, 'order', 'orders')}
+            </TextLink>
+            <span className="ml-auto">{formatPaise(period.totalPaise)}</span>
+          </p>
           <table className="w-full text-sm">
-            <caption className="sr-only">{`The same orders by where each stands now`}</caption>
+            <caption className="sr-only">The same orders by where each stands now</caption>
             <thead>
-              <tr className="border-b border-border text-left text-muted-foreground">
-                <th scope="col" className="py-1 font-medium">
+              <tr className="border-b border-border text-left">
+                <th scope="col" className="py-2 font-semibold">
                   Where they stand now
                 </th>
-                <th scope="col" className="py-1 text-right font-medium">
+                <th scope="col" className="py-2 text-right font-semibold">
                   Orders
                 </th>
-                <th scope="col" className="py-1 pl-4 text-right font-medium">
+                <th scope="col" className="py-2 pl-4 text-right font-semibold">
                   Value
                 </th>
               </tr>
@@ -125,164 +233,113 @@ function PlacedTile(props: { id: string; title: string; period: Placed; nothing:
               ))}
             </tbody>
           </table>
-          <About>{WHAT_THE_VALUE_COUNTS}</About>
         </>
       )}
-    </Tile>
-  )
-}
-
-/** The versions on sale that run low, as /admin/low-stock counts them, or why they could not come. */
-export async function StockNumbers() {
-  let found
-  try {
-    found = await readLowStock()
-  } catch (error) {
-    return (
-      <Tile id="low-stock" title="Low stock">
-        <TileFailed error={error}>We could not count the stock just now.</TileFailed>
-      </Tile>
-    )
-  }
-  const { limit, low, looked, isCut } = found
-  return (
-    <Tile id="low-stock" title="Low stock">
-      {looked === 0 ? (
-        <p>Nothing is on sale yet.</p>
-      ) : low.length === 0 ? (
-        <p>Nothing runs low.</p>
-      ) : (
-        <>
-          <Figure
-            link={{ href: '/admin/low-stock', text: countOf(low.length, 'version', 'versions') }}
-          />
-          <p className="text-sm">{summaryOf(low)}</p>
-        </>
-      )}
-      {isCut && (
-        <p className="text-sm">
-          {`Only the first ${MOST_LOOKED_AT.toLocaleString('en-IN')} versions on sale were looked at, so more may run low.`}
-        </p>
-      )}
-      <About>
-        {`A version runs low when ${fewerThan(limit.units)} can still be sold: the units in the shop, without those held for orders.`}
-      </About>
-    </Tile>
-  )
-}
-
-/** The reviews that wait to be checked (#161), with the day of the one that waited longest, or why they could not come. */
-export async function ReviewNumbers() {
-  let found
-  try {
-    found = await readWaitingReviews()
-  } catch (error) {
-    return (
-      <Tile id="reviews" title="Reviews waiting">
-        <TileFailed error={error}>We could not count the reviews just now.</TileFailed>
-      </Tile>
-    )
-  }
-  const oldest = found.items[0]
-  return (
-    <Tile id="reviews" title="Reviews waiting">
-      {found.totalItems === 0 || oldest === undefined ? (
-        <p>No review waits to be checked.</p>
-      ) : (
-        <>
-          <Figure
-            link={{ href: '/admin/reviews', text: countOf(found.totalItems, 'review', 'reviews') }}
-          />
-          <p className="text-sm">{`The oldest waits since ${readableDay(oldest.changedAt)}.`}</p>
-        </>
-      )}
-      <About>
-        Nobody else reads a review until an admin publishes it. Few stars or a complaint are never a
-        reason not to.
-      </About>
-    </Tile>
-  )
-}
-
-/** While the orders are counted: boxes as large as their three tiles. */
-export function OrderNumbersLoading() {
-  return <TilesLoading what="Counting the orders" tiles={3} />
-}
-
-/** While the stock is counted. */
-export function StockNumbersLoading() {
-  return <TilesLoading what="Counting the stock" tiles={1} />
-}
-
-/** While the reviews are counted. */
-export function ReviewNumbersLoading() {
-  return <TilesLoading what="Counting the reviews" tiles={1} />
-}
-
-/**
- * Boxes in the place of tiles. They stand in the grid of the dashboard themselves, so that nothing moves when the
- * tiles come, and the words for screen readers take no place of their own.
- */
-function TilesLoading({ what, tiles }: { what: string; tiles: number }) {
-  return (
-    <>
-      <p role="status" className="sr-only">
-        {what}
-      </p>
-      {Array.from({ length: tiles }, (_, index) => (
-        <Skeleton key={index} size="h-56 w-full" />
-      ))}
-    </>
-  )
-}
-
-function Tile(props: { id: string; title: string; days?: string; children: ReactNode }) {
-  const { id, title, days, children } = props
-  return (
-    <section aria-labelledby={id} className="space-y-3 rounded-lg border border-border p-4">
-      <div>
-        <h2 id={id} className="text-lg font-semibold">
-          {title}
-        </h2>
-        {days && <p className="text-sm text-muted-foreground">{days}</p>}
-      </div>
-      {children}
     </section>
   )
 }
 
 /**
- * A number with the list that it counts, and the value of that list on the right. The digits are all as wide, so
- * that numbers one below the other line up.
+ * One line of what waits: its icon in a round sage sign, its number with its words as the link to its list, and a
+ * sentence below. The whole line can be pressed; the link alone is what a screen reader names.
  */
-function Figure(props: { link: { href: Route; text: string }; value?: string; isSmall?: boolean }) {
-  const { link, value, isSmall } = props
+function Line(props: {
+  icon: LucideIcon
+  link: { href: Route; text: string }
+  children: ReactNode
+}) {
+  const { icon: Icon, link, children } = props
   return (
-    <p
-      className={`flex flex-wrap items-baseline justify-between gap-x-4 tabular-nums ${isSmall ? 'text-base' : 'text-2xl font-bold'}`}
-    >
-      <TextLink href={link.href} standsAlone>
-        {link.text}
-      </TextLink>
-      {value && <span className="ml-auto">{value}</span>}
-    </p>
+    <li className="relative flex items-center gap-4 px-4 py-4 hover:bg-muted sm:px-5">
+      <Sign icon={Icon} />
+      <div className="min-w-0 grow space-y-1">
+        <p>
+          <Link
+            href={link.href}
+            className="font-heading text-lg font-semibold text-foreground underline decoration-primary-dark underline-offset-4 before:absolute before:inset-0 sm:text-xl"
+          >
+            {link.text}
+          </Link>
+        </p>
+        <p className="text-sm">{children}</p>
+      </div>
+      <ChevronRight aria-hidden className="size-5 shrink-0" />
+    </li>
   )
 }
 
-function About({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-muted-foreground">{children}</p>
+function Sign({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <span className="inline-flex shrink-0 rounded-full bg-secondary p-3 text-secondary-foreground">
+      <Icon aria-hidden className="size-6" />
+    </span>
+  )
 }
 
 /**
- * A tile whose numbers did not come: what happened, with the reference of the request when the API gave one. A
+ * A line whose number did not come: what happened, with the reference of the request when the API gave one. A
  * mistake of our own says only that something went wrong, and is written down for us.
  */
-function TileFailed({ error, children }: { error: unknown; children: ReactNode }) {
+function LineFailed(props: { icon: LucideIcon; error: unknown; children: ReactNode }) {
+  const { icon, error, children } = props
+  return (
+    <li className="flex items-start gap-4 px-4 py-4 sm:px-5">
+      <Sign icon={icon} />
+      <div className="min-w-0 grow">
+        <Why error={error}>{children}</Why>
+      </div>
+    </li>
+  )
+}
+
+function PlacedFailed({ error }: { error: unknown }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-5">
+      <Why error={error}>We could not count the orders placed just now.</Why>
+    </div>
+  )
+}
+
+function Why({ error, children }: { error: unknown; children: ReactNode }) {
   const isApi = error instanceof ApiError
   if (!isApi || error.status === 0 || error.status >= 500) console.error(error)
   return (
     <Failed reference={isApi ? error.requestId : null}>
       {children} {isApi ? explain(error) : GENERAL}
     </Failed>
+  )
+}
+
+/**
+ * Lines of grey boxes in the place of lines that are being counted, as high as they will be, so that nothing moves
+ * when they come. The words for screen readers take no place of their own.
+ */
+export function LinesLoading({ what, lines }: { what: string; lines: number }) {
+  return Array.from({ length: lines }, (_, index) => (
+    <li key={index} className="flex items-center gap-4 px-4 py-4 sm:px-5">
+      {index === 0 && (
+        <span role="status" className="sr-only">
+          {what}
+        </span>
+      )}
+      <Skeleton size="size-12 shrink-0 rounded-full" />
+      <div className="grow space-y-2">
+        <Skeleton size="h-6 w-2/3" />
+        <Skeleton size="h-4 w-1/2" />
+      </div>
+    </li>
+  ))
+}
+
+/** Two boxes in the place of the orders placed. */
+export function PlacedLoading() {
+  return (
+    <div className="grid gap-5 md:grid-cols-2">
+      <span role="status" className="sr-only">
+        Counting the orders placed
+      </span>
+      <Skeleton size="h-64 w-full rounded-xl" />
+      <Skeleton size="h-64 w-full rounded-xl" />
+    </div>
   )
 }

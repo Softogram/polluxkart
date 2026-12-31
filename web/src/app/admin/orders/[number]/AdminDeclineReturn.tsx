@@ -9,6 +9,7 @@ import { declineReturnAsAdmin } from '@/lib/admin-return'
 import { ApiError } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import type { AdminOrder } from '../words'
+import { MAY } from './steps'
 
 type Declinable = Pick<AdminOrder, 'number' | 'status' | 'allowedMoves' | 'history'>
 
@@ -41,7 +42,7 @@ export function AdminDeclineReturn({ order }: { order: Declinable }) {
     () => true,
     () => false,
   )
-  const allowed = order.status === 'RETURN_REQUESTED' && order.allowedMoves.includes('DELIVERED')
+  const allowed = MAY.declineReturn(order)
 
   function ask() {
     if (!canPress) return

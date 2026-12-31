@@ -104,7 +104,8 @@ async function shipAndDeliver(
   await admin.goto(`/admin/orders/${number}`)
   const main = admin.getByRole('main')
   const standing = admin.getByRole('heading', { level: 1 }).locator('..')
-  await expect(main.getByRole('button')).toHaveText([/^Download invoice/, 'Ship the replacement'])
+  // Look B (#424): the next step first, then the papers at the right.
+  await expect(main.getByRole('button')).toHaveText(['Ship the replacement', /^Download invoice/])
   await main.getByRole('button', { name: 'Ship the replacement' }).click()
   const shipping = admin.getByRole('alertdialog', {
     name: `Ship the replacement of order ${number}?`,
@@ -127,9 +128,9 @@ async function shipAndDeliver(
   await expect(shipping).toBeHidden()
   await expect(standing).toContainText('Replacement shipped')
   await expect(main.getByRole('button')).toHaveText([
+    'Mark the replacement as delivered',
     /^Download invoice/,
     /^Download delivery challan/,
-    'Mark the replacement as delivered',
   ])
   const press = main.getByRole('button', { name: /^Download delivery challan / })
   const challan = (await press.getAttribute('aria-label'))!.replace(
@@ -201,6 +202,11 @@ async function shipAndDeliver(
     /^Download delivery challan/,
   ])
   await expect(parcel).toContainText(`Delivered by ${courier.name}, tracking number ${tracking}.`)
+  // Five bars with their ticks: each word fits under its own bar, also on the narrowest phone (#424).
+  const bars = main.getByRole('region', { name: 'Where the order stands' })
+  await expect(bars.getByRole('listitem')).toHaveCount(5)
+  for (const box of [bars.getByRole('list'), ...(await bars.getByRole('listitem').all())])
+    expect(await box.evaluate((part) => part.scrollWidth - part.clientWidth)).toBe(0)
   await look()
 
   const [replaced] = await emailsTo(email, 8)

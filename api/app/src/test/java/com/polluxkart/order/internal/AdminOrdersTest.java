@@ -112,7 +112,7 @@ class AdminOrdersTest {
     assertThat(item.required("totalPaise").asLong()).isEqualTo(2_999_900L).isEqualTo(row.get("total_paise"));
     assertThat(item.required("lines").asInt()).isEqualTo(1);
     assertThat(JSON.writeValueAsString(item.required("first")))
-        .isEqualTo("{\"name\":\"Galaxy A56\",\"brand\":\"Samsung\",\"choices\":\"Black\"}");
+        .isEqualTo("{\"name\":\"Galaxy A56\",\"brand\":\"Samsung\",\"choices\":\"Black\",\"picture\":null}");
     assertThat(JSON.writeValueAsString(list))
         .as("the list names no person: whoever packs opens the order")
         .doesNotContain(
@@ -131,6 +131,35 @@ class AdminOrdersTest {
     assertThat(item.required("units").asInt()).isEqualTo(3);
     assertThat(item.required("totalPaise").asLong()).isEqualTo(3 * 2_999_900L);
     assertThat(item.required("first").required("name").asString()).isEqualTo("Galaxy A56 1");
+  }
+
+  /**
+   * L1 (#424): the first line brings the picture that its version had when the order was placed, as the shopper's list
+   * does (#136), with every size and its words, and the query stays one.
+   */
+  @Test
+  void theFirstLineBringsItsPicture() {
+    LocalDate day = ownDay();
+    walk.placedAt(
+        idOf(people.shopper(port)),
+        noonOf(day),
+        2,
+        false,
+        false,
+        """
+        {"files": [{"address": "https://media.example/a-320.jpg", "width": 320, "height": 320},
+                   {"address": "https://media.example/a-640.jpg", "width": 640, "height": 640}],
+         "alt": "Galaxy A56 in black, from the front"}
+        """);
+
+    JsonNode first = list(onlyOn(day)).required("items").get(0).required("first");
+
+    assertThat(first.propertyNames()).containsExactly("name", "brand", "choices", "picture");
+    assertThat(JSON.writeValueAsString(first.required("picture")))
+        .isEqualTo(
+            "{\"files\":[{\"address\":\"https://media.example/a-320.jpg\",\"width\":320,\"height\":320},"
+                + "{\"address\":\"https://media.example/a-640.jpg\",\"width\":640,\"height\":640}],"
+                + "\"alt\":\"Galaxy A56 in black, from the front\"}");
   }
 
   /** L2: ties and pages, the newest first and the oldest first, each read twice. */

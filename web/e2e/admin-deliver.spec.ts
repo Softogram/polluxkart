@@ -78,10 +78,11 @@ async function deliverAndRecord(
   const standing = admin.getByRole('heading', { level: 1 }).locator('..')
   const payment = main.getByRole('definition').filter({ hasText: 'Cash on Delivery' })
   await expect(payment).toHaveText('Cash on Delivery, ₹9,999 to collect')
+  // Look B (#424): the next step, the other steps, then the papers at the right.
   await expect(main.getByRole('button')).toHaveText([
-    /^Download invoice/,
     'Mark as delivered',
     'Record as come back',
+    /^Download invoice/,
   ])
 
   await main.getByRole('button', { name: 'Mark as delivered' }).click()
@@ -102,9 +103,9 @@ async function deliverAndRecord(
   await expect(payment).toHaveText('Cash on Delivery, ₹9,999 to come from the courier')
   // Delivered now, so within its days for a return (#151).
   await expect(main.getByRole('button')).toHaveText([
-    /^Download invoice/,
-    'Record a return asked for',
     'Record the cash',
+    'Record a return asked for',
+    /^Download invoice/,
   ])
   await expect(main.getByRole('region', { name: 'What happened' })).toContainText('Delivered by')
   await look()
@@ -122,8 +123,8 @@ async function deliverAndRecord(
   await expect(payment).toContainText('Cash on Delivery, collected')
   await expect(payment).toContainText('Recorded by ')
   await expect(main.getByRole('button')).toHaveText([
-    /^Download invoice/,
     'Record a return asked for',
+    /^Download invoice/,
   ])
   await look()
 
@@ -176,8 +177,8 @@ async function recordedInAnotherTab(
   await expect(payment).toContainText('Cash on Delivery, collected')
   await expect(payment).toContainText('Recorded by ')
   await expect(main.getByRole('button')).toHaveText([
-    /^Download invoice/,
     'Record a return asked for',
+    /^Download invoice/,
   ])
   await look()
 }

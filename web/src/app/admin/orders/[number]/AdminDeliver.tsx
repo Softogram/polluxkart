@@ -10,6 +10,7 @@ import { ApiError } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import { formatPaise } from '@/lib/format'
 import type { AdminOrder } from '../words'
+import { MAY } from './steps'
 
 type Deliverable = Pick<
   AdminOrder,
@@ -70,7 +71,7 @@ export function AdminDeliver({
     () => false,
   )
   const words = replacement ? WORDS.replacement : WORDS.sale
-  const allowed = order.status === words.from && order.allowedMoves.includes(words.to)
+  const allowed = MAY.deliver(order, replacement)
 
   function ask() {
     if (!canPress) return

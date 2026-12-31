@@ -9,6 +9,7 @@ import { moneyAfterSendBack, sendBackAsAdmin } from '@/lib/admin-ship'
 import { ApiError } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import type { AdminOrder } from '../words'
+import { MAY } from './steps'
 
 type Returnable = Pick<
   AdminOrder,
@@ -51,7 +52,7 @@ export function AdminSendBack({ order }: { order: Returnable }) {
     () => true,
     () => false,
   )
-  const allowed = order.status === 'SHIPPED' && order.allowedMoves.includes('RTO')
+  const allowed = MAY.sendBack(order)
 
   function ask() {
     if (!canPress) return

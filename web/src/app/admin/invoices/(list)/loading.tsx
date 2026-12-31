@@ -1,11 +1,15 @@
 import { Loading, Skeleton } from '@/components/states/States'
 import { AdminFrame } from '../../AdminFrame'
+import { PageTitle } from '../../PageTitle'
 
 /** While the invoices are on their way, boxes as large as the list, so that nothing jumps. */
 export default function LoadingInvoices() {
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold">Invoices</h1>
+      <PageTitle
+        title="Invoices"
+        line="Each shipped order has one GST invoice. Nobody can change or delete one."
+      />
       <Loading what="Loading the invoices">
         <div className="space-y-4">
           <Skeleton size="h-28 w-full" />

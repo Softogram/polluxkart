@@ -201,7 +201,7 @@ it('shows everything to pack and send the order, and who did what to it', async 
     // W9 of docs/design/test/issue-150-mark-delivered-and-cash-collected.md
     Payment: 'Cash on Delivery, collectedRecorded by Ramesh Kumar, 24 December 2026 at 12:00 pm.',
     Promised: '2 to 4 days from the day of the order',
-    Account: 'Priya Sharma',
+    Shopper: 'Priya Sharma',
     // B6 of docs/design/test/issue-156-invoice-pdf-download.md
     'GST invoice': 'PK/26-27/000123Download invoice',
   })
@@ -291,10 +291,11 @@ it('offers to mark a shipped order delivered, and its parcel is on its way', asy
   await open()
 
   // W1 of #152: a parcel that comes back is recorded beside it.
+  // The next step first, then the other steps, and the papers at the side (#424).
   expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
-    'Download invoice',
     'Mark as delivered',
     'Record as come back',
+    'Download invoice',
   ])
   expect(
     within(part('The parcel')).getByText(
@@ -375,8 +376,8 @@ it('offers to record the cash of a delivered order in cash, which is to come fro
   await open()
 
   expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
-    'Download invoice',
     'Record the cash',
+    'Download invoice',
   ])
   expect(details().Payment).toBe('Cash on Delivery, ₹60,046 to come from the courier')
 })
@@ -642,7 +643,7 @@ it('names accounts that were deleted, without a link', async () => {
 
   await open()
 
-  expect(details().Account).toBe('An account that was deleted')
+  expect(details().Shopper).toBe('An account that was deleted')
   expect(screen.queryByRole('link', { name: /account that was deleted/ })).toBeNull()
   expect(within(part('What happened')).getAllByRole('listitem')[1]?.textContent).toContain(
     'Packed by an admin whose account was deleted',
@@ -718,8 +719,8 @@ it('offers nothing to do yet: each move brings its own button with its ticket', 
   expect(screen.getByRole('main').querySelector('form')).toBeNull()
 })
 
-// W1 of #153
-it('offers the cancel exactly while the API allows it, under the details', async () => {
+// W1 of #153, and N4 of docs/design/test/issue-424-admin-orders-look.md
+it('offers the cancel exactly while the API allows it, last, with what becomes of the money', async () => {
   const api = standInApi()
   api.answers('get', ORDER, {
     ...DELIVERED,
@@ -734,12 +735,13 @@ it('offers the cancel exactly while the API allows it, under the details', async
 
   await open()
 
-  const cancel = screen.getByRole('button', { name: 'Cancel this order' })
-  const terms = screen.getAllByRole('term').filter((term) => term.closest('section') === null)
-  expect(terms.at(-1)?.closest('dl')?.compareDocumentPosition(cancel) ?? 0).toBe(
-    Node.DOCUMENT_POSITION_FOLLOWING,
+  // Before the button, the same words as its dialog.
+  expect(part('If it must stop').querySelector('h2 + p')?.textContent).toBe(
+    '₹60,046 goes back to the shopper, to the account or card that paid it.',
   )
-  expect(cancel.closest('section')).toBeNull()
+  const cancel = within(part('If it must stop')).getByRole('button', { name: 'Cancel this order' })
+  expect(screen.getAllByRole('button').at(-1)).toBe(cancel)
+  expect(cancel.getAttribute('class')).not.toContain('bg-destructive')
 })
 
 it('offers no cancel of an order that the API says no admin may cancel now', async () => {
@@ -799,8 +801,9 @@ it('says until when a return may be asked for, and offers to record one exactly 
   const section = screen.getByRole('region', { name: 'The return' })
   expect(section.textContent).toContain('A return may be asked for until 9 January 2027.')
   expect(
-    screen.getByRole('button', { name: 'Record a return asked for' }).closest('section'),
-  ).toBeNull()
+    within(part('Other steps')).getByRole('button', { name: 'Record a return asked for' }),
+  ).toBeTruthy()
+  expect(section.querySelector('button')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Decline the return' })).toBeNull()
 })
 
@@ -876,10 +879,10 @@ it('offers to accept or decline a return asked for, and records the cash of an o
   await open()
 
   expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
-    'Download invoice',
-    'Decline the return',
     'Accept the return',
     'Send a replacement',
+    'Decline the return',
+    'Download invoice',
   ])
   expect(
     screen.queryByText('A return of an order paid in cash is accepted once its cash is recorded.'),
@@ -896,11 +899,13 @@ it('offers to accept or decline a return asked for, and records the cash of an o
   })
   await open()
 
+  // The cash comes first: the next step says so.
   expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
-    'Download invoice',
-    'Decline the return',
     'Record the cash',
+    'Decline the return',
+    'Download invoice',
   ])
+  expect(within(part('Next step')).getByText('Record the cash from the courier')).toBeTruthy()
   expect(
     screen.getByText('A return of an order paid in cash is accepted once its cash is recorded.'),
   ).toBeTruthy()
@@ -1010,8 +1015,8 @@ it('offers to ship the replacement with the couriers that the shop offers, and t
   await open()
 
   expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
-    'Download invoice',
     'Ship the replacement',
+    'Download invoice',
   ])
   expect(api.calls).toContain(`GET ${COURIERS}`)
   expect(screen.queryByRole('region', { name: 'The replacement' })).toBeNull()
@@ -1041,8 +1046,8 @@ it('says how a shipping of the replacement that did not finish began, and offers
     ),
   ).toBeTruthy()
   expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
-    'Download invoice',
     'Finish shipping',
+    'Download invoice',
   ])
 })
 
@@ -1060,9 +1065,9 @@ it('shows the challan under the invoice and both parcels, and offers to mark the
     'PK/26-27/000123Download invoiceThe replacement left with delivery challan DC/26-27/000001.Download delivery challan',
   )
   expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Mark the replacement as delivered',
     'Download invoice',
     'Download delivery challan',
-    'Mark the replacement as delivered',
   ])
   expect(
     within(part('The parcel')).getByText('Delivered by Swift Couriers, tracking number AWB 123.'),
@@ -1166,9 +1171,9 @@ it('shows what came back of a return accepted, the credit note beside the invoic
   expect(details()['GST invoice']).toContain('PK/26-27/000123, taken back by CN/26-27/000012')
   expect(details()['Payment']).toContain('Paid in cash, owed back to the shopper')
   expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Record the cash paid back',
     'Download invoice',
     'Download credit note',
-    'Record the cash paid back',
   ])
   expect(
     within(part('What happened')).getByText('The screen of one phone is cracked.'),
@@ -1240,7 +1245,7 @@ it('says why where the cash went is gone, once the shopper deleted the account',
     'Paid back ₹60,046 by UPI, reference 412345678901. Where it went was forgotten when the shopper deleted the account.',
   )
   expect(details()['Payment']).not.toContain('@')
-  expect(details()['Account']).toBe('An account that was deleted')
+  expect(details()['Shopper']).toBe('An account that was deleted')
 })
 
 it('says nothing of a return before the order is delivered', async () => {

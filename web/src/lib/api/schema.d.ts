@@ -2340,6 +2340,12 @@ export interface components {
             /** @enum {string} */
             way: "UPI" | "BANK_TRANSFER";
         };
+        AdminOrderCashToComeView: {
+            /** Format: int64 */
+            orders: number;
+            /** Format: int64 */
+            totalPaise: number;
+        };
         AdminOrderConsignmentView: {
             ewayBillNeeded: boolean;
             /** Format: int64 */
@@ -2363,6 +2369,11 @@ export interface components {
             brand: string;
             choices: string;
             name: string;
+            picture?: components["schemas"]["OrderPictureView"] | null;
+        };
+        AdminOrderForTheCourierView: {
+            /** Format: int64 */
+            orders: number;
         };
         AdminOrderLineBackView: {
             /** Format: int32 */
@@ -2553,6 +2564,8 @@ export interface components {
             to: "PENDING_PAYMENT" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "RTO" | "RETURN_REQUESTED" | "RETURNED" | "REPLACEMENT_DUE" | "REPLACEMENT_SHIPPED" | "REPLACED" | "CANCELLED";
         };
         AdminOrderSummaryView: {
+            cashToCome: components["schemas"]["AdminOrderCashToComeView"];
+            packed: components["schemas"]["AdminOrderForTheCourierView"];
             placedInSevenDays: components["schemas"]["AdminOrderPlacedView"];
             placedToday: components["schemas"]["AdminOrderPlacedView"];
             toPack: components["schemas"]["AdminOrderToPackView"];

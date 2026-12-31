@@ -38,7 +38,7 @@ test.describe('the admin area', () => {
     await enterCode(page, code)
 
     await expect(page).toHaveURL('/admin')
-    await expect(page.getByText(`You are signed in as ${email}.`)).toBeVisible()
+    await expect(page.getByRole('main').getByText(`Signed in as ${email}`)).toBeVisible()
     await look()
 
     // The next day.

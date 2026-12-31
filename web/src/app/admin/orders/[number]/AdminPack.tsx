@@ -9,6 +9,7 @@ import { packAsAdmin } from '@/lib/admin-ship'
 import { ApiError } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import type { AdminOrder } from '../words'
+import { MAY } from './steps'
 
 type Packable = Pick<AdminOrder, 'number' | 'status' | 'allowedMoves'>
 
@@ -34,7 +35,7 @@ export function AdminPack({ order }: { order: Packable }) {
     () => true,
     () => false,
   )
-  const allowed = order.allowedMoves.includes('PACKED')
+  const allowed = MAY.pack(order)
 
   function ask() {
     if (!canPress) return

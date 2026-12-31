@@ -209,17 +209,31 @@ function Line({ line }: { line: OrderLine }) {
   )
 }
 
+/** How large a line's picture stands: in a list of lines, on a card of a phone, or in a row of a table (#424). */
+const PICTURE_SIZES = {
+  large: { sizes: '64px', box: 'size-16' },
+  medium: { sizes: '48px', box: 'size-12' },
+  small: { sizes: '40px', box: 'size-10' },
+}
+
 /** The picture that the checkout showed, or an empty square of its size. The name beside it says what it is. */
-export function LinePicture({ line }: { line: Pick<OrderLine, 'picture'> }) {
+export function LinePicture({
+  line,
+  size = 'large',
+}: {
+  line: Pick<OrderLine, 'picture'>
+  size?: keyof typeof PICTURE_SIZES
+}) {
+  const { sizes, box } = PICTURE_SIZES[size]
   return line.picture ? (
     <ProductPicture
       files={line.picture.files}
       alt=""
-      sizes="64px"
-      className="size-16 shrink-0 rounded-md border border-border"
+      sizes={sizes}
+      className={`${box} shrink-0 rounded-md border border-border`}
     />
   ) : (
-    <div className="size-16 shrink-0 rounded-md border border-border" />
+    <div className={`${box} shrink-0 rounded-md border border-border`} />
   )
 }
 

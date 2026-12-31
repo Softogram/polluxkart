@@ -89,9 +89,9 @@ async function askedAndDeclined(
   const theReturn = main.getByRole('region', { name: 'The return' })
   await expect(theReturn).toContainText(`A return may be asked for until ${until}.`)
   await expect(main.getByRole('button')).toHaveText([
-    /^Download invoice/,
-    'Record a return asked for',
     'Record the cash',
+    'Record a return asked for',
+    /^Download invoice/,
   ])
 
   await main.getByRole('button', { name: 'Record a return asked for' }).click()
@@ -113,9 +113,9 @@ async function askedAndDeclined(
   await expect(standing).toContainText('Return requested')
   await expect(theReturn).toContainText(/Asked for on \d{1,2} \w+ \d{4}: It arrived damaged\./)
   await expect(main.getByRole('button')).toHaveText([
-    /^Download invoice/,
-    'Decline the return',
     'Record the cash',
+    'Decline the return',
+    /^Download invoice/,
   ])
   const happened = main.getByRole('region', { name: 'What happened' })
   await expect(happened).toContainText('Return requested by')
@@ -158,9 +158,9 @@ async function askedAndDeclined(
   // What the admin typed, as letters.
   await expect(happened).toContainText(WHY)
   await expect(main.getByRole('button')).toHaveText([
-    /^Download invoice/,
-    'Record a return asked for',
     'Record the cash',
+    'Record a return asked for',
+    /^Download invoice/,
   ])
   await look()
 

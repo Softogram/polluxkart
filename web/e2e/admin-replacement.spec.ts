@@ -90,11 +90,12 @@ async function paidOnlineAndWrittenOff(
   await admin.goto(`/admin/orders/${number}`)
   const main = admin.getByRole('main')
   const standing = admin.getByRole('heading', { level: 1 }).locator('..')
+  // Look B (#424): the next step, the other steps, then the papers at the right.
   await expect(main.getByRole('button')).toHaveText([
-    /^Download invoice/,
-    'Decline the return',
     'Accept the return',
     'Send a replacement',
+    'Decline the return',
+    /^Download invoice/,
   ])
 
   await main.getByRole('button', { name: 'Send a replacement' }).click()
@@ -146,7 +147,7 @@ async function paidOnlineAndWrittenOff(
   await expect(main).not.toContainText(', taken back by ')
   await expect(main.getByRole('region', { name: 'Refunds' })).toHaveCount(0)
   // What is left to do is to ship the replacement (#435).
-  await expect(main.getByRole('button')).toHaveText([/^Download invoice/, 'Ship the replacement'])
+  await expect(main.getByRole('button')).toHaveText(['Ship the replacement', /^Download invoice/])
   await look()
 
   // The account's, the payment's, the parcel's, the delivery's, the request's and the replacement's.
@@ -190,20 +191,21 @@ async function inCashAfterItsCash(
   const main = admin.getByRole('main')
   // Neither acceptance before the cash is recorded.
   await expect(main.getByRole('button')).toHaveText([
-    /^Download invoice/,
-    'Decline the return',
     'Record the cash',
+    'Decline the return',
+    /^Download invoice/,
   ])
 
   await main.getByRole('button', { name: 'Record the cash' }).click()
   const recording = admin.getByRole('alertdialog', { name: `Record the cash of order ${number}?` })
   await recording.getByRole('button', { name: 'Record the cash' }).click()
   await expect(recording).toBeHidden()
+  // Look B (#424): the next step, the other steps, then the papers at the right.
   await expect(main.getByRole('button')).toHaveText([
-    /^Download invoice/,
-    'Decline the return',
     'Accept the return',
     'Send a replacement',
+    'Decline the return',
+    /^Download invoice/,
   ])
   const before = await stockOf(admin, sku)
 

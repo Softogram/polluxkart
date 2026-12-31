@@ -1,5 +1,6 @@
 package com.polluxkart.order.internal.persistence;
 
+import com.polluxkart.catalog.api.CatalogPicture;
 import com.polluxkart.order.internal.AdminListedOrder;
 import com.polluxkart.order.internal.AdminOrder;
 import com.polluxkart.order.internal.AdminOrderSummary;
@@ -29,6 +30,7 @@ import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Every order of the shop, for admins (#147), who see any shopper's. Only {@link AdminOrders} reads through it, which a
@@ -39,10 +41,12 @@ public class OrdersForAdmins {
 
   private final JdbcClient database;
   private final OrderBook book;
+  private final JsonMapper json;
 
-  OrdersForAdmins(JdbcClient database, OrderBook book) {
+  OrdersForAdmins(JdbcClient database, OrderBook book, JsonMapper json) {
     this.database = database;
     this.book = book;
+    this.json = json;
   }
 
   /**
@@ -103,11 +107,11 @@ public class OrdersForAdmins {
                 SELECT (SELECT count(*) FROM found) AS total, o.id, o.number, o.placed_at, o.status, o.payment_method,
                        o.payment_status, o.units, o.total_paise,
                        (SELECT count(*) FROM orders.order_items i WHERE i.order_id = o.id) AS lines,
-                       first.name, first.brand, first.choices
+                       first.name, first.brand, first.choices, first.picture
                   FROM (VALUES (1)) AS one (n)
                   LEFT JOIN shown o ON true
                   LEFT JOIN LATERAL (
-                      SELECT name, brand, choices FROM orders.order_items i
+                      SELECT name, brand, choices, picture FROM orders.order_items i
                        WHERE i.order_id = o.id ORDER BY position LIMIT 1
                   ) AS first ON true
                  ORDER BY o.placed_at %s, o.id %s
@@ -125,11 +129,12 @@ public class OrdersForAdmins {
   /** One row of a page: the count of all that match, and an order, or none on a page without one. */
   private record Listed(long total, @Nullable AdminListedOrder order) {}
 
-  private static Listed listed(ResultSet row) throws SQLException {
+  private Listed listed(ResultSet row) throws SQLException {
     long total = row.getLong("total");
     if (row.getObject("id") == null) {
       return new Listed(total, null);
     }
+    String picture = row.getString("picture");
     return new Listed(
         total,
         new AdminListedOrder(
@@ -141,13 +146,18 @@ public class OrdersForAdmins {
             row.getInt("units"),
             new Money(row.getLong("total_paise")),
             row.getInt("lines"),
-            new AdminListedOrder.First(row.getString("name"), row.getString("brand"), row.getString("choices"))));
+            new AdminListedOrder.First(
+                row.getString("name"),
+                row.getString("brand"),
+                row.getString("choices"),
+                picture == null ? null : json.readValue(picture, CatalogPicture.class))));
   }
 
   /**
    * The numbers of the dashboard (#163), with one query, so that all of them come from one snapshot of the database:
    * the confirmed orders, whenever they were placed, with those of them paid in cash and what is to collect for them;
-   * and for each of two periods the orders placed in it, by where each stands now. Every condition is the one that the
+   * the packed orders, and the delivered orders in cash whose cash has not come, with what they are worth (#424); and
+   * for each of two periods the orders placed in it, by where each stands now. Every condition is the one that the
    * list puts together from the same filter ({@link #listed}), so that each number is that of the list.
    *
    * @param day the first period, such as today, with {@code from} and {@code to}
@@ -167,6 +177,10 @@ public class OrdersForAdmins {
                        count(*) FILTER (WHERE status = 'CONFIRMED' AND payment_status = 'COD_PENDING') AS in_cash,
                        coalesce(sum(total_paise)
                            FILTER (WHERE status = 'CONFIRMED' AND payment_status = 'COD_PENDING'), 0) AS cash_paise,
+                       count(*) FILTER (WHERE status = 'PACKED') AS packed,
+                       count(*) FILTER (WHERE status = 'DELIVERED' AND payment_status = 'COD_PENDING') AS to_come,
+                       coalesce(sum(total_paise)
+                           FILTER (WHERE status = 'DELIVERED' AND payment_status = 'COD_PENDING'), 0) AS to_come_paise,
                        count(*) FILTER (WHERE placed_at >= :daySince AND placed_at < :dayUntil) AS day_orders,
                        coalesce(sum(total_paise)
                            FILTER (WHERE placed_at >= :daySince AND placed_at < :dayUntil), 0) AS day_paise,
@@ -174,7 +188,8 @@ public class OrdersForAdmins {
                        coalesce(sum(total_paise)
                            FILTER (WHERE placed_at >= :weekSince AND placed_at < :weekUntil), 0) AS week_paise
                   FROM orders.orders
-                 WHERE status = 'CONFIRMED'
+                 WHERE status IN ('CONFIRMED', 'PACKED')
+                    OR (status = 'DELIVERED' AND payment_status = 'COD_PENDING')
                     OR (placed_at >= :daySince AND placed_at < :dayUntil)
                     OR (placed_at >= :weekSince AND placed_at < :weekUntil)
                  GROUP BY status
@@ -190,6 +205,8 @@ public class OrdersForAdmins {
                         row.getLong("to_pack"),
                         row.getLong("in_cash"),
                         row.getLong("cash_paise"),
+                        row.getLong("packed"),
+                        new Count(row.getLong("to_come"), row.getLong("to_come_paise")),
                         new Count(row.getLong("day_orders"), row.getLong("day_paise")),
                         new Count(row.getLong("week_orders"), row.getLong("week_paise"))))
             .list()
@@ -200,19 +217,38 @@ public class OrdersForAdmins {
     long toPack = 0;
     long inCash = 0;
     Money cash = Money.ZERO;
+    long packed = 0;
+    long toCome = 0;
+    Money toComeTotal = Money.ZERO;
     for (Counted row : rows) {
       toPack = Math.addExact(toPack, row.toPack());
       inCash = Math.addExact(inCash, row.inCash());
       cash = cash.plus(new Money(row.cashPaise()));
+      packed = Math.addExact(packed, row.packed());
+      toCome = Math.addExact(toCome, row.toCome().orders());
+      toComeTotal = toComeTotal.plus(new Money(row.toCome().paise()));
     }
     return new AdminOrderSummary(
         new AdminOrderSummary.ToPack(toPack, inCash, cash),
+        new AdminOrderSummary.Packed(packed),
+        new AdminOrderSummary.CashToCome(toCome, toComeTotal),
         placed(day, rows, Counted::day),
         placed(week, rows, Counted::week));
   }
 
-  /** The orders of one status that the summary counted: those to pack, and those of each period. */
-  private record Counted(OrderStatus status, long toPack, long inCash, long cashPaise, Count day, Count week) {}
+  /**
+   * The orders of one status that the summary counted: those to pack, those packed, those whose cash is to come, and
+   * those of each period.
+   */
+  private record Counted(
+      OrderStatus status,
+      long toPack,
+      long inCash,
+      long cashPaise,
+      long packed,
+      Count toCome,
+      Count day,
+      Count week) {}
 
   /** How many orders, and what their shoppers pay together. */
   private record Count(long orders, long paise) {}

@@ -9,6 +9,7 @@ import { askReturnAsAdmin, type ReturnReason } from '@/lib/admin-return'
 import { ApiError } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import { RETURN_REASONS, type AdminOrder } from '../words'
+import { MAY } from './steps'
 
 type Returnable = Pick<AdminOrder, 'number' | 'status' | 'allowedMoves' | 'history'>
 
@@ -52,7 +53,7 @@ export function AdminAskReturn({ order, until }: { order: Returnable; until: str
     () => false,
   )
   // Only a delivered order within its window may move there, as the API says.
-  const allowed = order.allowedMoves.includes('RETURN_REQUESTED')
+  const allowed = MAY.askReturn(order)
 
   function ask() {
     if (!canPress) return

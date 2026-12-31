@@ -25,6 +25,12 @@ const WIDTHS = {
   wide: 'w-11/12 max-w-sm',
 }
 
+/** The ground of the panel: the page's, or sage, as the admin's menu (#424). */
+const GROUNDS = {
+  background: 'bg-background',
+  secondary: 'bg-secondary',
+}
+
 /** Each panel comes in from the edge where its button stands. */
 const SIDES = {
   left: 'm-0 starting:open:-translate-x-full',
@@ -42,8 +48,11 @@ interface Props {
   kind?: ComponentProps<typeof Button>['kind']
   side?: keyof typeof SIDES
   width?: keyof typeof WIDTHS
+  ground?: keyof typeof GROUNDS
   /** On a laptop it is a part of the page, and needs no button. */
   staysOnLaptop?: boolean
+  /** With `staysOnLaptop`: on a laptop its title is only for screen readers, because the page around it says it. */
+  titleOnPhoneOnly?: boolean
   /** On a laptop another button opens it, a `PanelButton` with the same `id`. */
   buttonOnPhoneOnly?: boolean
   /** Of the panel, for a `PanelButton` somewhere else on the page. */
@@ -71,7 +80,9 @@ export function SidePanel({
   kind = 'ghost',
   side = 'left',
   width = 'narrow',
+  ground = 'background',
   staysOnLaptop = false,
+  titleOnPhoneOnly = false,
   buttonOnPhoneOnly = false,
   id: given,
   onOpen,
@@ -115,11 +126,11 @@ export function SidePanel({
         id={id}
         aria-labelledby={titleId}
         closedby="any"
-        className={`group/panel h-dvh max-h-none overflow-y-auto overscroll-contain bg-background text-foreground shadow-xl transition-transform backdrop:bg-scrim ${SIDES[side]} ${WIDTHS[width]} ${staysOnLaptop ? IN_THE_PAGE : ''}`}
+        className={`group/panel h-dvh max-h-none overflow-y-auto overscroll-contain ${GROUNDS[ground]} text-foreground shadow-xl transition-transform backdrop:bg-scrim ${SIDES[side]} ${WIDTHS[width]} ${staysOnLaptop ? IN_THE_PAGE : ''}`}
       >
         <div className="space-y-2 p-4 lg:group-not-open/panel:p-0">
           <div
-            className={`flex min-h-11 items-center justify-between ${staysOnLaptop ? '' : 'pl-3'}`}
+            className={`flex min-h-11 items-center justify-between ${staysOnLaptop ? '' : 'pl-3'} ${titleOnPhoneOnly ? 'lg:group-not-open/panel:sr-only' : ''}`}
           >
             <h2 ref={titleRef} id={titleId} className="text-lg font-semibold outline-none">
               {title}
