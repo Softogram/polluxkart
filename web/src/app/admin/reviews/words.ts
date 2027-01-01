@@ -14,10 +14,13 @@ export type Sort = 'OLDEST' | 'NEWEST'
 export type StatusFilter = ReviewStatus | 'ALL'
 
 /**
- * Every filter of the list, with the value that it has anyway, as `filtersIn` takes them. Without a status, the list
- * is the queue: the reviews that wait, the one that waited longest first.
+ * Every filter of the list "Every review", with the value that it has anyway, as `filtersIn` takes them. The queue,
+ * the reviews that wait one at a time, is a page of its own at `/admin/reviews`, and takes no filter (#428).
  */
-export const KNOWN = { product: '', status: 'PENDING', sort: 'OLDEST', page: '1' }
+export const KNOWN = { product: '', status: 'ALL', sort: 'OLDEST', page: '1' }
+
+/** The list of every review, with a status and an order to choose. */
+export const EVERY = '/admin/reviews/every'
 
 /** Each status in the words of admins, with the colour of its badge. The word always stands beside the colour. */
 export const STATUSES: Record<
@@ -47,7 +50,7 @@ export const reviewPage = (id: string): Route => `/admin/reviews/${encodeURIComp
 
 /** The reviews of one product, whatever their status. */
 export const reviewsOf = (product: string): Route =>
-  `/admin/reviews?${new URLSearchParams({ product, status: 'ALL' })}` as Route
+  `${EVERY}?${new URLSearchParams({ product })}` as Route
 
 /** The same list with another value of one filter, or without it. A new filter begins at the first page. */
 export function pageWith(filters: URLSearchParams, name: string, value?: string): Route {
@@ -60,7 +63,7 @@ export function pageWith(filters: URLSearchParams, name: string, value?: string)
       : [...others, [name, value]]
   // Sorted by name, as filtersIn gives them, so that one list has one address.
   const address = new URLSearchParams(kept.toSorted(([one], [other]) => (one < other ? -1 : 1)))
-  return address.size === 0 ? '/admin/reviews' : (`/admin/reviews?${address}` as Route)
+  return (address.size === 0 ? EVERY : `${EVERY}?${address}`) as Route
 }
 
 /**
@@ -105,3 +108,13 @@ export function decisionInWords(
   const why = rejectionReason ? `, because ${REASONS[rejectionReason].because}` : ''
   return `${done} ${by}, ${readableMoment(decidedAt)}${why}.`
 }
+
+/** Under the title of the queue: "4 wait to be checked. The one that waited longest stands first." */
+export function waitingInWords(total: number): string {
+  if (total === 1) return 'One waits to be checked.'
+  return `${total.toLocaleString('en-IN')} wait to be checked. The one that waited longest stands first.`
+}
+
+/** Above the others that wait: "3 more wait" or "1 more waits". */
+export const moreInWords = (more: number): string =>
+  more === 1 ? '1 more waits' : `${more.toLocaleString('en-IN')} more wait`

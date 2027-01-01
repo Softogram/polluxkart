@@ -56,14 +56,25 @@ it('shows a shopper in plain words, and offers to disable the account', async ()
 
   await open()
 
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(PRIYA.email)
+  // Look B of #428: the name as the title, its state beside it, and the email address below it.
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Priya Sharma')
+  expect(screen.getByRole('navigation', { name: 'Where you are' }).textContent).toBe(
+    'AccountsPriya Sharma',
+  )
+  expect(screen.getByText('Active').className).toContain('before:bg-success')
+  expect(screen.getAllByText(PRIYA.email)).toHaveLength(2)
   expect(details()).toEqual({
+    'Email address': PRIYA.email,
     Name: 'Priya Sharma',
     'Kind of account': 'Shopper',
-    State: 'Active',
     Joined: '20 December 2026 at 2:05 am',
     'Signs in with': 'A password and Google',
   })
+  expect(
+    within(screen.getByRole('region', { name: 'If the account is misused' })).getByRole('button', {
+      name: 'Disable this account',
+    }),
+  ).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Disable this account' })).toBeTruthy()
   expect(
     screen.getByRole('link', { name: 'Everything done to this account' }).getAttribute('href'),
@@ -107,7 +118,8 @@ it('offers to enable a disabled account again', async () => {
 
   await open()
 
-  expect(details().State).toBe('Disabled')
+  expect(screen.getByText('Disabled').className).toContain('bg-destructive')
+  expect(screen.getByRole('region', { name: 'This account is disabled' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Enable this account' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Disable this account' })).toBeNull()
 })

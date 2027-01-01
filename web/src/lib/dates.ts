@@ -16,6 +16,18 @@ export function readableMoment(moment: string): string {
   return MOMENT.format(new Date(moment))
 }
 
+const TIME = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+})
+
+/** The time of day in India, such as "3:05 pm", beside the day that it belongs to. Only for the server. */
+export function readableTime(moment: string): string {
+  return TIME.format(new Date(moment))
+}
+
 const DAY = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata',
   day: 'numeric',

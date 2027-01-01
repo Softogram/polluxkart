@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react'
+import { ChevronRight, type LucideIcon } from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
@@ -322,6 +322,31 @@ export function Columns({
       <div className="min-w-0 flex-1 space-y-5">{children}</div>
       <div className={SIDES[width]}>{side}</div>
     </div>
+  )
+}
+
+/**
+ * A way to another page, as a tile with its sign and an arrow, such as "Orders of this account" (look B of #428). The
+ * whole tile is the link, and it turns lime under the mouse, as outline buttons do.
+ */
+export function Way({
+  href,
+  icon: Icon,
+  children,
+}: {
+  href: Route
+  icon: LucideIcon
+  children: string
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex min-h-11 items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm font-medium text-card-foreground hover:bg-accent hover:text-accent-foreground"
+    >
+      <Icon aria-hidden className="size-5 shrink-0" />
+      <span className="min-w-0 flex-1">{children}</span>
+      <ChevronRight aria-hidden className="size-5 shrink-0" />
+    </Link>
   )
 }
 

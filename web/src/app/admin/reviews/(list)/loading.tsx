@@ -1,5 +1,6 @@
 import { Loading, Skeleton } from '@/components/states/States'
 import { AdminFrame } from '../../AdminFrame'
+import { PageTitle } from '../../PageTitle'
 
 /**
  * While the reviews are on their way, boxes as large as the list, so that nothing jumps. In the group (list), so that
@@ -8,7 +9,7 @@ import { AdminFrame } from '../../AdminFrame'
 export default function LoadingReviews() {
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold">Reviews</h1>
+      <PageTitle title="Reviews" />
       <Loading what="Loading the reviews">
         <div className="space-y-4">
           <Skeleton size="h-20 w-full" />

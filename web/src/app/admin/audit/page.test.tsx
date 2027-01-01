@@ -78,7 +78,7 @@ it('shows each entry in words: what, when, who, what changed and what it was don
 
   const [price] = entries() as [HTMLElement]
   expect(within(price).getByText('Version of a product changed')).toBeTruthy()
-  expect(price.textContent).toContain('21 December 2026 at 2:05 am · Asha Mishra')
+  expect(price.textContent).toContain('2:05 am · Asha Mishra')
   expect(within(price).getByRole('term').textContent).toBe('Price')
   expect(within(price).getByRole('definition').textContent).toBe('from ₹1,299 to ₹1,199')
   expect(
@@ -87,6 +87,97 @@ it('shows each entry in words: what, when, who, what changed and what it was don
   expect(price.textContent).toContain('Reference request-of-asha')
   expect(price.textContent).not.toMatch(/SKU_CHANGED|PRICE_PAISE|asha@/)
   expect(api.calls).toEqual([`GET ${LOG}`, `GET ${USERS}?role=ADMIN&size=100`])
+})
+
+// Look B of #428
+it('shows one table for each day in India, with the old value, an arrow and the new one', async () => {
+  const api = standInApi()
+  const later = { ...PRICE, id: 'later', happenedAt: '2026-12-21T05:00:00Z' } satisfies Entry
+  api.answers('get', LOG, { items: [later, PRICE, DISABLED], nextCursor: null })
+  api.answers('get', USERS, admins(ASHA))
+  api.answers('get', NAMES, { items: [{ id: 'former', name: 'Vikram' }] })
+
+  await show()
+
+  // 20:35 in London is already the next day in India.
+  expect(screen.getAllByRole('heading', { level: 2 }).map((day) => day.textContent)).toEqual([
+    '21 December 2026',
+    '20 December 2026',
+  ])
+  const first = within(screen.getByRole('table', { name: 'Changes of 21 December 2026' }))
+  expect(first.getAllByRole('columnheader').map((head) => head.textContent)).toEqual([
+    'Time',
+    'Who',
+    'What happened',
+    'What changed',
+    'More',
+  ])
+  const rows = first.getAllByRole('row').slice(1)
+  expect(rows.map((row) => within(row).getAllByRole('cell')[0]!.textContent)).toEqual([
+    '10:30 am',
+    '2:05 am',
+  ])
+  const [, price] = rows as [HTMLElement, HTMLElement]
+  const cells = within(price).getAllByRole('cell')
+  expect(cells[1]!.textContent).toBe('Asha Mishra')
+  expect(cells[2]!.textContent).toBe('Version of a product changed')
+  expect(within(cells[3]!).getByRole('definition').textContent).toBe('from ₹1,299 to ₹1,199')
+  expect(cells[3]!.querySelector('strong')?.textContent).toBe('₹1,199')
+  expect(cells[3]!.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
+  // More opens in place: the link to everything done to it, and the reference.
+  const more = cells[4]!.querySelector('details')!
+  expect(more.querySelector('summary')?.textContent).toBe(
+    'More about version of a product changed at 2:05 am',
+  )
+  expect(more.textContent).toContain('Everything done to it')
+  expect(more.textContent).toContain('Reference request-of-asha')
+  const other = within(screen.getByRole('table', { name: 'Changes of 20 December 2026' }))
+  const [disabled] = other.getAllByRole('row').slice(1) as [HTMLElement]
+  expect(within(disabled).getByRole('link', { name: 'The account' }).getAttribute('href')).toBe(
+    '/admin/users/priya',
+  )
+  // No reference, but the link to everything done to the account.
+  expect(disabled.querySelector('details')?.textContent).not.toContain('Reference')
+  expect(screen.getAllByRole('list', { name: /^Changes of / })).toHaveLength(2)
+})
+
+it('names the day of today as today', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-21T12:00:00Z'))
+  try {
+    const api = standInApi()
+    api.answers('get', LOG, { items: [PRICE], nextCursor: null })
+    api.answers('get', USERS, admins(ASHA))
+
+    await show()
+
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Today, 21 December 2026')
+    expect(screen.getByRole('table', { name: 'Changes of 21 December 2026' })).toBeTruthy()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('says that nothing changed, and keeps More out of a row that has nothing more', async () => {
+  const api = standInApi()
+  const blocked = {
+    ...DISABLED,
+    actor: 'STRANGER',
+    actorId: null,
+    action: 'USER_SIGN_IN_BLOCKED',
+    subject: null,
+    changes: [],
+  } satisfies Entry
+  api.answers('get', LOG, { items: [blocked], nextCursor: null })
+  api.answers('get', USERS, admins(ASHA))
+
+  await show()
+
+  const [row] = within(screen.getByRole('table')).getAllByRole('row').slice(1) as [HTMLElement]
+  const cells = within(row).getAllByRole('cell')
+  expect(cells[1]!.textContent).toBe('Somebody who was not signed in')
+  expect(cells[3]!.textContent).toBe('Nothing')
+  expect(cells[4]!.textContent).toBe('')
 })
 
 it('asks for the names of admins who are no longer admins, in one call, and of nobody else', async () => {
@@ -254,7 +345,9 @@ it('opens a long value on demand, the old above the new', async () => {
 
   await show()
 
-  const details = within(screen.getByRole('definition')).getByRole('group')
+  const details = within(within(screen.getByRole('table')).getByRole('definition')).getByRole(
+    'group',
+  )
   expect(details.tagName).toBe('DETAILS')
   expect(details.textContent).toContain(`Before: ${long}`)
   expect(details.textContent).toContain(`After: ${long}Now in blue.`)
@@ -274,7 +367,9 @@ it('opens what was added alone, without a before', async () => {
 
   await show()
 
-  const details = within(screen.getByRole('definition')).getByRole('group')
+  const details = within(within(screen.getByRole('table')).getByRole('definition')).getByRole(
+    'group',
+  )
   expect(details.textContent).toBe(`Show it${long}`)
 })
 

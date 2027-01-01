@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { openArea } from './admin-frame'
+import { listed, openArea } from './admin-frame'
 import { becomeAdmin } from './authenticator'
 import { painted } from './painter'
 import { expect, test } from './shop'
@@ -117,7 +117,7 @@ async function giveASignature(page: Page) {
 
 async function findItInTheHistory(page: Page, admin: string) {
   // Other tests make changes too, each as an admin of its own.
-  const own = page.getByRole('main').getByRole('listitem').filter({ hasText: admin })
+  const own = listed(page.getByRole('main'), /^Changes of /).filter({ hasText: admin })
   for (const [action, words] of [
     ['TAX_SETTINGS_CHANGED', 'from Sample Traders to Sample Traders and Sons'],
     ['TAX_SIGNATURE_CHANGED', 'to the picture '],

@@ -15,6 +15,8 @@ import { readableDay } from '@/lib/dates'
 import { filtersIn } from '@/lib/filters'
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
+import { CARDS, TABLE, TD, TD_NUMBER, TH, TH_NUMBER } from '../../Look'
+import { PageTitle } from '../../PageTitle'
 import { ROLES, STATUSES, type Account, type AccountSummary } from '../words'
 
 export const metadata: Metadata = {
@@ -51,7 +53,10 @@ export default async function AccountsPage({ searchParams }: PageProps<'/admin/u
   const { items, totalItems } = found
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold">Accounts</h1>
+      <PageTitle
+        title="Accounts"
+        line="Find somebody who needs help: their email address or name is enough."
+      />
       {totalItems === 0 && filters.size === 0 ? (
         <Empty
           icon={Users}
@@ -62,19 +67,19 @@ export default async function AccountsPage({ searchParams }: PageProps<'/admin/u
         </Empty>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">
-            Find somebody by their email address or name. Open an account to see how they sign in,
-            or to disable it.
-          </p>
           <Filters filters={filters} />
           {items.length === 0 ? (
             <NoMatches filters={inWords(filters)} withoutFilters="/admin/users" />
           ) : (
             <>
-              <p className="text-sm text-muted-foreground">
-                {totalItems === 1 ? 'One account' : `${totalItems} accounts`}, the newest first
+              <p className="text-sm">
+                {totalItems === 1
+                  ? 'One account'
+                  : `${totalItems.toLocaleString('en-IN')} accounts`}
+                , the newest first
               </p>
-              <ul className="divide-y divide-border rounded-lg border border-border">
+              <Table accounts={items} />
+              <ul aria-label="Accounts" className={CARDS}>
                 {items.map((account) => (
                   <Entry key={account.id} account={account} />
                 ))}
@@ -99,19 +104,21 @@ function Filters({ filters }: { filters: URLSearchParams }) {
       key={filters.toString()}
       action="/admin/users"
       role="search"
-      className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-5"
     >
-      <Field label="Email address or name">
-        {(field) => (
-          <Input
-            {...field}
-            type="search"
-            name="text"
-            maxLength={200}
-            defaultValue={filters.get('text') ?? ''}
-          />
-        )}
-      </Field>
+      <div className="sm:col-span-2">
+        <Field label="Email address or name">
+          {(field) => (
+            <Input
+              {...field}
+              type="search"
+              name="text"
+              maxLength={200}
+              defaultValue={filters.get('text') ?? ''}
+            />
+          )}
+        </Field>
+      </div>
       <Field label="Kind of account">
         {(field) => (
           <Select {...field} name="role" defaultValue={filters.get('role') ?? ''}>
@@ -143,10 +150,52 @@ function Filters({ filters }: { filters: URLSearchParams }) {
   )
 }
 
+function Table({ accounts }: { accounts: AccountSummary[] }) {
+  return (
+    <table className={TABLE}>
+      <caption className="sr-only">Accounts</caption>
+      <thead>
+        <tr>
+          {['Account', 'Kind', 'State'].map((head) => (
+            <th key={head} scope="col" className={TH}>
+              {head}
+            </th>
+          ))}
+          <th scope="col" className={TH_NUMBER}>
+            Joined
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {accounts.map(({ id, email, name, role, status, joinedAt }) => (
+          <tr key={id}>
+            <td className={`${TD} wrap-anywhere`}>
+              <TextLink href={`/admin/users/${id}` as Route}>{email}</TextLink>
+              <span className="block text-muted-foreground">{name ?? 'No name given'}</span>
+            </td>
+            <td className={TD}>
+              {role === 'ADMIN' ? <Badge kind="secondary">Admin</Badge> : ROLES[role]}
+            </td>
+            <td className={TD}>
+              <State status={status} />
+            </td>
+            <td className={TD_NUMBER}>{readableDay(joinedAt)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+/** The word beside its sign, never the colour alone. */
+function State({ status }: { status: AccountSummary['status'] }) {
+  return <Badge kind={status === 'ACTIVE' ? 'success' : 'destructive'}>{STATUSES[status]}</Badge>
+}
+
 function Entry({ account }: { account: AccountSummary }) {
   const { id, email, name, role, status, joinedAt } = account
   return (
-    <li className="space-y-1 px-4 py-3 wrap-anywhere">
+    <li className="space-y-1 p-4 wrap-anywhere">
       <p>
         <TextLink href={`/admin/users/${id}` as Route}>{email}</TextLink>
         {role === 'ADMIN' && (
@@ -158,7 +207,7 @@ function Entry({ account }: { account: AccountSummary }) {
         {status === 'DISABLED' && (
           <>
             {' '}
-            <Badge kind="destructive">Disabled</Badge>
+            <State status={status} />
           </>
         )}
       </p>

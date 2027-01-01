@@ -62,8 +62,13 @@ it('shows a waiting review whole, as letters, with the buttons to decide', async
     `/admin/products/${ASHA_WAITS.productId}`,
   )
   expect(screen.getByRole('link', { name: 'Its reviews' }).getAttribute('href')).toBe(
-    `/admin/reviews?product=${ASHA_WAITS.productId}&status=ALL`,
+    `/admin/reviews/every?product=${ASHA_WAITS.productId}`,
   )
+  // Look B of #428: the way back, and the details beside the review.
+  expect(screen.getByRole('navigation', { name: 'Where you are' }).textContent).toBe(
+    'ReviewsEvery reviewReview of Samsung Galaxy A56',
+  )
+  expect(screen.getByRole('region', { name: 'About it' }).querySelectorAll('dt')).toHaveLength(5)
   expect(screen.getByRole('button', { name: 'Publish' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Do not publish' })).toBeTruthy()
   // Nobody decided yet, so nobody is named.

@@ -1,191 +1,146 @@
 import { MessageSquareText } from 'lucide-react'
 import type { Metadata } from 'next'
-import Form from 'next/form'
+import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { Stars } from '@/components/review/Stars'
 import { PageFailed } from '@/components/states/PageFailed'
-import { Empty, NoMatches } from '@/components/states/States'
-import { Badge } from '@/components/ui/Badge'
-import { Button } from '@/components/ui/Button'
-import { Field, Select } from '@/components/ui/Field'
-import { Pages } from '@/components/ui/Pages'
+import { Empty } from '@/components/states/States'
+import { buttonStyle } from '@/components/ui/Button'
 import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { readableMoment } from '@/lib/dates'
-import { filtersIn } from '@/lib/filters'
-import { reviewsInWords, starsInWords } from '@/lib/review-words'
+import { starsInWords } from '@/lib/review-words'
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
+import { Box, Columns } from '../../Look'
+import { PageTitle } from '../../PageTitle'
 import {
-  inWords,
-  KNOWN,
-  pageWith,
+  EVERY,
+  moreInWords,
   productOf,
   reviewPage,
-  reviewsOf,
-  SORTS,
-  STATUS_FILTERS,
-  STATUSES,
+  waitingInWords,
   type AdminReview,
-  type Sort,
-  type StatusFilter,
 } from '../words'
+import { DecideHere } from './DecideHere'
 
 export const metadata: Metadata = {
   title: 'Reviews',
-  description: `The reviews of shoppers of ${SHOP_NAME}, to publish each one or say why not.`,
+  description: `The reviews of shoppers of ${SHOP_NAME} that wait, one at a time, to publish each one or say why not.`,
 }
 
+/** The review at the head of the queue, and the next ones beside it. */
+const SHOWN = 6
+
 /**
- * The reviews of shoppers (#161): unless the address says otherwise, those that wait, the one that waited longest
- * first. Everything in a review was typed by a shopper and stands here as letters, never as HTML. The list names no
- * account: an admin decides on the words.
+ * The reviews that wait, one at a time (#161, look B of #428): the one that waited longest, whole, with the decision
+ * right below it, and the next ones at the right. Everything in a review was typed by a shopper and stands here as
+ * letters, never as HTML. An address with filters is of the list of every review, which it opens, so that no old link
+ * breaks.
  */
 export default async function ReviewsPage({ searchParams }: PageProps<'/admin/reviews'>) {
-  const filters = filtersIn(await searchParams, KNOWN)
-  const status = (filters.get('status') ?? KNOWN.status) as StatusFilter
-  const product = filters.get('product')
+  const asked = new URLSearchParams(
+    Object.entries(await searchParams).flatMap(([name, value]) =>
+      (Array.isArray(value) ? value : [value ?? '']).map((one) => [name, one]),
+    ),
+  )
+  if (asked.size > 0) redirect(`${EVERY}?${asked}`)
+
   let found
   try {
     found = await unwrap(
       serverApi.GET('/api/v1/admin/reviews', {
-        params: {
-          query: {
-            status: status === 'ALL' ? undefined : status,
-            product: product ?? undefined,
-            sort: (filters.get('sort') as Sort | null) ?? undefined,
-            page: Number(filters.get('page') ?? 1),
-          },
-        },
+        params: { query: { status: 'PENDING', sort: 'OLDEST', page: 1, size: SHOWN } },
       }),
     )
   } catch (error) {
-    return (
-      <PageFailed
-        error={error}
-        page={filters.size === 0 ? '/admin/reviews' : `/admin/reviews?${filters}`}
-      />
-    )
+    return <PageFailed error={error} page="/admin/reviews" />
   }
 
-  const { items, totalItems } = found
-  const sort = (filters.get('sort') as Sort | null) ?? 'OLDEST'
-  // Every review of the list is of the product of the filter, and catalog names it.
-  const productName = product === null || items[0] === undefined ? null : productOf(items[0])
-  return (
-    <AdminFrame>
-      <h1 className="text-2xl font-bold">Reviews</h1>
-      {totalItems === 0 && filters.size === 0 ? (
+  const [first, ...next] = found.items
+  const everyReview = (
+    <Link href={EVERY} className={buttonStyle({ kind: 'outline', size: 'phoneWide' })}>
+      Every review
+    </Link>
+  )
+  if (!first) {
+    return (
+      <AdminFrame>
+        <PageTitle title="Reviews" aside={everyReview} />
         <Empty
           icon={MessageSquareText}
           title="No review waits to be checked"
-          next={{ href: pageWith(filters, 'status', 'ALL'), text: 'See every review' }}
+          next={{ href: EVERY, text: 'See every review' }}
         >
           A review shows up here when a shopper writes it or changes it.
         </Empty>
-      ) : (
-        <>
-          <p className="text-sm text-muted-foreground">
-            Open a review to publish it, or to say why not. Only the words decide: few stars or a
-            complaint are never a reason.
-          </p>
-          {product !== null && (
-            <p className="flex flex-wrap items-baseline gap-x-4">
-              <span className="font-medium wrap-anywhere">
-                {`The reviews of ${productName ?? 'one product'}`}
-              </span>
-              <TextLink href={pageWith(filters, 'product')} standsAlone>
-                Show every product
-              </TextLink>
-            </p>
-          )}
-          <Filters filters={filters} />
-          {items.length === 0 ? (
-            <NoMatches filters={inWords(filters, productName)} withoutFilters="/admin/reviews" />
-          ) : (
-            <>
-              <p className="text-sm text-muted-foreground">
-                {`${totalItems === 1 ? 'One review' : reviewsInWords(totalItems)}, ${SORTS[sort].toLowerCase()}`}
-              </p>
-              <ol aria-label="Reviews" className="divide-y divide-border">
-                {items.map((review) => (
-                  <Row key={review.id} review={review} isFiltered={product !== null} />
+      </AdminFrame>
+    )
+  }
+
+  const more = found.totalItems - 1
+  return (
+    <AdminFrame>
+      <PageTitle title="Reviews" line={waitingInWords(found.totalItems)} aside={everyReview} />
+      <Columns
+        side={
+          <section aria-labelledby="more" className="space-y-3">
+            <h2 id="more" className="font-heading text-lg font-semibold">
+              {more === 0 ? 'No other review waits' : moreInWords(more)}
+            </h2>
+            {next.length > 0 && (
+              <ol
+                aria-labelledby="more"
+                className="divide-y divide-border rounded-xl border border-border bg-card"
+              >
+                {next.map((review) => (
+                  <li key={review.id} className="space-y-0.5 p-4 text-sm wrap-anywhere">
+                    <TextLink href={reviewPage(review.id)} standsAlone>
+                      {review.title}
+                    </TextLink>
+                    <p>{productOf(review)}</p>
+                    <p className="text-muted-foreground">{`${starsInWords(review.rating)} out of 5`}</p>
+                  </li>
                 ))}
               </ol>
-              <Pages
-                page={found.page}
-                last={found.totalPages}
-                addressOf={(page) => pageWith(filters, 'page', String(page))}
-              />
-            </>
-          )}
-        </>
-      )}
+            )}
+            {more > next.length && (
+              <TextLink href={`${EVERY}?status=PENDING`} standsAlone>
+                See every review that waits
+              </TextLink>
+            )}
+          </section>
+        }
+      >
+        <Whole review={first} />
+        <DecideHere review={first} />
+      </Columns>
     </AdminFrame>
   )
 }
 
-function Filters({ filters }: { filters: URLSearchParams }) {
-  const product = filters.get('product')
+/** The review at the head of the queue, whole, with its line breaks. */
+function Whole({ review }: { review: AdminReview }) {
   return (
-    <Form
-      // The fields begin anew when the filters were cleared.
-      key={filters.toString()}
-      action="/admin/reviews"
-      role="search"
-      className="grid items-end gap-4 sm:grid-cols-3"
-    >
-      {product !== null && <input type="hidden" name="product" value={product} />}
-      <Field label="Status">
-        {(field) => (
-          <Select {...field} name="status" defaultValue={filters.get('status') ?? KNOWN.status}>
-            {Object.entries(STATUS_FILTERS).map(([value, text]) => (
-              <option key={value} value={value}>
-                {text}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
-      <Field label="Order">
-        {(field) => (
-          <Select {...field} name="sort" defaultValue={filters.get('sort') ?? KNOWN.sort}>
-            {Object.entries(SORTS).map(([value, text]) => (
-              <option key={value} value={value}>
-                {text}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
-      <Button type="submit" kind="outline">
-        Search
-      </Button>
-    </Form>
-  )
-}
-
-/** A review in a few lines: what it says, about what, and where it stands. */
-function Row({ review, isFiltered }: { review: AdminReview; isFiltered: boolean }) {
-  const { status } = review
-  return (
-    <li className="space-y-1 py-4 wrap-anywhere">
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <TextLink href={reviewPage(review.id)} standsAlone>
+    <Box label="The review">
+      <div className="space-y-1 border-b border-border pb-4 text-sm">
+        <p className="text-base font-semibold wrap-anywhere">{productOf(review)}</p>
+        <p className="wrap-anywhere">{`${review.version || 'The only version'}. Bought in this shop.`}</p>
+      </div>
+      <article aria-labelledby="title" className="space-y-2">
+        <Stars filled={review.rating}>{`${starsInWords(review.rating)} out of 5`}</Stars>
+        <h2 id="title" className="font-heading text-lg font-semibold break-words">
           {review.title}
-        </TextLink>
-        <Badge kind={STATUSES[status].kind}>{STATUSES[status].word}</Badge>
+        </h2>
+        <p className="break-words whitespace-pre-line">{review.text}</p>
+      </article>
+      <p className="text-sm text-muted-foreground wrap-anywhere">
+        {`Shown as ${review.shownAs}, sent ${readableMoment(review.changedAt)}`}
       </p>
-      <Stars filled={review.rating}>{`${starsInWords(review.rating)} out of 5`}</Stars>
-      <p className="line-clamp-3 whitespace-pre-line">{review.text}</p>
-      <p className="text-sm text-muted-foreground">
-        {`${productOf(review)} · ${review.shownAs} · sent ${readableMoment(review.changedAt)}`}
-      </p>
-      {!isFiltered && (
-        <TextLink href={reviewsOf(review.productId)} standsAlone>
-          Only this product
-        </TextLink>
-      )}
-    </li>
+      <TextLink href={reviewPage(review.id)} standsAlone>
+        Everything about this review
+      </TextLink>
+    </Box>
   )
 }

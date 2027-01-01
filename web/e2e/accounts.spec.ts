@@ -31,8 +31,10 @@ test.describe('the accounts', () => {
     await look()
     await page.getByRole('link', { name: shopper }).click()
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(shopper)
-    await expect(page.getByText('Shopper', { exact: true })).toBeVisible()
+    // Look B of #428: the name is the title, and the email address stands in "How they sign in".
+    const signIn = page.getByRole('region', { name: 'How they sign in' })
+    await expect(signIn).toContainText(shopper)
+    await expect(signIn.getByText('Shopper', { exact: true })).toBeVisible()
     await look()
     await page.getByRole('button', { name: 'Disable this account' }).click()
     const question = page.getByRole('alertdialog', { name: 'Disable this account?' })
@@ -55,7 +57,7 @@ test.describe('the accounts', () => {
     // An admin's own account offers no change.
     await page.goto('/admin/users?role=ADMIN')
     await page.getByRole('link', { name: admin }).click()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(admin)
+    await expect(page.getByRole('region', { name: 'How they sign in' })).toContainText(admin)
     await expect(
       page.getByText(/added and removed with a command on the shop's computer/),
     ).toBeVisible()

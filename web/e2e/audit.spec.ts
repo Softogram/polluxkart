@@ -1,5 +1,6 @@
-import { openArea } from './admin-frame'
+import { listed, openArea } from './admin-frame'
 import { becomeAdmin } from './authenticator'
+import { isBesideThePage } from './filters'
 import { ownLetters, sell } from './shelf'
 import { expect, test } from './shop'
 
@@ -30,7 +31,8 @@ test.describe('the history of changes', () => {
     await page.getByRole('button', { name: 'Search' }).click()
     await expect(page).toHaveURL(/action=SKU_CHANGED/)
 
-    const entries = page.getByRole('main').getByRole('listitem')
+    // Look B of #428: a table for each day on a laptop, a list for each day on a phone.
+    const entries = listed(page.getByRole('main'), /^Changes of /)
     // An entry is written a moment after its change.
     await expect(async () => {
       await page.reload()
@@ -42,6 +44,8 @@ test.describe('the history of changes', () => {
     await expect(change.getByRole('definition')).toHaveText('from ₹12,999 to ₹11,999')
     await look()
 
+    // On a laptop, the link stands behind "More" at the end of the row.
+    if (isBesideThePage(page)) await change.locator('summary').click()
     await change.getByRole('link', { name: 'Everything done to it' }).click()
     await expect(page.getByText('Only what was done to one thing.')).toBeVisible()
     await expect(entries).toHaveCount(2)
@@ -64,7 +68,9 @@ test.describe('the history of changes', () => {
     // and WebKit writes "Load failed" (#148).
     await expect(page.getByText('Only what was done to one thing.')).toBeVisible()
 
-    const made = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Made an admin' })
+    const made = listed(page.getByRole('main'), /^Changes of /).filter({
+      hasText: 'Made an admin',
+    })
     await expect(async () => {
       await page.reload()
       await expect(made).toBeVisible({ timeout: 1000 })

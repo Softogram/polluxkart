@@ -59,7 +59,28 @@ it('lists each account with what an admin needs to tell them apart', async () =>
   await show()
 
   expect(screen.getByText('2 accounts, the newest first')).toBeTruthy()
-  const entries = within(screen.getByRole('main')).getAllByRole('listitem')
+  // Look B of #428: a table on a laptop, and the same accounts as cards on a phone.
+  const table = within(screen.getByRole('table'))
+  expect(table.getAllByRole('columnheader').map((head) => head.textContent)).toEqual([
+    'Account',
+    'Kind',
+    'State',
+    'Joined',
+  ])
+  expect(
+    table
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent),
+      ),
+  ).toEqual([
+    [`${PRIYA.email}Priya Sharma`, 'Shopper', 'Disabled', '20 December 2026'],
+    [`${RAMESH.email}No name given`, 'Admin', 'Active', '13 September 2026'],
+  ])
+  const entries = within(screen.getByRole('list', { name: 'Accounts' })).getAllByRole('listitem')
   expect(entries).toHaveLength(2)
   const [priya, ramesh] = entries as [HTMLElement, HTMLElement]
   expect(within(priya).getByRole('link', { name: PRIYA.email }).getAttribute('href')).toBe(
