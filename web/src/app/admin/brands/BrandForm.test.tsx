@@ -5,11 +5,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { standInApi } from '@/test/api'
 import '@/test/dialog'
 import { BrandForm, DeleteBrand, type Brand } from './BrandForm'
+import { BrandList } from './BrandList'
 
-const push = vi.hoisted(() => vi.fn())
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
+const { push, refresh } = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh }) }))
 
-beforeEach(() => void push.mockClear())
+beforeEach(() => void vi.clearAllMocks())
 afterEach(cleanup)
 
 const BOAT: Brand = { id: '3', version: 2, slug: 'boat', name: 'boAt' }
@@ -24,15 +25,19 @@ function shop() {
 
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
 
-it('adds a brand, and goes back to the others', async () => {
+it('adds a brand above the list, and stays there for the next one', async () => {
   const api = shop()
   render(<BrandForm />)
 
-  await userEvent.type(screen.getByLabelText('Name'), 'OnePlus')
+  await userEvent.type(screen.getByLabelText('Name'), ' OnePlus ')
   await press('Add the brand')
 
-  await vi.waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith('/admin/brands'))
-  expect(api.sent).toEqual([{ name: 'OnePlus' }])
+  expect(await screen.findByText('OnePlus is added.')).toBeTruthy()
+  expect(screen.getByRole('status').textContent).toBe('OnePlus is added.')
+  expect(api.sent).toEqual([{ name: ' OnePlus ' }])
+  expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('')
+  expect(refresh).toHaveBeenCalledOnce()
+  expect(push).not.toHaveBeenCalled()
 })
 
 it('renames a brand, and begins with its name', async () => {
@@ -98,4 +103,77 @@ it('stays on the page, and says why, when a brand cannot be deleted', async () =
 
   expect((await screen.findByRole('alert')).textContent).toBe('This brand does not exist any more.')
   expect(push).not.toHaveBeenCalled()
+})
+
+const OTHERS: Brand[] = [BOAT, { id: '4', version: 0, slug: 'oneplus', name: 'OnePlus' }]
+const table = () => within(screen.getByRole('table'))
+
+it('lists each brand with its web address, and leads to renaming it', () => {
+  render(<BrandList brands={OTHERS} />)
+
+  expect(screen.getByRole('heading', { name: '2 brands' })).toBeTruthy()
+  expect(
+    table()
+      .getAllByRole('row')
+      .map((row) => row.textContent),
+  ).toEqual([
+    'BrandWeb addressChange',
+    'boAt/brands/boatRename boAtDelete boAt',
+    'OnePlus/brands/oneplusRename OnePlusDelete OnePlus',
+  ])
+  expect(table().getByRole('link', { name: 'Rename boAt' }).getAttribute('href')).toBe(
+    '/admin/brands/3',
+  )
+  // The same on a phone, one card for each.
+  expect(
+    within(screen.getByRole('list', { name: 'Brands, from A to Z' }))
+      .getAllByRole('listitem')
+      .map((card) => card.textContent),
+  ).toEqual([
+    'boAt/brands/boatRename boAtDelete boAt',
+    'OnePlus/brands/oneplusRename OnePlusDelete OnePlus',
+  ])
+})
+
+it('says one brand in its own words', () => {
+  render(<BrandList brands={[BOAT]} />)
+
+  expect(screen.getByRole('heading', { name: 'One brand' })).toBeTruthy()
+})
+
+it('deletes a brand of the list only after a question, and says so where the row was', async () => {
+  const api = shop()
+  render(<BrandList brands={OTHERS} />)
+
+  await userEvent.click(table().getByRole('button', { name: 'Delete OnePlus' }))
+  expect(api.calls).toEqual([])
+  const question = within(screen.getByRole('alertdialog'))
+  expect(question.getByText(/^OnePlus will be gone/)).toBeTruthy()
+  await userEvent.click(question.getByRole('button', { name: 'Delete the brand' }))
+
+  expect(await screen.findByText('OnePlus is deleted.')).toBeTruthy()
+  expect(api.calls).toContain('DELETE /api/v1/admin/catalog/brands/4')
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: '2 brands' }))
+  expect(refresh).toHaveBeenCalledOnce()
+})
+
+it('says why a brand of the list stays', async () => {
+  shop().refuses('delete', '/api/v1/admin/catalog/brands/{id}', 'brand_in_use', 409)
+  render(<BrandList brands={OTHERS} />)
+
+  await userEvent.click(table().getByRole('button', { name: 'Delete boAt' }))
+  await userEvent.click(
+    within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete the brand' }),
+  )
+
+  expect((await screen.findByRole('alert')).textContent).toMatch(/product/)
+  expect(screen.getByRole('status').textContent).toBe('')
+})
+
+it('says that there is no brand yet, and where to add one', () => {
+  render(<BrandList brands={[]} />)
+
+  expect(screen.getByRole('heading', { name: 'No brand yet' })).toBeTruthy()
+  expect(screen.getByText(/Add those that you sell, in the box above/)).toBeTruthy()
+  expect(screen.queryByRole('table')).toBeNull()
 })

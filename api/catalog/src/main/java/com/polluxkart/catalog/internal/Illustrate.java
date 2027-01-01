@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -61,6 +62,15 @@ public class Illustrate {
   public Map<UUID, List<Picture.File>> filesOf(List<ProductCard> cards) {
     return media.picturesWith(cards.stream().map(ProductCard::picture).toList()).stream()
         .collect(Collectors.toMap(Picture::id, Picture::files));
+  }
+
+  /** The files of these pictures, by the id of the picture, with one question. */
+  public Map<UUID, List<Picture.File>> filesWith(Collection<@Nullable UUID> pictures) {
+    List<UUID> asked = pictures.stream().filter(Objects::nonNull).distinct().toList();
+    if (asked.isEmpty()) {
+      return Map.of();
+    }
+    return media.picturesWith(asked).stream().collect(Collectors.toMap(Picture::id, Picture::files));
   }
 
   /** By the id of the picture. */

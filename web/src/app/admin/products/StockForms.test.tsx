@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { StockLine } from '@/lib/stock'
 import { standInApi } from '@/test/api'
 import '@/test/dialog'
-import { AdjustForm, ReceiveForm } from './StockForms'
+import { AdjustForm, ReceiveForm, WhatHappened } from './StockForms'
 
 const refresh = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
@@ -42,15 +42,17 @@ async function fill(label: string, text: string) {
 }
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
 const posts = (calls: readonly string[]) => calls.filter((call) => call.startsWith('POST'))
+/** Its words say how many, once they are a number that it takes. */
+const receive = () => userEvent.click(screen.getByRole('button', { name: /^Add / }))
 
 it('records what arrived, with a note, and says how many there are now', async () => {
   const api = standInApi()
   api.answers('post', RECEIPTS, written(25))
-  render(<ReceiveForm sku="s1" />)
+  render(<ReceiveForm sku="s1" onHand={6} />)
 
   await fill('How many arrived', ' 10 ')
   await fill('Note (optional)', 'Bill 42 from Acme')
-  await press('Receive')
+  await receive()
 
   expect(
     (await screen.findByText('10 units received. 25 in the shop now.')).getAttribute('role'),
@@ -62,19 +64,58 @@ it('records what arrived, with a note, and says how many there are now', async (
   expect(screen.getByLabelText<HTMLInputElement>('Note (optional)').value).toBe('')
 })
 
+it('says on its button how many it adds, and beside it what the shop has then', async () => {
+  standInApi()
+  render(<ReceiveForm sku="s1" onHand={6} />)
+  const button = () => screen.getByRole('button', { name: /^Add / }).textContent
+
+  expect(button()).toBe('Add the units')
+  await fill('How many arrived', '10')
+  expect(button()).toBe('Add 10 units')
+  expect(screen.getByText('6 in the shop become 16.')).toBeTruthy()
+  await fill('How many arrived', '1')
+  expect(button()).toBe('Add 1 unit')
+  await fill('How many arrived', '2.5')
+  expect(button()).toBe('Add the units')
+  expect(screen.queryByText(/in the shop become/)).toBeNull()
+})
+
+it('asks what happened, and shows only the form that fits', async () => {
+  standInApi()
+  render(<WhatHappened sku="s1" what={WHAT} onHand={6} />)
+  const choice = (name: RegExp) => screen.getByRole('button', { name })
+
+  expect(screen.getByRole('heading', { name: 'What happened?' })).toBeTruthy()
+  expect(choice(/^New units arrived/).getAttribute('aria-pressed')).toBe('false')
+  expect(choice(/^The number is wrong/).getAttribute('aria-pressed')).toBe('false')
+  expect(screen.queryByRole('textbox')).toBeNull()
+
+  await userEvent.click(choice(/^New units arrived/))
+  expect(choice(/^New units arrived/).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByLabelText('How many arrived')).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'New units arrived' })).toBeTruthy()
+  expect(screen.queryByLabelText('Why')).toBeNull()
+
+  await userEvent.click(choice(/^The number is wrong/))
+  expect(choice(/^New units arrived/).getAttribute('aria-pressed')).toBe('false')
+  expect(screen.getByLabelText('Why')).toBeTruthy()
+  expect(screen.queryByLabelText('How many arrived')).toBeNull()
+  expect(screen.getByRole('region', { name: 'The number is wrong' })).toBeTruthy()
+})
+
 it('sends a change again with the same key, and the next change with a new one', async () => {
   const api = standInApi()
   api.refuses('post', RECEIPTS, 'service_unavailable', 503)
-  render(<ReceiveForm sku="s1" />)
+  render(<ReceiveForm sku="s1" onHand={6} />)
 
   await fill('How many arrived', '10')
-  await press('Receive')
+  await receive()
   expect((await screen.findByRole('alert')).textContent).toContain('not available for a moment')
   api.answers('post', RECEIPTS, written(10))
-  await press('Receive')
+  await receive()
   await screen.findByText('10 units received. 10 in the shop now.')
   await fill('How many arrived', '1')
-  await press('Receive')
+  await receive()
   await screen.findByText('1 unit received. 10 in the shop now.')
 
   const [first, again, next] = api.keys
@@ -93,10 +134,10 @@ it.each([
   ['2.5', 'This does not look right. Please check it.'],
 ])('refuses %j before sending anything', async (typed, mistake) => {
   const api = standInApi()
-  render(<ReceiveForm sku="s1" />)
+  render(<ReceiveForm sku="s1" onHand={6} />)
 
   await fill('How many arrived', typed)
-  await press('Receive')
+  await receive()
 
   expect(await screen.findByText(mistake)).toBeTruthy()
   expect(posts(api.calls)).toEqual([])
@@ -105,10 +146,10 @@ it.each([
 it('takes 10,000 at once', async () => {
   const api = standInApi()
   api.answers('post', RECEIPTS, written(10_000))
-  render(<ReceiveForm sku="s1" />)
+  render(<ReceiveForm sku="s1" onHand={6} />)
 
   await fill('How many arrived', '10000')
-  await press('Receive')
+  await receive()
 
   await vi.waitFor(() => expect(api.sent).toEqual([{ quantity: 10_000, note: null }]))
 })
@@ -229,14 +270,14 @@ it('puts a missing note where the note goes', async () => {
 it('forgets the news of the last change when the next one fails', async () => {
   const api = standInApi()
   api.answers('post', RECEIPTS, written(10))
-  render(<ReceiveForm sku="s1" />)
+  render(<ReceiveForm sku="s1" onHand={6} />)
 
   await fill('How many arrived', '10')
-  await press('Receive')
+  await receive()
   await screen.findByText('10 units received. 10 in the shop now.')
   api.refuses('post', RECEIPTS, 'service_unavailable', 503)
   await fill('How many arrived', '5')
-  await press('Receive')
+  await receive()
 
   await screen.findByRole('alert')
   expect(screen.getByRole('status').textContent).toBe('')

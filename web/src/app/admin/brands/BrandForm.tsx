@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Field, FormAlert, Input } from '@/components/ui/Field'
 import { useForm } from '@/components/ui/useForm'
@@ -14,9 +14,11 @@ export type Brand = components['schemas']['BrandAdminView']
 
 const FIELDS = ['name'] as const
 
-/** Without a brand, it adds a new one. */
+/** Without a brand, it adds a new one, in the box above the list, and stays for the next one. */
 export function BrandForm({ brand }: { brand?: Brand }) {
   const router = useRouter()
+  const element = useRef<HTMLFormElement>(null)
+  const [news, setNews] = useState('')
   const [leaving, startLeaving] = useTransition()
   const { form, mistakes, pending } = useForm(FIELDS, async (body) => {
     await unwrap(
@@ -27,11 +29,17 @@ export function BrandForm({ brand }: { brand?: Brand }) {
           })
         : browserApi.POST('/api/v1/admin/catalog/brands', { body }),
     )
-    startLeaving(() => router.push('/admin/brands'))
+    if (brand) {
+      startLeaving(() => router.push('/admin/brands'))
+    } else {
+      element.current?.reset()
+      setNews(`${body.name.trim()} is added.`)
+      startLeaving(() => router.refresh())
+    }
   })
 
   return (
-    <form {...form} className="max-w-xl space-y-4">
+    <form {...form} ref={element} className="max-w-xl space-y-4">
       {mistakes.form && <FormAlert>{mistakes.form}</FormAlert>}
       <Field
         label="Name"
@@ -44,9 +52,16 @@ export function BrandForm({ brand }: { brand?: Brand }) {
       >
         {(field) => <Input {...field} name="name" required defaultValue={brand?.name} />}
       </Field>
-      <Button type="submit" pending={pending || leaving}>
-        {brand ? 'Save' : 'Add the brand'}
-      </Button>
+      <div className="flex flex-wrap items-center gap-4">
+        <Button type="submit" size="phoneWide" pending={pending || leaving}>
+          {brand ? 'Save' : 'Add the brand'}
+        </Button>
+        {!brand && (
+          <p role="status" className="text-sm">
+            {news}
+          </p>
+        )}
+      </div>
     </form>
   )
 }

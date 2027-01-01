@@ -1,5 +1,6 @@
 'use client'
 
+import { PackageMinus, PackagePlus, type LucideIcon } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
@@ -34,12 +35,18 @@ function useChangeKey() {
   }
 }
 
-/** New units of a version arrived. */
-export function ReceiveForm({ sku }: { sku: string }) {
+/** A whole number of units that the form takes, or null. */
+function unitsIn(text: string): number | null {
+  return new RegExp(`^${UNITS}$`).test(text) ? Number(text.trim()) : null
+}
+
+/** New units of a version arrived. The button says how many, and beside it what the stock becomes. */
+export function ReceiveForm({ sku, onHand }: { sku: string; onHand: number }) {
   const router = useRouter()
   const element = useRef<HTMLFormElement>(null)
   const key = useChangeKey()
   const [news, setNews] = useState('')
+  const [typed, setTyped] = useState<number | null>(null)
 
   const { form, mistakes, pending } = useForm(['quantity', 'note'], async (values) => {
     setNews('')
@@ -52,6 +59,7 @@ export function ReceiveForm({ sku }: { sku: string }) {
     )
     key.saved()
     element.current?.reset()
+    setTyped(null)
     setNews(`${inUnits(quantity)} received. ${movement.onHandAfter} in the shop now.`)
     router.refresh()
   })
@@ -62,7 +70,14 @@ export function ReceiveForm({ sku }: { sku: string }) {
       {mistakes.form && <FormAlert>{mistakes.form}</FormAlert>}
       <Field label="How many arrived" error={wrong.quantity}>
         {(field) => (
-          <Input {...field} name="quantity" required inputMode="numeric" pattern={UNITS} />
+          <Input
+            {...field}
+            name="quantity"
+            required
+            inputMode="numeric"
+            pattern={UNITS}
+            onChange={(event) => setTyped(unitsIn(event.target.value))}
+          />
         )}
       </Field>
       <Field
@@ -73,14 +88,72 @@ export function ReceiveForm({ sku }: { sku: string }) {
         {(field) => <Textarea {...field} name="note" rows={2} maxLength={500} />}
       </Field>
       <div className="flex flex-wrap items-center gap-4">
-        <Button type="submit" pending={pending}>
-          Receive
+        <Button type="submit" size="phoneWide" pending={pending}>
+          {typed === null ? 'Add the units' : `Add ${inUnits(typed)}`}
         </Button>
-        <p role="status" className="text-sm">
-          {news}
-        </p>
+        {typed !== null && (
+          // The page's number: the API adds to the number that it has then.
+          <p className="text-sm">{`${onHand} in the shop become ${onHand + typed}.`}</p>
+        )}
       </div>
+      <p role="status" className="text-sm">
+        {news}
+      </p>
     </form>
+  )
+}
+
+const HAPPENED: Record<'arrived' | 'wrong', { Drawing: LucideIcon; title: string; line: string }> =
+  {
+    arrived: { Drawing: PackagePlus, title: 'New units arrived', line: 'From a supplier' },
+    wrong: {
+      Drawing: PackageMinus,
+      title: 'The number is wrong',
+      line: 'Units are damaged or lost, or you counted them',
+    },
+  }
+
+/** "What happened?" with two large choices, and below them only the form that fits. */
+export function WhatHappened({ sku, what, onHand }: AdjustProps) {
+  const [chosen, setChosen] = useState<keyof typeof HAPPENED | null>(null)
+  return (
+    <section aria-labelledby="what-happened" className="space-y-4">
+      <h2 id="what-happened" className="font-heading text-xl font-semibold">
+        What happened?
+      </h2>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {(Object.keys(HAPPENED) as (keyof typeof HAPPENED)[]).map((one) => {
+          const { Drawing, title, line } = HAPPENED[one]
+          return (
+            <button
+              key={one}
+              type="button"
+              aria-pressed={chosen === one}
+              onClick={() => setChosen(one)}
+              className={`flex min-h-11 items-center gap-4 rounded-xl border-2 bg-card p-4 text-left ${chosen === one ? 'border-primary-dark' : 'border-border hover:border-primary-dark'}`}
+            >
+              <Drawing aria-hidden className="size-8 shrink-0 text-secondary-foreground" />
+              <span className="space-y-1">
+                <span className="block font-semibold">{title}</span>
+                <span className="block text-sm text-muted-foreground">{line}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      {chosen && (
+        <section
+          aria-label={HAPPENED[chosen].title}
+          className="space-y-4 rounded-xl border border-border bg-card p-5"
+        >
+          {chosen === 'arrived' ? (
+            <ReceiveForm sku={sku} onHand={onHand} />
+          ) : (
+            <AdjustForm sku={sku} what={what} onHand={onHand} />
+          )}
+        </section>
+      )}
+    </section>
   )
 }
 

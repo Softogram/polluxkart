@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Category } from '@/lib/category'
@@ -63,6 +63,12 @@ function shop() {
 
 const valueOf = (label: string) => screen.getByLabelText<HTMLInputElement>(label).value
 
+async function fillTheNeeded() {
+  await userEvent.type(screen.getByLabelText('Name'), 'Galaxy A56')
+  await userEvent.selectOptions(screen.getByLabelText('Category'), 'Phones')
+  await userEvent.selectOptions(screen.getByLabelText('Brand'), 'Samsung')
+}
+
 it('adds a product that begins with the tax of its category', async () => {
   const api = shop()
   render(<ProductForm {...CHOICES} />)
@@ -70,6 +76,10 @@ it('adds a product that begins with the tax of its category', async () => {
   await userEvent.type(screen.getByLabelText('Name'), 'Galaxy A56')
   await userEvent.selectOptions(screen.getByLabelText('Category'), 'Cables')
   expect(valueOf('HSN code')).toBe('8544')
+  const law = screen.getByRole('region', { name: 'What the law asks for' })
+  for (const field of ['HSN code', 'GST rate in percent', 'Country where it was made']) {
+    expect(within(law).getByLabelText(field)).toBeTruthy()
+  }
   await userEvent.selectOptions(screen.getByLabelText('Category'), 'Phones')
   await userEvent.selectOptions(screen.getByLabelText('Brand'), 'Samsung')
   await userEvent.click(screen.getByRole('button', { name: 'Add the product' }))
@@ -114,12 +124,30 @@ it('changes the version that the admin has read, and keeps its tax', async () =>
 
 it('shows the description as shoppers will see it', async () => {
   render(<ProductForm {...CHOICES} />)
-  expect(screen.queryByRole('region', { name: 'What shoppers will see' })).toBeNull()
+  const preview = screen.getByRole('region', { name: 'What shoppers will see' })
+  expect(preview.textContent).toContain('The description shows here as you type it.')
 
   await userEvent.type(screen.getByLabelText('Description (optional)'), '- 5G{enter}- NFC')
 
-  const preview = screen.getByRole('region', { name: 'What shoppers will see' })
   expect([...preview.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['5G', 'NFC'])
+  expect(preview.textContent).not.toContain('as you type')
+})
+
+it('goes on to the versions of a new draft, or to the drafts to stop there', async () => {
+  const api = shop()
+  const { unmount } = render(<ProductForm {...CHOICES} step={0} />)
+  await fillTheNeeded()
+  await userEvent.click(screen.getByRole('button', { name: 'Save, and go on to the versions' }))
+  await vi.waitFor(() =>
+    expect(push).toHaveBeenCalledExactlyOnceWith('/admin/products/p9/versions'),
+  )
+  expect(api.calls).toContain('POST /api/v1/admin/catalog/products')
+  unmount()
+
+  render(<ProductForm product={GALAXY} {...CHOICES} step={0} />)
+  expect(screen.getByText('It stays a draft. Only admins see it.')).toBeTruthy()
+  await userEvent.click(screen.getByRole('button', { name: 'Save and stop here' }))
+  await vi.waitFor(() => expect(push).toHaveBeenLastCalledWith('/admin/products?status=DRAFT'))
 })
 
 it('says what to do when somebody else was quicker', async () => {

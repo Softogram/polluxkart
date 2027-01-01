@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PageFailed } from '@/components/states/PageFailed'
-import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
+import { Box } from '../../Look'
+import { PageTitle } from '../../PageTitle'
 import { BrandForm, DeleteBrand } from '../BrandForm'
 
 export const metadata: Metadata = {
@@ -26,12 +27,18 @@ export default async function BrandPage({ params }: PageProps<'/admin/brands/[id
 
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold break-words">{brand.name}</h1>
-      <BrandForm brand={brand} />
-      <DeleteBrand brand={brand} />
-      <p className="text-sm">
-        <TextLink href="/admin/brands">Back to the brands</TextLink>
-      </p>
+      <PageTitle
+        crumbs={[{ href: '/admin/brands', text: 'Brands' }]}
+        title={brand.name}
+        line={`Its web address is /brands/${brand.slug}, and stays when you rename it.`}
+      />
+      <Box title="Rename it">
+        <BrandForm brand={brand} />
+      </Box>
+      <Box title="If it must go">
+        <p className="text-sm">Only when no product has it.</p>
+        <DeleteBrand brand={brand} />
+      </Box>
     </AdminFrame>
   )
 }

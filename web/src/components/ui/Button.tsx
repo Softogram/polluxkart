@@ -16,6 +16,8 @@ const SIZES = {
   large: 'h-12 px-8',
   icon: 'size-11',
   wide: 'h-11 w-full px-2',
+  // The main button of a page or a form in admin: as wide as a phone, and of its own width on a laptop (#426).
+  phoneWide: 'h-11 w-full px-4 lg:w-auto lg:px-6',
 }
 
 interface Look {

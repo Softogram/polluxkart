@@ -672,13 +672,31 @@ class ProductsTest {
     assertThat(line.required("brand").asString()).isEqualTo("Samsung");
     assertThat(line.required("versions").asInt()).isEqualTo(1);
     assertThat(line.required("lowestPricePaise").asLong()).isEqualTo(29_999_00);
+    assertThat(line.required("picture").required("files"))
+        .isEqualTo(shelf.read(phone).required("pictures").get(0).required("files"));
     JsonNode draft =
         new JsonMapper().readTree(browser.get(PRODUCTS + "?status=DRAFT").body()).required("items").get(0);
     assertThat(draft.required("versions").asInt()).isZero();
     assertThat(draft.required("lowestPricePaise").isNull()).isTrue();
+    assertThat(draft.required("picture").isNull()).as("no picture yet").isTrue();
     for (String wrong : List.of("?page=0", "?size=101", "?status=SOLD", "?brand=boat")) {
       assertThat(browser.get(PRODUCTS + wrong).status()).as(wrong).isEqualTo(400);
     }
+  }
+
+  /** The first picture stands in lists, as in the shop. */
+  @Test
+  void theListShowsTheFirstPicture() {
+    String id = shelf.product(form("Galaxy A56", phones, samsung));
+    done(shelf.illustrate(id, shown(shelf.picture(), "Front"), shown(shelf.picture(), "Back")));
+    done(shelf.illustrate(id, shown(shelf.picture(), "Side"), shown(shelf.picture(), "Front again")));
+
+    JsonNode line = new JsonMapper().readTree(browser.get(PRODUCTS).body()).required("items").get(0);
+
+    JsonNode pictures = shelf.read(id).required("pictures");
+    assertThat(pictures.get(0).required("alt").asString()).isEqualTo("Side");
+    assertThat(line.required("picture").required("files")).isEqualTo(pictures.get(0).required("files"));
+    assertThat(line.required("picture").properties()).extracting(Map.Entry::getKey).containsExactly("files");
   }
 
   @Test

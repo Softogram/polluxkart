@@ -93,6 +93,24 @@ class SkusOnSaleTest {
         .satisfies(cable -> assertThat(cable.path("choices").isNull()).isFalse());
   }
 
+  /** As the shop shows it: the first picture that shows the version, else the first one. */
+  @Test
+  void eachBringsThePictureOfItsVersion() {
+    String a56 = shelf.product(form("Galaxy A56", phones, samsung));
+    addVersion(a56, "A56-BLK-128", Map.of(colour, "Black", storage, "128 GB"), true);
+    addVersion(a56, "A56-BLU-256", Map.of(colour, "Blue", storage, "256 GB"), true);
+    var blue = shown(shelf.picture(), "Galaxy A56 in blue");
+    blue.putAll(Map.of("field", colour, "value", "Blue"));
+    done(shelf.illustrate(a56, shown(shelf.picture(), "Galaxy A56 from the front"), blue));
+    done(admin.post(shelf.change(a56, "/publish"), Map.of()));
+
+    List<JsonNode> all = all(100);
+
+    JsonNode pictures = shelf.read(a56).required("pictures");
+    assertThat(pictureOf(all, "A56-BLK-128")).isEqualTo(pictures.get(0).required("files"));
+    assertThat(pictureOf(all, "A56-BLU-256")).isEqualTo(pictures.get(1).required("files"));
+  }
+
   /** A version that is switched off later, or a product that is taken off sale, leaves the list. */
   @Test
   void itFollowsWhatAdminsChange() {
@@ -237,6 +255,15 @@ class SkusOnSaleTest {
 
   private static List<String> idsIn(List<JsonNode> pages) {
     return itemsIn(pages).stream().map(item -> item.path("sku").asString()).toList();
+  }
+
+  private static JsonNode pictureOf(List<JsonNode> items, String code) {
+    return items.stream()
+        .filter(one -> one.path("code").asString().equals(code))
+        .findFirst()
+        .orElseThrow()
+        .required("picture")
+        .required("files");
   }
 
   /** Such as "A56-BLK-128 Galaxy A56: Black, 128 GB". */

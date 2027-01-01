@@ -1,11 +1,14 @@
 package com.polluxkart.catalog.internal.web;
 
+import com.polluxkart.catalog.internal.Illustrate;
 import com.polluxkart.catalog.internal.SkuOnSale;
 import com.polluxkart.catalog.internal.SkusOnSale;
+import com.polluxkart.media.api.Picture;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,9 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
 class SkuAdminController {
 
   private final SkusOnSale onSale;
+  private final Illustrate illustrate;
 
-  SkuAdminController(SkusOnSale onSale) {
+  SkuAdminController(SkusOnSale onSale, Illustrate illustrate) {
     this.onSale = onSale;
+    this.illustrate = illustrate;
   }
 
   /**
@@ -30,7 +35,8 @@ class SkuAdminController {
   @GetMapping("/on-sale")
   OnSalePage listSkusOnSale(@Valid OnSaleRequest request) {
     SkusOnSale.Page page = onSale.after(request.cursor(), request.size());
-    List<OnSale> items = page.items().stream().map(OnSale::of).toList();
+    var files = illustrate.filesWith(page.items().stream().map(SkuOnSale::picture).toList());
+    List<OnSale> items = page.items().stream().map(sku -> OnSale.of(sku, files)).toList();
     return new OnSalePage(items, page.isLast() ? null : items.getLast().sku());
   }
 
@@ -50,11 +56,25 @@ class SkuAdminController {
    * @param product the id of its product
    * @param productName such as "Galaxy A56"
    * @param choices such as "Black, 128 GB", empty for a product with one version
+   * @param picture the first picture of its product that shows it, else the first one, as the shop shows it;
+   *     null when the product has none
    */
-  record OnSale(UUID sku, String code, UUID product, String productName, String choices) {
+  record OnSale(
+      UUID sku,
+      String code,
+      UUID product,
+      String productName,
+      String choices,
+      ProductAdminController.@Nullable Thumbnail picture) {
 
-    private static OnSale of(SkuOnSale sku) {
-      return new OnSale(sku.id(), sku.code(), sku.product(), sku.productName(), sku.choices());
+    private static OnSale of(SkuOnSale sku, Map<UUID, List<Picture.File>> files) {
+      return new OnSale(
+          sku.id(),
+          sku.code(),
+          sku.product(),
+          sku.productName(),
+          sku.choices(),
+          ProductAdminController.Thumbnail.of(sku.picture(), files));
     }
   }
 }

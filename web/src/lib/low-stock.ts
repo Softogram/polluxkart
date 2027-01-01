@@ -17,6 +17,8 @@ export interface LowVersion {
   reserved: number
   /** What shoppers can still buy. */
   available: number
+  /** The first picture that shows the version, else the first of its product (#426). */
+  picture?: Schemas['ProductAdminThumbnail'] | null
 }
 
 /**

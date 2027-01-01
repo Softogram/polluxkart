@@ -1,7 +1,8 @@
 'use client'
 
+import { Plus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Checkbox, Field, FormAlert, Input, Select } from '@/components/ui/Field'
@@ -11,6 +12,7 @@ import { unwrap } from '@/lib/api/errors'
 import type { SpecField } from '@/lib/category'
 import { AMOUNT, amountOf, formatPaise, paiseOf } from '@/lib/format'
 import type { Product, Sku } from '@/lib/product'
+import { versionsOf } from './steps'
 
 const FIELDS = ['code', 'mrpPaise', 'pricePaise', 'weightGrams', 'active']
 
@@ -20,10 +22,14 @@ interface Props {
   sku?: Sku
   /** The specifications that make versions. */
   fields: SpecField[]
+  /** It stands below the list of versions, which it adds to, and stays for the next one (step 2 of a draft). */
+  inList?: boolean
 }
 
-export function SkuForm({ product, sku, fields }: Props) {
+export function SkuForm({ product, sku, fields, inList = false }: Props) {
   const router = useRouter()
+  const element = useRef<HTMLFormElement>(null)
+  const [news, setNews] = useState('')
   const [leaving, startLeaving] = useTransition()
   const [question, setQuestion] = useState<{ price: number; answer: (yes: boolean) => void }>()
 
@@ -62,13 +68,27 @@ export function SkuForm({ product, sku, fields }: Props) {
             body,
           }),
     )
-    startLeaving(() => router.push(`/admin/products/${product.id}`))
+    if (inList) {
+      element.current?.reset()
+      setNews(`${body.code} is added. Add the next one, or go on.`)
+      startLeaving(() => router.refresh())
+    } else {
+      startLeaving(() => router.push(versionsOf(product)))
+    }
   })
   const wrong = mistakes.fields
 
   return (
-    <form {...form} className="max-w-xl space-y-4">
-      {mistakes.form && <FormAlert>{mistakes.form}</FormAlert>}
+    <form
+      {...form}
+      ref={element}
+      className={inList ? 'grid gap-4 sm:grid-cols-2' : 'max-w-xl space-y-4'}
+    >
+      {mistakes.form && (
+        <div className="sm:col-span-2">
+          <FormAlert>{mistakes.form}</FormAlert>
+        </div>
+      )}
       {fields.map(({ id, label, choices }) => (
         <Field key={id} label={label} error={wrong[id]}>
           {(field) => (
@@ -144,14 +164,28 @@ export function SkuForm({ product, sku, fields }: Props) {
           />
         )}
       </Field>
-      <Checkbox
-        name="active"
-        defaultChecked={sku?.active ?? true}
-        label="Sell this version, as long as it is in stock"
-      />
-      <Button type="submit" pending={pending || leaving}>
-        {sku ? 'Save' : 'Add the version'}
-      </Button>
+      <div className="sm:col-span-2">
+        <Checkbox
+          name="active"
+          defaultChecked={sku?.active ?? true}
+          label="Sell this version, as long as it is in stock"
+        />
+      </div>
+      {inList ? (
+        <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
+          <Button type="submit" kind="outline" size="phoneWide" pending={pending || leaving}>
+            <Plus aria-hidden />
+            Add this version
+          </Button>
+          <p role="status" className="text-sm">
+            {news}
+          </p>
+        </div>
+      ) : (
+        <Button type="submit" pending={pending || leaving}>
+          {sku ? 'Save' : 'Add the version'}
+        </Button>
+      )}
       <ConfirmDialog
         open={question !== undefined}
         title="Change the price?"

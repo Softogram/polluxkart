@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import { PageFailed } from '@/components/states/PageFailed'
-import { TextLink } from '@/components/ui/TextLink'
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../../../AdminFrame'
+import { PageTitle } from '../../../../PageTitle'
 import { readProduct } from '../../../read'
 import { SkuForm } from '../../../SkuForm'
+import { versionsOf } from '../../../steps'
 
 export const metadata: Metadata = {
   title: 'Add a version',
@@ -22,13 +23,18 @@ export default async function NewSkuPage({
     return <PageFailed error={error} page={`/admin/products/${id}/versions/new`} />
   }
 
+  const { product } = found
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold break-words">{`Add a version of ${found.product.name}`}</h1>
-      <SkuForm product={found.product} fields={found.choices} />
-      <p className="text-sm">
-        <TextLink href={`/admin/products/${id}`}>Back to the product</TextLink>
-      </p>
+      <PageTitle
+        crumbs={[
+          { href: '/admin/products', text: 'Products' },
+          { href: versionsOf(product), text: product.name },
+        ]}
+        title="Add a version"
+        line="A version is what a shopper buys, such as the black one. It has the price."
+      />
+      <SkuForm product={product} fields={found.choices} />
     </AdminFrame>
   )
 }

@@ -13,13 +13,15 @@ interface Props {
   line?: ReactNode
   /** At the right of it on a laptop, and below it on a phone. */
   aside?: ReactNode
+  /** At the left of the title and its line, such as the picture of a product. */
+  picture?: ReactNode
 }
 
 /**
  * The top of an admin page in look B (#424): where you are, the title, and one quiet line. The crumbs end with the
  * page itself, which is no link.
  */
-export function PageTitle({ crumbs, title, beside, line, aside }: Props) {
+export function PageTitle({ crumbs, title, beside, line, aside, picture }: Props) {
   return (
     <div className="space-y-3">
       {crumbs && (
@@ -40,12 +42,15 @@ export function PageTitle({ crumbs, title, beside, line, aside }: Props) {
         </nav>
       )}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-6">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-heading text-2xl font-bold break-words sm:text-3xl">{title}</h1>
-            {beside}
+        <div className="flex min-w-0 items-center gap-5">
+          {picture}
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="font-heading text-2xl font-bold break-words sm:text-3xl">{title}</h1>
+              {beside}
+            </div>
+            {line && <p className="text-sm text-muted-foreground">{line}</p>}
           </div>
-          {line && <p className="text-sm text-muted-foreground">{line}</p>}
         </div>
         {aside}
       </div>

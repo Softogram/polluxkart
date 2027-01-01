@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { SpecField } from '@/lib/category'
+import { KINDS, type SpecField, type SpecKind } from '@/lib/category'
 import { standInApi } from '@/test/api'
 import { SpecFieldForm } from './SpecFieldForm'
 
@@ -33,7 +33,7 @@ function shop() {
   return api
 }
 
-const kind = () => screen.getByLabelText('What it is')
+const kind = (name: string) => screen.getByRole<HTMLInputElement>('radio', { name })
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
 
 it('adds a colour, with one version of the product for each', async () => {
@@ -66,12 +66,14 @@ it('asks only for what fits the kind', async () => {
   shop()
   render(<SpecFieldForm category="1" groups={[]} />)
 
-  await userEvent.selectOptions(kind(), 'A number, such as 6.1 inches')
+  expect(kind('One of a list, such as a colour').checked).toBe(true)
+  expect(screen.getByText('This cannot be changed later.')).toBeTruthy()
+  await userEvent.click(kind('A number, such as 6.1 inches'))
   expect(screen.getByLabelText('Unit (optional)')).toBeTruthy()
   expect(screen.queryByLabelText('The list')).toBeNull()
   expect(screen.getAllByRole('checkbox')).toHaveLength(2)
 
-  await userEvent.selectOptions(kind(), 'A text of any kind')
+  await userEvent.click(kind('A text of any kind'))
   expect(screen.queryByLabelText('Unit (optional)')).toBeNull()
   expect(screen.getAllByRole('checkbox')).toHaveLength(1)
 })
@@ -80,7 +82,16 @@ it('changes everything but the kind, and begins with what it was', async () => {
   const api = shop()
   render(<SpecFieldForm category="1" field={SIZE} groups={[]} />)
 
-  expect((kind() as HTMLSelectElement).disabled).toBe(true)
+  expect(kind('A number, such as 6.1 inches').checked).toBe(true)
+  expect(Object.keys(KINDS).map((one) => kind(KINDS[one as SpecKind]).disabled)).toEqual([
+    true,
+    true,
+    true,
+    true,
+  ])
+  expect(
+    screen.getByText('This stays, because the products have values of this kind.'),
+  ).toBeTruthy()
   await userEvent.clear(screen.getByLabelText('Name'))
   await userEvent.type(screen.getByLabelText('Name'), 'Screen')
   await userEvent.click(screen.getByLabelText('Compare products by it'))
@@ -118,4 +129,29 @@ it('says what the API did not accept', async () => {
 
   expect((await screen.findByRole('alert')).textContent).toContain('each line must be different')
   expect(push).not.toHaveBeenCalled()
+})
+
+it('shows what shoppers will see, while it is filled in', async () => {
+  shop()
+  render(<SpecFieldForm category="1" groups={[]} />)
+  const seen = () => within(screen.getByRole('region', { name: 'What shoppers will see' }))
+
+  expect(seen().getByText('It, under its heading: one of the list.')).toBeTruthy()
+  expect(seen().getAllByText('Not there.')).toHaveLength(2)
+
+  await userEvent.type(screen.getByLabelText('Name'), 'Colour')
+  await userEvent.type(screen.getByLabelText('Heading'), 'Body')
+  await userEvent.type(screen.getByLabelText('The list'), 'Black\nBlue')
+  await userEvent.click(screen.getByLabelText('Filter products by it'))
+  await userEvent.click(screen.getByLabelText(/^Choose a version by it/))
+
+  expect(seen().getByText('Colour, under Body: one of Black, Blue.')).toBeTruthy()
+  expect(seen().getByText('A choice of versions by Colour.')).toBeTruthy()
+  expect(seen().getByText('Colour, to choose from.')).toBeTruthy()
+
+  await userEvent.click(kind('A number, such as 6.1 inches'))
+  await userEvent.type(screen.getByLabelText('Unit (optional)'), 'GB')
+  expect(seen().getByText('Colour, under Body: a number in GB.')).toBeTruthy()
+  expect(seen().getByText('Colour, to choose from and to.')).toBeTruthy()
+  expect(seen().queryByText(/A choice of versions/)).toBeNull()
 })

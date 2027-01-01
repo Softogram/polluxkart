@@ -44,13 +44,15 @@ public class Products {
             """
             SELECT product.id, product.name, product.status,
                    category.name AS category, brand.name AS brand,
-                   sku.count AS versions, sku.lowest AS lowest_price_paise
+                   sku.count AS versions, sku.lowest AS lowest_price_paise, picture.picture_id AS picture
               FROM catalog.products product
               JOIN catalog.categories category ON category.id = product.category_id
               JOIN catalog.brands brand ON brand.id = product.brand_id
               CROSS JOIN LATERAL (SELECT count(*) AS count, min(price_paise) AS lowest
                                     FROM catalog.skus
                                    WHERE product_id = product.id AND is_active) sku
+              LEFT JOIN LATERAL (SELECT picture_id FROM catalog.product_pictures
+                                  WHERE product_id = product.id ORDER BY position LIMIT 1) picture ON TRUE
             """
                 + MATCHES
                 + " ORDER BY product.created_at DESC, product.id LIMIT :size OFFSET :skipped")
