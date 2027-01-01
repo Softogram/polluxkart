@@ -86,7 +86,7 @@ it('offers the two kinds as tiles, and marks the chosen one', async () => {
   render(<CouponForm coupon={DIWALI} today={TODAY} />)
 
   const kinds = screen.getByRole('radiogroup', { name: 'What does it take off?' })
-  const [share, amount] = within(kinds).getAllByRole('radio') as HTMLInputElement[]
+  const [share, amount] = within(kinds).getAllByRole<HTMLInputElement>('radio')
   expect(share!.closest('label')?.textContent).toBe(
     'A share of the goodsSuch as 10% off, with a most that it takes off.',
   )

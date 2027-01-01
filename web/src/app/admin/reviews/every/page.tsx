@@ -16,9 +16,9 @@ import { readableMoment } from '@/lib/dates'
 import { filtersIn } from '@/lib/filters'
 import { reviewsInWords, starsInWords } from '@/lib/review-words'
 import { SHOP_NAME } from '@/lib/shop'
-import { AdminFrame } from '../../../AdminFrame'
-import { CARDS, TABLE, TD, TH } from '../../../Look'
-import { PageTitle } from '../../../PageTitle'
+import { AdminFrame } from '../../AdminFrame'
+import { CARDS, TABLE, TD, TH } from '../../Look'
+import { PageTitle } from '../../PageTitle'
 import {
   EVERY,
   inWords,
@@ -33,7 +33,7 @@ import {
   type AdminReview,
   type Sort,
   type StatusFilter,
-} from '../../words'
+} from '../words'
 
 export const metadata: Metadata = {
   title: 'Every review',

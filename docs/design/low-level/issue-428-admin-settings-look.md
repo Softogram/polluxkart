@@ -43,7 +43,7 @@ Test plan: [../test/issue-428-admin-settings-look.md](../test/issue-428-admin-se
 | Couriers | `web/src/app/admin/couriers/` and the words in `web/src/lib/couriers.ts` |
 | Coupons | `web/src/app/admin/coupons/` and the words in `web/src/lib/coupons.ts` |
 | Tax settings | `web/src/app/admin/tax-settings/`, with `Part.tsx` for a part that opens in place |
-| Reviews | `web/src/app/admin/reviews/`: the queue `(list)/page.tsx` with `DecideHere`, every review `(list)/every/page.tsx`, one review `[id]/` |
+| Reviews | `web/src/app/admin/reviews/`: the queue `(queue)/page.tsx` with `DecideHere`, every review `every/page.tsx`, one review `[id]/`, each with a loading page of its own |
 | Accounts | `web/src/app/admin/users/` |
 | History of changes | `web/src/app/admin/audit/`, and `readableTime` in `web/src/lib/dates.ts` |
 
@@ -148,6 +148,7 @@ Test plan: [../test/issue-428-admin-settings-look.md](../test/issue-428-admin-se
 | No coupon that checkout takes today | "None is running, so checkout takes no code today."; the second group holds the others |
 | A part of the tax settings with nothing yet | It starts open, without "Close" |
 | No review waits | "No review waits to be checked", with the way to every review |
+| Every review is still on its way | Its own loading page says "Every review"; the queue's loading page stands above no other page, because a loading page above another shows first |
 | Two admins decide about one review | The second is refused, and the page loads the queue again |
 | An account without a name | Its email address is the title, and "No name given" stands in "How they sign in" |
 | An entry of the history without a value, or without a reference | "Nothing" in what changed; "More" holds only what there is, and no "More" when there is nothing |

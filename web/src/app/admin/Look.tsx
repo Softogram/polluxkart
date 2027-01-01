@@ -130,7 +130,7 @@ export function Question({
   title: string
   /** One sentence under it, such as how to answer. */
   line?: ReactNode
-  /** The heading's id, for a group of choices that the question names. */
+  /** The id of the heading, for a group of choices that the question names. */
   id?: string
   children: ReactNode
 }) {

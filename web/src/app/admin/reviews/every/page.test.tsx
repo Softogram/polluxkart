@@ -3,7 +3,8 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { standInApi } from '@/test/api'
 import { ASHA_WAITS, VIKRAM_PUBLISHED } from '@/test/reviews'
-import type { AdminReview } from '../../words'
+import type { AdminReview } from '../words'
+import LoadingEveryReview from './loading'
 import EveryReviewPage from './page'
 
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }))
@@ -197,4 +198,13 @@ it('is not found for a filter that the API refuses', async () => {
   standInApi().refuses('get', REVIEWS, 'validation_failed', 400)
 
   await expect(show({ status: 'HIDDEN' })).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404')
+})
+
+it('says "Every review" while the reviews load, with boxes in their place', () => {
+  render(<LoadingEveryReview />)
+
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Every review')
+  const loading = screen.getByRole('status')
+  expect(loading.getAttribute('aria-busy')).toBe('true')
+  expect(loading.textContent).toBe('Loading the reviews')
 })

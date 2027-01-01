@@ -64,7 +64,8 @@ async function setTheRule(admin: Page) {
   )
   expect(await problemsOf(admin)).toEqual([])
 
-  const form = admin.getByRole('region', { name: 'Change the rule' })
+  // Look B of #428: the form is named itself, with one question for each number.
+  const form = admin.getByRole('form', { name: 'Change the rule' })
   await form.getByLabel('Highest total in cash, in rupees', { exact: true }).fill('25,000')
   await form.getByLabel('Orders in cash at once', { exact: true }).fill('1')
   await form.getByLabel('Fee for paying in cash, in rupees', { exact: true }).fill('49')

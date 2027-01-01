@@ -44,7 +44,9 @@ test('an admin types in the tax details and the signature, and the history says 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tax settings')
     await look()
 
-    const details = page.getByRole('region', { name: 'The details' })
+    // Look B of #428: each part shows what is there now, and opens in place with "Change".
+    const details = page.getByRole('region', { name: 'On every invoice' })
+    await details.getByRole('button', { name: 'Change on every invoice' }).click()
     const said = details.getByRole('status')
     const gstin = details.getByLabel('GSTIN', { exact: true })
     const save = details.getByRole('button', { name: 'Save the details' })
@@ -69,9 +71,9 @@ test('an admin types in the tax details and the signature, and the history says 
 
     await page.reload()
     await expect(page.getByText('Everything that an invoice needs is here.')).toBeVisible()
-    await expect(details.getByLabel('Legal name', { exact: true })).toHaveValue(
-      'Sample Traders and Sons',
-    )
+    // Closed again, with what the shop keeps now.
+    await expect(details).toContainText('Sample Traders and Sons')
+    await expect(details).toContainText('09AAAAA0000A2ZZ')
 
     await findItInTheHistory(page, admin)
     await look()
@@ -85,6 +87,9 @@ test('an admin types in the tax details and the signature, and the history says 
 /** Paints a new one each time, because the same picture once more changes nothing. */
 async function giveASignature(page: Page) {
   const signature = page.getByRole('region', { name: 'The signature' })
+  // Closed when an earlier run left a signature, open when there is none yet.
+  const change = signature.getByRole('button', { name: 'Change the signature' })
+  if ((await change.count()) > 0) await change.click()
   const chosen = signature.getByLabel('Picture of the signature')
   const save = signature.getByRole('button', { name: 'Save the signature' })
 

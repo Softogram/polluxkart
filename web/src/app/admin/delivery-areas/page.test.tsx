@@ -159,7 +159,7 @@ it('shows the same areas as a numbered list on a phone', async () => {
       'No Cash on Delivery.Move up Courier listMove down Courier listChange Courier list',
     '3.LadakhNot delivered1 stateAnswers for 3 pincodes. No Cash on Delivery.' +
       'Move up LadakhChange Ladakh',
-    '4.Everywhere elseNot decidedWhat no area above coversAnswers for 19,000 pincodes. ' +
+    '4.Everywhere elseNot decidedWhat no area above covers Always last.Answers for 19,000 pincodes. ' +
       'No Cash on Delivery.Change Everywhere else',
   ])
 })

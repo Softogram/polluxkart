@@ -148,7 +148,12 @@ export function AreaList({ areas, version }: Props) {
                 <span className="font-semibold">{area.name}</span>
                 <RuleBadge area={area} />
               </p>
-              <p>{coversIn(area)}</p>
+              <p>
+                {coversIn(area)}
+                {area.everywhereElse && (
+                  <span className="text-muted-foreground"> Always last.</span>
+                )}
+              </p>
               <p>
                 {`${answersFor(area.answersFor)}${area.coveredAbove > 0 ? ` ${aboveOf(area)}.` : ''} `}
                 {area.cashOnDelivery ? 'Cash on Delivery.' : 'No Cash on Delivery.'}

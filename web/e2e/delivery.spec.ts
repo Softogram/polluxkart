@@ -1,7 +1,8 @@
-import type { Page } from '@playwright/test'
-import { openAreaByKeyboard } from './admin-frame'
+import type { Locator, Page } from '@playwright/test'
+import { listed, openAreaByKeyboard } from './admin-frame'
 import { AREAS, areasOf, importSample, NOTHING, setEverywhereElse, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
+import { isBesideThePage } from './filters'
 import { ownLetters, sell } from './shelf'
 import { expect, test } from './shop'
 import { post, put } from './shopper'
@@ -140,12 +141,20 @@ test('an admin adds a circle and a list of pincodes, sees what moves before savi
   const estimate = async (pincode: string): Promise<unknown> =>
     (await stranger.request.get(`/api/v1/delivery-estimate?pincode=${pincode}`)).json() as unknown
   const checkBox = page.getByRole('form', { name: 'Check a pincode' })
-  const checked = page.getByRole('region', { name: 'Check a pincode' }).getByRole('status')
+  // Look B of #428: the check stands first, as "What does a shopper read?".
+  const checked = page
+    .getByRole('region', { name: 'What does a shopper read?' })
+    .getByRole('status')
   const checkPincode = async (pincode: string) => {
     await checkBox.getByLabel('Pincode').fill(pincode)
     await checkBox.getByRole('button', { name: 'Check' }).click()
   }
-  const areas = page.getByRole('main').locator('ol > li')
+  // A row of the table on a laptop, a card on a phone.
+  const areas = listed(page.getByRole('main'), 'The areas, in the order in which they answer')
+  const hasCash = async (area: Locator) =>
+    isBesideThePage(page)
+      ? expect(area.getByRole('cell').nth(3)).toHaveText('Yes')
+      : expect(area).toContainText(/\. Cash on Delivery\./)
 
   // From the start of the admin area, by keyboard.
   await page.goto('/admin')
@@ -165,6 +174,8 @@ test('an admin adds a circle and a list of pincodes, sees what moves before savi
   await page.getByRole('link', { name: 'Add an area' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add a delivery area')
   await page.getByLabel('Name').fill('Sample city')
+  // Each way to cover pincodes is a tile, which opens its part.
+  await page.getByRole('button', { name: /^A circle / }).click()
   await page.getByRole('button', { name: 'Add a circle' }).click()
   await page.getByLabel('Middle point').fill('26.8, 80.9')
   await page.getByLabel('Radius in km').fill('15')
@@ -174,7 +185,7 @@ test('an admin adds a circle and a list of pincodes, sees what moves before savi
   await page.getByRole('checkbox', { name: 'Offer Cash on Delivery here' }).check()
   await expect(page.getByRole('button', { name: 'Add the area' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Show what changes' }).click()
-  const preview = page.getByRole('main').getByRole('status')
+  const preview = page.getByRole('region', { name: 'What changes' }).getByRole('status')
   await expect(preview).toContainText(
     '2 pincodes move from Everywhere else to Sample city: 999001 and 999002.',
   )
@@ -184,8 +195,10 @@ test('an admin adds a circle and a list of pincodes, sees what moves before savi
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Delivery areas')
   await expect(areas).toHaveCount(2)
-  await expect(areas.first()).toContainText('1.Sample city2 daysCash on Delivery')
-  await expect(areas.first()).toContainText('Covers 1 circle.')
+  await expect(areas.first()).toContainText(/^1\.?Sample city/)
+  await expect(areas.first()).toContainText('2 days')
+  await expect(areas.first()).toContainText('1 circle')
+  await hasCash(areas.first())
   expect(await estimate('999001')).toEqual({
     pincode: '999001',
     outcome: 'IN_DAYS',
@@ -206,6 +219,7 @@ test('an admin adds a circle and a list of pincodes, sees what moves before savi
   // A courier's list, last, which names a pincode of the circle too.
   await page.getByRole('link', { name: 'Add an area' }).click()
   await page.getByLabel('Name').fill('Courier list')
+  await page.getByRole('button', { name: /^Pincodes / }).click()
   await page.getByLabel(/^Pincodes/).fill('999003, 999001')
   await page.getByRole('radio', { name: 'Yes, in a number of days' }).check()
   await page.getByLabel('Fewest days').fill('4')
@@ -222,18 +236,17 @@ test('an admin adds a circle and a list of pincodes, sees what moves before savi
   await page.getByRole('button', { name: 'Add the area' }).click()
 
   await expect(areas).toHaveCount(3)
-  await expect(areas.nth(1)).toContainText('2.Courier list4 to 5 days')
-  await expect(areas.nth(1)).toContainText(
-    'Answers for 1 pincode. 1 more that it covers answers to areas higher in the list.',
-  )
+  await expect(areas.nth(1)).toContainText(/^2\.?Courier list/)
+  await expect(areas.nth(1)).toContainText('4 to 5 days')
+  await expect(areas.nth(1)).toContainText('1 more answers above')
   await look()
 
   // Moved above the circle, its list answers for 999001 now.
   await page.getByRole('button', { name: 'Move up Courier list' }).click()
   await expect(page.getByText('Courier list is one place higher now.')).toBeVisible()
-  await expect(areas.first()).toContainText('1.Courier list')
+  await expect(areas.first()).toContainText(/^1\.?Courier list/)
   await expect(
-    page.getByRole('heading', { name: 'The areas, in the order in which they answer' }),
+    page.getByRole('heading', { name: 'The first area that covers a pincode answers' }),
   ).toBeFocused()
   expect(await estimate('999001')).toMatchObject({ fewestDays: 4, cashOnDelivery: false })
   await checkPincode('999001')
@@ -244,7 +257,7 @@ test('an admin adds a circle and a list of pincodes, sees what moves before savi
   await look()
 
   // Everywhere else is saved at once.
-  await areas.last().getByRole('link', { name: 'Everywhere else' }).click()
+  await areas.last().getByRole('link', { name: 'Change Everywhere else' }).click()
   await page.getByRole('radio', { name: 'No, not yet' }).check()
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText(/Everywhere else is not delivered to\.$/)).toBeVisible()
@@ -254,7 +267,7 @@ test('an admin adds a circle and a list of pincodes, sees what moves before savi
   })
 
   // Deleting says where each pincode goes.
-  await areas.first().getByRole('link', { name: 'Courier list' }).click()
+  await areas.first().getByRole('link', { name: 'Change Courier list' }).click()
   await page.getByRole('button', { name: 'Delete the area' }).click()
   const dialog = page.getByRole('alertdialog', { name: 'Delete Courier list?' })
   await expect(dialog).toContainText(
@@ -282,8 +295,9 @@ test.describe('on a phone', () => {
 
     await page.goto('/admin/delivery-areas/new')
     await page.getByLabel('Name').fill('Coast')
-    await page.getByText('Whole states (0 chosen)').click()
+    await page.getByRole('button', { name: 'Whole states 0 chosen' }).click()
     await page.getByRole('checkbox', { name: 'Goa (2 pincodes)' }).check()
+    await page.getByRole('button', { name: /^Districts / }).click()
     await page.getByLabel('State of the district').selectOption('LADAKH')
     await page.getByRole('checkbox', { name: 'Sample Hills (2 pincodes)' }).check()
     await expect(page.getByRole('list', { name: 'Chosen districts' })).toHaveText(
@@ -293,16 +307,18 @@ test.describe('on a phone', () => {
     await page.getByLabel('Fewest days').fill('3')
     await page.getByLabel('Most days').fill('3')
     await page.getByRole('button', { name: 'Show what changes' }).click()
-    await expect(page.getByRole('main').getByRole('status')).toContainText(
+    await expect(
+      page.getByRole('region', { name: 'What changes' }).getByRole('status'),
+    ).toContainText(
       '4 pincodes move from Everywhere else to Coast: 999011, 999012, 999021 and 999022.',
     )
     await look()
     await page.getByRole('button', { name: 'Add the area' }).click()
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Delivery areas')
-    await expect(page.getByRole('main').locator('ol > li').first()).toContainText(
-      'Covers 1 state and 1 district.',
-    )
+    await expect(
+      listed(page.getByRole('main'), 'The areas, in the order in which they answer').first(),
+    ).toContainText('1 state and 1 district')
     await look()
   })
 })

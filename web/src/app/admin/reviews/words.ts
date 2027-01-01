@@ -63,7 +63,7 @@ export function pageWith(filters: URLSearchParams, name: string, value?: string)
       : [...others, [name, value]]
   // Sorted by name, as filtersIn gives them, so that one list has one address.
   const address = new URLSearchParams(kept.toSorted(([one], [other]) => (one < other ? -1 : 1)))
-  return (address.size === 0 ? EVERY : `${EVERY}?${address}`) as Route
+  return address.size === 0 ? EVERY : `${EVERY}?${address}`
 }
 
 /**

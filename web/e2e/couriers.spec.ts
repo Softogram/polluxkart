@@ -1,3 +1,4 @@
+import { listed } from './admin-frame'
 import { becomeAdmin } from './authenticator'
 import { ownLetters } from './shelf'
 import { expect, test } from './shop'
@@ -25,17 +26,17 @@ test.describe('a courier', () => {
     await look()
     await page.getByLabel('Name', { exact: true }).fill(name)
     await page
-      .getByLabel('Tracking page', { exact: true })
+      .getByLabel('Tracking page (optional)', { exact: true })
       .fill('http://courier.example/track?awb={number}')
     await page.getByRole('button', { name: 'Add the courier' }).click()
     await expect(page.getByText(/^A tracking page begins with https:\/\//)).toBeVisible()
-    await expect(page.getByLabel('Tracking page', { exact: true })).toHaveAttribute(
+    await expect(page.getByLabel('Tracking page (optional)', { exact: true })).toHaveAttribute(
       'aria-invalid',
       'true',
     )
     await look()
     await page
-      .getByLabel('Tracking page', { exact: true })
+      .getByLabel('Tracking page (optional)', { exact: true })
       .fill('https://courier.example/track?awb={number}')
     await page.getByRole('button', { name: 'Add the courier' }).click()
 
@@ -54,7 +55,7 @@ test.describe('a courier', () => {
     await look()
 
     await page
-      .getByLabel('Tracking page', { exact: true })
+      .getByLabel('Tracking page (optional)', { exact: true })
       .fill('https://courier.example/t/{number}')
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByText('Saved.')).toBeVisible()
@@ -68,12 +69,18 @@ test.describe('a courier', () => {
     await expect(page.getByRole('button', { name: 'Offer the courier again' })).toBeVisible()
     await look()
 
-    await page.getByRole('link', { name: 'Back to the couriers' }).click()
+    // Look B of #428: back by where you are, and the couriers as a table on a laptop and cards on a phone.
+    await page
+      .getByRole('navigation', { name: 'Where you are' })
+      .getByRole('link', { name: 'Couriers' })
+      .click()
     await expect(title).toHaveText('Couriers')
-    const row = page.getByRole('main').getByRole('listitem').filter({ hasText: name })
+    const row = listed(page.getByRole('main'), 'Couriers, the offered ones first').filter({
+      hasText: name,
+    })
     await expect(row).toContainText('Hidden')
     await look()
-    await row.getByRole('link', { name }).click()
+    await row.getByRole('link', { name: `Change ${name}` }).click()
     await page.getByRole('button', { name: 'Offer the courier again' }).click()
     await expect(page.getByRole('button', { name: 'Hide the courier' })).toBeVisible()
 
@@ -81,7 +88,7 @@ test.describe('a courier', () => {
     await expect(page).toHaveURL(/\/admin\/audit\?subject=/)
     // The address changes before the page has come. A reload before then breaks off its loading.
     await expect(page.getByText('Only what was done to one thing.')).toBeVisible()
-    const entries = page.getByRole('main').getByRole('listitem')
+    const entries = listed(page.getByRole('main'), /^Changes of /)
     // An entry is written a moment after its change.
     await expect(async () => {
       await page.reload()
@@ -118,8 +125,13 @@ test.describe('a courier without a tracking page', () => {
     await expect(result.getByRole('link')).toHaveCount(0)
     await look()
 
-    await page.getByRole('link', { name: 'Back to the couriers' }).click()
-    const row = page.getByRole('main').getByRole('listitem').filter({ hasText: name })
-    await expect(row).toContainText('No tracking page')
+    await page
+      .getByRole('navigation', { name: 'Where you are' })
+      .getByRole('link', { name: 'Couriers' })
+      .click()
+    const row = listed(page.getByRole('main'), 'Couriers, the offered ones first').filter({
+      hasText: name,
+    })
+    await expect(row).toContainText('The name and the number, no link')
   })
 })
