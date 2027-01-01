@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  aboveTheLimit,
+  areasWithCash,
   cashHint,
   cashRefusedNotes,
   isOfferedHere,
   isSameRule,
   ruleInWords,
+  tilesOf,
   type Cash,
 } from './cash-on-delivery'
 
@@ -88,5 +91,36 @@ describe('cash at the checkout', () => {
     expect(isOfferedHere(CASH)).toBe(true)
     expect(isOfferedHere({ ...CASH, refusals: ['CASH_ABOVE_LIMIT'] })).toBe(true)
     expect(isOfferedHere({ ...CASH, refusals: ['CASH_NOT_OFFERED'] })).toBe(false)
+  })
+})
+
+describe('the tiles of the rule now (look B of #428)', () => {
+  it('shows the three numbers of the rule, in the order of the questions', () => {
+    expect(tilesOf(NEW_SHOP)).toEqual([
+      { label: 'One order, at most', value: '₹50,000', kind: 'most' },
+      { label: 'On their way at once', value: '2 orders', kind: 'atOnce' },
+      { label: 'Fee for paying in cash', value: 'None', kind: 'fee' },
+    ])
+  })
+
+  it('says one order as one, and a fee as its amount', () => {
+    const tiles = tilesOf({ mostTotalPaise: 2500000, openOrdersMost: 1, feePaise: 4900 })
+    expect(tiles.map(({ value }) => value)).toEqual(['₹25,000', '1 order', '₹49'])
+  })
+})
+
+describe('how many areas offer cash', () => {
+  it('counts them, and says when none does yet', () => {
+    expect(areasWithCash(0)).toBe('None of your areas offers it yet.')
+    expect(areasWithCash(1)).toBe('1 of your areas offers it.')
+    expect(areasWithCash(3)).toBe('3 of your areas offer it.')
+  })
+})
+
+describe('the highest total of cash', () => {
+  it('needs only the highest total, and ends with what the shopper can do', () => {
+    expect(aboveTheLimit({ mostTotalPaise: 2500000 }, 'Pay online instead.')).toBe(
+      'Cash on Delivery is for orders up to ₹25,000. Pay online instead.',
+    )
   })
 })

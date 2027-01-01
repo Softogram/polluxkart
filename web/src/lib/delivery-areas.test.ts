@@ -5,15 +5,19 @@ import {
   coversOf,
   draftOf,
   formOf,
+  hasPart,
   kmOf,
   LONGEST_NAME,
   metresOf,
   mistakesOfArea,
   MOST_PINCODES,
   moveOf,
+  partCountOf,
+  partOfField,
   pincodesOf,
   pointOf,
   previewOf,
+  readsOf,
   summaryOf,
   type Check,
   type Detail,
@@ -453,4 +457,77 @@ it('says all that a preview found, each in a sentence of its own', () => {
     'The directory does not have the pincode 999990. It answers nothing until an import brings it.',
     '1 pincode in the districts that its circles reach has no point, so no circle covers it: 999003. Add it as a pincode.',
   ])
+})
+
+const LUCKNOW = { district: 'Lucknow', state: 'UTTAR_PRADESH' } as const
+
+it('says what shoppers of the area will read, as the admin types it (#428)', () => {
+  const promise = {
+    rule: 'IN_DAYS',
+    fewestDays: '2',
+    mostDays: '4',
+    cashOnDelivery: false,
+  } as const
+  expect(readsOf(promise, LUCKNOW)).toBe('Delivery to Lucknow, Uttar Pradesh in 2 to 4 days.')
+  expect(readsOf({ ...promise, mostDays: '2', cashOnDelivery: true }, LUCKNOW)).toBe(
+    'Delivery to Lucknow, Uttar Pradesh in 2 days. Cash on Delivery is available.',
+  )
+  expect(readsOf({ ...promise, rule: 'NOT_DELIVERED' }, LUCKNOW)).toBe(
+    'We do not deliver to Lucknow, Uttar Pradesh yet. Try another address.',
+  )
+  expect(readsOf({ ...promise, rule: 'NOT_DECIDED' }, undefined)).toBe(
+    'We cannot say yet how long delivery to the district of their pincode takes.',
+  )
+})
+
+it('says nothing while the days are not two numbers from 1 to 30, the fewest first', () => {
+  const promise = {
+    rule: 'IN_DAYS',
+    fewestDays: '2',
+    mostDays: '4',
+    cashOnDelivery: false,
+  } as const
+  expect(readsOf({ ...promise, fewestDays: '' }, LUCKNOW)).toBeNull()
+  expect(readsOf({ ...promise, mostDays: '31' }, LUCKNOW)).toBeNull()
+  expect(readsOf({ ...promise, fewestDays: '5' }, LUCKNOW)).toBeNull()
+  expect(readsOf({ ...promise, fewestDays: ' 1 ', mostDays: '30' }, LUCKNOW)).toBe(
+    'Delivery to Lucknow, Uttar Pradesh in 1 to 30 days.',
+  )
+})
+
+it('counts each part of what an area covers, for its tile', () => {
+  const chosen = draft({
+    states: ['GOA', 'KERALA'],
+    districts: [{ state: 'LADAKH', name: 'Leh' }],
+    pincodes: '999001, 999002\n999001 12',
+    circles: [],
+  })
+  expect(partCountOf(chosen, 'states')).toBe('2 chosen')
+  expect(partCountOf(chosen, 'districts')).toBe('1 chosen')
+  // The same pincode twice, and a word that is no pincode, count once and not at all.
+  expect(partCountOf(chosen, 'pincodes')).toBe('2 typed')
+  expect(partCountOf(chosen, 'circles')).toBe('None')
+  expect(partCountOf(draft({ circles: [{ point: '26.8, 80.9', km: '5' }] }), 'circles')).toBe(
+    '1 circle',
+  )
+})
+
+it('opens a part when the area already has something in it', () => {
+  const empty = draft({ pincodes: '  ' })
+  for (const part of ['states', 'districts', 'pincodes', 'circles'] as const)
+    expect(hasPart(empty, part), part).toBe(false)
+  expect(hasPart(draft({ states: ['GOA'] }), 'states')).toBe(true)
+  expect(hasPart(draft({ districts: [{ state: 'GOA', name: 'North Goa' }] }), 'districts')).toBe(
+    true,
+  )
+  expect(hasPart(draft({ pincodes: '999001' }), 'pincodes')).toBe(true)
+  expect(hasPart(draft({ circles: [{ point: '', km: '' }] }), 'circles')).toBe(true)
+})
+
+it('finds the part of a field with a mistake, so that it opens first', () => {
+  expect(partOfField('pincodes')).toBe('pincodes')
+  expect(partOfField('circles.0.point')).toBe('circles')
+  expect(partOfField('circles.2.km')).toBe('circles')
+  expect(partOfField('name')).toBeNull()
+  expect(partOfField('fewestDays')).toBeNull()
 })
