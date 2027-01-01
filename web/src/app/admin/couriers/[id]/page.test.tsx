@@ -49,6 +49,11 @@ it('asks its two questions at the left, with "Try it" and hiding it at the right
   ).toEqual(['What is it called?', 'Where do shoppers follow a parcel?'])
   expect(
     within(form)
+      .getAllByRole('region')
+      .map((box) => box.querySelector('[aria-hidden]')?.textContent),
+  ).toEqual(['1', '2'])
+  expect(
+    within(form)
       .getAllByRole('listitem')
       .map((step) => step.textContent),
   ).toEqual([

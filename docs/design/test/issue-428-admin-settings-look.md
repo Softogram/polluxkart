@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2027-01-01).**
+**Status: RUN (2027-01-01), every row passed.**
 Ticket: #428 (E16-14).
 Design: [../low-level/issue-428-admin-settings-look.md](../low-level/issue-428-admin-settings-look.md)
 
@@ -152,8 +152,43 @@ axe looks at each page, no page is wider than the screen, and nothing to press i
 
 ## Planted mistakes
 
-Each mistake is planted alone in a throw-away copy, and the tests above run against it.
-The results are written here once they ran.
+Each mistake was planted alone in a throw-away copy, and the tests above ran against it.
+
+| Where | Mistakes | Noticed |
+|---|---|---|
+| The website (`w428.py`) | 92 | 92 |
+
+This ticket changes nothing in `api/`, so no mistake was planted there.
+The copy without a mistake passed every test.
+
+**6 were not noticed at first, and are now:**
+
+- The number of a question: the fourth of an area numbered three, and the second of a courier numbered one. D4 and K2 now read each box's number, as F2 did.
+- The reason chosen for the last review, kept for the next one at the head of the queue. V3 has a test that shows the next review after a reason was chosen.
+- The table of every review under another name, the name by which the browser tests find it. V4 finds it by its name.
+- A disabled account in the green of an active one. U1 reads the colour of each state.
+- "How they sign in" under another title. U2 reads the details inside that box.
+
+The mistakes, area by area:
+
+- **Delivery areas:** the check under another title or not read out; "Move up" on the first area, "Move down" past the last, or either without its area's name; the table without "Always last"; "Change" without the area's name; the cards unnumbered, offering cash everywhere, or "Everywhere else" not last; "Where in the list?" for an area that is there; the fourth question numbered three; a tile that hides whether it is open or has no count; a mistake in a closed part that stays closed, a circle's mistake that opens no part, and an area that opens with every part closed; a change that keeps the old preview; the pincodes tile in the wrong words; what shoppers read without cash or with the days the wrong way.
+- **Delivery fee:** the tile that names no limit, big orders not free in the tiles, a free rule shown with its fee, "No, every order pays" that sends the amount, the second question numbered one, "Yes" chosen for a rule without a limit, checkout that charges big orders, and the checkout's sentence lost.
+- **Cash on Delivery:** no fee said as a sum, the orders at once without their word, the third question numbered two, one area said as many, no area said as a number or not as none, and the way to the areas leading home.
+- **Couriers:** hidden said as offered, what shoppers get the wrong way round, "Change" without the courier's name, the site of a page with its path, the second question numbered one, "Try it" not read out, and no words for a courier without a page.
+- **Coupons:** checkout that takes a paused coupon, the second group when empty or under another title, the code asked of a coupon that is there, "From which order on?" under another title, "Used so far" without its number, one order said as orders, no limit said as no orders, the column "Used" out of zero, none running said as a number, and one running said as "one are".
+- **Tax settings:** what an invoice needs not named, who sells said shown when it is not, a part with nothing yet that has "Close", "Change" without the part's name, the focus left on "Change" after opening or nowhere after closing, every part open at the start, and the top of an invoice not shown.
+- **Reviews:** the queue newest first, one more said as "more wait", one waiting said as many, the way to every review under another name, "Publish" in other words, publishing without its revision, not publishing without a reason, the reason of the last review kept, the table of every review under another name and its cards unnamed, an old address that loses its filters, the reviews of a product opened in the queue, an address that keeps a default, and one review's way back without "Every review".
+- **Accounts:** a disabled account that looks active, an admin called a shopper, the email address as the title over a name, the state beside the title lost, "How they sign in" under another title, and the kind of account lost.
+- **History of changes:** the days of London, a day's table unnamed, today not named, the old and the new value swapped, "from" not heard, "Nothing" said as empty, "More" in a row with nothing more or without the reference, and the time in twenty-four hours.
+- **Colours:** the rule now in quiet grey on sage, which C1 refuses.
+
+## What the browser tests and the photos found
+
+They ran against the whole shop in containers on this laptop, and 42 photos of 18 pages, on a laptop and a phone, were looked at one by one.
+
+- **An account without a name was 10 pixels wider than a phone.** Its title is its long email address, and the title stands in a row of flex, where `break-words` lets no word break below its own width. The title of the frame breaks a long word now (`wrap-anywhere`), and U2 reads that.
+- **B1 asked `/admin/reviews/every` for its title and heard "Reviews".** A loading page above another segment shows first, so the queue's loading page stood in front of the page of every review. Each page of the reviews has a loading page of its own now, and the queue's stands above no other page.
+- **The contrast test read nine pairs that were not there,** from an apostrophe in a comment of `Look.tsx` to the next one. The comment says it without one.
 
 ## What is not tested here, and why
 

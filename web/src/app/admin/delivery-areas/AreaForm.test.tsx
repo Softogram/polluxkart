@@ -123,6 +123,13 @@ it('asks its questions in numbered boxes, with What changes and what shoppers wi
     'What changes',
     'What shoppers will read',
   ])
+  // Each question says its own number, in order; the two boxes at the right have none.
+  expect(
+    within(form)
+      .getAllByRole('region')
+      .map((box) => box.querySelector('[aria-hidden]')?.textContent ?? null)
+      .slice(0, 4),
+  ).toEqual(['1', '2', '3', '4'])
   expect(
     within(screen.getByRole('list', { name: 'What does it cover?' }))
       .getAllByRole('button')

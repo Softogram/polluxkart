@@ -44,7 +44,7 @@ const open = async () =>
 /** Each term with what stands beside it. */
 function details(): Record<string, string> {
   return Object.fromEntries(
-    screen
+    within(screen.getByRole('region', { name: 'How they sign in' }))
       .getAllByRole('term')
       .map((term) => [term.textContent, term.nextElementSibling?.textContent ?? '']),
   )

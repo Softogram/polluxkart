@@ -34,7 +34,8 @@ async function show(searchParams: Record<string, string> = {}) {
   )
 }
 
-const table = () => within(screen.getByRole('table'))
+// By its name, which the browser tests find it by too.
+const table = () => within(screen.getByRole('table', { name: 'Reviews' }))
 const rows = () => table().getAllByRole('row').slice(1)
 const cards = () => within(screen.getByRole('list', { name: 'Reviews' })).getAllByRole('listitem')
 

@@ -80,6 +80,9 @@ it('lists each account with what an admin needs to tell them apart', async () =>
     [`${PRIYA.email}Priya Sharma`, 'Shopper', 'Disabled', '20 December 2026'],
     [`${RAMESH.email}No name given`, 'Admin', 'Active', '13 September 2026'],
   ])
+  // The state is a word beside its colour: red for a disabled account, a green dot for an active one.
+  expect(table.getByText('Disabled').className).toContain('bg-destructive')
+  expect(table.getByText('Active').className).toContain('before:bg-success')
   const entries = within(screen.getByRole('list', { name: 'Accounts' })).getAllByRole('listitem')
   expect(entries).toHaveLength(2)
   const [priya, ramesh] = entries as [HTMLElement, HTMLElement]

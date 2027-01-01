@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { standInApi } from '@/test/api'
 import { ASHA_WAITS, VIKRAM_PUBLISHED } from '@/test/reviews'
 import type { AdminReview } from '../words'
+import { DecideHere } from './DecideHere'
 import LoadingReviews from './loading'
 import ReviewsPage from './page'
 
@@ -136,6 +137,22 @@ it('asks for a reason before it does not publish, and sends the one chosen', asy
   expect(api.sent).toEqual([
     { from: 'PENDING', revision: ASHA_WAITS.revision, reason: 'ADVERTISING' },
   ])
+})
+
+it('begins the next review without the reason chosen for the last one', async () => {
+  standInApi()
+  const { rerender } = render(<DecideHere review={ASHA_WAITS} />)
+  await userEvent.click(screen.getByRole('radio', { name: 'Advertising, or a link' }))
+  expect(
+    screen.getByRole<HTMLInputElement>('radio', { name: 'Advertising, or a link' }).checked,
+  ).toBe(true)
+
+  // The queue loaded again, with the next review at its head.
+  rerender(<DecideHere review={{ ...ASHA_WAITS, id: 'next' }} />)
+
+  expect(screen.getAllByRole<HTMLInputElement>('radio').filter((choice) => choice.checked)).toEqual(
+    [],
+  )
 })
 
 it('says why a decision was refused, and loads the queue again when the words changed', async () => {
