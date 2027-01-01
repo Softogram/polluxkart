@@ -54,7 +54,7 @@ async function addCoupon(admin: Page, code: string) {
   await admin.getByRole('radio', { name: /An amount off the goods/ }).check()
   await admin.getByLabel('Amount off in rupees', { exact: true }).fill('500')
   await admin.getByLabel('Smallest order, in rupees (optional)', { exact: true }).fill('1,000')
-  await admin.getByLabel('Orders that may use it (optional)', { exact: true }).fill('1')
+  await admin.getByLabel('All shoppers together (optional)', { exact: true }).fill('1')
   await admin.getByRole('button', { name: 'Add the coupon' }).click()
 
   await expect(title).toHaveText(code.toUpperCase())

@@ -1,15 +1,16 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
-import { Button } from '@/components/ui/Button'
+import { useId, useState, useTransition } from 'react'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { Field, FormAlert, Input, Radio } from '@/components/ui/Field'
+import { Field, FormAlert, Input } from '@/components/ui/Field'
 import { useForm } from '@/components/ui/useForm'
 import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
 import { isLarge, KINDS, termsInWords, type Coupon, type Kind, type Terms } from '@/lib/coupons'
 import { AMOUNT, amountOf, paiseOf } from '@/lib/format'
+import { ChoiceTile, Question } from '../Look'
+import { SaveRow } from '../SaveRow'
 
 /** The names of the API, so that its mistakes land on their fields. */
 const FIELDS = [
@@ -60,6 +61,7 @@ interface Props {
 export function CouponForm({ coupon, today }: Props) {
   const router = useRouter()
   const [leaving, startLeaving] = useTransition()
+  const takesOff = useId()
   const [news, setNews] = useState('')
   const [kind, setKind] = useState<Kind>(coupon?.kind ?? 'PERCENT')
   const [question, setQuestion] = useState<{ terms: Terms; answer: (yes: boolean) => void }>()
@@ -96,198 +98,209 @@ export function CouponForm({ coupon, today }: Props) {
     }
   })
 
+  let number = 0
+  const next = () => ++number
+
   return (
     // A new form when somebody saved, so that it shows the terms that hold now.
-    <form {...form} key={coupon?.version} className="max-w-xl space-y-4">
+    <form
+      {...form}
+      key={coupon?.version}
+      aria-label={coupon ? 'Change the coupon' : 'Add a coupon'}
+      className="space-y-5"
+    >
       {mistakes.form && <FormAlert>{mistakes.form}</FormAlert>}
       {!coupon && (
-        <Field
-          label="Code"
-          hint="What shoppers type at checkout: three to twenty letters and digits, such as DIWALI10. The shop keeps it in capitals, and it never changes."
-          error={mistakes.fields.code}
-        >
-          {(field) => (
-            <div className="max-w-60">
-              <Input
-                {...field}
-                name="code"
-                required
-                minLength={3}
-                maxLength={20}
-                pattern="[A-Za-z0-9]{3,20}"
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-              />
-            </div>
-          )}
-        </Field>
+        <Question number={next()} title="What do shoppers type?">
+          <Field
+            label="Code"
+            hint="Three to twenty letters and digits, such as DIWALI10. The shop keeps it in capitals, and it never changes."
+            error={mistakes.fields.code}
+          >
+            {(field) => (
+              <div className="max-w-60">
+                <Input
+                  {...field}
+                  name="code"
+                  required
+                  minLength={3}
+                  maxLength={20}
+                  pattern="[A-Za-z0-9]{3,20}"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                />
+              </div>
+            )}
+          </Field>
+        </Question>
       )}
 
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">What it takes off</legend>
-        {(Object.keys(KINDS) as Kind[]).map((each) => (
-          <Radio
-            key={each}
-            name="kind"
-            value={each}
-            checked={kind === each}
-            onChange={() => setKind(each)}
-            label={
-              <span className="block py-2">
-                <span className="block font-medium">{KINDS[each].name}</span>
-                <span className="block text-muted-foreground">{KINDS[each].hint}</span>
-              </span>
-            }
-          />
-        ))}
-      </fieldset>
-
-      {kind === 'PERCENT' ? (
-        <>
+      <Question number={next()} title="What does it take off?" id={takesOff}>
+        <div role="radiogroup" aria-labelledby={takesOff} className="grid gap-3 lg:grid-cols-2">
+          {(Object.keys(KINDS) as Kind[]).map((each) => (
+            <ChoiceTile
+              key={each}
+              name="kind"
+              value={each}
+              checked={kind === each}
+              onChange={() => setKind(each)}
+              title={KINDS[each].name}
+              line={KINDS[each].hint}
+            />
+          ))}
+        </div>
+        {kind === 'PERCENT' ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Field
+              label="Share in percent"
+              hint="From 1 to 90, of the goods with GST. Never of the delivery."
+              error={mistakes.fields.percent}
+            >
+              {(field) => (
+                <div className="max-w-40">
+                  <Input
+                    {...field}
+                    name="percent"
+                    required
+                    inputMode="numeric"
+                    pattern="[0-9]{1,2}"
+                    defaultValue={coupon?.percent ?? ''}
+                  />
+                </div>
+              )}
+            </Field>
+            <Field
+              label="Most off one order, in rupees (optional)"
+              hint="Empty for no such limit."
+              error={mistakes.fields.maximumDiscountPaise}
+            >
+              {(field) => (
+                <div className="max-w-40">
+                  <Input
+                    {...field}
+                    name="maximumDiscountPaise"
+                    inputMode="decimal"
+                    pattern={AMOUNT}
+                    defaultValue={amountIn(coupon?.maximumDiscountPaise)}
+                  />
+                </div>
+              )}
+            </Field>
+          </div>
+        ) : (
           <Field
-            label="Share in percent"
-            hint="A whole number from 1 to 90. It is worked out on the goods with GST, and never on delivery."
-            error={mistakes.fields.percent}
+            label="Amount off in rupees"
+            hint="From ₹1 to ₹1,00,000. An order always keeps at least ₹1 of its goods to pay."
+            error={mistakes.fields.amountPaise}
           >
             {(field) => (
               <div className="max-w-40">
                 <Input
                   {...field}
-                  name="percent"
+                  name="amountPaise"
                   required
-                  inputMode="numeric"
-                  pattern="[0-9]{1,2}"
-                  defaultValue={coupon?.percent ?? ''}
-                />
-              </div>
-            )}
-          </Field>
-          <Field
-            label="Most that it takes off one order, in rupees (optional)"
-            hint="Leave it empty when there is no such limit."
-            error={mistakes.fields.maximumDiscountPaise}
-          >
-            {(field) => (
-              <div className="max-w-40">
-                <Input
-                  {...field}
-                  name="maximumDiscountPaise"
                   inputMode="decimal"
                   pattern={AMOUNT}
-                  defaultValue={amountIn(coupon?.maximumDiscountPaise)}
+                  defaultValue={amountIn(coupon?.amountPaise)}
                 />
               </div>
             )}
           </Field>
-        </>
-      ) : (
+        )}
+      </Question>
+
+      <Question number={next()} title="From which order on?">
         <Field
-          label="Amount off in rupees"
-          hint="From ₹1 to ₹1,00,000. An order always keeps at least ₹1 of its goods to pay."
-          error={mistakes.fields.amountPaise}
+          label="Smallest order, in rupees (optional)"
+          hint="The goods, with GST and before the discount. Empty for any order."
+          error={mistakes.fields.minimumOrderPaise}
         >
           {(field) => (
             <div className="max-w-40">
               <Input
                 {...field}
-                name="amountPaise"
-                required
+                name="minimumOrderPaise"
                 inputMode="decimal"
                 pattern={AMOUNT}
-                defaultValue={amountIn(coupon?.amountPaise)}
+                defaultValue={amountIn(coupon?.minimumOrderPaise)}
               />
             </div>
           )}
         </Field>
-      )}
+      </Question>
 
-      <Field
-        label="Smallest order, in rupees (optional)"
-        hint="The goods of an order, with GST and before the discount, must come to this much or more. Leave it empty for any order."
-        error={mistakes.fields.minimumOrderPaise}
-      >
-        {(field) => (
-          <div className="max-w-40">
-            <Input
-              {...field}
-              name="minimumOrderPaise"
-              inputMode="decimal"
-              pattern={AMOUNT}
-              defaultValue={amountIn(coupon?.minimumOrderPaise)}
-            />
-          </div>
-        )}
-      </Field>
+      <Question number={next()} title="On which days?">
+        <div className="flex flex-wrap gap-4">
+          <Field label="First day" hint="From midnight in India." error={mistakes.fields.startsOn}>
+            {(field) => (
+              <Input
+                {...field}
+                name="startsOn"
+                type="date"
+                required
+                defaultValue={coupon?.startsOn ?? today}
+              />
+            )}
+          </Field>
+          <Field
+            label="Last day (optional)"
+            hint="Until midnight in India. Empty for no end."
+            error={mistakes.fields.endsOn}
+          >
+            {(field) => (
+              <Input {...field} name="endsOn" type="date" defaultValue={coupon?.endsOn ?? ''} />
+            )}
+          </Field>
+        </div>
+      </Question>
 
-      <div className="flex flex-wrap gap-4">
-        <Field label="First day" hint="From midnight in India." error={mistakes.fields.startsOn}>
-          {(field) => (
-            <Input
-              {...field}
-              name="startsOn"
-              type="date"
-              required
-              defaultValue={coupon?.startsOn ?? today}
-            />
-          )}
-        </Field>
-        <Field
-          label="Last day (optional)"
-          hint="Until midnight in India. Empty for no end."
-          error={mistakes.fields.endsOn}
-        >
-          {(field) => (
-            <Input {...field} name="endsOn" type="date" defaultValue={coupon?.endsOn ?? ''} />
-          )}
-        </Field>
-      </div>
+      <Question number={next()} title="How often?">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Field
+            label="All shoppers together (optional)"
+            hint="Orders that may use it, from 1 to 10,00,000. Empty for no limit."
+            error={mistakes.fields.totalLimit}
+          >
+            {(field) => (
+              <div className="max-w-40">
+                <Input
+                  {...field}
+                  name="totalLimit"
+                  inputMode="numeric"
+                  pattern="[0-9]{1,7}"
+                  defaultValue={coupon?.totalLimit ?? ''}
+                />
+              </div>
+            )}
+          </Field>
+          <Field
+            label="One shopper"
+            hint="Orders of one shopper, from 1 to 100. A cancelled order gives its use back."
+            error={mistakes.fields.perShopperLimit}
+          >
+            {(field) => (
+              <div className="max-w-24">
+                <Input
+                  {...field}
+                  name="perShopperLimit"
+                  required
+                  inputMode="numeric"
+                  pattern="[0-9]{1,3}"
+                  defaultValue={coupon?.perShopperLimit ?? 1}
+                />
+              </div>
+            )}
+          </Field>
+        </div>
+      </Question>
 
-      <Field
-        label="Orders that may use it (optional)"
-        hint="All shoppers together, from 1 to 10,00,000. Leave it empty for no limit."
-        error={mistakes.fields.totalLimit}
-      >
-        {(field) => (
-          <div className="max-w-40">
-            <Input
-              {...field}
-              name="totalLimit"
-              inputMode="numeric"
-              pattern="[0-9]{1,7}"
-              defaultValue={coupon?.totalLimit ?? ''}
-            />
-          </div>
-        )}
-      </Field>
-      <Field
-        label="Orders of one shopper that may use it"
-        hint="From 1 to 100. A cancelled order gives its use back."
-        error={mistakes.fields.perShopperLimit}
-      >
-        {(field) => (
-          <div className="max-w-40">
-            <Input
-              {...field}
-              name="perShopperLimit"
-              required
-              inputMode="numeric"
-              pattern="[0-9]{1,3}"
-              defaultValue={coupon?.perShopperLimit ?? 1}
-            />
-          </div>
-        )}
-      </Field>
-
-      <div className="flex flex-wrap items-center gap-4">
-        <Button type="submit" pending={pending || leaving}>
-          {coupon ? 'Save' : 'Add the coupon'}
-        </Button>
-        {/* Empty until something was saved, and then read out. */}
-        <p role="status" className="text-sm empty:hidden">
-          {news}
-        </p>
-      </div>
+      <SaveRow
+        pending={pending || leaving}
+        news={news}
+        text={coupon ? 'Save' : 'Add the coupon'}
+        line={null}
+      />
       <ConfirmDialog
         open={question !== undefined}
         title={coupon ? 'Save a large discount?' : 'Add a large discount?'}

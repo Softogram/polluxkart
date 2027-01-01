@@ -26,7 +26,7 @@ const courier = (id: string, name: string, more: Partial<Courier> = {}): Courier
   ...more,
 })
 
-it('lists the couriers as the API sends them, and marks the hidden ones and those without a page', async () => {
+it('shows the couriers in a table as the API sends them, with their state and what shoppers get', async () => {
   standInApi().answers('get', COURIERS, {
     items: [
       courier('1', 'Swift Parcels'),
@@ -37,17 +37,63 @@ it('lists the couriers as the API sends them, and marks the hidden ones and thos
 
   render(await CouriersPage())
 
-  const main = within(screen.getByRole('main'))
-  const rows = within(main.getByRole('list')).getAllByRole('listitem')
-  expect(rows.map(({ textContent }) => textContent)).toEqual([
-    'Swift Parcels',
-    'Town PostNo tracking page',
-    'Old CourierHidden',
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Couriers')
+  expect(
+    screen.getByText(
+      'Who carries your parcels. Each new parcel is given to one of those that are offered.',
+    ),
+  ).toBeTruthy()
+  const table = within(screen.getByRole('table'))
+  expect(table.getAllByRole('columnheader').map((head) => head.textContent)).toEqual([
+    'Courier',
+    'For new parcels',
+    'What shoppers get',
+    'Change',
   ])
-  expect(within(rows[2]!).getByRole('link').getAttribute('href')).toBe('/admin/couriers/3')
+  const rows = table.getAllByRole('row').slice(1)
+  expect(
+    rows.map((row) =>
+      within(row)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ),
+  ).toEqual([
+    [
+      'Swift Parcels',
+      'Offered',
+      'A link to follow the parcelcourier.example',
+      'Change Swift Parcels',
+    ],
+    ['Town Post', 'Offered', 'The name and the number, no link', 'Change Town Post'],
+    ['Old Courier', 'Hidden', 'A link to follow the parcelcourier.example', 'Change Old Courier'],
+  ])
+  expect(within(rows[0]!).getByText('Offered').className).toContain('before:bg-success')
+  expect(within(rows[2]!).getByText('Hidden').className).not.toContain('bg-success')
+  expect(
+    within(rows[2]!).getByRole('link', { name: 'Change Old Courier' }).getAttribute('href'),
+  ).toBe('/admin/couriers/3')
   expect(screen.getByRole('link', { name: 'Add a courier' }).getAttribute('href')).toBe(
     '/admin/couriers/new',
   )
+})
+
+it('shows the same couriers as cards on a phone, each with its way to change it', async () => {
+  standInApi().answers('get', COURIERS, {
+    items: [courier('1', 'Swift Parcels'), courier('2', 'Town Post', { trackingPage: null })],
+  })
+
+  render(await CouriersPage())
+
+  const cards = within(
+    screen.getByRole('list', { name: 'Couriers, the offered ones first' }),
+  ).getAllByRole('listitem')
+  expect(cards.map((card) => card.textContent)).toEqual([
+    'Swift ParcelsOfferedA link to follow the parcelcourier.exampleChange Swift Parcels',
+    'Town PostOfferedThe name and the number, no linkChange Town Post',
+  ])
+  expect(
+    within(cards[1]!).getByRole('link', { name: 'Change Town Post' }).getAttribute('href'),
+  ).toBe('/admin/couriers/2')
 })
 
 it('leads to adding the first courier when there is none', async () => {
@@ -59,7 +105,8 @@ it('leads to adding the first courier when there is none', async () => {
   expect(screen.getByRole('link', { name: 'Add a courier' }).getAttribute('href')).toBe(
     '/admin/couriers/new',
   )
-  expect(within(screen.getByRole('main')).queryByRole('list')).toBeNull()
+  expect(screen.queryByRole('table')).toBeNull()
+  expect(screen.getAllByRole('link', { name: 'Add a courier' })).toHaveLength(1)
 })
 
 it('says so when the list cannot be read', async () => {

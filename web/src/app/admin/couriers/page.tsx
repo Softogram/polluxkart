@@ -1,22 +1,27 @@
-import { Truck } from 'lucide-react'
+import { Plus, Truck } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PageFailed } from '@/components/states/PageFailed'
 import { Empty } from '@/components/states/States'
 import { Badge } from '@/components/ui/Badge'
 import { buttonStyle } from '@/components/ui/Button'
-import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
+import { siteOf, STANDING, whatShoppersGet, type Courier } from '@/lib/couriers'
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../AdminFrame'
+import { CARDS, TABLE, TD, TH } from '../Look'
+import { PageTitle } from '../PageTitle'
 
 export const metadata: Metadata = {
   title: 'Couriers',
   description: `The couriers that carry the parcels of ${SHOP_NAME}, for the people who run it.`,
 }
 
-/** The offered couriers first, then the hidden ones, each part by name, as the API sends them. */
+/**
+ * Every courier in a table on a laptop and in cards on a phone (look B of #427): the offered ones first, then the
+ * hidden ones, each part by name, as the API sends them.
+ */
 export default async function CouriersPage() {
   let couriers
   try {
@@ -27,7 +32,18 @@ export default async function CouriersPage() {
 
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold">Couriers</h1>
+      <PageTitle
+        title="Couriers"
+        line="Who carries your parcels. Each new parcel is given to one of those that are offered."
+        aside={
+          couriers.length > 0 && (
+            <Link href="/admin/couriers/new" className={buttonStyle({ size: 'phoneWide' })}>
+              <Plus aria-hidden className="size-4" />
+              Add a courier
+            </Link>
+          )
+        }
+      />
       {couriers.length === 0 ? (
         <Empty
           icon={Truck}
@@ -39,27 +55,86 @@ export default async function CouriersPage() {
         </Empty>
       ) : (
         <>
-          <ul className="divide-y divide-border rounded-lg border border-border">
-            {couriers.map(({ id, name, status, trackingPage }) => (
-              <li
-                key={id}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 break-words"
-              >
-                <TextLink href={`/admin/couriers/${id}`} standsAlone>
-                  {name}
-                </TextLink>
-                {status === 'HIDDEN' && <Badge kind="outline">Hidden</Badge>}
-                {trackingPage == null && (
-                  <span className="text-sm text-muted-foreground">No tracking page</span>
-                )}
-              </li>
-            ))}
-          </ul>
-          <Link href="/admin/couriers/new" className={buttonStyle()}>
-            Add a courier
-          </Link>
+          <Table couriers={couriers} />
+          <Cards couriers={couriers} />
         </>
       )}
     </AdminFrame>
+  )
+}
+
+function Table({ couriers }: { couriers: Courier[] }) {
+  return (
+    <table className={TABLE}>
+      <caption className="sr-only">Couriers, the offered ones first</caption>
+      <thead>
+        <tr>
+          {['Courier', 'For new parcels', 'What shoppers get'].map((head) => (
+            <th key={head} scope="col" className={TH}>
+              {head}
+            </th>
+          ))}
+          <th scope="col" className={`${TH} text-right`}>
+            Change
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {couriers.map((courier) => (
+          <tr key={courier.id}>
+            <td className={`${TD} font-semibold wrap-anywhere`}>{courier.name}</td>
+            <td className={TD}>
+              <Standing courier={courier} />
+            </td>
+            <td className={TD}>
+              <Gets courier={courier} />
+            </td>
+            <td className={`${TD} text-right`}>
+              <ChangeLink courier={courier} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+function Cards({ couriers }: { couriers: Courier[] }) {
+  return (
+    <ul aria-label="Couriers, the offered ones first" className={CARDS}>
+      {couriers.map((courier) => (
+        <li key={courier.id} className="space-y-2 p-4 text-sm">
+          <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <span className="font-semibold wrap-anywhere">{courier.name}</span>
+            <Standing courier={courier} />
+          </p>
+          <Gets courier={courier} />
+          <ChangeLink courier={courier} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Standing({ courier }: { courier: Courier }) {
+  const { text, badge } = STANDING[courier.status]
+  return <Badge kind={badge}>{text}</Badge>
+}
+
+function Gets({ courier }: { courier: Courier }) {
+  const site = siteOf(courier.trackingPage)
+  return (
+    <div className="wrap-anywhere">
+      <p>{whatShoppersGet(courier)}</p>
+      {site && <p className="text-muted-foreground">{site}</p>}
+    </div>
+  )
+}
+
+function ChangeLink({ courier }: { courier: Courier }) {
+  return (
+    <Link href={`/admin/couriers/${courier.id}`} className={buttonStyle({ kind: 'outline' })}>
+      Change <span className="sr-only">{courier.name}</span>
+    </Link>
   )
 }

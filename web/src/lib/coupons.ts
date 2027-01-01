@@ -88,3 +88,25 @@ const LARGE_AMOUNT_PAISE = 500_000
  */
 export const isLarge = ({ kind, percent, amountPaise }: Terms): boolean =>
   kind === 'PERCENT' ? (percent ?? 0) >= LARGE_PERCENT : (amountPaise ?? 0) >= LARGE_AMOUNT_PAISE
+
+/** For the column "Used": how many orders used it, such as "38", and of how many, "of 500" or "no limit". */
+export const usedOf = ({ uses, totalLimit }: Pick<Coupon, 'uses' | 'totalLimit'>) => ({
+  count: uses.toLocaleString('en-IN'),
+  of: totalLimit == null ? 'no limit' : `of ${totalLimit.toLocaleString('en-IN')}`,
+})
+
+/** Under "Used so far" on a coupon's page: "of 500 orders", or "orders, with no limit". */
+export const usedOfOrders = ({ totalLimit }: Pick<Coupon, 'totalLimit'>): string =>
+  totalLimit == null
+    ? 'orders, with no limit'
+    : `of ${totalLimit.toLocaleString('en-IN')} ${totalLimit === 1 ? 'order' : 'orders'}`
+
+/** Whether checkout takes the coupon today: it runs. Every other standing keeps it out of checkout. */
+export const isTakenToday = ({ standing }: Pick<Coupon, 'standing'>): boolean =>
+  standing === 'RUNNING'
+
+/** Under "Checkout takes these today": "One is running.", "3 are running." or that none is. */
+export function runningInWords(count: number): string {
+  if (count === 0) return 'None is running, so checkout takes no code today.'
+  return count === 1 ? 'One is running.' : `${count.toLocaleString('en-IN')} are running.`
+}

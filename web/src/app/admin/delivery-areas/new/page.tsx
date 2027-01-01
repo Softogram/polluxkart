@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
 import { PageFailed } from '@/components/states/PageFailed'
-import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
+import { PageTitle } from '../../PageTitle'
 import { AreaForm } from '../AreaForm'
 
 export const metadata: Metadata = {
@@ -22,11 +22,12 @@ export default async function NewAreaPage() {
 
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold">Add a delivery area</h1>
+      <PageTitle
+        crumbs={[{ href: '/admin/delivery-areas', text: 'Delivery areas' }]}
+        title="Add a delivery area"
+        line="Nothing is saved before you have seen which pincodes move to it."
+      />
       <AreaForm places={places} />
-      <p className="text-sm">
-        <TextLink href="/admin/delivery-areas">Back to the delivery areas</TextLink>
-      </p>
     </AdminFrame>
   )
 }

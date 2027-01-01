@@ -1,11 +1,21 @@
+import { Banknote, Package, ReceiptIndianRupee } from 'lucide-react'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { PageFailed } from '@/components/states/PageFailed'
-import { TextLink } from '@/components/ui/TextLink'
+import { buttonStyle } from '@/components/ui/Button'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
-import { ruleInWords } from '@/lib/cash-on-delivery'
+import {
+  aboveTheLimit,
+  areasWithCash,
+  cashHint,
+  ruleInWords,
+  tilesOf,
+} from '@/lib/cash-on-delivery'
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../AdminFrame'
+import { Box, Columns, Reads, RuleNow, Slip } from '../Look'
+import { PageTitle } from '../PageTitle'
 import { CashForm } from './CashForm'
 
 export const metadata: Metadata = {
@@ -13,37 +23,70 @@ export const metadata: Metadata = {
   description: `How much one order may cost in cash at ${SHOP_NAME}, how many a shopper may have at once, and its fee.`,
 }
 
-/** The rule of cash on delivery for the whole shop, which the checkout and placing an order apply. */
+const ICONS = { most: Banknote, atOnce: Package, fee: ReceiptIndianRupee }
+
+/**
+ * The rule of cash on delivery for the whole shop, which the checkout and placing an order apply: the rule in words,
+ * its three questions, and beside them what shoppers read, what the law asks and where cash is offered (look B of
+ * #427). The areas are asked only for how many offer cash, so a page without them still stands.
+ */
 export default async function CashOnDeliveryPage() {
+  // Both questions leave at once. Only the rule is needed for the page to stand.
+  const areas = serverApi.GET('/api/v1/admin/inventory/delivery-areas').then(
+    (answer) => answer.data ?? null,
+    () => null,
+  )
   let rule
   try {
     rule = await unwrap(serverApi.GET('/api/v1/admin/checkout/cash-on-delivery'))
   } catch (error) {
     return <PageFailed error={error} page="/admin/cash-on-delivery" />
   }
+  const offering = (await areas)?.items.filter((area) => area.cashOnDelivery).length
 
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold">Cash on Delivery</h1>
-      <section aria-label="The rule now" className="space-y-2">
-        <h2 className="text-lg font-semibold">The rule now</h2>
-        <p>{ruleInWords(rule)}</p>
-        <p className="text-sm text-muted-foreground">
-          The highest total counts every fee, because the courier collects all of it. The checkout
-          says why when an order cannot be paid in cash, and placing an order checks the rule again.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Whether cash is offered at all is set area by area, on the page of{' '}
-          <TextLink href="/admin/delivery-areas">delivery areas</TextLink>.
-        </p>
-      </section>
-      <section
-        aria-label="Change the rule"
-        className="space-y-4 rounded-lg border border-border p-4"
+      <PageTitle title="Cash on Delivery" line="When shoppers may pay the courier at the door." />
+      <RuleNow
+        words={ruleInWords(rule)}
+        tiles={tilesOf(rule).map(({ label, value, kind }) => ({ label, value, icon: ICONS[kind] }))}
+      />
+      <Columns
+        side={
+          <>
+            <Reads title="What shoppers read at checkout">
+              <Slip>
+                <p className="font-semibold">Cash on Delivery</p>
+                <p>{cashHint(rule.feePaise)}</p>
+              </Slip>
+              <Slip>
+                <p className="font-semibold">Above the highest total</p>
+                <p>{aboveTheLimit(rule, 'Please pay online.')}</p>
+              </Slip>
+            </Reads>
+            <Box title="What the law asks">
+              <p className="text-sm">
+                The orders at once times the highest total stay below ₹2 lakh, because India&apos;s
+                income tax law forbids taking ₹2 lakh or more in cash from one person.
+              </p>
+            </Box>
+            <Box title="Where cash is offered">
+              <p className="text-sm">
+                {offering === undefined ? '' : `${areasWithCash(offering)} `}That is set area by
+                area.
+              </p>
+              <Link
+                href="/admin/delivery-areas"
+                className={buttonStyle({ kind: 'outline', size: 'phoneWide' })}
+              >
+                To the delivery areas
+              </Link>
+            </Box>
+          </>
+        }
       >
-        <h2 className="text-lg font-semibold">Change the rule</h2>
         <CashForm rule={rule} />
-      </section>
+      </Columns>
     </AdminFrame>
   )
 }

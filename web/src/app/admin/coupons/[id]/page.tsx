@@ -1,11 +1,14 @@
+import { TicketPercent } from 'lucide-react'
 import type { Metadata, Route } from 'next'
 import { PageFailed } from '@/components/states/PageFailed'
 import { Badge } from '@/components/ui/Badge'
 import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
-import { daysInWords, STANDINGS, termsInWords, todayInIndia, usesInWords } from '@/lib/coupons'
+import { daysInWords, STANDINGS, termsInWords, todayInIndia, usedOfOrders } from '@/lib/coupons'
 import { AdminFrame } from '../../AdminFrame'
+import { Box, Columns, Reads } from '../../Look'
+import { PageTitle } from '../../PageTitle'
 import { CouponForm } from '../CouponForm'
 import { PauseOrResume } from './PauseOrResume'
 
@@ -26,54 +29,58 @@ export default async function CouponPage({ params }: PageProps<'/admin/coupons/[
     return <PageFailed error={error} page={`/admin/coupons/${id}`} />
   }
   const paused = coupon.status === 'PAUSED'
+  const { kind, text } = STANDINGS[coupon.standing]
 
   return (
     <AdminFrame>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold break-all">{coupon.code}</h1>
-        <Badge kind={STANDINGS[coupon.standing].kind}>{STANDINGS[coupon.standing].text}</Badge>
-      </div>
-      <div className="space-y-1 text-sm">
-        <p>{termsInWords(coupon)}</p>
-        <p>
-          {daysInWords(coupon)}. {usesInWords(coupon)}.
-        </p>
-      </div>
-
-      <section aria-labelledby="terms" className="space-y-4">
-        <h2 id="terms" className="text-lg font-semibold">
-          Change the terms
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          A change counts from the next checkout. Orders that are placed keep the discount that they
-          got.
-        </p>
+      <PageTitle
+        crumbs={[{ href: '/admin/coupons', text: 'Coupons' }]}
+        title={coupon.code}
+        beside={<Badge kind={kind}>{text}</Badge>}
+        line="A change counts from the next checkout. Orders that are placed keep their discount."
+      />
+      <Columns
+        side={
+          <>
+            <Reads title="The coupon in words">
+              <div className="space-y-2 rounded-lg border-2 border-dashed border-border bg-background p-4 break-words text-foreground">
+                <p className="flex items-center gap-2 font-heading text-lg font-bold break-all">
+                  <TicketPercent aria-hidden className="size-5 shrink-0" />
+                  {coupon.code}
+                </p>
+                <p>{termsInWords(coupon)}</p>
+                <p>{`${daysInWords(coupon)}.`}</p>
+              </div>
+            </Reads>
+            <Box title="Used so far">
+              <p>
+                <span className="block font-heading text-3xl font-bold">
+                  {coupon.uses.toLocaleString('en-IN')}
+                </span>
+                <span className="block text-sm">{usedOfOrders(coupon)}</span>
+              </p>
+            </Box>
+            <Box title={paused ? 'This coupon is paused' : 'When the shop stops it'}>
+              <p className="text-sm">
+                {paused
+                  ? 'Checkout does not take it. Orders that used it keep their discount.'
+                  : 'Pause it, and checkout no longer takes it. Orders that used it keep their discount, and you can let checkout take it again at any time. A coupon is never deleted.'}
+              </p>
+              <PauseOrResume coupon={{ id: coupon.id, status: coupon.status }} />
+            </Box>
+            <p className="text-sm">
+              <TextLink
+                href={`/admin/audit?${new URLSearchParams({ subject: coupon.id })}` as Route}
+                standsAlone
+              >
+                Everything done to this coupon
+              </TextLink>
+            </p>
+          </>
+        }
+      >
         <CouponForm coupon={coupon} today={todayInIndia()} />
-      </section>
-
-      <section aria-labelledby="pause" className="space-y-4 rounded-lg border border-border p-4">
-        <h2 id="pause" className="text-lg font-semibold">
-          {paused ? 'This coupon is paused' : 'When the shop stops this coupon'}
-        </h2>
-        <p className="text-sm">
-          {paused
-            ? 'Checkout does not take it. Orders that used it keep their discount.'
-            : 'Pause it, and checkout no longer takes it. Orders that used it keep their discount, and you can let checkout take it again at any time. A coupon is never deleted.'}
-        </p>
-        <PauseOrResume coupon={{ id: coupon.id, status: coupon.status }} />
-      </section>
-
-      <p className="flex flex-wrap gap-x-6 text-sm">
-        <TextLink
-          href={`/admin/audit?${new URLSearchParams({ subject: coupon.id })}` as Route}
-          standsAlone
-        >
-          Everything done to this coupon
-        </TextLink>
-        <TextLink href="/admin/coupons" standsAlone>
-          Back to the coupons
-        </TextLink>
-      </p>
+      </Columns>
     </AdminFrame>
   )
 }

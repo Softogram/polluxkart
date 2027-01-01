@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import { PageFailed } from '@/components/states/PageFailed'
-import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { todayInIndia } from '@/lib/coupons'
 import { AdminFrame } from '../../AdminFrame'
+import { Columns } from '../../Look'
+import { PageTitle } from '../../PageTitle'
 import { CouponForm } from '../CouponForm'
 
 export const metadata: Metadata = {
@@ -23,11 +24,14 @@ export default async function NewCouponPage() {
 
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold">Add a coupon</h1>
-      <CouponForm today={todayInIndia()} />
-      <p className="text-sm">
-        <TextLink href="/admin/coupons">Back to the coupons</TextLink>
-      </p>
+      <PageTitle
+        crumbs={[{ href: '/admin/coupons', text: 'Coupons' }]}
+        title="Add a coupon"
+        line="Checkout takes it from its first day on."
+      />
+      <Columns side={null}>
+        <CouponForm today={todayInIndia()} />
+      </Columns>
     </AdminFrame>
   )
 }

@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
@@ -108,6 +109,219 @@ export function Tabs({
         ))}
       </ul>
     </nav>
+  )
+}
+
+/*
+ * The parts of the settings pages in look B, the rule in words, then questions (#428): the rule now, the
+ * questions, what shoppers read, and a column at the right.
+ */
+
+/** One question of a form, in a box of its own, with its number in a circle before it. */
+export function Question({
+  number,
+  title,
+  line,
+  id,
+  children,
+}: {
+  number: number
+  /** The question, such as "What does delivery cost?", which is also the name of the box. */
+  title: string
+  /** One sentence under it, such as how to answer. */
+  line?: ReactNode
+  /** The heading's id, for a group of choices that the question names. */
+  id?: string
+  children: ReactNode
+}) {
+  return (
+    <section
+      aria-label={title}
+      className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-5"
+    >
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground"
+        >
+          {number}
+        </span>
+        <div className="min-w-0 space-y-1">
+          <h2 id={id} className="font-heading text-lg font-semibold">
+            {title}
+          </h2>
+          {line && <p className="text-sm">{line}</p>}
+        </div>
+      </div>
+      {children}
+    </section>
+  )
+}
+
+export interface Tile {
+  /** Such as "Below ₹499". */
+  label: string
+  /** Such as "₹49", large. */
+  value: string
+  icon: LucideIcon
+}
+
+const TILE_COLUMNS = { 1: '', 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3' }
+
+/**
+ * The rule as it holds now, in one sentence on sage at the top of the page, with its numbers in tiles below it: in
+ * one row on a laptop, one under the other on a phone.
+ */
+export function RuleNow({ words, tiles }: { words: string; tiles: readonly Tile[] }) {
+  return (
+    <section
+      aria-label="The rule now"
+      className="space-y-5 rounded-xl bg-secondary p-6 text-secondary-foreground"
+    >
+      <div className="space-y-2">
+        <h2 className="font-body text-sm font-semibold">The rule now</h2>
+        <p className="max-w-3xl font-heading text-xl font-medium">{words}</p>
+      </div>
+      <ul
+        className={`grid gap-3 ${TILE_COLUMNS[Math.min(tiles.length, 3) as keyof typeof TILE_COLUMNS]}`}
+      >
+        {tiles.map(({ label, value, icon: Icon }) => (
+          <li
+            key={label}
+            className="flex items-center gap-4 rounded-lg bg-background p-4 text-foreground"
+          >
+            <span className="inline-flex shrink-0 rounded-full bg-secondary p-3 text-secondary-foreground">
+              <Icon aria-hidden className="size-5" />
+            </span>
+            <p className="min-w-0">
+              <span className="block text-sm">{label}</span>
+              <span className="block font-heading text-xl font-bold">{value}</span>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** What shoppers read, or another picture of the result, on sage at the right of the questions. */
+export function Reads({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section
+      aria-label={title}
+      className="min-w-0 space-y-4 rounded-xl bg-secondary p-5 text-sm text-secondary-foreground"
+    >
+      <h2 className="font-heading text-base font-semibold">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+/** One thing that shoppers read, on white inside `Reads`, so that a quiet grey line in it stays readable. */
+export function Slip({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-w-0 space-y-2 rounded-lg bg-background p-4 break-words text-foreground">
+      {children}
+    </div>
+  )
+}
+
+/**
+ * The box that decides, set off by a line of `primary-dark` all round, such as "What changes" with its "Save", or
+ * the open part of the tax settings.
+ */
+export function Deciding({
+  title,
+  label,
+  children,
+}: {
+  title?: string
+  /** The name of a box whose heading is inside its children. */
+  label?: string
+  children: ReactNode
+}) {
+  return (
+    <section
+      aria-label={title ?? label}
+      className="min-w-0 space-y-4 rounded-xl border-2 border-primary-dark bg-card p-5"
+    >
+      {title && <h2 className="font-heading text-lg font-semibold">{title}</h2>}
+      {children}
+    </section>
+  )
+}
+
+/** The look of a choice tile, chosen or not. */
+const TILE_LOOKS = {
+  chosen: 'border-primary-dark bg-secondary text-secondary-foreground',
+  other: 'border-border bg-card text-card-foreground',
+}
+
+/**
+ * One of a few answers to a question, as a tile with a name and a line, such as "A share of the goods" of a coupon.
+ * It is a radio button inside its label, so a press anywhere on the tile chooses it, and the keys move between tiles.
+ */
+export function ChoiceTile({
+  name,
+  value,
+  checked,
+  onChange,
+  title,
+  line,
+}: {
+  name: string
+  value: string
+  checked: boolean
+  onChange: () => void
+  title: string
+  line?: string
+}) {
+  return (
+    <label
+      className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border-2 p-4 text-sm ${TILE_LOOKS[checked ? 'chosen' : 'other']}`}
+    >
+      <input
+        type="radio"
+        name={name}
+        value={value}
+        checked={checked}
+        onChange={onChange}
+        className="mt-0.5 size-4 shrink-0 accent-primary"
+      />
+      <span className="min-w-0 space-y-1 break-words">
+        <span className="block font-semibold">{title}</span>
+        {line && <span className="block">{line}</span>}
+      </span>
+    </label>
+  )
+}
+
+const SIDES = {
+  /** 320 pixels, such as what shoppers read. */
+  narrow: 'space-y-5 lg:w-80 lg:shrink-0',
+  /** 360 pixels, such as "Try it" of a courier. */
+  wide: 'space-y-5 lg:w-90 lg:shrink-0',
+}
+
+/**
+ * The questions at the left and a column at the right on a laptop, 24 pixels apart; one column on a phone, the right
+ * one below. The right one does not stick, so that it never covers what it explains.
+ */
+export function Columns({
+  side,
+  width = 'narrow',
+  children,
+}: {
+  /** Null keeps the column empty, so that the questions are as wide as on the pages that have one. */
+  side: ReactNode
+  width?: keyof typeof SIDES
+  children: ReactNode
+}) {
+  return (
+    <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+      <div className="min-w-0 flex-1 space-y-5">{children}</div>
+      <div className={SIDES[width]}>{side}</div>
+    </div>
   )
 }
 

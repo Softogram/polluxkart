@@ -38,6 +38,30 @@ it('shows the rule that holds, in rupees and orders', () => {
   expect(screen.getByLabelText<HTMLInputElement>(FEE).value).toBe('49.50')
 })
 
+it('asks three questions, each in a numbered box with its own field, and then "Save"', () => {
+  standInApi()
+  render(<CashForm rule={NEW_SHOP} />)
+
+  const form = screen.getByRole('form', { name: 'Change the rule' })
+  const questions = within(form).getAllByRole('region')
+  expect(questions.map((box) => box.getAttribute('aria-label'))).toEqual([
+    'How much may one order cost in cash?',
+    'How many at once, for one shopper?',
+    'Does paying in cash cost more?',
+  ])
+  expect(questions.map((box) => box.querySelector('[aria-hidden]')?.textContent)).toEqual([
+    '1',
+    '2',
+    '3',
+  ])
+  expect(within(questions[0]!).getByLabelText(MOST)).toBeTruthy()
+  expect(within(questions[1]!).getByLabelText(ORDERS)).toBeTruthy()
+  expect(within(questions[2]!).getByLabelText(FEE)).toBeTruthy()
+  expect(
+    within(form).getByText('You see the old and the new rule once more before it counts.'),
+  ).toBeTruthy()
+})
+
 it('asks first with both rules in words, then saves with the version that it showed', async () => {
   const api = standInApi()
   api.answers('put', RULE, undefined)

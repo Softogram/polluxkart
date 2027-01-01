@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Field, FormAlert, Input } from '@/components/ui/Field'
 import { useForm } from '@/components/ui/useForm'
@@ -10,11 +9,13 @@ import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
 import { isSameRule, ruleInWords, type CashRule, type CashRuleForm } from '@/lib/cash-on-delivery'
 import { AMOUNT, amountOf, paiseOf } from '@/lib/format'
+import { Question } from '../Look'
+import { SaveRow } from '../SaveRow'
 
 const FIELDS = ['mostTotalPaise', 'openOrdersMost', 'feePaise'] as const
 
 /**
- * Changes the rule of cash on delivery. Every shopper's checkout shows a change at once, so the form asks first. It
+ * Changes the rule of cash on delivery in three questions. Every shopper's checkout shows a change at once, so the form asks first. It
  * sends the version that the page showed, so that an admin never undoes what another one saved a moment before.
  * The API refuses limits that would let one shopper owe ₹2 lakh in cash, because the website works out no amount.
  */
@@ -55,74 +56,69 @@ export function CashForm({ rule }: { rule: CashRule }) {
 
   return (
     // A new form when somebody saved, so that it shows the values that hold now.
-    <form {...form} key={rule.version} className="max-w-xl space-y-4">
+    <form {...form} key={rule.version} aria-label="Change the rule" className="space-y-5">
       {mistakes.form && <FormAlert>{mistakes.form}</FormAlert>}
-      <Field
-        label="Highest total in cash, in rupees"
-        hint="The most that one order may cost when it is paid in cash, with every fee and GST. From ₹1 to ₹1,99,999.99."
-        error={mistakes.fields.mostTotalPaise}
-      >
-        {(field) => (
-          <div className="max-w-40">
-            <Input
-              {...field}
-              name="mostTotalPaise"
-              required
-              inputMode="decimal"
-              pattern={AMOUNT}
-              defaultValue={amountOf(rule.mostTotalPaise)}
-            />
-          </div>
-        )}
-      </Field>
-      <Field
-        label="Orders in cash at once"
-        hint="How many orders paid in cash one shopper may have on their way at once, the new one included. From 1 to 10."
-        error={mistakes.fields.openOrdersMost}
-      >
-        {(field) => (
-          <div className="max-w-24">
-            <Input
-              {...field}
-              name="openOrdersMost"
-              required
-              inputMode="numeric"
-              pattern="[0-9]{1,2}"
-              defaultValue={String(rule.openOrdersMost)}
-            />
-          </div>
-        )}
-      </Field>
-      <Field
-        label="Fee for paying in cash, in rupees"
-        hint="What paying in cash adds to an order, with GST. 0 for none. At most ₹1,000."
-        error={mistakes.fields.feePaise}
-      >
-        {(field) => (
-          <div className="max-w-40">
-            <Input
-              {...field}
-              name="feePaise"
-              required
-              inputMode="decimal"
-              pattern={AMOUNT}
-              defaultValue={amountOf(rule.feePaise)}
-            />
-          </div>
-        )}
-      </Field>
-      <p className="text-sm text-muted-foreground">
-        The orders at once times the highest total stay below ₹2 lakh, because India&apos;s income
-        tax law forbids taking ₹2 lakh or more in cash from one person.
-      </p>
-      <div className="flex flex-wrap items-center gap-4">
-        <Button type="submit" kind="outline" pending={pending}>
-          Save
-        </Button>
-        <p role="status" className="text-sm">
-          {news}
-        </p>
-      </div>
+      <Question number={1} title="How much may one order cost in cash?">
+        <Field
+          label="Highest total in cash, in rupees"
+          hint="With every fee and GST, because the courier collects all of it. From ₹1 to ₹1,99,999.99."
+          error={mistakes.fields.mostTotalPaise}
+        >
+          {(field) => (
+            <div className="max-w-40">
+              <Input
+                {...field}
+                name="mostTotalPaise"
+                required
+                inputMode="decimal"
+                pattern={AMOUNT}
+                defaultValue={amountOf(rule.mostTotalPaise)}
+              />
+            </div>
+          )}
+        </Field>
+      </Question>
+      <Question number={2} title="How many at once, for one shopper?">
+        <Field
+          label="Orders in cash at once"
+          hint="Those on their way, the new one included. From 1 to 10."
+          error={mistakes.fields.openOrdersMost}
+        >
+          {(field) => (
+            <div className="max-w-24">
+              <Input
+                {...field}
+                name="openOrdersMost"
+                required
+                inputMode="numeric"
+                pattern="[0-9]{1,2}"
+                defaultValue={String(rule.openOrdersMost)}
+              />
+            </div>
+          )}
+        </Field>
+      </Question>
+      <Question number={3} title="Does paying in cash cost more?">
+        <Field
+          label="Fee for paying in cash, in rupees"
+          hint="With GST. 0 for none. At most ₹1,000."
+          error={mistakes.fields.feePaise}
+        >
+          {(field) => (
+            <div className="max-w-40">
+              <Input
+                {...field}
+                name="feePaise"
+                required
+                inputMode="decimal"
+                pattern={AMOUNT}
+                defaultValue={amountOf(rule.feePaise)}
+              />
+            </div>
+          )}
+        </Field>
+      </Question>
+      <SaveRow pending={pending} news={news} />
       <ConfirmDialog
         open={question !== undefined}
         title="Change the rule of Cash on Delivery?"

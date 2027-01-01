@@ -32,7 +32,7 @@ function shop() {
 }
 
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
-const page = () => screen.getByLabelText<HTMLInputElement>('Tracking page')
+const page = () => screen.getByLabelText<HTMLInputElement>('Tracking page (optional)')
 
 it('adds a courier, and opens its page to try a tracking number', async () => {
   const api = shop()
@@ -87,10 +87,22 @@ it('takes the tracking page away when its field is emptied', async () => {
 })
 
 it.each([
-  ['tracking_page_not_https', 'Tracking page', /^A tracking page begins with https:\/\//],
-  ['tracking_page_without_number', 'Tracking page', /^Please write \{number\} once/],
-  ['tracking_page_invalid', 'Tracking page', /^This is not a web address that a browser can open/],
-  ['tracking_page_number_too_early', 'Tracking page', /^Please write \{number\} after the name/],
+  [
+    'tracking_page_not_https',
+    'Tracking page (optional)',
+    /^A tracking page begins with https:\/\//,
+  ],
+  ['tracking_page_without_number', 'Tracking page (optional)', /^Please write \{number\} once/],
+  [
+    'tracking_page_invalid',
+    'Tracking page (optional)',
+    /^This is not a web address that a browser can open/,
+  ],
+  [
+    'tracking_page_number_too_early',
+    'Tracking page (optional)',
+    /^Please write \{number\} after the name/,
+  ],
   ['courier_exists', 'Name', /^There is a courier with this name already/],
 ] as const)('shows %s under its field', async (code, field, sentence) => {
   shop().refuses(

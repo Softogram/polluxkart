@@ -18,13 +18,16 @@ const FREE: DeliveryFee = { feePaise: 0, freeFromPaise: null, version: 7 }
 const SMALL_ORDERS_PAY: DeliveryFee = { feePaise: 4900, freeFromPaise: 50000, version: 8 }
 
 const FEE = 'Delivery fee in rupees'
-const FROM = 'Free delivery from, in rupees (optional)'
+const FROM = 'Free delivery from, in rupees'
+const YES = 'Yes, from this much'
+const NO = 'No, every order pays'
 
 async function fill(label: string, text: string) {
   const field = screen.getByLabelText(label)
   await userEvent.clear(field)
   if (text) await userEvent.type(field, text)
 }
+const choose = (label: string) => userEvent.click(screen.getByRole('radio', { name: label }))
 const save = () => userEvent.click(screen.getByRole('button', { name: 'Save' }))
 const puts = (calls: readonly string[]) => calls.filter((call) => call.startsWith('PUT'))
 const question = async () => within(await screen.findByRole('alertdialog'))
@@ -37,12 +40,49 @@ it('shows the amounts of the rule that holds, in rupees', () => {
   expect(screen.getByLabelText<HTMLInputElement>(FROM).value).toBe('500')
 })
 
-it('shows an empty "free from" when there is none', () => {
+it('asks its two questions in numbered boxes, the second as a group of two choices', () => {
+  standInApi()
+  render(<FeeForm rule={SMALL_ORDERS_PAY} />)
+
+  const form = screen.getByRole('form', { name: 'Change the rule' })
+  const questions = within(form).getAllByRole('region')
+  expect(questions.map((box) => box.getAttribute('aria-label'))).toEqual([
+    'What does delivery cost?',
+    'Is it free for larger orders?',
+  ])
+  expect(questions.map((box) => box.querySelector('[aria-hidden]')?.textContent)).toEqual([
+    '1',
+    '2',
+  ])
+  expect(questions[0]!.className).toContain('rounded-xl border border-border bg-card p-5')
+  const choices = within(questions[1]!).getByRole('radiogroup', {
+    name: 'Is it free for larger orders?',
+  })
+  expect(
+    within(choices)
+      .getAllByRole('radio')
+      .map((one) => one.closest('label')?.textContent),
+  ).toEqual([YES, NO])
+  expect(screen.getByRole<HTMLInputElement>('radio', { name: YES }).checked).toBe(true)
+  expect(within(questions[1]!).getByLabelText(FROM)).toBeTruthy()
+  expect(
+    screen.getByText('You see the old and the new rule once more before it counts.'),
+  ).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Save' }).className).toContain('bg-primary')
+})
+
+it('chooses "every order pays" and shows no value when there is none, and asks it again after "yes"', async () => {
   standInApi()
   render(<FeeForm rule={FREE} />)
 
   expect(screen.getByLabelText<HTMLInputElement>(FEE).value).toBe('0')
+  expect(screen.getByRole<HTMLInputElement>('radio', { name: NO }).checked).toBe(true)
+  expect(screen.queryByLabelText(FROM)).toBeNull()
+  await choose(YES)
   expect(screen.getByLabelText<HTMLInputElement>(FROM).value).toBe('')
+  expect(screen.getByLabelText<HTMLInputElement>(FROM).required).toBe(true)
+  await choose(NO)
+  expect(screen.queryByLabelText(FROM)).toBeNull()
 })
 
 it('asks first with both rules in words, then saves with the version that it showed', async () => {
@@ -51,6 +91,7 @@ it('asks first with both rules in words, then saves with the version that it sho
   render(<FeeForm rule={FREE} />)
 
   await fill(FEE, '49')
+  await choose(YES)
   await fill(FROM, '500')
   await save()
   const asked = await question()
@@ -88,12 +129,12 @@ it('sends nothing when the admin goes back', async () => {
   expect(screen.getByRole('status').textContent).toBe('')
 })
 
-it('sends null for an empty "free from", so that every order pays the fee', async () => {
+it('sends null for "every order pays", whatever the hidden value was', async () => {
   const api = standInApi()
   api.answers('put', RULE, undefined)
   render(<FeeForm rule={SMALL_ORDERS_PAY} />)
 
-  await fill(FROM, '')
+  await choose(NO)
   await save()
   await userEvent.click((await question()).getByRole('button', { name: 'Save it' }))
 
@@ -107,6 +148,7 @@ it('takes rupees with paise and commas, and sends whole paise', async () => {
   render(<FeeForm rule={FREE} />)
 
   await fill(FEE, '49.50')
+  await choose(YES)
   await fill(FROM, '1,50,000')
   await save()
   await userEvent.click((await question()).getByRole('button', { name: 'Save it' }))
@@ -133,6 +175,7 @@ it.each([
   [FEE, 'forty'],
   [FEE, '49.505'],
   [FROM, 'free'],
+  [FROM, ''],
 ])('refuses %s "%s" before it asks anything', async (label, text) => {
   const api = standInApi()
   render(<FeeForm rule={SMALL_ORDERS_PAY} />)
@@ -169,6 +212,7 @@ it('shows the mistake that the shop found under its field', async () => {
   render(<FeeForm rule={FREE} />)
 
   await fill(FEE, '49')
+  await choose(YES)
   await fill(FROM, '0')
   await save()
   await userEvent.click((await question()).getByRole('button', { name: 'Save it' }))

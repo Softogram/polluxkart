@@ -332,3 +332,67 @@ export function previewOf(preview: Preview, name: string): string[] {
   }
   return sentences
 }
+
+/**
+ * What shoppers of the area will read, as the admin types it (#428): the sentences of a pincode check, for one
+ * place that the area answers for, or for "the district of their pincode" before it answers for any. Null while the
+ * days are not two numbers from 1 to 30 yet, the fewest first.
+ */
+export function readsOf(
+  promise: Pick<Draft, 'rule' | 'fewestDays' | 'mostDays' | 'cashOnDelivery'>,
+  place: { district: string; state: State } | undefined,
+): string | null {
+  const where = place
+    ? `${place.district}, ${STATES[place.state]}`
+    : 'the district of their pincode'
+  switch (promise.rule) {
+    case 'NOT_DELIVERED':
+      return `We do not deliver to ${where} yet. Try another address.`
+    case 'NOT_DECIDED':
+      return `We cannot say yet how long delivery to ${where} takes.`
+    case 'IN_DAYS': {
+      const [fewest, most] = [promise.fewestDays, promise.mostDays].map((days) =>
+        DAYS.test(days) ? Number(days) : null,
+      )
+      if (fewest == null || most == null || fewest > most) return null
+      const cash = promise.cashOnDelivery ? ' Cash on Delivery is available.' : ''
+      return `Delivery to ${where} in ${daysOf(fewest, most)}.${cash}`
+    }
+  }
+}
+
+/** The four parts of what an area covers, in the order of the tiles. */
+export const COVER_PARTS = ['states', 'districts', 'pincodes', 'circles'] as const
+export type CoverPart = (typeof COVER_PARTS)[number]
+
+/** How much of one part the admin chose, for its tile: "3 chosen", "14 typed", "None" or "2 circles". */
+export function partCountOf(draft: Draft, part: CoverPart): string {
+  switch (part) {
+    case 'states':
+      return `${draft.states.length} chosen`
+    case 'districts':
+      return `${draft.districts.length} chosen`
+    case 'pincodes':
+      return `${pincodesOf(draft.pincodes).pincodes.length.toLocaleString('en-IN')} typed`
+    case 'circles':
+      return draft.circles.length === 0 ? 'None' : count(draft.circles.length, 'circle')
+  }
+}
+
+/** Whether the admin chose anything in the part, which then stands open when the page opens. */
+export function hasPart(draft: Draft, part: CoverPart): boolean {
+  switch (part) {
+    case 'states':
+      return draft.states.length > 0
+    case 'districts':
+      return draft.districts.length > 0
+    case 'pincodes':
+      return draft.pincodes.trim() !== ''
+    case 'circles':
+      return draft.circles.length > 0
+  }
+}
+
+/** The part that a field with a mistake stands in, so that it opens before the field takes the focus. */
+export const partOfField = (field: string): CoverPart | null =>
+  field === 'pincodes' ? 'pincodes' : field.startsWith('circles.') ? 'circles' : null

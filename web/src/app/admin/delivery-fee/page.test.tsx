@@ -24,27 +24,55 @@ async function show(rule: DeliveryFee) {
   return api
 }
 
-it('says the rule in words, and offers to change it', async () => {
+it('says the rule in words and in tiles, with its questions and what the checkout shows', async () => {
   await show({ feePaise: 4900, freeFromPaise: 50000, version: 3 })
 
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Delivery fee')
-  const now = within(screen.getByRole('region', { name: 'The rule now' }))
+  expect(screen.getByText('What an order pays for delivery, in the whole shop.')).toBeTruthy()
+  const now = screen.getByRole('region', { name: 'The rule now' })
+  expect(now.className).toContain('rounded-xl bg-secondary p-6')
   expect(
-    now.getByText(
+    within(now).getByText(
       'Orders below ₹500 pay ₹49 for delivery. Orders of ₹500 or more are delivered free.',
-    ),
-  ).toBeTruthy()
-  const change = within(screen.getByRole('region', { name: 'Change the rule' }))
-  expect(change.getByLabelText<HTMLInputElement>('Delivery fee in rupees').value).toBe('49')
+    ).className,
+  ).toContain('font-heading text-xl')
   expect(
-    change.getByLabelText<HTMLInputElement>('Free delivery from, in rupees (optional)').value,
-  ).toBe('500')
+    within(now)
+      .getAllByRole('listitem')
+      .map((tile) => tile.textContent),
+  ).toEqual(['Below ₹500₹49', '₹500 or moreFree'])
+  expect(within(now).getByRole('list').className).toContain('lg:grid-cols-2')
+  const change = within(screen.getByRole('form', { name: 'Change the rule' }))
+  expect(change.getByLabelText<HTMLInputElement>('Delivery fee in rupees').value).toBe('49')
+  expect(change.getByLabelText<HTMLInputElement>('Free delivery from, in rupees').value).toBe('500')
+  const reads = screen.getByRole('region', { name: 'What shoppers read at checkout' })
+  expect(reads.parentElement?.className).toContain('lg:w-80')
+  expect([...reads.querySelectorAll('.rounded-lg')].map((slip) => slip.textContent)).toEqual([
+    'Goods below ₹500Delivery₹49Free delivery on orders of ₹500 or more.',
+    'Goods of ₹500 or moreDeliveryFreeFree delivery on orders of ₹500 or more.',
+  ])
 })
 
-it('says that delivery is free, as a new shop has it', async () => {
+it('says that delivery is free, as a new shop has it, in one tile and one line of the checkout', async () => {
   await show({ feePaise: 0, freeFromPaise: null, version: 0 })
 
-  expect(screen.getByText('Delivery is free for every order.')).toBeTruthy()
+  const now = within(screen.getByRole('region', { name: 'The rule now' }))
+  expect(now.getByText('Delivery is free for every order.')).toBeTruthy()
+  expect(now.getAllByRole('listitem').map((tile) => tile.textContent)).toEqual(['Every orderFree'])
+  const reads = screen.getByRole('region', { name: 'What shoppers read at checkout' })
+  expect([...reads.querySelectorAll('.rounded-lg')].map((slip) => slip.textContent)).toEqual([
+    'Every orderDeliveryFree',
+  ])
+})
+
+it('says what every order pays when nothing is delivered free', async () => {
+  await show({ feePaise: 4900, freeFromPaise: null, version: 1 })
+
+  expect(
+    within(screen.getByRole('region', { name: 'The rule now' }))
+      .getAllByRole('listitem')
+      .map((tile) => tile.textContent),
+  ).toEqual(['Every order₹49'])
 })
 
 it('asks the API once, and only for the rule', async () => {

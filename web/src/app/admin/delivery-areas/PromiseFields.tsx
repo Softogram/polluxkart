@@ -14,7 +14,7 @@ const CHOICES: Record<Rule, string> = {
 type Promised = Pick<Draft, 'rule' | 'fewestDays' | 'mostDays' | 'cashOnDelivery'>
 
 interface Props {
-  /** Such as "Do we deliver to Lucknow?" */
+  /** Such as "Do we deliver there?", the heading of the box that holds these fields. */
   question: string
   promise: Promised
   change: (promise: Partial<Promised>) => void
@@ -29,7 +29,8 @@ export function PromiseFields({ question, promise, change, mistakes }: Props) {
   const isYes = promise.rule === 'IN_DAYS'
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-2 text-lg font-semibold">{question}</legend>
+      {/* The heading of the question box says it too; the group takes its name for a screen reader. */}
+      <legend className="sr-only">{question}</legend>
       {(Object.keys(CHOICES) as Rule[]).map((choice) => (
         <div key={choice} className="space-y-2">
           <Radio
