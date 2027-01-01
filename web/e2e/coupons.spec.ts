@@ -64,7 +64,7 @@ async function addCoupon(admin: Page, code: string) {
   )
   // Look B of #428: the use in its own box, the number large above what it is of.
   await expect(admin.getByRole('region', { name: 'Used so far' })).toHaveText(
-    'Used so far0of 1 orders',
+    'Used so far0of 1 order',
   )
   await expect(admin.getByRole('main')).toContainText('Running')
   expect(await problemsOf(admin)).toEqual([])

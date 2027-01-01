@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { openArea } from './admin-frame'
+import { listed, openArea } from './admin-frame'
 import { importSample, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
 import { aCourier, invoicesCanBeIssued, onSale, ordered } from './orders'
@@ -229,14 +229,16 @@ async function published(admin: Page, title: string, adminName: string) {
   await expect(main.getByRole('region', { name: 'Are the words all right?' })).toBeVisible()
   expect(await problemsOf(admin)).toEqual([])
   // Earlier runs may have left reviews that wait, so the list of every review finds this one, the newest first.
-  await main.getByRole('link', { name: 'Every review' }).click()
+  // Exact, because more than six that wait add the link "See every review that waits".
+  await main.getByRole('link', { name: 'Every review', exact: true }).click()
   await expect(admin).toHaveURL(/\/admin\/reviews\/every$/)
   await main.getByLabel('Status', { exact: true }).selectOption('PENDING')
   await main.getByLabel('Order', { exact: true }).selectOption('NEWEST')
   await main.getByRole('button', { name: 'Search' }).click()
   // The form sends each field, as the other lists of admins do.
   await expect(admin).toHaveURL(/\/admin\/reviews\/every\?status=PENDING&sort=NEWEST$/)
-  const row = main.getByRole('row').filter({ hasText: title })
+  // A row of the table on a laptop, a card on a phone.
+  const row = listed(main, 'Reviews').filter({ hasText: title })
   await expect(row).toContainText('Waiting to be checked')
   await expect(row).toContainText('1 star out of 5')
   expect(await problemsOf(admin)).toEqual([])

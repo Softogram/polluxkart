@@ -113,6 +113,19 @@ it.each([
   expect(details().Name).toBe('No name given')
 })
 
+it('names an account without a name by its email address, which breaks anywhere on a phone', async () => {
+  const email = 'shopper-bf2f0024-d49d-41e1-b667-8eb0ece00545@example.com'
+  standInApi().answers('get', ACCOUNT, { ...PRIYA, email, name: null })
+
+  await open()
+
+  const title = screen.getByRole('heading', { level: 1 })
+  expect(title.textContent).toBe(email)
+  // A word that does not fit a phone breaks, or it pushes the page past the screen (#428): a title stands in a row
+  // of flex, where "break-words" lets no word break below its own width.
+  expect(title.className).toContain('wrap-anywhere')
+})
+
 it('offers to enable a disabled account again', async () => {
   standInApi().answers('get', ACCOUNT, { ...PRIYA, status: 'DISABLED' })
 
