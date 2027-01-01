@@ -20,6 +20,42 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## The look of admin's settings pages: the rule in words, then questions (2026-12-30)
+
+**Status: Owner decision, 2026-12-30, answering #427: "go with the rule in words, all as recommended".**
+The owner picked option B of three drawn ones.
+The answer, with the sizes, is the comment "The owner's pick" on #427.
+
+- **The look: B, the rule in words, then questions.** The delivery fee and Cash on Delivery begin with the rule as it stands, in one sentence and a few tiles, on `bg-secondary`; every form asks one question in each numbered box; and what shoppers will read stands beside it, on `bg-secondary` too. Delivery areas begin with "What does a shopper read?"; reviews come one at a time with "Are the words all right?"; the history of changes has one table for each day. #428 builds it, inside the frame of #424.
+- **New parts, yes:** 5, the history of one value, with one more field, "What changed", in the search of the history; 9, tracking pages where the shopper types the number, for which the shopper gets the link to the courier's page and the number with a button to copy it.
+- **New parts, no:** 1, making or removing an admin on a page, which stays a command on the server; 2, a shopper's phone and addresses on the page of their account; 6, the history as a spreadsheet; 8, deleting a courier, which stays hidden, as today.
+- **New parts, not at launch:** 3, a shopper's choice about offers on the page of their account; 4, a page for requests about personal data; 7, a map to draw a delivery circle, so the two numbers and the radius stay.
+- **The colours, the fonts and the theme stay as they are** (owner decision, 2026-09-13).
+
+Design: [../design/low-level/issue-428-admin-settings-look.md](../design/low-level/issue-428-admin-settings-look.md).
+
+## The admin's settings pages in look B (2027-01-01)
+
+**Status: Delegated choice, 2027-01-01, while building E16-14 (#428).**
+
+- **New parts 5 and 9 have tickets of their own,** #464 and #465, because each needs something new in the API; both are linked from #428. Until #465, "Where do shoppers follow a parcel?" has two answers, the address with the number in it or no such page, and nothing stands in the place of the third.
+- **"What shoppers read at checkout" beside the delivery fee shows checkout's own line for each case of the rule,** such as "Goods below ₹499" and "Delivery ₹49", with the rule's own amounts and no sum. The pick asked for examples with amounts from the API; lines that only repeat the rule need no sum, so the API did not change. Also possible: examples of whole orders, which the API would have to price.
+- **A field, a quiet hint or a red mistake never stands on `bg-secondary`.** Beside a form, "Try it" of a courier and "What does a shopper read?" of the delivery areas put their field and their answer on a white slip inside the sage box, because `muted-foreground` and `destructive` are too faint on sage.
+- **The page of Cash on Delivery counts the areas that offer it** from the list of delivery areas that exists, and still stands, without the count, when that list does not answer.
+- **Each part of the tax settings shows what is there now, with "Change", and opens in place,** with a border of `primary-dark` while it is open and "Close" beside "Save". A part that has nothing yet starts open and has no "Close". Also possible: a page of its own for each part, one more page to find.
+- **The four ways that an area covers pincodes are four tiles,** "Whole states", "Districts", "Pincodes" and "A circle", each with how many are chosen. A tile opens its part, several may be open, and a part with a mistake opens itself when "Save" finds it.
+- **"What shoppers will read" of an area names the first place that it answers for,** and "the district of their pincode" before it answers for any.
+- **"What changes" of an area stands at the right, with "Show what changes" first and then "Save",** from the preview that exists, so nothing is saved before an admin has seen which pincodes move.
+- **A new coupon asks its code first,** as question 1, and then the four questions of the pick. The labels of its fields are shortened as drawn: "Most off one order, in rupees (optional)", "All shoppers together (optional)" and "One shopper".
+- **The reviews that wait are one page, `/admin/reviews`, and every review another, `/admin/reviews/every`,** with the status and the order of the old list. An old address of the list with filters opens "Every review" with the same filters, so no link breaks.
+- **The review at the head of the queue is decided on the page,** with the four reasons as choices below "Publish, and show the next", and no window in between: the reason is chosen before the button, which is what the window asked for. One review's own page keeps its buttons and its window, for taking a review down, changing the reason, or publishing one that was not published.
+- **Beside the review, the next five that wait,** each a link to its own page, and "See every review that waits" when more wait.
+- **One account's title is the person's name, and its email address stands below it,** with the state beside the title. An account without a name has its email address as its title. The way back ends with the title, as on every page of #424.
+- **The history's days are days in India,** the day of today named "Today, 30 December 2026". "More" at the end of a row opens in place, without JavaScript, with "Everything done to it" and the reference for support; a phone shows both on each card. A screen reader hears "from ₹18,999 to ₹17,999" where the eye sees an arrow, and an entry that changed no value says "Nothing".
+- **The shared parts of look B stand in `web/src/app/admin/Look.tsx`** beside those of #426: `Question`, `RuleNow`, `Reads`, `Slip`, `Deciding`, `ChoiceTile`, `Columns` and `Way`, and `SaveRow` in its own file. The loading pages of reviews, accounts and the history show the same title as their page, so nothing jumps.
+
+Design: [../design/low-level/issue-428-admin-settings-look.md](../design/low-level/issue-428-admin-settings-look.md).
+
 ## The look of admin's catalog pages: step by step (2026-12-30)
 
 **Status: Owner decision, 2026-12-30, answering #425: "go with step by step, all as recommended".**
