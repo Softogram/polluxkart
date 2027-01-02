@@ -3,8 +3,7 @@ package com.polluxkart.order.internal.persistence;
 import com.polluxkart.order.internal.ReturnAsked;
 import com.polluxkart.order.internal.ReturnReason;
 import com.polluxkart.shared.OrderId;
-import java.sql.Timestamp;
-import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,21 +26,21 @@ public class ReturnRequests {
   }
 
   /**
-   * When the order was delivered: the moment of its move from SHIPPED to DELIVERED, which is the parcel's moment of
-   * delivery too (#150). A declined return moves it to DELIVERED again, and that move is not its delivery. Nothing for
-   * an order that was never delivered. The row never changes once written, so this takes no lock.
+   * The day on which the order was delivered: the day of India that the admin gave with its move from SHIPPED to
+   * DELIVERED (#455), not the moment of that move, which may come days later. A declined return moves it to DELIVERED
+   * again, and that move is not its delivery. Nothing for an order that was never delivered. The row never changes
+   * once written, so this takes no lock.
    */
-  public Optional<Instant> deliveredAt(OrderId order) {
+  public Optional<LocalDate> deliveredOn(OrderId order) {
     return database
         .sql(
             """
-            SELECT at FROM orders.order_status_history
+            SELECT delivered_on FROM orders.order_status_history
              WHERE order_id = :order AND from_status = 'SHIPPED' AND to_status = 'DELIVERED'
             """)
         .param("order", order.value())
-        .query(Timestamp.class)
-        .optional()
-        .map(Timestamp::toInstant);
+        .query((row, number) -> row.getObject("delivered_on", LocalDate.class))
+        .optional();
   }
 
   /** Whether a move of this order came with this key already, so that a repeat is answered as the first was. */

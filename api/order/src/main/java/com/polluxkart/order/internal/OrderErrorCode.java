@@ -90,6 +90,13 @@ public enum OrderErrorCode implements ErrorCode {
   /** An admin who writes off a unit of a parcel that came back says why, in the note for the shop (#152). */
   WRITE_OFF_NOTE_NEEDED(ErrorCategory.INVALID_ARGUMENT, "Say in the note why a unit is written off"),
   /**
+   * The day of delivery that an admin gave is before the day on which the parcel left the shop (#455), in India: a
+   * courier delivers nothing before it has it. Nothing changed.
+   */
+  DELIVERED_BEFORE_SHIPPING(ErrorCategory.INVALID_ARGUMENT, "The parcel left the shop after this day"),
+  /** The day of delivery that an admin gave has not come yet in India (#455). Nothing changed. */
+  DELIVERED_IN_THE_FUTURE(ErrorCategory.INVALID_ARGUMENT, "This day has not come yet"),
+  /**
    * The days in which a return of this order may be asked for are over (#151): 7 days of India after its day of
    * delivery, as the returns policy says.
    */

@@ -77,6 +77,10 @@ const SENTENCES: Record<ErrorCode, string> = {
     'This address is not in your address book any more. Please choose another one, or add it again.',
   days_do_not_fit:
     'Days are whole numbers from one to thirty, and the first is not more than the second.',
+  delivered_before_shipping:
+    'The parcel left the shop after this day, so it cannot have been delivered on it. Please give a later day.',
+  delivered_in_the_future:
+    'This day has not come yet in India. Please give today or an earlier day.',
   challan_not_found: 'There is no such delivery challan.',
   challan_unavailable:
     'The delivery challan cannot be fetched just now. Please try again in a moment.',
@@ -294,6 +298,8 @@ const FIELD_OF: Partial<Record<ErrorCode, string>> = {
   category_picture_unknown: 'picture',
   cause_does_not_fit: 'cause',
   days_do_not_fit: 'mostDays',
+  delivered_before_shipping: 'deliveredOn',
+  delivered_in_the_future: 'deliveredOn',
   eway_bill_needed: 'ewayBillNumber',
   eway_bill_number_invalid: 'ewayBillNumber',
   eway_bill_number_used: 'ewayBillNumber',

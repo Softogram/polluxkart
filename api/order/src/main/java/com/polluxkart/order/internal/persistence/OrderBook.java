@@ -28,6 +28,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -331,7 +332,7 @@ public class OrderBook {
         database
             .sql(
                 """
-                SELECT from_status, to_status, at FROM orders.order_status_history
+                SELECT from_status, to_status, at, delivered_on FROM orders.order_status_history
                  WHERE order_id = :order ORDER BY at, id
                 """)
             .param("order", order.id().value())
@@ -341,7 +342,8 @@ public class OrderBook {
                   return new ShownOrder.Step(
                       from == null ? null : OrderStatus.valueOf(from),
                       OrderStatus.valueOf(row.getString("to_status")),
-                      row.getTimestamp("at").toInstant());
+                      row.getTimestamp("at").toInstant(),
+                      row.getObject("delivered_on", LocalDate.class));
                 })
             .list();
     return order.with(lines, history);
@@ -806,7 +808,7 @@ public class OrderBook {
             .sql(
                 """
                 SELECT step.order_id, step.to_status, step.at, step.actor, step.note,
-                       coalesce(step.reason, asked.reason) AS reason
+                       coalesce(step.reason, asked.reason) AS reason, step.delivered_on
                   FROM orders.order_status_history step JOIN orders.orders o ON o.id = step.order_id
                   LEFT JOIN orders.return_requests asked ON asked.move_id = step.id
                  WHERE o.user_id = :user ORDER BY step.order_id, step.at, step.id
@@ -821,7 +823,8 @@ public class OrderBook {
                             row.getTimestamp("at").toInstant(),
                             row.getString("actor"),
                             row.getString("note"),
-                            row.getString("reason"))))
+                            row.getString("reason"),
+                            row.getObject("delivered_on", LocalDate.class))))
             .list()
             .stream()
             .collect(

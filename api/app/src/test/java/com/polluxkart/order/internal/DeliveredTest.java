@@ -29,7 +29,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
@@ -58,8 +58,8 @@ class DeliveredTest {
   private static final List<String> SHIPPED_IN_CASH =
       List.of("- CONFIRMED SHOPPER", "CONFIRMED PACKED ADMIN", "PACKED SHIPPED ADMIN");
 
-  private static final DateTimeFormatter IN_INDIA =
-      DateTimeFormatter.ofPattern("d MMMM uuuu, h:mm a", Locale.ENGLISH).withZone(ZoneId.of("Asia/Kolkata"));
+  /** A day as the email writes it (#455). */
+  private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM uuuu", Locale.ENGLISH);
 
   @LocalServerPort private int port;
   @Autowired private People people;
@@ -89,7 +89,7 @@ class DeliveredTest {
 
   /**
    * D1: a shipped order in cash is delivered: one move by the admin with its audit entry, its parcel delivered at the
-   * move's moment, one email with that moment in India, and its cash still to come.
+   * move's moment, one email with the day given, today in India (#455), and its cash still to come.
    */
   @Test
   void anAdminMarksAShippedOrderInCashDelivered() {
@@ -98,6 +98,9 @@ class DeliveredTest {
     JsonNode delivered = assertDelivered(delivering.deliver(order, UUID.randomUUID()), order);
 
     Instant at = Instant.parse(delivered.required("deliveredAt").asString());
+    LocalDate on = LocalDate.parse(delivered.required("deliveredOn").asString());
+    assertThat(on).isEqualTo(DeliveryDays.dayOf(at));
+    assertThat(delivering.deliveredOnOf(order)).isEqualTo(on);
     Facts facts = delivering.factsOf(order);
     assertThat(facts)
         .isEqualTo(
@@ -133,7 +136,7 @@ class DeliveredTest {
     assertThat(email.to().value()).isEqualTo(emailOf(shopper));
     assertThat(email.subject()).isEqualTo("Your order " + order.number() + " was delivered");
     assertThat(email.text())
-        .startsWith("Your order " + order.number() + " was delivered on " + IN_INDIA.format(at) + ".\n\n")
+        .startsWith("Your order " + order.number() + " was delivered on " + DAY.format(on) + ".\n\n")
         .contains("/account/orders/" + order.number());
     JsonNode read = delivering.adminRead(order);
     assertThat(read.required("status").asString()).isEqualTo("DELIVERED");
@@ -207,7 +210,10 @@ class DeliveredTest {
     assertThat(delivering.factsOf(packed)).isEqualTo(before);
   }
 
-  /** D5: a body without its status, with an unknown one, or a request without a key is a field error. */
+  /**
+   * D5: a body without its status, with an unknown one, or a request without a key is a field error. F1 of #455: so
+   * is a body without the day of delivery, or with one that is no day.
+   */
   @Test
   void aRequestWithoutItsStatusOrItsKeyChangesNothing() {
     Placed order = delivering.shippedInCash(shopper);
@@ -219,11 +225,18 @@ class DeliveredTest {
         List.of(
             Delivering.deliver(admin, order.number(), null, UUID.randomUUID().toString()),
             Delivering.deliver(admin, order.number(), "ARRIVED", UUID.randomUUID().toString()),
-            browser.post(path, Map.of("from", "SHIPPED")),
-            browser.postOnce(path, "not-a-key", Map.of("from", "SHIPPED")));
+            browser.post(path, Map.of("from", "SHIPPED", "deliveredOn", Delivering.today().toString())),
+            browser.postOnce(
+                path, "not-a-key", Map.of("from", "SHIPPED", "deliveredOn", Delivering.today().toString())),
+            Delivering.deliver(admin, order.number(), "SHIPPED", null, UUID.randomUUID().toString()),
+            Delivering.deliver(admin, order.number(), "SHIPPED", "2027-02-30", UUID.randomUUID().toString()),
+            Delivering.deliver(admin, order.number(), "SHIPPED", "today", UUID.randomUUID().toString()),
+            Delivering.deliver(
+                admin, order.number(), "SHIPPED", Instant.now().toString(), UUID.randomUUID().toString()));
 
     assertThat(answers).allSatisfy(answer -> assertThat(answer.status()).as(answer.body()).isEqualTo(400));
     assertThat(answers.getFirst().body()).contains("from");
+    assertThat(answers.get(4).body()).contains("deliveredOn");
     assertThat(delivering.factsOf(order)).isEqualTo(before);
   }
 
@@ -302,6 +315,10 @@ class DeliveredTest {
     assertThat(last.required("to").asString()).isEqualTo("DELIVERED");
     assertThat(Instant.parse(last.required("at").asString()))
         .isEqualTo(Instant.parse(delivered.required("deliveredAt").asString()));
+    assertThat(last.required("deliveredOn").asString())
+        .as("the day given, #455")
+        .isEqualTo(delivered.required("deliveredOn").asString());
+    assertThat(read.required("history").get(0).required("deliveredOn").isNull()).as("no other move has a day").isTrue();
     assertThat(read.required("shipment").required("trackingNumber").asString()).isEqualTo("AWB-" + order.number());
   }
 
@@ -347,9 +364,10 @@ class DeliveredTest {
     Placed order = delivering.shippedInCash(shopper);
     JsonNode delivered = assertDelivered(delivering.deliver(order, UUID.randomUUID()), order);
     Instant at = Instant.parse(delivered.required("deliveredAt").asString());
+    LocalDate on = LocalDate.parse(delivered.required("deliveredOn").asString());
     Facts once = delivering.factsOf(order);
-    var event = new OrderDelivered(order.id(), order.number(), shopper.id(), at);
-    var later = new OrderDelivered(order.id(), order.number(), shopper.id(), at.plusSeconds(3600));
+    var event = new OrderDelivered(order.id(), order.number(), shopper.id(), at, on);
+    var later = new OrderDelivered(order.id(), order.number(), shopper.id(), at.plusSeconds(3600), on);
     DeliveredOrders listeners = listeners(shop.getBean(ShippingApi.class));
 
     listeners.markParcel(event);
@@ -367,7 +385,7 @@ class DeliveredTest {
   void anOrderWithoutAParcelIsAMistake() {
     OrderWalk walk = new OrderWalk(database, transactions, states);
     Placed order = walk.at(OrderStatus.DELIVERED, true, shopper.id(), Cancelling.ADMIN);
-    var event = new OrderDelivered(order.id(), order.number(), order.shopper(), Instant.now());
+    var event = new OrderDelivered(order.id(), order.number(), order.shopper(), Instant.now(), Delivering.today());
 
     assertThatThrownBy(() -> listeners(shop.getBean(ShippingApi.class)).markParcel(event))
         .isInstanceOf(IllegalStateException.class);
@@ -397,7 +415,7 @@ class DeliveredTest {
   private OrderDelivered deliveredQuietly(Placed order) {
     new OrderWalk(database, transactions, states).deliverQuietly(order, Cancelling.ADMIN);
     Instant at = delivering.deliveredAtOf(order);
-    return new OrderDelivered(order.id(), order.number(), shopper.id(), at);
+    return new OrderDelivered(order.id(), order.number(), shopper.id(), at, delivering.deliveredOnOf(order));
   }
 
   private String emailOf(Shopper who) {

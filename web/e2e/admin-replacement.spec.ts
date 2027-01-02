@@ -8,6 +8,7 @@ import {
   onSale,
   ordered,
   orderedOnline,
+  todayInIndia,
   type Courier,
 } from './orders'
 import { ownLetters } from './shelf'
@@ -63,7 +64,10 @@ async function asked(admin: Page, number: string, courier: Courier, tracking: st
     courierId: courier.id,
     trackingNumber: tracking,
   })
-  await postOnce(admin, `${orders}/delivery`, { from: 'SHIPPED' })
+  await postOnce(admin, `${orders}/delivery`, {
+    from: 'SHIPPED',
+    deliveredOn: todayInIndia(),
+  })
   await postOnce(admin, `${orders}/return-request`, { from: 'DELIVERED', reason: 'DAMAGED' })
 }
 

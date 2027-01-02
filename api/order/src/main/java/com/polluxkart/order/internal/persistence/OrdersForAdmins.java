@@ -18,6 +18,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -296,7 +297,8 @@ public class OrdersForAdmins {
         database
             .sql(
                 """
-                SELECT from_status, to_status, actor, actor_id, note, reason, at FROM orders.order_status_history
+                SELECT from_status, to_status, actor, actor_id, note, reason, at, delivered_on
+                  FROM orders.order_status_history
                  WHERE order_id = :order ORDER BY at, id
                 """)
             .param("order", order.value())
@@ -311,7 +313,8 @@ public class OrdersForAdmins {
                       new Mover(Mover.Kind.valueOf(row.getString("actor")), actor == null ? null : new UserId(actor)),
                       row.getString("note"),
                       reason == null ? null : CancelReason.valueOf(reason),
-                      row.getTimestamp("at").toInstant());
+                      row.getTimestamp("at").toInstant(),
+                      row.getObject("delivered_on", LocalDate.class));
                 })
             .list();
     ShownOrder shown =

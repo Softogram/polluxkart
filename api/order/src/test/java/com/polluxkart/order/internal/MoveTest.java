@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.polluxkart.audit.api.Actor;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -57,6 +58,38 @@ class MoveTest {
     assertThatThrownBy(() -> new Move(ORDER, OrderStatus.CONFIRMED, OrderStatus.PACKED, null, null, key))
         .isInstanceOf(NullPointerException.class);
     assertThatThrownBy(() -> new Move(ORDER, OrderStatus.CONFIRMED, OrderStatus.PACKED, admin, null, null))
+        .isInstanceOf(NullPointerException.class);
+  }
+
+  /**
+   * U4 of #455: a move that delivers a parcel, of the sale or of the replacement, gives the day of its delivery, and no
+   * other move gives one: a declined return moves to DELIVERED too and delivers nothing.
+   */
+  @Test
+  void aDeliveryGivesItsDayAndNoOtherMoveDoes() {
+    UUID key = UUID.randomUUID();
+    Mover admin = Mover.admin(PRIYA);
+    LocalDate day = LocalDate.parse("2027-01-01");
+
+    Move delivered = Move.delivery(ORDER, OrderStatus.SHIPPED, OrderStatus.DELIVERED, admin, day, key);
+    Move replaced = Move.delivery(ORDER, OrderStatus.REPLACEMENT_SHIPPED, OrderStatus.REPLACED, admin, day, key);
+
+    assertThat(delivered.deliveredOn()).isEqualTo(day);
+    assertThat(delivered.note()).isNull();
+    assertThat(replaced.deliveredOn()).isEqualTo(day);
+    assertThatThrownBy(() -> new Move(ORDER, OrderStatus.SHIPPED, OrderStatus.DELIVERED, admin, null, key))
+        .as("a delivery without its day")
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(
+            () -> new Move(ORDER, OrderStatus.REPLACEMENT_SHIPPED, OrderStatus.REPLACED, admin, null, key))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(
+            () -> Move.delivery(ORDER, OrderStatus.RETURN_REQUESTED, OrderStatus.DELIVERED, admin, day, key))
+        .as("a declined return")
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> Move.delivery(ORDER, OrderStatus.PACKED, OrderStatus.SHIPPED, admin, day, key))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> Move.delivery(ORDER, OrderStatus.SHIPPED, OrderStatus.DELIVERED, admin, null, key))
         .isInstanceOf(NullPointerException.class);
   }
 

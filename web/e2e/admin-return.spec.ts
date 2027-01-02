@@ -2,7 +2,14 @@ import type { Page } from '@playwright/test'
 import { importSample, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
 import { emailsTo } from './inbox'
-import { aCourier, invoicesCanBeIssued, onSale, ordered, type Courier } from './orders'
+import {
+  aCourier,
+  invoicesCanBeIssued,
+  onSale,
+  ordered,
+  todayInIndia,
+  type Courier,
+} from './orders'
 import { ownLetters } from './shelf'
 import { errorsOf, expect, problemsOf, test } from './shop'
 import { postOnce } from './shopper'
@@ -60,7 +67,10 @@ async function delivered(
     courierId: courier.id,
     trackingNumber: tracking,
   })
-  await postOnce(admin, `${orders}/delivery`, { from: 'SHIPPED' })
+  await postOnce(admin, `${orders}/delivery`, {
+    from: 'SHIPPED',
+    deliveredOn: todayInIndia(),
+  })
   return placed
 }
 

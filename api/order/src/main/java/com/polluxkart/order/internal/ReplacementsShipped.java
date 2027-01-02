@@ -80,7 +80,10 @@ class ReplacementsShipped {
             challans.getFirst().number()));
   }
 
-  /** The replacement's parcel, by the key of its request, so the sale's parcel stays as it was. */
+  /**
+   * The replacement's parcel, by the key of its request, so the sale's parcel stays as it was. It keeps the moment of
+   * the press, as the sale's parcel does (#455).
+   */
   @ApplicationModuleListener(id = "order.replacement_parcel_delivered", propagation = Propagation.NOT_SUPPORTED)
   void markParcel(OrderReplaced replaced) {
     OrderId id = replaced.order();
@@ -91,7 +94,7 @@ class ReplacementsShipped {
     shipping.markDelivered(id, request.request().key(), replaced.at());
   }
 
-  /** One email for each order, with the moment of the delivery. The key names the order. */
+  /** One email for each order, with the day of the delivery that the admin gave (#455). The key names the order. */
   @ApplicationModuleListener(id = "order.replaced_email", propagation = Propagation.NOT_SUPPORTED)
   void tell(OrderReplaced replaced) {
     OrderId id = replaced.order();
@@ -104,6 +107,6 @@ class ReplacementsShipped {
     notification.send(
         "order.replaced/" + id.value(),
         shopper.email(),
-        new ReplacedEmail(OrderEmails.emailed(order), replaced.at()));
+        new ReplacedEmail(OrderEmails.emailed(order), replaced.deliveredOn()));
   }
 }

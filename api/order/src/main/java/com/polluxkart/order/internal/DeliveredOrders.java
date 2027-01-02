@@ -44,7 +44,8 @@ class DeliveredOrders {
   /**
    * A parcel that is delivered already stays as it was, so a repeat of the event changes nothing. The parcel is the
    * sale's, by the key of its ship request: a late repeat never marks the parcel of a replacement that left since
-   * (#435).
+   * (#435). It keeps the moment of the press, when the shop learnt of the delivery: the day on which the courier
+   * delivered it stands in the order's history (#455).
    */
   @ApplicationModuleListener(id = "order.parcel_delivered", propagation = Propagation.NOT_SUPPORTED)
   void markParcel(OrderDelivered delivered) {
@@ -54,7 +55,7 @@ class DeliveredOrders {
     shipping.markDelivered(id, request.key(), delivered.at());
   }
 
-  /** The key names the order, so a repeat of the event writes no second email. */
+  /** The key names the order, so a repeat of the event writes no second email. It names the day that the admin gave. */
   @ApplicationModuleListener(id = "order.order_delivered_email", propagation = Propagation.NOT_SUPPORTED)
   void tell(OrderDelivered delivered) {
     OrderId id = delivered.order();
@@ -67,6 +68,6 @@ class DeliveredOrders {
     notification.send(
         "order.order_delivered/" + id.value(),
         shopper.email(),
-        new OrderDeliveredEmail(OrderEmails.emailed(order), delivered.at()));
+        new OrderDeliveredEmail(OrderEmails.emailed(order), delivered.deliveredOn()));
   }
 }

@@ -1,5 +1,7 @@
 package com.polluxkart.order.internal.web;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.OptBoolean;
 import com.polluxkart.order.internal.AdminCancellations;
 import com.polluxkart.order.internal.AdminDeliveries;
 import com.polluxkart.order.internal.AdminListedOrder;
@@ -19,6 +21,7 @@ import com.polluxkart.order.internal.CashCollection;
 import com.polluxkart.order.internal.CashCollections;
 import com.polluxkart.order.internal.CashPayback;
 import com.polluxkart.order.internal.CashPaybacks;
+import com.polluxkart.order.internal.DeliveryDays;
 import com.polluxkart.order.internal.Move;
 import com.polluxkart.order.internal.Moved;
 import com.polluxkart.order.internal.Mover;
@@ -59,6 +62,7 @@ import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -285,12 +289,15 @@ class AdminOrderController {
 
   /**
    * An admin marks a shipped order delivered, once the courier says that the parcel reached its shopper (#150). The
-   * body names the status that their page showed. Its parcel is marked delivered and its shopper gets one email, each
-   * once, after the move. The same key again answers with the same move, also after the order moved on.
+   * body names the status that their page showed, and the day on which the courier delivered it (#455), which the 7
+   * days of a return count from. Its parcel is marked delivered and its shopper gets one email, each once, after the
+   * move. The same key again answers with the same move, also after the order moved on.
    *
    * <p>A status that is not SHIPPED answers 409 {@code illegal_transition}, and an order that somebody moved since 409
    * {@code order_status_changed}. A number that no order has answers 404 {@code order_not_found}, and a key of another
-   * move 400 {@code move_key_reused}. Nothing changes then.
+   * move, or of this one with another day, 400 {@code move_key_reused}. A day before the one on which the parcel left
+   * answers 400 {@code delivered_before_shipping}, and one after today in India 400 {@code delivered_in_the_future}.
+   * Nothing changes then.
    */
   @PostMapping("/{number}/delivery")
   DeliveredView deliverOrderAsAdmin(
@@ -298,8 +305,8 @@ class AdminOrderController {
       @PathVariable String number,
       @RequestHeader("Idempotency-Key") UUID idempotencyKey,
       @Valid @RequestBody DeliverAsked asked) {
-    Moved moved = deliveries.deliver(admin, number, asked.from(), idempotencyKey);
-    return new DeliveredView(number, moved.at());
+    Moved moved = deliveries.deliver(admin, number, asked.from(), asked.deliveredOn(), idempotencyKey);
+    return DeliveredView.of(number, moved);
   }
 
   /**
@@ -339,12 +346,15 @@ class AdminOrderController {
 
   /**
    * An admin marks the replacement of an order delivered, once the courier says that it reached its shopper (#435).
-   * The body names the status that their page showed. Its parcel is marked delivered and its shopper gets one email,
-   * each once, after the move. The same key again answers with the same move, also after the order moved on.
+   * The body names the status that their page showed, and the day on which the courier delivered it (#455). Its
+   * parcel is marked delivered and its shopper gets one email, each once, after the move. The same key again answers
+   * with the same move, also after the order moved on.
    *
    * <p>A status that is not REPLACEMENT_SHIPPED answers 409 {@code illegal_transition}, and an order that somebody moved
    * since 409 {@code order_status_changed}. A number that no order has answers 404 {@code order_not_found}, and a key of
-   * another move 400 {@code move_key_reused}. Nothing changes then.
+   * another move, or of this one with another day, 400 {@code move_key_reused}. A day before the one on which the
+   * replacement left answers 400 {@code delivered_before_shipping}, and one after today in India 400 {@code
+   * delivered_in_the_future}. Nothing changes then.
    */
   @PostMapping("/{number}/replacement-delivery")
   DeliveredView deliverReplacementAsAdmin(
@@ -352,8 +362,8 @@ class AdminOrderController {
       @PathVariable String number,
       @RequestHeader("Idempotency-Key") UUID idempotencyKey,
       @Valid @RequestBody DeliverAsked asked) {
-    Moved moved = deliveries.deliverReplacement(admin, number, asked.from(), idempotencyKey);
-    return new DeliveredView(number, moved.at());
+    Moved moved = deliveries.deliverReplacement(admin, number, asked.from(), asked.deliveredOn(), idempotencyKey);
+    return DeliveredView.of(number, moved);
   }
 
   /**
@@ -697,15 +707,26 @@ class AdminOrderController {
    * What the admin asks to mark delivered.
    *
    * @param from the status that the order's page showed: SHIPPED, or REPLACEMENT_SHIPPED for a replacement (#435)
+   * @param deliveredOn the day of India on which the courier delivered it, such as 2027-01-02 (#455): from the day the
+   *     parcel left to today. It is asked for always, and never taken from the server's clock, so that a press sent
+   *     again after midnight is the same delivery. A day alone: a moment such as 2027-01-02T10:00:00Z is refused, and
+   *     not cut to its day in UTC, which is the day before in India from half past six in the evening there
    */
-  record DeliverAsked(@NotNull OrderStatus from) {}
+  record DeliverAsked(
+      @NotNull OrderStatus from, @NotNull @JsonFormat(lenient = OptBoolean.FALSE) LocalDate deliveredOn) {}
 
   /**
    * A delivery, as it was marked the first time.
    *
-   * @param deliveredAt when the order was marked delivered
+   * @param deliveredAt when the admin marked it delivered, the moment of the press
+   * @param deliveredOn the day of India on which the courier delivered it, as the admin gave it (#455)
    */
-  record DeliveredView(String number, Instant deliveredAt) {}
+  record DeliveredView(String number, Instant deliveredAt, LocalDate deliveredOn) {
+
+    static DeliveredView of(String number, Moved moved) {
+      return new DeliveredView(number, moved.at(), Objects.requireNonNull(moved.deliveredOn(), "deliveredOn"));
+    }
+  }
 
   /**
    * The cash of an order, as it was recorded the first time.
@@ -1067,6 +1088,8 @@ class AdminOrderController {
    * @param trackingCorrections every correction of its parcels' tracking numbers, the oldest first (#453)
    * @param correctableParcel the parcel whose tracking number an admin may correct now, the one on its way (#453). Null
    *     while none is
+   * @param deliveryDays the days that an admin may give now as the day on which the courier delivered it, or its
+   *     replacement (#455): from the day the parcel left to today in India. Null while no admin may mark it delivered
    */
   record View(
       String number,
@@ -1115,7 +1138,8 @@ class AdminOrderController {
       @Nullable String challanNumber,
       @Nullable ConsignmentView consignment,
       List<TrackingCorrectionView> trackingCorrections,
-      @Nullable OrderParcel correctableParcel) {
+      @Nullable OrderParcel correctableParcel,
+      @Nullable DeliveryDaysView deliveryDays) {
 
     static View of(AdminOrder found) {
       Money back = found.refundIfCancelled();
@@ -1188,7 +1212,22 @@ class AdminOrderController {
           replacing == null ? null : replacing.challan(),
           next == null ? null : ConsignmentView.of(next),
           found.corrections().stream().map(TrackingCorrectionView::of).toList(),
-          found.correctableParcel());
+          found.correctableParcel(),
+          found.deliveryDays() == null ? null : DeliveryDaysView.of(found.deliveryDays()));
+    }
+  }
+
+  /**
+   * The days that an admin may give as the day of a delivery now (#455), which the window of "Mark as delivered"
+   * offers: the first is the day the parcel left, and the last is today in India, the field's first choice.
+   *
+   * @param earliest such as 2026-12-30
+   * @param latest today in India, such as 2027-01-02
+   */
+  record DeliveryDaysView(LocalDate earliest, LocalDate latest) {
+
+    static DeliveryDaysView of(DeliveryDays days) {
+      return new DeliveryDaysView(days.earliest(), days.latest());
     }
   }
 
@@ -1271,7 +1310,9 @@ class AdminOrderController {
    * @param byId the account of the shopper or the admin. Null for the shop
    * @param note what the mover wrote. Null for none
    * @param reason why an admin cancelled it (#153). Null for every other move
-   * @param at when it happened
+   * @param at when it happened: for a delivery, when the admin recorded it
+   * @param deliveredOn the day of India on which the courier delivered the parcel, as the admin gave it, such as
+   *     2027-01-02, for a delivery (#455). Null for every other move
    */
   record StepView(
       @Nullable OrderStatus from,
@@ -1280,7 +1321,8 @@ class AdminOrderController {
       @Nullable UUID byId,
       @Nullable String note,
       @Nullable CancelReason reason,
-      Instant at) {
+      Instant at,
+      @Nullable LocalDate deliveredOn) {
 
     static StepView of(AdminOrder.Step step) {
       UserId mover = step.by().user();
@@ -1291,7 +1333,8 @@ class AdminOrderController {
           mover == null ? null : mover.value(),
           step.note(),
           step.reason(),
-          step.at());
+          step.at(),
+          step.deliveredOn());
     }
   }
 }

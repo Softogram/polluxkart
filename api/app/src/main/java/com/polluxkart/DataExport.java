@@ -27,6 +27,7 @@ import com.polluxkart.shared.OurShop;
 import com.polluxkart.shipping.api.Shipment;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -325,7 +326,8 @@ record DataExport(
    * @param order the number of the order
    * @param courier the courier's name as it is now
    * @param trackingNumber the number that the courier gave the parcel
-   * @param deliveredAt when it reached you (#150). Null while it is on its way, and when it came back
+   * @param deliveredAt when the shop recorded that it reached you (#150). The day on which it did is {@code
+   *     deliveredOn} of its order's step (#455). Null while it is on its way, and when it came back
    * @param sentBackAt when it came back to the shop undelivered (#152). Null while it is on its way, and when it
    *     reached you
    */
@@ -342,8 +344,17 @@ record DataExport(
    * @param by "you", "an admin" or "the shop", never which admin
    * @param note the few words of why that came with it, or null
    * @param reason why an admin cancelled the order, such as OUT_OF_STOCK (#153), or null for every other step
+   * @param at when the shop recorded the step
+   * @param deliveredOn the day on which the courier delivered it, such as 2027-01-02, for the step of a delivery
+   *     (#455), or null for every other step
    */
-  record ExportedStep(String status, Instant at, String by, @Nullable String note, @Nullable String reason) {}
+  record ExportedStep(
+      String status,
+      Instant at,
+      String by,
+      @Nullable String note,
+      @Nullable String reason,
+      @Nullable LocalDate deliveredOn) {}
 
   /**
    * @param what the shop's code for it, such as USER_PASSWORD_CHANGED
@@ -454,7 +465,8 @@ record DataExport(
           new ExportedPart(
               "orders",
               "Each order that you placed, as you placed it: what you bought, at which price, and where it went,"
-                  + " and each step that it took since, with the note that came with it."
+                  + " and each step that it took since, with the note that came with it, and for a delivery the day"
+                  + " on which the courier delivered it."
                   + " The shop keeps orders for its accounts, which the tax law asks for."),
           new ExportedPart(
               "payments",
@@ -490,8 +502,8 @@ record DataExport(
           new ExportedPart(
               "shipments",
               "The courier and the tracking number of each of your orders that left the shop, so that you and the"
-                  + " shop can follow the parcel, and when it reached you or came back to the shop. The shop keeps them"
-                  + " with the orders."),
+                  + " shop can follow the parcel, and when the shop recorded that it reached you or came back to the"
+                  + " shop. The shop keeps them with the orders."),
           new ExportedPart(
               "reviews",
               "Each review that you wrote of a product that you received, with the name that you chose to be"
@@ -765,7 +777,10 @@ record DataExport(
                         line.product(), line.brand(), line.choices(), line.quantity(), rupees(line.unitPrice())))
             .toList(),
         order.history().stream()
-            .map(step -> new ExportedStep(step.status(), step.at(), mover(step.by()), step.note(), step.reason()))
+            .map(
+                step ->
+                    new ExportedStep(
+                        step.status(), step.at(), mover(step.by()), step.note(), step.reason(), step.deliveredOn()))
             .toList());
   }
 

@@ -2,7 +2,16 @@ import type { Page } from '@playwright/test'
 import { importSample, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
 import { emailsTo } from './inbox'
-import { aCourier, invoicesCanBeIssued, onSale, ordered, type Courier } from './orders'
+import {
+  aCourier,
+  dayAfter,
+  dayInWords,
+  invoicesCanBeIssued,
+  onSale,
+  ordered,
+  todayInIndia,
+  type Courier,
+} from './orders'
 import { ownLetters } from './shelf'
 import { errorsOf, expect, problemsOf, test } from './shop'
 import { postOnce } from './shopper'
@@ -16,7 +25,10 @@ test.beforeAll(() => {
   importSample()
 })
 
-/** The rows B1 and B2 of docs/design/test/issue-150-mark-delivered-and-cash-collected.md. */
+/**
+ * The rows B1 and B2 of docs/design/test/issue-150-mark-delivered-and-cash-collected.md, and B1 of
+ * docs/design/test/issue-455-day-of-delivery.md: the day of the delivery, in the dialog, the email and both pages.
+ */
 test('an admin marks a shipped order delivered and records its cash, the shopper is told, and a record from another tab is told apart', async ({
   page,
   look,
@@ -87,11 +99,30 @@ async function deliverAndRecord(
     'Correct the tracking number',
   ])
 
+  const before = todayInIndia()
   await main.getByRole('button', { name: 'Mark as delivered' }).click()
   const delivering = admin.getByRole('alertdialog', { name: `Mark order ${number} as delivered?` })
-  await expect(delivering).toContainText('The shopper gets an email that it was delivered.')
+  await expect(delivering).toContainText(
+    'The shopper gets an email that it was delivered on that day.',
+  )
   await expect(delivering).toContainText('The courier collects ₹9,999 in cash.')
+  // The day of the delivery, today in India first, and no day before the one on which it left (#455).
+  const day = delivering.getByLabel('Delivered on')
+  const today = await day.inputValue()
+  expect([before, todayInIndia()]).toContain(today)
+  await expect(day).toHaveAttribute('max', today)
+  expect((await day.getAttribute('min'))! <= today).toBe(true)
   await look()
+  // A day to come is refused under the field, and nothing goes.
+  await day.fill(dayAfter(today))
+  await delivering.getByRole('button', { name: 'Mark as delivered' }).click()
+  await expect(delivering).toContainText(
+    'This day has not come yet. Please give today or an earlier day.',
+  )
+  await expect(day).toHaveAttribute('aria-invalid', 'true')
+  await expect(standing).toContainText('Shipped')
+  await look()
+  await day.fill(today)
   await delivering.getByRole('button', { name: 'Mark as delivered' }).click()
 
   await expect(main.getByRole('status').filter({ hasText: 'delivered' })).toHaveText(
@@ -110,6 +141,9 @@ async function deliverAndRecord(
     /^Download invoice/,
   ])
   await expect(main.getByRole('region', { name: 'What happened' })).toContainText('Delivered by')
+  await expect(main.getByRole('region', { name: 'What happened' })).toContainText(
+    `Reached the shopper on ${dayInWords(today)}, as the courier said.`,
+  )
   await look()
 
   await main.getByRole('button', { name: 'Record the cash' }).click()
@@ -133,15 +167,15 @@ async function deliverAndRecord(
   // The account's, the order's, the parcel's and the delivery's, the newest first.
   const [delivered] = await emailsTo(email, 4)
   expect(delivered!.Subject).toBe(`Your order ${number} was delivered`)
-  expect(delivered!.Text).toMatch(
-    new RegExp(
-      `Your order ${number} was delivered on \\d{1,2} \\w+ \\d{4}, \\d{1,2}:\\d\\d [AP]M\\.`,
-    ),
-  )
+  // The day that the admin gave, without a time (#455).
+  expect(delivered!.Text).toContain(`Your order ${number} was delivered on ${dayInWords(today)}.`)
   expect(delivered!.Text).toContain(`/account/orders/${number}`)
   expect(delivered!.Text).not.toContain('in cash')
 
   await shopper.goto(`/account/orders/${number}`)
+  await expect(shopper.getByRole('region', { name: 'What happened' })).toContainText(
+    `Delivered on ${dayInWords(today)}`,
+  )
   await expect(shopper.getByRole('region', { name: 'The parcel' })).toContainText(
     `Delivered by ${courier.name}, tracking number ${tracking}.`,
   )
@@ -160,7 +194,10 @@ async function recordedInAnotherTab(
   look: () => Promise<void>,
 ) {
   const { number } = await shipped(shopper, admin, sku, courier, `AWB ${own}/2`)
-  await postOnce(admin, `/api/v1/admin/orders/${number}/delivery`, { from: 'SHIPPED' })
+  await postOnce(admin, `/api/v1/admin/orders/${number}/delivery`, {
+    from: 'SHIPPED',
+    deliveredOn: todayInIndia(),
+  })
   await admin.goto(`/admin/orders/${number}`)
   const main = admin.getByRole('main')
   await expect(main.getByRole('button', { name: 'Record the cash' })).toBeVisible()

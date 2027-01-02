@@ -325,6 +325,8 @@ export const FIELDS: Record<Field, FieldWords> = {
   ORDER_STATUS: { label: 'Status', text: (status) => ORDER_STATUSES[status] ?? status },
   ORDER_PAYMENT_STATUS: { label: 'Cash', text: (payment) => ORDER_PAYMENTS[payment] ?? payment },
   TRACKING_NUMBER: { label: 'Tracking number' },
+  // The day of a delivery has no before: it is given once, with the move (#455).
+  ORDER_DELIVERED_ON: { label: 'Delivered on', text: dayInWords, alone: true },
   COUPON_CODE: { label: 'Code' },
   COUPON_KIND: {
     label: 'Kind',

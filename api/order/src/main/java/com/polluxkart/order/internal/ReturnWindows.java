@@ -11,8 +11,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * The return window of an order (#151), as a request for a return, the admin's page and the shopper's page all read
- * it: from the order's own move from SHIPPED to DELIVERED, with the shop's setting, by the shop's clock. So each says
- * what the request decides. It reads only.
+ * it: from the day of delivery that the admin gave with the order's own move from SHIPPED to DELIVERED (#455), with the
+ * shop's setting, by the shop's clock. So each says what the request decides. It reads only.
  */
 @Service
 public class ReturnWindows {
@@ -29,7 +29,7 @@ public class ReturnWindows {
 
   /** The window of an order, with one query. Nothing for an order that was never delivered. */
   public Optional<ReturnWindow> of(OrderId order) {
-    return requests.deliveredAt(order).map(settings::windowOf);
+    return requests.deliveredOn(order).map(settings::windowOf);
   }
 
   /** The moment of the shop's clock, which a window is open or closed at. */

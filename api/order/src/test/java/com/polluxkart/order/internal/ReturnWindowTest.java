@@ -13,8 +13,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /**
- * The return window (#151): days of India, from the day of delivery to the end of the last day. The ids are those of
- * docs/design/test/issue-151-returns.md.
+ * The return window (#151): days of India, from the day of delivery that the admin gave (#455) to the end of the last
+ * day. The ids are those of docs/design/test/issue-151-returns.md and issue-455-day-of-delivery.md.
  */
 class ReturnWindowTest {
 
@@ -26,7 +26,7 @@ class ReturnWindowTest {
   /** U1: delivered on 2 January, a return may be asked for until the last second of 9 January, and not after it. */
   @Test
   void theWindowEndsWithItsLastDayOfIndia() {
-    ReturnWindow window = ReturnWindow.of(india("2027-01-02T10:00:00"), 7);
+    ReturnWindow window = ReturnWindow.of(LocalDate.parse("2027-01-02"), 7);
 
     assertThat(window.lastDay()).isEqualTo(LocalDate.of(2027, 1, 9));
     assertThat(window.closesAt()).isEqualTo(Instant.parse("2027-01-09T18:30:00Z"));
@@ -37,30 +37,30 @@ class ReturnWindowTest {
   }
 
   /**
-   * U2: the day of delivery is the day in India, not in UTC. Midnight and half past in India are still the day before
-   * in UTC, so a window counted in UTC would end a day early for them.
+   * U2: the window counts days of the calendar from the day of delivery, and closes at the first moment of the next day
+   * in India, not in UTC. Since #455 the day is the one that the admin gave, which no zone moves: the day in India of a
+   * moment is {@link DeliveryDays#dayOf}'s (U1 of #455). This is U6 of #455.
    */
   @ParameterizedTest
   @CsvSource({
-    "2027-01-02T00:00:00, 2027-01-09",
-    "2027-01-02T00:30:00, 2027-01-09",
-    "2027-01-01T23:59:59, 2027-01-08",
-    "2027-01-02T23:59:59, 2027-01-09",
+    "2027-01-02, 2027-01-09",
+    "2027-01-01, 2027-01-08",
     // A window that ends in the next year, and one over the end of February in a year with 29 days of it.
-    "2027-12-28T15:00:00, 2028-01-04",
-    "2028-02-25T09:00:00, 2028-03-03",
+    "2027-12-28, 2028-01-04",
+    "2028-02-25, 2028-03-03",
   })
-  void theDayOfDeliveryIsTheDayInIndia(String deliveredAt, LocalDate lastDay) {
-    ReturnWindow window = ReturnWindow.of(india(deliveredAt), 7);
+  void theWindowCountsDaysFromTheDayOfDelivery(LocalDate deliveredOn, LocalDate lastDay) {
+    ReturnWindow window = ReturnWindow.of(deliveredOn, 7);
 
     assertThat(window.lastDay()).isEqualTo(lastDay);
     assertThat(window.closesAt()).isEqualTo(lastDay.plusDays(1).atStartOfDay(ReturnWindow.INDIA).toInstant());
+    assertThat(window.closesAt().toString()).endsWith("T18:30:00Z");
   }
 
   /** U3: the days come from the setting, at least one. */
   @Test
   void theDaysAreTheSettings() {
-    Instant delivered = india("2027-01-02T10:00:00");
+    LocalDate delivered = LocalDate.parse("2027-01-02");
 
     assertThat(ReturnWindow.of(delivered, 1).lastDay()).isEqualTo(LocalDate.of(2027, 1, 3));
     assertThat(ReturnWindow.of(delivered, 30).lastDay()).isEqualTo(LocalDate.of(2027, 2, 1));

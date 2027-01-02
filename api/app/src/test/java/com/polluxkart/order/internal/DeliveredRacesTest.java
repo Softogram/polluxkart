@@ -209,8 +209,9 @@ class DeliveredRacesTest {
           holder.prepareStatement(
               """
               INSERT INTO orders.order_status_history
-                  (order_id, from_status, to_status, actor, actor_id, move_key, at)
-              VALUES (?, 'SHIPPED', 'DELIVERED', 'ADMIN', ?, ?, clock_timestamp())
+                  (order_id, from_status, to_status, actor, actor_id, move_key, at, delivered_on)
+              VALUES (?, 'SHIPPED', 'DELIVERED', 'ADMIN', ?, ?, clock_timestamp(),
+                      (clock_timestamp() AT TIME ZONE 'Asia/Kolkata')::date)
               """)) {
         deliver.setObject(1, order.id().value());
         deliver.setObject(2, delivering.admin.id());

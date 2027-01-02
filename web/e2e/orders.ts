@@ -24,6 +24,28 @@ const DETAILS = {
   invoicePrefix: 'PK',
 }
 
+/** Today in India as the API names a day, such as "2027-01-02": the day of a delivery recorded now (#455). */
+export const todayInIndia = () =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
+
+/** A day as the API names it, such as "2027-01-02", as the shop writes it: "2 January 2027". */
+export const dayInWords = (day: string) =>
+  new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(`${day}T00:00:00Z`))
+
+/** The day after a day as the API names it. */
+export const dayAfter = (day: string) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+
 /** A courier that an admin added, by its id and its name. */
 export interface Courier {
   id: string

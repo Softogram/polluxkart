@@ -18,6 +18,7 @@ import com.polluxkart.order.api.OrderShipped;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -67,6 +68,7 @@ class TransitionsTest {
   private static final UserId SHOPPER = new UserId(UUID.randomUUID());
   private static final Instant AT = Instant.parse("2026-12-22T10:15:00Z");
   private static final UUID MOVE = UUID.randomUUID();
+  private static final LocalDate DAY = LocalDate.parse("2026-12-20");
 
   /** U1: the matrix has a row and a column for each status, in the order of the enum, and for nothing else. */
   @Test
@@ -128,14 +130,14 @@ class TransitionsTest {
     expected.put("CONFIRMED CANCELLED", new OrderCancelled(ORDER, "PK2612-00042", SHOPPER, AT, "CONFIRMED", MOVE, "ADMIN"));
     expected.put("PACKED SHIPPED", new OrderShipped(ORDER, "PK2612-00042", SHOPPER, AT));
     expected.put("PACKED CANCELLED", new OrderCancelled(ORDER, "PK2612-00042", SHOPPER, AT, "PACKED", MOVE, "ADMIN"));
-    expected.put("SHIPPED DELIVERED", new OrderDelivered(ORDER, "PK2612-00042", SHOPPER, AT));
+    expected.put("SHIPPED DELIVERED", new OrderDelivered(ORDER, "PK2612-00042", SHOPPER, AT, DAY));
     expected.put("SHIPPED RTO", new OrderSentBack(ORDER, "PK2612-00042", SHOPPER, AT));
     expected.put("DELIVERED RETURN_REQUESTED", new OrderReturnRequested(ORDER, "PK2612-00042", SHOPPER, AT, MOVE));
     expected.put("RETURN_REQUESTED RETURNED", new OrderReturned(ORDER, "PK2612-00042", SHOPPER, AT));
     expected.put("RETURN_REQUESTED REPLACEMENT_DUE", new OrderReplacementDue(ORDER, "PK2612-00042", SHOPPER, AT));
     expected.put(
         "REPLACEMENT_DUE REPLACEMENT_SHIPPED", new OrderReplacementShipped(ORDER, "PK2612-00042", SHOPPER, AT));
-    expected.put("REPLACEMENT_SHIPPED REPLACED", new OrderReplaced(ORDER, "PK2612-00042", SHOPPER, AT));
+    expected.put("REPLACEMENT_SHIPPED REPLACED", new OrderReplaced(ORDER, "PK2612-00042", SHOPPER, AT, DAY));
     expected.put("RETURN_REQUESTED DELIVERED", new OrderReturnDeclined(ORDER, "PK2612-00042", SHOPPER, AT, MOVE));
 
     Map<String, Object> announced =
@@ -143,9 +145,39 @@ class TransitionsTest {
             .collect(
                 Collectors.toMap(
                     rule -> rule.from() + " " + rule.to(),
-                    rule -> rule.announce().of(MOVE, Mover.Kind.ADMIN, ORDER, "PK2612-00042", SHOPPER, AT)));
+                    rule ->
+                        rule.announce()
+                            .of(MOVE, Mover.Kind.ADMIN, ORDER, "PK2612-00042", SHOPPER, AT, dayOf(rule))));
 
     assertThat(announced).isEqualTo(expected);
+  }
+
+  /**
+   * U5 of #455: exactly the two moves that deliver a parcel give the day on which the courier delivered it, and their
+   * events carry it; a declined return moves to DELIVERED too and delivers nothing. A delivery without its day is a
+   * mistake of the caller.
+   */
+  @Test
+  void onlyADeliveryGivesItsDay() {
+    assertThat(
+            Transitions.TABLE.stream()
+                .filter(rule -> Transitions.delivers(rule.from(), rule.to()))
+                .map(rule -> rule.from() + " " + rule.to()))
+        .containsExactly("SHIPPED DELIVERED", "REPLACEMENT_SHIPPED REPLACED");
+    assertThat(Transitions.delivers(OrderStatus.RETURN_REQUESTED, OrderStatus.DELIVERED)).isFalse();
+    for (Transitions.Rule rule : Transitions.TABLE) {
+      if (Transitions.delivers(rule.from(), rule.to())) {
+        assertThatThrownBy(
+                () -> rule.announce().of(MOVE, Mover.Kind.ADMIN, ORDER, "PK2612-00042", SHOPPER, AT, null))
+            .as(rule.from() + " " + rule.to())
+            .isInstanceOf(NullPointerException.class);
+      }
+    }
+  }
+
+  /** The day of delivery that a move of this rule gives, as OrderStates hands it on: null for every other move. */
+  private static LocalDate dayOf(Transitions.Rule rule) {
+    return Transitions.delivers(rule.from(), rule.to()) ? DAY : null;
   }
 
   /** U2b: a cancel names whoever made it, so that what follows a shopper's own cancel knows it (#137). */
@@ -156,7 +188,8 @@ class TransitionsTest {
         continue;
       }
       for (Mover.Kind by : Mover.Kind.values()) {
-        OrderCancelled cancelled = (OrderCancelled) rule.announce().of(MOVE, by, ORDER, "PK2612-00042", SHOPPER, AT);
+        OrderCancelled cancelled =
+            (OrderCancelled) rule.announce().of(MOVE, by, ORDER, "PK2612-00042", SHOPPER, AT, null);
         assertThat(cancelled.by()).isEqualTo(by.name());
         assertThat(cancelled.move()).isEqualTo(MOVE);
         assertThat(cancelled.byTheShopper()).isEqualTo(by == Mover.Kind.SHOPPER);
@@ -239,7 +272,7 @@ class TransitionsTest {
                     OrderStatus.PACKED,
                     Set.of(Mover.Kind.ADMIN),
                     Set.of(),
-                    (move, by, order, number, shopper, at) -> "nothing"))
+                    (move, by, order, number, shopper, at, deliveredOn) -> "nothing"))
         .hasMessageContaining("changes the status");
     assertThatThrownBy(
             () ->
@@ -248,7 +281,7 @@ class TransitionsTest {
                     OrderStatus.PACKED,
                     Set.of(Mover.Kind.ADMIN),
                     Set.of(Mover.Kind.SHOPPER),
-                    (move, by, order, number, shopper, at) -> "nothing"))
+                    (move, by, order, number, shopper, at, deliveredOn) -> "nothing"))
         .as("only somebody who may make a move must say why")
         .hasMessageContaining("may make the move");
     assertThatThrownBy(
@@ -258,7 +291,7 @@ class TransitionsTest {
                     OrderStatus.PACKED,
                     Set.of(),
                     Set.of(),
-                    (move, by, order, number, shopper, at) -> "nothing"))
+                    (move, by, order, number, shopper, at, deliveredOn) -> "nothing"))
         .as("a move that nobody may make is no row")
         .hasMessageContaining("may make the move");
   }

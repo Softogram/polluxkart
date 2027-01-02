@@ -22,6 +22,7 @@ import com.polluxkart.order.internal.Returning.Facts;
 import com.polluxkart.order.internal.persistence.OrderBook;
 import com.polluxkart.order.internal.persistence.ReturnRequests;
 import com.polluxkart.order.internal.persistence.ReturnedLines;
+import com.polluxkart.order.internal.persistence.StatusHistory;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
 import java.sql.Timestamp;
@@ -31,6 +32,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -259,28 +261,43 @@ class ReturnsTest {
   }
 
   /**
-   * R7: the window is days of India. An order delivered seven days ago, just after midnight in India, may still be
-   * asked to return today, its last day; one delivered eight days ago, just before midnight, no longer, and the
-   * admin's answer no longer offers it.
+   * R7: the window is days of India, from the day of delivery. An order delivered today may be asked to return until
+   * the last moment of the seventh day after it, in India, and no longer from the first moment of the eighth: then the
+   * admin's answer no longer offers it, and the shopper's page names no last day. Since #455 a delivery is never
+   * written on a day before its parcel left, so the shop is moved forward to those moments instead, as a shop that runs
+   * then would be.
    */
   @Test
   void theWindowEndsWithItsLastDayInIndia() {
-    LocalDate today = dayOf(clock.instant());
-    Placed lastDay = returning.deliveredAt(shopper, india(today.minusDays(7), LocalTime.of(0, 0, 1)));
-    Placed over = returning.deliveredAt(shopper, india(today.minusDays(8), LocalTime.of(23, 59, 59)));
+    Placed lastDay = returning.deliveredInCash(shopper);
+    Placed over = returning.deliveredInCash(shopper);
+    LocalDate last = returning.delivering.deliveredOnOf(lastDay).plusDays(7);
+    Clock lastMoment = justBefore(last.plusDays(1));
+    Clock nextDay = startOf(returning.delivering.deliveredOnOf(over).plusDays(8));
 
-    JsonNode open = returning.adminRead(lastDay);
-    assertThat(open.required("returnLastDay").asString()).isEqualTo(today.toString());
-    assertThat(open.required("returnWindowOpen").asBoolean()).isTrue();
-    assertThat(returning.movesOf(lastDay)).containsExactly("RETURN_REQUESTED");
-    JsonNode closed = returning.adminRead(over);
-    assertThat(closed.required("returnLastDay").asString()).isEqualTo(today.minusDays(1).toString());
-    assertThat(closed.required("returnWindowOpen").asBoolean()).isFalse();
-    assertThat(returning.movesOf(over)).isEmpty();
+    assertThat(returning.adminRead(lastDay).required("returnLastDay").asString()).isEqualTo(last.toString());
+    AdminOrder.Returns open = windowsAt(lastMoment).stateOf(shown(lastDay));
+    assertThat(open.window().lastDay()).isEqualTo(last);
+    assertThat(open.open()).isTrue();
+    assertThat(windowsAt(lastMoment).lastDayOpenNow(shown(lastDay))).isEqualTo(last);
+    AdminOrder.Returns closed = windowsAt(nextDay).stateOf(shown(over));
+    assertThat(closed.open()).as("the admin's answer no longer offers it").isFalse();
+    assertThat(windowsAt(nextDay).lastDayOpenNow(shown(over))).isNull();
     Facts before = returning.factsOf(over);
+    UserId who = new UserId(admin.id());
 
-    assertAsked(returning.ask(lastDay, "DAMAGED", null, UUID.randomUUID()), lastDay);
-    assertRefused(returning.ask(over, "DAMAGED", null, UUID.randomUUID()), 409, "return_window_over");
+    assertThat(
+            refusal(
+                () ->
+                    returnsAt(lastMoment, 7)
+                        .ask(who, lastDay.number(), OrderStatus.DELIVERED, ReturnReason.DAMAGED, null, UUID.randomUUID())))
+        .isNull();
+    assertThat(
+            refusal(
+                () ->
+                    returnsAt(nextDay, 7)
+                        .ask(who, over.number(), OrderStatus.DELIVERED, ReturnReason.DAMAGED, null, UUID.randomUUID())))
+        .isEqualTo(OrderErrorCode.RETURN_WINDOW_OVER);
 
     assertThat(returning.factsOf(over)).isEqualTo(before);
     assertThat(returning.factsOf(lastDay).status()).isEqualTo("RETURN_REQUESTED");
@@ -423,28 +440,33 @@ class ReturnsTest {
   }
 
   /**
-   * R15: a decline moves the order to DELIVERED again, and that move starts no new window. An order delivered seven
-   * days ago, asked to return and declined today, may still be asked to return today, and no longer tomorrow, although
-   * it was delivered again only today.
+   * R15: a decline moves the order to DELIVERED again, and that move starts no new window. An order delivered today,
+   * asked to return and declined three days later, may still be asked to return on the seventh day after its delivery,
+   * and no longer on the eighth, although it was delivered again only three days later.
    */
   @Test
   void aDeclineStartsNoNewWindow() {
-    LocalDate today = dayOf(clock.instant());
-    Placed order = returning.deliveredAt(shopper, india(today.minusDays(7), LocalTime.of(10, 0)));
-    assertAsked(returning.ask(order, "DAMAGED", null, UUID.randomUUID()), order);
-    assertDeclined(returning.decline(order, WHY_NOT, UUID.randomUUID()), order);
-
-    JsonNode read = returning.adminRead(order);
-    assertThat(read.required("returnLastDay").asString()).isEqualTo(today.toString());
-    assertThat(read.required("returnWindowOpen").asBoolean()).isTrue();
+    Placed order = returning.deliveredInCash(shopper);
+    LocalDate last = returning.delivering.deliveredOnOf(order).plusDays(7);
+    AdminReturns later = returnsAt(Clock.offset(clock, Duration.ofDays(3)), 7);
     UserId who = new UserId(admin.id());
+    later.ask(who, order.number(), OrderStatus.DELIVERED, ReturnReason.DAMAGED, null, UUID.randomUUID());
+    later.decline(who, order.number(), OrderStatus.RETURN_REQUESTED, WHY_NOT, UUID.randomUUID());
+    assertThat(dayOf(returning.delivering.enteredAtOf(order, "DELIVERED")))
+        .as("delivered again three days later")
+        .isAfterOrEqualTo(last.minusDays(4));
+
+    assertThat(returning.adminRead(order).required("returnLastDay").asString()).isEqualTo(last.toString());
+    assertThat(windowsAt(justBefore(last.plusDays(1))).stateOf(shown(order)).open()).isTrue();
+    assertThat(windowsAt(startOf(last.plusDays(1))).stateOf(shown(order)).open()).isFalse();
     assertThat(
             refusal(
                 () ->
-                    returnsAt(Clock.offset(clock, Duration.ofDays(1)), 7)
+                    returnsAt(startOf(last.plusDays(1)), 7)
                         .ask(who, order.number(), OrderStatus.DELIVERED, ReturnReason.FAULTY, null, UUID.randomUUID())))
         .isEqualTo(OrderErrorCode.RETURN_WINDOW_OVER);
-    assertAsked(returning.ask(order, "FAULTY", null, UUID.randomUUID()), order);
+    returnsAt(justBefore(last.plusDays(1)), 7)
+        .ask(who, order.number(), OrderStatus.DELIVERED, ReturnReason.FAULTY, null, UUID.randomUUID());
     assertThat(returning.factsOf(order).asked()).containsExactly("DAMAGED", "FAULTY");
   }
 
@@ -457,9 +479,9 @@ class ReturnsTest {
     Placed shipped = returning.delivering.shippedInCash(shopper);
     assertThat(Cancelling.read(shopper, shipped).required("returnLastDay").isNull()).as("shipped").isTrue();
     Placed order = returning.deliveredInCash(shopper);
-    Instant delivered = returning.delivering.deliveredAtOf(order);
+    LocalDate delivered = returning.delivering.deliveredOnOf(order);
     JsonNode open = Cancelling.read(shopper, order);
-    assertThat(open.required("returnLastDay").asString()).isEqualTo(dayOf(delivered).plusDays(7).toString());
+    assertThat(open.required("returnLastDay").asString()).isEqualTo(delivered.plusDays(7).toString());
 
     assertAsked(returning.ask(order, "WRONG_ITEM", SAID, UUID.randomUUID()), order);
 
@@ -469,8 +491,10 @@ class ReturnsTest {
     JsonNode last = asked.required("history").get(asked.required("history").size() - 1);
     assertThat(last.required("to").asString()).isEqualTo("RETURN_REQUESTED");
     assertThat(asked.toString()).as("the note is for the shop").doesNotContain(SAID);
-    Placed over = returning.deliveredAt(shopper, clock.instant().minus(Duration.ofDays(9)));
-    assertThat(Cancelling.read(shopper, over).required("returnLastDay").isNull()).as("after the window").isTrue();
+    Placed over = returning.deliveredInCash(shopper);
+    assertThat(windowsAt(Clock.offset(clock, Duration.ofDays(9))).lastDayOpenNow(shown(over)))
+        .as("after the window, as the shopper's page reads it then")
+        .isNull();
   }
 
   /** R13: the shopper's copy of their data names why they asked to return, beside an admin's cancel reason. */
@@ -514,16 +538,44 @@ class ReturnsTest {
 
   // ------------------------------------------------------------------------------------------------ helpers
 
-  /** The admin's action of returns, as the shop builds it, with its own clock and number of days. */
+  /**
+   * The admin's action of returns, as the shop builds it, with its own clock and number of days: the shop at that
+   * moment, whose moves are written then too.
+   */
   private AdminReturns returnsAt(Clock at, int days) {
     ReturnRequests requests = shop.getBean(ReturnRequests.class);
+    PlatformTransactionManager transactions = shop.getBean(PlatformTransactionManager.class);
     return new AdminReturns(
         shop.getBean(OrderBook.class),
         requests,
         shop.getBean(ReturnedLines.class),
-        new ReturnWindows(requests, new ReturnSettings(days), at),
-        shop.getBean(OrderStates.class),
-        shop.getBean(PlatformTransactionManager.class));
+        windowsAt(at, days),
+        new OrderStates(shop.getBean(StatusHistory.class), shop, at, transactions),
+        transactions);
+  }
+
+  /** The return windows as the shop reads them at this moment, with its setting of seven days. */
+  private ReturnWindows windowsAt(Clock at) {
+    return windowsAt(at, 7);
+  }
+
+  private ReturnWindows windowsAt(Clock at, int days) {
+    return new ReturnWindows(shop.getBean(ReturnRequests.class), new ReturnSettings(days), at);
+  }
+
+  /** The order as the pages read it. */
+  private ShownOrder shown(Placed order) {
+    return shop.getBean(OrderBook.class).shown(order.id()).orElseThrow();
+  }
+
+  /** A clock that stands at the first moment of this day in India. */
+  private static Clock startOf(LocalDate day) {
+    return Clock.fixed(india(day, LocalTime.MIDNIGHT), ZoneOffset.UTC);
+  }
+
+  /** A clock that stands at the last moment before this day in India, as the database keeps moments. */
+  private static Clock justBefore(LocalDate day) {
+    return Clock.fixed(india(day, LocalTime.MIDNIGHT).minusNanos(1_000), ZoneOffset.UTC);
   }
 
   /** The code of the refusal, or null when it succeeded. */

@@ -87,7 +87,7 @@ With a double that loses the answer of a step once, after the step was done, or 
 
 ## Delivering (`ReplacementDeliveryTest`)
 
-- **D1:** marking the replacement delivered moves the order to `REPLACED` by the admin, marks its parcel delivered at the move's moment, leaves the sale's parcel with its own moment, allows no more moves, and writes one email that says when it arrived.
+- **D1:** marking the replacement delivered moves the order to `REPLACED` by the admin, marks its parcel delivered at the move's moment, leaves the sale's parcel with its own moment, allows no more moves, and writes one email that says when it arrived (since #455, the day that the admin gave).
 A repeat of each listener changes nothing, and the email says the moment of the move, not of its listener.
 - **D2:** the same key again answers the same; the key that shipped the replacement is the key of another move, `move_key_reused`.
 - **D3:** a status other than `REPLACEMENT_SHIPPED` is `illegal_transition` before anything is read, also for a number that no order has, and an order whose replacement has not left, asked as shipped, is `order_status_changed`.
@@ -125,7 +125,7 @@ Each try is one transaction, and leaves the order as it was.
 ## Emails (`EmailTemplatesTest`, `ServiceContractsTest`, `LeavingShoppersTest`)
 
 - **E1:** "Your replacement for order .. is on its way", with and without a tracking link, in HTML and text, with the challan's number and no amount to pay.
-- **E2:** "The replacement for order .. was delivered", with its moment in India.
+- **E2:** "The replacement for order .. was delivered", with its moment in India (since #455, the day that the admin gave, without a time).
 - **E3:** each new listener that writes to a shopper stops for an account that was deleted.
 
 ## The shopper's data (`ReplacementShippingTest`, `DataExportsTest`, `DataExportTest`)

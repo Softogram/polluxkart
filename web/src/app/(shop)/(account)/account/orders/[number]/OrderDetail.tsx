@@ -12,7 +12,15 @@ import {
 } from '@/components/orders/OrderParts'
 import { PayNow } from '@/components/orders/PayNow'
 import { TextLink } from '@/components/ui/TextLink'
-import { dayOf, paymentOf, returnUntil, stepOf, whereItStands, type ShownOrder } from '@/lib/orders'
+import {
+  dayOf,
+  paymentOf,
+  returnUntil,
+  stepDayOf,
+  stepOf,
+  whereItStands,
+  type ShownOrder,
+} from '@/lib/orders'
 import { BuyAgain } from './BuyAgain'
 import { CancelOrder } from './CancelOrder'
 
@@ -60,7 +68,7 @@ export function OrderDetail({ order }: { order: ShownOrder }) {
         <ol className="space-y-1 text-sm">
           {order.history.map((step) => (
             <li key={`${step.at} ${step.to}`}>
-              {stepOf(step)} on {dayOf(step.at)}
+              {stepOf(step)} on {stepDayOf(step)}
             </li>
           ))}
         </ol>

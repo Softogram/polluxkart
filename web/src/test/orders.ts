@@ -117,7 +117,7 @@ export const REPLACING: ShownOrder = {
   paymentStatus: 'COD_COLLECTED',
   history: [
     ...SHIPPED.history,
-    { from: 'SHIPPED', to: 'DELIVERED', at: '2026-12-26T06:30:00Z' },
+    { from: 'SHIPPED', to: 'DELIVERED', at: '2026-12-26T06:30:00Z', deliveredOn: '2026-12-26' },
     { from: 'DELIVERED', to: 'RETURN_REQUESTED', at: '2026-12-27T06:30:00Z' },
     { from: 'RETURN_REQUESTED', to: 'REPLACEMENT_DUE', at: '2026-12-28T06:30:00Z' },
     { from: 'REPLACEMENT_DUE', to: 'REPLACEMENT_SHIPPED', at: '2026-12-29T06:30:00Z' },

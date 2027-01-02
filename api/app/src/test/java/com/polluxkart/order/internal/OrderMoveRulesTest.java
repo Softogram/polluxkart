@@ -402,11 +402,13 @@ class OrderMoveRulesTest {
           if (from == OrderStatus.RETURN_REQUESTED && to == OrderStatus.REPLACEMENT_DUE) {
             ReturnedRows.collect(database, order.id(), UUID.randomUUID());
           }
+          // Since #455 a delivery carries its day, today in India.
+          Instant now = Instant.now();
           database.update(
               """
               INSERT INTO orders.order_status_history
-                  (order_id, from_status, to_status, actor, actor_id, note, reason, move_key, at)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                  (order_id, from_status, to_status, actor, actor_id, note, reason, move_key, at, delivered_on)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
               """,
               order.id().value(),
               from.name(),
@@ -416,7 +418,8 @@ class OrderMoveRulesTest {
               note,
               reason,
               key,
-              Timestamp.from(Instant.now()));
+              Timestamp.from(now),
+              Transitions.delivers(from, to) ? DeliveryDays.dayOf(now) : null);
           if (to == OrderStatus.RTO) {
             SentBackRows.write(database, order.id());
           }

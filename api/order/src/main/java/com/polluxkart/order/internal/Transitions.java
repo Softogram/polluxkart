@@ -31,6 +31,7 @@ import com.polluxkart.order.api.OrderShipped;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +41,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The transition table: every move of an order's status that the shop allows, who may make it, whether they must say
@@ -53,16 +55,31 @@ public final class Transitions {
    *
    * @param move the id of the move's row in the order's history
    * @param by who made it
+   * @param deliveredOn the day of India on which the courier delivered the order or its replacement, as the admin gave
+   *     it (#455): exactly for a move that {@link #delivers}, and null for every other
    */
   @FunctionalInterface
   public interface Announcement {
-    Object of(UUID move, Mover.Kind by, OrderId order, String number, UserId shopper, Instant at);
+    Object of(
+        UUID move,
+        Mover.Kind by,
+        OrderId order,
+        String number,
+        UserId shopper,
+        Instant at,
+        @Nullable LocalDate deliveredOn);
   }
 
   /** An event that names the order and the time, and neither the move nor its mover. */
   @FunctionalInterface
   private interface OfTheOrder {
     Object of(OrderId order, String number, UserId shopper, Instant at);
+  }
+
+  /** An event of a delivery, which names the day on which the courier delivered it besides the moment (#455). */
+  @FunctionalInterface
+  private interface OfTheDelivery {
+    Object of(OrderId order, String number, UserId shopper, Instant at, LocalDate deliveredOn);
   }
 
   /**
@@ -119,7 +136,7 @@ public final class Transitions {
           new Rule(CONFIRMED, CANCELLED, by(SHOPPER, ADMIN), by(ADMIN), cancelled(CONFIRMED)),
           new Rule(PACKED, SHIPPED, by(ADMIN), NO_NOTE, ofTheOrder(OrderShipped::new)),
           new Rule(PACKED, CANCELLED, by(ADMIN), by(ADMIN), cancelled(PACKED)),
-          new Rule(SHIPPED, DELIVERED, by(ADMIN), NO_NOTE, ofTheOrder(OrderDelivered::new)),
+          new Rule(SHIPPED, DELIVERED, by(ADMIN), NO_NOTE, ofTheDelivery(OrderDelivered::new)),
           new Rule(SHIPPED, RTO, by(ADMIN), NO_NOTE, ofTheOrder(OrderSentBack::new)),
           // At launch the shopper asks the shop, and an admin records the request (#151); E20-05 adds the shopper.
           new Rule(DELIVERED, RETURN_REQUESTED, by(ADMIN), NO_NOTE, ofTheMove(OrderReturnRequested::new)),
@@ -128,7 +145,7 @@ public final class Transitions {
           // #435: the replacement leaves with its challan, and is delivered.
           new Rule(
               REPLACEMENT_DUE, REPLACEMENT_SHIPPED, by(ADMIN), NO_NOTE, ofTheOrder(OrderReplacementShipped::new)),
-          new Rule(REPLACEMENT_SHIPPED, REPLACED, by(ADMIN), NO_NOTE, ofTheOrder(OrderReplaced::new)),
+          new Rule(REPLACEMENT_SHIPPED, REPLACED, by(ADMIN), NO_NOTE, ofTheDelivery(OrderReplaced::new)),
           new Rule(RETURN_REQUESTED, DELIVERED, by(ADMIN), by(ADMIN), ofTheMove(OrderReturnDeclined::new)));
 
   private record Pair(OrderStatus from, OrderStatus to) {}
@@ -157,16 +174,31 @@ public final class Transitions {
     return to == CANCELLED && mover == ADMIN;
   }
 
+  /**
+   * Whether this move delivers a parcel to its shopper, the sale's or the replacement's (#455), and so gives the day on
+   * which the courier delivered it: SHIPPED to DELIVERED, and REPLACEMENT_SHIPPED to REPLACED. A declined return moves
+   * to DELIVERED too, and delivers nothing. The database says the same ({@code
+   * order_status_history_delivered_on_of_a_delivery}).
+   */
+  public static boolean delivers(OrderStatus from, OrderStatus to) {
+    return (from == SHIPPED && to == DELIVERED) || (from == REPLACEMENT_SHIPPED && to == REPLACED);
+  }
+
   private static Set<Mover.Kind> by(Mover.Kind first, Mover.Kind... others) {
     return EnumSet.of(first, others);
   }
 
   private static Announcement ofTheOrder(OfTheOrder event) {
-    return (move, by, order, number, shopper, at) -> event.of(order, number, shopper, at);
+    return (move, by, order, number, shopper, at, deliveredOn) -> event.of(order, number, shopper, at);
+  }
+
+  private static Announcement ofTheDelivery(OfTheDelivery event) {
+    return (move, by, order, number, shopper, at, deliveredOn) ->
+        event.of(order, number, shopper, at, Objects.requireNonNull(deliveredOn, "deliveredOn"));
   }
 
   private static Announcement ofTheMove(OfTheMove event) {
-    return (move, by, order, number, shopper, at) -> event.of(order, number, shopper, at, move);
+    return (move, by, order, number, shopper, at, deliveredOn) -> event.of(order, number, shopper, at, move);
   }
 
   /**
@@ -174,7 +206,7 @@ public final class Transitions {
    * cancel knows whose it was and makes its keys from the move (#137).
    */
   private static Announcement cancelled(OrderStatus left) {
-    return (move, by, order, number, shopper, at) ->
+    return (move, by, order, number, shopper, at, deliveredOn) ->
         new OrderCancelled(order, number, shopper, at, left.name(), move, by.name());
   }
 }

@@ -117,11 +117,22 @@ final class ShippingReplacements {
     return ship(admin, order.number(), "REPLACEMENT_DUE", courier, trackingNumber, ewayBillNumber, key.toString());
   }
 
-  /** What the admin's page sends when the admin confirms "Mark the replacement as delivered". */
+  /**
+   * What the admin's page sends when the admin confirms "Mark the replacement as delivered", with the day that the
+   * field offers first, today in India (#455).
+   */
   static Answer deliver(Person admin, String number, @Nullable String from, String key) {
+    return deliver(admin, number, from, Delivering.today().toString(), key);
+  }
+
+  /** The same with this day of delivery. Null leaves a field out. */
+  static Answer deliver(Person admin, String number, @Nullable String from, @Nullable String on, String key) {
     Map<String, Object> body = new HashMap<>();
     if (from != null) {
       body.put("from", from);
+    }
+    if (on != null) {
+      body.put("deliveredOn", on);
     }
     return admin.browser().postOnce("/api/v1/admin/orders/" + number + "/replacement-delivery", key, body);
   }
@@ -142,13 +153,14 @@ final class ShippingReplacements {
     return body;
   }
 
-  /** The replacement was delivered, and the answer names the order and its moment. */
+  /** The replacement was delivered, and the answer names the order, the moment of the press and the day given. */
   static JsonNode assertDelivered(Answer answer, Placed order) {
     assertThat(answer.status()).as(answer.body()).isEqualTo(200);
     JsonNode body = JSON.readTree(answer.body());
     assertThat(body.required("number").asString()).isEqualTo(order.number());
     assertThat(body.required("deliveredAt").isString()).isTrue();
-    assertThat(body.size()).isEqualTo(2);
+    assertThat(body.required("deliveredOn").asString()).matches("\\d{4}-\\d{2}-\\d{2}");
+    assertThat(body.size()).isEqualTo(3);
     return body;
   }
 

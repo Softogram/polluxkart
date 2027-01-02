@@ -7,7 +7,9 @@ import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -30,7 +32,11 @@ public class StatusHistory {
   /** An order as a move needs it. */
   public record Held(OrderStatus status, String number, UserId shopper) {}
 
-  /** A move as its history keeps it. */
+  /**
+   * A move as its history keeps it.
+   *
+   * @param deliveredOn the day on which the courier delivered the parcel, as the mover gave it, for a delivery (#455)
+   */
   public record Written(
       UUID id,
       OrderStatus from,
@@ -38,7 +44,8 @@ public class StatusHistory {
       Mover by,
       @Nullable String note,
       @Nullable CancelReason reason,
-      Instant at) {}
+      Instant at,
+      @Nullable LocalDate deliveredOn) {}
 
   /**
    * The order, with its row locked until the transaction ends, so that a move from another request waits for this
@@ -81,7 +88,11 @@ public class StatusHistory {
         .optional();
   }
 
-  /** When the order was marked delivered from SHIPPED (#150), the moment of its parcel's delivery, or nothing. */
+  /**
+   * When an admin marked the order delivered from SHIPPED (#150): the moment of the press, which its parcel keeps as the
+   * moment that the shop learnt of the delivery, or nothing. The day on which the courier delivered it is the move's
+   * own (#455).
+   */
   public Optional<Instant> deliveredAt(OrderId order) {
     return database
         .sql(
@@ -95,12 +106,31 @@ public class StatusHistory {
         .optional();
   }
 
+  /**
+   * When the order last moved to this status, such as SHIPPED: the moment that its parcel left, for a delivery from
+   * there (#455). Nothing when it never did. Ask it after {@link #hold}, as {@link #shippingKey}.
+   */
+  public Optional<Instant> enteredAt(OrderId order, OrderStatus status) {
+    return database
+        .sql(
+            """
+            SELECT at FROM orders.order_status_history
+             WHERE order_id = :order AND to_status = :status
+             ORDER BY at DESC, id DESC LIMIT 1
+            """)
+        .param("order", order.value())
+        .param("status", status.name())
+        .query((row, number) -> row.getTimestamp("at").toInstant())
+        .optional();
+  }
+
   /** The move of this order that came with this key, or nothing. */
   public Optional<Written> moveWith(OrderId order, UUID key) {
     return database
         .sql(
             """
-            SELECT id, from_status, to_status, actor, actor_id, note, reason, at FROM orders.order_status_history
+            SELECT id, from_status, to_status, actor, actor_id, note, reason, at, delivered_on
+              FROM orders.order_status_history
              WHERE order_id = :order AND move_key = :key
             """)
         .param("order", order.value())
@@ -116,7 +146,8 @@ public class StatusHistory {
                   new Mover(Mover.Kind.valueOf(row.getString("actor")), actor == null ? null : new UserId(actor)),
                   row.getString("note"),
                   reason == null ? null : CancelReason.valueOf(reason),
-                  row.getTimestamp("at").toInstant());
+                  row.getTimestamp("at").toInstant(),
+                  row.getObject("delivered_on", LocalDate.class));
             })
         .optional();
   }
@@ -134,8 +165,8 @@ public class StatusHistory {
         .sql(
             """
             INSERT INTO orders.order_status_history
-                (order_id, from_status, to_status, actor, actor_id, note, reason, move_key, at)
-            VALUES (:order, :from, :to, :actor, :actorId, :note, :reason, :key, :at)
+                (order_id, from_status, to_status, actor, actor_id, note, reason, move_key, at, delivered_on)
+            VALUES (:order, :from, :to, :actor, :actorId, :note, :reason, :key, :at, :deliveredOn)
             RETURNING id
             """)
         .param("order", move.order().value())
@@ -147,6 +178,8 @@ public class StatusHistory {
         .param("reason", reason == null ? null : reason.name())
         .param("key", move.key())
         .param("at", Timestamp.from(at))
+        // A day of the calendar, which no zone of the server moves (pgjdbc writes a LocalDate as a date as it is).
+        .param("deliveredOn", move.deliveredOn(), Types.DATE)
         .query(UUID.class)
         .single();
   }

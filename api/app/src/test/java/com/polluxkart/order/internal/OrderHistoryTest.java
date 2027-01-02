@@ -293,7 +293,8 @@ class OrderHistoryTest {
     assertThat(order.required("paymentStatus").asString()).isEqualTo("AWAITING").isEqualTo(saved.get("payment_status"));
     JsonNode history = order.required("history");
     assertThat(history).hasSize(1);
-    assertThat(history.get(0).propertyNames()).containsExactly("from", "to", "at");
+    assertThat(history.get(0).propertyNames()).containsExactly("from", "to", "at", "deliveredOn");
+    assertThat(history.get(0).required("deliveredOn").isNull()).as("only a delivery has a day, #455").isTrue();
     assertThat(history.get(0).required("from").isNull()).isTrue();
     assertThat(history.get(0).required("to").asString()).isEqualTo("PENDING_PAYMENT");
     assertThat(history.get(0).required("at").asString()).isEqualTo(item.required("placedAt").asString());

@@ -9,7 +9,6 @@ import com.polluxkart.notification.internal.WrittenEmails;
 import com.polluxkart.notification.internal.transport.OutgoingEmail;
 import com.polluxkart.order.internal.Cancelling.Shopper;
 import com.polluxkart.order.internal.OrderWalk.Placed;
-import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -96,24 +95,6 @@ final class Returning {
   Placed deliveredAndPaid(Shopper shopper) {
     Placed order = delivering.shippedAndPaid(shopper).order();
     Delivering.assertDelivered(delivering.deliver(order, UUID.randomUUID()), order);
-    return order;
-  }
-
-  /**
-   * An order of one phone in cash, shipped by the admin's addresses, whose delivery is written as the row of its
-   * history alone, at this moment: as if it was delivered then.
-   */
-  Placed deliveredAt(Shopper shopper, Instant at) {
-    Placed order = delivering.shippedInCash(shopper);
-    database.update(
-        """
-        INSERT INTO orders.order_status_history (order_id, from_status, to_status, actor, actor_id, move_key, at)
-        VALUES (?, 'SHIPPED', 'DELIVERED', 'ADMIN', ?, ?, ?)
-        """,
-        order.id().value(),
-        admin.id(),
-        UUID.randomUUID(),
-        Timestamp.from(at));
     return order;
   }
 

@@ -21,10 +21,16 @@ import com.polluxkart.order.internal.persistence.OrderBook;
 import com.polluxkart.order.internal.persistence.ReplacementShipRequests;
 import com.polluxkart.order.internal.persistence.ShipRequests;
 import com.polluxkart.order.internal.persistence.StatusHistory;
+import com.polluxkart.shared.UserId;
 import com.polluxkart.shipping.api.ShippingApi;
 import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -35,6 +41,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -49,6 +56,8 @@ class ReplacementDeliveryTest {
   @Autowired private People people;
   @Autowired private ApplicationContext shop;
   @Autowired private JdbcTemplate database;
+  @Autowired private PlatformTransactionManager transactions;
+  @Autowired private Clock clock;
 
   private ShippingReplacements shipping;
   private Shopper shopper;
@@ -104,16 +113,18 @@ class ReplacementDeliveryTest {
     assertThat(email.subject()).isEqualTo("The replacement for order " + order.number() + " was delivered");
     assertThat(email.text()).contains("The replacement for your order " + order.number() + " was delivered on ");
 
-    listeners().markParcel(new OrderReplaced(order.id(), order.number(), shopper.id(), at.plusSeconds(3600)));
+    LocalDate on = LocalDate.parse(answer.required("deliveredOn").asString());
+    listeners().markParcel(new OrderReplaced(order.id(), order.number(), shopper.id(), at.plusSeconds(3600), on));
     assertThat(deliveredAtOf(order, "AGAIN-" + order.number())).as("a repeat changes nothing").isEqualTo(at);
 
-    // The email says the moment of the move, not of its listener: an event of an hour long ago, told now.
+    // The email says the day that the admin gave (#455), not the day of the move or of its listener.
     Placed other = shipping.dueAndPaid(shopper).order();
     shipping.shipped(other);
     listeners()
-        .tell(new OrderReplaced(other.id(), other.number(), shopper.id(), Instant.parse("2026-12-29T10:00:00Z")));
-    assertThat(shipping.replacedEmailOf(other).text())
-        .contains("was delivered on 29 December 2026, 3:30 PM.");
+        .tell(
+            new OrderReplaced(
+                other.id(), other.number(), shopper.id(), Instant.now(), LocalDate.parse("2026-12-29")));
+    assertThat(shipping.replacedEmailOf(other).text()).contains("was delivered on 29 December 2026.\n");
   }
 
   /**
@@ -192,7 +203,7 @@ class ReplacementDeliveryTest {
             shop.getBean(ShippingApi.class),
             shop.getBean(ShoppersApi.class),
             shop.getBean(NotificationApi.class))
-        .markParcel(new OrderDelivered(order.id(), order.number(), shopper.id(), Instant.now()));
+        .markParcel(new OrderDelivered(order.id(), order.number(), shopper.id(), Instant.now(), Delivering.today()));
 
     assertThat(shipping.factsOf(order).parcels())
         .containsExactly("AWB-" + order.number() + " DELIVERED", "AGAIN-" + order.number() + " IN_TRANSIT");
@@ -201,7 +212,73 @@ class ReplacementDeliveryTest {
     assertThat(shop.getBean(StatusHistory.class).deliveredAt(order.id())).contains(saleArrived);
   }
 
+  /**
+   * R1 of docs/design/test/issue-455-day-of-delivery.md: the replacement gets the day of its delivery as the sale does.
+   * The admin's answer offers the days from the one it left to today; a day before it left, or after today, is
+   * refused and changes nothing. Given three days after it left, the day stands in the history, the answer and the
+   * email, the replacement's parcel keeps the moment of the press, and the order, replaced, has no window of a return.
+   */
+  @Test
+  void theReplacementIsDeliveredOnTheDayGiven() {
+    Placed order = shipping.dueInCash(shopper);
+    shipping.shipped(order);
+    LocalDate left =
+        DeliveryDays.dayOf(
+            database
+                .queryForObject(
+                    "SELECT at FROM orders.order_status_history WHERE order_id = ? AND to_status = 'REPLACEMENT_SHIPPED'",
+                    Timestamp.class,
+                    order.id().value())
+                .toInstant());
+    LocalDate before = Delivering.today();
+    JsonNode days = shipping.adminRead(order).required("deliveryDays");
+    assertThat(days.required("earliest").asString()).isEqualTo(left.toString());
+    assertThat(days.required("latest").asString()).isIn(before.toString(), Delivering.today().toString());
+    Facts shipped = shipping.factsOf(order);
+    assertRefused(
+        ShippingReplacements.deliver(
+            shipping.admin, order.number(), "REPLACEMENT_SHIPPED", left.minusDays(1).toString(), key()),
+        400,
+        "delivered_before_shipping");
+    assertRefused(
+        ShippingReplacements.deliver(
+            shipping.admin, order.number(), "REPLACEMENT_SHIPPED", Delivering.today().plusDays(1).toString(), key()),
+        400,
+        "delivered_in_the_future");
+    assertThat(shipping.factsOf(order)).isEqualTo(shipped);
+    LocalDate on = left.plusDays(1);
+
+    Moved moved =
+        new AdminDeliveries(
+                shop.getBean(OrderBook.class),
+                new OrderStates(
+                    shop.getBean(StatusHistory.class), shop, Clock.offset(clock, Duration.ofDays(3)), transactions))
+            .deliverReplacement(
+                new UserId(shipping.admin.id()), order.number(), OrderStatus.REPLACEMENT_SHIPPED, on, UUID.randomUUID());
+
+    assertThat(moved.deliveredOn()).isEqualTo(on);
+    assertThat(
+            database.queryForObject(
+                "SELECT delivered_on FROM orders.order_status_history WHERE order_id = ? AND to_status = 'REPLACED'",
+                LocalDate.class,
+                order.id().value()))
+        .isEqualTo(on);
+    assertThat(shipping.replacedEmailOf(order).text())
+        .contains("was delivered on " + DateTimeFormatter.ofPattern("d MMMM uuuu", Locale.ENGLISH).format(on) + ".\n");
+    assertThat(deliveredAtOf(order, "AGAIN-" + order.number())).as("the moment of the press").isEqualTo(moved.at());
+    JsonNode read = shipping.adminRead(order);
+    assertThat(read.required("status").asString()).isEqualTo("REPLACED");
+    assertThat(read.required("returnLastDay").isNull()).as("a replacement starts no window").isTrue();
+    assertThat(read.required("deliveryDays").isNull()).isTrue();
+    JsonNode history = read.required("history");
+    assertThat(history.get(history.size() - 1).required("deliveredOn").asString()).isEqualTo(on.toString());
+  }
+
   // Helpers.
+
+  private static String key() {
+    return UUID.randomUUID().toString();
+  }
 
   /** The listeners of a shipped or delivered replacement, called here on the test's own thread. */
   private ReplacementsShipped listeners() {

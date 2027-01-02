@@ -1,17 +1,17 @@
 package com.polluxkart.notification.api;
 
-import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Objects;
 
 /**
  * Tells a shopper that the replacement of their order reached them (#435).
  *
- * @param deliveredAt when an admin marked it delivered, which the email writes as people in India read it
+ * @param deliveredOn the day of India on which the courier delivered it, as an admin gave it (#455)
  */
-public record ReplacedEmail(EmailedOrder order, Instant deliveredAt) {
+public record ReplacedEmail(EmailedOrder order, LocalDate deliveredOn) {
 
   public ReplacedEmail {
     Objects.requireNonNull(order, "order");
-    Objects.requireNonNull(deliveredAt, "deliveredAt");
+    Objects.requireNonNull(deliveredOn, "deliveredOn");
   }
 }

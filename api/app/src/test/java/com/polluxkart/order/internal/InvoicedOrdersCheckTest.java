@@ -113,12 +113,12 @@ class InvoicedOrdersCheckTest {
             .asString();
     shop.getBean(OrderStates.class)
         .move(
-            new Move(
+            Move.delivery(
                 delivered.id(),
                 OrderStatus.SHIPPED,
                 OrderStatus.DELIVERED,
                 Mover.admin(new UserId(shipping.admin.id())),
-                null,
+                Delivering.today(),
                 UUID.randomUUID()));
 
     check(Clock.offset(Clock.systemUTC(), Duration.ofHours(2)));

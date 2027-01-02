@@ -507,12 +507,14 @@ class OrderController {
    *
    * @param from null for the first, the status that the order was placed in
    * @param to the status that the order took
-   * @param at when it happened
+   * @param at when it happened: for a delivery, when the shop recorded it
+   * @param deliveredOn the day of India on which the courier delivered the parcel, such as 2027-01-02, for a delivery
+   *     (#455). Null for every other move
    */
-  record StepView(@Nullable OrderStatus from, OrderStatus to, Instant at) {
+  record StepView(@Nullable OrderStatus from, OrderStatus to, Instant at, @Nullable LocalDate deliveredOn) {
 
     static StepView of(ShownOrder.Step step) {
-      return new StepView(step.from(), step.to(), step.at());
+      return new StepView(step.from(), step.to(), step.at(), step.deliveredOn());
     }
   }
 

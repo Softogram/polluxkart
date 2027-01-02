@@ -466,8 +466,10 @@ class AdminOrdersTest {
             "challanNumber",
             "consignment",
             "trackingCorrections",
-            "correctableParcel");
+            "correctableParcel",
+            "deliveryDays");
     assertThat(read.required("shipRequest").isNull()).as("not packed yet").isTrue();
+    assertThat(read.required("deliveryDays").isNull()).as("not shipped yet, so not delivered, of #455").isTrue();
     assertThat(read.required("trackingCorrections")).as("never left, of #453").isEmpty();
     assertThat(read.required("correctableParcel").isNull()).as("no parcel on its way, of #453").isTrue();
     assertThat(read.required("consignment").isNull()).as("not packed yet, so nothing may be shipped, of #431").isTrue();
@@ -523,8 +525,10 @@ class AdminOrdersTest {
                 + "\"state\":\"UTTAR_PRADESH\",\"pincode\":\"226010\",\"district\":\"Lucknow\"}");
     JsonNode step = read.required("history").get(0);
     assertThat(read.required("history")).hasSize(1);
-    assertThat(step.propertyNames()).containsExactly("from", "to", "by", "byId", "note", "reason", "at");
+    assertThat(step.propertyNames())
+        .containsExactly("from", "to", "by", "byId", "note", "reason", "at", "deliveredOn");
     assertThat(step.required("reason").isNull()).isTrue();
+    assertThat(step.required("deliveredOn").isNull()).as("only a delivery has a day, #455").isTrue();
     // #153: an admin may pack or cancel a confirmed order, and a cancel of one in cash gives nothing back.
     assertThat(read.required("allowedMoves").valueStream().map(JsonNode::asString)).containsExactly("PACKED", "CANCELLED");
     assertThat(read.required("refundIfCancelledPaise").asLong()).isZero();

@@ -1,5 +1,5 @@
 Subject: The replacement for order [(${email.order.number})] was delivered
 
-The replacement for your order [(${email.order.number})] was delivered on [(${format.moment(email.deliveredAt)})].
+The replacement for your order [(${email.order.number})] was delivered on [(${format.day(email.deliveredOn)})].
 
 [# th:insert="~{parts/order.txt}" /]

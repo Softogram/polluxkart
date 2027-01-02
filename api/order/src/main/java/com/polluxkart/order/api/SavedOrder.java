@@ -3,6 +3,7 @@ package com.polluxkart.order.api;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -67,6 +68,14 @@ public record SavedOrder(
    * @param note the few words of why that the mover wrote, or null
    * @param reason why an admin cancelled it, such as OUT_OF_STOCK (#153), or why its shopper asked to return it, such
    *     as DAMAGED (#151). Null for every other step
+   * @param deliveredOn the day of India on which the courier delivered the parcel, as the shop recorded it, for a
+   *     delivery (#455): {@code at} is when the shop recorded it. Null for every other step
    */
-  public record Step(String status, Instant at, String by, @Nullable String note, @Nullable String reason) {}
+  public record Step(
+      String status,
+      Instant at,
+      String by,
+      @Nullable String note,
+      @Nullable String reason,
+      @Nullable LocalDate deliveredOn) {}
 }

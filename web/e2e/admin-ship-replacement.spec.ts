@@ -3,7 +3,15 @@ import type { Locator, Page } from '@playwright/test'
 import { importSample, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
 import { emailsTo } from './inbox'
-import { aCourier, invoicesCanBeIssued, onSale, orderedOnline, type Courier } from './orders'
+import {
+  aCourier,
+  dayInWords,
+  invoicesCanBeIssued,
+  onSale,
+  orderedOnline,
+  todayInIndia,
+  type Courier,
+} from './orders'
 import { ownLetters } from './shelf'
 import { errorsOf, expect, problemsOf, test } from './shop'
 import { postOnce } from './shopper'
@@ -50,7 +58,10 @@ async function asked(admin: Page, number: string, courier: Courier, tracking: st
     courierId: courier.id,
     trackingNumber: tracking,
   })
-  await postOnce(admin, `${orders}/delivery`, { from: 'SHIPPED' })
+  await postOnce(admin, `${orders}/delivery`, {
+    from: 'SHIPPED',
+    deliveredOn: todayInIndia(),
+  })
   await postOnce(admin, `${orders}/return-request`, { from: 'DELIVERED', reason: 'DAMAGED' })
 }
 
@@ -193,6 +204,11 @@ async function shipAndDeliver(
     name: `Mark the replacement of order ${number} as delivered?`,
   })
   await expect(delivering).not.toContainText('cash')
+  // B2 of docs/design/test/issue-455-day-of-delivery.md: the day of the replacement's delivery, today first.
+  const day = delivering.getByLabel('Delivered on')
+  const today = await day.inputValue()
+  expect(today).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  await expect(day).toHaveAttribute('max', today)
   await delivering.getByRole('button', { name: 'Mark the replacement as delivered' }).click()
 
   await expect(main.getByRole('status').filter({ hasText: 'delivered' })).toHaveText(
@@ -213,6 +229,7 @@ async function shipAndDeliver(
 
   const [replaced] = await emailsTo(email, 8)
   expect(replaced!.Subject).toBe(`The replacement for order ${number} was delivered`)
+  expect(replaced!.Text).toContain(`was delivered on ${dayInWords(today)}.`)
 
   await shopper.goto(`/account/orders/${number}`)
   const shoppers = shopper.getByRole('main')

@@ -183,6 +183,15 @@ const DAY = new Intl.DateTimeFormat('en-IN', {
 /** Such as "22 December 2026", the day in India, wherever the page is made. */
 export const dayOf = (instant: string): string => DAY.format(new Date(instant))
 
+/**
+ * The day of a step of an order's history: for a delivery, the day on which the courier delivered it, as the admin
+ * gave it (#455), which may come before the day on which they recorded it; for every other step, the day in India of
+ * its moment.
+ */
+export function stepDayOf(step: Pick<OrderStep, 'at' | 'deliveredOn'>): string {
+  return step.deliveredOn ? readableDate(step.deliveredOn) : dayOf(step.at)
+}
+
 /** What the page says first: where the order stands, and never thanks for an order that is cancelled. */
 export function headingOf({ status }: Pick<ShownOrder, 'status'>): string {
   switch (status) {

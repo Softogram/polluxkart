@@ -48,7 +48,8 @@ The cash matters to the books: cash recorded twice, recorded for an order paid o
 
 - The header `Idempotency-Key` is a new UUID for each confirm dialog that the page opens.
 - The body names the status that the page showed: `{"from": "SHIPPED"}`.
-- The answer is `200` with `{"number": "...", "deliveredAt": "..."}`. A repeat with the same key gets the same answer, also after the order moved on.
+  Since #455 it also names the day on which the courier delivered it: `{"from": "SHIPPED", "deliveredOn": "2026-12-27"}` ([issue-455-day-of-delivery.md](issue-455-day-of-delivery.md)).
+- The answer is `200` with `{"number": "...", "deliveredAt": "..."}`, and since #455 `deliveredOn` too. A repeat with the same key gets the same answer, also after the order moved on.
 
 `AdminDeliveries.deliver` does this, in this order:
 
@@ -61,6 +62,7 @@ The cash matters to the books: cash recorded twice, recorded for an order paid o
 
 **The moment of the delivery is the moment of the move:** the shop's clock when the admin pressed "Mark as delivered" (a delegated choice, below).
 It is `deliveredAt` in the answer, the moment of the history's row, and the `at` of `OrderDelivered`.
+**Since #455 the day of the delivery is the one that the admin gives,** from the day the parcel left to today in India, and the return counts from it; the moment of the press stays in the history beside it ([issue-455-day-of-delivery.md](issue-455-day-of-delivery.md)).
 
 So two presses at once with one key make one move, and both get the same answer; ten keys at once make one move, and nine get `409 order_status_changed`.
 
@@ -200,7 +202,7 @@ The ticket asked four questions.
 Two touch money, so they were asked on #150 on 2026-12-25 with the recommended option, which is built; nobody waits for the answer.
 All four are written in [decisions.md](../../platform/decisions.md), "Delivered and cash collected (2026-12-25)".
 
-1. **The delivery's date?** The moment that the admin presses "Mark as delivered", from the shop's clock. A date typed in from the courier's website is a wish for later; Shiprocket (E20-02) will bring the courier's own time. A return counts its days from this moment.
+1. **The delivery's date?** The moment that the admin presses "Mark as delivered", from the shop's clock. A date typed in from the courier's website is a wish for later; Shiprocket (E20-02) will bring the courier's own time. A return counts its days from this moment. **Superseded on 2026-12-30** by the owner's answer on #423, new part 4: the admin types the day of delivery, and the 7 days of a return count from it (#455).
 2. **When is cash "collected"? (asked)** When the courier pays it to the shop, recorded by an admin as its own step after the delivery. Also possible: at the door, with the delivery, which puts money into the books that the courier still holds.
 3. **Does the admin type the amount? (asked)** No. The amount is the order's total, which the courier collected at the door; a shortfall is the shop's matter with its courier, and matching remittances against orders is a wish for a later ticket.
 4. **The delivered email?** It says that the order arrived, and invites no review yet.
