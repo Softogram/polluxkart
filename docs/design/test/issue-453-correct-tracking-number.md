@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2027-01-02).**
+**Status: RUN (2027-01-02), every row passed.**
 Ticket: #453 (E14-15).
 Design: [../low-level/issue-453-correct-tracking-number.md](../low-level/issue-453-correct-tracking-number.md)
 
@@ -122,6 +122,21 @@ Each group began with a run without a mistake, and nothing failed in it.
 - **67 made a test fail at once.** Among them: a delivered or replaced parcel on its way, the number not tidied, the same number passing, a key with other numbers or no look for the key, no check of the status, a second window refused, the number now taken from the ship request, every correction the first, the history with another action or the numbers the wrong way, no event, shipping told only the first correction, the replacement told with the sale's key or started from the sale's number, an older correction's email sent, one email for each order, the replacement's words wrong either way, a deleted account emailed, the listener of shipping doing nothing, shipping taking a key with other details or writing a repeat again, the oldest correction shown, no corrections read by the admin, the replacement never correctable, every rule of both new tables, and the email without its button or link or with any link; in the website each word, field, key, refusal, reload, box, button and line of "What happened", and the history's group and link.
 - **1 failed after a closer test:** a sale shipped without a parcel was offered a correction, which would be written and then find no parcel in shipping. The real shop never has such an order, but the test walk does: D5 of `AdminOrdersTest` checks now that it offers none.
 - **1 could not fail:** a key kept after a refusal, because every window makes a new key. The line was dead, and is gone.
+
+## Seen in a real browser
+
+The shop ran in containers on the laptop, from this branch, with an empty database.
+Photos on a laptop and a phone showed the box "The parcel" with its button, the window empty and filled, and the box and "What happened" after the correction.
+A number of 40 signs without a space breaks inside the box, the window and "What happened" on a phone, and no page is wider than the screen.
+The window's confirm button is red, as in every window of the order's page, which share one dialog.
+
+B1 then ran on the phone, the iPhone and the laptop, one after the other.
+Its first run failed on all three at one line of the test itself: the inbox's helper `pageIn` expects an email with one link, and this one has two, the courier's page and the order's page.
+Everything before that line had passed: the page, the right number and link at once, "What happened", and the email with the right link and without the wrong number.
+The test reads the order's link in the text now, and the second run passed on all three.
+
+The full light check then found two older website tests out of date: the order of `tests/addresses.test.ts` had no `trackingCorrections`, and the history page's test counted three actions of the group "Orders".
+Both are brought up to date.
 
 ## Not covered, and why
 
