@@ -61,7 +61,8 @@ Design: [../low-level/issue-455-day-of-delivery.md](../low-level/issue-455-day-o
 - **D3:** a day before it left, and a day after today, are refused with their codes and sentences, and change nothing; the same key then delivers on a right day.
 - **D4:** a press a minute after midnight in India, 18:31 UTC of the day before: that new day is taken, and the next one is in the future.
 - **D5:** the same press again with the same day gets the first answer, also a day later, after midnight; the same key with another day is `400 move_key_reused`, even for a right day.
-- **D6:** an order placed today and shipped two days later, by the shop's action of shipping with its clock moved forward, is delivered a day after that: the day after it was placed is before it left and is refused, and the day it left is taken.
+- **D6:** an order placed today and shipped two days later, by the shop's action of shipping with its clock moved forward, is delivered a day after that.
+  The admin's answer then offers the days from the day it left to that day, not from the day it was placed; the day after it was placed is refused, and the day it left is taken.
 
 ## The field of the request (`DeliveredTest`)
 
@@ -107,6 +108,37 @@ These write rows by hand as `pk_app`, past the code, to show that the database k
   "What happened" says the day; the email says "was delivered on" the day; the shopper's page says "Delivered on" the day.
 - **B2 (`admin-ship-replacement.spec.ts`):** the replacement's window offers today, and its email says the day.
 - Each other browser test that delivers an order through the API sends today in India as its day.
+
+## Seen failing
+
+Every new test ran alone first and passed, and then every older test class and test file that reads a delivery.
+Then planted mistakes, one at a time in a throw-away copy of the branch.
+A planted mistake is a small wrong change made on purpose, to see that a test notices it.
+Each group of runs began with a copy without a mistake, and nothing failed in it.
+
+**In the API, 47 planted mistakes, in four groups.**
+
+- **The rule, 19:** the day of UTC instead of India, each end of the days let through or refused, the two refusals swapped, the move that checks no day, a repeat with another day taken as the same move, the audit entry, the event and the history without the day or with the day of the press, a declined return that may carry a day or counts as a delivery, a replacement that delivers nothing, a window of six days, and a window that counts from the press.
+- **The answers, 14:** the days offered whatever the status, or of long ago, a full moment taken as a day, the day left out, the answer without its day, the admin's and the shopper's steps and histories without it, and the shopper's copy of their data without it.
+- **The emails, 7:** the day written short, either email with the day of the press, and each text and HTML template without its day.
+- **The database, 7:** a day on any move, tomorrow, the today of UTC, a day before it left, the day it left of UTC, a replacement counted from the sale, and a replacement's day not checked.
+
+42 made a test fail at once.
+Four did not, through three gaps, and each now fails a test that was added or made stronger for it:
+
+- The days that start from the order's confirming, in the move and in the admin's answer: every test shipped its order on the day it was placed, so both days were one. D6 ships two days later.
+- The latest day offered that is the day it left, not today: D2 reads on the day it left. D6 reads a day later.
+- The shopper's copy of their data without the day: D1 read the order service's copy, not the file that the shopper gets. It reads the file now.
+
+**One could not fail:** the days that start from the oldest move into the status instead of the newest.
+An order enters SHIPPED and REPLACEMENT_SHIPPED once at most: after SHIPPED no move leads back to PACKED, and REPLACED is the last status, so the oldest and the newest move are one.
+
+**In the website, 25 planted mistakes:** the field empty or on the day it left at first, without its smallest or largest day, not required, without its hint or with a hint of returns for a replacement, the day offered sent instead of the day typed, a window that checks no day, refuses the day it left or today, or lets an empty day through, a sentence not under the field or kept for a new day, a refused day that closes the window, the API's two refusals not under the field or swapped, the histories without the day or with the moment of the press, and the history of changes with a "from" or the API's name of the day.
+24 made a test fail at once.
+The sentence of a window kept when it opens again did not: W2 then gave a day to come first, and now looks for its sentence when the window opens again.
+
+In the emails, the sample day of each HTML template was 27 December 2026, the test's own day, so a template that lost its day still showed it.
+The sample day is 1 January 2027 now, a day that no test uses.
 
 ## Not covered, and why
 

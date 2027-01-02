@@ -15,11 +15,21 @@ import com.polluxkart.order.api.SavedOrder;
 import com.polluxkart.order.internal.Cancelling.Shopper;
 import com.polluxkart.order.internal.Delivering.Facts;
 import com.polluxkart.order.internal.OrderWalk.Placed;
+import com.polluxkart.order.internal.persistence.CashPaybackBook;
+import com.polluxkart.order.internal.persistence.CollectedCash;
 import com.polluxkart.order.internal.persistence.Consignments;
+import com.polluxkart.order.internal.persistence.LatePaymentBook;
 import com.polluxkart.order.internal.persistence.OrderBook;
+import com.polluxkart.order.internal.persistence.OrdersForAdmins;
+import com.polluxkart.order.internal.persistence.ReplacementShipRequests;
 import com.polluxkart.order.internal.persistence.ReturnRequests;
+import com.polluxkart.order.internal.persistence.ReturnedLines;
+import com.polluxkart.order.internal.persistence.SentBackLines;
 import com.polluxkart.order.internal.persistence.ShipRequests;
 import com.polluxkart.order.internal.persistence.StatusHistory;
+import com.polluxkart.order.internal.persistence.TrackingCorrections;
+import com.polluxkart.payment.api.PaymentApi;
+import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
 import com.polluxkart.shipping.api.CourierId;
@@ -36,6 +46,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,6 +57,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The day of delivery, typed by the admin (#455): an admin who marks a shipped order delivered gives the day on which
@@ -58,6 +70,7 @@ import tools.jackson.databind.JsonNode;
 @IntegrationTest
 class DeliveryDayTest {
 
+  private static final JsonMapper JSON = new JsonMapper();
   private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM uuuu", Locale.ENGLISH);
 
   @LocalServerPort private int port;
@@ -128,6 +141,14 @@ class DeliveryDayTest {
     assertThat(read.required("deliveryDays").isNull()).as("delivered, so nothing more to deliver").isTrue();
     JsonNode shopperStep = last(Cancelling.read(shopper, order).required("history"));
     assertThat(shopperStep.required("deliveredOn").asString()).isEqualTo(on.toString());
+    JsonNode copied =
+        exportOf(shopper).required("orders").valueStream()
+            .filter(each -> each.required("number").asString().equals(order.number()))
+            .findFirst()
+            .orElseThrow();
+    assertThat(last(copied.required("history")).required("deliveredOn").asString())
+        .as("the shopper's copy of their data")
+        .isEqualTo(on.toString());
     assertThat(delivering.emailOf(order).text())
         .startsWith("Your order " + order.number() + " was delivered on " + DAY.format(on) + ".\n\n");
     assertThat(delivering.parcelDeliveredAtOf(order)).as("when the shop learnt of it").isEqualTo(moved.at());
@@ -266,7 +287,8 @@ class DeliveryDayTest {
   /**
    * D6: the days start from the day on which the parcel left, not from an earlier step. An order placed today and
    * shipped two days later, by the shop's action of shipping with its clock moved forward, is delivered a day after
-   * that: the day after it was placed is before it left and is refused, and the day it left is taken.
+   * that. The admin's page then offers the days from the day it left to that day; the day after it was placed is
+   * before it left and is refused, and the day it left is taken.
    */
   @Test
   void theDaysStartFromTheDayItLeftNotFromThePlacing() {
@@ -283,7 +305,13 @@ class DeliveryDayTest {
     LocalDate placed = DeliveryDays.dayOf(delivering.enteredAtOf(order, "CONFIRMED"));
     LocalDate left = DeliveryDays.dayOf(delivering.enteredAtOf(order, "SHIPPED"));
     assertThat(left).isEqualTo(placed.plusDays(2));
-    AdminDeliveries then = deliveriesAt(Clock.offset(clock, Duration.ofDays(3)));
+    Clock later = Clock.offset(clock, Duration.ofDays(3));
+    LocalDate first = DeliveryDays.dayOf(later.instant());
+    DeliveryDays offered = Objects.requireNonNull(adminOrdersAt(later).one(order.number()).deliveryDays());
+    LocalDate second = DeliveryDays.dayOf(later.instant());
+    assertThat(offered.earliest()).as("the day it left, not the day it was placed").isEqualTo(left);
+    assertThat(offered.latest()).as("today, a day after it left").isIn(first, second).isAfter(left);
+    AdminDeliveries then = deliveriesAt(later);
     Facts before = delivering.factsOf(order);
 
     assertThat(
@@ -296,6 +324,34 @@ class DeliveryDayTest {
   }
 
   // ------------------------------------------------------------------------------------------------ helpers
+
+  /** The admin's reads of orders as they are at the moment of this clock, with the shop's return windows then. */
+  private AdminOrders adminOrdersAt(Clock at) {
+    return new AdminOrders(
+        shop.getBean(OrdersForAdmins.class),
+        shop.getBean(PaymentDataApi.class),
+        shop.getBean(PaymentApi.class),
+        shop.getBean(LatePaymentBook.class),
+        shop.getBean(OrderInvoices.class),
+        shop.getBean(ShipRequests.class),
+        shop.getBean(ReplacementShipRequests.class),
+        shop.getBean(ShippingApi.class),
+        shop.getBean(CollectedCash.class),
+        shop.getBean(CashPaybackBook.class),
+        shop.getBean(SentBackLines.class),
+        shop.getBean(ReturnedLines.class),
+        windowsAt(at),
+        shop.getBean(Consignments.class),
+        shop.getBean(TrackingCorrections.class),
+        at);
+  }
+
+  /** The shopper's copy of their data (#167), as the shop gives it to them. */
+  private static JsonNode exportOf(Shopper shopper) {
+    var answer = shopper.person().browser().post("/api/v1/me/data-export", Map.of());
+    assertThat(answer.status()).as(answer.body()).isEqualTo(200);
+    return JSON.readTree(answer.body());
+  }
 
   /** The shop's action of shipping as it is at the moment of this clock, whose moves and requests are written then. */
   private AdminShipping shippingAt(Clock at) {
