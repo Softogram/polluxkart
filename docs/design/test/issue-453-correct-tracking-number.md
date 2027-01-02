@@ -109,6 +109,20 @@ Each statement is sent straight to the database as `pk_app`, and breaks one rule
 - **B1:** an admin ships an order with a wrong number, corrects it in the window, and the page shows the right number and link and the correction in "What happened"; the fake inbox holds one email with the right link; the history of changes shows both numbers.
   On a phone the window and the box fit without a scroll to the side.
 
+## Seen failing
+
+Every new test class ran alone first and passed, and then every older class that the change touches: `LeavingShoppersTest`, `ShipmentsTest`, `AdminOrdersTest`, `EmailTemplatesTest`, the contracts and boundaries of the services, and `WhoMayCallWhatTest`.
+Then 69 planted mistakes, one at a time in a throw-away copy of the branch: 40 in the API and 29 in the website.
+A planted mistake is a small wrong change made on purpose, to see that a test notices it.
+Each group began with a run without a mistake, and nothing failed in it.
+
+- **The first test run found one mistake of a test:** C10 placed three orders in cash for one shopper, and the third was refused, because one shopper may have only so many open orders in cash. Each round has a shopper of its own now.
+- **Two table rules met the trigger first:** a trigger runs before the table's own checks, so a position below 1, and a parcel word that is neither `SALE` nor `REPLACEMENT`, are refused by the trigger's chain or parcel rule. T3 and T6 say which rule refuses each.
+- **The shipping listener alone was never tested:** the email's listener tells shipping too, so the listener of shipping only matters when no email goes. F4 was written before the mistakes were planted, and notices it.
+- **67 made a test fail at once.** Among them: a delivered or replaced parcel on its way, the number not tidied, the same number passing, a key with other numbers or no look for the key, no check of the status, a second window refused, the number now taken from the ship request, every correction the first, the history with another action or the numbers the wrong way, no event, shipping told only the first correction, the replacement told with the sale's key or started from the sale's number, an older correction's email sent, one email for each order, the replacement's words wrong either way, a deleted account emailed, the listener of shipping doing nothing, shipping taking a key with other details or writing a repeat again, the oldest correction shown, no corrections read by the admin, the replacement never correctable, every rule of both new tables, and the email without its button or link or with any link; in the website each word, field, key, refusal, reload, box, button and line of "What happened", and the history's group and link.
+- **1 failed after a closer test:** a sale shipped without a parcel was offered a correction, which would be written and then find no parcel in shipping. The real shop never has such an order, but the test walk does: D5 of `AdminOrdersTest` checks now that it offers none.
+- **1 could not fail:** a key kept after a refusal, because every window makes a new key. The line was dead, and is gone.
+
 ## Not covered, and why
 
 - Correcting the courier, a delivered parcel, or several orders at once: cut by the ticket.

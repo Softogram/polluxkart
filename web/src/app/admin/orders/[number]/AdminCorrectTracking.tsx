@@ -113,10 +113,10 @@ export function AdminCorrectTracking({
         return
       }
       setMistake(explain(error))
-      // A refusal stays a refusal, so the dialog closes. Without an answer, the same key can go again.
+      // A refusal stays a refusal, so the dialog closes, and the next one has a key of its own. Without an answer, the
+      // same key can go again.
       if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
         setAsking(false)
-        key.current = ''
         if (LOAD_AGAIN.has(error.code)) router.refresh()
       }
     } finally {
