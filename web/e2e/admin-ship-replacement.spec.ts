@@ -127,10 +127,12 @@ async function shipAndDeliver(
   )
   await expect(shipping).toBeHidden()
   await expect(standing).toContainText('Replacement shipped')
+  // The replacement is on its way, so its box offers to correct its tracking number (#453).
   await expect(main.getByRole('button')).toHaveText([
     'Mark the replacement as delivered',
     /^Download invoice/,
     /^Download delivery challan/,
+    'Correct the tracking number',
   ])
   const press = main.getByRole('button', { name: /^Download delivery challan / })
   const challan = (await press.getAttribute('aria-label'))!.replace(

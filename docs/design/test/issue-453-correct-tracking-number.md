@@ -138,6 +138,11 @@ The test reads the order's link in the text now, and the second run passed on al
 The full light check then found two older website tests out of date: the order of `tests/addresses.test.ts` had no `trackingCorrections`, and the history page's test counted three actions of the group "Orders".
 Both are brought up to date.
 
+The first heavy run on GitHub then failed four older browser tests on all three devices: `admin-ship.spec.ts`, `admin-deliver.spec.ts`, `admin-send-back.spec.ts` and `admin-ship-replacement.spec.ts`.
+Each lists every button of the order's page while a parcel is on its way, and the new button "Correct the tracking number" stood at the end of each list.
+Everything else in them had passed up to that line, and 425 other browser tests passed.
+The five lists taken while a parcel is on its way name the new button now.
+
 ## Not covered, and why
 
 - Correcting the courier, a delivered parcel, or several orders at once: cut by the ticket.
