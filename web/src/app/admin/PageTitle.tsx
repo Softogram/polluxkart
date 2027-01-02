@@ -46,7 +46,7 @@ export function PageTitle({ crumbs, title, beside, line, aside, picture }: Props
           {picture}
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="font-heading text-2xl font-bold break-words sm:text-3xl">{title}</h1>
+              <h1 className="font-heading text-2xl font-bold wrap-anywhere sm:text-3xl">{title}</h1>
               {beside}
             </div>
             {line && <p className="text-sm text-muted-foreground">{line}</p>}

@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import { PageFailed } from '@/components/states/PageFailed'
-import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
+import { Columns } from '../../Look'
+import { PageTitle } from '../../PageTitle'
 import { CourierForm } from '../CourierForm'
 
 export const metadata: Metadata = {
@@ -22,11 +23,14 @@ export default async function NewCourierPage() {
 
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold">Add a courier</h1>
-      <CourierForm />
-      <p className="text-sm">
-        <TextLink href="/admin/couriers">Back to the couriers</TextLink>
-      </p>
+      <PageTitle
+        crumbs={[{ href: '/admin/couriers', text: 'Couriers' }]}
+        title="Add a courier"
+        line="Once it is added, you can try a tracking number on its page."
+      />
+      <Columns side={null}>
+        <CourierForm />
+      </Columns>
     </AdminFrame>
   )
 }

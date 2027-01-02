@@ -10,6 +10,7 @@ import { explain } from '@/lib/api/explain'
 import { addressOfSignature } from '@/lib/api/signature'
 import { asJpeg, NoPicture, READABLE, SIGNATURE_SIDES } from '@/lib/jpeg'
 import type { Signature } from '@/lib/tax-settings'
+import { ClosePart } from './Part'
 
 /** Shows the picture of the signature that invoices carry, and puts another one in its place. */
 export function SignatureForm({ signature }: { signature: Signature }) {
@@ -41,12 +42,7 @@ export function SignatureForm({ signature }: { signature: Signature }) {
   }
 
   return (
-    <form
-      method="post"
-      noValidate
-      onSubmit={(event) => void save(event)}
-      className="max-w-xl space-y-4"
-    >
+    <form method="post" noValidate onSubmit={(event) => void save(event)} className="space-y-4">
       {signature.sha256 == null ? (
         <p>There is no signature yet.</p>
       ) : (
@@ -74,9 +70,10 @@ export function SignatureForm({ signature }: { signature: Signature }) {
         )}
       </Field>
       <div className="flex flex-wrap items-center gap-4">
-        <Button type="submit" kind="outline" pending={pending}>
+        <Button type="submit" pending={pending}>
           Save the signature
         </Button>
+        <ClosePart />
         <p role="status" className="text-sm">
           {news}
         </p>

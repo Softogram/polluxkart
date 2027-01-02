@@ -46,8 +46,10 @@ export function cashHint(feePaise: number): string {
 }
 
 /** Why the highest total stops cash for this order, ending with what the shopper can do. */
-export const aboveTheLimit = ({ mostTotalPaise }: Cash, then: string): string =>
-  `Cash on Delivery is for orders up to ${formatPaise(mostTotalPaise)}. ${then}`
+export const aboveTheLimit = (
+  { mostTotalPaise }: Pick<Cash, 'mostTotalPaise'>,
+  then: string,
+): string => `Cash on Delivery is for orders up to ${formatPaise(mostTotalPaise)}. ${then}`
 
 /**
  * Why the shopper's open cash orders stop cash for this order, ending with what the shopper can do. A shopper can be
@@ -79,3 +81,21 @@ export function cashRefusedNotes(cash: Cash): string[] {
 
 /** The area of the address offers cash, whatever the limits say. */
 export const isOfferedHere = (cash: Cash): boolean => !cash.refusals.includes('CASH_NOT_OFFERED')
+
+/** The rule's three numbers for the tiles of "The rule now". */
+export const tilesOf = ({ mostTotalPaise, openOrdersMost, feePaise }: CashRuleForm) =>
+  [
+    { label: 'One order, at most', value: formatPaise(mostTotalPaise), kind: 'most' },
+    { label: 'On their way at once', value: ordersOf(openOrdersMost), kind: 'atOnce' },
+    {
+      label: 'Fee for paying in cash',
+      value: feePaise === 0 ? 'None' : formatPaise(feePaise),
+      kind: 'fee',
+    },
+  ] as const
+
+/** How many areas offer cash, for the way to the areas: "3 of your areas offer it.", or that none does. */
+export function areasWithCash(offering: number): string {
+  if (offering === 0) return 'None of your areas offers it yet.'
+  return offering === 1 ? '1 of your areas offers it.' : `${offering} of your areas offer it.`
+}

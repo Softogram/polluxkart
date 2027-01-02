@@ -1,25 +1,29 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
-import { Button } from '@/components/ui/Button'
+import { useId, useState } from 'react'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { Field, FormAlert, Input } from '@/components/ui/Field'
+import { Field, FormAlert, Input, Radio } from '@/components/ui/Field'
 import { useForm } from '@/components/ui/useForm'
 import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
 import { isSameRule, ruleInWords, type DeliveryFee, type FeeRule } from '@/lib/delivery-fee'
 import { AMOUNT, amountOf, paiseOf } from '@/lib/format'
+import { Question } from '../Look'
+import { SaveRow } from '../SaveRow'
 
-const FIELDS = ['feePaise', 'freeFromPaise'] as const
+const FIELDS = ['feePaise', 'freeFromPaise', 'free'] as const
 
 /**
- * Changes the rule of the delivery fee. Every shopper's checkout shows a change at once, so the form asks first. It
- * sends the version that the page showed, so that an admin never undoes what another one saved a moment before.
+ * Changes the rule of the delivery fee in two questions. Every shopper's checkout shows a change at once, so the
+ * form asks first, with the old and the new rule. It sends the version that the page showed, so that an admin never
+ * undoes what another one saved a moment before.
  */
 export function FeeForm({ rule }: { rule: DeliveryFee }) {
   const router = useRouter()
+  const free = useId()
   const [news, setNews] = useState('')
+  const [isFreeFrom, setFreeFrom] = useState(rule.freeFromPaise != null)
   const [question, setQuestion] = useState<{ next: FeeRule; answer: (yes: boolean) => void }>()
 
   const isMeant = (next: FeeRule) =>
@@ -33,10 +37,9 @@ export function FeeForm({ rule }: { rule: DeliveryFee }) {
 
   const { form, mistakes, pending } = useForm(FIELDS, async (values) => {
     setNews('')
-    const from = values.freeFromPaise.trim()
     const next = {
       feePaise: paiseOf(values.feePaise.trim()),
-      freeFromPaise: from === '' ? null : paiseOf(from),
+      freeFromPaise: values.free === 'yes' ? paiseOf(values.freeFromPaise.trim()) : null,
     }
     if (!(await isMeant(next))) return
     await unwrap(
@@ -51,51 +54,69 @@ export function FeeForm({ rule }: { rule: DeliveryFee }) {
 
   return (
     // A new form when somebody saved, so that it shows the amounts that hold now.
-    <form {...form} key={rule.version} className="max-w-xl space-y-4">
+    <form {...form} key={rule.version} aria-label="Change the rule" className="space-y-5">
       {mistakes.form && <FormAlert>{mistakes.form}</FormAlert>}
-      <Field
-        label="Delivery fee in rupees"
-        hint="What an order pays for delivery, with GST. 0 makes delivery free for every order. At most ₹10,000."
-        error={mistakes.fields.feePaise}
-      >
-        {(field) => (
-          <div className="max-w-40">
-            <Input
-              {...field}
-              name="feePaise"
-              required
-              inputMode="decimal"
-              pattern={AMOUNT}
-              defaultValue={amountOf(rule.feePaise)}
-            />
-          </div>
-        )}
-      </Field>
-      <Field
-        label="Free delivery from, in rupees (optional)"
-        hint="Orders whose goods come to this much or more, with GST, are delivered free. Leave it empty when every order pays the fee."
-        error={mistakes.fields.freeFromPaise}
-      >
-        {(field) => (
-          <div className="max-w-40">
-            <Input
-              {...field}
-              name="freeFromPaise"
-              inputMode="decimal"
-              pattern={AMOUNT}
-              defaultValue={rule.freeFromPaise == null ? '' : amountOf(rule.freeFromPaise)}
-            />
-          </div>
-        )}
-      </Field>
-      <div className="flex flex-wrap items-center gap-4">
-        <Button type="submit" kind="outline" pending={pending}>
-          Save
-        </Button>
-        <p role="status" className="text-sm">
-          {news}
-        </p>
-      </div>
+      <Question number={1} title="What does delivery cost?">
+        <Field
+          label="Delivery fee in rupees"
+          hint="With GST. 0 makes delivery free for every order. At most ₹10,000."
+          error={mistakes.fields.feePaise}
+        >
+          {(field) => (
+            <div className="max-w-40">
+              <Input
+                {...field}
+                name="feePaise"
+                required
+                inputMode="decimal"
+                pattern={AMOUNT}
+                defaultValue={amountOf(rule.feePaise)}
+              />
+            </div>
+          )}
+        </Field>
+      </Question>
+      <Question number={2} title="Is it free for larger orders?" id={free}>
+        <div role="radiogroup" aria-labelledby={free}>
+          <Radio
+            name="free"
+            value="yes"
+            label="Yes, from this much"
+            defaultChecked={isFreeFrom}
+            onChange={() => setFreeFrom(true)}
+          />
+          {isFreeFrom && (
+            <div className="pb-3 pl-7">
+              <Field
+                label="Free delivery from, in rupees"
+                hint="What the shopper pays for the goods, with GST and after any discount."
+                error={mistakes.fields.freeFromPaise}
+              >
+                {(field) => (
+                  <div className="max-w-40">
+                    <Input
+                      {...field}
+                      name="freeFromPaise"
+                      required
+                      inputMode="decimal"
+                      pattern={AMOUNT}
+                      defaultValue={rule.freeFromPaise == null ? '' : amountOf(rule.freeFromPaise)}
+                    />
+                  </div>
+                )}
+              </Field>
+            </div>
+          )}
+          <Radio
+            name="free"
+            value="no"
+            label="No, every order pays"
+            defaultChecked={!isFreeFrom}
+            onChange={() => setFreeFrom(false)}
+          />
+        </div>
+      </Question>
+      <SaveRow pending={pending} news={news} />
       <ConfirmDialog
         open={question !== undefined}
         title="Change the delivery fee?"

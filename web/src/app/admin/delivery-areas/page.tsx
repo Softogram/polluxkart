@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PageFailed } from '@/components/states/PageFailed'
@@ -7,6 +8,7 @@ import { serverApi } from '@/lib/api/server'
 import { summaryOf } from '@/lib/delivery-areas'
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../AdminFrame'
+import { PageTitle } from '../PageTitle'
 import { AreaList } from './AreaList'
 import { CheckPincode } from './CheckPincode'
 
@@ -16,8 +18,8 @@ export const metadata: Metadata = {
 }
 
 /**
- * The delivery areas in their order. For a pincode, the first area that covers it answers, and
- * "Everywhere else" answers when none does.
+ * The delivery areas in their order (look B of #427): first what a shopper reads for a pincode, then the areas. For
+ * a pincode, the first area that covers it answers, and "Everywhere else" answers when none does.
  */
 export default async function DeliveryAreasPage() {
   let overview
@@ -30,13 +32,16 @@ export default async function DeliveryAreasPage() {
 
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold">Delivery areas</h1>
-      <p className="font-medium">{summaryOf(items)}</p>
-      <p className="text-sm text-muted-foreground">
-        A shopper types a pincode on the page of a product. The first area in this list that covers
-        it answers: how many days delivery takes, and whether they may pay in cash. Everywhere else
-        answers for every pincode that no area covers.
-      </p>
+      <PageTitle
+        title="Delivery areas"
+        line={summaryOf(items)}
+        aside={
+          <Link href="/admin/delivery-areas/new" className={buttonStyle({ size: 'phoneWide' })}>
+            <Plus aria-hidden className="size-4" />
+            Add an area
+          </Link>
+        }
+      />
       {pincodes === 0 && (
         <p className="rounded-md border border-warning px-4 py-3 text-sm">
           The shop knows no pincodes yet, so every shopper reads that we do not know their pincode.
@@ -53,9 +58,6 @@ export default async function DeliveryAreasPage() {
       )}
       <CheckPincode />
       <AreaList areas={items} version={version} />
-      <Link href="/admin/delivery-areas/new" className={buttonStyle()}>
-        Add an area
-      </Link>
     </AdminFrame>
   )
 }

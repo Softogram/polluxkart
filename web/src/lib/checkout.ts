@@ -5,6 +5,7 @@ import { unwrap } from './api/errors'
 import type { components } from './api/schema'
 import { aboveTheLimit, atTheMostOfOrders, type Cash } from './cash-on-delivery'
 import { daysOf } from './delivery'
+import { freeFromNote } from './delivery-fee'
 import { formatPaise } from './format'
 
 export type Quote = components['schemas']['CheckoutQuoteView']
@@ -206,9 +207,7 @@ export function deliveryNote({
  * when delivery costs something below it.
  */
 export function freeDeliveryNote({ freeFromPaise }: Delivery): string | null {
-  return freeFromPaise == null
-    ? null
-    : `Free delivery on orders of ${formatPaise(freeFromPaise)} or more.`
+  return freeFromNote(freeFromPaise)
 }
 
 /** Why a line cannot be ordered as it is, in words that never say how many units there are. Null when it can. */

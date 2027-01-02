@@ -44,7 +44,7 @@ const open = async () =>
 /** Each term with what stands beside it. */
 function details(): Record<string, string> {
   return Object.fromEntries(
-    screen
+    within(screen.getByRole('region', { name: 'How they sign in' }))
       .getAllByRole('term')
       .map((term) => [term.textContent, term.nextElementSibling?.textContent ?? '']),
   )
@@ -56,14 +56,25 @@ it('shows a shopper in plain words, and offers to disable the account', async ()
 
   await open()
 
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(PRIYA.email)
+  // Look B of #428: the name as the title, its state beside it, and the email address below it.
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Priya Sharma')
+  expect(screen.getByRole('navigation', { name: 'Where you are' }).textContent).toBe(
+    'AccountsPriya Sharma',
+  )
+  expect(screen.getByText('Active').className).toContain('before:bg-success')
+  expect(screen.getAllByText(PRIYA.email)).toHaveLength(2)
   expect(details()).toEqual({
+    'Email address': PRIYA.email,
     Name: 'Priya Sharma',
     'Kind of account': 'Shopper',
-    State: 'Active',
     Joined: '20 December 2026 at 2:05 am',
     'Signs in with': 'A password and Google',
   })
+  expect(
+    within(screen.getByRole('region', { name: 'If the account is misused' })).getByRole('button', {
+      name: 'Disable this account',
+    }),
+  ).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Disable this account' })).toBeTruthy()
   expect(
     screen.getByRole('link', { name: 'Everything done to this account' }).getAttribute('href'),
@@ -102,12 +113,26 @@ it.each([
   expect(details().Name).toBe('No name given')
 })
 
+it('names an account without a name by its email address, which breaks anywhere on a phone', async () => {
+  const email = 'shopper-bf2f0024-d49d-41e1-b667-8eb0ece00545@example.com'
+  standInApi().answers('get', ACCOUNT, { ...PRIYA, email, name: null })
+
+  await open()
+
+  const title = screen.getByRole('heading', { level: 1 })
+  expect(title.textContent).toBe(email)
+  // A word that does not fit a phone breaks, or it pushes the page past the screen (#428): a title stands in a row
+  // of flex, where "break-words" lets no word break below its own width.
+  expect(title.className).toContain('wrap-anywhere')
+})
+
 it('offers to enable a disabled account again', async () => {
   standInApi().answers('get', ACCOUNT, { ...PRIYA, status: 'DISABLED' })
 
   await open()
 
-  expect(details().State).toBe('Disabled')
+  expect(screen.getByText('Disabled').className).toContain('bg-destructive')
+  expect(screen.getByRole('region', { name: 'This account is disabled' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Enable this account' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Disable this account' })).toBeNull()
 })

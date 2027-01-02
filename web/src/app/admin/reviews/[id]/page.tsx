@@ -10,8 +10,11 @@ import { readableMoment } from '@/lib/dates'
 import { starsInWords } from '@/lib/review-words'
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../../AdminFrame'
+import { Box, Columns } from '../../Look'
+import { PageTitle } from '../../PageTitle'
 import {
   decisionInWords,
+  EVERY,
   productOf,
   reviewPage,
   reviewsOf,
@@ -53,58 +56,65 @@ export default async function ReviewPage({ params }: PageProps<'/admin/reviews/[
 
   return (
     <AdminFrame>
-      <TextLink href="/admin/reviews" standsAlone>
-        The reviews that wait
-      </TextLink>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h1 className="text-2xl font-bold wrap-anywhere">{`Review of ${productOf(review)}`}</h1>
-        <Badge kind={STATUSES[status].kind}>{STATUSES[status].word}</Badge>
-      </div>
-      {decision && <p>{decision}</p>}
-
-      <article aria-labelledby="title" className="space-y-2 rounded-lg border border-border p-4">
-        <Stars filled={review.rating}>{`${starsInWords(review.rating)} out of 5`}</Stars>
-        <h2 id="title" className="text-lg font-semibold break-words">
-          {review.title}
-        </h2>
-        <p className="break-words whitespace-pre-line">{review.text}</p>
-      </article>
-
-      <Decide review={review} />
-
-      <dl className="space-y-3">
-        <Detail term="Shown as">{review.shownAs}</Detail>
-        <Detail term="Version bought">{review.version || 'The only version'}</Detail>
-        <Detail term="Written">{readableMoment(review.writtenAt)}</Detail>
-        {review.changedAt !== review.writtenAt && (
-          <Detail term="Last changed">{readableMoment(review.changedAt)}</Detail>
-        )}
-        <Detail term="Product">
-          {product ? (
-            <span className="flex flex-wrap gap-x-6">
-              <TextLink href={`/p/${product.slug}` as Route} standsAlone>
-                Its page in the shop
-              </TextLink>
-              <TextLink href={`/admin/products/${product.id}` as Route} standsAlone>
-                Its page in admin
-              </TextLink>
-              <TextLink href={reviewsOf(review.productId)} standsAlone>
-                Its reviews
-              </TextLink>
-            </span>
-          ) : (
-            'Catalog no longer knows it.'
-          )}
-        </Detail>
-      </dl>
+      <PageTitle
+        crumbs={[
+          { href: '/admin/reviews', text: 'Reviews' },
+          { href: EVERY, text: 'Every review' },
+        ]}
+        title={`Review of ${productOf(review)}`}
+        beside={<Badge kind={STATUSES[status].kind}>{STATUSES[status].word}</Badge>}
+        line={decision}
+      />
+      <Columns
+        side={
+          <Box title="About it">
+            <dl className="space-y-3 text-sm">
+              <Detail term="Shown as">{review.shownAs}</Detail>
+              <Detail term="Version bought">{review.version || 'The only version'}</Detail>
+              <Detail term="Written">{readableMoment(review.writtenAt)}</Detail>
+              {review.changedAt !== review.writtenAt && (
+                <Detail term="Last changed">{readableMoment(review.changedAt)}</Detail>
+              )}
+              <Detail term="Product">
+                {product ? (
+                  <span className="flex flex-col">
+                    <TextLink href={`/p/${product.slug}` as Route} standsAlone>
+                      Its page in the shop
+                    </TextLink>
+                    <TextLink href={`/admin/products/${product.id}` as Route} standsAlone>
+                      Its page in admin
+                    </TextLink>
+                    <TextLink href={reviewsOf(review.productId)} standsAlone>
+                      Its reviews
+                    </TextLink>
+                  </span>
+                ) : (
+                  'Catalog no longer knows it.'
+                )}
+              </Detail>
+            </dl>
+          </Box>
+        }
+      >
+        <Box label="The review">
+          <article aria-labelledby="title" className="space-y-2">
+            <Stars filled={review.rating}>{`${starsInWords(review.rating)} out of 5`}</Stars>
+            <h2 id="title" className="font-heading text-lg font-semibold break-words">
+              {review.title}
+            </h2>
+            <p className="break-words whitespace-pre-line">{review.text}</p>
+          </article>
+          <Decide review={review} />
+        </Box>
+      </Columns>
     </AdminFrame>
   )
 }
 
 function Detail({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <div className="sm:flex sm:gap-6">
-      <dt className="font-medium sm:w-40 sm:shrink-0">{term}</dt>
+    <div>
+      <dt className="font-medium">{term}</dt>
       <dd className="wrap-anywhere">{children}</dd>
     </div>
   )

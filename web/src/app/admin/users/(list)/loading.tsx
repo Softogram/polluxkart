@@ -1,11 +1,15 @@
 import { Loading, Skeleton } from '@/components/states/States'
 import { AdminFrame } from '../../AdminFrame'
+import { PageTitle } from '../../PageTitle'
 
 /** While the accounts are on their way, boxes as large as the list, so that nothing jumps. */
 export default function LoadingAccounts() {
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold">Accounts</h1>
+      <PageTitle
+        title="Accounts"
+        line="Find somebody who needs help: their email address or name is enough."
+      />
       <Loading what="Loading the accounts">
         <div className="space-y-4">
           <Skeleton size="h-20 w-full" />

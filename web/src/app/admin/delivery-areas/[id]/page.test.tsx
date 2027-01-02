@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import '@/test/dialog'
 import type { Detail } from '@/lib/delivery-areas'
@@ -63,11 +63,14 @@ it('shows what an area promises, the first pincodes that it answers for, and its
 
   await open()
 
+  expect(screen.getByRole('navigation', { name: 'Where you are' }).textContent).toBe(
+    'Delivery areasLucknow city',
+  )
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Lucknow city')
-  expect(screen.getByText('2 days')).toBeTruthy()
+  expect(screen.getByText('2 days').className).toContain('before:bg-success')
   expect(screen.getAllByText('Cash on Delivery').length).toBeGreaterThan(0)
-  expect(screen.getByText('It answers for 150 pincodes.')).toBeTruthy()
-  expect(screen.getByText('The first 2 of them')).toBeTruthy()
+  expect(screen.getByText('It answers for 150 pincodes now.')).toBeTruthy()
+  expect(screen.getByText('The first 2 pincodes that it answers for')).toBeTruthy()
   expect([...document.querySelectorAll('details li')].map((item) => item.textContent)).toEqual([
     '999001 Northfield, Uttar Pradesh',
     '999002 Northfield, Uttar Pradesh',
@@ -78,7 +81,14 @@ it('shows what an area promises, the first pincodes that it answers for, and its
     ),
   ).toBeTruthy()
   expect(screen.getByRole('form', { name: 'Change Lucknow city' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Delete the area' })).toBeTruthy()
+  const goes = within(screen.getByRole('region', { name: 'If it must go' }))
+  expect(goes.getByText('You see first where its pincodes go.')).toBeTruthy()
+  expect(goes.getByRole('button', { name: 'Delete the area' })).toBeTruthy()
+  expect(
+    within(screen.getByRole('region', { name: 'What shoppers will read' })).getByText(
+      'Delivery to Northfield, Uttar Pradesh in 2 days. Cash on Delivery is available.',
+    ),
+  ).toBeTruthy()
   expect(api.calls).toEqual([`GET /api/v1/admin/inventory/delivery-areas/a`, `GET ${PLACES}`])
 })
 
@@ -100,9 +110,17 @@ it('gives Everywhere else only its promise, and nothing to delete', async () => 
   await open('rest')
 
   expect(
-    screen.getByText('It answers for 2 pincodes. These are the pincodes that no area covers.'),
+    screen.getByText('It answers for 2 pincodes now. These are the pincodes that no area covers.'),
   ).toBeTruthy()
-  expect(screen.getByText('All of them')).toBeTruthy()
+  expect(screen.getByText('Every pincode that it answers for')).toBeTruthy()
+  expect(
+    screen.getByRole('region', { name: 'Do we deliver to every pincode that no area covers?' }),
+  ).toBeTruthy()
+  expect(
+    within(screen.getByRole('region', { name: 'What shoppers will read' })).getByText(
+      'We cannot say yet how long delivery to Northfield, Uttar Pradesh takes.',
+    ),
+  ).toBeTruthy()
   expect(screen.getByRole('form', { name: 'Change Everywhere else' })).toBeTruthy()
   expect(screen.queryByLabelText('Name')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Delete the area' })).toBeNull()

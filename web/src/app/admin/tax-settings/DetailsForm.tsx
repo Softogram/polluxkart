@@ -9,6 +9,7 @@ import { STATES } from '@/lib/address'
 import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
 import type { TaxSettings } from '@/lib/tax-settings'
+import { ClosePart } from './Part'
 
 const FIELDS = [
   'legalName',
@@ -43,7 +44,7 @@ export function DetailsForm({ settings }: { settings: TaxSettings }) {
 
   return (
     // A new form when somebody saved, so that it shows the details as the shop keeps them.
-    <form {...form} key={settings.version} className="max-w-xl space-y-4">
+    <form {...form} key={settings.version} className="space-y-4">
       {mistakes.form && <FormAlert>{mistakes.form}</FormAlert>}
       <Field
         label="Legal name"
@@ -159,9 +160,10 @@ export function DetailsForm({ settings }: { settings: TaxSettings }) {
         )}
       </Field>
       <div className="flex flex-wrap items-center gap-4">
-        <Button type="submit" kind="outline" pending={pending}>
+        <Button type="submit" pending={pending}>
           Save the details
         </Button>
+        <ClosePart />
         <p role="status" className="text-sm">
           {news}
         </p>

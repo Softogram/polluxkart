@@ -13,10 +13,13 @@ import {
   formOf,
   mistakesOfArea,
   moveOf,
+  readsOf,
   type Detail,
   type Draft,
   type DraftField,
 } from '@/lib/delivery-areas'
+import { Columns, Question, Reads, Slip } from '../Look'
+import { SaveRow } from '../SaveRow'
 import { PromiseFields } from './PromiseFields'
 
 const LIST = '/admin/delivery-areas'
@@ -53,24 +56,35 @@ export function RestForm({ area }: { area: Detail }) {
     }
   }
 
+  const reads = readsOf(draft, area.answered[0])
   return (
     <form
       aria-label="Change Everywhere else"
       method="post"
       noValidate
       onSubmit={(event) => void save(event)}
-      className="max-w-2xl space-y-6"
+      className="space-y-5"
     >
       {mistakes.form && <FormAlert>{mistakes.form}</FormAlert>}
-      <PromiseFields
-        question="Do we deliver to every pincode that no area covers?"
-        promise={draft}
-        change={(changes) => setDraft((before) => ({ ...before, ...changes }))}
-        mistakes={mistakes.fields}
-      />
-      <Button type="submit" pending={pending || leaving}>
-        Save
-      </Button>
+      <Columns
+        side={
+          <Reads title="What shoppers will read">
+            <Slip>
+              <p>{reads ?? 'Type the fewest and the most days, and the sentence stands here.'}</p>
+            </Slip>
+          </Reads>
+        }
+      >
+        <Question number={1} title="Do we deliver to every pincode that no area covers?">
+          <PromiseFields
+            question="Do we deliver to every pincode that no area covers?"
+            promise={draft}
+            change={(changes) => setDraft((before) => ({ ...before, ...changes }))}
+            mistakes={mistakes.fields}
+          />
+        </Question>
+        <SaveRow pending={pending || leaving} news="" line="Shoppers read it at once." />
+      </Columns>
     </form>
   )
 }

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { openArea, sendSearch, showFields } from './admin-frame'
+import { listed, openArea, sendSearch, showFields } from './admin-frame'
 import type { Browser, Locator, Page } from '@playwright/test'
 import { becomeAdmin } from './authenticator'
 import { expect, test } from './shop'
@@ -80,8 +80,11 @@ test('an admin downloads the numbers of a month and of a quarter for the account
 
   // Each download is one entry in the history.
   await page.goto('/admin/audit?action=GSTR1_EXPORTED')
+  // A row of the table on a laptop, a card on a phone (look B of #428).
   await expect(
-    page.getByRole('main').getByRole('link', { name: 'Numbers for your accountant' }).first(),
+    listed(page.getByRole('main'), /^Changes of /)
+      .first()
+      .getByRole('link', { name: 'Numbers for your accountant' }),
   ).toBeVisible()
   await look()
 })

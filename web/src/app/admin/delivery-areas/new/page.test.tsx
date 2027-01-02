@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import { standInApi } from '@/test/api'
 import NewAreaPage from './page'
@@ -34,6 +35,10 @@ it('asks for a new area, first in the list unless the admin says otherwise', asy
       name: 'First, so that it answers before every other area',
     }).checked,
   ).toBe(true)
+  expect(screen.getByRole('navigation', { name: 'Where you are' }).textContent).toBe(
+    'Delivery areasAdd a delivery area',
+  )
+  await userEvent.click(screen.getByRole('button', { name: /^Districts / }))
   expect(
     screen.getByText('The shop knows no districts until the directory of pincodes is brought in.'),
   ).toBeTruthy()

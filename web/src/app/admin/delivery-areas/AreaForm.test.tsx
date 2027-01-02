@@ -73,12 +73,16 @@ async function type(label: string, text: string) {
   if (text) await userEvent.type(field(label), text)
 }
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+/** Presses the tile of a part of what the area covers, such as "A circle None". */
+const openPart = (name: string) =>
+  userEvent.click(screen.getByRole('button', { name: new RegExp(`^${name} `) }))
 const said = () =>
   [...screen.getByRole('status').querySelectorAll('p')].map((line) => line.textContent)
 
 /** A circle of 15 km, two days and Cash on Delivery, as the owner asked for. */
 async function fillTheCity() {
   await type('Name', 'Lucknow city')
+  await openPart('A circle')
   await press('Add a circle')
   await type('Middle point', '26.8, 80.9')
   await type('Radius in km', '15')
@@ -101,6 +105,91 @@ const CITY_FORM = {
   mostDays: 2,
   cashOnDelivery: true,
 }
+
+it('asks its questions in numbered boxes, with What changes and what shoppers will read at the right', async () => {
+  standInApi()
+  render(<AreaForm places={PLACES} />)
+
+  const form = screen.getByRole('form', { name: 'Add a delivery area' })
+  expect(
+    within(form)
+      .getAllByRole('region')
+      .map((box) => box.getAttribute('aria-label')),
+  ).toEqual([
+    'What do you call it?',
+    'What does it cover?',
+    'Do we deliver there?',
+    'Where in the list?',
+    'What changes',
+    'What shoppers will read',
+  ])
+  // Each question says its own number, in order; the two boxes at the right have none.
+  expect(
+    within(form)
+      .getAllByRole('region')
+      .map((box) => box.querySelector('[aria-hidden]')?.textContent ?? null)
+      .slice(0, 4),
+  ).toEqual(['1', '2', '3', '4'])
+  expect(
+    within(screen.getByRole('list', { name: 'What does it cover?' }))
+      .getAllByRole('button')
+      .map((tile) => tile.textContent),
+  ).toEqual(['Whole states 0 chosen', 'Districts 0 chosen', 'Pincodes 0 typed', 'A circle None'])
+  expect(screen.getByRole('region', { name: 'What changes' }).className).toContain(
+    'border-2 border-primary-dark',
+  )
+  const reads = within(screen.getByRole('region', { name: 'What shoppers will read' }))
+  expect(
+    reads.getByText('We cannot say yet how long delivery to the district of their pincode takes.'),
+  ).toBeTruthy()
+
+  await userEvent.click(screen.getByRole('radio', { name: 'Yes, in a number of days' }))
+  expect(
+    reads.getByText('Type the fewest and the most days, and the sentence stands here.'),
+  ).toBeTruthy()
+  await type('Fewest days', '2')
+  await type('Most days', '3')
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Offer Cash on Delivery here' }))
+  expect(
+    reads.getByText(
+      'Delivery to the district of their pincode in 2 to 3 days. Cash on Delivery is available.',
+    ),
+  ).toBeTruthy()
+})
+
+it('opens and closes a part with its tile, which counts what is chosen in it', async () => {
+  standInApi()
+  render(<AreaForm places={PLACES} />)
+
+  const tile = () => screen.getByRole('button', { name: /^A circle / })
+  expect(tile().getAttribute('aria-expanded')).toBe('false')
+  expect(tile().className).toContain('border-border bg-card')
+  expect(screen.queryByRole('button', { name: 'Add a circle' })).toBeNull()
+  await openPart('A circle')
+  expect(tile().getAttribute('aria-expanded')).toBe('true')
+  expect(tile().className).toContain('border-primary-dark bg-secondary')
+  await press('Add a circle')
+  await press('Add a circle')
+  expect(tile().textContent).toBe('A circle 2 circles')
+  await openPart('A circle')
+  expect(screen.queryByLabelText('Middle point')).toBeNull()
+  expect(tile().textContent).toBe('A circle 2 circles')
+})
+
+it('opens a closed part that has a mistake, and gives its field the focus', async () => {
+  standInApi()
+  render(<AreaForm places={PLACES} />)
+  await type('Name', 'Far away')
+  await openPart('A circle')
+  await press('Add a circle')
+  await type('Middle point', '51.5, -0.1')
+  await type('Radius in km', '15')
+  await openPart('A circle')
+
+  await press('Show what changes')
+
+  expect(document.activeElement).toBe(field('Middle point'))
+})
 
 it('shows how many pincodes move before it adds an area, and adds what it showed', async () => {
   const api = standInApi()
@@ -182,6 +271,7 @@ it('finds mistakes before it asks, each at its field, and focuses the first', as
   expect(document.activeElement).toBe(field('Name'))
 
   await type('Name', 'Lucknow city')
+  await openPart('A circle')
   await press('Add a circle')
   await type('Middle point', '51.5, -0.1')
   await type('Radius in km', '600')
@@ -228,11 +318,13 @@ it('covers whole states, districts chosen by their state, and pasted pincodes', 
   api.answers('post', NEW_PREVIEW, MOVES)
   render(<AreaForm places={PLACES} />)
   await type('Name', 'North')
+  await openPart('Whole states')
   const states = screen.getByRole('group', { name: 'Whole states' })
   expect(within(states).getAllByRole('checkbox')).toHaveLength(36)
   await userEvent.click(within(states).getByRole('checkbox', { name: 'Goa (2 pincodes)' }))
   expect(within(states).getByRole('checkbox', { name: 'Kerala (0 pincodes)' })).toBeTruthy()
 
+  await openPart('Districts')
   await userEvent.selectOptions(field('State of the district'), 'UTTAR_PRADESH')
   const districts = screen.getByRole('group', { name: 'Districts of Uttar Pradesh' })
   expect(
@@ -262,6 +354,7 @@ it('covers whole states, districts chosen by their state, and pasted pincodes', 
     screen.getByRole<HTMLInputElement>('checkbox', { name: 'Northfield (2 pincodes)' }).checked,
   ).toBe(true)
 
+  await openPart('Pincodes')
   await userEvent.type(field('Pincodes (0)'), '999001, 999002\n999001')
   expect(field('Pincodes (2)')).toBeTruthy()
   await press('Show what changes')

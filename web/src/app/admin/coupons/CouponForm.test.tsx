@@ -49,6 +49,55 @@ const changes = (calls: readonly string[]) => calls.filter((call) => !call.start
 /** Lets every answer that is on its way arrive, where nothing on the page says that it did. */
 const settled = () => act(() => new Promise((done) => setTimeout(done, 50)))
 
+it('asks four numbered questions of a coupon, and a fifth first for the code of a new one', () => {
+  standInApi()
+  render(<CouponForm coupon={DIWALI} today={TODAY} />)
+
+  const questions = () =>
+    within(screen.getByRole('form'))
+      .getAllByRole('region')
+      .map((box) => box.getAttribute('aria-label'))
+  expect(questions()).toEqual([
+    'What does it take off?',
+    'From which order on?',
+    'On which days?',
+    'How often?',
+  ])
+  expect(screen.getByRole('form').getAttribute('aria-label')).toBe('Change the coupon')
+  cleanup()
+
+  render(<CouponForm today={TODAY} />)
+  expect(questions()).toEqual([
+    'What do shoppers type?',
+    'What does it take off?',
+    'From which order on?',
+    'On which days?',
+    'How often?',
+  ])
+  expect(
+    within(screen.getByRole('form'))
+      .getAllByRole('region')
+      .map((box) => box.querySelector('[aria-hidden]')?.textContent),
+  ).toEqual(['1', '2', '3', '4', '5'])
+})
+
+it('offers the two kinds as tiles, and marks the chosen one', async () => {
+  standInApi()
+  render(<CouponForm coupon={DIWALI} today={TODAY} />)
+
+  const kinds = screen.getByRole('radiogroup', { name: 'What does it take off?' })
+  const [share, amount] = within(kinds).getAllByRole<HTMLInputElement>('radio')
+  expect(share!.closest('label')?.textContent).toBe(
+    'A share of the goodsSuch as 10% off, with a most that it takes off.',
+  )
+  expect(share!.checked).toBe(true)
+  expect(share!.closest('label')?.className).toContain('border-primary-dark bg-secondary')
+  expect(amount!.closest('label')?.className).toContain('border-border bg-card')
+  await userEvent.click(amount!)
+  expect(amount!.closest('label')?.className).toContain('border-primary-dark bg-secondary')
+  expect(screen.getByLabelText('Amount off in rupees')).toBeTruthy()
+})
+
 it('adds a coupon of a share, sends its amounts in paise, and opens its page', async () => {
   const api = standInApi()
   api.answers('post', COUPONS, { id: 'c-9' })
@@ -56,9 +105,9 @@ it('adds a coupon of a share, sends its amounts in paise, and opens its page', a
 
   await fill('Code', 'newyear15')
   await fill('Share in percent', '15')
-  await fill('Most that it takes off one order, in rupees (optional)', '750.50')
+  await fill('Most off one order, in rupees (optional)', '750.50')
   await fill('Smallest order, in rupees (optional)', '2,000')
-  await fill('Orders that may use it (optional)', '500')
+  await fill('All shoppers together (optional)', '500')
   await userEvent.click(screen.getByRole('button', { name: 'Add the coupon' }))
 
   await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith('/admin/coupons/c-9'))
@@ -88,12 +137,10 @@ it('adds an amount off, which has no most and no share', async () => {
   await fill('Code', 'FLAT500')
   await userEvent.click(screen.getByRole('radio', { name: /An amount off the goods/ }))
   expect(screen.queryByLabelText('Share in percent')).toBeNull()
-  expect(
-    screen.queryByLabelText('Most that it takes off one order, in rupees (optional)'),
-  ).toBeNull()
+  expect(screen.queryByLabelText('Most off one order, in rupees (optional)')).toBeNull()
   await fill('Amount off in rupees', '500')
   await fill('Last day (optional)', '2026-12-31')
-  await fill('Orders of one shopper that may use it', '2')
+  await fill('One shopper', '2')
   await userEvent.click(screen.getByRole('button', { name: 'Add the coupon' }))
 
   await vi.waitFor(() => expect(router.push).toHaveBeenCalled())
@@ -175,12 +222,12 @@ it('shows the terms of a coupon, without its code, and saves a change with the v
 
   expect(screen.queryByLabelText('Code')).toBeNull()
   expect(value('Share in percent')).toBe('10')
-  expect(value('Most that it takes off one order, in rupees (optional)')).toBe('500')
+  expect(value('Most off one order, in rupees (optional)')).toBe('500')
   expect(value('Smallest order, in rupees (optional)')).toBe('2000')
   expect(value('First day')).toBe('2026-12-01')
   expect(value('Last day (optional)')).toBe('2026-12-31')
-  expect(value('Orders that may use it (optional)')).toBe('100')
-  await fill('Orders that may use it (optional)', '200')
+  expect(value('All shoppers together (optional)')).toBe('100')
+  await fill('All shoppers together (optional)', '200')
   await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
   expect(
@@ -211,7 +258,7 @@ it('puts a limit below the uses so far on the field of the limit', async () => {
   standInApi().refuses('put', COUPON, 'coupon_limit_below_uses', 409)
   render(<CouponForm coupon={DIWALI} today={TODAY} />)
 
-  await fill('Orders that may use it (optional)', '2')
+  await fill('All shoppers together (optional)', '2')
   await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
   expect(
@@ -219,7 +266,7 @@ it('puts a limit below the uses so far on the field of the limit', async () => {
       'More orders have used this coupon already. Please choose a limit of at least as many.',
     ),
   ).toBeTruthy()
-  expect(document.activeElement).toBe(screen.getByLabelText('Orders that may use it (optional)'))
+  expect(document.activeElement).toBe(screen.getByLabelText('All shoppers together (optional)'))
   expect(router.refresh).not.toHaveBeenCalled()
 })
 

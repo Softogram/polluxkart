@@ -54,9 +54,11 @@ async function setTheFee(admin: Page) {
   await expect(now).toContainText('Delivery is free for every order.')
   expect(await problemsOf(admin)).toEqual([])
 
-  const form = admin.getByRole('region', { name: 'Change the rule' })
+  // Look B of #428: one question at a time, and "Free delivery from" only after "Yes, from this much".
+  const form = admin.getByRole('form', { name: 'Change the rule' })
   await form.getByLabel('Delivery fee in rupees', { exact: true }).fill('49')
-  await form.getByLabel('Free delivery from, in rupees (optional)', { exact: true }).fill('1,500')
+  await form.getByRole('radio', { name: 'Yes, from this much' }).check()
+  await form.getByLabel('Free delivery from, in rupees', { exact: true }).fill('1,500')
   await form.getByRole('button', { name: 'Save', exact: true }).click()
   const question = admin.getByRole('alertdialog', { name: 'Change the delivery fee?' })
   await expect(question).toContainText('Now: Delivery is free for every order.')

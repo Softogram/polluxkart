@@ -8,6 +8,7 @@ import { useForm } from '@/components/ui/useForm'
 import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
 import type { components } from '@/lib/api/schema'
+import { Slip } from '../../Look'
 
 type Tracking = components['schemas']['CourierAdminTrackingView']
 
@@ -31,38 +32,38 @@ export function TryNumber({ courier }: { courier: { id: string } }) {
   })
 
   return (
-    <div className="space-y-4">
-      <form {...form} className="max-w-xl space-y-4">
-        {mistakes.form && <FormAlert>{mistakes.form}</FormAlert>}
-        <Field
-          label="Tracking number"
-          hint="Any number of a parcel that this courier carries."
-          error={mistakes.fields.number}
-        >
-          {(field) => (
-            <Input
-              {...field}
-              name="number"
-              required
-              maxLength={40}
-              autoComplete="off"
-              spellCheck={false}
-            />
-          )}
-        </Field>
-        <Button type="submit" kind="outline" pending={pending}>
-          Show the link
-        </Button>
-      </form>
+    <>
+      <p>Type the number of a parcel that this courier carries, and see what shoppers read.</p>
+      {/* On white, because a mistake in red does not stand out enough on the sage. */}
+      <Slip>
+        <form {...form} aria-label="Try a tracking number" className="space-y-4">
+          {mistakes.form && <FormAlert>{mistakes.form}</FormAlert>}
+          <Field label="Tracking number" error={mistakes.fields.number}>
+            {(field) => (
+              <Input
+                {...field}
+                name="number"
+                required
+                maxLength={40}
+                autoComplete="off"
+                spellCheck={false}
+              />
+            )}
+          </Field>
+          <Button type="submit" kind="outline" pending={pending}>
+            Show the link
+          </Button>
+        </form>
+      </Slip>
       <div role="status">{tracking && <WhatShoppersRead tracking={tracking} />}</div>
-    </div>
+    </>
   )
 }
 
 function WhatShoppersRead({ tracking: { courier, trackingNumber, link } }: { tracking: Tracking }) {
   return (
-    <div className="space-y-2 rounded-lg border border-border p-4 text-sm">
-      <p className="font-medium">What shoppers read</p>
+    <Slip>
+      <p className="font-semibold">What shoppers read</p>
       <p className="wrap-anywhere">
         {courier}, tracking number {trackingNumber}
       </p>
@@ -87,6 +88,6 @@ function WhatShoppersRead({ tracking: { courier, trackingNumber, link } }: { tra
           tracking number.
         </p>
       )}
-    </div>
+    </Slip>
   )
 }

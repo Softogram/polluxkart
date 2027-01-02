@@ -619,8 +619,16 @@ const ANSWERS: Record<string, object> = {
       { id: 'a2', name: 'Sunita Rao' },
     ],
   },
-  // The queue of reviews (#161): one that waits, and the admin home's count of them.
-  '/api/v1/admin/reviews?status=PENDING&page=1': {
+  // The queue of reviews (#161), one at a time in look B (#428): one that waits, every review, and the admin home's
+  // count of them.
+  '/api/v1/admin/reviews?status=PENDING&sort=OLDEST&page=1&size=6': {
+    items: [WAITING_REVIEW],
+    page: 1,
+    size: 6,
+    totalItems: 1,
+    totalPages: 1,
+  },
+  '/api/v1/admin/reviews?page=1': {
     items: [WAITING_REVIEW],
     page: 1,
     size: 20,
@@ -939,7 +947,8 @@ describe('the addresses of the website', () => {
     ['/admin/orders', 'Orders'],
     ['/admin/orders/PK2612-00042', 'Order PK2612-00042'],
     ['/admin/users', 'Accounts'],
-    ['/admin/users/1', 'priya.sharma@example.com'],
+    // Look B of #428: the name is the title of an account, and its email address stands below it.
+    ['/admin/users/1', 'Priya Sharma'],
     ['/admin/audit', 'History of changes'],
     ['/admin/brands', 'Brands'],
     ['/admin/brands/1', 'boAt'],
@@ -964,6 +973,7 @@ describe('the addresses of the website', () => {
     ['/admin/invoices/gstr-1', 'Numbers for your accountant'],
     ['/admin/tax-settings', 'Tax settings'],
     ['/admin/reviews', 'Reviews'],
+    ['/admin/reviews/every', 'Every review'],
     ['/admin/reviews/1', 'Review of Samsung Galaxy A56'],
   ])('%s answers with a page built on the server', async (path, heading) => {
     const answer = await fetch(shop + path)

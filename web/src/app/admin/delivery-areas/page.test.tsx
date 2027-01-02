@@ -78,10 +78,25 @@ const open = async () => render(await DeliveryAreasPage())
 /** What the list says after a move. The check of a pincode has a status region of its own. */
 const news = () =>
   within(
-    screen.getByRole('region', { name: 'The areas, in the order in which they answer' }),
+    screen.getByRole('region', { name: 'The first area that covers a pincode answers' }),
   ).getByRole('status').textContent
 
-it('lists the areas in the order in which they answer, each with its promise in words', async () => {
+const table = () => within(screen.getByRole('table'))
+const rowsOf = () =>
+  table()
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) =>
+      within(row)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    )
+const cards = () =>
+  within(
+    screen.getByRole('list', { name: 'The areas, in the order in which they answer' }),
+  ).getAllByRole('listitem')
+
+it('shows the areas in a table in the order in which they answer, each with what shoppers read', async () => {
   shopWith([CITY, COURIER, LADAKH, REST])
 
   await open()
@@ -92,29 +107,37 @@ it('lists the areas in the order in which they answer, each with its promise in 
       '2 areas promise days. 1 area is not delivered to. Everywhere else is not decided yet.',
     ),
   ).toBeTruthy()
-  const items = screen.getAllByRole('listitem').filter((item) => item.closest('ol'))
-  expect(items.map((item) => item.querySelector('p')!.textContent)).toEqual([
-    '1.Lucknow city2 to 4 daysCash on Delivery',
-    '2.Courier list3 days',
-    '3.LadakhNot delivered',
-    '4.Everywhere elseNot decidedAlways last',
+  expect(screen.getByRole('heading', { level: 2, name: 'What does a shopper read?' })).toBeTruthy()
+  expect(screen.getByText('Move an area up to let it answer before the others.')).toBeTruthy()
+  expect(
+    table()
+      .getAllByRole('columnheader')
+      .map((head) => head.textContent),
+  ).toEqual(['Place', 'Area', 'Shoppers read', 'Cash', 'Pincodes', 'Change'])
+  expect(rowsOf()).toEqual([
+    ['1', 'Lucknow city1 circle', '2 to 4 days', 'Yes', '41', 'Change Lucknow city'],
+    [
+      '2',
+      'Courier list1 district and 14 pincodes',
+      '3 days',
+      'No',
+      '12 more answer above',
+      'Change Courier list',
+    ],
+    ['3', 'Ladakh1 state', 'Not delivered', 'No', '3', 'Change Ladakh'],
+    [
+      '4Always last',
+      'Everywhere elseWhat no area above covers',
+      'Not decided',
+      'No',
+      '19,000',
+      'Change Everywhere else',
+    ],
   ])
-  expect(items.map((item) => item.querySelectorAll('p')[1]!.textContent)).toEqual([
-    'Covers 1 circle.',
-    'Covers 1 district and 14 pincodes.',
-    'Covers 1 state.',
-    'Every pincode that no area above covers.',
-  ])
-  expect(items.map((item) => item.querySelectorAll('p')[2]!.textContent)).toEqual([
-    'Answers for 41 pincodes.',
-    'Answers for 1 pincode. 2 more that it covers answer to areas higher in the list.',
-    'Answers for 3 pincodes.',
-    'Answers for 19,000 pincodes.',
-  ])
-  expect(screen.getByRole('link', { name: 'Lucknow city' }).getAttribute('href')).toBe(
+  expect(table().getByRole('link', { name: 'Change Lucknow city' }).getAttribute('href')).toBe(
     '/admin/delivery-areas/a',
   )
-  expect(screen.getByRole('link', { name: 'Everywhere else' }).getAttribute('href')).toBe(
+  expect(table().getByRole('link', { name: 'Change Everywhere else' }).getAttribute('href')).toBe(
     '/admin/delivery-areas/rest',
   )
   expect(screen.getByRole('link', { name: 'Add an area' }).getAttribute('href')).toBe(
@@ -124,19 +147,40 @@ it('lists the areas in the order in which they answer, each with its promise in 
   expect(screen.queryByText(/no point/)).toBeNull()
 })
 
+it('shows the same areas as a numbered list on a phone', async () => {
+  shopWith([CITY, COURIER, LADAKH, REST])
+
+  await open()
+
+  expect(cards().map((card) => card.textContent)).toEqual([
+    '1.Lucknow city2 to 4 days1 circleAnswers for 41 pincodes. Cash on Delivery.' +
+      'Move down Lucknow cityChange Lucknow city',
+    '2.Courier list3 days1 district and 14 pincodesAnswers for 1 pincode. 2 more answer above. ' +
+      'No Cash on Delivery.Move up Courier listMove down Courier listChange Courier list',
+    '3.LadakhNot delivered1 stateAnswers for 3 pincodes. No Cash on Delivery.' +
+      'Move up LadakhChange Ladakh',
+    '4.Everywhere elseNot decidedWhat no area above covers Always last.Answers for 19,000 pincodes. ' +
+      'No Cash on Delivery.Change Everywhere else',
+  ])
+})
+
 it('moves an area up or down, but never Everywhere else, and never past the ends', async () => {
   shopWith([CITY, COURIER, LADAKH, REST])
 
   await open()
 
-  expect(
-    screen.getAllByRole('button', { name: /^Move / }).map((button) => button.textContent),
-  ).toEqual([
+  const moves = [
     'Move down Lucknow city',
     'Move up Courier list',
     'Move down Courier list',
     'Move up Ladakh',
-  ])
+  ]
+  expect(
+    table()
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label')),
+  ).toEqual(moves)
+  expect(within(cards()[0]!).getByRole('button').textContent).toBe(moves[0])
 })
 
 it('sends the whole order with the version that the page showed, and says what happened', async () => {
@@ -144,17 +188,17 @@ it('sends the whole order with the version that the page showed, and says what h
   api.answers('put', ORDER, undefined)
   await open()
 
-  await userEvent.click(screen.getByRole('button', { name: 'Move down Lucknow city' }))
+  await userEvent.click(table().getByRole('button', { name: 'Move down Lucknow city' }))
 
   await vi.waitFor(() => expect(news()).toBe('Lucknow city is one place lower now.'))
   expect(api.calls).toContain(`PUT ${ORDER}?version=5`)
   expect(api.sent).toEqual([{ areas: ['b', 'a', 'c'] }])
   expect(refresh).toHaveBeenCalledOnce()
   expect(document.activeElement).toBe(
-    screen.getByRole('heading', { name: 'The areas, in the order in which they answer' }),
+    screen.getByRole('heading', { name: 'The first area that covers a pincode answers' }),
   )
 
-  await userEvent.click(screen.getByRole('button', { name: 'Move up Ladakh' }))
+  await userEvent.click(table().getByRole('button', { name: 'Move up Ladakh' }))
 
   await vi.waitFor(() => expect(news()).toBe('Ladakh is one place higher now.'))
   expect(api.sent.at(-1)).toEqual({ areas: ['a', 'c', 'b'] })
@@ -165,7 +209,7 @@ it('says why a move was refused, and reads the list again', async () => {
   api.refuses('put', ORDER, 'concurrent_update', 409)
   await open()
 
-  await userEvent.click(screen.getByRole('button', { name: 'Move up Courier list' }))
+  await userEvent.click(table().getByRole('button', { name: 'Move up Courier list' }))
 
   await vi.waitFor(() =>
     expect(screen.getByRole('alert').textContent).toBe(
@@ -218,12 +262,13 @@ it('says how many pincodes no circle can cover, because they have no point', asy
   ).toBeTruthy()
 })
 
-it('names Cash on Delivery only on the areas that offer it', async () => {
+it('says Yes for cash only on the areas that offer it', async () => {
   shopWith([COURIER, LADAKH, REST])
 
   await open()
 
-  expect(document.querySelector('ol')!.textContent).not.toMatch(/cash/i)
+  expect(rowsOf().map((cells) => cells[3])).toEqual(['No', 'No', 'No'])
+  for (const card of cards()) expect(card.textContent).toContain('No Cash on Delivery.')
 })
 
 it('is not there for somebody who is no admin', async () => {
@@ -242,5 +287,5 @@ it('says what went wrong, with the reference, when the areas do not come', async
 
   expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
   expect(screen.getByText(/request-1/)).toBeTruthy()
-  expect(document.querySelector('ol')).toBeNull()
+  expect(screen.queryByRole('table')).toBeNull()
 })

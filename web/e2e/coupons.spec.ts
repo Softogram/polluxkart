@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test'
-import { openArea } from './admin-frame'
+import { listed, openArea } from './admin-frame'
 import { importSample, onlyEverywhereElse, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
+import { isBesideThePage } from './filters'
 import { ownLetters, sell } from './shelf'
 import { errorsOf, expect, problemsOf, test } from './shop'
 import { becomeShopper, post, postOnce } from './shopper'
@@ -54,14 +55,17 @@ async function addCoupon(admin: Page, code: string) {
   await admin.getByRole('radio', { name: /An amount off the goods/ }).check()
   await admin.getByLabel('Amount off in rupees', { exact: true }).fill('500')
   await admin.getByLabel('Smallest order, in rupees (optional)', { exact: true }).fill('1,000')
-  await admin.getByLabel('Orders that may use it (optional)', { exact: true }).fill('1')
+  await admin.getByLabel('All shoppers together (optional)', { exact: true }).fill('1')
   await admin.getByRole('button', { name: 'Add the coupon' }).click()
 
   await expect(title).toHaveText(code.toUpperCase())
   await expect(admin.getByRole('main')).toContainText(
     '₹500 off the goods, for goods of ₹1,000 or more.',
   )
-  await expect(admin.getByRole('main')).toContainText('0 of 1 orders used it.')
+  // Look B of #428: the use in its own box, the number large above what it is of.
+  await expect(admin.getByRole('region', { name: 'Used so far' })).toHaveText(
+    'Used so far0of 1 order',
+  )
   await expect(admin.getByRole('main')).toContainText('Running')
   expect(await problemsOf(admin)).toEqual([])
 }
@@ -146,11 +150,14 @@ async function useIt(page: Page, admin: Page, code: string, look: () => Promise<
 async function seeItUsedAndPause(admin: Page, code: string) {
   const title = admin.getByRole('heading', { level: 1 })
   await admin.goto('/admin/coupons')
-  const row = admin.getByRole('main').getByRole('listitem').filter({ hasText: code.toUpperCase() })
+  // Used up, so in the group that checkout does not take: a row on a laptop, a card on a phone.
+  const row = listed(admin.getByRole('main'), 'Checkout does not take these').filter({
+    hasText: code.toUpperCase(),
+  })
   await expect(row).toContainText('Used up')
-  await expect(row).toContainText('1 of 1 orders used it.')
+  await expect(row).toContainText(isBesideThePage(admin) ? '1of 1' : '1 of 1 orders used it.')
   expect(await problemsOf(admin)).toEqual([])
-  await row.getByRole('link', { name: code.toUpperCase() }).click()
+  await row.getByRole('link', { name: `Open ${code.toUpperCase()}` }).click()
   await expect(title).toHaveText(code.toUpperCase())
 
   await admin.getByRole('button', { name: 'Pause the coupon' }).click()
@@ -162,7 +169,7 @@ async function seeItUsedAndPause(admin: Page, code: string) {
   await expect(admin).toHaveURL(/\/admin\/audit\?subject=/)
   // The address changes before the page has come. A reload before then breaks off its loading.
   await expect(admin.getByText('Only what was done to one thing.')).toBeVisible()
-  const entries = admin.getByRole('main').getByRole('listitem')
+  const entries = listed(admin.getByRole('main'), /^Changes of /)
   // An entry is written a moment after its change.
   await expect(async () => {
     await admin.reload()

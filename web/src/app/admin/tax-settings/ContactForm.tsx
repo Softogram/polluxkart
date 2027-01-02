@@ -8,6 +8,7 @@ import { useForm } from '@/components/ui/useForm'
 import { browserApi } from '@/lib/api/browser'
 import { unwrap } from '@/lib/api/errors'
 import type { Contact } from '@/lib/tax-settings'
+import { ClosePart } from './Part'
 
 const FIELDS = [
   'supportEmail',
@@ -38,7 +39,7 @@ export function ContactForm({ contact }: { contact: Contact }) {
 
   return (
     // A new form when somebody saved, so that it shows the contact as the shop keeps it.
-    <form {...form} key={contact.version} className="max-w-xl space-y-4">
+    <form {...form} key={contact.version} className="space-y-4">
       {mistakes.form && <FormAlert>{mistakes.form}</FormAlert>}
       <Field
         label="Customer care email"
@@ -107,9 +108,10 @@ export function ContactForm({ contact }: { contact: Contact }) {
         )}
       </Field>
       <div className="flex flex-wrap items-center gap-4">
-        <Button type="submit" kind="outline" pending={pending}>
+        <Button type="submit" pending={pending}>
           Save customer care
         </Button>
+        <ClosePart />
         <p role="status" className="text-sm">
           {news}
         </p>

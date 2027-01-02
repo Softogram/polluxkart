@@ -11,6 +11,7 @@ import { unwrap } from '@/lib/api/errors'
 import { explain } from '@/lib/api/explain'
 import { cashOf, isPincode, sentenceOf } from '@/lib/delivery'
 import { becauseOf, pointText, type Check } from '@/lib/delivery-areas'
+import { Slip } from '../Look'
 
 const NOT_A_PINCODE = 'A pincode has six digits and does not begin with 0.'
 
@@ -51,30 +52,55 @@ export function CheckPincode() {
   }
 
   return (
-    <section aria-labelledby={title} className="space-y-3 rounded-lg border border-border p-4">
-      <h2 id={title} className="text-lg font-semibold">
-        Check a pincode
-      </h2>
-      <form
-        aria-label="Check a pincode"
-        method="post"
-        noValidate
-        onSubmit={(event) => void ask(event)}
-      >
-        <Field label="Pincode" error={mistake}>
-          {(control) => (
-            <div className="flex max-w-xs gap-2">
-              <Input {...control} ref={field} name="pincode" inputMode="numeric" maxLength={6} />
-              <Button type="submit" kind="outline" pending={pending}>
-                Check
-              </Button>
-            </div>
+    <section
+      aria-labelledby={title}
+      className="flex flex-col gap-4 rounded-xl bg-secondary p-5 text-secondary-foreground lg:flex-row"
+    >
+      <div className="space-y-3 lg:w-80 lg:shrink-0">
+        <h2 id={title} className="font-heading text-lg font-semibold">
+          What does a shopper read?
+        </h2>
+        {/* On white, because a mistake in red does not stand out enough on the sage. */}
+        <Slip>
+          <form
+            aria-label="Check a pincode"
+            method="post"
+            noValidate
+            onSubmit={(event) => void ask(event)}
+          >
+            <Field label="Pincode" error={mistake}>
+              {(control) => (
+                <div className="flex gap-2">
+                  <Input
+                    {...control}
+                    ref={field}
+                    name="pincode"
+                    inputMode="numeric"
+                    maxLength={6}
+                  />
+                  <Button type="submit" kind="outline" pending={pending}>
+                    Check
+                  </Button>
+                </div>
+              )}
+            </Field>
+          </form>
+          {failed && <FormAlert>{failed}</FormAlert>}
+        </Slip>
+      </div>
+      <div className="min-w-0 flex-1 text-sm">
+        {!check && (
+          <p className="lg:pt-10">
+            Type a pincode, and see which area answers for it, why, and what a shopper there reads.
+          </p>
+        )}
+        <div role="status">
+          {check && (
+            <Slip>
+              <Answer check={check} />
+            </Slip>
           )}
-        </Field>
-      </form>
-      {failed && <FormAlert>{failed}</FormAlert>}
-      <div role="status" className="space-y-1 text-sm break-words">
-        {check && <Answer check={check} />}
+        </div>
       </div>
     </section>
   )

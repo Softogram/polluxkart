@@ -4,13 +4,13 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { standInApi } from '@/test/api'
 import { ASHA_WAITS, VIKRAM_PUBLISHED } from '@/test/reviews'
 import type { AdminReview } from '../words'
-import LoadingReviews from './loading'
-import ReviewsPage from './page'
+import LoadingEveryReview from './loading'
+import EveryReviewPage from './page'
 
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }))
 vi.mock('next/navigation', async (original) => ({
   ...(await original<object>()),
-  usePathname: () => '/admin/reviews',
+  usePathname: () => '/admin/reviews/every',
   useRouter: () => ({}),
 }))
 
@@ -27,37 +27,53 @@ function listOf(
 
 async function show(searchParams: Record<string, string> = {}) {
   render(
-    await ReviewsPage({
+    await EveryReviewPage({
       params: Promise.resolve({}),
       searchParams: Promise.resolve(searchParams),
     }),
   )
 }
 
-const list = () => within(screen.getByRole('list', { name: 'Reviews' }))
+// By its name, which the browser tests find it by too.
+const table = () => within(screen.getByRole('table', { name: 'Reviews' }))
+const rows = () => table().getAllByRole('row').slice(1)
+const cards = () => within(screen.getByRole('list', { name: 'Reviews' })).getAllByRole('listitem')
 
 // W2 of docs/design/test/issue-161-review-moderation.md
-it('is the queue unless the address says otherwise, each review with what an admin needs', async () => {
+it('shows every review in a table, the oldest first, each with what an admin needs', async () => {
   const api = standInApi()
   api.answers('get', REVIEWS, listOf([ASHA_WAITS]))
 
   await show()
 
-  expect(api.calls).toEqual([`GET ${REVIEWS}?status=PENDING&page=1`])
-  expect(screen.getByText('One review, the oldest first')).toBeTruthy()
-  const [row] = list().getAllByRole('listitem')
-  const review = within(row!)
-  expect(review.getByRole('link', { name: 'Stopped charging' }).getAttribute('href')).toBe(
-    `/admin/reviews/${ASHA_WAITS.id}`,
+  expect(api.calls).toEqual([`GET ${REVIEWS}?page=1`])
+  expect(screen.getByRole('navigation', { name: 'Where you are' }).textContent).toBe(
+    'ReviewsEvery review',
   )
-  expect(row!.textContent).toContain('Waiting to be checked')
-  expect(row!.textContent).toContain('1 star out of 5')
-  expect(row!.textContent).toContain('Samsung Galaxy A56 · Asha · sent 26 December 2026 at 3:30 pm')
-  expect(review.getByRole('link', { name: 'Only this product' }).getAttribute('href')).toBe(
-    `/admin/reviews?product=${ASHA_WAITS.productId}&status=ALL`,
+  expect(screen.getByText('One review, the oldest first')).toBeTruthy()
+  expect(
+    table()
+      .getAllByRole('columnheader')
+      .map((head) => head.textContent),
+  ).toEqual(['Review', 'Product', 'Sent', 'Status', 'Open'])
+  const [row] = rows()
+  const cells = within(row!).getAllByRole('cell')
+  expect(cells[0]!.textContent).toContain('Stopped charging')
+  expect(cells[0]!.textContent).toContain('1 star out of 5')
+  expect(cells[1]!.textContent).toBe('Samsung Galaxy A56Only this product')
+  expect(cells[2]!.textContent).toBe('26 December 2026 at 3:30 pmby Asha')
+  expect(cells[3]!.textContent).toBe('Waiting to be checked')
+  expect(
+    within(row!).getByRole('link', { name: 'Open Stopped charging' }).getAttribute('href'),
+  ).toBe(`/admin/reviews/${ASHA_WAITS.id}`)
+  expect(within(row!).getByRole('link', { name: 'Only this product' }).getAttribute('href')).toBe(
+    `/admin/reviews/every?product=${ASHA_WAITS.productId}`,
+  )
+  expect(cards()[0]!.textContent).toContain(
+    'Samsung Galaxy A56 · Asha · sent 26 December 2026 at 3:30 pm',
   )
   const search = within(screen.getByRole('search'))
-  expect(search.getByLabelText<HTMLSelectElement>('Status').value).toBe('PENDING')
+  expect(search.getByLabelText<HTMLSelectElement>('Status').value).toBe('ALL')
   expect(search.getByLabelText<HTMLSelectElement>('Order').value).toBe('OLDEST')
 })
 
@@ -76,27 +92,37 @@ it('asks for what the address says, and keeps it in the fields and the pages', a
   expect(search.getByLabelText<HTMLSelectElement>('Status').value).toBe('PUBLISHED')
   expect(search.getByLabelText<HTMLSelectElement>('Order').value).toBe('NEWEST')
   expect(screen.getByText('41 reviews, the newest first')).toBeTruthy()
-  expect(list().getAllByRole('listitem')[0]!.textContent).toContain('Published')
+  expect(within(rows()[0]!).getAllByRole('cell')[3]!.textContent).toBe('Published')
   expect(screen.getByRole('link', { name: 'Previous page' }).getAttribute('href')).toBe(
-    '/admin/reviews?sort=NEWEST&status=PUBLISHED',
+    '/admin/reviews/every?sort=NEWEST&status=PUBLISHED',
   )
   expect(screen.getByRole('link', { name: 'Next page' }).getAttribute('href')).toBe(
-    '/admin/reviews?page=3&sort=NEWEST&status=PUBLISHED',
+    '/admin/reviews/every?page=3&sort=NEWEST&status=PUBLISHED',
   )
 })
 
-it('asks for every review without a status, and names the product of the filter', async () => {
+it('shows the reviews that wait as a list too, when the status says so', async () => {
+  const api = standInApi()
+  api.answers('get', REVIEWS, listOf([ASHA_WAITS]))
+
+  await show({ status: 'PENDING' })
+
+  expect(api.calls).toEqual([`GET ${REVIEWS}?status=PENDING&page=1`])
+  expect(rows()).toHaveLength(1)
+})
+
+it('names the product of the filter, and leads back to every product', async () => {
   const api = standInApi()
   api.answers('get', REVIEWS, listOf([ASHA_WAITS, VIKRAM_PUBLISHED]))
 
-  await show({ status: 'ALL', product: ASHA_WAITS.productId })
+  await show({ product: ASHA_WAITS.productId })
 
   expect(api.calls).toEqual([`GET ${REVIEWS}?product=${ASHA_WAITS.productId}&page=1`])
   expect(screen.getByText('The reviews of Samsung Galaxy A56')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Show every product' }).getAttribute('href')).toBe(
-    '/admin/reviews?status=ALL',
+    '/admin/reviews/every',
   )
-  expect(list().queryByRole('link', { name: 'Only this product' })).toBeNull()
+  expect(table().queryByRole('link', { name: 'Only this product' })).toBeNull()
   const kept = screen.getByRole('search').querySelector<HTMLInputElement>('input[type=hidden]')
   expect([kept?.name, kept?.value]).toEqual(['product', ASHA_WAITS.productId])
 })
@@ -111,8 +137,9 @@ it('shows what a shopper typed as letters, never as HTML', async () => {
 
   await show()
 
-  expect(list().getByRole('link', { name: '<b>Bold</b>' })).toBeTruthy()
-  expect(list().getByText('<script>window.ran = 1</script>')).toBeTruthy()
+  const review = within(rows()[0]!).getAllByRole('cell')[0]!
+  expect(review.textContent).toContain('<b>Bold</b>')
+  expect(review.textContent).toContain('<script>window.ran = 1</script>')
   expect(document.querySelector('main b, main script')).toBeNull()
 })
 
@@ -121,18 +148,18 @@ it('names a product that catalog no longer knows', async () => {
 
   await show()
 
-  expect(list().getAllByRole('listitem')[0]!.textContent).toContain('A product that is gone · Asha')
+  expect(cards()[0]!.textContent).toContain('A product that is gone · Asha')
 })
 
 // W1: the four states
-it('says when no review waits, and leads to every review', async () => {
+it('says when there is no review at all, and leads to the reviews that wait', async () => {
   standInApi().answers('get', REVIEWS, listOf([]))
 
   await show()
 
-  expect(screen.getByRole('heading', { name: 'No review waits to be checked' })).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'See every review' }).getAttribute('href')).toBe(
-    '/admin/reviews?status=ALL',
+  expect(screen.getByRole('heading', { name: 'No review yet' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'To the reviews that wait' }).getAttribute('href')).toBe(
+    '/admin/reviews',
   )
   expect(screen.queryByRole('search')).toBeNull()
 })
@@ -150,11 +177,11 @@ it('names the filters that leave nothing, and takes away one at a time', async (
   )
   // Another filter begins at the first page.
   expect(links).toEqual({
-    'Take away Status: Not published': '/admin/reviews?sort=NEWEST',
-    'Take away The newest first': '/admin/reviews?status=REJECTED',
-    'Take away Page 2': '/admin/reviews?sort=NEWEST&status=REJECTED',
+    'Take away Status: Not published': '/admin/reviews/every?sort=NEWEST',
+    'Take away The newest first': '/admin/reviews/every?status=REJECTED',
+    'Take away Page 2': '/admin/reviews/every?sort=NEWEST&status=REJECTED',
   })
-  expect(screen.queryByRole('list', { name: 'Reviews' })).toBeNull()
+  expect(screen.queryByRole('table')).toBeNull()
 })
 
 it('says what went wrong, with the reference', async () => {
@@ -165,7 +192,7 @@ it('says what went wrong, with the reference', async () => {
 
   expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
   expect(screen.getByText(/request-1/)).toBeTruthy()
-  expect(screen.queryByRole('list', { name: 'Reviews' })).toBeNull()
+  expect(screen.queryByRole('table')).toBeNull()
 })
 
 it('is not found for a filter that the API refuses', async () => {
@@ -174,9 +201,10 @@ it('is not found for a filter that the API refuses', async () => {
   await expect(show({ status: 'HIDDEN' })).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404')
 })
 
-it('shows boxes in the place of the list while it loads', () => {
-  render(<LoadingReviews />)
+it('says "Every review" while the reviews load, with boxes in their place', () => {
+  render(<LoadingEveryReview />)
 
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Every review')
   const loading = screen.getByRole('status')
   expect(loading.getAttribute('aria-busy')).toBe('true')
   expect(loading.textContent).toBe('Loading the reviews')

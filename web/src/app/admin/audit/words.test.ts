@@ -7,6 +7,7 @@ import {
   changeInWords,
   isAction,
   isLong,
+  oldAndNew,
   pieceOf,
   subjectOf,
   type Action,
@@ -241,6 +242,23 @@ describe('the words of an action', () => {
     expect(isAction('SKU_CHANGED')).toBe(true)
     expect(isAction('USER_FORGOTTEN')).toBe(false)
     expect(isAction('toString')).toBe(false)
+  })
+})
+
+describe('the old and the new value apart (look B of #428)', () => {
+  it('gives both for a change, and the same words as the sentence', () => {
+    const price = change('PRICE_PAISE', '129900', '119900')
+    expect(oldAndNew('SKU_CHANGED', price)).toEqual({ was: '₹1,299', became: '₹1,199' })
+    expect(changeInWords('SKU_CHANGED', price)).toEqual(['from ', '₹1,299', ' to ', '₹1,199'])
+  })
+
+  it('gives one value alone for what was added, and for what was deleted', () => {
+    expect(oldAndNew('COUPON_ADDED', change('COUPON_CODE', null, 'NEWYEAR10'))).toEqual({
+      became: 'NEWYEAR10',
+    })
+    expect(oldAndNew('CATEGORY_DELETED', change('CATEGORY_NAME', 'Phones', null))).toEqual({
+      became: 'Phones',
+    })
   })
 })
 

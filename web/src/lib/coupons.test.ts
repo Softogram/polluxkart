@@ -3,8 +3,12 @@ import {
   dayInWords,
   daysInWords,
   isLarge,
+  isTakenToday,
+  runningInWords,
   termsInWords,
   todayInIndia,
+  usedOf,
+  usedOfOrders,
   usesInWords,
   type Terms,
 } from './coupons'
@@ -68,5 +72,34 @@ describe('a large discount', () => {
     expect(isLarge({ ...TEN_PERCENT, percent: 50 })).toBe(true)
     expect(isLarge({ ...FIVE_HUNDRED_OFF, amountPaise: 499999 })).toBe(false)
     expect(isLarge({ ...FIVE_HUNDRED_OFF, amountPaise: 500000 })).toBe(true)
+  })
+})
+
+describe('the use of a coupon in look B (#428)', () => {
+  it('gives the count and what it is of, for the column "Used"', () => {
+    expect(usedOf({ uses: 38, totalLimit: 500 })).toEqual({ count: '38', of: 'of 500' })
+    expect(usedOf({ uses: 125000, totalLimit: null })).toEqual({
+      count: '1,25,000',
+      of: 'no limit',
+    })
+  })
+
+  it('says of how many orders under "Used so far"', () => {
+    expect(usedOfOrders({ totalLimit: 1 })).toBe('of 1 order')
+    expect(usedOfOrders({ totalLimit: 150000 })).toBe('of 1,50,000 orders')
+    expect(usedOfOrders({ totalLimit: null })).toBe('orders, with no limit')
+  })
+
+  it('lets checkout take only a coupon that runs', () => {
+    expect(isTakenToday({ standing: 'RUNNING' })).toBe(true)
+    for (const standing of ['NOT_STARTED', 'PAUSED', 'USED_UP', 'ENDED'] as const)
+      expect(isTakenToday({ standing }), standing).toBe(false)
+  })
+
+  it('counts the coupons that run, and says when none does', () => {
+    expect(runningInWords(0)).toBe('None is running, so checkout takes no code today.')
+    expect(runningInWords(1)).toBe('One is running.')
+    expect(runningInWords(3)).toBe('3 are running.')
+    expect(runningInWords(1200)).toBe('1,200 are running.')
   })
 })

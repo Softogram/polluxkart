@@ -1,7 +1,9 @@
 'use client'
 
+import { Landmark, List, LocateFixed, Map as MapIcon, type LucideIcon } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useRef, useState, useTransition, type SyntheticEvent } from 'react'
+import { useId, useRef, useState, useTransition, type ReactNode, type SyntheticEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { Button } from '@/components/ui/Button'
 import { Checkbox, Field, FormAlert, Input, Radio, Select, Textarea } from '@/components/ui/Field'
 import { STATES } from '@/lib/address'
@@ -10,8 +12,14 @@ import { unwrap } from '@/lib/api/errors'
 import type { Mistakes } from '@/lib/api/explain'
 import type { State } from '@/lib/delivery'
 import {
+  COVER_PARTS,
   draftOf,
   formOf,
+  hasPart,
+  partCountOf,
+  partOfField,
+  readsOf,
+  type CoverPart,
   MOST_CIRCLES,
   MOST_PINCODES,
   mistakesOfArea,
@@ -24,6 +32,7 @@ import {
   type Place,
   type StatePlaces,
 } from '@/lib/delivery-areas'
+import { Columns, Deciding, Question, Reads, Slip } from '../Look'
 import { PromiseFields } from './PromiseFields'
 
 const LIST = '/admin/delivery-areas'
@@ -38,6 +47,21 @@ interface Props {
   area?: Detail
   /** Every state with its districts, as the directory has them. */
   places: StatePlaces[]
+  /** Below the rest of the column at the right, such as "If it must go". */
+  more?: ReactNode
+}
+
+const TILES: Record<CoverPart, { name: string; icon: LucideIcon }> = {
+  states: { name: 'Whole states', icon: MapIcon },
+  districts: { name: 'Districts', icon: Landmark },
+  pincodes: { name: 'Pincodes', icon: List },
+  circles: { name: 'A circle', icon: LocateFixed },
+}
+
+/** The look of a tile, open or not. */
+const TILE_LOOKS = {
+  open: 'border-primary-dark bg-secondary text-secondary-foreground',
+  closed: 'border-border bg-card text-card-foreground',
 }
 
 /**
@@ -45,7 +69,7 @@ interface Props {
  * pincodes move, and any change after that asks again, so that the numbers on the screen are those of
  * what is saved.
  */
-export function AreaForm({ area, places }: Props) {
+export function AreaForm({ area, places, more }: Props) {
   const router = useRouter()
   const top = useRef<HTMLFormElement>(null)
   const [draft, setDraft] = useState<Draft>(() => draftOf(area))
@@ -54,6 +78,10 @@ export function AreaForm({ area, places }: Props) {
   const [preview, setPreview] = useState<{ form: Form; sentences: string[] } | null>(null)
   const [pending, setPending] = useState(false)
   const [leaving, startLeaving] = useTransition()
+  const [open, setOpen] = useState<CoverPart[]>(() =>
+    COVER_PARTS.filter((part) => hasPart(draftOf(area), part)),
+  )
+  const covers = useId()
 
   const edit = (changes: Partial<Draft>) => {
     setDraft((before) => ({ ...before, ...changes }))
@@ -61,7 +89,12 @@ export function AreaForm({ area, places }: Props) {
   }
 
   const showMistakes = (found: Mistakes<DraftField>) => {
-    setMistakes(found)
+    // A part with a mistake opens first, so that its field can take the focus.
+    const wrong = Object.keys(found.fields).flatMap((field) => partOfField(field) ?? [])
+    flushSync(() => {
+      setMistakes(found)
+      setOpen((before) => [...new Set([...before, ...wrong])])
+    })
     // The fields stand in the order of the form, and the alert above it is read out by itself.
     const first = [...top.current!.elements].find((control) =>
       control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement
@@ -116,7 +149,12 @@ export function AreaForm({ area, places }: Props) {
     }
   }
 
-  const name = draft.name.trim() || 'this area'
+  const toggle = (part: CoverPart) =>
+    setOpen((before) =>
+      before.includes(part) ? before.filter((one) => one !== part) : [...before, part],
+    )
+  const reads = readsOf(draft, area?.answered[0])
+
   return (
     <form
       ref={top}
@@ -124,84 +162,154 @@ export function AreaForm({ area, places }: Props) {
       method="post"
       noValidate
       onSubmit={(event) => void ask(event)}
-      className="max-w-2xl space-y-8"
+      className="space-y-5"
     >
       {mistakes.form && <FormAlert>{mistakes.form}</FormAlert>}
-      <Field
-        label="Name"
-        hint="Shoppers never read it. Such as Lucknow city, or Courier list of March."
-        error={mistakes.fields.name}
+      <Columns
+        side={
+          <>
+            <Deciding title="What changes">
+              <div role="status" className="space-y-2 text-sm break-words">
+                {preview?.sentences.map((sentence) => (
+                  <p key={sentence}>{sentence}</p>
+                ))}
+              </div>
+              {!preview && (
+                <p className="text-sm">
+                  See how many pincodes move to it, and from where, before anything is saved.
+                </p>
+              )}
+              <Button
+                type="submit"
+                kind={preview ? 'outline' : 'primary'}
+                size="wide"
+                pending={pending && !preview}
+              >
+                Show what changes
+              </Button>
+              {preview && (
+                <>
+                  <Button
+                    type="button"
+                    size="wide"
+                    pending={pending || leaving}
+                    onClick={() => void save()}
+                  >
+                    {area ? 'Save' : 'Add the area'}
+                  </Button>
+                  <p className="text-sm">Shoppers read it at once.</p>
+                </>
+              )}
+            </Deciding>
+            <Reads title="What shoppers will read">
+              <Slip>
+                <p>{reads ?? 'Type the fewest and the most days, and the sentence stands here.'}</p>
+              </Slip>
+            </Reads>
+            {more}
+          </>
+        }
       >
-        {(field) => (
-          <Input
-            {...field}
-            name="name"
-            value={draft.name}
-            onChange={(event) => edit({ name: event.target.value })}
+        <Question number={1} title="What do you call it?">
+          <Field
+            label="Name"
+            hint="Shoppers never read it. Such as Lucknow city, or Courier list of March."
+            error={mistakes.fields.name}
+          >
+            {(field) => (
+              <Input
+                {...field}
+                name="name"
+                value={draft.name}
+                onChange={(event) => edit({ name: event.target.value })}
+              />
+            )}
+          </Field>
+        </Question>
+
+        <Question
+          number={2}
+          title="What does it cover?"
+          line="Press one of the four, or use more than one together."
+          id={covers}
+        >
+          <ul aria-labelledby={covers} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {COVER_PARTS.map((part) => {
+              const { name, icon: Icon } = TILES[part]
+              const isOpen = open.includes(part)
+              return (
+                <li key={part}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={`${covers}${part}`}
+                    onClick={() => toggle(part)}
+                    className={`flex min-h-11 w-full flex-col items-start gap-2 rounded-lg border-2 p-4 text-left text-sm ${TILE_LOOKS[isOpen ? 'open' : 'closed']}`}
+                  >
+                    <Icon aria-hidden className="size-5" />
+                    <span className="font-semibold">{name}</span>{' '}
+                    <span>{partCountOf(draft, part)}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          {COVER_PARTS.map(
+            (part) =>
+              open.includes(part) && (
+                <div key={part} id={`${covers}${part}`} className="space-y-3">
+                  {part === 'states' && (
+                    <States places={places} chosen={draft.states} edit={edit} />
+                  )}
+                  {part === 'districts' && (
+                    <Districts places={places} chosen={draft.districts} edit={edit} />
+                  )}
+                  {part === 'pincodes' && (
+                    <Pincodes draft={draft} edit={edit} mistake={mistakes.fields.pincodes} />
+                  )}
+                  {part === 'circles' && (
+                    <Circles draft={draft} edit={edit} mistakes={mistakes.fields} />
+                  )}
+                </div>
+              ),
+          )}
+        </Question>
+
+        <Question number={3} title="Do we deliver there?">
+          <PromiseFields
+            question="Do we deliver there?"
+            promise={draft}
+            change={edit}
+            mistakes={mistakes.fields}
           />
+        </Question>
+
+        {!area && (
+          <Question number={4} title="Where in the list?">
+            <fieldset className="space-y-1">
+              <legend className="sr-only">Where in the list?</legend>
+              <Radio
+                name="place"
+                checked={place === 'FIRST'}
+                onChange={() => {
+                  setPlace('FIRST')
+                  setPreview(null)
+                }}
+                label="First, so that it answers before every other area"
+              />
+              <Radio
+                name="place"
+                checked={place === 'LAST'}
+                onChange={() => {
+                  setPlace('LAST')
+                  setPreview(null)
+                }}
+                label="Last, just above Everywhere else"
+              />
+            </fieldset>
+          </Question>
         )}
-      </Field>
-
-      <section className="space-y-6">
-        <div className="space-y-1">
-          <h2 className="text-lg font-semibold">What it covers</h2>
-          <p className="text-sm text-muted-foreground">
-            A pincode belongs to the area when any of these covers it: a whole state, a district,
-            its own pincode, or a circle around a point.
-          </p>
-        </div>
-        <States places={places} chosen={draft.states} edit={edit} />
-        <Districts places={places} chosen={draft.districts} edit={edit} />
-        <Pincodes draft={draft} edit={edit} mistake={mistakes.fields.pincodes} />
-        <Circles draft={draft} edit={edit} mistakes={mistakes.fields} />
-      </section>
-
-      <PromiseFields
-        question={`Do we deliver to ${name}?`}
-        promise={draft}
-        change={edit}
-        mistakes={mistakes.fields}
-      />
-
-      {!area && (
-        <fieldset className="space-y-2">
-          <legend className="mb-2 text-lg font-semibold">Where in the list?</legend>
-          <Radio
-            name="place"
-            checked={place === 'FIRST'}
-            onChange={() => {
-              setPlace('FIRST')
-              setPreview(null)
-            }}
-            label="First, so that it answers before every other area"
-          />
-          <Radio
-            name="place"
-            checked={place === 'LAST'}
-            onChange={() => {
-              setPlace('LAST')
-              setPreview(null)
-            }}
-            label="Last, just above Everywhere else"
-          />
-        </fieldset>
-      )}
-
-      <div className="space-y-4">
-        <Button type="submit" kind={preview ? 'outline' : 'primary'} pending={pending && !preview}>
-          Show what changes
-        </Button>
-        <div role="status" className="space-y-2 text-sm break-words">
-          {preview?.sentences.map((sentence) => (
-            <p key={sentence}>{sentence}</p>
-          ))}
-        </div>
-        {preview && (
-          <Button type="button" pending={pending || leaving} onClick={() => void save()}>
-            {area ? 'Save' : 'Add the area'}
-          </Button>
-        )}
-      </div>
+      </Columns>
     </form>
   )
 }
@@ -213,30 +321,25 @@ function States({ places, chosen, edit }: { places: StatePlaces[]; chosen: State
   const count = new Map(places.map((place) => [place.state, place.pincodes]))
   const all = (Object.keys(STATES) as State[]).toSorted(byName)
   return (
-    <details className="rounded-md border border-border p-4" open={chosen.length > 0}>
-      <summary className="min-h-11 cursor-pointer content-center font-medium">
-        Whole states ({chosen.length} chosen)
-      </summary>
-      <fieldset className="mt-2 grid gap-x-4 sm:grid-cols-2">
-        <legend className="sr-only">Whole states</legend>
-        {all.map((state) => (
-          <Checkbox
-            key={state}
-            name="states"
-            value={state}
-            checked={chosen.includes(state)}
-            onChange={(event) =>
-              edit({
-                states: event.target.checked
-                  ? [...chosen, state].toSorted(byName)
-                  : chosen.filter((one) => one !== state),
-              })
-            }
-            label={`${STATES[state]} (${pincodes(count.get(state) ?? 0)})`}
-          />
-        ))}
-      </fieldset>
-    </details>
+    <fieldset className="grid gap-x-4 sm:grid-cols-2">
+      <legend className="mb-2 text-sm font-medium">Whole states</legend>
+      {all.map((state) => (
+        <Checkbox
+          key={state}
+          name="states"
+          value={state}
+          checked={chosen.includes(state)}
+          onChange={(event) =>
+            edit({
+              states: event.target.checked
+                ? [...chosen, state].toSorted(byName)
+                : chosen.filter((one) => one !== state),
+            })
+          }
+          label={`${STATES[state]} (${pincodes(count.get(state) ?? 0)})`}
+        />
+      ))}
+    </fieldset>
   )
 }
 
@@ -266,8 +369,8 @@ function Districts({
     chosen.filter((other) => other.state !== one.state || other.name !== one.name)
 
   return (
-    <fieldset className="space-y-3 rounded-md border border-border p-4">
-      <legend className="px-1 font-medium">Districts ({chosen.length} chosen)</legend>
+    <fieldset className="space-y-3">
+      <legend className="mb-2 text-sm font-medium">Districts</legend>
       {chosen.length > 0 && (
         <ul aria-label="Chosen districts" className="space-y-1">
           {chosen.map((one) => (

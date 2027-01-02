@@ -410,13 +410,25 @@ export const labelOf = (field: Field): string => FIELDS[field].label
  * What changed, such as "from ₹1,299 to ₹1,199". An entry that adds something shows what it became, and
  * one that deletes something shows what it was.
  */
-export function changeInWords(action: Action, { field, before, after }: Difference): Piece[] {
+export function changeInWords(action: Action, change: Difference): Piece[] {
+  const { was, became } = oldAndNew(action, change)
+  return was === undefined ? [became] : ['from ', was, ' to ', became]
+}
+
+/**
+ * The same as {@link changeInWords}, in two parts, for a page that draws an arrow between them (look B of #428):
+ * what it was, and what it became. An entry that adds or deletes something has one value alone.
+ */
+export function oldAndNew(
+  action: Action,
+  { field, before, after }: Difference,
+): { was?: Piece; became: Piece } {
   const words = FIELDS[field]
-  if (isGone(action)) return [valueOf(words, before, 'the')]
+  if (isGone(action)) return { became: valueOf(words, before, 'the') }
   if (before === null && (action.endsWith('_ADDED') || words.alone)) {
-    return [valueOf(words, after, 'the')]
+    return { became: valueOf(words, after, 'the') }
   }
-  return ['from ', valueOf(words, before, 'the old'), ' to ', valueOf(words, after, 'the new')]
+  return { was: valueOf(words, before, 'the old'), became: valueOf(words, after, 'the new') }
 }
 
 function valueOf(words: FieldWords, value: string | null | undefined, which: string): Piece {

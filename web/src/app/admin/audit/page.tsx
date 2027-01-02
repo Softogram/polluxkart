@@ -1,4 +1,4 @@
-import { History } from 'lucide-react'
+import { ArrowRight, Ellipsis, History } from 'lucide-react'
 import type { Metadata, Route } from 'next'
 import Form from 'next/form'
 import type { ChosenFilter } from '@/components/states/ChosenFilters'
@@ -9,10 +9,12 @@ import { Field, Input, Select } from '@/components/ui/Field'
 import { TextLink } from '@/components/ui/TextLink'
 import { unwrap } from '@/lib/api/errors'
 import { serverApi } from '@/lib/api/server'
-import { readableDay, readableMoment } from '@/lib/dates'
+import { fileDayInIndia, readableDay, readableTime } from '@/lib/dates'
 import { filtersIn } from '@/lib/filters'
 import { SHOP_NAME } from '@/lib/shop'
 import { AdminFrame } from '../AdminFrame'
+import { CARDS, TABLE, TD, TH } from '../Look'
+import { PageTitle } from '../PageTitle'
 import {
   ACTIONS,
   GROUPS,
@@ -21,6 +23,7 @@ import {
   isAction,
   isLong,
   labelOf,
+  oldAndNew,
   pieceOf,
   subjectOf,
   type Action,
@@ -50,9 +53,14 @@ export default async function HistoryPage({ searchParams }: PageProps<'/admin/au
   }
 
   const { log, admins, names } = found
+  // After the address was read, so every visit reads the clock anew.
+  const today = readableDay(new Date().toISOString())
   return (
     <AdminFrame>
-      <h1 className="text-2xl font-bold">History of changes</h1>
+      <PageTitle
+        title="History of changes"
+        line="Who changed what in the shop, and when. Nobody can change or delete what it says."
+      />
       {log.items.length === 0 && filters.size === 0 ? (
         <Empty
           icon={History}
@@ -63,9 +71,6 @@ export default async function HistoryPage({ searchParams }: PageProps<'/admin/au
         </Empty>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">
-            Who changed what in the shop, and when. Nobody can change or delete what it says.
-          </p>
           <Filters filters={filters} admins={admins} names={names} />
           {filters.has('subject') && (
             <p className="text-sm">
@@ -77,16 +82,22 @@ export default async function HistoryPage({ searchParams }: PageProps<'/admin/au
             <NoMatches filters={inWords(filters, names)} withoutFilters="/admin/audit" />
           ) : (
             <>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm">
                 {filters.has('older')
                   ? 'Earlier entries, the newest of them first'
                   : 'The newest first'}
               </p>
-              <ol className="divide-y divide-border rounded-lg border border-border">
-                {log.items.map((entry) => (
-                  <Line key={entry.id} entry={entry} names={names} filters={filters} />
-                ))}
-              </ol>
+              {byDay(log.items).map(({ key, day, entries }) => (
+                <Day
+                  key={key}
+                  id={key}
+                  title={day === today ? `Today, ${day}` : day}
+                  day={day}
+                  entries={entries}
+                  names={names}
+                  filters={filters}
+                />
+              ))}
               <nav aria-label="Pages of the history" className="flex flex-wrap gap-x-6 text-sm">
                 {filters.has('older') && (
                   <TextLink href={addressOf(filters, 'older')} standsAlone>
@@ -105,6 +116,18 @@ export default async function HistoryPage({ searchParams }: PageProps<'/admin/au
       )}
     </AdminFrame>
   )
+}
+
+/** The entries of one page, day by day in India, in the order in which they came: the newest first. */
+function byDay(entries: readonly Entry[]) {
+  const days: { key: string; day: string; entries: Entry[] }[] = []
+  for (const entry of entries) {
+    const day = readableDay(entry.happenedAt)
+    const last = days.at(-1)
+    if (last?.day === day) last.entries.push(entry)
+    else days.push({ key: `day-${fileDayInIndia(entry.happenedAt)}`, day, entries: [entry] })
+  }
+  return days
 }
 
 /**
@@ -170,7 +193,7 @@ function Filters({ filters, admins, names }: FiltersProps) {
       key={filters.toString()}
       action="/admin/audit"
       role="search"
-      className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-5"
     >
       <Field label="What happened">
         {(field) => (
@@ -222,62 +245,180 @@ function Filters({ filters, admins, names }: FiltersProps) {
   )
 }
 
-interface LineProps {
-  entry: Entry
+interface DayProps {
+  id: string
+  title: string
+  day: string
+  entries: Entry[]
   names: ReadonlyMap<string, string>
   filters: URLSearchParams
 }
 
-function Line({ entry, names, filters }: LineProps) {
-  const { action, happenedAt, subject, changes, requestId } = entry
-  const about = subjectOf(entry)
-  const everything = subject && !filters.has('subject')
+/**
+ * One day of the history (look B of #428): a table on a laptop, and the same entries as a list on a phone. Both have
+ * one name, such as "Changes of 20 December 2026".
+ */
+function Day({ id, title, day, entries, names, filters }: DayProps) {
+  const name = `Changes of ${day}`
   return (
-    <li className="space-y-2 px-4 py-3 wrap-anywhere">
+    <section aria-labelledby={id} className="space-y-3">
+      <h2 id={id} className="font-heading text-lg font-semibold">
+        {title}
+      </h2>
+      <table className={TABLE}>
+        <caption className="sr-only">{name}</caption>
+        <thead>
+          <tr>
+            {['Time', 'Who', 'What happened', 'What changed'].map((head) => (
+              <th key={head} scope="col" className={TH}>
+                {head}
+              </th>
+            ))}
+            <th scope="col" className={`${TH} text-right`}>
+              More
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {entries.map((entry) => (
+            <tr key={entry.id}>
+              <td className={`${TD} whitespace-nowrap tabular-nums`}>
+                {readableTime(entry.happenedAt)}
+              </td>
+              <td className={`${TD} font-medium wrap-anywhere`}>{actorOf(entry, names)}</td>
+              <td className={`${TD} wrap-anywhere`}>
+                <span className="block">{ACTIONS[entry.action].text}</span>
+                <About entry={entry} />
+              </td>
+              <td className={`${TD} wrap-anywhere`}>
+                <Changes entry={entry} />
+              </td>
+              <td className={`${TD} text-right`}>
+                <More entry={entry} filters={filters} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ol aria-label={name} className={CARDS}>
+        {entries.map((entry) => (
+          <Card key={entry.id} entry={entry} names={names} filters={filters} />
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+interface EntryProps {
+  entry: Entry
+  filters: URLSearchParams
+}
+
+/** One entry on a phone, with everything that the table shows in its row and behind "More". */
+function Card({ entry, names, filters }: EntryProps & { names: ReadonlyMap<string, string> }) {
+  const { requestId } = entry
+  return (
+    <li className="space-y-2 p-4 text-sm wrap-anywhere">
       <div>
-        <p className="font-medium">{ACTIONS[action].text}</p>
-        <p className="text-sm text-muted-foreground">
-          {`${readableMoment(happenedAt)} · ${actorOf(entry, names)}`}
+        <p className="font-medium">{ACTIONS[entry.action].text}</p>
+        <p className="text-muted-foreground">
+          {`${readableTime(entry.happenedAt)} · ${actorOf(entry, names)}`}
         </p>
       </div>
-      {changes.length > 0 && (
-        <dl className="space-y-1 text-sm">
-          {changes.map((change) => (
-            <div key={change.field} className="sm:flex sm:gap-2">
-              <dt className="font-medium">{labelOf(change.field)}</dt>
-              <dd>
-                {isLong(change) ? (
-                  <LongChange action={action} change={change} />
-                ) : (
-                  <Pieces pieces={changeInWords(action, change)} />
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      {(about || everything) && (
-        <p className="flex flex-wrap gap-x-6 text-sm">
-          {about &&
-            (about.href ? (
-              <TextLink href={about.href} standsAlone>
-                {about.text}
-              </TextLink>
-            ) : (
-              <span>{about.text}</span>
-            ))}
-          {everything && (
-            <TextLink
-              href={`/admin/audit?${new URLSearchParams({ subject })}` as Route}
-              standsAlone
-            >
-              Everything done to it
-            </TextLink>
-          )}
-        </p>
-      )}
+      <Changes entry={entry} />
+      <p className="flex flex-wrap gap-x-6 empty:hidden">
+        <About entry={entry} />
+        <Everything entry={entry} filters={filters} />
+      </p>
       {requestId && <p className="text-xs text-muted-foreground">{`Reference ${requestId}`}</p>}
     </li>
+  )
+}
+
+/** What it was done to, with a link to its page when it has one. */
+function About({ entry }: { entry: Entry }) {
+  const about = subjectOf(entry)
+  if (!about) return null
+  return about.href ? (
+    <TextLink href={about.href} standsAlone>
+      {about.text}
+    </TextLink>
+  ) : (
+    <span className="block">{about.text}</span>
+  )
+}
+
+/** The link to every entry about the same thing, unless the page shows only those. */
+function Everything({ entry: { subject }, filters }: EntryProps) {
+  if (!subject || filters.has('subject')) return null
+  return (
+    <TextLink href={`/admin/audit?${new URLSearchParams({ subject })}` as Route} standsAlone>
+      Everything done to it
+    </TextLink>
+  )
+}
+
+/** Each value that changed, the old one, an arrow and the new one in bold. */
+function Changes({ entry: { action, changes } }: { entry: Entry }) {
+  if (changes.length === 0) return <span className="text-muted-foreground">Nothing</span>
+  return (
+    <dl className="space-y-1">
+      {changes.map((change) => (
+        <div key={change.field} className="flex flex-wrap gap-x-2">
+          <dt className="text-muted-foreground">{labelOf(change.field)}</dt>
+          <dd>
+            {isLong(change) ? (
+              <LongChange action={action} change={change} />
+            ) : (
+              <OldAndNew action={action} change={change} />
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+/** "from ₹1,299 to ₹1,199" for a screen reader; an arrow between the two for the eye. */
+function OldAndNew({ action, change }: { action: Action; change: Difference }) {
+  const { was, became } = oldAndNew(action, change)
+  return (
+    <>
+      {was !== undefined && (
+        <>
+          <span className="sr-only">from </span>
+          <Pieces pieces={[was]} />
+          <span className="sr-only"> to </span>
+          <ArrowRight aria-hidden className="mx-1 inline size-3.5" />
+        </>
+      )}
+      <strong className="font-semibold">
+        <Pieces pieces={[became]} />
+      </strong>
+    </>
+  )
+}
+
+/**
+ * What a row of the table keeps out of sight until it is asked for: the link to every entry about the same thing,
+ * and the reference that support looks for. It opens in place, without JavaScript.
+ */
+function More({ entry, filters }: EntryProps) {
+  const everything = entry.subject && !filters.has('subject')
+  if (!everything && !entry.requestId) return null
+  return (
+    <details className="inline-block text-left">
+      <summary className="ml-auto flex size-11 cursor-pointer items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground">
+        <Ellipsis aria-hidden className="size-5" />
+        <span className="sr-only">{`More about ${ACTIONS[entry.action].text.toLowerCase()} at ${readableTime(entry.happenedAt)}`}</span>
+      </summary>
+      <div className="mt-1 w-56 space-y-2 rounded-lg border border-border bg-card p-3 text-sm">
+        <Everything entry={entry} filters={filters} />
+        {entry.requestId && (
+          <p className="text-muted-foreground wrap-anywhere">{`Reference ${entry.requestId}`}</p>
+        )}
+      </div>
+    </details>
   )
 }
 
