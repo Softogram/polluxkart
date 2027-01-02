@@ -93,15 +93,15 @@ export async function aCourier(admin: Page, name: string): Promise<Courier> {
   return { id, name }
 }
 
-/** A new shopper orders the charger in cash. */
-export async function ordered(shopper: Page, sku: string) {
+/** A new shopper orders the charger in cash, or one of each of several products (#454). */
+export async function ordered(shopper: Page, ...skus: string[]) {
   await shopper.context().clearCookies()
   const email = await becomeShopper(shopper)
   await post(shopper, '/api/v1/me/addresses', {
     ...{ name: 'Priya Sharma', phone: '9876543210', line1: 'Flat 4B, Lotus', line2: '' },
     ...{ landmark: '', city: 'Sample Town', state: 'UTTAR_PRADESH', pincode: '999001' },
   })
-  await post(shopper, '/api/v1/cart/items', { sku, quantity: 1 })
+  for (const sku of skus) await post(shopper, '/api/v1/cart/items', { sku, quantity: 1 })
   await shopper.goto('/checkout')
   const main = shopper.getByRole('main')
   await main.getByRole('radio', { name: /Cash on Delivery/ }).check()

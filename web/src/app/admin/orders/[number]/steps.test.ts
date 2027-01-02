@@ -91,6 +91,25 @@ it('has a sentence of what happens for every step', () => {
   expect(JSON.stringify(steps)).not.toMatch(/—/)
 })
 
+// W9 of docs/design/test/issue-454-packing-slip.md
+it.each<[string, Order, boolean]>([
+  ['a confirmed order', order('CONFIRMED', ['PACKED', 'CANCELLED']), true],
+  ['a packed order', order('PACKED', ['SHIPPED', 'CANCELLED']), true],
+  ['a replacement to ship', order('REPLACEMENT_DUE', ['REPLACEMENT_SHIPPED']), true],
+  ['a shipped order', order('SHIPPED', ['DELIVERED', 'RTO']), false],
+  ['a replacement on its way', order('REPLACEMENT_SHIPPED', ['REPLACED']), false],
+  ['an order that waits for its payment', order('PENDING_PAYMENT', ['CANCELLED']), false],
+  ['a cancelled order', order('CANCELLED', []), false],
+  ['a delivered order', order('DELIVERED', ['RETURN_REQUESTED'], { mayRecordCash: true }), false],
+  [
+    'a return asked for',
+    order('RETURN_REQUESTED', ['RETURNED', 'REPLACEMENT_DUE', 'DELIVERED']),
+    false,
+  ],
+])('offers the packing slip of %s only while a parcel is made up', (_, given, offered) => {
+  expect(MAY.printSlip(given)).toBe(offered)
+})
+
 // N2
 it('names the other steps only while one is allowed', () => {
   expect(hasOtherSteps(order('SHIPPED', ['DELIVERED', 'RTO']))).toBe(true)

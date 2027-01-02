@@ -20,6 +20,26 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## The packing slip (2027-01-02)
+
+**Status: Delegated choice, 2027-01-02, while building E14-16 (#454).**
+The owner said yes to the slip on 2026-12-30, answering #423, new part 3: "one page with the address and what goes in the box, without prices".
+The ticket asked two questions, and neither moves money, touches the law or the owner's accounts, so both are settled with the recommended option.
+
+- **A page to print from the browser, not a PDF from the API.** A slip holds no tax and needs no number of its own, so nothing is kept or numbered, and the API needs nothing new: the page reads the admin's answer of the order, which admins alone get. Also possible: a PDF made by the API as the invoice is (#156), which adds a template and a download for a paper that nobody keeps.
+- **A replacement gets a slip of its own:** the same page titled "Packing slip of the replacement", while the replacement is due, on its way or delivered. Its lines are the sale's, because a replacement is every unit of every line again (#403).
+
+Settled while building it:
+
+- **The link "Print the packing slip" stands in the box "Next step"** while the step is packing, shipping, or shipping the replacement, under the step's sentence. The ticket also proposed the box "The parcel" once the order is packed; that box shows only once a parcel left the shop, so the link stays where the parcel is made up. It is a link, not a button, because it leads to another page.
+- **The slip shows** the logo in its one colour and the shop's name, "Packing slip", the order's number and the day it was placed, the address with the phone, and each line with a square to tick, its brand, its name with its choices, and how many; how many items there are in all; and, once admins typed in who sells, the customer care's email and phone for something missing.
+- **The slip never shows** a price, a total, a tax, a discount or coupon, a fee, the way to pay, the number of an invoice, credit note or challan, the shopper's email address, the courier or a picture. No picture, because it costs ink and room, and the brand, name and choices say what to take from the shelf.
+- **What the packer does stands on the screen, not on the slip:** "tick each line, and put the slip in the box", and "print the invoice, or for a replacement the delivery challan, when you ship it, and put it with the parcel". The drawing of #423 put the second sentence on the slip; the shopper, who reads the slip, needs neither.
+- **An order that waits for its payment, or was cancelled, has no slip,** and the page says why. Every other order has one, also after it left, to print again what went out.
+- **On paper only the slip prints, on A4 with a margin of 12 mm:** the admin's menu and everything above the slip stay off paper, a line never breaks across two sheets, and an order of 10 lines fits one sheet even when every name takes two lines.
+
+Design: [../design/low-level/issue-454-packing-slip.md](../design/low-level/issue-454-packing-slip.md).
+
 ## Correcting a tracking number (2027-01-02)
 
 **Status: Delegated choice, 2027-01-02, while building E14-15 (#453).**
@@ -667,7 +687,7 @@ When an invoice is issued was asked on #155 already (when the order is shipped),
 - **The shipped email names the invoice and leads to the order's page, where the shopper downloads it; it attaches nothing.** An attachment would put a person's name and address into every mailbox that the email passes. #156's choice "The invoice as a PDF (2026-12-25)" says the same.
 - **The email says that the order is on its way, with the courier, the tracking number, the link to follow it, the invoice's number, and for an order in cash the amount to keep ready.** The review of #174 reads it before launch.
 - **A mistyped tracking number is not corrected in this ticket.** A correction changes the shopper's link and needs its own history; it is a wish for a later ticket.
-- **No packing or shipping of several orders at once, and no packing slip,** unless the owner asks.
+- **No packing or shipping of several orders at once, and no packing slip,** unless the owner asks. **The packing slip is superseded on 2026-12-30** by the owner's answer on #423, new part 3: "one page with the address and what goes in the box, without prices", which #454 builds (see "The packing slip (2027-01-02)"). Several orders at once still wait for the owner.
 
 Settled while building it:
 

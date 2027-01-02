@@ -315,3 +315,12 @@
     transform: none;
   }
 }
+
+/*
+ * Paper (#454): an A4 sheet, the usual size in India, with a margin that every printer leaves. Only what a page
+ * marks for print goes on it; the admin's menu never does.
+ */
+@page {
+  size: A4;
+  margin: 12mm;
+}

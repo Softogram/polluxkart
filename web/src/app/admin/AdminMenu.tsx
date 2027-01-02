@@ -31,7 +31,7 @@ interface Props {
 export function AdminMenu({ email, counts, children }: Props) {
   return (
     <div className="lg:flex">
-      <header className="flex items-center gap-1 border-b border-border px-4 py-2 lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:items-stretch lg:overflow-y-auto lg:border-b-0 lg:bg-secondary lg:p-4">
+      <header className="flex items-center gap-1 border-b border-border px-4 py-2 print:hidden lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:items-stretch lg:overflow-y-auto lg:border-b-0 lg:bg-secondary lg:p-4">
         {/* The icon lines up with the edge of the page. On a laptop only the panel stays here, as a part of it. */}
         <div className="-ml-3 lg:contents">
           <SidePanel

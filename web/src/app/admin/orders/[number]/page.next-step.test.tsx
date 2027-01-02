@@ -6,6 +6,7 @@ import { standInApi } from '@/test/api'
 import '@/test/dialog'
 import type { AdminOrder } from '../words'
 import OrderPage from './page'
+import { nextStepOf } from './steps'
 
 const refresh = vi.hoisted(() => vi.fn())
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }))
@@ -237,4 +238,30 @@ it('has no box when no step moves the order on, and no bars for a cancelled orde
   expect(screen.queryByRole('region', { name: 'Where the order stands' })).toBeNull()
   expect(screen.queryByRole('region', { name: 'If it must stop' })).toBeNull()
   expect(screen.queryAllByRole('button')).toEqual([])
+})
+
+// W9 of docs/design/test/issue-454-packing-slip.md
+it.each([
+  ['to pack', CONFIRMED],
+  ['to ship', PACKED],
+])('links to the packing slip in the box of the next step, for an order %s', async (_, order) => {
+  shopWith(order)
+
+  render(await show())
+
+  const link = part('Next step').getByRole('link', { name: 'Print the packing slip' })
+  expect(link.getAttribute('href')).toBe('/admin/orders/PK2612-00042/packing-slip')
+  expect(link.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true')
+  // Under the sentence of the step, above its button.
+  expect(link.previousElementSibling!.textContent).toBe(nextStepOf(order)!.what)
+  expect(screen.getAllByRole('link', { name: 'Print the packing slip' })).toHaveLength(1)
+})
+
+// W9
+it('has no link to the packing slip once no parcel is made up', async () => {
+  shopWith({ ...CONFIRMED, status: 'CANCELLED', paymentStatus: 'REFUNDED', allowedMoves: [] })
+
+  render(await show())
+
+  expect(screen.queryByRole('link', { name: 'Print the packing slip' })).toBeNull()
 })
