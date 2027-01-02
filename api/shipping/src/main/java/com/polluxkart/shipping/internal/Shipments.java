@@ -2,6 +2,7 @@ package com.polluxkart.shipping.internal;
 
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.ServiceException;
+import com.polluxkart.shipping.api.CorrectTracking;
 import com.polluxkart.shipping.api.CourierId;
 import com.polluxkart.shipping.api.Parcel;
 import com.polluxkart.shipping.api.RecordShipment;
@@ -19,8 +20,9 @@ import org.springframework.stereotype.Service;
 
 /**
  * The parcels that leave the shop (#149). Each is recorded once for its key, and its link is made from its courier's
- * tracking page whenever it is read, so a corrected page mends the links of old parcels too (#148). The design:
- * docs/design/low-level/issue-149-pack-and-ship.md.
+ * tracking page whenever it is read, so a corrected page mends the links of old parcels too (#148). A parcel is shown
+ * with the number of its last correction (#453), and keeps the number that it left with. The designs:
+ * docs/design/low-level/issue-149-pack-and-ship.md and issue-453-correct-tracking-number.md.
  */
 @Service
 class Shipments implements ShippingApi {
@@ -108,12 +110,49 @@ class Shipments implements ShippingApi {
   }
 
   @Override
+  public String tidyTrackingNumber(String typed) {
+    return TrackingNumber.of(typed).value();
+  }
+
+  @Override
+  public Shipment correctTrackingNumber(CorrectTracking asked) {
+    // Checked again: what the database keeps must be numbers as a form tidies them.
+    var correction =
+        new ShipmentBook.Correction(
+            asked.key(),
+            parcelOf(asked).id(),
+            asked.position(),
+            new TrackingNumber(asked.from()).value(),
+            new TrackingNumber(asked.to()).value());
+    book.addCorrection(correction, asked.at().truncatedTo(ChronoUnit.MICROS));
+    ShipmentBook.Correction saved =
+        book.correctionWithKey(asked.key())
+            .orElseThrow(
+                () ->
+                    new IllegalStateException(
+                        "correction " + asked.position() + " of order " + asked.order().value() + " has another key"));
+    if (!saved.equals(correction)) {
+      throw new IllegalStateException("the key " + asked.key() + " recorded another correction");
+    }
+    return shown(parcelOf(asked));
+  }
+
+  private Saved parcelOf(CorrectTracking asked) {
+    return book.withKey(asked.shippingKey())
+        .filter(saved -> saved.orderId().equals(asked.order().value()))
+        .orElseThrow(
+            () ->
+                new IllegalStateException(
+                    "order " + asked.order().value() + " has no parcel of the key " + asked.shippingKey()));
+  }
+
+  @Override
   public List<Shipment> shipmentsOf(List<OrderId> orders) {
     return book.of(orders).stream().map(this::shown).toList();
   }
 
   private Shipment shown(Saved saved) {
-    Tracking tracking = provider.tracking(saved.courier(), new TrackingNumber(saved.trackingNumber()));
+    Tracking tracking = provider.tracking(saved.courier(), new TrackingNumber(saved.shownNumber()));
     return new Shipment(
         saved.id(),
         new OrderId(saved.orderId()),

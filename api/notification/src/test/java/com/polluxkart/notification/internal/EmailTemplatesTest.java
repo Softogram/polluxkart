@@ -27,6 +27,7 @@ import com.polluxkart.notification.api.ReplacedEmail;
 import com.polluxkart.notification.api.ReplacementDueEmail;
 import com.polluxkart.notification.api.ReplacementShippedEmail;
 import com.polluxkart.notification.api.ResetPasswordEmail;
+import com.polluxkart.notification.api.TrackingNumberCorrectedEmail;
 import com.polluxkart.notification.internal.transport.EmailLogo;
 import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.Money;
@@ -38,6 +39,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -92,7 +94,10 @@ class EmailTemplatesTest {
           Map.entry(
               "replacement-shipped",
               new ReplacementShippedEmail(cashOrder(), "Swift Couriers", "AWB 456", TRACKING_LINK, "DC/26-27/000001")),
-          Map.entry("replaced", new ReplacedEmail(cashOrder(), Instant.parse("2026-12-29T10:00:00Z"))));
+          Map.entry("replaced", new ReplacedEmail(cashOrder(), Instant.parse("2026-12-29T10:00:00Z"))),
+          Map.entry(
+              "tracking-number-corrected",
+              new TrackingNumberCorrectedEmail(cashOrder(), "Swift Couriers", "AWB 457", TRACKING_LINK, false)));
 
   private final EmailTemplates templates =
       new EmailTemplates(new SiteSettings("https://shop.test"));
@@ -711,6 +716,62 @@ class EmailTemplatesTest {
         .isInstanceOf(NullPointerException.class);
   }
 
+  /**
+   * C3 of #453: the right tracking number of an order on its way, with its link, after an admin corrected a mistyped
+   * one. It says that the earlier email was wrong, and never names the wrong number.
+   */
+  @Test
+  void theEmailOfACorrectedTrackingNumber() {
+    var email = templates.fill("tracking-number-corrected", PRIYA, EXAMPLES.get("tracking-number-corrected"));
+
+    assertThat(email.subject()).isEqualTo("The right tracking number of your order PK2612-00042");
+    assertThat(email.text())
+        .startsWith(
+            "The tracking number in our earlier email about your order PK2612-00042 was wrong. We are sorry for the"
+                + " trouble.\n\n"
+                + "The right tracking number is AWB 457, with Swift Couriers.\n\n"
+                + "Follow your parcel:\n\n"
+                + TRACKING_LINK
+                + "\n\n"
+                + "Your order's page shows the right number too.\n\n")
+        .contains("Galaxy A56", "https://shop.test/account/orders/PK2612-00042")
+        .doesNotContain("replacement", "Ask Swift Couriers");
+    assertThat(email.html().replaceAll("\\s+", " "))
+        .contains(
+            ">The right tracking number of your order</h1>",
+            "The tracking number in our earlier email about your order <strong>PK2612-00042</strong> was wrong.",
+            "The right tracking number is <strong>AWB 457</strong>, with <strong>Swift Couriers</strong>.",
+            ">Follow your parcel</a>")
+        .doesNotContain("replacement");
+  }
+
+  /** R1 and C14 of #453: the replacement's parcel, with a courier that has no tracking page. */
+  @Test
+  void theEmailOfACorrectedTrackingNumberOfAReplacementWithoutALink() {
+    var email =
+        templates.fill(
+            "tracking-number-corrected",
+            PRIYA,
+            new TrackingNumberCorrectedEmail(toKerala(), "Town Post", "TP-44", null, true));
+
+    assertThat(email.subject()).startsWith("The right tracking number of your replacement for order ");
+    assertThat(email.text())
+        .contains(
+            "The tracking number in our earlier email about the replacement for your order ",
+            "The right tracking number is TP-44, with Town Post. Ask Town Post with this number where your parcel is.")
+        .doesNotContain("Follow your parcel", "courier.example");
+    assertThat(email.html().replaceAll("\\s+", " "))
+        .contains(
+            ">The right tracking number of your replacement</h1>",
+            "about the replacement for your order <strong>",
+            "Ask <span>Town Post</span> with this number where your parcel is.")
+        .doesNotContain("Follow your parcel");
+    assertThatThrownBy(() -> new TrackingNumberCorrectedEmail(toKerala(), "Town Post", "TP-44", "http://x.example/1", true))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new TrackingNumberCorrectedEmail(toKerala(), "Town Post", null, null, true))
+        .isInstanceOf(NullPointerException.class);
+  }
+
   /** E2 of #435: the replacement reached its shopper, at a moment written in India's time. */
   @Test
   void theEmailOfADeliveredReplacement() {
@@ -1065,7 +1126,8 @@ class EmailTemplatesTest {
         .filteredOn(link -> !link.equals(TRACKING_LINK))
         .allSatisfy(link -> assertThat(link).startsWith("https://shop.test/"));
     assertThat(links.stream().filter(TRACKING_LINK::equals).count())
-        .isEqualTo(name.equals("order-shipped") || name.equals("replacement-shipped") ? 1 : 0);
+        .isEqualTo(
+            Set.of("order-shipped", "replacement-shipped", "tracking-number-corrected").contains(name) ? 1 : 0);
     assertThat(found("(?:color:|solid) ([^;]+);", email.html())).isSubsetOf(coloursOfTheTheme());
     assertThat(email.html())
         .as("white on our teal is too faint to read, and the browser tests let it pass for the website")

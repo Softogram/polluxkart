@@ -9,6 +9,7 @@ import com.polluxkart.order.internal.persistence.ReplacementShipRequests;
 import com.polluxkart.order.internal.persistence.ReturnedLines;
 import com.polluxkart.order.internal.persistence.SentBackLines;
 import com.polluxkart.order.internal.persistence.ShipRequests;
+import com.polluxkart.order.internal.persistence.TrackingCorrections;
 import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.PaymentDataApi;
 import com.polluxkart.shared.Money;
@@ -108,6 +109,7 @@ public class AdminOrders {
   private final ReturnedLines returned;
   private final ReturnWindows returns;
   private final Consignments consignments;
+  private final TrackingCorrections corrections;
   private final Clock clock;
 
   AdminOrders(
@@ -125,6 +127,7 @@ public class AdminOrders {
       ReturnedLines returned,
       ReturnWindows returns,
       Consignments consignments,
+      TrackingCorrections corrections,
       Clock clock) {
     this.orders = orders;
     this.payments = payments;
@@ -140,6 +143,7 @@ public class AdminOrders {
     this.returned = returned;
     this.returns = returns;
     this.consignments = consignments;
+    this.corrections = corrections;
     this.clock = clock;
   }
 
@@ -208,7 +212,9 @@ public class AdminOrders {
             .collected(cashMayBeThere ? collected.of(id).orElse(null) : null)
             .paidBack(paidBack ? paybacks.of(id).orElse(null) : null)
             .returning(returns.stateOf(shown))
-            .shippingReplacement(replacingOf(shown, parcels));
+            .shippingReplacement(replacingOf(shown, parcels))
+            // A tracking number is corrected only once its parcel left (#453), so only then are they asked for.
+            .corrected(parcels.isEmpty() ? List.of() : corrections.of(id));
     List<OrderStatus> moves = found.allowedMoves();
     boolean inCash = shown.paymentMethod() == PaymentMethod.CASH_ON_DELIVERY;
     boolean returnable = moves.contains(OrderStatus.RETURNED);

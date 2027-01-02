@@ -49,6 +49,29 @@ public interface ShippingApi {
    */
   Shipment markSentBack(OrderId order, Instant at);
 
-  /** The shipments of these orders, the oldest first. An order that did not leave has none. */
+  /**
+   * Tidies a tracking number as a form does, and checks nothing else: a parcel on its way keeps its courier, also one
+   * hidden since (#453).
+   *
+   * @throws com.polluxkart.shared.ServiceException {@code tracking_number_invalid} for a number that is not 1 to 40
+   *     signs
+   */
+  String tidyTrackingNumber(String typed);
+
+  /**
+   * Records a correction of the tracking number of the order's parcel of this key (#453), once for each key, and
+   * answers with the parcel, shown with its newest number. A repeat changes nothing. The parcel keeps the number that
+   * it left with, so a repeat of {@link #record} still finds the same parcel. A parcel delivered or come back since
+   * still takes it: the order decided it while the parcel was on its way.
+   *
+   * @throws IllegalStateException for a key that recorded another correction, a position that another key took, or a
+   *     shipping key that recorded no parcel of the order. Only a mistake in the caller's code sends one
+   */
+  Shipment correctTrackingNumber(CorrectTracking correction);
+
+  /**
+   * The shipments of these orders, the oldest first, each with its newest tracking number (#453). An order that did
+   * not leave has none.
+   */
   List<Shipment> shipmentsOf(List<OrderId> orders);
 }

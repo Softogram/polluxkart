@@ -17,6 +17,8 @@ import {
 /** One order with everything to pack it, for admins (#147), and one move of it with who made it. */
 export type AdminOrder = components['schemas']['AdminOrderView']
 export type AdminStep = AdminOrder['history'][number]
+/** One correction of a parcel's tracking number, with both numbers, who made it and when (#453). */
+export type AdminTrackingCorrection = AdminOrder['trackingCorrections'][number]
 
 /** One attempt to pay an order online, and what was wrong with a payment of it (#139). */
 export type AdminAttempt = AdminOrder['payments'][number]
@@ -238,6 +240,33 @@ export function moverOf(step: Pick<AdminStep, 'by' | 'byId'>, names: ReadonlyMap
   if (step.by === 'SYSTEM') return 'by the shop'
   const name = step.byId ? names.get(step.byId) : undefined
   return name ? `by ${name}` : 'by an admin whose account was deleted'
+}
+
+/** One line of "What happened": a move of the order, or a correction of a parcel's tracking number (#453). */
+export type Happening =
+  | { at: string; step: AdminStep; correction?: never }
+  | { at: string; correction: AdminTrackingCorrection; step?: never }
+
+/**
+ * The moves of an order and the corrections of its tracking numbers, in the order in which they were made. A
+ * correction made in the same moment as a move comes after it, since a parcel is corrected only once it left.
+ */
+export function happeningsOf(
+  order: Pick<AdminOrder, 'history' | 'trackingCorrections'>,
+): Happening[] {
+  const all: Happening[] = [
+    ...order.history.map((step) => ({ at: step.at, step })),
+    ...order.trackingCorrections.map((correction) => ({ at: correction.at, correction })),
+  ]
+  // The sort keeps the order of two with the same moment: the moves first, each list in its own order.
+  return all.sort((one, other) => Date.parse(one.at) - Date.parse(other.at))
+}
+
+/** "Tracking number corrected", or of the replacement's parcel, as "What happened" names a correction (#453). */
+export function correctedInWords(correction: Pick<AdminTrackingCorrection, 'parcel'>): string {
+  return correction.parcel === 'REPLACEMENT'
+    ? "Replacement's tracking number corrected"
+    : 'Tracking number corrected'
 }
 
 /** Who recorded the cash of an order, and when (#150). */

@@ -42,6 +42,8 @@ import org.jspecify.annotations.Nullable;
  * @param replacing the shipping of its replacement, once it began (#435). Null before, and for an order with none
  * @param consignment what the parcel that an admin may ship now is worth, and whether it needs an e-way bill (#431):
  *     the sale's while the order is packed, the replacement's while it is due. Null while no ship move is allowed
+ * @param corrections every correction of the tracking numbers of its parcels (#453), the oldest first. Empty for an
+ *     order that never left
  */
 public record AdminOrder(
     ShownOrder order,
@@ -62,7 +64,8 @@ public record AdminOrder(
     List<UnitsCheck.Line> returned,
     @Nullable CashPayback payback,
     @Nullable Replacing replacing,
-    @Nullable Consignment consignment) {
+    @Nullable Consignment consignment,
+    List<TrackingCorrection> corrections) {
 
   public AdminOrder {
     Objects.requireNonNull(order, "order");
@@ -71,13 +74,14 @@ public record AdminOrder(
     refunds = List.copyOf(refunds);
     sentBack = List.copyOf(sentBack);
     returned = List.copyOf(returned);
+    corrections = List.copyOf(corrections);
   }
 
   /** An order as its own row and history tell of it, before anything of other services is asked. */
   public AdminOrder(ShownOrder order, @Nullable String coupon, List<Step> history) {
     this(
         order, coupon, history, List.of(), List.of(), null, null, null, null, null, null, List.of(), null, null, null,
-        List.of(), null, null, null);
+        List.of(), null, null, null, List.of());
   }
 
   /**
@@ -108,7 +112,8 @@ public record AdminOrder(
         returned,
         payback,
         replacing,
-        consignment);
+        consignment,
+        corrections);
   }
 
   /**
@@ -142,7 +147,8 @@ public record AdminOrder(
         returned,
         payback,
         shipped,
-        consignment);
+        consignment,
+        corrections);
   }
 
   /** The same order, with what the parcel that may be shipped now is worth (#431). */
@@ -166,7 +172,45 @@ public record AdminOrder(
         returned,
         payback,
         replacing,
-        next);
+        next,
+        corrections);
+  }
+
+  /** The same order, with the corrections of its parcels' tracking numbers (#453). */
+  AdminOrder corrected(List<TrackingCorrection> made) {
+    return new AdminOrder(
+        order,
+        coupon,
+        history,
+        payments,
+        refunds,
+        refundIfCancelled,
+        invoice,
+        shipRequest,
+        shipment,
+        cash,
+        refundIfSentBack,
+        sentBack,
+        creditNote,
+        returns,
+        refundIfReturned,
+        returned,
+        payback,
+        replacing,
+        consignment,
+        made);
+  }
+
+  /**
+   * The parcel whose tracking number an admin may correct now (#453): the one on its way, once it left. Null while none
+   * is.
+   */
+  public @Nullable OrderParcel correctableParcel() {
+    OrderParcel parcel = OrderParcel.onItsWay(order.status());
+    if (parcel == OrderParcel.SALE) {
+      return shipment == null ? null : parcel;
+    }
+    return parcel == null || replacing == null || replacing.parcel() == null ? null : parcel;
   }
 
   /** The same order, with how its shipping began and its parcel. */
@@ -190,7 +234,8 @@ public record AdminOrder(
         returned,
         payback,
         replacing,
-        consignment);
+        consignment,
+        corrections);
   }
 
   /** The same order, with the record of its cash. */
@@ -214,7 +259,8 @@ public record AdminOrder(
         returned,
         payback,
         replacing,
-        consignment);
+        consignment,
+        corrections);
   }
 
   /** The same order, with what its coming back would give back, what came back of it, and its credit note (#152). */
@@ -238,7 +284,8 @@ public record AdminOrder(
         returned,
         payback,
         replacing,
-        consignment);
+        consignment,
+        corrections);
   }
 
   /**
@@ -276,7 +323,8 @@ public record AdminOrder(
         returned,
         payback,
         replacing,
-        consignment);
+        consignment,
+        corrections);
   }
 
   /** The same order, with what accepting its return would give back, and what came back of it (#401). */
@@ -300,7 +348,8 @@ public record AdminOrder(
         found,
         payback,
         replacing,
-        consignment);
+        consignment,
+        corrections);
   }
 
   /** The same order, with the cash that the shop paid back of it (#402). */
@@ -324,7 +373,8 @@ public record AdminOrder(
         returned,
         recorded,
         replacing,
-        consignment);
+        consignment,
+        corrections);
   }
 
   /**

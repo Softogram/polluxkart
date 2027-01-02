@@ -127,6 +127,24 @@ public enum OrderErrorCode implements ErrorCode {
    */
   PAYBACK_KEY_REUSED(ErrorCategory.INVALID_ARGUMENT, "This key came before with other details"),
   /**
+   * The page showed the order in a status in which no parcel is on its way (#453): one delivered or come back keeps its
+   * number. Look at the order again.
+   */
+  TRACKING_NOT_CORRECTABLE(
+      ErrorCategory.FAILED_PRECONDITION, "Only the tracking number of a parcel on its way can be corrected"),
+  /** The right number is the number that the page showed (#453). Nothing changed. */
+  TRACKING_NUMBER_UNCHANGED(ErrorCategory.INVALID_ARGUMENT, "This is the tracking number now"),
+  /**
+   * Another admin corrected the tracking number meanwhile to another number (#453). Nothing changed. Look at the order
+   * again.
+   */
+  TRACKING_NUMBER_CHANGED(ErrorCategory.CONFLICT, "Somebody corrected this tracking number since you looked"),
+  /**
+   * The idempotency key made a correction of another order, or of this one with other numbers (#453). A mistake of the
+   * page.
+   */
+  CORRECTION_KEY_REUSED(ErrorCategory.INVALID_ARGUMENT, "This key came before with other details"),
+  /**
    * The open cash orders of one shopper could together reach Rs 2 lakh, which the income tax law forbids taking in
    * cash. Lower the highest total or the most of open orders.
    */

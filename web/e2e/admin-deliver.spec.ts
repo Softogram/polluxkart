@@ -79,10 +79,12 @@ async function deliverAndRecord(
   const payment = main.getByRole('definition').filter({ hasText: 'Cash on Delivery' })
   await expect(payment).toHaveText('Cash on Delivery, ₹9,999 to collect')
   // Look B (#424): the next step, the other steps, then the papers at the right.
+  // The parcel is on its way, so its box offers to correct the tracking number (#453).
   await expect(main.getByRole('button')).toHaveText([
     'Mark as delivered',
     'Record as come back',
     /^Download invoice/,
+    'Correct the tracking number',
   ])
 
   await main.getByRole('button', { name: 'Mark as delivered' }).click()

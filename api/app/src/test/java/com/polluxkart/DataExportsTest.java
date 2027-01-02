@@ -38,6 +38,7 @@ import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
+import com.polluxkart.shipping.api.CorrectTracking;
 import com.polluxkart.shipping.api.CourierId;
 import com.polluxkart.shipping.api.Parcel;
 import com.polluxkart.shipping.api.RecordShipment;
@@ -602,6 +603,16 @@ class DataExportsTest {
       @Override
       public Shipment markSentBack(OrderId order, Instant at) {
         throw new AssertionError("nothing comes back");
+      }
+
+      @Override
+      public String tidyTrackingNumber(String typed) {
+        throw new AssertionError("nothing is corrected");
+      }
+
+      @Override
+      public Shipment correctTrackingNumber(CorrectTracking correction) {
+        throw new AssertionError("nothing is corrected");
       }
 
       @Override

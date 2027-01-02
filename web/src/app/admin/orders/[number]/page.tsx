@@ -33,6 +33,8 @@ import {
   REFUNDS,
   cameBackInWords,
   cashInWords,
+  correctedInWords,
+  happeningsOf,
   invoiceInWords,
   mismatchInWords,
   moverOf,
@@ -52,6 +54,7 @@ import { AdminCancel } from './AdminCancel'
 import { AdminAcceptReturn } from './AdminAcceptReturn'
 import { AdminCash } from './AdminCash'
 import { AdminCashPayback } from './AdminCashPayback'
+import { AdminCorrectTracking } from './AdminCorrectTracking'
 import { AdminDeclineReturn } from './AdminDeclineReturn'
 import { AdminDeliver } from './AdminDeliver'
 import { AdminPack } from './AdminPack'
@@ -70,8 +73,9 @@ export const metadata: Metadata = {
  * return asked for" and "Decline the return" (#151), "Accept the return" (#401), "Record the cash paid back" (#402),
  * each from what the API allows now, the parcel once it left, what came back of it or of its return, where it stands
  * with its return, and the cash paid back. A return accepted with a replacement ships it, "Ship the replacement" with
- * its delivery challan, and marks it delivered (#435), and its parcel follows the sale's. The couriers are read only
- * while the order or its replacement can be shipped.
+ * its delivery challan, and marks it delivered (#435), and its parcel follows the sale's. The parcel on its way offers
+ * "Correct the tracking number", and "What happened" lists each correction with both numbers (#453). The couriers
+ * are read only while the order or its replacement can be shipped.
  * There is no loading page above it, so an order that does not exist never answers with status 200 first.
  */
 export default async function OrderPage({ params }: PageProps<'/admin/orders/[number]'>) {
@@ -88,12 +92,13 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
       order.allowedMoves.includes('REPLACEMENT_SHIPPED')
     )
       couriers = (await unwrap(serverApi.GET('/api/v1/admin/shipping/couriers'))).items
-    // The shopper, every admin who moved it, and the admins who recorded its cash and its cash paid back, with one
-    // call. An account that was deleted is not in the answer.
+    // The shopper, every admin who moved it or corrected a tracking number, and the admins who recorded its cash and
+    // its cash paid back, with one call. An account that was deleted is not in the answer.
     const ids = [
       ...new Set([
         order.shopperId,
         ...order.history.flatMap(({ by, byId }) => (by === 'ADMIN' && byId ? [byId] : [])),
+        ...order.trackingCorrections.map(({ byId }) => byId),
         ...(order.cashCollection ? [order.cashCollection.collectedBy] : []),
         ...(order.cashPayback ? [order.cashPayback.paidBackBy] : []),
       ]),
@@ -221,16 +226,28 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
               What happened
             </h2>
             <ol className="space-y-3 text-sm">
-              {order.history.map((step) => (
-                <li key={`${step.at} ${step.to}`} className="space-y-1">
-                  <p>
-                    <span className="font-medium">{stepOf(step)}</span>
-                    {` ${moverOf(step, names)}, ${readableMoment(step.at)}`}
-                  </p>
-                  {step.reason && <p>{`Why: ${CANCEL_REASONS[step.reason]}`}</p>}
-                  {step.note && <p className="text-muted-foreground wrap-anywhere">{step.note}</p>}
-                </li>
-              ))}
+              {happeningsOf(order).map(({ step, correction }) =>
+                step ? (
+                  <li key={`${step.at} ${step.to}`} className="space-y-1">
+                    <p>
+                      <span className="font-medium">{stepOf(step)}</span>
+                      {` ${moverOf(step, names)}, ${readableMoment(step.at)}`}
+                    </p>
+                    {step.reason && <p>{`Why: ${CANCEL_REASONS[step.reason]}`}</p>}
+                    {step.note && (
+                      <p className="text-muted-foreground wrap-anywhere">{step.note}</p>
+                    )}
+                  </li>
+                ) : (
+                  <li key={`${correction.at} ${correction.to}`} className="space-y-1">
+                    <p>
+                      <span className="font-medium">{correctedInWords(correction)}</span>
+                      {` ${moverOf({ by: 'ADMIN', byId: correction.byId }, names)}, ${readableMoment(correction.at)}`}
+                    </p>
+                    <p className="wrap-anywhere">{`From ${correction.from} to ${correction.to}.`}</p>
+                  </li>
+                ),
+              )}
             </ol>
             <p className="flex flex-wrap gap-x-6 text-sm">
               <TextLink
@@ -292,14 +309,20 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
             status={order.status}
             follow="Follow the parcel"
             ewayBill={order.shipRequest?.ewayBillNumber}
-          />
+          >
+            {order.shipment && <AdminCorrectTracking order={order} parcel={order.shipment} />}
+          </ParcelOf>
           <ParcelOf
             parcel={order.replacementShipment}
             status={order.status}
             follow="Follow the replacement"
             replacement
             ewayBill={order.replacementShipRequest?.ewayBillNumber}
-          />
+          >
+            {order.replacementShipment && (
+              <AdminCorrectTracking order={order} parcel={order.replacementShipment} replacement />
+            )}
+          </ParcelOf>
           {order.payments.length > 0 && (
             <section
               aria-labelledby="payments"

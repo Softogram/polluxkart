@@ -78,10 +78,12 @@ async function paidOnlineAndWrittenOff(
   const main = admin.getByRole('main')
   const standing = admin.getByRole('heading', { level: 1 }).locator('..')
   // Look B (#424): the next step, the other steps, then the papers at the right.
+  // The parcel is on its way, so its box offers to correct the tracking number (#453).
   await expect(main.getByRole('button')).toHaveText([
     'Mark as delivered',
     'Record as come back',
     /^Download invoice/,
+    'Correct the tracking number',
   ])
 
   await main.getByRole('button', { name: 'Record as come back' }).click()

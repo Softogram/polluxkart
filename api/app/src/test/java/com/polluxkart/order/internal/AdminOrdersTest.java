@@ -464,8 +464,12 @@ class AdminOrdersTest {
             "replacementShipRequest",
             "replacementShipment",
             "challanNumber",
-            "consignment");
+            "consignment",
+            "trackingCorrections",
+            "correctableParcel");
     assertThat(read.required("shipRequest").isNull()).as("not packed yet").isTrue();
+    assertThat(read.required("trackingCorrections")).as("never left, of #453").isEmpty();
+    assertThat(read.required("correctableParcel").isNull()).as("no parcel on its way, of #453").isTrue();
     assertThat(read.required("consignment").isNull()).as("not packed yet, so nothing may be shipped, of #431").isTrue();
     assertThat(read.required("returnLastDay").isNull()).as("not delivered yet, of #151").isTrue();
     assertThat(read.required("returnWindowOpen").asBoolean()).isFalse();
@@ -680,6 +684,9 @@ class AdminOrdersTest {
     assertThat(read(walked.number()).required("refundIfCancelledPaise").isNull()).as("a shipped order").isTrue();
     assertThat(read(walked.number()).required("allowedMoves").valueStream().map(JsonNode::asString))
         .containsExactly("DELIVERED", "RTO");
+    // Shipped by the walk, which writes a ship request and no parcel: nothing to correct, or the correction would be
+    // written and then find no parcel in shipping (#453).
+    assertThat(read(walked.number()).required("correctableParcel").isNull()).as("shipped without a parcel").isTrue();
     assertThat(read(large.number()).required("lines").valueStream().map(line -> line.required("name").asString()))
         .containsExactly("Galaxy A56 1", "Galaxy A56 2", "Galaxy A56 3");
     assertThat(read(walked.number()).required("history")).hasSize(4);

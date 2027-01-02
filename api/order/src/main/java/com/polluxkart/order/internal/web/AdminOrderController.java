@@ -12,6 +12,7 @@ import com.polluxkart.order.internal.AdminReplacements;
 import com.polluxkart.order.internal.AdminReturns;
 import com.polluxkart.order.internal.AdminSentBack;
 import com.polluxkart.order.internal.AdminShipping;
+import com.polluxkart.order.internal.AdminTrackingCorrections;
 import com.polluxkart.order.internal.Consignment;
 import com.polluxkart.order.internal.CancelReason;
 import com.polluxkart.order.internal.CashCollection;
@@ -21,6 +22,7 @@ import com.polluxkart.order.internal.CashPaybacks;
 import com.polluxkart.order.internal.Move;
 import com.polluxkart.order.internal.Moved;
 import com.polluxkart.order.internal.Mover;
+import com.polluxkart.order.internal.OrderParcel;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.order.internal.PaybackAsked;
 import com.polluxkart.order.internal.PaybackWay;
@@ -32,6 +34,7 @@ import com.polluxkart.order.internal.UnitsCheck;
 import com.polluxkart.order.internal.ShipRequest;
 import com.polluxkart.order.internal.ShownOrder;
 import com.polluxkart.order.internal.Supply;
+import com.polluxkart.order.internal.TrackingCorrection;
 import com.polluxkart.order.internal.web.OrderController.DeliverToView;
 import com.polluxkart.order.internal.web.OrderController.LineView;
 import com.polluxkart.order.internal.web.OrderController.ShipmentView;
@@ -91,6 +94,7 @@ class AdminOrderController {
   private final AdminReturns returns;
   private final AdminReplacements replacements;
   private final AdminReplacementShipping replacementShipping;
+  private final AdminTrackingCorrections trackingCorrections;
 
   AdminOrderController(
       AdminOrders orders,
@@ -103,7 +107,8 @@ class AdminOrderController {
       AdminSentBack sentBack,
       AdminReturns returns,
       AdminReplacements replacements,
-      AdminReplacementShipping replacementShipping) {
+      AdminReplacementShipping replacementShipping,
+      AdminTrackingCorrections trackingCorrections) {
     this.orders = orders;
     this.cancellations = cancellations;
     this.packing = packing;
@@ -115,6 +120,7 @@ class AdminOrderController {
     this.returns = returns;
     this.replacements = replacements;
     this.replacementShipping = replacementShipping;
+    this.trackingCorrections = trackingCorrections;
   }
 
   /**
@@ -249,6 +255,32 @@ class AdminOrderController {
             asked.ewayBillNumber(),
             idempotencyKey);
     return ShippedView.of(shipped);
+  }
+
+  /**
+   * An admin corrects a mistyped tracking number while its parcel is on its way (#453). The body names the status that
+   * their page showed, which names the parcel: SHIPPED the sale's, REPLACEMENT_SHIPPED the replacement's; the number
+   * that it showed; and the right one. The correction, its entry in the history of changes and its event are saved
+   * under the order's lock, and the parcel is then shown with the right number everywhere. The shopper gets one email
+   * with the right link. The same key again answers with the same correction, and a second press that finds the right
+   * number there already answers with the correction that put it there, and writes nothing.
+   *
+   * <p>A status with no parcel on its way answers 409 {@code tracking_not_correctable}, an order that somebody moved
+   * since 409 {@code order_status_changed}, and a number that somebody corrected to another since 409 {@code
+   * tracking_number_changed}. The number that the page showed answers 400 {@code tracking_number_unchanged}, a number
+   * that is not 1 to 40 signs 400 {@code tracking_number_invalid}, and a key of another correction 400 {@code
+   * correction_key_reused}. A number that no order has answers 404 {@code order_not_found}. Nothing changes then.
+   */
+  @PostMapping("/{number}/tracking-number")
+  TrackingCorrectedView correctTrackingNumberAsAdmin(
+      @AuthenticationPrincipal UserId admin,
+      @PathVariable String number,
+      @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+      @Valid @RequestBody TrackingCorrectionAsked asked) {
+    AdminTrackingCorrections.Corrected corrected =
+        trackingCorrections.correct(
+            admin, number, asked.from(), asked.was(), asked.trackingNumber(), idempotencyKey);
+    return TrackingCorrectedView.of(corrected);
   }
 
   /**
@@ -724,6 +756,52 @@ class AdminOrderController {
       @Nullable @Size(max = 20) String ewayBillNumber) {}
 
   /**
+   * What an admin's page sends to correct a parcel's tracking number (#453).
+   *
+   * @param from the status that the page showed: SHIPPED for the sale's parcel, REPLACEMENT_SHIPPED for the
+   *     replacement's
+   * @param was the tracking number that the page showed
+   * @param trackingNumber the right one, as the admin typed it
+   */
+  record TrackingCorrectionAsked(
+      @NotNull OrderStatus from,
+      @NotBlank @Size(max = 40) String was,
+      @NotBlank @Size(max = 40) String trackingNumber) {}
+
+  /**
+   * A correction of a tracking number, as it was made (#453).
+   *
+   * @param parcel the sale's or the replacement's
+   * @param correctedAt when it was made
+   * @param shipment the parcel, as its shopper is shown it now, with the right number and its link
+   */
+  record TrackingCorrectedView(String number, OrderParcel parcel, Instant correctedAt, ShipmentView shipment) {
+
+    static TrackingCorrectedView of(AdminTrackingCorrections.Corrected corrected) {
+      return new TrackingCorrectedView(
+          corrected.number(),
+          corrected.correction().parcel(),
+          corrected.correction().at(),
+          ShipmentView.of(corrected.parcel()));
+    }
+  }
+
+  /**
+   * One correction of a parcel's tracking number, as the history of the order's page lists it (#453).
+   *
+   * @param parcel the sale's or the replacement's
+   * @param from the number before
+   * @param to the right number
+   * @param byId the admin who corrected it
+   */
+  record TrackingCorrectionView(OrderParcel parcel, String from, String to, UUID byId, Instant at) {
+
+    static TrackingCorrectionView of(TrackingCorrection made) {
+      return new TrackingCorrectionView(made.parcel(), made.from(), made.to(), made.by().value(), made.at());
+    }
+  }
+
+  /**
    * A shipping, as it was made the first time.
    *
    * @param shippedAt when the order was shipped
@@ -986,6 +1064,9 @@ class AdminOrderController {
    *     before
    * @param consignment what the parcel that an admin may ship now is worth (#431): the sale's while it is packed, the
    *     replacement's while it is due. Null while no ship move is allowed
+   * @param trackingCorrections every correction of its parcels' tracking numbers, the oldest first (#453)
+   * @param correctableParcel the parcel whose tracking number an admin may correct now, the one on its way (#453). Null
+   *     while none is
    */
   record View(
       String number,
@@ -1032,7 +1113,9 @@ class AdminOrderController {
       @Nullable ShipRequestView replacementShipRequest,
       @Nullable ShipmentView replacementShipment,
       @Nullable String challanNumber,
-      @Nullable ConsignmentView consignment) {
+      @Nullable ConsignmentView consignment,
+      List<TrackingCorrectionView> trackingCorrections,
+      @Nullable OrderParcel correctableParcel) {
 
     static View of(AdminOrder found) {
       Money back = found.refundIfCancelled();
@@ -1103,7 +1186,9 @@ class AdminOrderController {
           replacementRequest == null ? null : ShipRequestView.of(replacementRequest),
           replacementParcel == null ? null : ShipmentView.of(replacementParcel),
           replacing == null ? null : replacing.challan(),
-          next == null ? null : ConsignmentView.of(next));
+          next == null ? null : ConsignmentView.of(next),
+          found.corrections().stream().map(TrackingCorrectionView::of).toList(),
+          found.correctableParcel());
     }
   }
 

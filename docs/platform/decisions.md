@@ -20,6 +20,25 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## Correcting a tracking number (2027-01-02)
+
+**Status: Delegated choice, 2027-01-02, while building E14-15 (#453).**
+The owner's answer of 2026-12-30 on #423 holds: the shopper gets an email with the right link, and the history keeps both numbers.
+None of the choices below is about money, the law or the owner's accounts, so none was asked.
+
+- **Only the number is corrected, not the courier.** A parcel given to another courier is another parcel. Also possible: correcting both, which the ticket keeps out of scope.
+- **The e-way bill does not change.** Part A of Form GST EWB-01, which the seller fills in, names no tracking number; the courier's document number stands in part B, which the courier fills in, and the shop keeps only the twelve digits (#431).
+- **Only while the parcel is on its way:** the sale's while the order is `SHIPPED`, the replacement's while it is `REPLACEMENT_SHIPPED`. A delivered parcel, and one that came back, keeps its number, and the database refuses a correction of either.
+- **The page sends the number that it showed,** and a second press that finds the right number already there changes nothing and sends no email. Another admin's third number meanwhile is refused with `tracking_number_changed`, and the page loads again.
+- **The parcel keeps the number that it left with, and each correction is a row of its own,** in the order service and in the shipping service, never changed. The parcel is shown with the newest number everywhere: the admin's page, the shopper's page, the shopper's copy of their data and every later email. Also possible: changing the number in the parcel's row, which would break the check that a repeat of the ship press is the same parcel.
+- **The email never names the wrong number,** which may be another shopper's parcel: it says that the earlier email's number was wrong, and gives the courier, the right number and its link. An older correction's email is skipped once a newer one exists.
+- **A correction of a correction is allowed,** from the number now.
+- **The API says which parcel may be corrected now,** as `correctableParcel`, so the page never works out the rule itself.
+- **"What happened" lists each correction among the moves, by time,** with both numbers, the admin and the moment.
+- **The new refusals:** `tracking_not_correctable`, `tracking_number_unchanged`, `tracking_number_changed` and `correction_key_reused`.
+
+Design: [../design/low-level/issue-453-correct-tracking-number.md](../design/low-level/issue-453-correct-tracking-number.md).
+
 ## The look of admin's settings pages: the rule in words, then questions (2026-12-30)
 
 **Status: Owner decision, 2026-12-30, answering #427: "go with the rule in words, all as recommended".**

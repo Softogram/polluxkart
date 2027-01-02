@@ -11,6 +11,7 @@ import com.polluxkart.People;
 import com.polluxkart.TableOwner;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.ServiceException;
+import com.polluxkart.shipping.api.CorrectTracking;
 import com.polluxkart.shipping.api.CourierId;
 import com.polluxkart.shipping.api.Parcel;
 import com.polluxkart.shipping.api.RecordShipment;
@@ -379,6 +380,132 @@ class ShipmentsTest {
                     swift.value()))
         .hasMessageContaining("shipments_sent_back_when");
     assertThat(statusOf(onItsWay)).isEqualTo("IN_TRANSIT");
+  }
+
+  /**
+   * K1 of #453: a correction is recorded once for its key, and the parcel is shown with its newest number everywhere,
+   * while it keeps the number that it left with: a repeat of its shipping still finds the same parcel.
+   */
+  @Test
+  void aCorrectedParcelIsShownWithItsNewestNumber() {
+    var order = new OrderId(UUID.randomUUID());
+    UUID shippingKey = UUID.randomUUID();
+    var left = new RecordShipment(order, new Parcel(swift, "AWB 1"), shippingKey);
+    shipping.record(left);
+    var first = new CorrectTracking(order, shippingKey, UUID.randomUUID(), 1, "AWB 1", "AWB 2", Instant.now());
+
+    Shipment corrected = shipping.correctTrackingNumber(first);
+
+    assertThat(corrected.trackingNumber()).isEqualTo("AWB 2");
+    assertThat(corrected.trackingLink()).isEqualTo("https://courier.example/track/AWB%202");
+    assertThat(shipping.correctTrackingNumber(first)).as("a repeat").isEqualTo(corrected);
+    assertThat(shipping.shipmentsOf(List.of(order))).containsExactly(corrected);
+    assertThat(shipping.record(left)).as("the same parcel").isEqualTo(corrected);
+    var second = new CorrectTracking(order, shippingKey, UUID.randomUUID(), 2, "AWB 2", "AWB 3", Instant.now());
+    assertThat(shipping.correctTrackingNumber(second).trackingNumber()).isEqualTo("AWB 3");
+    assertThat(shipping.correctTrackingNumber(first).trackingNumber()).as("a late repeat").isEqualTo("AWB 3");
+    assertThat(
+            database.queryForObject(
+                "SELECT tracking_number FROM shipping.shipments WHERE order_id = ?", String.class, order.value()))
+        .isEqualTo("AWB 1");
+    assertThat(shipping.tidyTrackingNumber("  AWB   4 ")).isEqualTo("AWB 4");
+    assertRefused(() -> shipping.tidyTrackingNumber(" "), "tracking_number_invalid");
+  }
+
+  /**
+   * K2 of #453: a key with other details, a position that another key took, and a parcel of another order are mistakes
+   * of the caller, and change nothing. A parcel delivered since still takes a correction.
+   */
+  @Test
+  void aCorrectionThatIsNotTheSameIsRefused() {
+    var order = new OrderId(UUID.randomUUID());
+    UUID shippingKey = UUID.randomUUID();
+    shipping.record(new RecordShipment(order, new Parcel(swift, "AWB1"), shippingKey));
+    UUID key = UUID.randomUUID();
+    shipping.correctTrackingNumber(new CorrectTracking(order, shippingKey, key, 1, "AWB1", "AWB2", Instant.now()));
+
+    assertThatThrownBy(
+            () ->
+                shipping.correctTrackingNumber(
+                    new CorrectTracking(order, shippingKey, key, 1, "AWB1", "AWB9", Instant.now())))
+        .isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(
+            () ->
+                shipping.correctTrackingNumber(
+                    new CorrectTracking(order, shippingKey, UUID.randomUUID(), 1, "AWB1", "AWB9", Instant.now())))
+        .isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(
+            () ->
+                shipping.correctTrackingNumber(
+                    new CorrectTracking(
+                        new OrderId(UUID.randomUUID()), shippingKey, UUID.randomUUID(), 2, "AWB2", "AWB9", Instant.now())))
+        .isInstanceOf(IllegalStateException.class);
+    assertThat(shipping.shipmentsOf(List.of(order)).getFirst().trackingNumber()).isEqualTo("AWB2");
+
+    shipping.markDelivered(order, shippingKey, Instant.now());
+    assertThat(
+            shipping
+                .correctTrackingNumber(
+                    new CorrectTracking(order, shippingKey, UUID.randomUUID(), 2, "AWB2", "AWB3", Instant.now()))
+                .trackingNumber())
+        .isEqualTo("AWB3");
+  }
+
+  /**
+   * T6 of #453: in the database, each correction of a parcel starts from its number now, changes it, keeps tidy
+   * numbers, takes its position and its key once, and is never changed or deleted.
+   */
+  @Test
+  void theDatabaseKeepsTheChainOfCorrections() {
+    var order = new OrderId(UUID.randomUUID());
+    UUID shippingKey = UUID.randomUUID();
+    UUID parcel = shipping.record(new RecordShipment(order, new Parcel(swift, "AWB1"), shippingKey)).id();
+
+    assertThatThrownBy(() -> correction(UUID.randomUUID(), parcel, 1, "AWB0", "AWB2"))
+        .hasMessageContaining("tracking_corrections_chain");
+    assertThatThrownBy(() -> correction(UUID.randomUUID(), parcel, 2, "AWB1", "AWB2"))
+        .hasMessageContaining("tracking_corrections_chain");
+    assertThatThrownBy(() -> correction(UUID.randomUUID(), parcel, 1, "AWB1", "AWB1"))
+        .hasMessageContaining("tracking_corrections_change");
+    assertThatThrownBy(() -> correction(UUID.randomUUID(), parcel, 1, "AWB1", " AWB2"))
+        .hasMessageContaining("tracking_corrections_to_number_tidy");
+    assertThatThrownBy(() -> correction(UUID.randomUUID(), parcel, 1, "AWB1", "A".repeat(41)))
+        .hasMessageContaining("tracking_corrections_to_number_length");
+    assertThatThrownBy(() -> correction(UUID.randomUUID(), parcel, 0, "AWB1", "AWB2"))
+        .as("no correction before it")
+        .hasMessageContaining("tracking_corrections_chain");
+    UUID key = UUID.randomUUID();
+    assertThat(correction(key, parcel, 1, "AWB1", "AWB2")).isOne();
+    assertThatThrownBy(() -> correction(UUID.randomUUID(), parcel, 1, "AWB1", "AWB3"))
+        .hasMessageContaining("tracking_corrections_position_once");
+    assertThatThrownBy(() -> correction(key, parcel, 2, "AWB2", "AWB3"))
+        .hasMessageContaining("tracking_corrections_pkey");
+    assertThatThrownBy(() -> correction(UUID.randomUUID(), parcel, 2, "AWB1", "AWB3"))
+        .hasMessageContaining("tracking_corrections_chain");
+    assertThat(correction(UUID.randomUUID(), parcel, 2, "AWB2", "AWB3")).isOne();
+    for (String statement :
+        List.of(
+            "UPDATE shipping.tracking_corrections SET to_number = 'AWB9' WHERE shipment_id = ?",
+            "DELETE FROM shipping.tracking_corrections WHERE shipment_id = ?")) {
+      assertThatThrownBy(() -> database.update(statement, parcel))
+          .as(statement)
+          .hasMessageContaining("permission denied");
+    }
+    assertThat(shipping.shipmentsOf(List.of(order)).getFirst().trackingNumber()).isEqualTo("AWB3");
+  }
+
+  private int correction(UUID key, UUID parcel, int position, String from, String to) {
+    return database.update(
+        """
+        INSERT INTO shipping.tracking_corrections
+            (correction_key, shipment_id, position, from_number, to_number, corrected_at)
+        VALUES (?, ?, ?, ?, ?, now())
+        """,
+        key,
+        parcel,
+        position,
+        from,
+        to);
   }
 
   private String statusOf(OrderId order) {

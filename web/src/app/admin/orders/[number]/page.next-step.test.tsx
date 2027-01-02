@@ -88,6 +88,8 @@ const CONFIRMED = {
   returnWindowOpen: false,
   returnAsked: null,
   mayRecordPayback: false,
+  // No tracking number was corrected (#453).
+  trackingCorrections: [],
 } satisfies AdminOrder
 
 const PACKED = {

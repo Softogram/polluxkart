@@ -92,10 +92,12 @@ async function packAndShip(
   // Nothing more to press but the invoice that shipping issued (#156), which downloads, and the delivery (#150).
   const press = main.getByRole('button', { name: /^Download invoice / })
   // Look B (#424): the next step, the other steps, then the papers at the right.
+  // The parcel is on its way, so its box offers to correct the tracking number (#453).
   await expect(main.getByRole('button')).toHaveText([
     'Mark as delivered',
     'Record as come back',
     /^Download invoice/,
+    'Correct the tracking number',
   ])
   const invoice = (await press.getAttribute('aria-label'))!.replace('Download invoice ', '')
   expect(invoice).toMatch(/^[A-Z0-9]{1,3}\/\d\d-\d\d\/\d{6,}$/)
@@ -189,6 +191,7 @@ async function shippedInAnotherTab(
     'Mark as delivered',
     'Record as come back',
     'Download invoice',
+    'Correct the tracking number',
   ])
   await look()
 }
