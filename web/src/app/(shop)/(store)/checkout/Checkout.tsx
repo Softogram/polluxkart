@@ -574,7 +574,7 @@ function Line({ line }: { line: QuoteLine }) {
         <Link
           href={pageOfLine(line)}
           prefetch={false}
-          className="font-medium break-words underline-offset-4 hover:underline"
+          className="font-medium wrap-anywhere underline-offset-4 hover:underline"
         >
           {line.name}
           {line.choices && <span className="text-muted-foreground">, {line.choices}</span>}

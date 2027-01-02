@@ -2,7 +2,7 @@
 
 Parent: [test/](README.md) | Index: [docs/](../../README.md)
 
-**Status: PLANNED (2027-01-02).**
+**Status: RUN (2027-01-02), every row passed.**
 Ticket: #454 (E14-16).
 Design: [../low-level/issue-454-packing-slip.md](../low-level/issue-454-packing-slip.md)
 
@@ -60,6 +60,36 @@ Each on the phone, the iPhone and the laptop.
 | The API does not answer, or fails | The page of a failure with its reference and "Try again", and nothing to print | W7 |
 | The seller's read fails | The slip without "Something missing?" | W6 |
 | The API refuses: signed out, no code, not an admin, no such order | Sign in, type the code, or "not found" | W7, B1, B3 |
+
+## Seen failing
+
+Every new test ran alone first and passed, and then every older test file of the order's page and of the admin's menu.
+Then 47 planted mistakes in the website, one at a time in a throw-away copy of the branch.
+A planted mistake is a small wrong change made on purpose, to see that a test notices it.
+The run began with a copy without a mistake, and nothing failed in it.
+
+- **46 made a test fail at once:** a slip for an unpaid or a cancelled order, a replacement with the sale's slip, title or sentence, each part of the slip left out or changed (the name, the phone, the day, the brand and its capitals, the quantity, the count of items, the tick box and its border, the care line), a price on a line, the tab naming a total, the slip's address, signing in leading elsewhere, who sells read for an order without a slip, every print rule (the menu, the frame, the top of the page, the slip itself, its border, a line across two sheets, the paper's size and margin), the button that does not print, the sentence for a browser without JavaScript, and each rule of the link and the link itself.
+- **1 could not fail:** the printer's sign in the link without `aria-hidden`, because the icons' library (lucide) writes `aria-hidden="true"` on every icon by itself, so the page stays the same.
+
+## Seen in a real browser
+
+The shop ran in containers on the laptop, from this branch, with an empty database.
+Photos on a laptop showed the link under the step "Pack it", the page with the slip, and the slip at the size of A4 in print media: an order of 10 lines, one of them a name of 120 signs without a space, filled about nine tenths of the sheet.
+
+The browser tests then ran on the phone, the iPhone and the laptop, one after the other.
+B1 and B3 passed on all three, and B2 on the iPhone.
+On the two devices with Chromium, B2 failed at the PDF: two pages.
+The PDF showed the whole page with the screen's look: the test had set the media back to "screen" before it printed, and Playwright then prints with the screen's rules on purpose.
+The test now takes its choice of media back (`media: null`), as a browser without a test does.
+The photos also showed the slip in the middle of the room on a laptop while everything above it stands at the left; it stands at the left now too.
+
+**An older bug of the shop, found on the way.**
+The photos of the phone never came: their order has one product whose name is 120 signs without a space, as long as the catalog allows, and the shopper's "Place order" could never be pressed.
+The checkout wrote a product's name to break only between words (`break-words`), so the name kept its whole width, the column of lines grew with it, and on a phone that column lay over the button.
+A new browser test in `e2e/checkout.spec.ts` buys such a product on every device and looks at the cart, the checkout, the confirmation and the order's page; before the fix it failed at the first of them, the cart, 831 pixels wider than the phone.
+The cart, the checkout and the lines of an order (the confirmation, the shopper's and the admin's order page) now break such a name anywhere when they must (`wrap-anywhere`).
+
+The last run, with both fixes: photos on the phone and the laptop, each page as wide as its screen and each PDF one A4 page; then B1, B2 and B3, and both tests of `e2e/checkout.spec.ts`, passed on the phone, the iPhone and the laptop.
 
 ## Not covered, and why
 

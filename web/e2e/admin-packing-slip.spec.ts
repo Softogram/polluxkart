@@ -84,7 +84,7 @@ test('an admin prints the packing slip of an order from its page, with the addre
     const paper = (await main.boundingBox())!
     const sheet = (await slip.boundingBox())!
     expect([sheet.x, sheet.width]).toEqual([paper.x, paper.width])
-    await page.emulateMedia({ media: 'screen' })
+    await page.emulateMedia({ media: null })
 
     // Packed, it waits for the courier: the link is still in the box of the next step.
     await page.getByRole('link', { name: 'Back to the order' }).click()
@@ -163,10 +163,11 @@ test('an order of 10 lines, each name on two lines, fits one A4 sheet', async ({
     for (const line of await lines.all())
       expect((await line.boundingBox())!.height).toBeGreaterThan(44)
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(1032)
-    await page.emulateMedia({ media: 'screen' })
+    await page.emulateMedia({ media: null })
     await page.setViewportSize(screen)
 
-    // Chromium alone makes a PDF, as its window "Save as PDF" does: one page of A4.
+    // Chromium alone makes a PDF, as its window "Save as PDF" does: one page of A4. It prints with the rules for paper
+    // only while no other media is asked for, which is why the one above is taken back, not set to the screen.
     if (browserName !== 'chromium') return
     const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1')
     expect(pdf.match(/\/Type\s*\/Page(?!s)\b/g)).toHaveLength(1)
