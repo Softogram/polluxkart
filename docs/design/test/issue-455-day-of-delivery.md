@@ -140,6 +140,17 @@ The sentence of a window kept when it opens again did not: W2 then gave a day to
 In the emails, the sample day of each HTML template was 27 December 2026, the test's own day, so a template that lost its day still showed it.
 The sample day is 1 January 2027 now, a day that no test uses.
 
+## Seen in a real browser
+
+The shop ran in containers on the laptop, from this branch, with an empty database.
+Photos on a laptop and a phone showed the window of "Mark as delivered" with the field "Delivered on", today first, and its hint under it, inside the window on both.
+A day to come, typed into the field, was said in red under the hint, with the field marked, and the window stayed open.
+The admin's "What happened" said "Reached the shopper on 2 January 2027, as the courier said." under the delivery, and the shopper's page said "Delivered on 2 January 2027" and that a return may be asked until 9 January 2027.
+The date field is the browser's own, so it writes the day in the form of the computer's language, here 02/01/2027; the API gets 2027-01-02 whatever the form.
+Every photo shows one day, today, because an order in that shop cannot have left on an earlier day; D1 and W2 cover an earlier day.
+
+The browser tests B1 and B2 then ran on the phone, the iPhone and the laptop, one after the other, and all six passed.
+
 ## Not covered, and why
 
 - The cash that the courier owes with shortfalls, and several orders at once: cut by the ticket.
