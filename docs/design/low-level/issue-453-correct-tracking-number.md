@@ -44,7 +44,8 @@ Until now the number could not change after the parcel left, and the shopper's e
    The box "The replacement" shows the same while the replacement's parcel is on its way.
    A delivered parcel, and one that came back, shows no button.
 2. The button opens a window that asks first.
-   It names the courier and the number now, asks for the right number, and says that the shopper gets an email with the new link.
+   It names the courier and the number now, asks for the right number, and says that the courier stays, that the shopper gets an email with the right number and link, and that the history keeps both numbers.
+   An empty field is refused in the window, with nothing sent.
 3. "Correct the number" sends it.
    The page then loads the order again and shows the right number and link at once.
    "What happened" shows the correction, with both numbers, who made it and when.
@@ -137,11 +138,16 @@ A key that is there with other details, or a position taken by another key, is a
 
 ## The email
 
-The listener `order.tracking_number_corrected`, after each new correction:
+Two listeners run after each new correction, in `CorrectedTrackingNumbers`.
 
-1. brings shipping up to date, as the press does, in case the press lost its connection before it did;
+The listener `order.tracking_number_to_shipping` brings shipping up to date, as the press does, in case the press lost its connection before it did.
+It runs also when no email goes, as for a shopper who deleted the account.
+
+The listener `order.tracking_corrected_email`:
+
+1. sends nothing to an account that was deleted (#405);
 2. sends nothing when the parcel has a newer correction, whose own email carries the newest number;
-3. sends nothing to an account that was deleted (#405);
+3. brings shipping up to date first, so the email shows the parcel with the right number and its link;
 4. sends "The right tracking number of your order", or "of your replacement", with the key `order.tracking_corrected/<correction id>`.
 
 The email says that the tracking number in the earlier email was wrong, names the courier and the right number, and has the button "Follow your parcel" when the courier has a tracking page.
@@ -152,7 +158,8 @@ The outbox keeps one email for each key, so a listener run twice sends one.
 
 - **The history of changes** (#104, #428) gets one entry for each correction: the action `ORDER_TRACKING_CORRECTED`, the subject the order's number, the admin, and the field `TRACKING_NUMBER` from the old number to the new one.
   The history's page shows it as "from AWB 123 to AWB 124".
-- **"What happened"** on the order's page lists each correction among the moves, by time: "Tracking number corrected from AWB 123 to AWB 124", or "The replacement's tracking number corrected", with the admin's name and the moment.
+- **"What happened"** on the order's page lists each correction among the moves, by time: "Tracking number corrected by Asha, 2 January 2027 at 12:00 pm", or "Replacement's tracking number corrected", and under it "From AWB 123 to AWB 124.".
+  A correction in the same moment as a move comes after it.
   The admin's answer for the order carries the corrections for it: `trackingCorrections`, each with its parcel, both numbers, the admin's id and the moment.
 - **Which parcel may be corrected now** comes from the API too, as `correctableParcel`: `SALE`, `REPLACEMENT` or null.
   The page shows the button only where it says so, and never works out the rule itself.
@@ -161,11 +168,11 @@ The outbox keeps one email for each key, so a listener run twice sends one.
 
 | Code | Status | What the admin reads | Then |
 |---|---|---|---|
-| `tracking_number_unchanged` | 400 | Under the field: "This is the number now. Please type the right one." | The window stays open. |
+| `tracking_number_unchanged` | 400 | Under the field: "This is the tracking number that the parcel has now. Please type the right one." | The window stays open. |
 | `tracking_number_invalid` | 400 | Under the field: "A tracking number has one to forty letters, digits or signs." | The window stays open. |
-| `tracking_number_changed` | 409 | "Another admin corrected this number meanwhile. The page shows it now." | The page loads again. |
+| `tracking_number_changed` | 409 | "Somebody corrected this tracking number since you looked. Please load the page and look at the number again." | The page loads again. |
 | `order_status_changed` | 409 | The sentence that exists. | The page loads again. |
-| `tracking_not_correctable` | 409 | "This parcel was delivered or came back, so its number stays." | The page loads again. |
+| `tracking_not_correctable` | 409 | "This parcel was delivered or came back since you looked, so its tracking number stays as it is. Please load the page and look at it again." | The page loads again. |
 | `correction_key_reused` | 400 | The general sentence. | The window closes. |
 
 ## Edge cases
