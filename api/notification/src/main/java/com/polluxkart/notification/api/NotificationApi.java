@@ -60,4 +60,6 @@ public interface NotificationApi {
   void send(String key, EmailAddress to, ReplacementShippedEmail email);
 
   void send(String key, EmailAddress to, ReplacedEmail email);
+
+  void send(String key, EmailAddress to, TrackingNumberCorrectedEmail email);
 }

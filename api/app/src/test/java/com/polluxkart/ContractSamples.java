@@ -13,6 +13,7 @@ import com.polluxkart.notification.api.OrderReturnedEmail;
 import com.polluxkart.notification.api.OrderSentBackEmail;
 import com.polluxkart.notification.api.OrderShippedEmail;
 import com.polluxkart.notification.api.ReplacementShippedEmail;
+import com.polluxkart.notification.api.TrackingNumberCorrectedEmail;
 import com.polluxkart.order.api.OrderCancelled;
 import com.polluxkart.payment.api.MoneyOfOrder;
 import com.polluxkart.payment.api.MoneyOutcome;
@@ -201,6 +202,11 @@ final class ContractSamples {
             new ReplacementShippedEmail(
                 emailedOrder(), "Swift Couriers", "AWB 456", "https://courier.example/track/AWB%20456", "DC/26-27/000001"),
             new ReplacementShippedEmail(emailedOrder(), "Town Post", "TP-43", null, "DC/26-27/000002"))
+        // The same for the right number of a parcel on its way, of the sale or of the replacement (#453).
+        .with(
+            new TrackingNumberCorrectedEmail(
+                emailedOrder(), "Swift Couriers", "AWB 457", "https://courier.example/track/AWB%20457", false),
+            new TrackingNumberCorrectedEmail(emailedOrder(), "Town Post", "TP-44", null, true))
         // Every amount adds up, inside one state and between two, and only goods have a product (#155).
         .with(cable(), deliveryFee())
         .with(

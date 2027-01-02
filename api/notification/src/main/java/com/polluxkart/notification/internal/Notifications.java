@@ -3,18 +3,18 @@ package com.polluxkart.notification.internal;
 import com.polluxkart.notification.api.AccountDeletedEmail;
 import com.polluxkart.notification.api.AlreadyRegisteredEmail;
 import com.polluxkart.notification.api.AuthenticatorSetUpEmail;
-import com.polluxkart.notification.api.DataExportedEmail;
+import com.polluxkart.notification.api.CashPaidBackEmail;
 import com.polluxkart.notification.api.ConfirmAddressEmail;
+import com.polluxkart.notification.api.DataExportedEmail;
 import com.polluxkart.notification.api.LatePaymentEmail;
 import com.polluxkart.notification.api.NotificationApi;
 import com.polluxkart.notification.api.OrderCancelledEmail;
 import com.polluxkart.notification.api.OrderDeliveredEmail;
+import com.polluxkart.notification.api.OrderPlacedEmail;
 import com.polluxkart.notification.api.OrderReturnDeclinedEmail;
 import com.polluxkart.notification.api.OrderReturnRequestedEmail;
-import com.polluxkart.notification.api.CashPaidBackEmail;
 import com.polluxkart.notification.api.OrderReturnedEmail;
 import com.polluxkart.notification.api.OrderSentBackEmail;
-import com.polluxkart.notification.api.OrderPlacedEmail;
 import com.polluxkart.notification.api.OrderShippedEmail;
 import com.polluxkart.notification.api.PasswordChangedEmail;
 import com.polluxkart.notification.api.PaymentConfirmedEmail;
@@ -24,6 +24,7 @@ import com.polluxkart.notification.api.ReplacedEmail;
 import com.polluxkart.notification.api.ReplacementDueEmail;
 import com.polluxkart.notification.api.ReplacementShippedEmail;
 import com.polluxkart.notification.api.ResetPasswordEmail;
+import com.polluxkart.notification.api.TrackingNumberCorrectedEmail;
 import com.polluxkart.shared.EmailAddress;
 import com.polluxkart.shared.EncryptionKey;
 import java.util.regex.Pattern;
@@ -168,6 +169,11 @@ class Notifications implements NotificationApi {
   @Override
   public void send(String key, EmailAddress to, ReplacedEmail email) {
     write(key, to, "replaced", email);
+  }
+
+  @Override
+  public void send(String key, EmailAddress to, TrackingNumberCorrectedEmail email) {
+    write(key, to, "tracking-number-corrected", email);
   }
 
   private void write(String key, EmailAddress to, String template, Record email) {

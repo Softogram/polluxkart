@@ -464,8 +464,12 @@ class AdminOrdersTest {
             "replacementShipRequest",
             "replacementShipment",
             "challanNumber",
-            "consignment");
+            "consignment",
+            "trackingCorrections",
+            "correctableParcel");
     assertThat(read.required("shipRequest").isNull()).as("not packed yet").isTrue();
+    assertThat(read.required("trackingCorrections")).as("never left, of #453").isEmpty();
+    assertThat(read.required("correctableParcel").isNull()).as("no parcel on its way, of #453").isTrue();
     assertThat(read.required("consignment").isNull()).as("not packed yet, so nothing may be shipped, of #431").isTrue();
     assertThat(read.required("returnLastDay").isNull()).as("not delivered yet, of #151").isTrue();
     assertThat(read.required("returnWindowOpen").asBoolean()).isFalse();

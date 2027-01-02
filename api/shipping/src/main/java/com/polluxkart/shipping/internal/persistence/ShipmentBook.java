@@ -23,13 +23,19 @@ public class ShipmentBook {
     this.database = database;
   }
 
-  /** A parcel as it was recorded, with its courier as it is now. */
+  /**
+   * A parcel as it was recorded, with its courier as it is now.
+   *
+   * @param trackingNumber the number that it left with, which never changes
+   * @param shownNumber the number of its last correction (#453), or the number that it left with
+   */
   public record Saved(
       UUID id,
       UUID orderId,
       UUID shippingKey,
       Courier courier,
       String trackingNumber,
+      String shownNumber,
       Instant recordedAt,
       @Nullable Instant deliveredAt,
       @Nullable Instant sentBackAt) {}
@@ -37,6 +43,9 @@ public class ShipmentBook {
   private static final String SAVED =
       """
       SELECT s.id, s.order_id, s.shipping_key, s.tracking_number, s.recorded_at, s.delivered_at, s.sent_back_at,
+             coalesce((SELECT t.to_number FROM shipping.tracking_corrections t
+                        WHERE t.shipment_id = s.id ORDER BY t.position DESC LIMIT 1),
+                      s.tracking_number) AS shown_number,
              c.id AS courier_id, c.version, c.name, c.tracking_page, c.status
         FROM shipping.shipments s JOIN shipping.couriers c ON c.id = s.courier_id
       """;
@@ -54,6 +63,7 @@ public class ShipmentBook {
                   row.getString("tracking_page"),
                   CourierStatus.valueOf(row.getString("status"))),
               row.getString("tracking_number"),
+              row.getString("shown_number"),
               row.getTimestamp("recorded_at").toInstant(),
               Optional.ofNullable(row.getTimestamp("delivered_at")).map(Timestamp::toInstant).orElse(null),
               Optional.ofNullable(row.getTimestamp("sent_back_at")).map(Timestamp::toInstant).orElse(null));
@@ -109,6 +119,50 @@ public class ShipmentBook {
         .param("order", order)
         .param("at", Timestamp.from(at))
         .update();
+  }
+
+  /** A correction of a parcel's tracking number (#453), as it was recorded. */
+  public record Correction(UUID key, UUID shipment, int position, String from, String to) {}
+
+  /**
+   * Adds the correction, or nothing when its key, or its position of the parcel, is there already. The database
+   * refuses one that does not start from the parcel's number now.
+   */
+  public void addCorrection(Correction correction, Instant at) {
+    database
+        .sql(
+            """
+            INSERT INTO shipping.tracking_corrections
+                   (correction_key, shipment_id, position, from_number, to_number, corrected_at)
+            VALUES (:key, :shipment, :position, :from, :to, :at)
+            ON CONFLICT DO NOTHING
+            """)
+        .param("key", correction.key())
+        .param("shipment", correction.shipment())
+        .param("position", correction.position())
+        .param("from", correction.from())
+        .param("to", correction.to())
+        .param("at", Timestamp.from(at))
+        .update();
+  }
+
+  public Optional<Correction> correctionWithKey(UUID key) {
+    return database
+        .sql(
+            """
+            SELECT correction_key, shipment_id, position, from_number, to_number FROM shipping.tracking_corrections
+             WHERE correction_key = :key
+            """)
+        .param("key", key)
+        .query(
+            (row, number) ->
+                new Correction(
+                    row.getObject("correction_key", UUID.class),
+                    row.getObject("shipment_id", UUID.class),
+                    row.getInt("position"),
+                    row.getString("from_number"),
+                    row.getString("to_number")))
+        .optional();
   }
 
   public Optional<Saved> withKey(UUID key) {
