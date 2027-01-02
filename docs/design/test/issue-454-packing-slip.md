@@ -89,6 +89,8 @@ The checkout wrote a product's name to break only between words (`break-words`),
 A new browser test in `e2e/checkout.spec.ts` buys such a product on every device and looks at the cart, the checkout, the confirmation and the order's page; before the fix it failed at the first of them, the cart, 831 pixels wider than the phone.
 The cart, the checkout and the lines of an order (the confirmation, the shopper's and the admin's order page) now break such a name anywhere when they must (`wrap-anywhere`).
 
+The full light check then found one pair of colours that its list did not name, the slip's ink (`foreground`) on the card; the slip takes the card's own ink now (`card-foreground`), a pair that the list names.
+
 The last run, with both fixes: photos on the phone and the laptop, each page as wide as its screen and each PDF one A4 page; then B1, B2 and B3, and both tests of `e2e/checkout.spec.ts`, passed on the phone, the iPhone and the laptop.
 
 ## Not covered, and why

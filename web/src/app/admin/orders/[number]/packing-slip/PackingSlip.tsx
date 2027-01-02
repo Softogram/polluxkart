@@ -25,7 +25,7 @@ export function PackingSlip({ order, of, care }: Props) {
   return (
     <section
       aria-label="The slip"
-      className="w-full max-w-4xl space-y-6 rounded-xl border border-border bg-card p-5 text-foreground shadow-sm sm:p-8 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none"
+      className="w-full max-w-4xl space-y-6 rounded-xl border border-border bg-card p-5 text-card-foreground shadow-sm sm:p-8 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none"
     >
       <div className="flex items-start justify-between gap-4 border-b-2 border-foreground pb-4">
         <div className="flex items-center gap-2">

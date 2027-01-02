@@ -412,6 +412,6 @@ it('draws the paper as A4, and keeps a line of the box on one sheet', async () =
     expect(row.className).toContain('break-inside-avoid')
   // Ink on white, so it prints the same without colour.
   expect(screen.getByRole('region', { name: 'The slip' }).className).toContain(
-    'bg-card p-5 text-foreground',
+    'bg-card p-5 text-card-foreground',
   )
 })
