@@ -1,7 +1,7 @@
 import { listed } from './admin-frame'
 import { importSample, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
-import { emailsTo, pageIn } from './inbox'
+import { emailsTo } from './inbox'
 import { aCourier, invoicesCanBeIssued, onSale, ordered } from './orders'
 import { ownLetters } from './shelf'
 import { errorsOf, expect, problemsOf, test } from './shop'
@@ -90,7 +90,8 @@ test('an admin corrects a mistyped tracking number, the page and the shopper get
     expect(corrected!.Text).toContain(link)
     expect(corrected!.Text).not.toContain(wrong)
     expect(corrected!.HTML).not.toContain(wrong)
-    expect(pageIn(corrected!)).toContain(`/account/orders/${number}`)
+    // Two links: the courier's page and the order's page.
+    expect(corrected!.Text).toContain(`/account/orders/${number}`)
 
     await shopper.goto(`/account/orders/${number}`)
     const shoppersParcel = shopper.getByRole('region', { name: 'The parcel' })

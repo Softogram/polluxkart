@@ -260,6 +260,7 @@ it('groups the actions to choose from by where they happen in the shop', async (
     'Order moved to another status',
     'Cash of an order recorded',
     'Cash of a returned order paid back',
+    'Tracking number of an order corrected',
   ])
 })
 

@@ -586,6 +586,8 @@ const ANSWERS: Record<string, object> = {
     // Not returned, so no cash owed, and none paid back (#402).
     mayRecordPayback: false,
     cashPayback: null,
+    // No tracking number corrected (#453).
+    trackingCorrections: [],
     history: [
       {
         from: null,
