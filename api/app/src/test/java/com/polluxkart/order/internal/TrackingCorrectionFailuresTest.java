@@ -132,6 +132,39 @@ class TrackingCorrectionFailuresTest {
         .containsExactly("1 " + leftWith(order) + " " + second, "2 " + second + " " + third);
   }
 
+  /**
+   * F4: shipping fails at the press, and no email is sent, as for a shopper who deleted the account: the listener of
+   * shipping alone brings the parcel up to date, and sends nothing.
+   */
+  @Test
+  void theListenerOfShippingAloneBringsTheParcelUpToDate() {
+    Placed order = correcting.shipped(shopper);
+    String right = "AWB-RIGHT-" + order.number();
+    // No event reaches a listener, so the one of shipping runs only when the test calls it.
+    AdminTrackingCorrections failing =
+        correcting(away(shop.getBean(ShippingApi.class), "correctTrackingNumber"), event -> {});
+    assertThatThrownBy(
+            () ->
+                failing.correct(
+                    admin, order.number(), OrderStatus.SHIPPED, leftWith(order), right, UUID.randomUUID()))
+        .isInstanceOf(DataAccessResourceFailureException.class);
+    List<UUID> made = correcting.correctionsOf(order);
+    assertThat(correcting.factsOf(order).shipped()).as("not told yet").isEmpty();
+
+    new CorrectedTrackingNumbers(
+            shop.getBean(OrderBook.class),
+            shop.getBean(TrackingCorrections.class),
+            shop.getBean(AdminTrackingCorrections.class),
+            shop.getBean(ShoppersApi.class),
+            shop.getBean(NotificationApi.class))
+        .tellShipping(new TrackingNumberCorrected(order.id(), made.getFirst()));
+
+    assertThat(correcting.factsOf(order).shipped()).containsExactly("1 " + leftWith(order) + " " + right);
+    assertThat(correcting.adminRead(order).required("shipment").required("trackingNumber").asString())
+        .isEqualTo(right);
+    assertThat(correcting.emailsOf(made.getFirst())).isZero();
+  }
+
   // Helpers.
 
   /** The admin's action of corrections, as the shop builds it, with this shipping and this publisher of events. */

@@ -69,6 +69,7 @@ Design: [../low-level/issue-453-correct-tracking-number.md](../low-level/issue-4
   It is in `LeavingShoppersTest`, whose test A2 calls every listener of an email with an order whose shopper left.
 - **F3:** a listener of an older correction that runs after a newer one was written sends no email; the newer one sends one with the newest number.
   Each tells shipping of every correction of the parcel, in order.
+- **F4:** shipping fails at the press, and no email goes out, as for a shopper who deleted the account: the listener of shipping alone brings the parcel up to date, and sends nothing.
 
 ## The rules of the tables (`TrackingCorrectionTablesTest`)
 
