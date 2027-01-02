@@ -8,16 +8,22 @@ import static org.awaitility.Awaitility.await;
 import com.polluxkart.IntegrationTest;
 import com.polluxkart.People;
 import com.polluxkart.People.Person;
+import com.polluxkart.inventory.api.InventoryApi;
+import com.polluxkart.invoice.api.InvoiceApi;
 import com.polluxkart.order.api.OrderDataApi;
 import com.polluxkart.order.api.SavedOrder;
 import com.polluxkart.order.internal.Cancelling.Shopper;
 import com.polluxkart.order.internal.Delivering.Facts;
 import com.polluxkart.order.internal.OrderWalk.Placed;
+import com.polluxkart.order.internal.persistence.Consignments;
 import com.polluxkart.order.internal.persistence.OrderBook;
 import com.polluxkart.order.internal.persistence.ReturnRequests;
+import com.polluxkart.order.internal.persistence.ShipRequests;
 import com.polluxkart.order.internal.persistence.StatusHistory;
 import com.polluxkart.shared.ServiceException;
 import com.polluxkart.shared.UserId;
+import com.polluxkart.shipping.api.CourierId;
+import com.polluxkart.shipping.api.ShippingApi;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
@@ -257,7 +263,54 @@ class DeliveryDayTest {
     assertThat(delivered.emails()).isOne();
   }
 
+  /**
+   * D6: the days start from the day on which the parcel left, not from an earlier step. An order placed today and
+   * shipped two days later, by the shop's action of shipping with its clock moved forward, is delivered a day after
+   * that: the day after it was placed is before it left and is refused, and the day it left is taken.
+   */
+  @Test
+  void theDaysStartFromTheDayItLeftNotFromThePlacing() {
+    Placed order = delivering.shipping.packedInCash(shopper);
+    shippingAt(Clock.offset(clock, Duration.ofDays(2)))
+        .ship(
+            who(),
+            order.number(),
+            OrderStatus.PACKED,
+            new CourierId(UUID.fromString(delivering.courier)),
+            "AWB-" + order.number(),
+            null,
+            UUID.randomUUID());
+    LocalDate placed = DeliveryDays.dayOf(delivering.enteredAtOf(order, "CONFIRMED"));
+    LocalDate left = DeliveryDays.dayOf(delivering.enteredAtOf(order, "SHIPPED"));
+    assertThat(left).isEqualTo(placed.plusDays(2));
+    AdminDeliveries then = deliveriesAt(Clock.offset(clock, Duration.ofDays(3)));
+    Facts before = delivering.factsOf(order);
+
+    assertThat(
+            refusal(
+                () -> then.deliver(who(), order.number(), OrderStatus.SHIPPED, placed.plusDays(1), UUID.randomUUID())))
+        .isEqualTo(OrderErrorCode.DELIVERED_BEFORE_SHIPPING);
+    assertThat(delivering.factsOf(order)).isEqualTo(before);
+    assertThat(then.deliver(who(), order.number(), OrderStatus.SHIPPED, left, UUID.randomUUID()).deliveredOn())
+        .isEqualTo(left);
+  }
+
   // ------------------------------------------------------------------------------------------------ helpers
+
+  /** The shop's action of shipping as it is at the moment of this clock, whose moves and requests are written then. */
+  private AdminShipping shippingAt(Clock at) {
+    return new AdminShipping(
+        shop.getBean(OrderBook.class),
+        shop.getBean(ShipRequests.class),
+        shop.getBean(Consignments.class),
+        shop.getBean(StatusHistory.class),
+        new OrderStates(shop.getBean(StatusHistory.class), shop, at, transactions),
+        shop.getBean(InvoiceApi.class),
+        shop.getBean(ShippingApi.class),
+        shop.getBean(InventoryApi.class),
+        at,
+        transactions);
+  }
 
   /** The shop's action of deliveries as it is at the moment of this clock, whose moves are written then. */
   private AdminDeliveries deliveriesAt(Clock at) {

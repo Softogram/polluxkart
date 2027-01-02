@@ -31,7 +31,7 @@ Design: [../low-level/issue-455-day-of-delivery.md](../low-level/issue-455-day-o
 | Criterion | Tests |
 |---|---|
 | An admin marks an order delivered on an earlier day, and the last day of a return is 7 days after that day, in India | D1, D4, U1, U2, W2, B1 |
-| A day before shipping, or after today, is refused with a sentence that says why | D3, T2, T3, U2, U3, W3, W4, B1 |
+| A day before shipping, or after today, is refused with a sentence that says why | D3, D6, T2, T3, U2, U3, W3, W4, B1 |
 | The history keeps the day given and the moment of the press | D1, T1, H1, H2, A1 |
 | The same field in "Mark the replacement as delivered" | R1, T3, W5, B2 |
 | The order's page, the shopper's page and the email say the day given | D1, R1, E1, E2, H1, H2, B1, B2 |
@@ -61,6 +61,7 @@ Design: [../low-level/issue-455-day-of-delivery.md](../low-level/issue-455-day-o
 - **D3:** a day before it left, and a day after today, are refused with their codes and sentences, and change nothing; the same key then delivers on a right day.
 - **D4:** a press a minute after midnight in India, 18:31 UTC of the day before: that new day is taken, and the next one is in the future.
 - **D5:** the same press again with the same day gets the first answer, also a day later, after midnight; the same key with another day is `400 move_key_reused`, even for a right day.
+- **D6:** an order placed today and shipped two days later, by the shop's action of shipping with its clock moved forward, is delivered a day after that: the day after it was placed is before it left and is refused, and the day it left is taken.
 
 ## The field of the request (`DeliveredTest`)
 
@@ -91,7 +92,7 @@ These write rows by hand as `pk_app`, past the code, to show that the database k
 ## The website (Vitest)
 
 - **W1:** the window of "Mark as delivered" has a date field "Delivered on", required, today first, with the days offered as its smallest and largest, and a hint joined to it.
-- **W2:** an earlier day that the admin gives is the day sent, with the status; the field offers today again each time the window opens.
+- **W2:** an earlier day that the admin gives is the day sent, with the status; the field offers today again each time the window opens, without the sentence of the window before.
 - **W3:** an empty field, a day before it left and a day to come are each said under the field, the field is marked wrong, and nothing goes; a right day then clears it and goes.
   The same check, alone: both ends taken, without days only an empty field stopped.
 - **W4:** `delivered_before_shipping` and `delivered_in_the_future` from the API are said under the field, the window stays, and the same key goes again with another day.

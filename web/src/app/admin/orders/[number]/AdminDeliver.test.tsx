@@ -248,16 +248,20 @@ it.each(['2026-12-24', '2026-12-25'])(
   },
 )
 
-it('offers today again each time it asks, whatever was typed before', async () => {
+it('offers today again each time it asks, whatever was typed or said before', async () => {
   standInApi()
   show()
   await userEvent.click(button())
-  await give('2026-12-25')
+  await give('2026-12-28')
+  await userEvent.click(yes())
+  expect(dialog().getByText(/has not come yet/)).toBeTruthy()
   await userEvent.click(dialog().getByRole('button', { name: 'Go back' }))
 
   await userEvent.click(button())
 
   expect(dayField().value).toBe('2026-12-27')
+  expect(dialog().queryByText(/has not come yet/)).toBeNull()
+  expect(dayField().getAttribute('aria-invalid')).toBeNull()
 })
 
 // W3 of #455
