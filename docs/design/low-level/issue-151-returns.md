@@ -61,10 +61,11 @@ The window ends at the first moment of 10 January, IST: a request at 23:59:59 on
 
 - **The day of delivery** is the day, in IST, of the order's move from `SHIPPED` to `DELIVERED`, read from the order's own history.
   The parcel's `delivered_at` is the same moment (#150), so order asks no other service.
+  **Since #455** it is the day that the admin gave with that move, `delivered_on` of its row, which may be earlier than the day of the press ([issue-455-day-of-delivery.md](issue-455-day-of-delivery.md)).
   A return that was declined moves the order back to `DELIVERED` too; that move does not start the window again.
 - **The number of days is a setting,** `polluxkart.returns.days`, 7 in `application.yml`, from 1 to 30, so the server does not start with another value.
   It is no admin page, because it is a promise in the returns policy (#170): it changes together with that text, by a release.
-- **The rule is pure:** `ReturnWindow.of(deliveredAt, days)` gives the last day and the first moment after it, and `isOpenAt(now)` compares, with no clock of its own. The request takes its moment from the shop's `Clock`, which a test fixes.
+- **The rule is pure:** `ReturnWindow.of(deliveredAt, days)` gives the last day and the first moment after it (since #455 `ReturnWindow.of(deliveredOn, days)`, from the day itself), and `isOpenAt(now)` compares, with no clock of its own. The request takes its moment from the shop's `Clock`, which a test fixes.
 
 ## Which reasons
 

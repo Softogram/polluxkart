@@ -241,6 +241,9 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
                       <span className="font-medium">{stepOf(step)}</span>
                       {` ${moverOf(step, names)}, ${readableMoment(step.at)}`}
                     </p>
+                    {step.deliveredOn && (
+                      <p>{`Reached the shopper on ${readableDate(step.deliveredOn)}, as the courier said.`}</p>
+                    )}
                     {step.reason && <p>{`Why: ${CANCEL_REASONS[step.reason]}`}</p>}
                     {step.note && (
                       <p className="text-muted-foreground wrap-anywhere">{step.note}</p>

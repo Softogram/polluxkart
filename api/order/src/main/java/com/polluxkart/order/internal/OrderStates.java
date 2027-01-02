@@ -9,7 +9,9 @@ import com.polluxkart.order.internal.persistence.StatusHistory.Written;
 import com.polluxkart.shared.ServiceException;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -49,8 +51,9 @@ public class OrderStates {
    * A refusal leaves that transaction able to commit.
    *
    * @throws ServiceException {@code illegal_transition}, {@code move_note_needed}, {@code order_not_found}, {@code
-   *     move_key_reused}, {@code order_status_changed}, or {@code order_being_shipped} for a move of a packed order
-   *     whose shipping began (#149) but to SHIPPED. Nothing changed then
+   *     move_key_reused}, {@code order_status_changed}, {@code order_being_shipped} for a move of a packed order
+   *     whose shipping began (#149) but to SHIPPED, and for a delivery {@code delivered_before_shipping} or {@code
+   *     delivered_in_the_future} when its day is not one of its {@link DeliveryDays} (#455). Nothing changed then
    */
   public Moved move(Move asked) {
     Mover.Kind mover = asked.by().kind();
@@ -124,18 +127,36 @@ public class OrderStates {
     }
     // As the database keeps it, so that a repeat answers with the same moment.
     Instant at = clock.instant().truncatedTo(ChronoUnit.MICROS);
+    LocalDate deliveredOn = asked.deliveredOn();
+    if (deliveredOn != null) {
+      // The day is checked against the moment that the move writes, as the database checks it
+      // (order_status_history_delivered_on_not_after_the_move, _not_before_shipping). The order is held, so the move
+      // that brought it to its status is the newest one there, and never changes.
+      Instant left =
+          history
+              .enteredAt(asked.order(), asked.from())
+              .orElseThrow(() -> new IllegalStateException("order " + asked.order().value() + " never left"));
+      DeliveryDays days = DeliveryDays.of(left, at);
+      Optional<OrderErrorCode> refusal = days.refusalOf(deliveredOn);
+      if (refusal.isPresent()) {
+        return Outcome.refused(
+            refusal.get(),
+            "a parcel that left on " + days.earliest() + " is delivered from then to today, " + days.latest()
+                + " in India, not on " + deliveredOn);
+      }
+    }
     UUID id = history.write(asked, at);
-    events.publishEvent(rule.announce().of(id, asked.by().kind(), asked.order(), order.number(), order.shopper(), at));
+    events.publishEvent(
+        rule.announce().of(id, asked.by().kind(), asked.order(), order.number(), order.shopper(), at, deliveredOn));
+    List<AuditEntry.Change> changes = new ArrayList<>();
+    changes.add(new AuditEntry.Change(AuditedField.ORDER_STATUS, asked.from().name(), asked.to().name()));
+    if (deliveredOn != null) {
+      changes.add(new AuditEntry.Change(AuditedField.ORDER_DELIVERED_ON, null, deliveredOn.toString()));
+    }
     events.publishEvent(
         new AuditEntry(
-            id,
-            at,
-            asked.by().actor(),
-            AuditedAction.ORDER_STATUS_CHANGED,
-            order.number(),
-            List.of(new AuditEntry.Change(AuditedField.ORDER_STATUS, asked.from().name(), asked.to().name())),
-            MDC.get("requestId")));
-    return Outcome.made(new Moved(id, asked.from(), asked.to(), at));
+            id, at, asked.by().actor(), AuditedAction.ORDER_STATUS_CHANGED, order.number(), changes, MDC.get("requestId")));
+    return Outcome.made(new Moved(id, asked.from(), asked.to(), at, deliveredOn));
   }
 
   /** A shopper moves only their own orders; an admin and the shop move any. */
@@ -150,11 +171,12 @@ public class OrderStates {
             && earlier.to() == asked.to()
             && earlier.by().equals(asked.by())
             && Objects.equals(earlier.note(), asked.note())
-            && earlier.reason() == asked.reason();
+            && earlier.reason() == asked.reason()
+            && Objects.equals(earlier.deliveredOn(), asked.deliveredOn());
     if (!same) {
       return Outcome.refused(
           OrderErrorCode.MOVE_KEY_REUSED, "the key moved the order from " + earlier.from() + " to " + earlier.to());
     }
-    return Outcome.made(new Moved(earlier.id(), earlier.from(), earlier.to(), earlier.at()));
+    return Outcome.made(new Moved(earlier.id(), earlier.from(), earlier.to(), earlier.at(), earlier.deliveredOn()));
   }
 }

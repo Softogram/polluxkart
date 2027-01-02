@@ -20,6 +20,8 @@ import com.polluxkart.shared.UserId;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -144,7 +146,10 @@ class ReviewsTest {
     var transaction = new TransactionTemplate(transactions);
     for (OrderId told : List.of(order, order, shipped)) {
       transaction.executeWithoutResult(
-          status -> events.publishEvent(new OrderDelivered(told, "PK-TOLD", new UserId(priya.id()), Instant.now())));
+          status ->
+              events.publishEvent(
+                  new OrderDelivered(
+                      told, "PK-TOLD", new UserId(priya.id()), Instant.now(), LocalDate.now(ZoneId.of("Asia/Kolkata")))));
     }
     awaitListener("review.note_delivery", priya.id().toString());
 

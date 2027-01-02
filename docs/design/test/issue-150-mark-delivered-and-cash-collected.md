@@ -42,16 +42,16 @@ An order that a test needs at a status that no address reaches yet, such as a re
 
 | Id | Case | Expected |
 |---|---|---|
-| D1 | A shipped order in cash | `200` with the number and the moment; `DELIVERED`, one history row by the admin, one audit entry naming the admin; the parcel `DELIVERED` at the move's moment; one email "was delivered" with the moment in India; the payment still `COD_PENDING`, and the admin's answer says the cash may be recorded |
+| D1 | A shipped order in cash | `200` with the number and the moment; `DELIVERED`, one history row by the admin, one audit entry naming the admin; the parcel `DELIVERED` at the move's moment; one email "was delivered" with the moment in India (since #455 the day that the admin gave, and the answer and the history carry that day too); the payment still `COD_PENDING`, and the admin's answer says the cash may be recorded |
 | D2 | A shipped order paid online | `DELIVERED`; the parcel marked; one email; the payment still `CAPTURED`; the cash may not be recorded |
 | D3 | Each status but `SHIPPED` as `from`, also `RETURN_REQUESTED`, also for a number that no order has | `409 illegal_transition`; nothing changed |
 | D4 | A packed order, with `from` `SHIPPED` | `409 order_status_changed`; nothing changed |
-| D5 | No `from`, an unknown `from`, no key | `400`; nothing changed |
+| D5 | No `from`, an unknown `from`, no key; since #455 (F1 of its plan) no `deliveredOn`, a day that does not exist, a word, a full moment | `400`; nothing changed |
 | D6 | No such number | `404 order_not_found` |
 | D7 | A shopper, a stranger, an admin without the code | `403`, `401`, `403`; nothing changed |
 | D8 | The same key again after the delivery; the key that packed the order | The first answer and still one move and one email; `400 move_key_reused` |
 | D9 | The admin's answer of a shipped and of a delivered order | `allowedMoves` `DELIVERED` and `RTO`, then none; no cash recorded |
-| D10 | The shopper's answer of the delivered order | `DELIVERED`, with the move in its history |
+| D10 | The shopper's answer of the delivered order | `DELIVERED`, with the move in its history, and since #455 its day of delivery |
 
 ## When something fails (integration, `DeliveredTest`)
 

@@ -91,6 +91,11 @@ public enum AuditedField {
   ORDER_PAYMENT_STATUS,
   /** The tracking number of an order's parcel, as the courier gave it (#453). */
   TRACKING_NUMBER,
+  /**
+   * The day of India on which the courier delivered an order or its replacement, as an admin gave it, such as
+   * 2027-01-02 (#455). The entry's own moment is when the admin recorded it.
+   */
+  ORDER_DELIVERED_ON,
   /** The code of a coupon, in capitals, which never changes. */
   COUPON_CODE,
   /** PERCENT for a share of the goods, FIXED for an amount. */

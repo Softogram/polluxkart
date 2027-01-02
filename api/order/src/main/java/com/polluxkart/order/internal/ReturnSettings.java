@@ -2,7 +2,7 @@ package com.polluxkart.order.internal;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import java.time.Instant;
+import java.time.LocalDate;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -16,8 +16,8 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties("polluxkart.returns")
 public record ReturnSettings(@Min(1) @Max(30) int days) {
 
-  /** The return window of an order delivered at this moment. */
-  public ReturnWindow windowOf(Instant deliveredAt) {
-    return ReturnWindow.of(deliveredAt, days);
+  /** The return window of an order delivered on this day of India. */
+  public ReturnWindow windowOf(LocalDate deliveredOn) {
+    return ReturnWindow.of(deliveredOn, days);
   }
 }

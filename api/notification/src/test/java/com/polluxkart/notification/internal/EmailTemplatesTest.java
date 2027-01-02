@@ -36,6 +36,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -74,7 +75,7 @@ class EmailTemplatesTest {
           Map.entry(
               "order-shipped",
               new OrderShippedEmail(toKerala(), "Swift Couriers", "AWB 123", TRACKING_LINK, "PK/26-27/000123", false)),
-          Map.entry("order-delivered", new OrderDeliveredEmail(cashOrder(), Instant.parse("2026-12-27T10:00:00Z"))),
+          Map.entry("order-delivered", new OrderDeliveredEmail(cashOrder(), LocalDate.parse("2026-12-27"))),
           Map.entry("order-sent-back", new OrderSentBackEmail(toKerala(), false, new Money(3_004_850))),
           Map.entry(
               "order-return-requested", new OrderReturnRequestedEmail(cashOrder(), OrderReturnRequestedEmail.Why.DAMAGED)),
@@ -94,7 +95,7 @@ class EmailTemplatesTest {
           Map.entry(
               "replacement-shipped",
               new ReplacementShippedEmail(cashOrder(), "Swift Couriers", "AWB 456", TRACKING_LINK, "DC/26-27/000001")),
-          Map.entry("replaced", new ReplacedEmail(cashOrder(), Instant.parse("2026-12-29T10:00:00Z"))),
+          Map.entry("replaced", new ReplacedEmail(cashOrder(), LocalDate.parse("2026-12-29"))),
           Map.entry(
               "tracking-number-corrected",
               new TrackingNumberCorrectedEmail(cashOrder(), "Swift Couriers", "AWB 457", TRACKING_LINK, false)));
@@ -451,18 +452,21 @@ class EmailTemplatesTest {
         .isInstanceOf(IllegalArgumentException.class);
   }
 
-  /** S4 of #150: the parcel reached its shopper, at a moment written in India's time. */
+  /**
+   * S4 of #150: the parcel reached its shopper. E1 of #455: on the day that the admin gave, without a time, because the
+   * moment of the press is not when the courier delivered it.
+   */
   @Test
   void theEmailOfADelivery() {
     var email = templates.fill("order-delivered", PRIYA, EXAMPLES.get("order-delivered"));
 
     assertThat(email.subject()).isEqualTo("Your order PK2612-00042 was delivered");
     assertThat(email.text())
-        .startsWith("Your order PK2612-00042 was delivered on 27 December 2026, 3:30 PM.\n\n")
+        .startsWith("Your order PK2612-00042 was delivered on 27 December 2026.\n\n")
         .contains("Galaxy A56", "\nhttps://shop.test/account/orders/PK2612-00042\n")
-        .doesNotContain("review", "return", "in cash");
+        .doesNotContain("review", "return", "in cash", " PM", " AM");
     assertThat(email.html().replaceAll("\\s+", " "))
-        .contains(">Your order was delivered</h1>", ">PK2612-00042</strong>", ">27 December 2026, 3:30 PM</strong>")
+        .contains(">Your order was delivered</h1>", ">PK2612-00042</strong>", ">27 December 2026</strong>.")
         .contains("Galaxy A56", "<a href=\"https://shop.test/account/orders/PK2612-00042\"", ">See your order</a>");
     assertThatThrownBy(() -> new OrderDeliveredEmail(cashOrder(), null)).isInstanceOf(NullPointerException.class);
   }
@@ -772,18 +776,18 @@ class EmailTemplatesTest {
         .isInstanceOf(NullPointerException.class);
   }
 
-  /** E2 of #435: the replacement reached its shopper, at a moment written in India's time. */
+  /** E2 of #435: the replacement reached its shopper. E2 of #455: on the day that the admin gave, without a time. */
   @Test
   void theEmailOfADeliveredReplacement() {
     var email = templates.fill("replaced", PRIYA, EXAMPLES.get("replaced"));
 
     assertThat(email.subject()).isEqualTo("The replacement for order PK2612-00042 was delivered");
     assertThat(email.text())
-        .startsWith("The replacement for your order PK2612-00042 was delivered on 29 December 2026, 3:30 PM.\n\n")
+        .startsWith("The replacement for your order PK2612-00042 was delivered on 29 December 2026.\n\n")
         .contains("Galaxy A56", "\nhttps://shop.test/account/orders/PK2612-00042\n")
-        .doesNotContain("refund", "in cash");
+        .doesNotContain("refund", "in cash", " PM", " AM");
     assertThat(email.html().replaceAll("\\s+", " "))
-        .contains(">Your replacement was delivered</h1>", ">29 December 2026, 3:30 PM</strong>", ">See your order</a>");
+        .contains(">Your replacement was delivered</h1>", ">29 December 2026</strong>.", ">See your order</a>");
     assertThatThrownBy(() -> new ReplacedEmail(cashOrder(), null)).isInstanceOf(NullPointerException.class);
   }
 

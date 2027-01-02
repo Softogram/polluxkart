@@ -376,20 +376,23 @@ final class OrderWalk {
   /**
    * An admin's delivery of a shipped order, with {@link #NOTE}, written as a row of its history alone, as {@link
    * #cancelQuietly} writes a cancel: since #150 its parcel is marked delivered and its shopper gets an email, and these
-   * made-up orders have no parcel. A test of the delivery itself delivers through the shop's address ({@code
-   * DeliveredTest}).
+   * made-up orders have no parcel. It was delivered today in India, as the database asks since #455. A test of the
+   * delivery itself delivers through the shop's address ({@code DeliveredTest}).
    */
   void deliverQuietly(Placed order, UserId admin) {
+    Instant now = Instant.now();
     database.update(
         """
-        INSERT INTO orders.order_status_history (order_id, from_status, to_status, actor, actor_id, note, move_key, at)
-        VALUES (?, 'SHIPPED', 'DELIVERED', 'ADMIN', ?, ?, ?, ?)
+        INSERT INTO orders.order_status_history
+            (order_id, from_status, to_status, actor, actor_id, note, move_key, at, delivered_on)
+        VALUES (?, 'SHIPPED', 'DELIVERED', 'ADMIN', ?, ?, ?, ?, ?)
         """,
         order.id().value(),
         admin.value(),
         NOTE,
         UUID.randomUUID(),
-        Timestamp.from(Instant.now()));
+        Timestamp.from(now),
+        DeliveryDays.dayOf(now));
   }
 
   /**
@@ -497,10 +500,13 @@ final class OrderWalk {
         to == OrderStatus.REPLACEMENT_SHIPPED
             ? ReplacementShipRequestRows.write(database, order.id(), admin)
             : UUID.randomUUID();
+    Instant now = Instant.now();
+    // A replacement delivered today in India, as the database asks since #455.
     database.update(
         """
-        INSERT INTO orders.order_status_history (order_id, from_status, to_status, actor, actor_id, note, move_key, at)
-        VALUES (?, ?, ?, 'ADMIN', ?, ?, ?, ?)
+        INSERT INTO orders.order_status_history
+            (order_id, from_status, to_status, actor, actor_id, note, move_key, at, delivered_on)
+        VALUES (?, ?, ?, 'ADMIN', ?, ?, ?, ?, ?)
         """,
         order.id().value(),
         from.name(),
@@ -508,7 +514,8 @@ final class OrderWalk {
         admin.value(),
         NOTE,
         key,
-        Timestamp.from(Instant.now()));
+        Timestamp.from(now),
+        Transitions.delivers(from, to) ? DeliveryDays.dayOf(now) : null);
   }
 
   /**

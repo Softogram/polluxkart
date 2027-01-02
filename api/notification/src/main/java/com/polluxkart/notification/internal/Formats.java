@@ -3,6 +3,7 @@ package com.polluxkart.notification.internal;
 import com.polluxkart.notification.api.EmailedOrder;
 import com.polluxkart.shared.Money;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -13,6 +14,8 @@ public final class Formats {
   private static final DateTimeFormatter MOMENT =
       DateTimeFormatter.ofPattern("d MMMM uuuu, h:mm a", Locale.ENGLISH)
           .withZone(ZoneId.of("Asia/Kolkata"));
+
+  private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM uuuu", Locale.ENGLISH);
 
   private final String shop;
 
@@ -28,6 +31,11 @@ public final class Formats {
   /** 21 December 2026, 3:30 PM, which is the time in India. */
   public String moment(Instant moment) {
     return MOMENT.format(moment);
+  }
+
+  /** 30 December 2026: a day of the calendar, such as the day of a delivery (#455), which no zone moves. */
+  public String day(LocalDate day) {
+    return DAY.format(day);
   }
 
   /**

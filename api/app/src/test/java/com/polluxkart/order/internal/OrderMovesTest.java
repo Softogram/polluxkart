@@ -28,6 +28,7 @@ import com.polluxkart.shared.UserId;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
@@ -399,7 +400,7 @@ class OrderMovesTest {
   @Test
   void aDeclinedReturnIsNoSecondDelivery() {
     Placed order = walk.at(SHIPPED, ADMIN);
-    states.move(new Move(order.id(), SHIPPED, DELIVERED, Mover.admin(ADMIN), null, key()));
+    states.move(Move.delivery(order.id(), SHIPPED, DELIVERED, Mover.admin(ADMIN), Delivering.today(), key()));
     ReturnRequestRows.ask(
         states,
         database,
@@ -452,7 +453,9 @@ class OrderMovesTest {
             : allowed && to == OrderStatus.REPLACEMENT_SHIPPED
                 ? ReplacementShipRequestRows.write(database, order.id(), ADMIN)
                 : key();
-    return new Move(order.id(), from, to, mover, note, reason, key);
+    // A delivery gives its day, today in India (#455).
+    LocalDate on = Transitions.delivers(from, to) ? Delivering.today() : null;
+    return new Move(order.id(), from, to, mover, note, reason, on, key);
   }
 
   private static UUID key() {

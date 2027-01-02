@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 import { listed, openArea } from './admin-frame'
 import { importSample, startAfresh } from './areas'
 import { becomeAdmin } from './authenticator'
-import { aCourier, invoicesCanBeIssued, onSale, ordered } from './orders'
+import { aCourier, invoicesCanBeIssued, onSale, ordered, todayInIndia } from './orders'
 import { ownLetters } from './shelf'
 import { errorsOf, expect, problemsOf, test } from './shop'
 import { postOnce } from './shopper'
@@ -290,7 +290,10 @@ async function delivered(admin: Page, number: string, courierId: string, trackin
     courierId,
     trackingNumber: tracking,
   })
-  await postOnce(admin, `${orders}/delivery`, { from: 'SHIPPED' })
+  await postOnce(admin, `${orders}/delivery`, {
+    from: 'SHIPPED',
+    deliveredOn: todayInIndia(),
+  })
 }
 
 /** What a shopper typed that looks like HTML. The page shows it as letters, and none of it runs. */

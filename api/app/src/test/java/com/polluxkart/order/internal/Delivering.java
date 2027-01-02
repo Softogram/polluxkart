@@ -15,6 +15,7 @@ import com.polluxkart.order.internal.OrderWalk.Placed;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,13 +57,29 @@ final class Delivering {
     shipping.tidyUp();
   }
 
-  /** What the admin's page sends when the admin confirms "Mark as delivered". Null leaves the field out. */
+  /**
+   * What the admin's page sends when the admin confirms "Mark as delivered", with the day that the field offers first,
+   * today in India (#455). Null leaves the status out.
+   */
   static Answer deliver(Person admin, String number, @Nullable String from, String key) {
+    return deliver(admin, number, from, today().toString(), key);
+  }
+
+  /** The same with this day of delivery, such as 2027-01-02. Null leaves a field out. */
+  static Answer deliver(Person admin, String number, @Nullable String from, @Nullable String on, String key) {
     Map<String, Object> body = new HashMap<>();
     if (from != null) {
       body.put("from", from);
     }
+    if (on != null) {
+      body.put("deliveredOn", on);
+    }
     return admin.browser().postOnce("/api/v1/admin/orders/" + number + "/delivery", key, body);
+  }
+
+  /** Today in India, the last day that an admin may give as the day of a delivery. */
+  static LocalDate today() {
+    return DeliveryDays.dayOf(Instant.now());
   }
 
   Answer deliver(Placed order, UUID key) {
@@ -107,13 +124,14 @@ final class Delivering {
     return deliveredInCash(cancelling.shopper());
   }
 
-  /** The delivery succeeded, and answers with the order and its moment. */
+  /** The delivery succeeded, and answers with the order, the moment of the press and the day given (#455). */
   static JsonNode assertDelivered(Answer answer, Placed order) {
     assertThat(answer.status()).as(answer.body()).isEqualTo(200);
     JsonNode body = JSON.readTree(answer.body());
     assertThat(body.required("number").asString()).isEqualTo(order.number());
     assertThat(body.required("deliveredAt").isString()).isTrue();
-    assertThat(body.size()).isEqualTo(2);
+    assertThat(body.required("deliveredOn").asString()).matches("\\d{4}-\\d{2}-\\d{2}");
+    assertThat(body.size()).isEqualTo(3);
     return body;
   }
 
@@ -231,6 +249,28 @@ final class Delivering {
             "SELECT at FROM orders.order_status_history WHERE order_id = ? AND to_status = 'DELIVERED'",
             Timestamp.class,
             order.id().value())
+        .toInstant();
+  }
+
+  /** The day of delivery that the order's move to DELIVERED keeps, as the admin gave it (#455). */
+  LocalDate deliveredOnOf(Placed order) {
+    return database.queryForObject(
+        """
+        SELECT delivered_on FROM orders.order_status_history
+         WHERE order_id = ? AND from_status = 'SHIPPED' AND to_status = 'DELIVERED'
+        """,
+        (row, n) -> row.getObject("delivered_on", LocalDate.class),
+        order.id().value());
+  }
+
+  /** The moment of the order's newest move to this status, as its history keeps it. */
+  Instant enteredAtOf(Placed order, String status) {
+    return database
+        .queryForObject(
+            "SELECT max(at) FROM orders.order_status_history WHERE order_id = ? AND to_status = ?",
+            Timestamp.class,
+            order.id().value(),
+            status)
         .toInstant();
   }
 

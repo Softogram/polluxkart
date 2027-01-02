@@ -25,15 +25,19 @@ import com.polluxkart.inventory.Areas;
 import com.polluxkart.inventory.api.PincodeDirectoryApi;
 import com.polluxkart.inventory.internal.AreaPlace;
 import com.polluxkart.inventory.internal.DeliveryAreas;
+import com.polluxkart.order.internal.DeliveryDays;
 import com.polluxkart.order.internal.Move;
 import com.polluxkart.order.internal.Mover;
 import com.polluxkart.order.internal.OrderStates;
 import com.polluxkart.order.internal.OrderStatus;
 import com.polluxkart.order.internal.ShipRequestRows;
+import com.polluxkart.order.internal.Transitions;
 import com.polluxkart.shared.IndianState;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -318,8 +322,10 @@ class CashOnDeliveryTest {
                     Boolean.class));
   }
 
+  /** A move by the shop's own code. A delivery is on today in India (#455). */
   private void move(OrderId order, OrderStatus from, OrderStatus to, Mover by) {
-    states.move(new Move(order, from, to, by, "Moved by a test of cash.", UUID.randomUUID()));
+    LocalDate on = Transitions.delivers(from, to) ? DeliveryDays.dayOf(Instant.now()) : null;
+    states.move(new Move(order, from, to, by, "Moved by a test of cash.", null, on, UUID.randomUUID()));
   }
 
   private void rule(long mostTotal, int openOrders, long fee) {

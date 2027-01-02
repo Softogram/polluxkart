@@ -78,6 +78,40 @@ it.each(['BEING_CHECKED', 'TOO_LATE', 'ATTEMPTS_USED_UP'] as const)(
   },
 )
 
+// H2 of docs/design/test/issue-455-day-of-delivery.md
+it('says the day on which the courier delivered it, not the day on which the shop recorded it', () => {
+  show({
+    ...SHIPPED,
+    status: 'DELIVERED',
+    history: [
+      ...SHIPPED.history,
+      // Recorded on 28 December, in India, for a parcel that reached the shopper on the 26th.
+      { from: 'SHIPPED', to: 'DELIVERED', at: '2026-12-28T04:30:00Z', deliveredOn: '2026-12-26' },
+    ],
+  })
+
+  expect(steps().at(-1)).toBe('Delivered on 26 December 2026')
+  expect(text()).not.toContain('28 December 2026')
+})
+
+it("says the day of the replacement's delivery as the admin gave it", () => {
+  show({
+    ...REPLACING,
+    status: 'REPLACED',
+    history: [
+      ...REPLACING.history,
+      {
+        from: 'REPLACEMENT_SHIPPED',
+        to: 'REPLACED',
+        at: '2026-12-31T04:30:00Z',
+        deliveredOn: '2026-12-30',
+      },
+    ],
+  })
+
+  expect(steps().at(-1)).toBe('Replaced on 30 December 2026')
+})
+
 // P10
 it('lists every step of an order on its way, the oldest first, by its day in India', () => {
   show(SHIPPED)

@@ -1383,6 +1383,31 @@ it('lists each correction among the moves, with both numbers, who made it and wh
   expect(api.calls).toContain(`GET ${NAMES}?id=priya&id=ramesh&id=asha`)
 })
 
+// H1 of docs/design/test/issue-455-day-of-delivery.md
+it('says the day on which the courier delivered it, beside the moment that an admin recorded it', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...DELIVERED,
+    history: [
+      ...DELIVERED.history.slice(0, 3),
+      {
+        ...step('SHIPPED', 'DELIVERED', 'ADMIN', 'ramesh', null, '2026-12-25T05:00:00Z'),
+        deliveredOn: '2026-12-23',
+      },
+    ],
+  })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  const steps = within(part('What happened')).getAllByRole('listitem')
+  expect(steps.at(-1)?.textContent).toBe(
+    'Delivered by Ramesh Kumar, 25 December 2026 at 10:30 amReached the shopper on 23 December 2026, as the courier said.',
+  )
+  // No other step has a day of delivery.
+  expect(within(part('What happened')).getAllByText(/Reached the shopper on/)).toHaveLength(1)
+})
+
 it("names the replacement's correction in its own words, and an admin whose account was deleted", async () => {
   const api = standInApi()
   api.answers('get', ORDER, {

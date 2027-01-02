@@ -342,6 +342,8 @@ class DataExportTest extends IdentityIntegrationTest {
     assertThat(steps.get(0).path("reason").isNull()).isTrue();
     assertThat(steps.get(1).path("reason").isNull()).isTrue();
     assertThat(steps.get(2).path("reason").asString()).isEqualTo("ADDRESS_NOT_REACHABLE");
+    assertThat(steps.get(2).propertyNames()).containsExactly("status", "at", "by", "note", "reason", "deliveredOn");
+    assertThat(steps.get(2).path("deliveredOn").isNull()).as("only a delivery has a day, #455").isTrue();
     assertThat(Instant.parse(steps.get(2).path("at").asString())).isEqualTo(cancelledAt);
     assertThat(texts(rahuls.path("orders").get(0).path("history"), "status")).containsExactly("CONFIRMED");
     assertThat(rahulsFile).as("Priya's notes are hers").doesNotContain(CANCELLED_BECAUSE);

@@ -273,18 +273,22 @@ class ReplacementShipTablesTest {
         ADMIN.value());
   }
 
+  /** A move written by hand. A delivery of the replacement carries its day, today in India (#455). */
   private void move(Placed order, String from, String to, UUID key) {
+    Instant now = Instant.now();
     database.update(
         """
-        INSERT INTO orders.order_status_history (order_id, from_status, to_status, actor, actor_id, move_key, at)
-        VALUES (?, ?, ?, 'ADMIN', ?, ?, ?)
+        INSERT INTO orders.order_status_history
+            (order_id, from_status, to_status, actor, actor_id, move_key, at, delivered_on)
+        VALUES (?, ?, ?, 'ADMIN', ?, ?, ?, ?)
         """,
         order.id().value(),
         from,
         to,
         ADMIN.value(),
         key,
-        Timestamp.from(Instant.now()));
+        Timestamp.from(now),
+        Transitions.delivers(OrderStatus.valueOf(from), OrderStatus.valueOf(to)) ? DeliveryDays.dayOf(now) : null);
   }
 
   private UUID replacementStockOf(Placed order) {

@@ -250,6 +250,14 @@ describe('the words of an action', () => {
     ).toEqual(['from ', 'AWB 123', ' to ', 'AWB 124'])
   })
 
+  // A1 of docs/design/test/issue-455-day-of-delivery.md: the day of a delivery, as the admin gave it.
+  it('write the day of a delivery as people in India read it', () => {
+    expect(FIELDS.ORDER_DELIVERED_ON.label).toBe('Delivered on')
+    expect(
+      changeInWords('ORDER_STATUS_CHANGED', change('ORDER_DELIVERED_ON', null, '2026-12-23')),
+    ).toEqual(['23 December 2026'])
+  })
+
   it('know which texts are actions', () => {
     expect(isAction('SKU_CHANGED')).toBe(true)
     expect(isAction('USER_FORGOTTEN')).toBe(false)

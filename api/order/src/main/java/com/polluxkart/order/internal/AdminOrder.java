@@ -5,6 +5,7 @@ import com.polluxkart.payment.api.SavedRefund;
 import com.polluxkart.shared.Money;
 import com.polluxkart.shipping.api.Shipment;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
@@ -44,6 +45,8 @@ import org.jspecify.annotations.Nullable;
  *     the sale's while the order is packed, the replacement's while it is due. Null while no ship move is allowed
  * @param corrections every correction of the tracking numbers of its parcels (#453), the oldest first. Empty for an
  *     order that never left
+ * @param deliveryDays the days that an admin may give as the day of its delivery now (#455): while it, or its
+ *     replacement, may be marked delivered. Null otherwise
  */
 public record AdminOrder(
     ShownOrder order,
@@ -65,7 +68,8 @@ public record AdminOrder(
     @Nullable CashPayback payback,
     @Nullable Replacing replacing,
     @Nullable Consignment consignment,
-    List<TrackingCorrection> corrections) {
+    List<TrackingCorrection> corrections,
+    @Nullable DeliveryDays deliveryDays) {
 
   public AdminOrder {
     Objects.requireNonNull(order, "order");
@@ -81,7 +85,7 @@ public record AdminOrder(
   public AdminOrder(ShownOrder order, @Nullable String coupon, List<Step> history) {
     this(
         order, coupon, history, List.of(), List.of(), null, null, null, null, null, null, List.of(), null, null, null,
-        List.of(), null, null, null, List.of());
+        List.of(), null, null, null, List.of(), null);
   }
 
   /**
@@ -113,7 +117,8 @@ public record AdminOrder(
         payback,
         replacing,
         consignment,
-        corrections);
+        corrections,
+        deliveryDays);
   }
 
   /**
@@ -148,7 +153,8 @@ public record AdminOrder(
         payback,
         shipped,
         consignment,
-        corrections);
+        corrections,
+        deliveryDays);
   }
 
   /** The same order, with what the parcel that may be shipped now is worth (#431). */
@@ -173,7 +179,8 @@ public record AdminOrder(
         payback,
         replacing,
         next,
-        corrections);
+        corrections,
+        deliveryDays);
   }
 
   /** The same order, with the corrections of its parcels' tracking numbers (#453). */
@@ -198,7 +205,8 @@ public record AdminOrder(
         payback,
         replacing,
         consignment,
-        made);
+        made,
+        deliveryDays);
   }
 
   /**
@@ -235,7 +243,8 @@ public record AdminOrder(
         payback,
         replacing,
         consignment,
-        corrections);
+        corrections,
+        deliveryDays);
   }
 
   /** The same order, with the record of its cash. */
@@ -260,7 +269,8 @@ public record AdminOrder(
         payback,
         replacing,
         consignment,
-        corrections);
+        corrections,
+        deliveryDays);
   }
 
   /** The same order, with what its coming back would give back, what came back of it, and its credit note (#152). */
@@ -285,7 +295,8 @@ public record AdminOrder(
         payback,
         replacing,
         consignment,
-        corrections);
+        corrections,
+        deliveryDays);
   }
 
   /**
@@ -324,7 +335,8 @@ public record AdminOrder(
         payback,
         replacing,
         consignment,
-        corrections);
+        corrections,
+        deliveryDays);
   }
 
   /** The same order, with what accepting its return would give back, and what came back of it (#401). */
@@ -349,7 +361,47 @@ public record AdminOrder(
         payback,
         replacing,
         consignment,
-        corrections);
+        corrections,
+        deliveryDays);
+  }
+
+  /**
+   * The same order, with the days that an admin may give as the day of its delivery now (#455): from the day on which
+   * its parcel left to today, by this moment. Null while no move that delivers is allowed.
+   */
+  AdminOrder deliverable(Instant now) {
+    OrderStatus at = order.status();
+    boolean delivers = allowedMoves().stream().anyMatch(to -> Transitions.delivers(at, to));
+    DeliveryDays days =
+        delivers
+            ? history.stream()
+                .filter(step -> step.to() == at)
+                .reduce((older, newer) -> newer)
+                .map(left -> DeliveryDays.of(left.at(), now))
+                .orElse(null)
+            : null;
+    return new AdminOrder(
+        order,
+        coupon,
+        history,
+        payments,
+        refunds,
+        refundIfCancelled,
+        invoice,
+        shipRequest,
+        shipment,
+        cash,
+        refundIfSentBack,
+        sentBack,
+        creditNote,
+        returns,
+        refundIfReturned,
+        returned,
+        payback,
+        replacing,
+        consignment,
+        corrections,
+        days);
   }
 
   /** The same order, with the cash that the shop paid back of it (#402). */
@@ -374,7 +426,8 @@ public record AdminOrder(
         recorded,
         replacing,
         consignment,
-        corrections);
+        corrections,
+        deliveryDays);
   }
 
   /**
@@ -423,6 +476,9 @@ public record AdminOrder(
    * @param by the shopper, an admin, or the shop
    * @param note what the mover wrote. Null for none
    * @param reason why an admin cancelled it (#153). Null for every other move
+   * @param at when it moved: for a delivery, the moment that the admin pressed
+   * @param deliveredOn the day of India on which the courier delivered the parcel, as the admin gave it, for a
+   *     delivery (#455). Null for every other move
    */
   public record Step(
       @Nullable OrderStatus from,
@@ -430,11 +486,12 @@ public record AdminOrder(
       Mover by,
       @Nullable String note,
       @Nullable CancelReason reason,
-      Instant at) {
+      Instant at,
+      @Nullable LocalDate deliveredOn) {
 
     /** The same move, as the shopper's page tells of it: without who made it and the note. */
     public ShownOrder.Step shown() {
-      return new ShownOrder.Step(from, to, at);
+      return new ShownOrder.Step(from, to, at, deliveredOn);
     }
   }
 }

@@ -20,6 +20,31 @@ The process that uses this log is in [development-process.md](development-proces
 
 ---
 
+## The day of delivery, typed by the admin (2027-01-02)
+
+**Status: Delegated choice, 2027-01-02, while building E14-17 (#455).**
+The owner said yes on 2026-12-30, answering #423, new part 4: "Yes: the 7 days of a return count from it".
+The ticket asked two questions.
+Neither moves money, touches the law or the owner's accounts, so both are settled with the recommended option.
+
+- **The day changes only the days of a return, not the cash that the courier owes.** The cash that the courier owes, with shortfalls, is new part 5 of #423, not at launch; until then cash is recorded when the courier pays the shop (#150), whatever the day. Also possible: counting the courier's debt from the day of delivery, which needs part 5 first.
+- **A delivery that a courier's own message records later uses the same field,** when such messages come (E20-02): the move already carries the day, and the message will give it from its own time. Also possible: a second field for the courier's day, which would leave two days for one delivery.
+
+Settled while building it:
+
+- **The day is kept on the move itself,** as `delivered_on` of the delivery's row in `orders.order_status_history`, beside the moment of the press, which stays. Also possible: a table of its own, which would need a join for each window and history.
+- **The API requires the day, and never picks it.** So a press repeated with its key after midnight is the same delivery, on the day that it was given, and the same key with another day is refused. Also possible: today when the day is left out, which would make a repeat after midnight another delivery.
+- **The days offered are from the day it left to today, both days of India,** checked by the window, by the order's move under the order's lock, and by the database. The earliest is the day of the newest move into `SHIPPED`, or `REPLACEMENT_SHIPPED` for a replacement; the latest is the day of the move's own moment.
+- **A day before it left is `delivered_before_shipping`, a day after today `delivered_in_the_future`,** both `400`, said under the field, and the window stays open for another day. A day before it left is checked first.
+- **Only a plain day is taken, never a full moment,** which the JSON reader would otherwise cut to its day in UTC.
+- **The window of a return, both emails, both histories, the history of changes and the shopper's copy of their data say the day given.** The parcel's `delivered_at` and the right to review (#160) keep the moment of the press, when the shop learnt of it.
+- **The replacement gets the same field,** from the day the replacement left. Its hint says nothing of returns, because a replaced order has no return window.
+- **The admin's answer of an order offers `deliveryDays`,** earliest and latest, while a move that delivers is allowed, so the page never works out the days itself.
+- **Every delivery before this change gets the day in India of its moment,** which is what the window counted from until then.
+
+This supersedes item 1 of "Delivered and cash collected (2026-12-25)".
+Design: [../design/low-level/issue-455-day-of-delivery.md](../design/low-level/issue-455-day-of-delivery.md).
+
 ## The packing slip (2027-01-02)
 
 **Status: Delegated choice, 2027-01-02, while building E14-16 (#454).**
@@ -488,7 +513,7 @@ The rest are settled with the recommended option.
 Settled while building it:
 
 - **The number of days is a setting of the server** (`polluxkart.returns.days`, 7), not an admin page, because the returns policy promises it and it changes with that text. Also possible: a page like the delivery fee's, which could make the site and the policy disagree.
-- **The window starts at the order's own move to `DELIVERED`,** which is the parcel's moment of delivery (#150), so order asks no other service.
+- **The window starts at the order's own move to `DELIVERED`,** which is the parcel's moment of delivery (#150), so order asks no other service. **Since 2027-01-02** the window counts from the day that the admin gave with that move (#455).
 - **The reason has a table of its own,** `orders.return_requests`, one row for each request, because the history's reason is an admin's cancel reason.
 - **#151 was split in four:** the request and the decline (#151), accepting (#401), paying back cash (#402) and replacements (#403), because the whole return is more than one session.
 
@@ -626,7 +651,7 @@ The ticket asked four questions.
 Two touch money, so they were asked on #150 the same day with the recommended option, which is built; nobody waits for the answer.
 The other two do not move money, and are settled with the recommended option.
 
-- **The moment of delivery is when an admin presses "Mark as delivered",** from the shop's clock. A date typed in from the courier's website is a wish for later; courier updates (E20-02) will bring the courier's own time. A return (#151) counts its days from this moment.
+- **The moment of delivery is when an admin presses "Mark as delivered",** from the shop's clock. A date typed in from the courier's website is a wish for later; courier updates (E20-02) will bring the courier's own time. A return (#151) counts its days from this moment. **Superseded on 2026-12-30** by the owner's answer on #423, new part 4: the admin types the day of delivery, and the 7 days of a return count from it (see "The day of delivery, typed by the admin (2027-01-02)").
 - **Cash is "collected" when the courier pays it to the shop, recorded by an admin as its own step after the delivery** (asked on #150). The order's page in admin shows the amount still to come from the courier until then. Also possible: marking the cash collected together with the delivery, which puts money into the books that the courier still holds.
 - **The admin records no amount** (asked on #150). The amount is the order's total, which the courier collected at the door; a shortfall is the shop's matter with its courier. Matching each remittance (the courier's transfer of the cash it collected) against its orders is a wish for a later ticket.
 - **The delivered email says that the order arrived, and invites no review yet.** Reviews come with #160 and #161, returns with #151, and the review of #174 reads every email before launch.

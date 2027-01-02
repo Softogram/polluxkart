@@ -6,6 +6,7 @@ import com.polluxkart.shared.Money;
 import com.polluxkart.shared.OrderId;
 import com.polluxkart.shared.UserId;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
@@ -77,8 +78,11 @@ public record ShownOrder(
    * One move of the order. It names no mover and holds no note: those are for the shop.
    *
    * @param from null for the first row, the status that the order was placed in
+   * @param at when it moved: for a delivery, the moment that an admin recorded it
+   * @param deliveredOn the day of India on which the courier delivered the parcel, for a delivery (#455). Null for
+   *     every other move
    */
-  public record Step(@Nullable OrderStatus from, OrderStatus to, Instant at) {}
+  public record Step(@Nullable OrderStatus from, OrderStatus to, Instant at, @Nullable LocalDate deliveredOn) {}
 
   /**
    * One line as it was sold.

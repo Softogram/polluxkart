@@ -56,7 +56,7 @@ An order that an older test needs at `RETURN_REQUESTED` without its email is wal
 | R4 | Each status but `DELIVERED` as `from`; an order that is still shipped, with `from` `DELIVERED`; a number that no order has | `409 illegal_transition`; `409 order_status_changed`; `404 order_not_found`; nothing changed |
 | R5 | No `from`, no reason, an unknown reason, a note of 501 characters, no key | `400`; nothing changed |
 | R6 | A shopper, a stranger, an admin without the code, for both addresses | `403`, `401`, `403`; nothing changed |
-| R7 | Delivered seven days ago just after midnight IST; delivered eight days ago just before midnight IST | Recorded on its last day; `409 return_window_over`, and the admin's answer no longer offers the move |
+| R7 | Delivered seven days ago just after midnight IST; delivered eight days ago just before midnight IST (since #455, delivered today and the shop moved forward to those moments, because a delivery is never written on a day before it left) | Recorded on its last day; `409 return_window_over`, and the admin's answer no longer offers the move |
 | R8 | A key that asked within the window, sent again after it; a new key then; a shop with a setting of 1 day, today and the day after next | The first answer; `409 return_window_over`; open today, over the day after next |
 | R9 | An admin declines with a reason | `200`; `DELIVERED` again, the move keeps the reason as its note; one email "Why: " with the reason; the window still counts from the first delivery |
 | R10 | A decline without a reason, of spaces alone; from `DELIVERED`; the same press again | `400 move_note_needed`; `409 illegal_transition`; the first answer |
@@ -64,7 +64,7 @@ An order that an older test needs at `RETURN_REQUESTED` without its email is wal
 | R12 | The shopper's answer before delivery, delivered, while the return waits, after the window | `returnLastDay` only while delivered and open; the history has each move |
 | R13 | The shopper's copy of their data (#166) | The return's reason in the field `reason` of its history, beside an admin's cancel reason |
 | R14 | An order paid online is asked to return and declined | The same as in cash; its payment stays `CAPTURED` |
-| R15 | Delivered seven days ago, asked to return and declined today; asked again today, and tomorrow | The admin's answer still names today as the last day; recorded today; `409 return_window_over` tomorrow, although the decline made it delivered again today |
+| R15 | Delivered seven days ago, asked to return and declined today; asked again today, and tomorrow (since #455, delivered today, and the shop moved forward) | The admin's answer still names today as the last day; recorded today; `409 return_window_over` tomorrow, although the decline made it delivered again today |
 
 ## At the same moment (integration, `ReturnsRacesTest`)
 

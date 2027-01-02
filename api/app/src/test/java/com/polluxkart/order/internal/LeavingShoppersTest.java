@@ -478,7 +478,7 @@ class LeavingShoppersTest {
     new ShippedOrders(book, shop.getBean(ShippingApi.class), invoices, shoppers, notification)
         .tell(new OrderShipped(cash.id(), cash.number(), shopper, now));
     new DeliveredOrders(book, shop.getBean(ShipRequests.class), shop.getBean(ShippingApi.class), shoppers, notification)
-        .tell(new OrderDelivered(cash.id(), cash.number(), shopper, now));
+        .tell(new OrderDelivered(cash.id(), cash.number(), shopper, now, DeliveryDays.dayOf(now)));
     new ExpiredOrders(book, inventory, shoppers, notification)
         .tell(new PaymentRanOut(online.id(), new ReservationId(UUID.randomUUID()), true));
     new CancelledOrders(
@@ -528,7 +528,7 @@ class LeavingShoppersTest {
             shoppers,
             notification);
     replacing.tell(new OrderReplacementShipped(cash.id(), cash.number(), shopper, now));
-    replacing.tell(new OrderReplaced(cash.id(), cash.number(), shopper, now));
+    replacing.tell(new OrderReplaced(cash.id(), cash.number(), shopper, now, DeliveryDays.dayOf(now)));
     // F3 of #402: the cash of a returned order paid back.
     new PaidBackCash(
             book,

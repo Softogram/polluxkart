@@ -185,7 +185,8 @@ public class AdminOrders {
    * what came back of each line, with one more query (#401). For an order in cash whose cash was paid back, its payback, with one more query (#402).
    * For an order whose replacement is due or left, the request of its shipping, with one more query, and once that
    * began, its challan, for which invoice is asked (#435). While an admin may ship it or its replacement, what that
-   * parcel is worth and the limit of e-way bills, with one more query (#431).
+   * parcel is worth and the limit of e-way bills, with one more query (#431). While it may be marked delivered, the
+   * days that an admin may give as the day of that delivery, by the shop's clock, from its history (#455).
    *
    * @throws ServiceException {@code order_not_found} when no order has this number
    */
@@ -241,7 +242,8 @@ public class AdminOrders {
         .accepting(
             returnable ? (inCash ? shown.total() : back) : null,
             acceptedReturn(shown.status()) ? returned.of(id) : List.of())
-        .consigning(consignmentOf(id, moves));
+        .consigning(consignmentOf(id, moves))
+        .deliverable(clock.instant());
   }
 
   /** The parcel that an admin may ship now, if any (#431): an order is never packed and due a replacement at once. */
