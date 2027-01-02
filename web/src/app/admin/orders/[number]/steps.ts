@@ -30,6 +30,9 @@ export const MAY = {
   declineReturn: (order: Pick<Order, 'status' | 'allowedMoves'>) =>
     order.status === 'RETURN_REQUESTED' && order.allowedMoves.includes('DELIVERED'),
   cancel: (order: Pick<Order, 'allowedMoves'>) => order.allowedMoves.includes('CANCELLED'),
+  /** While a parcel is made up: packing, shipping, or shipping the replacement (#454). */
+  printSlip: (order: Pick<Order, 'allowedMoves'>): boolean =>
+    MAY.pack(order) || MAY.ship(order) || MAY.ship(order, true),
 }
 
 export interface NextStep {

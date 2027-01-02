@@ -195,7 +195,7 @@ function Line({ line }: { line: OrderLine }) {
       <LinePicture line={line} />
       <div className="min-w-0 grow space-y-1">
         <p className="text-xs tracking-wide text-muted-foreground uppercase">{line.brand}</p>
-        <p className="font-medium break-words">
+        <p className="font-medium wrap-anywhere">
           {line.name}
           {line.choices && <span className="text-muted-foreground">, {line.choices}</span>}
         </p>

@@ -196,3 +196,67 @@ async function checkOut(page: Page, admin: Page, look: () => Promise<void>, brow
   await page.goto('/cart')
   await expect(main.getByRole('heading', { name: 'Your cart is empty' })).toBeVisible()
 }
+
+// Found while building #454: a name without a space, as long as the catalog allows, made the checkout wider than a
+// phone, and its column of lines lay over "Place order", which could not be pressed. Every page of the shopper breaks
+// such a name inside the screen.
+test('a product whose long name has no space is bought on a phone like any other', async ({
+  page,
+  look,
+  browser,
+}) => {
+  test.slow()
+  const admin = await browser.newPage()
+  await becomeAdmin(admin)
+  try {
+    const own = ownLetters()
+    await onlyEverywhereElse(admin, {
+      rule: 'IN_DAYS',
+      fewestDays: 2,
+      mostDays: 4,
+      cashOnDelivery: true,
+    })
+    const name = `Cable${own}`.padEnd(120, 'x')
+    const cable = await sell(admin, {
+      name,
+      modelNumber: `UC-${own}`,
+      category: `Cables ${own}`,
+      brand: `Zorvex ${own}`,
+      pricePaise: 50_000,
+    })
+    const product = await admin.request.get(`/api/v1/admin/catalog/products/${cable.id}`)
+    const [sku] = ((await product.json()) as { skus: { id: string }[] }).skus
+    await postOnce(admin, `/api/v1/admin/inventory/stock/${sku!.id}/receipts`, { quantity: 5 })
+
+    await becomeShopper(page)
+    await post(page, '/api/v1/me/addresses', address('UTTAR_PRADESH', '999001', 'Flat 4B, Lotus'))
+    await post(page, '/api/v1/cart/items', { sku: sku!.id, quantity: 1 })
+    const main = page.getByRole('main')
+    await page.goto('/cart')
+    await expect(main).toContainText(name)
+    await look()
+
+    await page.goto('/checkout')
+    await expect(main.getByRole('listitem').filter({ hasText: name })).toBeVisible()
+    await main.getByRole('radio', { name: /Cash on Delivery/ }).check()
+    const place = main
+      .getByRole('region', { name: 'What it costs' })
+      .getByRole('button', { name: 'Place order' })
+    await expect(place).not.toHaveAttribute('aria-disabled', 'true')
+    await look()
+    // Pressed where a thumb would press it: nothing else may lie over it.
+    await place.click({ timeout: 10_000 })
+
+    await expect(page).toHaveURL(/\/orders\/[A-Z]{2}\d{4}-\d{5,}\/confirmation$/)
+    await expect(main).toContainText(name)
+    await look()
+    const number = /[A-Z]{2}\d{4}-\d{5,}/.exec(page.url())![0]
+    await page.goto(`/account/orders/${number}`)
+    await expect(main).toContainText(name)
+    await look()
+  } finally {
+    // The areas as a new shop has them, also when the test failed.
+    await startAfresh(admin)
+    await admin.close()
+  }
+})

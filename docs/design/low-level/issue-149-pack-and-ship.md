@@ -221,7 +221,7 @@ None moves money or touches the law, so each is a delegated choice ([decisions.m
 4. **What does the email say?** As above. The review of #174 reads it before launch.
 5. **May an admin correct a mistyped tracking number?** Not in this ticket. It changes the shopper's link and needs its own history; it is a wish for a later ticket.
 6. **Several orders at once?** No, unless the owner asks.
-7. **A packing slip?** No, unless the owner asks.
+7. **A packing slip?** No, unless the owner asks. **Superseded on 2026-12-30:** the owner asked for one on #423, and #454 builds it ([issue-454-packing-slip.md](issue-454-packing-slip.md)).
 
 When an invoice is issued was asked on #155 already, and is not asked again.
 

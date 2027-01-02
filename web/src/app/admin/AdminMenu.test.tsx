@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { standInApi } from '@/test/api'
 import { asTheServerSendsIt } from '@/test/server'
+import { AdminFrame } from './AdminFrame'
 import { AdminMenu } from './AdminMenu'
 import { AREAS, GROUPS, placeOf } from './areas'
 import AdminLayout from './layout'
@@ -318,4 +319,17 @@ it('stands around the page of an admin', async () => {
   expect(link('Menu', 'Orders, 3 to pack')).toBe('/admin/orders')
   expect(link('Bar', 'Orders, 3 to pack')).toBe('/admin/orders?sort=OLDEST&status=CONFIRMED')
   expect(link('Reviews', 'Reviews, 2 to check')).toBe('/admin/reviews')
+})
+
+// W8 of docs/design/test/issue-454-packing-slip.md: a page that an admin prints, such as a packing slip, goes on paper
+// without the menu, its bar on a phone or the room that the frame keeps at its sides.
+it('stays off paper, with the room at the sides of the page', () => {
+  show('/admin/orders/PK2612-00042/packing-slip')
+
+  const header = screen.getByRole('navigation', { name: 'Admin' }).closest('header')!
+  expect(header.className).toContain('print:hidden')
+  expect(header.contains(screen.getByText('The page'))).toBe(false)
+  cleanup()
+  render(<AdminFrame>The page</AdminFrame>)
+  expect(screen.getByRole('main').className).toContain('print:max-w-none print:p-0')
 })

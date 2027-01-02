@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check, Printer } from 'lucide-react'
 import type { Metadata, Route } from 'next'
 import type { ReactNode } from 'react'
 import {
@@ -60,6 +60,7 @@ import { AdminDeliver } from './AdminDeliver'
 import { AdminPack } from './AdminPack'
 import { AdminSendBack } from './AdminSendBack'
 import { AdminShip } from './AdminShip'
+import { slipPage } from './packing-slip/slip'
 import { barsOf, hasOtherSteps, MAY, nextStepOf, type Bar } from './steps'
 
 export const metadata: Metadata = {
@@ -74,7 +75,8 @@ export const metadata: Metadata = {
  * each from what the API allows now, the parcel once it left, what came back of it or of its return, where it stands
  * with its return, and the cash paid back. A return accepted with a replacement ships it, "Ship the replacement" with
  * its delivery challan, and marks it delivered (#435), and its parcel follows the sale's. The parcel on its way offers
- * "Correct the tracking number", and "What happened" lists each correction with both numbers (#453). The couriers
+ * "Correct the tracking number", and "What happened" lists each correction with both numbers (#453). While a parcel
+ * is made up, "Next step" links to its packing slip (#454). The couriers
  * are read only while the order or its replacement can be shipped.
  * There is no loading page above it, so an order that does not exist never answers with status 200 first.
  */
@@ -145,6 +147,12 @@ export default async function OrderPage({ params }: PageProps<'/admin/orders/[nu
                 </h2>
                 <p className="font-heading text-2xl font-semibold">{next.title}</p>
                 <p className="text-sm">{next.what}</p>
+                {MAY.printSlip(order) && (
+                  <TextLink href={slipPage(order.number)} standsAlone>
+                    <Printer aria-hidden className="mr-2 size-4 shrink-0" />
+                    Print the packing slip
+                  </TextLink>
+                )}
               </div>
             )}
             <AdminPack order={order} />
