@@ -46,6 +46,7 @@ import com.polluxkart.order.internal.persistence.Replacements;
 import com.polluxkart.order.internal.persistence.ReturnedLines;
 import com.polluxkart.order.internal.persistence.SentBackLines;
 import com.polluxkart.order.internal.persistence.ShipRequests;
+import com.polluxkart.order.internal.persistence.TrackingCorrections;
 import com.polluxkart.payment.RazorpayStandIn;
 import com.polluxkart.payment.api.PaymentApi;
 import com.polluxkart.payment.api.RefundProcessed;
@@ -536,6 +537,14 @@ class LeavingShoppersTest {
             shoppers,
             notification)
         .tell(new CashPaidBack(cash.id()));
+    // F2 of #453: the right tracking number of a parcel on its way. The listener asks for the account first.
+    new CorrectedTrackingNumbers(
+            book,
+            shop.getBean(TrackingCorrections.class),
+            shop.getBean(AdminTrackingCorrections.class),
+            shoppers,
+            notification)
+        .tell(new TrackingNumberCorrected(cash.id(), UUID.randomUUID()));
 
     assertThat(emails()).isEqualTo(before);
   }

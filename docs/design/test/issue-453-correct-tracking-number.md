@@ -18,7 +18,8 @@ Design: [../low-level/issue-453-correct-tracking-number.md](../low-level/issue-4
 
 - `api/app/src/test/java/com/polluxkart/order/internal/`: the integration tests, with the whole shop and a real database (Testcontainers), through the admin's addresses.
   The orders are placed through the checkout and shipped by the admin's addresses, with couriers that an admin added.
-- `api/order/src/test/` and `api/shipping/src/test/`: the unit tests.
+- `api/app/src/test/java/com/polluxkart/shipping/ShipmentsTest.java`: the shipping service's side, through its interface as the order service calls it.
+- `api/order/src/test/`: the unit tests.
 - `api/notification/src/test/`: the email's example, in every template test that exists.
 - `web/src/`: the component tests of the window, the page and the words (Vitest).
 - `web/e2e/admin-correct-tracking.spec.ts`: the browser test of the whole shop.
@@ -29,8 +30,8 @@ Design: [../low-level/issue-453-correct-tracking-number.md](../low-level/issue-4
 | Criterion | Tests |
 |---|---|
 | While a parcel is on its way, an admin corrects its number, and the page shows the right number and link at once | C1, C2, R1, W2, B1 |
-| The shopper gets one email with the right link, also when the admin presses twice | C3, C4, C5, E1, B1 |
-| The history of changes and "What happened" keep both numbers, with who and when | C6, W3, W5, B1 |
+| The shopper gets one email with the right link, also when the admin presses twice | C3, C4, C5, F1, F3, U3, B1 |
+| The history of changes and "What happened" keep both numbers, with who and when | C6, W5, W6, B1 |
 | A delivered parcel offers no correction, and the API refuses one | C7, C8, R3, W1 |
 
 ## Correcting the sale's parcel (`TrackingCorrectionTest`)
@@ -62,10 +63,12 @@ Design: [../low-level/issue-453-correct-tracking-number.md](../low-level/issue-4
 
 ## Failures (`TrackingCorrectionFailuresTest`)
 
-- **F1:** shipping fails at the press, after the correction was written: the press answers `500`, the correction stays, and once shipping answers again, the listener brings it up to date and sends one email.
+- **F1:** shipping fails at the press, after the correction was written: the admin's action fails, the correction stays, and the listener brings shipping up to date and sends one email.
   The same window then answers with the correction, and nothing more is written.
-- **F2:** an account deleted after the correction: the listener sends no email, and the correction stays.
+- **F2:** an account deleted after the correction: the listener sends no email.
+  It is in `LeavingShoppersTest`, whose test A2 calls every listener of an email with an order whose shopper left.
 - **F3:** a listener of an older correction that runs after a newer one was written sends no email; the newer one sends one with the newest number.
+  Each tells shipping of every correction of the parcel, in order.
 
 ## The rules of the tables (`TrackingCorrectionTablesTest`)
 
@@ -73,10 +76,17 @@ Each statement is sent straight to the database as `pk_app`, and breaks one rule
 
 - **T1:** a correction of the sale's parcel of an order that is not `SHIPPED`, and one of the replacement's of an order that is not `REPLACEMENT_SHIPPED`, are refused (`tracking_corrections_of_parcels_on_their_way`).
 - **T2:** a first correction that does not start from the ship request's number, and a second that does not start from the first's right number, are refused (`tracking_corrections_chain`).
-- **T3:** the same number before and after, an empty number, one of 41 signs and one with spaces at its ends are refused.
+- **T3:** the same number before and after, an empty number, one of 41 signs, one with spaces at its ends and one with two spaces inside are refused; so are a parcel that is neither `SALE` nor `REPLACEMENT`, and a position below 1.
 - **T4:** two corrections of one parcel with one position, and two with one key, are refused.
 - **T5:** `pk_app` cannot change or delete a row of either table.
-- **T6:** in shipping, a first correction that does not start from the parcel's number, and a next that does not start from the one before, are refused (`shipping_tracking_corrections_chain`).
+- **T6:** in shipping, a first correction that does not start from the parcel's number, and a next that does not start from the one before, are refused (`tracking_corrections_chain`), with the same rules of numbers, positions and keys; `pk_app` cannot change or delete a row (`ShipmentsTest`).
+
+## The shipping service (`ShipmentsTest`)
+
+- **K1:** a correction is recorded once for its key, and the parcel is shown with its newest number and link in every answer, while its row keeps the number that it left with: its ship key sent again still finds the same parcel.
+  A repeat of an older correction changes nothing.
+- **K2:** a key sent again with other details, a position that another key took, and a parcel of another order are mistakes of the caller, and change nothing.
+  A parcel delivered since still takes a correction that the order service decided before.
 
 ## Unit tests
 
