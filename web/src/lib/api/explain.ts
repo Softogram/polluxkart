@@ -60,6 +60,7 @@ const SENTENCES: Record<ErrorCode, string> = {
   courier_hidden:
     'The shop no longer offers this courier. Please choose another one, or offer it again on its page.',
   courier_not_found: 'We could not find this courier. Please go back to the list of couriers.',
+  correction_key_reused: GENERAL,
   coupon_code_invalid: 'A code has three to twenty letters and digits, without spaces or signs.',
   coupon_dates_invalid: 'The last day cannot come before the first day.',
   coupon_exists: 'There is a coupon with this code already. Please choose another code.',
@@ -244,7 +245,13 @@ const SENTENCES: Record<ErrorCode, string> = {
   too_many_exports:
     'You have downloaded five copies of your data today, which is the most for one day. Please try again tomorrow.',
   totp_required: 'Please enter the code from your authenticator app first.',
+  tracking_not_correctable:
+    'This parcel was delivered or came back since you looked, so its tracking number stays as it is. Please load the page and look at it again.',
+  tracking_number_changed:
+    'Somebody corrected this tracking number since you looked. Please load the page and look at the number again.',
   tracking_number_invalid: 'A tracking number has one to forty letters, digits or signs.',
+  tracking_number_unchanged:
+    'This is the tracking number that the parcel has now. Please type the right one.',
   tracking_page_invalid:
     "This is not a web address that a browser can open. Please copy it from the courier's website, without spaces.",
   tracking_page_not_https:
@@ -305,6 +312,7 @@ const FIELD_OF: Partial<Record<ErrorCode, string>> = {
   sku_code_exists: 'code',
   state_charges_utgst: 'state',
   tracking_number_invalid: 'number',
+  tracking_number_unchanged: 'trackingNumber',
   tracking_page_invalid: 'trackingPage',
   tracking_page_not_https: 'trackingPage',
   tracking_page_number_too_early: 'trackingPage',

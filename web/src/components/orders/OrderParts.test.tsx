@@ -56,3 +56,29 @@ it("shows an e-way bill only where the page gives one, which the shopper's page 
   render(<ParcelOf parcel={parcel} status="SHIPPED" ewayBill="431000000001" />)
   expect(screen.getByText('E-way bill 4310 0000 0001')).toBeTruthy()
 })
+
+// W1 of docs/design/test/issue-453-correct-tracking-number.md
+it("puts the admin's own buttons below the link, which the shopper's page never gives", () => {
+  const parcel = {
+    courier: 'Swift Couriers',
+    trackingNumber: 'AWB 123',
+    trackingLink: 'https://courier.example/track/AWB%20123',
+    shippedAt: '2026-12-22T13:15:00Z',
+  }
+  const { unmount } = render(<ParcelOf parcel={parcel} status="SHIPPED" />)
+  expect(screen.queryByRole('button')).toBeNull()
+  unmount()
+
+  render(
+    <ParcelOf parcel={parcel} status="SHIPPED" follow="Follow the parcel">
+      <button type="button">Correct the tracking number</button>
+    </ParcelOf>,
+  )
+  const box = screen.getByRole('region', { name: 'The parcel' })
+  expect(box.lastElementChild?.textContent).toBe('Correct the tracking number')
+  expect(
+    screen
+      .getByRole('link', { name: 'Follow the parcel (opens in a new tab)' })
+      .compareDocumentPosition(screen.getByRole('button')) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy()
+})

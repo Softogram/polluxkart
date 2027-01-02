@@ -67,6 +67,25 @@ describe('explain', () => {
     })
   })
 
+  // W3 of docs/design/test/issue-453-correct-tracking-number.md: a correction of a tracking number.
+  it('puts a number that did not change under the field, and the rest above the form', () => {
+    expect(
+      mistakesIn(failedWith('tracking_number_unchanged'), ['trackingNumber', 'number'] as const),
+    ).toEqual({
+      fields: {
+        trackingNumber:
+          'This is the tracking number that the parcel has now. Please type the right one.',
+      },
+      form: null,
+    })
+    for (const code of ['tracking_number_changed', 'tracking_not_correctable'] as const) {
+      const found = mistakesIn(failedWith(code), ['trackingNumber', 'number'] as const)
+      expect(found.fields).toEqual({})
+      expect(found.form).toContain('since you looked')
+    }
+    expect(explain(failedWith('correction_key_reused'))).toBe(GENERAL)
+  })
+
   it('has a general sentence for whatever it does not know', () => {
     expect(explain(failedWith('a_code_of_tomorrow'))).toBe(GENERAL)
     expect(explain(failedWith('unreadable_answer'))).toBe(GENERAL)

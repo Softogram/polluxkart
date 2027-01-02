@@ -238,6 +238,18 @@ describe('the words of an action', () => {
     ).toEqual(['from ', 'Owed back to the shopper', ' to ', 'Paid back to the shopper'])
   })
 
+  // W6 of docs/design/test/issue-453-correct-tracking-number.md: a tracking number corrected, with both numbers.
+  it('put a corrected tracking number in Orders, with the wrong number and the right one', () => {
+    expect(ACTIONS.ORDER_TRACKING_CORRECTED).toEqual({
+      text: 'Tracking number of an order corrected',
+      group: 'Orders',
+    })
+    expect(FIELDS.TRACKING_NUMBER.label).toBe('Tracking number')
+    expect(
+      changeInWords('ORDER_TRACKING_CORRECTED', change('TRACKING_NUMBER', 'AWB 123', 'AWB 124')),
+    ).toEqual(['from ', 'AWB 123', ' to ', 'AWB 124'])
+  })
+
   it('know which texts are actions', () => {
     expect(isAction('SKU_CHANGED')).toBe(true)
     expect(isAction('USER_FORGOTTEN')).toBe(false)
@@ -580,6 +592,7 @@ describe('what it was done to', () => {
       'ORDER_STATUS_CHANGED',
       'ORDER_CASH_COLLECTED',
       'ORDER_CASH_PAID_BACK',
+      'ORDER_TRACKING_CORRECTED',
     ] as const) {
       expect(about(action, 'PK2612-00042')).toEqual({
         text: 'Order PK2612-00042',

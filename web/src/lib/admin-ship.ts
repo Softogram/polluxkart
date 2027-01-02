@@ -29,6 +29,16 @@ export type AdminSendBackAsked = components['schemas']['AdminOrderSendBackAsked'
 export type AdminSentBack = components['schemas']['AdminOrderSentBackView']
 /** The record of an order's cash, as the API made it the first time (#150). */
 export type AdminCashCollected = components['schemas']['AdminOrderCashCollectedView']
+/**
+ * What an admin sends to correct the tracking number of a parcel on its way (#453): the status and the number that the
+ * page showed, and the right number. The correction as the API made it the first time, with the parcel as it is now.
+ */
+export type AdminCorrectTrackingAsked = components['schemas']['AdminOrderTrackingCorrectionAsked']
+export type AdminTrackingCorrected = components['schemas']['AdminOrderTrackingCorrectedView']
+/** A parcel on its way whose number an admin may correct: the sale's, or the replacement's (#453). */
+export type CorrectableParcel = NonNullable<
+  components['schemas']['AdminOrderView']['correctableParcel']
+>
 /** A courier as the admin's list gives it. */
 export type Courier = Pick<components['schemas']['CourierAdminView'], 'id' | 'name' | 'status'>
 
@@ -113,6 +123,25 @@ export function deliverAsAdmin(
 ): Promise<AdminDelivered> {
   return unwrap(
     browserApi.POST('/api/v1/admin/orders/{number}/delivery', {
+      params: { path: { number }, header: { 'Idempotency-Key': key } },
+      body: asked,
+    }),
+  )
+}
+
+/**
+ * An admin corrects the tracking number of the parcel on its way, the sale's or the replacement's, which the status
+ * says (#453). It sends the number that the page showed, so a number that somebody else corrected meanwhile is not
+ * overwritten, and one key for each dialog, so a second press after a lost answer is the same correction and sends the
+ * shopper one email.
+ */
+export function correctTrackingAsAdmin(
+  number: string,
+  asked: AdminCorrectTrackingAsked,
+  key: string,
+): Promise<AdminTrackingCorrected> {
+  return unwrap(
+    browserApi.POST('/api/v1/admin/orders/{number}/tracking-number', {
       params: { path: { number }, header: { 'Idempotency-Key': key } },
       body: asked,
     }),

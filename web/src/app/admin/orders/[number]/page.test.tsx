@@ -110,6 +110,8 @@ const DELIVERED = {
   returnAsked: null,
   // Not returned, so no cash is owed (#402).
   mayRecordPayback: false,
+  // No tracking number was corrected (#453).
+  trackingCorrections: [],
 } satisfies AdminOrder
 
 /** Who recorded the cash of the delivered order, as the API says it (#150). */
@@ -1293,4 +1295,113 @@ it('shows no e-way bill under a parcel that left without one', async () => {
 
   expect(within(part('The parcel')).queryByText(/E-way bill/)).toBeNull()
   expect(within(part('The replacement')).queryByText(/E-way bill/)).toBeNull()
+})
+
+/** The shipped order whose tracking number an admin corrected twice, the second time by another admin (#453). */
+const CORRECTED = {
+  ...SHIPPED,
+  correctableParcel: 'SALE',
+  shipment: {
+    ...SHIPPED.shipment,
+    trackingNumber: 'AWB 125',
+    trackingLink: 'https://courier.example/track/AWB%20125',
+  },
+  trackingCorrections: [
+    { parcel: 'SALE', from: 'AWB 123', to: 'AWB 124', byId: 'ramesh', at: '2026-12-22T14:00:00Z' },
+    { parcel: 'SALE', from: 'AWB 124', to: 'AWB 125', byId: 'asha', at: '2026-12-22T14:30:00Z' },
+  ],
+} satisfies AdminOrder
+
+// W1 of docs/design/test/issue-453-correct-tracking-number.md
+it('offers to correct the tracking number in the box of the parcel on its way, and only there', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, { ...SHIPPED, correctableParcel: 'SALE' })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  const parcel = within(part('The parcel'))
+  expect(parcel.getByRole('button', { name: 'Correct the tracking number' })).toBeTruthy()
+  // The next step and the other steps keep their places, and the papers theirs (#424).
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Mark as delivered',
+    'Record as come back',
+    'Download invoice',
+    'Correct the tracking number',
+  ])
+  expect(screen.queryByRole('region', { name: 'The replacement' })).toBeNull()
+})
+
+it("offers to correct the replacement's number in its own box, and not the sale's", async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, { ...SHIPPED_AGAIN, correctableParcel: 'REPLACEMENT' })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(
+    within(part('The replacement')).getByRole('button', { name: 'Correct the tracking number' }),
+  ).toBeTruthy()
+  expect(within(part('The parcel')).queryByRole('button')).toBeNull()
+})
+
+it('offers no correction of a parcel that the API does not name', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, { ...DELIVERED, correctableParcel: null })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(screen.queryByRole('button', { name: 'Correct the tracking number' })).toBeNull()
+})
+
+// W5
+it('lists each correction among the moves, with both numbers, who made it and when', async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, CORRECTED)
+  api.answers('get', NAMES, { items: [...NAMED.items, { id: 'asha', name: 'Asha Verma' }] })
+
+  await open()
+
+  expect(
+    within(part('What happened'))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent),
+  ).toEqual([
+    'Placed by the shopper, 22 December 2026 at 3:00 pm',
+    'Packed by Ramesh Kumar, 22 December 2026 at 4:30 pmPacked with a spare charger',
+    'Shipped by Ramesh Kumar, 22 December 2026 at 6:45 pm',
+    'Tracking number corrected by Ramesh Kumar, 22 December 2026 at 7:30 pmFrom AWB 123 to AWB 124.',
+    'Tracking number corrected by Asha Verma, 22 December 2026 at 8:00 pmFrom AWB 124 to AWB 125.',
+  ])
+  expect(
+    within(part('The parcel')).getByText(
+      'On its way with Swift Couriers, tracking number AWB 125.',
+    ),
+  ).toBeTruthy()
+  // Every admin who corrected a number is named with the rest, in the one call.
+  expect(api.calls).toContain(`GET ${NAMES}?id=priya&id=ramesh&id=asha`)
+})
+
+it("names the replacement's correction in its own words, and an admin whose account was deleted", async () => {
+  const api = standInApi()
+  api.answers('get', ORDER, {
+    ...SHIPPED_AGAIN,
+    trackingCorrections: [
+      {
+        parcel: 'REPLACEMENT',
+        from: 'AWB 456',
+        to: 'AWB 457',
+        byId: 'gone',
+        at: '2026-12-27T11:00:00Z',
+      },
+    ],
+  })
+  api.answers('get', NAMES, NAMED)
+
+  await open()
+
+  expect(within(part('What happened')).getAllByRole('listitem').at(-1)?.textContent).toBe(
+    "Replacement's tracking number corrected by an admin whose account was deleted, 27 December 2026 at 4:30 pmFrom AWB 456 to AWB 457.",
+  )
 })

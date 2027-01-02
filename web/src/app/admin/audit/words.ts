@@ -89,6 +89,7 @@ export const ACTIONS: Record<Action, { text: string; group: Group }> = {
   ORDER_STATUS_CHANGED: { text: 'Order moved to another status', group: 'Orders' },
   ORDER_CASH_COLLECTED: { text: 'Cash of an order recorded', group: 'Orders' },
   ORDER_CASH_PAID_BACK: { text: 'Cash of a returned order paid back', group: 'Orders' },
+  ORDER_TRACKING_CORRECTED: { text: 'Tracking number of an order corrected', group: 'Orders' },
   COUPON_ADDED: { text: 'Coupon added', group: 'Coupons' },
   COUPON_CHANGED: { text: 'Coupon changed', group: 'Coupons' },
   COUPON_PAUSED: { text: 'Coupon paused', group: 'Coupons' },
@@ -323,6 +324,7 @@ export const FIELDS: Record<Field, FieldWords> = {
   },
   ORDER_STATUS: { label: 'Status', text: (status) => ORDER_STATUSES[status] ?? status },
   ORDER_PAYMENT_STATUS: { label: 'Cash', text: (payment) => ORDER_PAYMENTS[payment] ?? payment },
+  TRACKING_NUMBER: { label: 'Tracking number' },
   COUPON_CODE: { label: 'Code' },
   COUPON_KIND: {
     label: 'Kind',
@@ -516,7 +518,8 @@ export function subjectOf({ action, subject }: Entry): { text: string; href?: Ro
   if (
     action === 'ORDER_STATUS_CHANGED' ||
     action === 'ORDER_CASH_COLLECTED' ||
-    action === 'ORDER_CASH_PAID_BACK'
+    action === 'ORDER_CASH_PAID_BACK' ||
+    action === 'ORDER_TRACKING_CORRECTED'
   ) {
     return {
       text: `Order ${subject}`,

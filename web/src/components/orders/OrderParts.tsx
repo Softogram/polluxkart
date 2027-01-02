@@ -141,7 +141,8 @@ export function DeliverTo({ order }: { order: Pick<ShownOrder, 'deliverTo'> }) {
 /**
  * The parcel of an order that left the shop (#149): its courier and tracking number, whether it was delivered (#150),
  * and the courier's page of it, which opens in a new tab, so that the order stays open behind it. With `replacement`,
- * the parcel of the replacement of a returned order (#435), on its way until the order is replaced.
+ * the parcel of the replacement of a returned order (#435), on its way until the order is replaced. The admin's page
+ * puts its own buttons below, such as "Correct the tracking number" (#453).
  */
 export function ParcelOf({
   parcel,
@@ -149,6 +150,7 @@ export function ParcelOf({
   follow = 'Follow your parcel',
   replacement = false,
   ewayBill = null,
+  children,
 }: {
   parcel: Parcel | null | undefined
   /** The order's status, which says whether the parcel was delivered. */
@@ -159,6 +161,8 @@ export function ParcelOf({
   replacement?: boolean
   /** The number of the e-way bill that it left with (#431), which only the admin's page shows. */
   ewayBill?: string | null
+  /** What the admin may do with the parcel, below the link. */
+  children?: ReactNode
 }) {
   if (!parcel) return null
   const id = replacement ? 'replacement-parcel' : 'parcel'
@@ -179,6 +183,7 @@ export function ParcelOf({
           {follow} <span className="sr-only">(opens in a new tab)</span>
         </a>
       )}
+      {children}
     </section>
   )
 }
